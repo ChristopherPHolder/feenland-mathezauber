@@ -1,0 +1,533 @@
+/* A round in play. The page fills the screen (minus the notch and home bar); the cave takes
+   whatever room the controls leave. Upright screens stack cave over controls; wide ones put
+   them side by side, and the controls scroll inside their column if a phone is very short. */
+.game.playing {
+  min-height: calc(100dvh - var(--safe-y) - 32px);
+}
+
+/* HUD: the orders of the round, points, the mother lode and the lantern, on one row */
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.order-strip {
+  display: flex;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.order-slot {
+  flex: 1 1 0;
+  min-width: 12px;
+  max-width: 30px;
+}
+.order-slot svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.order-slot path {
+  fill: #ffffffb3;
+  stroke: #9b7cc9;
+  stroke-width: 2;
+}
+.order-slot.current path {
+  fill: var(--paper);
+  stroke: var(--pink);
+  stroke-width: 2.6;
+}
+.order-slot.done path {
+  fill: #b998ea;
+  stroke: var(--mine-deep);
+}
+.order-slot.first path {
+  fill: #ff6f9c;
+}
+.order-slot.royal path {
+  stroke: var(--gold);
+  stroke-width: 2.6;
+}
+.order-slot.comeback path {
+  stroke-dasharray: 3 2;
+}
+.help {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--mine-deep);
+  font: 600 22px var(--font-sans);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.help:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.points,
+.lode-chip,
+.lantern-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  white-space: nowrap;
+}
+.points span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.points strong {
+  min-width: 3ch;
+  font-size: 22px;
+  color: var(--amber-ink);
+  font-variant-numeric: tabular-nums;
+}
+.lode-chip {
+  background: linear-gradient(90deg, #ffe066, var(--gold));
+  border: 2px solid var(--gold-deep);
+  font-weight: 600;
+}
+.lode-short {
+  display: none;
+}
+.lantern-chip {
+  font-size: 15px;
+}
+.lantern-chip svg {
+  width: 22px;
+  height: 22px;
+}
+.lantern-chip .hook {
+  stroke: #4a3527;
+  stroke-width: 2;
+}
+.lantern-chip .frame {
+  fill: #fff4dc;
+  stroke: #4a3527;
+  stroke-width: 2;
+}
+.lantern-chip .flame {
+  fill: #ff9a2e;
+}
+.oil-meter {
+  width: 48px;
+  height: 8px;
+  border-radius: 4px;
+  background: #ece3d6;
+  overflow: hidden;
+}
+.oil-meter span {
+  display: block;
+  height: 100%;
+  width: calc(var(--oil) * 100%);
+  background: #e08a1c;
+  transition: width 0.3s linear;
+}
+.lantern-chip.relit .oil-meter span {
+  background: #b9a9cf;
+}
+
+/* Cave and controls */
+.play-area {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: minmax(200px, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+}
+.board {
+  position: relative;
+  min-height: 200px;
+  border-radius: var(--radius-panel);
+  background: #2f2440;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  --burst-edge: var(--mine-deep);
+  --burst-ground: #f1ebfa;
+  --burst-shadow: #2b1a48;
+  --burst-cheer: var(--mine-ink);
+}
+.board.royal {
+  box-shadow:
+    0 0 0 4px var(--gold),
+    var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.royal-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 6px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--gold);
+  border: 3px solid var(--gold-deep);
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #8a5a00;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+  container-type: inline-size;
+}
+.controls > * {
+  flex-shrink: 0;
+}
+.controls p {
+  margin: 0;
+}
+.scroll {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius-surface);
+  background: linear-gradient(#fff8e6, #fbecc8);
+  border: 2px solid #e0c890;
+}
+.scroll-treasure {
+  width: 44px;
+  height: 44px;
+}
+.turn-name {
+  color: var(--mine-ink);
+  font-weight: 600;
+  font-size: 15px;
+}
+.sum {
+  font-size: clamp(28px, 9cqi, 44px);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.unknown {
+  display: inline-block;
+  min-width: 1.4ch;
+  padding: 0 8px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  border: 3px dashed #b9a9cf;
+  text-align: center;
+}
+.unknown.solved {
+  border: 3px solid var(--success);
+  background: var(--success-ground);
+}
+.step {
+  font-weight: 600;
+  color: var(--pink-deep);
+}
+.status {
+  min-height: 2.9em;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.work-zone,
+.answer-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* The first orders (and after six quiet seconds): what to tap next wears a gold halo. */
+.work-zone.is-guided,
+.choices.is-guided,
+ui-number-pad.is-guided {
+  border-radius: var(--radius-tile);
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.piles {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 8px;
+}
+.pile {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 6px;
+  border-radius: var(--radius-tile);
+  background: #f1ebfa;
+}
+.pile[data-place='0'] {
+  background: #ffe9f0;
+}
+.pile[data-place='1'] {
+  background: #e3f0ff;
+}
+.pile-name {
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.pile-name span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.steppers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.stepper,
+.regroup,
+.choice,
+.shelf-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  font: 600 17px var(--font-sans);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.stepper {
+  font-size: 28px;
+  line-height: 1;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 2px #c9b8e4,
+    0 4px 0 #9b7cc9;
+}
+.stepper.plus {
+  background: var(--mine-deep);
+  color: var(--paper);
+  box-shadow: 0 4px 0 #2b1a48;
+}
+.stepper[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.regroup {
+  padding: 6px 8px;
+  line-height: 1.15;
+  color: var(--paper);
+}
+.regroup.fuse {
+  background: #1d62ad;
+  box-shadow: 0 4px 0 #16467a;
+}
+.regroup.crack {
+  background: #8a4fb8;
+  box-shadow: 0 4px 0 #4b2c78;
+}
+.main,
+.next {
+  align-self: center;
+  width: min(100%, 340px);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.choice,
+.shelf-button {
+  min-height: 60px;
+  background: var(--mine-deep);
+  color: var(--paper);
+  font-size: 28px;
+  box-shadow: 0 5px 0 #2b1a48;
+  font-variant-numeric: tabular-nums;
+}
+.shelves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.shelf-button {
+  background: #8a5a32;
+  box-shadow: 0 5px 0 #4a2e18;
+}
+.stepper:focus-visible,
+.regroup:focus-visible,
+.choice:focus-visible,
+.shelf-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .regroup.is-shimmer {
+    animation: shimmer 0.9s ease-in-out infinite alternate;
+  }
+  .pile.is-wobble {
+    animation: wobble 0.45s ease-in-out 2;
+  }
+}
+.regroup.is-shimmer {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.pile.is-wobble {
+  box-shadow: inset 0 0 0 3px var(--pink);
+}
+@keyframes shimmer {
+  to {
+    outline-color: #fff4c2;
+    outline-offset: 5px;
+  }
+}
+@keyframes wobble {
+  25% {
+    rotate: -3deg;
+  }
+  75% {
+    rotate: 3deg;
+  }
+}
+:host-context(.calm-motion) .regroup,
+:host-context(.calm-motion) .pile {
+  animation: none;
+}
+
+/* Wide screens: the cave on the left, the controls in a column beside it. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  }
+  .board {
+    min-height: 0;
+  }
+  .controls {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* A phone on its side: everything compact, so the piles and the buttons stay in view. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :host {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .game {
+    gap: 6px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 12px);
+  }
+  .play-area {
+    grid-template-columns: minmax(0, 1.2fr) minmax(290px, 1fr);
+    gap: 8px;
+  }
+  .points,
+  .lode-chip,
+  .lantern-chip {
+    padding: 2px 10px;
+  }
+  .lantern-chip > span:not(.oil-meter),
+  .turn-name,
+  .pile-name span,
+  .step {
+    display: none;
+  }
+  .controls {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .scroll-treasure {
+    width: 32px;
+    height: 32px;
+  }
+  .sum {
+    font-size: 26px;
+  }
+  .status {
+    min-height: 0;
+    font-size: 15px;
+  }
+  /* The scroll shows the order; its sentence stays for screen readers. */
+  .status.is-order {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pile:not(.bin) .pile-name {
+    display: none;
+  }
+  .pile {
+    padding: 4px;
+  }
+  .stepper,
+  .regroup,
+  .choice,
+  .shelf-button {
+    min-height: 44px;
+  }
+}
+/* Upright phones: a little less chrome so the cave keeps its room. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .lantern-chip > span:not(.oil-meter),
+  .points span,
+  .pile-name span {
+    display: none;
+  }
+  .lode-short {
+    display: inline;
+  }
+  .lode-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .hud {
+    gap: 6px;
+  }
+  .status {
+    min-height: 2.6em;
+    font-size: 15px;
+  }
+  .step {
+    font-size: 15px;
+  }
+  .controls {
+    gap: 6px;
+    padding: 10px;
+  }
+  .scroll {
+    padding: 4px 10px;
+  }
+  .scroll-treasure {
+    width: 34px;
+    height: 34px;
+  }
+  .choice {
+    font-size: 24px;
+  }
+}

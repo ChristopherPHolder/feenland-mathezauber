@@ -26,6 +26,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   fireworks: 'fireworksPlay',
   gondola: 'gondolaPlay',
   market: 'marketPlay',
+  'gem-mine': 'minePlay',
 };
 @Component({
   selector: 'app-welcome',

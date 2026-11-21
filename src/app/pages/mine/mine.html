@@ -1,0 +1,483 @@
+<section
+  class="game"
+  [class.playing]="started() && round().phase !== 'complete'"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(level().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(level().stage)) }}</h2>
+      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="level-pill"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === level().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.position }}</a
+          >
+        }
+      </nav>
+      <div class="intro-grid">
+        <app-mine-demo class="demo" [kind]="demoKind()" />
+        <div class="intro-side">
+          <div class="trick-card">
+            <h3>
+              {{ t('trickTitle') }} <span class="example">{{ level().example }}</span>
+            </h3>
+            <p>{{ t(trickKey()) }}</p>
+          </div>
+          <fieldset class="pace" aria-describedby="pace-help">
+            <legend>{{ t('paceTitle') }}</legend>
+            <p id="pace-help" class="pace-help">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
+            <div class="pace-options">
+              @for (option of paces; track option.id; let index = $index) {
+                <label class="pace-choice" [class.selected]="pace() === option.id">
+                  <input
+                    type="radio"
+                    name="mine-pace"
+                    [value]="option.id"
+                    [checked]="pace() === option.id"
+                    (change)="selectPace(option.id)"
+                  />
+                  <svg class="pace-art" viewBox="0 0 64 36" aria-hidden="true">
+                    <path class="lamp-hook" d="M32 1v5" />
+                    <rect class="lamp-body" x="24" y="6" width="16" height="24" rx="4" />
+                    @if (option.id === 'off') {
+                      <path class="lamp-rest" d="M28 19h8" />
+                    } @else {
+                      <path
+                        class="lamp-flame"
+                        [style.--size]="1.2 - index * 0.25"
+                        d="M32 26c-4 0-5-3-3-6l3-6 3 6c2 3 1 6-3 6z"
+                      />
+                      @for (line of [1, 2, 3].slice(0, index); track line) {
+                        <path
+                          class="speed"
+                          [attr.d]="'M58 ' + (8 + line * 6) + 'h-' + (4 + line * 2)"
+                        />
+                      }
+                    }
+                  </svg>
+                  <strong>{{ t(option.label) }}</strong>
+                  <span class="pace-time">{{
+                    option.id === 'off'
+                      ? t('paceUnlimited')
+                      : t('paceSeconds', { n: paceSeconds(option.id) })
+                  }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <section class="room" aria-labelledby="room-title">
+        <h3 id="room-title">
+          {{ t('roomTitle') }}
+          <span>{{
+            scores.made() ? t('roomCount', { n: i.format(scores.made()) }) : t('roomEmpty')
+          }}</span>
+        </h3>
+        <ul class="room-row">
+          @for (kind of treasureKinds; track kind) {
+            <li class="room-slot" [class.made]="!!scores.room()[kind]">
+              <app-mine-treasure [kind]="kind" [empty]="!scores.room()[kind]" />
+              @if (scores.room()[kind]; as count) {
+                <span class="sr-only">{{ roomName(kind) }}:</span>
+                <span class="room-count">×{{ count }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </section>
+  } @else if (round().phase === 'complete') {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <app-three-stage class="outcome-art" [world]="loadWorld" [state]="outcomeFrame()">
+        <app-mine-scene [frame]="outcomeFrame()" />
+      </app-three-stage>
+      <div class="outcome-copy">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <dl class="tiles">
+          <div class="tile">
+            <dt>{{ t('tileOrders') }}</dt>
+            <dd>{{ i.format(round().log.length) }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t('tileFirst') }}</dt>
+            <dd>{{ i.format(round().firstTries) }} / 7</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t('tileRegroups') }}</dt>
+            <dd>{{ i.format(round().regroups) }}</dd>
+          </div>
+          <div class="tile">
+            <dt>{{ t('tileStreak') }}</dt>
+            <dd>{{ i.format(round().bestStreak) }}</dd>
+          </div>
+        </dl>
+        <section class="book" aria-labelledby="book-title">
+          <h3 id="book-title">{{ t('bookTitle') }}</h3>
+          <ol class="book-list">
+            @for (entry of round().log; track $index) {
+              <li [class.royal]="entry.royal">
+                <app-mine-treasure [kind]="entry.treasure" />
+                <span class="book-sum">{{ entry.text }}</span>
+                @if (entry.firstTry) {
+                  <ui-icon class="book-star" kind="star" />
+                  <span class="sr-only">{{ t('bookFirst') }}</span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+        @if (freshTreasures().length) {
+          <p class="treasure-line">{{ t('newTreasures', { list: newTreasureNames() }) }}</p>
+        }
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+            <button class="button secondary" type="button" (click)="celebrate()">
+              {{ t('celebrate') }}
+            </button>
+          } @else {
+            <button class="button primary" type="button" (click)="celebrate()">
+              {{ t('celebrate') }}<ui-icon kind="arrow" />
+            </button>
+          }
+          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="hud">
+      <ol
+        class="order-strip"
+        [attr.aria-label]="t('ordersHud', { n: round().log.length, total: turns() })"
+      >
+        @for (slot of orderSlots(); track slot.i) {
+          <li
+            class="order-slot"
+            [class.done]="slot.i < round().log.length"
+            [class.first]="round().log[slot.i]?.firstTry"
+            [class.current]="slot.i === round().index"
+            [class.royal]="slot.order.royal"
+            [class.comeback]="slot.order.comeback"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24"><path d="M12 2 21 9l-9 13L3 9z" /></svg>
+          </li>
+        }
+      </ol>
+      <button
+        type="button"
+        class="help"
+        [attr.aria-label]="t('help')"
+        [title]="t('help')"
+        (click)="openHelp()"
+      >
+        ?
+      </button>
+      <p class="points" [class.bump]="round().phase === 'sent'">
+        <span>{{ t('points') }}</span>
+        <strong>{{ i.format(round().score) }}</strong>
+      </p>
+      @if (round().lode) {
+        <p class="lode-chip">
+          <span class="lode-long">{{ t('lodeChip') }}</span
+          ><span class="lode-short" aria-hidden="true">×2</span>
+        </p>
+      }
+      @if (timed()) {
+        <p
+          class="lantern-chip"
+          [class.relit]="round().lantern === 'relit'"
+          [style.--oil]="round().lantern === 'lit' ? oil() : 1"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="hook" d="M12 1v3" />
+            <rect class="frame" x="6" y="4" width="12" height="17" rx="3" />
+            @if (round().lantern !== 'lit' || oil() > 0) {
+              <path class="flame" d="M12 17c-2.5 0-3.4-2-2-4l2-4 2 4c1.4 2 .5 4-2 4z" />
+            }
+          </svg>
+          <span
+            >{{ t('lantern') }}:
+            {{ t(round().lantern === 'relit' ? 'lanternRelit' : 'lanternLit') }}</span
+          >
+          <span class="oil-meter" aria-hidden="true"><span></span></span>
+        </p>
+      }
+    </div>
+    <div class="play-area">
+      <section class="board" [class.royal]="order().royal" [attr.aria-label]="t('boardLabel')">
+        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+          <app-mine-scene [frame]="frame()" />
+        </app-three-stage>
+        @if (order().royal && round().phase === 'work') {
+          <p class="royal-banner" aria-hidden="true">{{ t('royalOrder') }}</p>
+        }
+        @if (reward(); as reward) {
+          <ui-reward-burst
+            [kind]="reward.kind"
+            [cheer]="reward.cheer"
+            [points]="reward.points"
+            [badges]="reward.badges"
+            [wait]="scene.ready() ? 0.5 : 0"
+          />
+        }
+      </section>
+      <div class="controls">
+        <div class="scroll" [attr.aria-label]="t('scrollLabel')" role="group">
+          <app-mine-treasure class="scroll-treasure" [kind]="order().treasure" />
+          <div class="scroll-copy">
+            <p class="turn-name">
+              {{
+                order().royal
+                  ? t('royalOrder')
+                  : order().comeback
+                    ? t('comebackOrder')
+                    : t('orderCount', { n: round().index + 1, total: turns() })
+              }}
+            </p>
+            <p class="sum">
+              {{ orderLine() }}
+              @if (kind() === 'add' || kind() === 'sub' || kind() === 'step') {
+                =
+                <span class="unknown" [class.solved]="round().phase === 'sent'">{{
+                  round().phase === 'sent'
+                    ? answerText()
+                    : answering() && round().typed
+                      ? round().typed
+                      : '?'
+                }}</span>
+              }
+            </p>
+          </div>
+        </div>
+        <p class="step">{{ stepText() }}</p>
+        <p
+          class="status"
+          [class.is-order]="status()?.key?.startsWith('order')"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {{ statusText() }}
+        </p>
+        <p class="sr-only" aria-live="polite">
+          {{ cartText() }}
+          @if (kind() === 'add' && pourPlace() !== null) {
+            {{ otherText() }}
+          }
+        </p>
+
+        @if (round().phase === 'work') {
+          @switch (kind()) {
+            @case ('round') {
+              <div
+                class="work-zone shelves"
+                [class.is-guided]="guide()"
+                role="group"
+                [attr.aria-label]="t('shelvesLabel')"
+              >
+                @for (shelf of shelves(); track shelf) {
+                  <button type="button" class="shelf-button" (click)="pickShelf(shelf)">
+                    {{ shelf }}
+                  </button>
+                }
+              </div>
+            }
+            @case ('add') {
+              <div class="work-zone" [class.is-guided]="guide()">
+                <div class="piles" [style.--n]="pileOrder().length">
+                  @for (place of pileOrder(); track place) {
+                    <div class="pile" [attr.data-place]="place">
+                      <p class="pile-name">
+                        {{ t(pileKey(place, 'name')) }} <span>{{ t(pileKey(place, 'unit')) }}</span>
+                      </p>
+                      @if (place < places() - 1) {
+                        <button
+                          type="button"
+                          class="regroup fuse"
+                          [class.is-shimmer]="
+                            round().help.kind === 'shimmer' && round().help.place === place
+                          "
+                          (click)="fusePile(place)"
+                        >
+                          {{ t(pileKey(place, 'fuse')) }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                <button class="button primary main" type="button" (click)="mainAction()">
+                  {{ mainLabel() }}
+                </button>
+              </div>
+            }
+            @case ('sub') {
+              <div class="work-zone" [class.is-guided]="guide()">
+                <div class="piles" [style.--n]="pileOrder().length">
+                  @for (place of pileOrder(); track place) {
+                    <div class="pile" [attr.data-place]="place">
+                      <p class="pile-name">
+                        {{ t(pileKey(place, 'name')) }} <span>{{ t(pileKey(place, 'unit')) }}</span>
+                      </p>
+                      @if (place > 0) {
+                        <button
+                          type="button"
+                          class="regroup crack"
+                          [class.is-shimmer]="
+                            round().help.kind === 'shimmer' && round().help.place === place
+                          "
+                          (click)="crackPile(place)"
+                        >
+                          {{ t(pileKey(place, 'crack')) }}
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                <button class="button primary main" type="button" (click)="mainAction()">
+                  {{ mainLabel() }}
+                </button>
+              </div>
+            }
+            @default {
+              <div
+                class="work-zone"
+                [class.is-guided]="guide()"
+                role="group"
+                [attr.aria-label]="t('binsLabel')"
+              >
+                <div class="piles" [style.--n]="pileOrder().length">
+                  @for (place of pileOrder(); track place) {
+                    <div
+                      class="pile bin"
+                      [attr.data-place]="place"
+                      [class.is-wobble]="
+                        round().help.kind === 'wobble' && round().help.place === place
+                      "
+                    >
+                      <p class="pile-name">
+                        {{ t(pileKey(place, 'name')) }} <span>{{ t(pileKey(place, 'unit')) }}</span>
+                      </p>
+                      <div class="steppers">
+                        <button
+                          type="button"
+                          class="stepper"
+                          [attr.aria-label]="t(pileKey(place, 'take'))"
+                          [disabled]="round().cart[place] <= 0"
+                          (click)="takeFrom(place)"
+                        >
+                          −
+                        </button>
+                        <button
+                          type="button"
+                          class="stepper plus"
+                          [attr.aria-label]="t(pileKey(place, 'add'))"
+                          [disabled]="round().cart[place] >= 9"
+                          (click)="addTo(place)"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+                <button class="button primary main" type="button" (click)="mainAction()">
+                  {{ t('send') }}<ui-icon kind="arrow" />
+                </button>
+              </div>
+            }
+          }
+        } @else if (round().phase === 'answer') {
+          <div class="answer-zone">
+            @if (level().answer === 'choices') {
+              <div
+                class="choices"
+                [class.is-guided]="guide()"
+                role="group"
+                [attr.aria-label]="t('choicesLabel')"
+              >
+                @for (choice of round().choices; track choice) {
+                  <button type="button" class="choice" (click)="answer(choice)">
+                    {{ choice }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <ui-number-pad
+                [class.is-guided]="guide()"
+                [value]="round().typed"
+                [answerLabel]="t('answerLabel')"
+                [padLabel]="t('keypadLabel')"
+                [deleteLabel]="t('delete')"
+                [okLabel]="t('ok')"
+                (digit)="typeDigit($event)"
+                (erase)="eraseDigit()"
+                (submit)="submitTyped()"
+              />
+            }
+          </div>
+        } @else {
+          <button class="button primary next" type="button" (click)="advance()">
+            {{ t('next') }}<ui-icon kind="arrow" />
+          </button>
+        }
+      </div>
+    </div>
+    @if (coaching()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [doneLabel]="t('coachGo')" (done)="closeHelp()">
+        <app-mine-demo [kind]="demoKind()" [alternate]="demoClash()" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

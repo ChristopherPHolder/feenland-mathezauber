@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 161 selectable levels across twelve games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 173 selectable levels across thirteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -31,6 +31,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min       |
 | The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min           |
 | The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min    |
+| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min   |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
 
@@ -170,6 +171,20 @@ Every cabin holds ten, in two rows of five. Every item crosses a ten (the genera
 | What's left?    | what's left? (purse up to 10 €) · shopping spree (20 €, enough? then what's left) |
 
 Money is in euro values drawn in the game's own style, whole euros first; cents come in a later topic. The purse shows every coin on the coin levels and the first three "enough?" turns, then only a tag with its amount, so the child moves from counting coins to working with numbers. The tray never shows a running total and screen readers hear the coins on it, not their sum, because counting is the skill. Paying too little or too much gets a rule ("Olli needs a little more", "take a coin back"), never an amount; typing the price, the whole purse or purse + price for "what's left" each get their own hint. A missed turn comes back two turns later with a different treat (the spree keeps its order, because its purse carries over). Level 2 pays a bonus for the fewest coins; level 5 refills the purse to 20 € after a treat that costs too much, and needs three stars to be mastered. The plan for the next topics (adding up, change, plan and save with a wish jar, cents) is in issue #264.
+
+### The Gem Mine: 12 levels (`pages/mine/mine-math.ts`)
+
+| Topic         | Levels, easiest first                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Bars and gems | bars and gems 47 · crystal blocks 347 · empty bins 406 · ten and a hundred more 357 + 10                 |
+| Fusing        | fuse the gems 38 + 5 · two carts 38 + 25 · big carts 456 + 278 (one or two fuses)                        |
+| Cracking      | crack a bar 42 − 7 · pay the order 62 − 27 · crack a block 403 − 128 (through a zero, or the bars short) |
+| Close enough  | which shelf? (nearest 10 for two- and three-digit numbers, then nearest 100)                             |
+| Mine master   | everything mixed, the piles shown as digits (needs three stars for mastery)                              |
+
+A gem is a one, ten gems fuse into a bar (a ten) and ten bars into a crystal block (a hundred). The cart shows its piles like a number: blocks left, bars in the middle, gems right, gems in ten-frames and bars with a gap after five. Building taps the bins (+ and − per pile) and sends the cart; a wrong cart bumps back and only the wrong pile's bin wobbles ("look at the bars"), never a count. Adding pours the second cart in pile by pile, ones first, and the child must tap Fuse for every pile of ten: moving on with ten in a pile is a slip ("ten gems in one pile? They want to become a bar"), and Fuse on fewer than ten is one too. Taking away pays pile by pile; a short pile asks "can a bar help?", and the child taps Crack on the nearest pile above (cracking when there is enough, or skipping a nearer pile, is a slip). The game never fuses or cracks on its own. After adding or taking away the child reads the cart: four choices on levels 5 and 8 (the no-fuse and no-crack slips among them, in counting order), the number pad elsewhere. Rounding sends the cart to the nearer of two shelves; a 5 rolls up.
+
+Every generator guarantees its level's regrouping, and the tests check it over many seeded rounds: levels 5 and 6 fuse exactly once in the ones and stay under 100, level 7 fuses once in the ones, once in the tens or both (the royal order always twice), levels 8 and 9 crack exactly one bar, and level 10 always cracks a block, through a zero on every other order and on the royal one. Levels 1–4 and 11 never regroup: level 4's steps stay inside one pile. A round is six orders and the royal crown order (double points); an order missed on the first try comes back once before the royal order (at most two), but stars count only the seven first orders (six first tries for three stars, four for two). Three first tries in a row start the mother lode (points double until a slip). The lantern (No rush, Relaxed, Normal, Fast, remembered) burns about 45, 28 or 16 s an order, longer for adding and taking away; when it goes out Moss lights a new one and only the 15-point lantern bonus is lost.
 
 ## Adding a level
 
