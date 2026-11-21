@@ -553,12 +553,82 @@ export function createRound(level: MineLevel, random: Random = Math.random): Rou
 
 const sameOrder = (x: Order, y: Order) => x.kind === y.kind && x.a === y.a && x.b === y.b;
 
-/** Puts a missed order back into the round once, just before the royal order. */
-export function comeBack(orders: readonly RoundOrder[], missed: RoundOrder): RoundOrder[] {
+/**
+ * Puts a missed order back into the round once, just before the royal order. It comes back as
+ * `fresh` when given: new numbers for the same treasure, so the child redoes the regroup instead
+ * of remembering the answer.
+ */
+export function comeBack(
+  orders: readonly RoundOrder[],
+  missed: RoundOrder,
+  fresh: Order = missed,
+): RoundOrder[] {
   const royal = orders.findIndex((order) => order.royal);
   const at = royal < 0 ? orders.length : royal;
-  return [...orders.slice(0, at), { ...missed, comeback: true }, ...orders.slice(at)];
+  const back: RoundOrder = { ...missed, kind: fresh.kind, a: fresh.a, b: fresh.b, comeback: true };
+  return [...orders.slice(0, at), back, ...orders.slice(at)];
 }
+
+/**
+ * New numbers for a missed order: the level's own generator at the same position, so it asks
+ * for the same regroup (one fuse in the ones, a crack through a zero), and never a number the
+ * round has already asked.
+ */
+export function comebackOrder(
+  level: MineLevel,
+  orders: readonly Order[],
+  index: number,
+  random: Random = Math.random,
+): Order {
+  let order = level.make(random, index);
+  for (let tries = 0; tries < 50 && orders.some((used) => sameOrder(used, order)); tries++)
+    order = level.make(random, index);
+  return order;
+}
+
+// The written column
+
+/** One column of the written sum, ones first, as the child's own taps have marked it. */
+export interface WrittenColumn {
+  readonly place: Place;
+  /** The first number's digit here, or null where it has no digit. */
+  readonly top: number | null;
+  /** The second number's digit here, or null where it has no digit. */
+  readonly bottom: number | null;
+  /** Adding: the small 1 a fuse in the column to the right carried here. */
+  readonly carry: number;
+  /** Taking away: the digit written over the crossed-out top digit after a crack, or null. */
+  readonly rewritten: number | null;
+}
+
+/**
+ * The order as a written column sum that follows the child's fuses and cracks: `fused` counts
+ * the fuses made in each pile (each writes a carried 1 over the next column) and `cracked` the
+ * bars or blocks cracked (each crosses out that digit and writes one less, and writes ten more
+ * over the column to its right). It never holds the answer; the page writes that only once the
+ * cart is sent.
+ */
+export function writtenColumns(order: Order, fused: Piles, cracked: Piles): WrittenColumn[] {
+  const width = Math.max(digitCount(order.a), digitCount(order.b), digitCount(target(order)));
+  const top = pilesOf(order.a);
+  const bottom = pilesOf(order.b);
+  return PLACES.slice(0, width).map((place) => {
+    const changed =
+      order.kind === 'sub' &&
+      (cracked[place] > 0 || (place < 2 && cracked[(place + 1) as Place] > 0));
+    return {
+      place,
+      top: place < digitCount(order.a) ? top[place] : null,
+      bottom: place < digitCount(order.b) ? bottom[place] : null,
+      carry: order.kind === 'add' && place > 0 ? fused[(place - 1) as Place] : 0,
+      rewritten: changed
+        ? top[place] - cracked[place] + (place < 2 ? 10 * cracked[(place + 1) as Place] : 0)
+        : null,
+    };
+  });
+}
+
+const digitCount = (n: number) => String(Math.max(0, n)).length;
 
 // Checking moves
 
