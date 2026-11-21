@@ -45,10 +45,11 @@ long-standing base classes listed below.
 | `src/emblem.ts`       | `ui-emblem`: a game's or world's illustrated emblem, by catalog id, with an emoji fallback.                                                         |
 | `src/star-rating.ts`  | `ui-star-rating`: three star slots and one spoken label.                                                                                            |
 | `src/game-bar.ts`     | `ui-game-bar`: the way out, title and actions above a game.                                                                                         |
+| `src/fraction.ts`     | `ui-fraction`: a stacked fraction (numerator over a bar over the denominator) that screen readers hear as words.                                    |
 | `src/sound-toggle.ts` | `ui-sound-toggle`: the round speaker button.                                                                                                        |
-| `src/coach-dialog.ts` | `ui-coach-dialog`: the "how to play" modal with a game's demo film projected inside (market, dragon duels, scales).                                 |
-| `src/number-pad.ts`   | `ui-number-pad`: the number pad in rows of five, with Delete and OK (gondola, market).                                                              |
-| `src/reward-burst.ts` | `ui-reward-burst`: the glow, sparkles and points card after a right answer, tinted with `--burst-*` (market, scales).                               |
+| `src/coach-dialog.ts` | `ui-coach-dialog`: the "how to play" modal with a game's demo film projected inside (market, dragon duels, scales, gondola, clock, picnic).         |
+| `src/number-pad.ts`   | `ui-number-pad`: the number pad in rows of five, with Delete and OK (gondola, market, clock).                                                       |
+| `src/reward-burst.ts` | `ui-reward-burst`: the glow, sparkles and points card after a right answer, tinted with `--burst-*` (market, scales, clock, picnic).                |
 | `src/index.ts`        | The public API. Export every new component here.                                                                                                    |
 
 `index.html` loads `styles/tokens.css`, then `styles/base.css`, then the app's own
