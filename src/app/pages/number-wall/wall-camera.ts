@@ -33,12 +33,20 @@ export function wallCameraFrame(
     new Vector3(right, 0, 0.8),
     new Vector3(right, 2.6, 0.3),
   ];
-  // Fit the actual tower depth and roof tips, the raised victory flag, and the fairy's
-  // sprite (including her idle bob). Fitting only the brick wall crops these on phones.
+  // Fit the towers' inner halves up to their roof tips, the raised victory flag, and the
+  // fairy's sprite (including her idle bob). The towers' outer halves may run off the edge on a
+  // narrow box: they only frame the scene, and fitting them whole shrinks the bricks on phones.
   const whole = [
     ...wall,
     ...[-1, 1].flatMap((side) =>
-      boxCorners(side * towerX - 0.95, side * towerX + 0.95, 0, towerTop + 1.8, -1.2, 0.7),
+      boxCorners(
+        Math.min(side * towerX, side * (towerX - 0.95)),
+        Math.max(side * towerX, side * (towerX - 0.95)),
+        0,
+        towerTop + 1.8,
+        -1.2,
+        0.7,
+      ),
     ),
     ...boxCorners(-towerX - 0.05, -towerX + 0.95, towerTop + 1.7, towerTop + 3.3, -0.3, -0.2),
     ...boxCorners(-half - 0.95, -half + 0.65, wallTop - 0.5, wallTop + 0.8, 1.1, 1.1),

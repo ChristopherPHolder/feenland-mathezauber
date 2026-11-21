@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 234 selectable levels across eighteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 246 selectable levels across nineteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -17,26 +17,27 @@ The research on session length for young children is thin. This is what it suppo
 
 These estimates assume a seven-year-old answering steadily, animations included.
 
-| Game                 | One level is                                                     | Estimate                                              |
-| -------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
-| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                     | 10 × (8–15 s + spell) ≈ 2–3 min                       |
-| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables) | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min       |
-| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls         | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                   |
-| Unicorn Rainbow Race | one heat (six per track)                                         | 60–90 s per heat; two or three heats in a sitting     |
-| The Treasure Lock    | 6 chests of 2–6 hops each, the big chest last                    | 6 × 20–30 s ≈ 2–3 min                                 |
-| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                  | 6 × 20–40 s ≈ 2–4 min                                 |
-| The Firework Show    | 12 fireworks and the grand finale, then the show                 | 12 × 8–12 s + finale and show ≈ 2–3 min               |
-| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                   | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min |
-| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min       |
-| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min       |
-| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min           |
-| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)           | 7 × 15–30 s ≈ 2–3.5 min                               |
-| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare) | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min          |
-| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min    |
-| Dragon Duels         | one duel: 20–30 sprite energy, 2–4 a hit (6–12 right answers)    | 9 × 8–15 s + attacks ≈ 2–3 min; boss ≈ 3–4 min        |
-| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min  |
-| The Glass Workshop   | 5 windows or towers and a showpiece (4 on the seven-piece level) | 6 × 20–35 s ≈ 2.5–3.5 min; 4 × 45–60 s ≈ 3–4 min      |
-| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min   |
+| Game                 | One level is                                                     | Estimate                                                    |
+| -------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                     | 10 × (8–15 s + spell) ≈ 2–3 min                             |
+| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables) | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min             |
+| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls         | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                         |
+| Unicorn Rainbow Race | one heat (six per track)                                         | 60–90 s per heat; two or three heats in a sitting           |
+| The Treasure Lock    | 6 chests of 2–6 hops each, the big chest last                    | 6 × 20–30 s ≈ 2–3 min                                       |
+| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                  | 6 × 20–40 s ≈ 2–4 min                                       |
+| The Firework Show    | 12 fireworks and the grand finale, then the show                 | 12 × 8–12 s + finale and show ≈ 2–3 min                     |
+| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                   | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min       |
+| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min             |
+| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min             |
+| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                 |
+| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)           | 7 × 15–30 s ≈ 2–3.5 min                                     |
+| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare) | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                |
+| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min          |
+| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read  | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min |
+| Dragon Duels         | one duel: 20–30 sprite energy, 2–4 a hit (6–12 right answers)    | 9 × 8–15 s + attacks ≈ 2–3 min; boss ≈ 3–4 min              |
+| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min        |
+| The Glass Workshop   | 5 windows or towers and a showpiece (4 on the seven-piece level) | 6 × 20–35 s ≈ 2.5–3.5 min; 4 × 45–60 s ≈ 3–4 min            |
+| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
 
@@ -192,17 +193,18 @@ The picnic is the first fractions game and leads with cutting and sharing object
 
 A round is six recipe lines and a feast dish that pays double. The beam is the only feedback: Bramble holds it level while the child puts weights on, and when they tap Weigh it swings (a damped spring, past level and back) toward the heavier side, with the help line naming the side that went down, never how much is missing. A wrong mystery-box number is swapped onto the pan as a weight of that number, so the tilt answers it. A wrong dial reading only says to count the marks from 0 to the first number; dials always point at an unnumbered mark. Pouring says over or under the line. Generators are checked by tests to always be solvable with the weights or jugs offered, within twelve pieces; the fewest-weights bonus uses an exact coin-change solver. Equations stay within 20 and mystery-box scales within 40 kg. Amounts are written with the locale's decimal comma (1,5 l in de, es and fr) and 1000 g shows as 1 kg. Round stars come from first-try lines (three for six of seven, two for four), and three first tries in a row make the pot glow gold and double points until a slip.
 
-### The Fairy Market: 10 levels (`pages/market/market-levels.ts`)
+### The Fairy Market: 12 levels (`pages/market/market-levels.ts`)
 
-| Topic           | Levels, easiest first                                                                                                                                    |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Coins and notes | coin by coin (1 € and 2 € up to 10 €) · notes join in (up to 20 €, fewest coins)                                                                         |
-| Enough money?   | can Lumi buy it? (purse against price up to 20 €)                                                                                                        |
-| What's left?    | what's left? (purse up to 10 €) · shopping spree (20 €, enough? then what's left)                                                                        |
-| Adding up       | two treats (add two prices up to 20 €, then pay the total) · shopping list (three treats from 20 €: total, then what's left)                             |
-| Change          | change from 10 € (count up from the price) · change from 20 € (count up through a ten) · Lumi at the till (count out change to a customer, fewest coins) |
+| Topic           | Levels, easiest first                                                                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coins and notes | coin by coin (1 € and 2 € up to 10 €) · notes join in (up to 20 €, fewest coins)                                                                                 |
+| Enough money?   | can Lumi buy it? (purse against price up to 20 €)                                                                                                                |
+| What's left?    | what's left? (purse up to 10 €) · shopping spree (20 €, enough? then what's left)                                                                                |
+| Adding up       | two treats (add two prices up to 20 €, then pay the total) · shopping list (three treats from 20 €: total, then what's left)                                     |
+| Change          | change from 10 € (count up from the price) · change from 20 € (count up through a ten) · Lumi at the till (count out change to a customer, fewest coins)         |
+| Plan and save   | party plan (10 €: the cupcake is a need, add up to two wants that fit, then what's left) · the wish jar (save pocket money day by day: how much more is needed?) |
 
-Money is in euro values drawn in the game's own style, whole euros first; cents come in a later topic. The purse shows every coin on the coin levels and the first three "enough?" turns, then only a tag with its amount, so the child moves from counting coins to working with numbers. The tray never shows a running total and screen readers hear the coins on it, not their sum, because counting is the skill. Paying too little or too much gets a rule ("Olli needs a little more", "take a coin back"), never an amount; typing the price, the whole purse or purse + price for "what's left" each get their own hint. A missed turn comes back two turns later with a different treat (the spree keeps its order, because its purse carries over). Level 2 pays a bonus for the fewest coins; level 5 refills the purse to 20 € after a treat that costs too much, and needs three stars to be mastered. Adding up shows the list with each price; typing one treat's price or forgetting one treat on a list of three get their own hints, and once the total is right the game says it, since the child found it. Each level card plays a short film with made-up numbers (coins counted onto the tray, a purse against two prices, hops counted up to the purse, a price counted on), and `?` opens it during play while the sun waits; when the turn on screen uses the film's numbers the film shows another set. Change asks for the change as a typed amount (adding the price on, typing the price or typing the note each get a hint that names the rule, never a number); at the till the roles swap: a fox, rabbit, hedgehog or squirrel pays with the smallest note that covers the price, and Lumi counts the change out of a till drawer that can always make it, with a bonus for the fewest coins. The plan for the next topics ( plan and save with a wish jar, cents) is in issue #264.
+Money is in euro values drawn in the game's own style, whole euros first; cents come in a later topic. The purse shows every coin on the coin levels and the first three "enough?" turns, then only a tag with its amount, so the child moves from counting coins to working with numbers. The tray never shows a running total and screen readers hear the coins on it, not their sum, because counting is the skill. Paying too little or too much gets a rule ("Olli needs a little more", "take a coin back"), never an amount; typing the price, the whole purse or purse + price for "what's left" each get their own hint. A missed turn comes back two turns later with a different treat (the spree keeps its order, because its purse carries over). Level 2 pays a bonus for the fewest coins; level 5 refills the purse to 20 € after a treat that costs too much, and needs three stars to be mastered. Adding up shows the list with each price; typing one treat's price or forgetting one treat on a list of three get their own hints, and once the total is right the game says it, since the child found it. Each level card plays a short film with made-up numbers (coins counted onto the tray, a purse against two prices, hops counted up to the purse, a price counted on), and `?` opens it during play while the sun waits; when the turn on screen uses the film's numbers the film shows another set. Change asks for the change as a typed amount (adding the price on, typing the price or typing the note each get a hint that names the rule, never a number); at the till the roles swap: a fox, rabbit, hedgehog or squirrel pays with the smallest note that covers the price, and Lumi counts the change out of a till drawer that can always make it, with a bonus for the fewest coins. Plan and save brings in the money habits the frameworks ask for at this age: needs before wants (any party plan within the budget is right, so the child chooses; more than the budget or more than two wants get a hint) and waiting and saving for something (the jar fills with the day's pocket money, typing what is in the jar or the whole price get their own hints, and the last day buys the wish). The plan for the next topics ( plan and save with a wish jar, cents) is in issue #264.
 
 ### The Clock Tower: 12 levels (`pages/clock/clock-levels.ts`)
 
@@ -225,6 +227,17 @@ The time maths and the spoken wording per language live in `clock-time.ts` and a
 | Night sprites  | Frost Wisp (missing numbers to 20) · Grumble, the storm sprite (everything mixed, boss)     |
 
 Each level is one sprite. Questions come from `duel-questions.ts` with four choices whose wrong ones are near misses (off by one or two, a ten, a digit swap). A right answer hits for 2 on the first try and 1 after a miss; a first try within 6 s (stretched by the sprite's `slow`, up to 1.4 for the later sprites) is a critical hit (+1), and a dragon whose element is the sprite's weak spot hits +1 more. Every element is some sprite's weak spot. A wrong answer is struck out and the sum stays until it is solved; after two slips the dragon whispers the sprite's trick in words, never with numbers. With a charge pace (Relaxed 24 s, Normal 15 s, Fast 9 s, times `slow`) the sprite fills its charge while the child thinks and a wrong answer adds a third; a full charge zaps one of three hearts, and three zaps send the dragon for a nap (no stars, try again). No zaps is the default. Stars: three for no heart lost and at most one slip, two for at most one heart and three slips, else one; three stars master a level. Every right answer warms the egg and a won duel adds 5 warmth.
+
+### The Meadow Count: 10 levels (`pages/meadow/meadow-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tally          | tally marks (count in bundles of five) · read the tally (Fern's finished tallies to 17)                                       |
+| Picture charts | picture chart (1 picture = 1) · two to a picture (1 picture = 2, half pictures)                                               |
+| Bar charts     | bar chart (draw bars from the tally) · read the bars (most, fewest, how many) · bigger meadow (axes in twos and fives, to 40) |
+| Questions      | how many more? · altogether · ranger master (mixed; needs three stars)                                                        |
+
+The first data game. A round is three pages: two counts and one of Fern's finished sheets to read. On a count, creatures cross the meadow path one by one; each tap on a tally button counts the creature of that kind that has been on the path the longest, and a tap no creature matches adds no mark, so the tally only becomes less exact when a creature slips past. The pace (No rush, Relaxed, Normal, Fast) is remembered; No rush lets every creature wait in front of Fern until it is counted. The child then draws the chart from their own tally (picture rows with +, − and a ½ picture, or bars dragged to whole numbers), and Fern's questions are worked out from that tally (`makeQuestions`), so the counting matters; a question a tie can't answer becomes "how many". Sheet numbers always have one clear biggest and one clear smallest, and a count stays at 21 creatures or fewer. Help never shows a number: a wrong chart names the creature to check and lights its tally row, a wrong "how many more" lights both bars with a gap marker, and adding the two instead gets its own hint. Three first-try answers bring the fireflies (double points until a slip). Round stars come from first-try answers and charts: all but one for three, seven in ten for two. About one count in four, a moon moth flutters past for the field guide.
 
 ### The Glass Workshop: 12 levels (`pages/glass/glass-levels.ts`)
 

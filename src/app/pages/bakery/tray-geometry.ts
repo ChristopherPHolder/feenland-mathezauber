@@ -190,3 +190,17 @@ export function pieceAt(geometry: TrayGeometry, x: number, y: number): number {
     (rect) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height,
   );
 }
+
+/**
+ * The row (or column, for `dir` 'cols') of cookies under a point in tray units, or null when
+ * the point is off the tray or in a gap between pieces. The ghost line does not count.
+ */
+export function lineAt(geometry: TrayGeometry, x: number, y: number, dir: CutDir): number | null {
+  if (x < 0 || y < 0 || x > geometry.width || y > geometry.height) return null;
+  const centres = dir === 'rows' ? geometry.rowY : geometry.colX;
+  const count = dir === 'rows' ? geometry.rows : geometry.cols;
+  const value = dir === 'rows' ? y : x;
+  for (let index = 0; index < count; index++)
+    if (Math.abs(centres[index] - value) <= 0.5) return index;
+  return null;
+}

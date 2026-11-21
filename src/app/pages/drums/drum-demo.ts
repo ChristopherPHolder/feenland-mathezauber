@@ -218,6 +218,8 @@ export class DrumDemo {
       ask: step === 3 || step === 4 ? ASK : null,
       ring: step === 3 || step === 4 ? { start: t, end: t + 2.5 } : null,
       beat: null,
+      groove: null,
+      grade: 'perfect',
       now,
       waiting: false,
       held: false,

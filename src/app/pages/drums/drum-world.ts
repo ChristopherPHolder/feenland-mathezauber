@@ -1,47 +1,51 @@
 import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
   CanvasTexture,
   Color,
-  ConeGeometry,
-  CylinderGeometry,
   Fog,
   Group,
-  InstancedMesh,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PlaneGeometry,
   PointLight,
-  Points,
-  PointsMaterial,
   QuadraticBezierCurve3,
-  Quaternion,
   RingGeometry,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
+  SRGBColorSpace,
   TubeGeometry,
   Vector3,
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
-import { approach, clamp01, EventCounter } from '../../shared/three/motion';
+import { approach, clamp01, EventCounter, squashStretch } from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { CAP_COLORS, capColor, DrumFrame, MAX_LAYERS, stepLabel } from './drum-frame';
+import { CAP_COLORS, capColor, DrumFrame, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
+import { DrumForest } from './drum-forest';
+import {
+  beatCount,
+  beatPhase,
+  bounceSquash,
+  capWobble,
+  hitSquash,
+  missSquash,
+  nod,
+} from './drum-groove';
 import {
   Band,
   BAND_HEIGHT,
   BAND_WIDTH,
   buildBand,
   buildPom,
+  Groove,
   MushroomKit,
   MushroomView,
   Pom,
   SKIN_Y,
+  SkinRipple,
 } from './drum-models';
 
 /** Distance between mushrooms along the path. */
@@ -56,19 +60,36 @@ const SKY = new Color('#1d1946');
 const SKY_LIT = new Color('#3a3478');
 const RING_EARLY = new Color('#5ff0d8');
 const RING_LATE = new Color('#ff7ab8');
+/** How long the finale celebration runs before it settles, in seconds. */
+const PARTY_SECONDS = 3.4;
+/** How hard a drum hit squashes its mushroom, by grade. */
+const HIT_STRENGTH: Record<HitGrade | 'land', number> = { perfect: 0.34, good: 0.2, land: 0.12 };
+/** Rings of light spreading over a drum skin, reused in turn. */
+const RINGS = 5;
+const NOTE_COLORS = ['#ffe27a', '#ff9ad0', '#8ff5e4', '#c9b2ff'];
 
-/** A soft round dot, so spores and fireflies glow instead of drawing as squares. */
-function dotTexture() {
+/** A little white quaver for the notes that puff out of a perfect hit. */
+function noteTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
-  const context = canvas.getContext('2d')!;
-  const glow = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-  glow.addColorStop(0, '#ffffffff');
-  glow.addColorStop(0.35, '#ffffffcc');
-  glow.addColorStop(1, '#ffffff00');
-  context.fillStyle = glow;
-  context.fillRect(0, 0, 64, 64);
-  return new CanvasTexture(canvas);
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = '#ffffff';
+    context.shadowColor = 'rgba(255,255,255,0.9)';
+    context.shadowBlur = 6;
+    context.beginPath();
+    context.ellipse(24, 46, 11, 8, -0.4, 0, Math.PI * 2);
+    context.fill();
+    context.fillRect(32, 12, 5, 34);
+    context.beginPath();
+    context.moveTo(37, 12);
+    context.quadraticCurveTo(52, 20, 48, 34);
+    context.quadraticCurveTo(46, 24, 37, 22);
+    context.fill();
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }
 
 /** Where mushroom `index` stands: a gentle S curve walking away from the camera. */
@@ -103,27 +124,26 @@ const STAND_OFFSET = new Vector3(-0.32, 0.13, -0.5);
 /** How far into the current beat we are, 0 on the beat, as a sharp hit that dies away. */
 export function beatPulse(now: number, origin: number, period: number) {
   if (period <= 0) return 0;
-  const phase = ((((now - origin) / period) % 1) + 1) % 1;
-  return Math.exp(-phase * 7);
+  return Math.exp(-beatPhase(now, origin, period) * 7);
 }
 
 interface View {
   readonly mushroom: MushroomView;
   readonly index: number;
+  /** Game-clock times of the last wrong tap on it and the last drum hit on it. */
   squishAt: number;
   hitAt: number;
+  hitStrength: number;
+  /** Its height right now as a share of its resting height, so Pom rides its bounce. */
+  stretch: number;
 }
 
-interface Particle {
-  readonly mesh: Mesh;
-  readonly material: MeshBasicMaterial | MeshStandardMaterial;
-  readonly velocity: Vector3;
-  readonly born: number;
-  readonly life: number;
-  readonly grow: number;
-  readonly gravity: number;
-  readonly spin: number;
-  readonly opacity: number;
+interface Ring {
+  readonly mesh: Mesh<RingGeometry, MeshBasicMaterial>;
+  born: number;
+  life: number;
+  grow: number;
+  opacity: number;
 }
 
 interface Arc {
@@ -137,47 +157,64 @@ interface Arc {
 
 /**
  * The mushroom drums in 3D: a twilight forest where giant drum-mushrooms wind away along an S
- * path. Pom the hedgehog bounces from cap to cap on the game clock, the "?" mushroom carries a
- * countdown ring, every cap pulses on the beat so the game plays without sound, and the forest
- * band on its log in the corner joins in layer by layer. It draws the game's frame and never
- * decides anything.
+ * path. The whole forest grooves on the game clock: every mushroom bounces on the beat with its
+ * cap wobbling after, the glowing toadstools pulse, the grass sways and the band on its log nods
+ * along, layer by layer. Pom the hedgehog bounces from cap to cap; each landing rings the drum
+ * skin and a perfect hit bursts gold with notes, a late one more softly. A wrong tap gives a
+ * soft, kind thud. At the end the band leaps up and the forest lights up. It draws the game's
+ * frame and never decides anything.
  */
 export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
   private frame?: DrumFrame;
   private round = -1;
   private readonly kit = new MushroomKit();
+  private readonly ripple = new SkinRipple();
+  private readonly forest: DrumForest;
   private readonly views = new Map<number, View>();
   private readonly pom: Pom;
   private readonly band: Band;
+  private readonly bandHome = new Vector3();
+  private bandScale = 1;
   private readonly dizzy = new Group();
   private readonly pomLight = new PointLight('#ffd9a0', 7, 9);
   private readonly ringTrack: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly ringFill: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly ground: Mesh;
   private readonly moon: Mesh;
-  private readonly spores: Points<BufferGeometry, PointsMaterial>;
-  private readonly sporeSpeed: Float32Array;
-  private readonly fireflies: Points<BufferGeometry, PointsMaterial>;
-  private trees: InstancedMesh[] = [];
-  private readonly trunkShape = new CylinderGeometry(0.18, 0.26, 2.4, 7);
-  private readonly crownShape = new ConeGeometry(1.3, 3.4, 8);
-  private readonly toadstoolShape = new SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  private readonly trunkMaterial = new MeshStandardMaterial({ color: '#2b2138', roughness: 1 });
-  private readonly crownMaterial = new MeshStandardMaterial({ color: '#ffffff', roughness: 1 });
-  private readonly toadstoolMaterial = new MeshBasicMaterial({ color: '#ffffff' });
+  private readonly sparks = new ParticleBurst({ glow: true, size: 0.34, capacity: 160 });
+  private readonly notes = new ParticleBurst({
+    size: 1.25,
+    capacity: 48,
+    gravity: 0.6,
+    drag: 1.6,
+  });
+  private readonly puffs = new ParticleBurst({
+    size: 0.5,
+    capacity: 48,
+    gravity: 0.5,
+    drag: 2.4,
+  });
+  private readonly rings: Ring[] = [];
   private readonly ringShape = new RingGeometry(0.78, 0.92, 40);
-  private readonly puffShape = new SphereGeometry(0.13, 10, 8);
   private readonly sparkShape = new OctahedronGeometry(0.08);
-  private readonly particles: Particle[] = [];
+  private nextRing = 0;
   private arcs: Arc[] = [];
   private hintArc: Arc | null = null;
   private readonly hits = new EventCounter();
   private readonly bonks = new EventCounter();
-  private pendingHit = false;
+  private pendingHit: HitGrade | null = null;
   /** The mushroom Pom last landed on, so each landing plays once. */
   private landedOn = -1;
+  /** Game-clock times of Pom's last landing and last bonk. */
   private landedAt = -10;
   private bonkedAt = -10;
+  /** The hop Pom is on or last took, so his landing is timed by the clock, not the frame. */
+  private lastHop: { to: number; end: number } | null = null;
+  /** Scene time the finale began, or −1. */
+  private partyFrom = -1;
+  private nextBurst = 0;
+  /** How much the forest moves with the beat: eases in and out as the music grooves or holds. */
+  private level = 0;
   private yaw = Math.PI / 2;
   private side = 1;
   private full = 0;
@@ -186,10 +223,21 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
   private readonly pomSpot = new Vector3();
   private readonly scratch = new Vector3();
   private readonly scratch2 = new Vector3();
+  private readonly tint = new Color();
+  private readonly groove: { -readonly [K in keyof Groove]: Groove[K] } = {
+    t: 0,
+    dt: 0,
+    phase: 0,
+    count: 0,
+    pulse: 0,
+    level: 0,
+    calm: false,
+    party: -1,
+  };
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { background: '#1d1946', fov: 44 });
-    this.scene.fog = new Fog(SKY.clone(), 13, 40);
+    this.scene.fog = new Fog(SKY.clone(), 13, 44);
     this.sun.color.set('#c9d4ff');
     this.sun.intensity = 1.5;
     this.fill.color.set('#8c80d8');
@@ -206,6 +254,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       new MeshBasicMaterial({ color: '#fff4cf', fog: false }),
     );
     this.scene.add(this.ground, this.moon);
+    this.forest = new DrumForest(this.scene);
 
     this.pom = buildPom();
     this.pom.group.scale.setScalar(0.95);
@@ -235,57 +284,21 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       ring.visible = false;
     }
 
-    // Spores drift around the camera's focus, so a few always float in view.
-    const sporeCount = 170;
-    const sporePositions = new Float32Array(sporeCount * 3);
-    this.sporeSpeed = new Float32Array(sporeCount);
-    for (let index = 0; index < sporeCount; index++) {
-      sporePositions[index * 3] = (Math.random() - 0.5) * 20;
-      sporePositions[index * 3 + 1] = Math.random() * 7;
-      sporePositions[index * 3 + 2] = -16 + Math.random() * 22;
-      this.sporeSpeed[index] = 0.15 + Math.random() * 0.35;
+    // Rings of light for drum hits, reused in turn.
+    for (let index = 0; index < RINGS; index++) {
+      const mesh = new Mesh(
+        this.ringShape,
+        new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      );
+      mesh.rotation.x = -Math.PI / 2 + HEAD_TILT;
+      mesh.visible = false;
+      this.rings.push({ mesh, born: -10, life: 0.6, grow: 1, opacity: 0 });
+      this.scene.add(mesh);
     }
-    const sporeGeometry = new BufferGeometry();
-    sporeGeometry.setAttribute('position', new BufferAttribute(sporePositions, 3));
-    this.spores = new Points(
-      sporeGeometry,
-      new PointsMaterial({
-        color: '#d6f7c4',
-        size: 0.12,
-        map: dotTexture(),
-        alphaTest: 0.01,
-        transparent: true,
-        opacity: 0.85,
-        blending: AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-
-    // Coloured fireflies that swirl around Pom while the whole band plays.
-    const flyCount = 48;
-    const flyGeometry = new BufferGeometry();
-    flyGeometry.setAttribute('position', new BufferAttribute(new Float32Array(flyCount * 3), 3));
-    const flyColors = new Float32Array(flyCount * 3);
-    const tint = new Color();
-    for (let index = 0; index < flyCount; index++) {
-      tint.set(CAP_COLORS[index % CAP_COLORS.length]);
-      flyColors.set([tint.r, tint.g, tint.b], index * 3);
-    }
-    flyGeometry.setAttribute('color', new BufferAttribute(flyColors, 3));
-    this.fireflies = new Points(
-      flyGeometry,
-      new PointsMaterial({
-        size: 0.3,
-        map: dotTexture(),
-        alphaTest: 0.01,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0,
-        blending: AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.scene.add(this.spores, this.fireflies);
+    this.notes.material.map?.dispose();
+    this.notes.material.map = noteTexture();
+    this.puffs.material.opacity = 0.55;
+    this.scene.add(this.sparks, this.notes, this.puffs);
 
     // The band rides with the camera, standing in the lower left corner of the view.
     this.band = buildBand();
@@ -297,7 +310,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
   setState(frame: DrumFrame) {
     this.frame = frame;
     if (frame.round !== this.round) this.rebuild(frame);
-    if (this.hits.take(frame.hits) > 0) this.pendingHit = true;
+    if (this.hits.take(frame.hits) > 0) this.pendingHit = frame.grade;
     if (this.bonks.take(frame.bonks) > 0) this.bonk(frame);
     this.syncViews(frame);
     this.syncHint(frame);
@@ -312,17 +325,24 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     this.camera.fov = 44 + Math.min(12, (narrow - 1) * 10);
     this.distance = 8.6 * narrow ** 0.7;
     super.layout(aspect);
-    // Fit the band into the lower left corner at a set depth in front of the camera.
+    // Fit the band into the lower left corner at a set depth in front of the camera. Narrow
+    // boards give it more of the width, so the musicians stay big enough to see them play.
     const depth = 5;
     const viewHeight = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth;
     const viewWidth = viewHeight * aspect;
-    const scale = Math.min((0.4 * viewWidth) / BAND_WIDTH, (0.24 * viewHeight) / BAND_HEIGHT);
+    const share = aspect < 0.8 ? 0.56 : aspect < 1.1 ? 0.46 : 0.4;
+    const scale = Math.min((share * viewWidth) / BAND_WIDTH, (0.24 * viewHeight) / BAND_HEIGHT);
+    this.bandScale = scale;
     this.band.group.scale.setScalar(scale);
-    this.band.group.position.set(
+    this.bandHome.set(
       -viewWidth / 2 + (BAND_WIDTH * scale) / 2 + viewWidth * 0.03,
       -viewHeight / 2 + viewHeight * 0.03,
       -depth,
     );
+    this.band.group.position.copy(this.bandHome);
+    // Point sizes for the fireflies and spores: device pixels per world unit at one unit away.
+    const pixels = this.height * this.renderer.getPixelRatio();
+    this.forest.setScale(pixels / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
   }
 
   protected update(dt: number, t: number) {
@@ -333,11 +353,63 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     const count = frame.mushrooms.length;
     if (!count) return;
 
+    // The beat, read from the game clock: everything that grooves moves to this.
+    const grid = frame.groove;
+    const phase = grid ? beatPhase(now, grid.origin, grid.period) : 0;
+    const beatNo = grid ? beatCount(now, grid.origin, grid.period) : 0;
+    const pulse = grid ? Math.exp(-phase * 7) : 0;
+    this.level = approach(this.level, grid && !calm ? 1 : 0, 5, dt);
+    const level = this.level;
+    if (frame.finished && this.partyFrom < 0) this.startParty();
+    const party = this.partyFrom >= 0 ? t - this.partyFrom : -1;
+    const partying = party >= 0 && party < PARTY_SECONDS;
+
     // Where Pom is: standing, or on the way from one cap to the next.
     const hop = frame.hop;
+    if (hop) this.lastHop = { to: hop.to, end: hop.end };
     const inAir = !!hop && now >= hop.start && now < hop.end;
     const standing = hop && now >= hop.end ? hop.to : hop ? hop.from : frame.at;
-    if (standing !== this.landedOn) this.land(frame, standing);
+    if (standing !== this.landedOn) this.land(frame, standing, now);
+
+    // The mushrooms: a bounce on every beat that ripples away from Pom down the path, the cap
+    // tipping after it, plus the squash of a drum hit or a wrong tap.
+    const partyWave = partying && !calm ? party * 2.2 : 0;
+    for (const view of this.views.values()) {
+      const ask = view.index === frame.ask;
+      const mushroom = view.mushroom;
+      const lag = Math.min(6, Math.abs(view.index - standing)) * 0.018;
+      const side = (beatNo + view.index) % 2 === 0 ? 1 : -1;
+      let stretch = 1 + bounceSquash(phase - lag) * (ask ? 0.06 : 0.045) * level;
+      let wobble = capWobble(phase - lag, side) * 0.08 * level;
+      const hitAge = now - view.hitAt;
+      const hit = hitSquash(hitAge) * view.hitStrength * (calm ? 0.5 : 1);
+      const miss = missSquash(now - view.squishAt) * (calm ? 0.1 : 0.2);
+      stretch += hit + miss;
+      if (partyWave) {
+        const wave = partyWave - view.index * 0.12 + standing * 0.12;
+        stretch += bounceSquash(wave) * 0.08;
+        wobble += capWobble(wave, side) * 0.1;
+      }
+      view.stretch = stretch;
+      squashStretch(stretch, mushroom.group.scale);
+      // The cap and skin give a little more than the stem, then tip after the body.
+      squashStretch(1 + (hit + miss) * 0.6, mushroom.head.scale);
+      mushroom.head.rotation.z = wobble;
+      const glow = ask ? 0.85 + pulse * 0.7 : 0.5 + pulse * 0.3;
+      const flash = hitAge >= 0 && hitAge < 0.5 ? (1 - hitAge / 0.5) * view.hitStrength * 3 : 0;
+      mushroom.cap.emissiveIntensity =
+        glow + flash + (frame.solo ? 0.25 : 0) + this.full * 0.3 + (partying ? 0.4 : 0);
+      if (mushroom.lantern) {
+        mushroom.lantern.rotation.y = calm ? 0.6 : t * 1.6;
+        mushroom.lantern.position.y = SKIN_Y + 0.55 + (calm ? 0 : Math.sin(t * 2.4) * 0.06);
+      }
+    }
+    this.ripple.update(now - this.landedAt, this.pendingStrength);
+    // Pom's lantern light flares with the hit, most for a perfect one.
+    const flare = now - this.landedAt;
+    this.pomLight.intensity =
+      7 + (flare >= 0 && flare < 0.5 ? (1 - flare / 0.5) * this.pendingStrength * 14 : 0);
+
     let lift = 0;
     let stretch = 0;
     if (inAir && hop) {
@@ -350,6 +422,8 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       stretch = Math.sin(p * Math.PI) * (calm ? 0.04 : 0.12);
     } else {
       standSpot(standing, this.pomSpot);
+      // He rides his mushroom's bounce.
+      this.pomSpot.y *= this.views.get(standing)?.stretch ?? 1;
     }
 
     // Which way Pom faces: sideways toward the next cap, so his snout and face show in profile.
@@ -372,75 +446,45 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       wiggle = calm ? 0 : Math.sin(t * 34) * 0.07;
     }
 
-    // Squash on landing, a crouch just before take-off.
-    const landedAge = t - this.landedAt;
-    let squash = landedAge < 0.35 ? (calm ? 0.08 : 0.26) * Math.exp(-landedAge * 12) : 0;
+    // Squash on landing, a crouch just before take-off, a nod on the beat while he stands.
+    const landedAge = now - this.landedAt;
+    let squash =
+      landedAge >= 0 && landedAge < 0.35 ? (calm ? 0.08 : 0.26) * Math.exp(-landedAge * 12) : 0;
     if (hop && now < hop.start && hop.start - now < 0.14)
       squash = Math.max(squash, (1 - (hop.start - now) / 0.14) * (calm ? 0.05 : 0.14));
     const sy = 1 - squash + stretch;
     const sxz = 1 + squash * 0.5 - stretch * 0.4;
+    // A soft thud after a wrong tap: he sits back and gives a small shake, no fall.
+    const bonkAge = now - this.bonkedAt;
+    const dizzy = bonkAge >= 0 && bonkAge < 1.1;
+    const sitBack = dizzy ? missSquash(bonkAge) * 0.5 : 0;
     this.pom.group.position.set(this.pomSpot.x, this.pomSpot.y + lift, this.pomSpot.z);
     this.pom.group.rotation.y = this.yaw;
-    this.pom.body.scale.set(sxz, sy, sxz);
-
-    // Dizzy after a bonk: a wobble and three little stars around his head.
-    const bonkAge = t - this.bonkedAt;
-    const dizzy = bonkAge < 1.1;
-    const wobble = dizzy && !calm ? Math.sin(bonkAge * 14) * 0.28 * (1 - bonkAge / 1.1) : 0;
-    this.pom.body.rotation.set(lean, 0, wobble + wiggle);
+    this.pom.body.scale.set(sxz, sy + sitBack, sxz);
+    const groove = !inAir && !frame.waiting ? nod(phase) * 0.09 * level : 0;
+    const wobble = dizzy && !calm ? Math.sin(bonkAge * 9) * 0.16 * (1 - bonkAge / 1.1) : 0;
+    this.pom.body.rotation.set(lean + groove, 0, wobble + wiggle);
     this.dizzy.visible = dizzy;
     if (dizzy)
       this.dizzy.children.forEach((star, index) => {
-        const angle = (calm ? 0 : bonkAge * 6) + (index / 3) * Math.PI * 2;
+        const angle = (calm ? 0 : bonkAge * 4) + (index / 3) * Math.PI * 2;
         star.position.set(
-          Math.cos(angle) * 0.38,
-          Math.sin(angle * 2) * 0.05,
-          Math.sin(angle) * 0.38,
+          Math.cos(angle) * 0.34,
+          Math.sin(angle * 2) * 0.04,
+          Math.sin(angle) * 0.34,
         );
         star.rotation.y = angle;
+        star.scale.setScalar(Math.min(1, bonkAge * 6) * (1 - Math.max(0, bonkAge - 0.8) / 0.3));
       });
 
     // Spines ripple through after a drum hit; the drumsticks come out for the finale.
-    const ripple = landedAge < 0.6 && !calm ? 1 - landedAge / 0.6 : 0;
+    const ripple = landedAge >= 0 && landedAge < 0.6 && !calm ? 1 - landedAge / 0.6 : 0;
     this.pom.ripple(ripple, t);
     this.pom.sticks.forEach((stick, index) => {
       stick.visible = frame.finished;
       const beat = frame.finished && !calm ? Math.max(0, Math.sin(t * 26 + index * Math.PI)) : 0;
       stick.rotation.x = 0.9 - beat * 0.7;
     });
-
-    // The beat: every cap pulses with it, the "?" most, unless the beat holds.
-    const beat =
-      frame.beat && !frame.held ? beatPulse(now, frame.beat.origin, frame.beat.period) : 0;
-    for (const view of this.views.values()) {
-      const ask = view.index === frame.ask;
-      const mushroom = view.mushroom;
-      let sy = 1;
-      let sxz = 1;
-      if (!calm) {
-        const grow = (ask ? 0.07 : 0.03) * beat;
-        sy += grow;
-        sxz += grow;
-      }
-      const hitAge = t - view.hitAt;
-      if (hitAge < 0.3) sy -= 0.14 * (1 - hitAge / 0.3);
-      const squishAge = t - view.squishAt;
-      if (squishAge < 0.7) {
-        const amount =
-          0.3 * (1 - squishAge / 0.7) * Math.abs(Math.cos(squishAge * (calm ? 0 : 16)));
-        sy -= amount;
-        sxz += amount * 0.5;
-      }
-      if (frame.finished && view.index === standing && !calm)
-        sy -= 0.05 * Math.abs(Math.sin(t * 26));
-      mushroom.head.scale.set(sxz, sy, sxz);
-      const glow = ask ? 0.85 + beat * 0.7 : 0.5 + beat * 0.3;
-      mushroom.cap.emissiveIntensity = glow + (frame.solo ? 0.25 : 0) + this.full * 0.3;
-      if (mushroom.lantern) {
-        mushroom.lantern.rotation.y = calm ? 0.6 : t * 1.6;
-        mushroom.lantern.position.y = SKIN_Y + 0.55 + (calm ? 0 : Math.sin(t * 2.4) * 0.06);
-      }
-    }
 
     // The countdown ring on the "?" fills up toward the landing.
     const ringOn = frame.ring && frame.ask !== null && this.views.has(frame.ask);
@@ -455,11 +499,12 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     }
 
     // Arcs: landing flashes fade, the hint arc glows steadily.
-    for (const arc of [...this.arcs]) {
+    for (let index = this.arcs.length - 1; index >= 0; index--) {
+      const arc = this.arcs[index]!;
       const age = t - arc.born;
       if (age > 1.2) {
         this.disposeArc(arc);
-        this.arcs.splice(this.arcs.indexOf(arc), 1);
+        this.arcs.splice(index, 1);
         continue;
       }
       const fade = 1 - clamp01((age - 0.6) / 0.6);
@@ -472,12 +517,31 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       this.hintArc.tube.material.opacity = glow;
     }
 
-    // The whole band lights up the forest.
-    this.full = approach(this.full, frame.layers >= MAX_LAYERS ? 1 : 0, 2, dt);
+    // The whole band lights up the forest; the finale lights it most.
+    this.full = approach(this.full, frame.layers >= MAX_LAYERS || partying ? 1 : 0, 2, dt);
     (this.scene.background as Color).copy(SKY).lerp(SKY_LIT, this.full * 0.6);
     this.scene.fog?.color.copy(this.scene.background as Color);
     this.fill.intensity = 1.35 + this.full * 0.8;
-    this.band.update(t, frame.layers, frame.held ? 0 : beat, calm);
+    const g = this.groove;
+    g.t = t;
+    g.dt = dt;
+    g.phase = phase;
+    g.count = beatNo;
+    g.pulse = pulse;
+    g.level = level;
+    g.calm = calm;
+    g.party = partying ? party : -1;
+    this.band.update(g, frame.layers);
+    // For the finale the band steps up toward the middle and a little bigger.
+    const forward =
+      partying && !calm ? Math.min(1, party * 2) * Math.min(1, (PARTY_SECONDS - party) * 2) : 0;
+    this.band.group.position.set(
+      this.bandHome.x * (1 - forward * 0.35),
+      this.bandHome.y,
+      this.bandHome.z,
+    );
+    this.band.group.scale.setScalar(this.bandScale * (1 + forward * 0.15));
+    if (partying) this.celebrate(t, party, standing, calm);
 
     // The camera follows Pom and looks ahead to the next mushrooms.
     const ahead = skinTop(Math.min(count - 1, standing + 2), this.scratch);
@@ -497,73 +561,45 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     this.ground.position.set(this.focus.x, 0, this.focus.z);
     this.moon.position.set(this.focus.x - 14, 26, this.focus.z - 70);
 
-    this.moveSpores(dt, t, calm);
-    this.moveParticles(dt, t);
+    this.forest.update(
+      dt,
+      this.focus,
+      this.moon.position,
+      pulse * (calm ? 0.4 : 1),
+      this.full,
+      partying ? 1 : 0,
+      calm,
+    );
+    this.moveRings(now);
+    this.sparks.update(dt);
+    this.notes.update(dt);
+    this.puffs.update(dt);
   }
+
+  /** How hard the last landing rang, for the skin ripple. */
+  private pendingStrength = 0;
 
   /** A fresh round: new path, new trees, Pom on his first mushroom, old events forgotten. */
   private rebuild(frame: DrumFrame) {
     this.round = frame.round;
+    this.ripple.detach();
     for (const view of [...this.views.values()]) this.release(view);
     for (const arc of this.arcs) this.disposeArc(arc);
     this.arcs = [];
     if (this.hintArc) this.disposeArc(this.hintArc);
     this.hintArc = null;
-    this.pendingHit = false;
+    this.pendingHit = null;
     this.landedOn = frame.hop ? frame.hop.from : frame.at;
     this.landedAt = -10;
     this.bonkedAt = -10;
+    this.lastHop = null;
+    this.partyFrom = -1;
     this.focus.set(0, 0, 0);
-    this.plantForest(frame.mushrooms.length);
-  }
-
-  /** Trees and little glowing toadstools along both sides of the path. */
-  private plantForest(count: number) {
-    for (const mesh of this.trees) {
-      mesh.removeFromParent();
-      mesh.dispose();
-    }
-    const spots = Math.max(8, count + 12);
-    const trees = spots * 2;
-    const trunks = new InstancedMesh(this.trunkShape, this.trunkMaterial, trees);
-    const crowns = new InstancedMesh(this.crownShape, this.crownMaterial, trees);
-    const toadstools = new InstancedMesh(this.toadstoolShape, this.toadstoolMaterial, spots * 4);
-    const matrix = new Matrix4();
-    const turn = new Quaternion();
-    const size = new Vector3();
-    const where = new Vector3();
-    const tone = new Color();
-    const shades = ['#1f3a4a', '#243154', '#2d2a58', '#1d4044'];
-    let tree = 0;
-    let stool = 0;
-    for (let spot = -4; spot < spots - 4; spot++) {
-      const p = pathPoint(spot);
-      for (const side of [-1, 1]) {
-        const wobble = Math.sin(spot * 12.9898 + side * 78.233) * 43758.5453;
-        const jitter = wobble - Math.floor(wobble);
-        const scale = 0.8 + jitter * 0.7;
-        where.set(p.x + side * (5 + jitter * 4), 1.2 * scale, p.z + (jitter - 0.5) * 1.6);
-        size.set(scale, scale, scale);
-        trunks.setMatrixAt(tree, matrix.compose(where, turn, size));
-        where.y = (2.4 + 1.6) * scale;
-        crowns.setMatrixAt(tree, matrix.compose(where, turn, size));
-        crowns.setColorAt(tree, tone.set(shades[(spot + 4 + (side > 0 ? 1 : 0)) % shades.length]));
-        tree++;
-        for (let k = 0; k < 2; k++) {
-          const off = (jitter * 2.3 + k * 1.7) % 1;
-          where.set(p.x + side * (1.8 + off * 2.2), 0, p.z + (off - 0.5) * 2.4);
-          size.setScalar(0.35 + off * 0.45);
-          toadstools.setMatrixAt(stool, matrix.compose(where, turn, size));
-          toadstools.setColorAt(
-            stool,
-            tone.set(CAP_COLORS[(spot + 4 + k * 2 + side) & 3]).multiplyScalar(0.7),
-          );
-          stool++;
-        }
-      }
-    }
-    this.trees = [trunks, crowns, toadstools];
-    this.scene.add(trunks, crowns, toadstools);
+    for (const ring of this.rings) ring.mesh.visible = false;
+    this.sparks.stop();
+    this.notes.stop();
+    this.puffs.stop();
+    this.forest.plant(frame.mushrooms.length, pathPoint);
   }
 
   /** Keeps mushrooms built only around Pom, with the right number on each skin. */
@@ -582,7 +618,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
         const built = this.kit.build(capColor(index, mushroom), p.height, mushroom.fresh, p.lean);
         built.group.position.set(p.x, 0, p.z);
         this.scene.add(built.group);
-        view = { mushroom: built, index, squishAt: -10, hitAt: -10 };
+        view = { mushroom: built, index, squishAt: -10, hitAt: -10, hitStrength: 0, stretch: 1 };
         this.views.set(index, view);
       }
       view.mushroom.label.update(this.text(frame, index));
@@ -608,56 +644,121 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     if (this.ringTrack.parent === view.mushroom.head) {
       view.mushroom.head.remove(this.ringTrack, this.ringFill);
     }
+    if (view.index === this.landedOn) this.ripple.detach();
     this.kit.release(view.mushroom);
     this.views.delete(view.index);
   }
 
-  /** Pom touches down on a drum: a ring spreads, the step arc flashes, the spines ripple. */
-  private land(frame: DrumFrame, index: number) {
+  /**
+   * Pom touches down on a drum at game time `now`. The skin ripples and the mushroom squashes and
+   * rebounds; a right answer's hit also rings light out over the skin and puffs out sparks and
+   * spores, a perfect one gold with notes, a late one smaller and paler.
+   */
+  private land(frame: DrumFrame, index: number, now: number) {
     const before = this.landedOn;
     this.landedOn = index;
-    this.landedAt = this.elapsed;
+    // The landing belongs to the beat the hop ended on, even if this frame came a little later.
+    const at = this.lastHop && this.lastHop.to === index ? Math.min(now, this.lastHop.end) : now;
+    this.landedAt = at;
+    const grade = this.pendingHit;
+    this.pendingHit = null;
+    const strength = HIT_STRENGTH[grade ?? 'land'];
+    this.pendingStrength = grade === 'perfect' ? 1 : grade === 'good' ? 0.65 : 0.4;
     const view = this.views.get(index);
-    if (view) view.hitAt = this.elapsed;
-    const top = skinTop(index, new Vector3());
-    const hit = this.pendingHit;
-    this.pendingHit = false;
-    this.ring(top, hit ? '#ffe27a' : '#ffffff', hit ? 2.6 : 1.8);
+    if (view) {
+      view.hitAt = at;
+      view.hitStrength = strength;
+      this.ripple.attach(view.mushroom.skin, this.kit.skinRest);
+    }
+    const top = skinTop(index, this.scratch);
+    const calm = this.calm;
+    if (grade === 'perfect') {
+      this.ring(top, '#ffe27a', 2.8, 0.7, 0, 0.95);
+      this.ring(top, '#ffffff', 2.2, 0.6, 0.1, 0.7);
+      this.sparks.burst(top, '#ffd23f', calm ? 6 : 18, { speed: 4, spread: 0.4, life: 1 });
+      this.sparks.burst(top, '#fff6bf', calm ? 3 : 10, { speed: 2.6, spread: 0.5, life: 0.8 });
+      for (let k = 0; k < (calm ? 2 : 5); k++)
+        this.notes.burst(top, NOTE_COLORS[k % NOTE_COLORS.length]!, 1, {
+          speed: 2.6,
+          spread: 0.3,
+          life: 1.4,
+        });
+    } else if (grade === 'good') {
+      this.ring(top, '#e6f2ff', 1.9, 0.55, 0, 0.7);
+      this.sparks.burst(top, '#d6f7c4', calm ? 3 : 6, { speed: 1.8, spread: 0.4, life: 0.6 });
+    } else {
+      this.ring(top, '#ffffff', 1.6, 0.5, 0, 0.45);
+    }
     const mushroom = frame.mushrooms[index];
     if (mushroom && !mushroom.fresh && mushroom.step !== 0 && before >= 0 && before !== index) {
       const arc = this.arc(before, index, stepLabel(mushroom.step), '#ffd23f', `flash-${index}`);
       this.arcs.push(arc);
     }
-    if (hit && !this.calm)
-      for (let k = 0; k < 10; k++) {
-        const angle = (k / 10) * Math.PI * 2;
-        this.spawn(
-          this.sparkShape,
-          new MeshBasicMaterial({ color: k % 2 ? '#ffd23f' : '#fff6bf', transparent: true }),
-          top,
-          new Vector3(Math.cos(angle) * 1.4, 3 + (k % 3) * 0.6, Math.sin(angle) * 1.4),
-          { life: 1, gravity: 7, spin: 8 },
-        );
-      }
   }
 
-  /** A wrong answer: the "?" cap squishes, spores puff up, and Pom gets dizzy. */
+  /** A wrong answer: a soft thud. The "?" cap gives gently, a little dust puffs, Pom sits back. */
   private bonk(frame: DrumFrame) {
-    this.bonkedAt = this.elapsed;
+    const now = frame.now();
+    this.bonkedAt = now;
     if (frame.ask === null) return;
     const view = this.views.get(frame.ask);
-    if (view) view.squishAt = this.elapsed;
-    const top = skinTop(frame.ask, new Vector3());
-    for (let k = 0; k < 9; k++) {
-      const angle = (k / 9) * Math.PI * 2;
-      const from = top.clone().add(new Vector3(Math.cos(angle) * 0.6, 0.1, Math.sin(angle) * 0.6));
-      this.spawn(
-        this.puffShape,
-        new MeshStandardMaterial({ color: '#b9b2d8', transparent: true, opacity: 0.8 }),
-        from,
-        new Vector3(Math.cos(angle) * 0.6, 0.8 + (k % 3) * 0.25, Math.sin(angle) * 0.6),
-        { life: 1.1, grow: 1.6, gravity: -0.3, opacity: 0.8 },
-      );
+    if (view) view.squishAt = now;
+    const top = skinTop(frame.ask, this.scratch);
+    this.puffs.burst(top, '#b9b2d8', this.calm ? 4 : 9, { speed: 0.9, spread: 0.35, life: 1.1 });
+  }
+
+  /** The song is over: the band leaps up, the forest lights up and notes fly. */
+  private startParty() {
+    this.partyFrom = this.elapsed;
+    this.nextBurst = 0;
+  }
+
+  private celebrate(t: number, party: number, standing: number, calm: boolean) {
+    if (party < this.nextBurst) return;
+    this.nextBurst = calm ? Infinity : this.nextBurst + 0.42;
+    const top = skinTop(standing, this.scratch);
+    const color = CAP_COLORS[Math.floor(party * 3) % CAP_COLORS.length]!;
+    this.sparks.burst(top, color, calm ? 8 : 14, { speed: 3.6, spread: 0.4, life: 1.1 });
+    this.notes.burst(top, NOTE_COLORS[Math.floor(t * 7) % NOTE_COLORS.length]!, calm ? 2 : 3, {
+      speed: 2,
+      spread: 0.35,
+      life: 1.5,
+    });
+    if (!calm) this.ring(top, color, 2.6, 0.7, 0, 0.8);
+  }
+
+  /** Starts a ring of light spreading over a drum skin, `delay` seconds from now. */
+  private ring(
+    at: Vector3,
+    color: string,
+    grow: number,
+    life: number,
+    delay: number,
+    opacity: number,
+  ) {
+    const ring = this.rings[this.nextRing]!;
+    this.nextRing = (this.nextRing + 1) % RINGS;
+    ring.born = (this.frame?.now() ?? 0) + delay;
+    ring.life = life;
+    ring.grow = grow;
+    ring.opacity = opacity;
+    ring.mesh.position.set(at.x, at.y + 0.06, at.z);
+    ring.mesh.material.color.set(color);
+    ring.mesh.scale.setScalar(0.6);
+    ring.mesh.visible = false;
+  }
+
+  private moveRings(now: number) {
+    for (const ring of this.rings) {
+      const age = now - ring.born;
+      if (age < 0 || age > ring.life) {
+        ring.mesh.visible = false;
+        continue;
+      }
+      const p = age / ring.life;
+      ring.mesh.visible = true;
+      ring.mesh.scale.setScalar(0.6 + (1 - (1 - p) ** 3) * ring.grow);
+      ring.mesh.material.opacity = ring.opacity * (1 - p) * (1 - p);
     }
   }
 
@@ -717,106 +818,21 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     arc.label.texture.dispose();
   }
 
-  private ring(at: Vector3, color: string, grow: number) {
-    const ring = this.spawn(
-      this.ringShape,
-      new MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false }),
-      at.clone().setY(at.y + 0.06),
-      new Vector3(),
-      { life: 0.6, grow, opacity: 0.9 },
-    );
-    ring.rotation.x = -Math.PI / 2 + HEAD_TILT;
-  }
-
-  private spawn(
-    geometry: BufferGeometry,
-    material: MeshBasicMaterial | MeshStandardMaterial,
-    at: Vector3,
-    velocity: Vector3,
-    options: { life: number; grow?: number; gravity?: number; spin?: number; opacity?: number },
-  ) {
-    const mesh = new Mesh(geometry, material);
-    mesh.position.copy(at);
-    this.scene.add(mesh);
-    this.particles.push({
-      mesh,
-      material,
-      velocity,
-      born: this.elapsed,
-      life: options.life,
-      grow: options.grow ?? 0,
-      gravity: options.gravity ?? 0,
-      spin: options.spin ?? 0,
-      opacity: options.opacity ?? 1,
-    });
-    return mesh;
-  }
-
-  private moveParticles(dt: number, t: number) {
-    for (const particle of [...this.particles]) {
-      const age = t - particle.born;
-      if (age > particle.life) {
-        particle.mesh.removeFromParent();
-        particle.material.dispose();
-        this.particles.splice(this.particles.indexOf(particle), 1);
-        continue;
-      }
-      particle.velocity.y -= particle.gravity * dt;
-      particle.mesh.position.addScaledVector(particle.velocity, dt);
-      particle.mesh.rotation.y += particle.spin * dt;
-      if (particle.grow) particle.mesh.scale.setScalar(1 + age * particle.grow * 2);
-      particle.material.opacity = particle.opacity * (1 - age / particle.life);
-    }
-  }
-
-  private moveSpores(dt: number, t: number, calm: boolean) {
-    this.spores.position.set(this.focus.x, 0, this.focus.z);
-    this.fireflies.position.set(this.focus.x, 0, this.focus.z);
-    if (!calm) {
-      const positions = this.spores.geometry.getAttribute('position') as BufferAttribute;
-      for (let index = 0; index < positions.count; index++) {
-        let y = positions.getY(index) + this.sporeSpeed[index] * dt;
-        if (y > 7) y = 0;
-        positions.setY(index, y);
-        positions.setX(index, positions.getX(index) + Math.sin(t * 0.7 + index) * dt * 0.1);
-      }
-      positions.needsUpdate = true;
-    }
-    this.fireflies.material.opacity = this.full;
-    this.fireflies.visible = this.full > 0.01;
-    if (this.fireflies.visible) {
-      const positions = this.fireflies.geometry.getAttribute('position') as BufferAttribute;
-      const clock = calm ? 0 : t;
-      for (let index = 0; index < positions.count; index++) {
-        const angle = index * 2.4 + clock * (0.6 + (index % 5) * 0.12);
-        const radius = 1.6 + (index % 7) * 0.45;
-        positions.setXYZ(
-          index,
-          Math.cos(angle) * radius,
-          1.6 + (index % 4) * 0.6 + Math.sin(clock * 2 + index) * 0.3,
-          Math.sin(angle) * radius - 1.5,
-        );
-      }
-      positions.needsUpdate = true;
-    }
-  }
-
   override dispose() {
+    this.ripple.dispose();
     for (const view of [...this.views.values()]) this.release(view);
     for (const arc of this.arcs) this.disposeArc(arc);
     if (this.hintArc) this.disposeArc(this.hintArc);
-    for (const particle of this.particles) {
-      particle.mesh.removeFromParent();
-      particle.material.dispose();
-    }
-    for (const mesh of this.trees) mesh.dispose();
+    this.forest.dispose();
     this.kit.dispose();
-    for (const geometry of [this.ringShape, this.puffShape, this.sparkShape]) geometry.dispose();
-    for (const points of [this.spores, this.fireflies]) {
-      points.geometry.dispose();
-      points.material.map?.dispose();
-      points.material.dispose();
+    for (const ring of this.rings) {
+      ring.mesh.removeFromParent();
+      ring.mesh.material.dispose();
     }
+    this.ringShape.dispose();
+    this.sparks.dispose();
+    this.notes.dispose();
+    this.puffs.dispose();
     super.dispose();
   }
 }

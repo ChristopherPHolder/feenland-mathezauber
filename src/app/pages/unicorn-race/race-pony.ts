@@ -22,8 +22,13 @@ import type { Outfit } from './race-store';
 import {
   CoatPaint,
   COATS,
+  EYES,
+  featherColour,
+  HairStyle,
   hasHorn,
   hasWings,
+  HoofPaint,
+  HOOVES,
   Horse,
   HORNS,
   HornPaint,
@@ -32,6 +37,9 @@ import {
   Marking,
   SHINY_MANES,
   spotColour,
+  WingId,
+  WingPaint,
+  WINGS,
 } from './horse';
 interface Look {
   readonly coat: string;
@@ -50,6 +58,14 @@ interface Look {
   readonly shinyMane?: boolean;
   /** The flight feathers; the coverts above them take the coat's shade. */
   readonly feather: string;
+  /** Wings in colours of their own, which replace `feather` and the shade on the coverts. */
+  readonly wingPaint?: WingId;
+  /** How the mane and tail are done; flowing when not given. */
+  readonly hair?: HairStyle;
+  /** The iris colour; a dark eye when not given. */
+  readonly eye?: string;
+  /** Painted hooves; a dark take on the shade when not given. */
+  readonly hoof?: HoofPaint;
   readonly bow: boolean;
   readonly crown: boolean;
   /** Below 1 the pony is see-through, like a shadow. */
@@ -139,6 +155,11 @@ function lookFor(id: RacerId, horse: Horse): Look {
     spot: ghost ? GHOST.mark : spotColour(horse.coat),
     finish: ghost ? undefined : (COATS[horse.coat] as CoatPaint).finish,
     shinyMane: !ghost && SHINY_MANES.has(horse.mane),
+    // The shadow takes the horse's shape, hairstyle included, but none of its colours.
+    hair: horse.hair,
+    eye: ghost ? undefined : EYES[horse.eyes],
+    hoof: ghost ? undefined : HOOVES[horse.hooves],
+    wingPaint: ghost ? undefined : horse.wings,
     // Pale feathers on any coat: a lighter take on the coat, so a dark horse has dusky wings.
     feather: new Color(paint.coat).lerp(new Color('#ffffff'), 0.7).getStyle(),
     bow: false,
@@ -265,6 +286,107 @@ const NECK_PIVOT = new Vector3(0, 1.28, -0.52);
 const HEAD_PIVOT = new Vector3(0, 0.7, -0.46);
 /** Where the body rocks from: the hips, so a rearing pony keeps its hind hooves down. */
 const HIPS = new Vector3(0, 1.05, 0.45);
+/** How stiff each length of the tail is, from the dock (muscle) to the tip (only hair). */
+const TAIL_STIFFNESS = [240, 90, 36, 16, 9, 6, 4, 3, 2, 2, 2];
+/** Across the pony, for laying the braid's knots. */
+const KNOT_SIDE = new Vector3(1, 0, 0);
+/** Flight feathers in each wing. */
+const FEATHERS = 8;
+/** The top line of the neck, ring by ring, where the mane grows. */
+const CREST = NECK.map((ring, index) => {
+  const before = NECK[Math.max(0, index - 1)];
+  const after = NECK[Math.min(NECK.length - 1, index + 1)];
+  const length = Math.hypot(after.y - before.y, after.z - before.z) || 1;
+  return new Vector3(
+    0,
+    ring.y - ((after.z - before.z) / length) * ring.ry,
+    ring.z + ((after.y - before.y) / length) * ring.ry,
+  );
+});
+/** A point on the crest, from just behind the ears (0) down to the withers (1). */
+function crestAt(share: number): Vector3 {
+  const along = 4.5 - share * 3.9;
+  const from = CREST[Math.floor(along)];
+  const to = CREST[Math.min(CREST.length - 1, Math.floor(along) + 1)];
+  return from.clone().lerp(to, along % 1);
+}
+/**
+ * How a hairstyle is built. The mane is a row of locks along the crest, each a short chain:
+ * its segments' rest directions as [back, out] turns (out is mirrored for the locks on the
+ * other side), how stiff and long they are, and the size of the lock drawn on each.
+ */
+interface Haircut {
+  readonly locks: number;
+  /** Segment length at the poll and at the withers. */
+  readonly lockLength: readonly [number, number];
+  readonly lockHang: readonly (readonly [number, number])[];
+  readonly lockStiffness: readonly number[];
+  readonly lockDrag: number;
+  /** Each drawn lock's half width, its length as a share of the segment, and its depth. */
+  readonly lockSize: readonly (readonly [number, number, number])[];
+  /** Locks that stand up like a brush instead of falling to the sides of the neck. */
+  readonly upright?: boolean;
+  /** Plaits instead of loose locks. */
+  readonly braids?: boolean;
+  readonly forelock: number;
+  readonly tailLengths: number;
+  readonly tailWidth: number;
+}
+const FLOWING: Haircut = {
+  locks: 19,
+  lockLength: [0.15, 0.24],
+  lockHang: [
+    [-0.35, 0.8],
+    [-0.15, 0.45],
+  ],
+  lockStiffness: [200, 60],
+  lockDrag: 1.2,
+  lockSize: [
+    [0.042, 0.62, 0.068],
+    [0.034, 0.6, 0.055],
+  ],
+  forelock: 0.17,
+  tailLengths: 9,
+  tailWidth: 0.085,
+};
+const HAIRCUTS: Readonly<Record<HairStyle, Haircut>> = {
+  flowing: FLOWING,
+  // Three lengths to a lock, so the mane falls well down the neck, and a tail that sweeps.
+  long: {
+    ...FLOWING,
+    lockLength: [0.15, 0.22],
+    lockHang: [
+      [-0.35, 0.8],
+      [-0.15, 0.45],
+      [-0.05, 0.2],
+    ],
+    lockStiffness: [200, 60, 24],
+    lockDrag: 1.3,
+    lockSize: [
+      [0.04, 0.62, 0.064],
+      [0.034, 0.6, 0.054],
+      [0.028, 0.6, 0.044],
+    ],
+    forelock: 0.25,
+    tailLengths: 11,
+    tailWidth: 0.095,
+  },
+  // A clipped mane that stands straight up off the crest, and a short tail.
+  short: {
+    ...FLOWING,
+    locks: 23,
+    lockLength: [0.075, 0.09],
+    lockHang: [[-2.3, 0]],
+    lockStiffness: [900],
+    lockDrag: 0.4,
+    lockSize: [[0.026, 0.62, 0.05]],
+    upright: true,
+    forelock: 0.09,
+    tailLengths: 6,
+    tailWidth: 0.08,
+  },
+  braids: { ...FLOWING, braids: true },
+};
 interface Leg {
   readonly hip: Group;
   readonly knee: Group;
@@ -519,7 +641,16 @@ export class Pony {
             })
           : skin(look.coat);
     const shade = skin(look.shade);
-    const hoof = skin(new Color(look.shade).multiplyScalar(0.55).getStyle(), 0.4);
+    const hoof = look.hoof?.colour
+      ? look.hoof.metal
+        ? new MeshStandardMaterial({
+            color: look.hoof.colour,
+            roughness: 0.3,
+            metalness: 0.45,
+            emissive: new Color(look.hoof.colour).multiplyScalar(0.15),
+          })
+        : skin(look.hoof.colour, 0.35)
+      : skin(new Color(look.shade).multiplyScalar(0.55).getStyle(), 0.4);
     const mark = skin(look.mark);
     const hair = look.mane.map((color) =>
       look.shinyMane
@@ -540,11 +671,14 @@ export class Pony {
     body.add(this.neck);
     this.head.position.copy(HEAD_PIVOT);
     this.neck.add(this.head);
-    this.buildHead(look, coat, shade, ink, mark);
-    this.buildMane(hair);
-    this.tail = this.buildTail(body);
+    const cut = HAIRCUTS[look.hair ?? 'flowing'];
+    const iris = look.eye && look.eye !== INK ? skin(look.eye, 0.3) : null;
+    this.buildHead(look, coat, shade, ink, mark, cut, iris);
+    if (cut.braids) this.buildBraids(hair);
+    else this.buildMane(hair, cut);
+    this.tail = this.buildTail(body, cut);
     this.strands = hair.map((material, index) => {
-      const strand = new HairTube(this.tail, material, index - 1, 0.085);
+      const strand = new HairTube(this.tail, material, index - 1, cut.tailWidth);
       this.root.add(strand.mesh);
       return strand;
     });
@@ -556,10 +690,11 @@ export class Pony {
         this.legs.push(leg);
       }
     if (look.marking === 'spots') addSpots(body, skin(look.spot));
+    if (look.marking === 'pinto') addPatches(body, skin(look.spot));
     if (look.finish === 'stars') addStars(body);
     if (look.wings) {
-      const feather = skin(look.feather, 0.7);
-      for (const side of [-1, 1]) this.addWing(body, side, feather, shade);
+      const [feathers, covert] = this.wingMaterials(look, shade, skin);
+      for (const side of [-1, 1]) this.addWing(body, side, feathers, covert);
     }
     if (look.bow) {
       const ribbon = skin('#ff6fa6', 0.5);
@@ -825,7 +960,15 @@ export class Pony {
     this.drawHair();
     this.fresh = true;
   }
-  private buildHead(look: Look, coat: Material, shade: Material, ink: Material, mark: Material) {
+  private buildHead(
+    look: Look,
+    coat: Material,
+    shade: Material,
+    ink: Material,
+    mark: Material,
+    cut: Haircut,
+    iris: Material | null,
+  ) {
     const head = this.head;
     head.add(new Mesh(loft(HEAD), coat));
     // A star sits between the eyes; a blaze runs from there down to the nose.
@@ -837,8 +980,10 @@ export class Pony {
       transparent: this.ghost,
       opacity: look.opacity,
     });
+    // A coloured eye is an iris with a dark pupil in it; a dark eye is all pupil.
     for (const side of [-1, 1]) {
-      head.add(blob(0.022, 0.044, 0.044, ink, side * 0.122, -0.075, -0.115));
+      head.add(blob(0.022, 0.044, 0.044, iris ?? ink, side * 0.122, -0.075, -0.115));
+      if (iris) head.add(blob(0.012, 0.027, 0.025, ink, side * 0.134, -0.077, -0.117));
       head.add(blob(0.012, 0.014, 0.014, glint, side * 0.136, -0.058, -0.13));
       head.add(blob(0.012, 0.02, 0.016, ink, side * 0.045, -0.445, -0.515));
       // Each ear turns from its base, so it can prick forward, pin back or droop.
@@ -886,85 +1031,161 @@ export class Pony {
         head,
         new Vector3(side * 0.05, 0.13, -0.05),
         [hang(0.95, side * 0.25)],
-        { length: 0.17, stiffness: [70], drag: 2.4 },
+        { length: cut.forelock, stiffness: [70], drag: 2.4 },
       );
       this.locks.push(chain);
-      this.hair.add(index, chain, 0, new Vector3(0.045, 0.1, 0.035));
+      this.hair.add(index, chain, 0, new Vector3(0.045, cut.forelock * 0.6, 0.035));
     }
   }
   /**
-   * Locks along the crest of the neck, falling to both sides. Each lock is two lengths of hair,
-   * so it bends as it swings, and longer toward the withers like a real mane.
+   * Locks along the crest of the neck, falling to both sides. Each lock is a few lengths of
+   * hair, so it bends as it swings, and longer toward the withers like a real mane. A short
+   * mane's locks stand straight up instead, like a brush.
    */
-  private buildMane(hair: readonly Material[]) {
-    const crest = NECK.map((ring, index) => {
-      const before = NECK[Math.max(0, index - 1)];
-      const after = NECK[Math.min(NECK.length - 1, index + 1)];
-      const length = Math.hypot(after.y - before.y, after.z - before.z) || 1;
-      return new Vector3(
-        0,
-        ring.y - ((after.z - before.z) / length) * ring.ry,
-        ring.z + ((after.y - before.y) / length) * ring.ry,
-      );
-    });
-    const ridge: Ring[] = [];
-    const locks = 19;
-    for (let index = 0; index < locks; index++) {
+  private buildMane(hair: readonly Material[], cut: Haircut) {
+    for (let index = 0; index < cut.locks; index++) {
       // From just behind the ears down to the withers.
-      const share = index / (locks - 1);
-      const along = 4.5 - share * 3.9;
-      const from = crest[Math.floor(along)];
-      const to = crest[Math.min(crest.length - 1, Math.floor(along) + 1)];
-      const point = from.clone().lerp(to, along % 1);
-      ridge.push({ y: point.y - 0.012, z: point.z - 0.008, rx: 0.05, ry: 0.045 });
+      const share = index / (cut.locks - 1);
       const side = index % 2 ? 1 : -1;
-      const length = 0.15 + share * 0.09;
+      const length = lerp(cut.lockLength[0], cut.lockLength[1], share);
       const chain = new HairChain(
         this.neck,
-        point,
-        [hang(-0.35, side * 0.8), hang(-0.15, side * 0.45)],
+        crestAt(share),
+        cut.lockHang.map(([back, out]) => hang(back, side * out)),
         {
           length,
-          stiffness: [200, 60],
-          drag: 1.2,
-          side,
-          clearance: [0.09 + share * 0.12, 0.1 + share * 0.15],
+          stiffness: cut.lockStiffness,
+          drag: cut.lockDrag,
+          ...(cut.upright
+            ? {}
+            : {
+                side,
+                clearance: cut.lockHang.map(
+                  (_, segment) => 0.09 + segment * 0.01 + share * (0.12 + segment * 0.03),
+                ),
+              }),
         },
       );
       this.locks.push(chain);
       const color = index % hair.length;
-      this.hair.add(color, chain, 0, new Vector3(0.042, length * 0.62, 0.068));
-      this.hair.add(color, chain, 1, new Vector3(0.034, length * 0.6, 0.055));
+      cut.lockSize.forEach(([width, along, depth], segment) =>
+        this.hair.add(color, chain, segment, new Vector3(width, length * along, depth)),
+      );
     }
-    this.neck.add(new Mesh(loft(ridge, 8), hair[0]));
+    this.addRidge(hair[0]);
   }
   /**
-   * A tail of nine lengths, drawn as three strands, carried up from the dock and falling in a
-   * long, full sweep. It is simulated, so it streams, swings and whips with the pony.
+   * A mane in one thick braid down the crest: knots laid in a herringbone, taking the mane's
+   * colours in turn, with the plait's end hanging loose at the withers so it still swings.
    */
-  private buildTail(body: Group): HairChain {
-    const lengths = 9;
+  private buildBraids(hair: readonly Material[]) {
+    const steps = 11;
+    for (let step = 0; step < steps; step++) {
+      const share = step / (steps - 1);
+      const along = crestAt(Math.min(1, share + 0.02))
+        .sub(crestAt(Math.max(0, share - 0.02)))
+        .normalize();
+      const up = new Vector3(0, along.z, -along.y).multiplyScalar(along.z > 0 ? 1 : -1);
+      if (up.y < 0) up.negate();
+      for (const side of [-1, 1]) {
+        const knot = new Mesh(BALL, hair[(step + (side > 0 ? 1 : 0)) % hair.length]);
+        const size = 1.1 - share * 0.25;
+        knot.scale.set(0.05 * size, 0.036 * size, 0.08 * size);
+        knot.matrix.makeBasis(KNOT_SIDE, up, along);
+        knot.quaternion.setFromRotationMatrix(knot.matrix);
+        // Each knot leans out from the middle of the braid, the two sides making a V.
+        knot.rotateY(side * 0.6);
+        knot.position
+          .copy(crestAt(share))
+          .addScaledVector(up, 0.026)
+          .addScaledVector(KNOT_SIDE, side * 0.034 * size);
+        this.neck.add(knot);
+      }
+    }
+    const end = new HairChain(
+      this.neck,
+      crestAt(1).add(new Vector3(0, 0.01, 0.02)),
+      [hang(-0.6, 0), hang(-0.3, 0), hang(-0.1, 0), hang(0, 0), hang(0, 0)],
+      { length: 0.06, stiffness: [400, 220, 120, 70, 40], drag: 0.8 },
+    );
+    this.locks.push(end);
+    for (let knot = 0; knot < 4; knot++) {
+      const size = 0.058 - knot * 0.005;
+      this.hair.add(knot % hair.length, end, knot, new Vector3(size * 0.85, 0.042, size));
+    }
+    // A little tuft where the plait is tied off.
+    this.hair.add(1 % hair.length, end, 4, new Vector3(0.03, 0.05, 0.04));
+    this.addRidge(hair[0]);
+  }
+  /** The roots of the mane: a low ridge along the crest that the locks grow out of. */
+  private addRidge(material: Material) {
+    const ridge: Ring[] = Array.from({ length: 19 }, (_, index) => {
+      const point = crestAt(index / 18);
+      return { y: point.y - 0.012, z: point.z - 0.008, rx: 0.05, ry: 0.045 };
+    });
+    this.neck.add(new Mesh(loft(ridge, 8), material));
+  }
+  /**
+   * A tail of several lengths, drawn as three strands, carried up from the dock and falling in
+   * a long, full sweep. It is simulated, so it streams, swings and whips with the pony.
+   */
+  private buildTail(body: Group, cut: Haircut): HairChain {
     const root = new Vector3(0, 1.36, 0.76);
     this.dock.position.copy(root);
     body.add(this.dock);
     const chain = new HairChain(
       body,
       root,
-      Array.from({ length: lengths }, (_, index) => hang(Math.min(0, -0.5 + index * 0.18), 0)),
-      { length: 0.12, stiffness: [240, 90, 36, 16, 9, 6, 4, 3, 2], drag: 2.1 },
+      Array.from({ length: cut.tailLengths }, (_, index) =>
+        hang(Math.min(0, -0.5 + index * 0.18), 0),
+      ),
+      { length: 0.12, stiffness: TAIL_STIFFNESS.slice(0, cut.tailLengths), drag: 2.1 },
     );
     return chain;
   }
+  /**
+   * The flight feathers, front to back, and the coverts over them: a pale take on the coat
+   * under coverts in its shade, or the wing colours the child picked.
+   */
+  private wingMaterials(
+    look: Look,
+    shade: Material,
+    skin: (color: string, roughness?: number) => Material,
+  ): [Material[], Material] {
+    const paint = look.wingPaint;
+    const made = new Map<string, Material>();
+    const material = (color: string) => {
+      let found = made.get(color);
+      if (!found) {
+        found =
+          paint === 'gold'
+            ? new MeshStandardMaterial({
+                color,
+                roughness: 0.32,
+                metalness: 0.35,
+                emissive: new Color(color).multiplyScalar(0.16),
+              })
+            : skin(color, 0.7);
+        made.set(color, found);
+      }
+      return found;
+    };
+    const feathers = Array.from({ length: FEATHERS }, (_, index) =>
+      material((paint && featherColour(paint, index, FEATHERS)) ?? look.feather),
+    );
+    const covert = (paint && (WINGS[paint] as WingPaint).covert) || null;
+    return [feathers, covert ? material(covert) : shade];
+  }
   /** A wing of overlapping flight feathers under a row of shorter coverts. */
-  private addWing(body: Group, side: number, feather: Material, covert: Material) {
+  private addWing(body: Group, side: number, feathers: Material | Material[], covert: Material) {
     const mirror = new Group();
     mirror.scale.x = side;
     const pivot = new Group();
     pivot.position.set(0.19, 1.43, -0.32);
-    for (let index = 0; index < 8; index++) {
-      const spread = index / 7;
+    for (let index = 0; index < FEATHERS; index++) {
+      const spread = index / (FEATHERS - 1);
       const holder = new Group();
-      const blade = new Mesh(FEATHER, feather);
+      const blade = new Mesh(FEATHER, Array.isArray(feathers) ? feathers[index] : feathers);
       blade.scale.set(0.46 - spread * 0.2, 0.014, 0.08);
       holder.rotation.y = 0.25 - spread * 1.25;
       holder.position.y = -spread * 0.02;
@@ -1190,6 +1411,54 @@ function addSpots(body: Group, mark: Material) {
       );
       body.add(spot);
     }
+}
+/** The body's cross-section `z` along the back, between the rings either side of it. */
+function bodyRingAt(z: number): Ring {
+  const index = Math.max(
+    1,
+    BODY.findIndex((ring) => ring.z <= z),
+  );
+  const before = BODY[index - 1];
+  const after = BODY[index];
+  const t = (before.z - z) / (before.z - after.z || 1);
+  return {
+    y: lerp(before.y, after.y, t),
+    z,
+    rx: lerp(before.rx, after.rx, t),
+    ry: lerp(before.ry, after.ry, t),
+  };
+}
+/**
+ * A pinto's big patches, placed differently on each side the way real ones are. Each patch is a
+ * flattened lump, curved a little more than the barrel and sunk into it, so only a thin cap
+ * shows: about `across` round the barrel and `along` the back from its middle.
+ */
+function addPatches(body: Group, mark: Material) {
+  // Each patch: side, how far along the back, angle up the flank (0 at the side), half sizes.
+  const patches: readonly (readonly [number, number, number, number, number])[] = [
+    [-1, 0.5, 0.55, 0.17, 0.12],
+    [-1, 0.02, 0.95, 0.15, 0.1],
+    [-1, -0.42, 0.3, 0.13, 0.08],
+    [1, 0.38, 0.8, 0.17, 0.13],
+    [1, -0.18, 0.25, 0.15, 0.1],
+    [1, -0.5, 1.1, 0.1, 0.06],
+  ];
+  for (const [side, z, rise, across, along] of patches) {
+    const ring = bodyRingAt(z);
+    const radius = (ring.rx + ring.ry) / 2;
+    const depth = (2.37 * across * across) / radius;
+    const proud = (across * across) / (5 * radius);
+    const turn = Math.atan2(Math.sin(rise) / ring.ry, Math.cos(rise) / ring.rx);
+    const patch = blob(depth, across * 1.3, along * 2.43, mark);
+    patch.rotation.z = side > 0 ? turn : Math.PI - turn;
+    const sink = depth - proud;
+    patch.position.set(
+      side * (Math.cos(rise) * ring.rx - Math.cos(turn) * sink),
+      ring.y + Math.sin(rise) * ring.ry - Math.sin(turn) * sink,
+      z,
+    );
+    body.add(patch);
+  }
 }
 /** Tiny glowing stars scattered all round a galaxy coat's body. */
 function addStars(body: Group) {

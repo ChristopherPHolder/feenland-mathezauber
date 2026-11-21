@@ -9,18 +9,24 @@ import {
   Group,
   InstancedMesh,
   LatheGeometry,
+  Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Object3D,
   OctahedronGeometry,
   Quaternion,
+  RingGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector2,
   Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TextLabel } from '../../shared/three/labels';
+import { Spring, squashStretch } from '../../shared/three/motion';
+import { bounceSquash, capWobble, nod, skinRipple, stickLift } from './drum-groove';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -196,6 +202,9 @@ export function buildPom(): Pom {
     group.add(stick);
   }
 
+  mergeStatic(body, [spines]);
+  mergeStatic(group, [body, ...sticks]);
+
   let rippling = false;
   return {
     group,
@@ -229,6 +238,8 @@ export interface MushroomView {
   readonly top: number;
   /** The little star that marks a fresh start, when there is one. */
   readonly lantern: Mesh | null;
+  /** The drum skin carrying the number; its shape is swapped for a rippling one after a hit. */
+  readonly skin: Mesh<BufferGeometry, MeshBasicMaterial>;
 }
 
 /**
@@ -262,7 +273,22 @@ export class MushroomKit {
   private readonly gillShape = new CircleGeometry(CAP_RADIUS - 0.04, 40);
   private readonly skinShape = new CircleGeometry(SKIN_RADIUS, 40);
   private readonly hoopShape = new TorusGeometry(SKIN_RADIUS, 0.045, 8, 40);
-  private readonly spotShape = new SphereGeometry(0.12, 10, 8);
+  /** The six spots round the cap's rim, baked into one shape so they draw in one call. */
+  private readonly spotShape = (() => {
+    const spots: BufferGeometry[] = [];
+    for (let index = 0; index < 6; index++) {
+      const angle = (index / 6) * Math.PI * 2 + 0.4;
+      const spot = new Mesh(new SphereGeometry(0.12, 10, 8));
+      spot.scale.set(1, 0.55, 0.35);
+      spot.position.set(Math.cos(angle) * 1.12, 0.2, Math.sin(angle) * 1.12);
+      spot.lookAt(Math.cos(angle) * 3, 0.2, Math.sin(angle) * 3);
+      spot.updateMatrix();
+      spots.push(spot.geometry.applyMatrix4(spot.matrix));
+    }
+    const merged = mergeGeometries(spots)!;
+    for (const spot of spots) spot.dispose();
+    return merged;
+  })();
   private readonly lanternShape = new OctahedronGeometry(0.15);
   private readonly stemMaterial = new MeshStandardMaterial({ color: '#efe3cf', roughness: 0.85 });
   private readonly gillMaterial = new MeshStandardMaterial({
@@ -310,15 +336,7 @@ export class MushroomKit {
     const gills = new Mesh(this.gillShape, this.gillMaterial);
     gills.rotation.x = Math.PI / 2;
     gills.position.y = 0.01;
-    head.add(dome, gills);
-    for (let index = 0; index < 6; index++) {
-      const angle = (index / 6) * Math.PI * 2 + 0.4;
-      const spot = new Mesh(this.spotShape, this.spotMaterial);
-      spot.scale.set(1, 0.55, 0.35);
-      spot.position.set(Math.cos(angle) * 1.12, 0.2, Math.sin(angle) * 1.12);
-      spot.lookAt(Math.cos(angle) * 3, 0.2, Math.sin(angle) * 3);
-      head.add(spot);
-    }
+    head.add(dome, gills, new Mesh(this.spotShape, this.spotMaterial));
 
     const label = new TextLabel('', {
       fill: '#fff3d6',
@@ -342,11 +360,17 @@ export class MushroomKit {
       lantern.position.set(CAP_RADIUS - 0.1, SKIN_Y + 0.55, -0.2);
       head.add(lantern);
     }
-    return { group, head, cap, label, top: height + SKIN_Y, lantern };
+    return { group, head, cap, label, top: height + SKIN_Y, lantern, skin };
+  }
+
+  /** The skin's resting shape, to put back after a ripple. */
+  get skinRest(): BufferGeometry {
+    return this.skinShape;
   }
 
   /** Frees what belongs to this mushroom alone; the shared shapes stay. */
   release(view: MushroomView) {
+    view.skin.geometry = this.skinShape;
     view.group.removeFromParent();
     view.cap.dispose();
     view.label.texture.dispose();
@@ -378,20 +402,102 @@ export class MushroomKit {
   }
 }
 
+/**
+ * The drum skin of the mushroom just hit, ringing: a finely divided disc whose middle bounces
+ * and whose ripples run out to the hoop, and whose picture (the number) wobbles with it like a
+ * real drumhead. Only one skin rings at a time, so one shape serves every mushroom: it is lent
+ * to the hit skin and handed back when the ripple dies away.
+ */
+export class SkinRipple {
+  private readonly shape = new RingGeometry(0.001, SKIN_RADIUS, 40, 10);
+  private readonly rest: Float32Array;
+  private readonly restUv: Float32Array;
+  private skin: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
+  private restShape: BufferGeometry | null = null;
+
+  constructor() {
+    this.rest = Float32Array.from(this.shape.getAttribute('position').array);
+    this.restUv = Float32Array.from(this.shape.getAttribute('uv').array);
+  }
+
+  /** Lends the rippling shape to `skin`; the previous skin gets its own shape back. */
+  attach(skin: Mesh<BufferGeometry, MeshBasicMaterial>, rest: BufferGeometry) {
+    this.detach();
+    this.skin = skin;
+    this.restShape = rest;
+    skin.geometry = this.shape;
+  }
+
+  detach() {
+    if (this.skin && this.restShape) this.skin.geometry = this.restShape;
+    this.skin = null;
+  }
+
+  /** Shapes the skin `age` seconds after the hit, `strength` 0..1; hands it back once still. */
+  update(age: number, strength: number) {
+    if (!this.skin) return;
+    if (age > 0.8) {
+      this.detach();
+      return;
+    }
+    const position = this.shape.getAttribute('position');
+    const uv = this.shape.getAttribute('uv');
+    const { rest, restUv } = this;
+    for (let index = 0; index < position.count; index++) {
+      const x = rest[index * 3]!;
+      const y = rest[index * 3 + 1]!;
+      const r = Math.sqrt(x * x + y * y) / SKIN_RADIUS;
+      const wave = skinRipple(r, age) * strength;
+      // The skin lies in the disc's x-y plane; z is up out of the drum once it is laid flat.
+      position.setZ(index, wave * 0.09);
+      const push = 1 - wave * 0.06;
+      uv.setXY(
+        index,
+        0.5 + (restUv[index * 2]! - 0.5) * push,
+        0.5 + (restUv[index * 2 + 1]! - 0.5) * push,
+      );
+    }
+    position.needsUpdate = true;
+    uv.needsUpdate = true;
+  }
+
+  dispose() {
+    this.detach();
+    this.shape.dispose();
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // The forest band
 
+/** What the band moves to, read from the game clock by the world each frame. */
+export interface Groove {
+  /** Scene seconds, for wing beats and breathing that need no beat. */
+  readonly t: number;
+  readonly dt: number;
+  /** How far into the beat the music is (0 on it), and which beat it is. */
+  readonly phase: number;
+  readonly count: number;
+  /** 1 on the beat, fading: glows and lanterns. */
+  readonly pulse: number;
+  /** How much the band moves to the beat, 0..1: eases out while the beat holds or under calm. */
+  readonly level: number;
+  readonly calm: boolean;
+  /** Seconds into the finale celebration, or −1 before it. */
+  readonly party: number;
+}
+
 interface Musician {
   readonly group: Group;
-  /** `playing` is whether its layer is in the song; `beat` is 1 on the beat, fading to 0. */
-  update(t: number, playing: boolean, beat: number, calm: boolean): void;
+  /** `playing` is whether its layer is in the song. */
+  update(groove: Groove, playing: boolean): void;
 }
 
 export interface Band {
   /** About BAND_WIDTH wide, standing on its log, facing +z. */
   readonly group: Group;
   /** `layers` musicians play, in the order drums, bass, flute, bells, choir. */
-  update(t: number, layers: number, beat: number, calm: boolean): void;
+  update(groove: Groove, layers: number): void;
 }
 
 export const BAND_WIDTH = 4.2;
@@ -409,152 +515,272 @@ function sphere(radius: number, material: MeshStandardMaterial, segments = 16) {
   return new Mesh(new SphereGeometry(radius, segments, Math.round(segments * 0.7)), material);
 }
 
-/** A shiny beetle at a little drum, sticks in two of its six legs. */
+/** A pivot at `y` that a body part hangs from, so it nods or squashes about that point. */
+function pivot(parent: Group, x: number, y: number, z: number) {
+  const joint = new Group();
+  joint.position.set(x, y, z);
+  parent.add(joint);
+  return joint;
+}
+
+/** A hop for the finale: musicians leap one after another in a wave along the log. */
+function partyHop(groove: Groove, index: number) {
+  if (groove.party < 0 || groove.calm) return 0;
+  const x = groove.party * 2.4 - index * 0.2;
+  return x < 0 ? 0 : Math.max(0, Math.sin(x * Math.PI)) * 0.22;
+}
+
+/**
+ * The shared groove of every musician: the body squashes and stretches from its feet on the beat,
+ * the head nods, and a musician whose layer is not playing dozes with its head down.
+ */
+function groove(body: Group, head: Group, g: Groove, playing: boolean, tilt = 0) {
+  const live = playing ? g.level : 0;
+  squashStretch(1 + bounceSquash(g.phase) * 0.07 * live, body.scale);
+  const doze = playing || g.calm ? 0 : Math.sin(g.t * 1.3) * 0.03;
+  head.rotation.x = tilt + (playing ? nod(g.phase) * 0.24 * live : 0.38 + doze);
+}
+
+/** A shiny stag-beetle drummer: domed wing cases, a broad head with antennae, sticks in hand. */
 function beetle(): Musician {
   const group = new Group();
   const shell = mat('#1f6d6a', { r: 0.25 });
+  shell.metalness = 0.3;
   const black = mat('#1b1a24');
-  const body = sphere(0.24, shell);
-  body.scale.set(1, 0.85, 1.2);
-  body.position.y = 0.28;
-  const seam = new Mesh(new BoxGeometry(0.012, 0.2, 0.5), black);
-  seam.position.set(0, 0.46, 0);
-  const head = sphere(0.12, black);
-  head.position.set(0, 0.36, 0.26);
-  group.add(body, seam, head);
+  const body = pivot(group, 0, 0, 0);
+  // Two wing cases meeting at a seam, over a darker underside.
   for (const side of [-1, 1]) {
-    const antenna = new Mesh(new CylinderGeometry(0.008, 0.008, 0.22, 5), black);
-    antenna.position.set(side * 0.06, 0.52, 0.3);
-    antenna.rotation.set(0.5, 0, -side * 0.4);
-    const eye = sphere(0.025, mat('#ffffff'), 8);
-    eye.position.set(side * 0.06, 0.4, 0.36);
-    group.add(antenna, eye);
-    for (const z of [-0.12, 0.02]) {
-      const leg = new Mesh(new CylinderGeometry(0.014, 0.014, 0.22, 5), black);
-      leg.position.set(side * 0.24, 0.12, z);
-      leg.rotation.z = side * 0.6;
-      group.add(leg);
-    }
+    const wing = new Mesh(
+      new SphereGeometry(0.24, 18, 12, side < 0 ? Math.PI : 0, Math.PI, 0, Math.PI),
+      shell,
+    );
+    wing.rotation.y = Math.PI / 2;
+    wing.scale.set(1.2, 0.95, 0.52);
+    wing.position.set(side * 0.005, 0.28, -0.02);
+    body.add(wing);
   }
-  const drum = new Mesh(new CylinderGeometry(0.2, 0.2, 0.2, 20), mat('#d94b4b'));
-  drum.position.set(0, 0.1, 0.48);
+  const under = sphere(0.2, black);
+  under.scale.set(1.05, 0.7, 1.15);
+  under.position.set(0, 0.22, 0);
+  const thorax = sphere(0.14, shell);
+  thorax.scale.set(1.25, 0.8, 0.8);
+  thorax.position.set(0, 0.33, 0.22);
+  body.add(under, thorax);
+  for (const side of [-1, 1])
+    for (const z of [-0.12, 0.04, 0.18]) {
+      const leg = new Mesh(new CylinderGeometry(0.013, 0.01, 0.24, 5), black);
+      leg.position.set(side * 0.22, 0.12, z);
+      leg.rotation.set(0, 0, side * 0.7);
+      body.add(leg);
+    }
+  const head = pivot(body, 0, 0.36, 0.3);
+  const skull = sphere(0.11, black);
+  skull.scale.set(1.15, 0.85, 1);
+  skull.position.set(0, 0.02, 0.06);
+  head.add(skull);
+  for (const side of [-1, 1]) {
+    const antenna = new Mesh(new CylinderGeometry(0.008, 0.006, 0.24, 5), black);
+    antenna.position.set(side * 0.06, 0.13, 0.08);
+    antenna.rotation.set(0.5, 0, -side * 0.45);
+    const tip = sphere(0.022, black, 8);
+    tip.position.set(side * 0.11, 0.24, 0.14);
+    const eye = sphere(0.026, mat('#ffffff', { r: 0.2 }), 8);
+    eye.position.set(side * 0.07, 0.05, 0.14);
+    const pupil = sphere(0.013, mat('#0d0c12', { r: 0.1 }), 6);
+    pupil.position.set(side * 0.074, 0.05, 0.162);
+    head.add(antenna, tip, eye, pupil);
+  }
+  const drum = new Mesh(new CylinderGeometry(0.2, 0.18, 0.2, 20), mat('#d94b4b'));
+  drum.position.set(0, 0.1, 0.5);
   const top = new Mesh(new CylinderGeometry(0.19, 0.19, 0.01, 20), mat('#fff3dc'));
-  top.position.set(0, 0.205, 0.48);
+  top.position.set(0, 0.205, 0.5);
   group.add(drum, top);
   const sticks: Group[] = [];
   for (const side of [-1, 1]) {
-    const stick = new Group();
-    const shaft = new Mesh(new CylinderGeometry(0.01, 0.01, 0.26, 5), mat('#e0b46a'));
-    shaft.position.y = 0.13;
-    stick.add(shaft);
-    stick.position.set(side * 0.1, 0.32, 0.3);
+    const stick = pivot(body, side * 0.12, 0.3, 0.3);
+    const shaft = new Mesh(new CylinderGeometry(0.01, 0.012, 0.28, 6), mat('#e0b46a'));
+    shaft.position.y = 0.14;
+    const knob = sphere(0.02, mat('#f2d9a6'), 8);
+    knob.position.y = 0.28;
+    stick.add(shaft, knob);
     sticks.push(stick);
-    group.add(stick);
   }
+  mergeStatic(body, [head, ...sticks]);
+  mergeStatic(head);
+  mergeStatic(group, [body]);
   return {
     group,
-    update(t, playing, beat, calm) {
+    update(g, playing) {
+      groove(body, head, g, playing);
+      const party = g.party >= 0;
       sticks.forEach((stick, index) => {
-        const swing = playing && !calm ? Math.max(0, Math.sin(t * 16 + index * Math.PI)) : 0;
-        stick.rotation.x = 0.9 + swing * 0.6 + (playing ? beat * 0.3 : -0.2);
+        // One hand strikes each beat, the other waits, raised: left, right, left, right.
+        const turn = (g.count + index) % 2 === 0;
+        let lift = playing ? (turn ? stickLift(g.phase) : 0.35) * g.level : -0.3;
+        if (party && !g.calm) lift = Math.max(0, Math.sin(g.t * 26 + index * Math.PI));
+        if (playing && g.calm) lift = 0.3;
+        stick.rotation.set(1.25 - lift * 0.9, 0, -index * 0.3 + 0.15);
       });
-      body.position.y = 0.28 + (playing ? beat * 0.03 : 0);
+      group.position.y = 0.52 + partyHop(g, 0);
     },
   };
 }
 
-/** A badger puffing a golden tuba. */
+/** A badger puffing a golden tuba, its cheeks swelling with each note. */
 function badger(): Musician {
   const group = new Group();
   const grey = mat('#8b8a94');
   const black = mat('#25242c');
   const white = mat('#f4f1ea');
-  const body = sphere(0.3, grey);
-  body.scale.set(1, 0.95, 1.1);
-  body.position.y = 0.32;
-  const head = sphere(0.18, white);
-  head.scale.set(0.95, 0.9, 1.15);
-  head.position.set(0, 0.62, 0.12);
-  group.add(body, head);
+  const body = pivot(group, 0, 0, 0);
+  const torso = sphere(0.3, grey);
+  torso.scale.set(1, 0.95, 1.1);
+  torso.position.y = 0.32;
+  const belly = sphere(0.22, mat('#b9b6bf'));
+  belly.scale.set(1, 1, 0.6);
+  belly.position.set(0, 0.28, 0.17);
+  body.add(torso, belly);
+  for (const side of [-1, 1]) {
+    const paw = sphere(0.07, black, 10);
+    paw.scale.set(1, 0.7, 1.4);
+    paw.position.set(side * 0.18, 0.04, 0.16);
+    body.add(paw);
+  }
+  const head = pivot(body, 0, 0.55, 0.08);
+  const skull = sphere(0.18, white);
+  skull.scale.set(0.95, 0.88, 1.2);
+  skull.position.set(0, 0.07, 0.04);
+  const muzzle = sphere(0.09, white, 12);
+  muzzle.scale.set(0.9, 0.75, 1.2);
+  muzzle.position.set(0, 0.02, 0.21);
+  head.add(skull, muzzle);
+  const cheeks: Mesh[] = [];
   for (const side of [-1, 1]) {
     const stripe = sphere(0.1, black);
-    stripe.scale.set(0.45, 0.75, 1.5);
-    stripe.position.set(side * 0.09, 0.66, 0.15);
+    stripe.scale.set(0.42, 0.72, 1.55);
+    stripe.position.set(side * 0.09, 0.11, 0.06);
     const ear = sphere(0.05, black, 10);
-    ear.position.set(side * 0.13, 0.78, 0.04);
+    ear.scale.set(1, 1, 0.6);
+    ear.position.set(side * 0.13, 0.22, -0.04);
     const eye = sphere(0.022, mat('#0f0e12', { r: 0.2 }), 8);
-    eye.position.set(side * 0.08, 0.66, 0.3);
-    group.add(stripe, ear, eye);
+    eye.position.set(side * 0.075, 0.1, 0.19);
+    head.add(stripe, ear, eye);
+    const cheek = sphere(0.055, mat('#e9dcd8'), 10);
+    cheek.position.set(side * 0.09, -0.02, 0.2);
+    head.add(cheek);
+    cheeks.push(cheek);
   }
   const nose = sphere(0.035, black, 10);
-  nose.position.set(0, 0.6, 0.33);
-  group.add(nose);
+  nose.position.set(0, 0.04, 0.31);
+  head.add(nose);
   const brass = mat('#e7b53c', { r: 0.3, emissive: '#5a3c00', e: 0.4 });
   brass.metalness = 0.7;
-  const tuba = new Group();
+  const tuba = pivot(body, 0, 0.36, 0.3);
   const coil = new Mesh(new TorusGeometry(0.16, 0.05, 10, 24), brass);
   const bell = new Mesh(new ConeGeometry(0.17, 0.3, 20, 1, true), brass);
   bell.rotation.z = Math.PI;
   bell.position.set(0.12, 0.25, 0);
-  tuba.add(coil, bell);
-  tuba.position.set(0, 0.36, 0.3);
-  group.add(tuba);
+  const pipe = new Mesh(new CylinderGeometry(0.02, 0.02, 0.2, 8), brass);
+  pipe.position.set(-0.06, 0.18, -0.02);
+  pipe.rotation.z = 0.5;
+  tuba.add(coil, bell, pipe);
+  mergeStatic(body, [head, tuba]);
+  mergeStatic(head, cheeks);
+  mergeStatic(tuba);
   return {
     group,
-    update(t, playing, beat, calm) {
-      tuba.position.y = 0.36 + (playing ? beat * 0.06 : -0.08);
-      tuba.rotation.z = playing && !calm ? Math.sin(t * 3) * 0.08 : 0;
-      head.rotation.x = playing ? 0 : 0.35;
+    update(g, playing) {
+      groove(body, head, g, playing, -0.05);
+      const live = playing ? g.level : 0;
+      // The tuba lifts on the beat and leans to a different side every bar half.
+      const sway = Math.sin(Math.PI * ((g.count + g.phase) / 2)) * 0.12 * live;
+      tuba.position.y = 0.36 + (playing ? nod(g.phase) * 0.05 * live : -0.08);
+      tuba.rotation.z = sway;
+      const puff = playing ? 1 + (g.calm ? 0.25 : nod(g.phase) * 0.55 * g.level) : 0.8;
+      for (const cheek of cheeks) cheek.scale.setScalar(puff);
+      group.position.y = 0.52 + partyHop(g, 1);
     },
   };
 }
 
-/** A mouse with big round ears and a silver flute. */
+/** A mouse with big round ears and a silver flute, swaying side to side over two beats. */
 function mouse(): Musician {
   const group = new Group();
   const fur = mat('#b49b86');
+  const pale = mat('#ecdccb');
   const pink = mat('#f2a9b5');
-  const body = sphere(0.2, fur);
-  body.scale.set(0.95, 1.15, 1);
-  body.position.y = 0.24;
-  const head = sphere(0.14, fur);
-  head.scale.set(1, 0.95, 1.2);
-  head.position.set(0, 0.5, 0.06);
-  group.add(body, head);
+  const body = pivot(group, 0, 0, 0);
+  const torso = sphere(0.2, fur);
+  torso.scale.set(0.9, 1.15, 0.95);
+  torso.position.y = 0.24;
+  const belly = sphere(0.15, pale);
+  belly.scale.set(0.9, 1.1, 0.6);
+  belly.position.set(0, 0.22, 0.1);
+  body.add(torso, belly);
+  for (const side of [-1, 1]) {
+    const foot = sphere(0.05, pink, 8);
+    foot.scale.set(0.8, 0.5, 1.6);
+    foot.position.set(side * 0.08, 0.02, 0.1);
+    body.add(foot);
+  }
+  const head = pivot(body, 0, 0.44, 0.04);
+  const skull = sphere(0.14, fur);
+  skull.scale.set(1, 0.95, 1.1);
+  skull.position.set(0, 0.06, 0.02);
+  const snout = new Mesh(new ConeGeometry(0.075, 0.16, 14), fur);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 0.03, 0.17);
+  head.add(skull, snout);
   for (const side of [-1, 1]) {
     const ear = sphere(0.1, fur);
     ear.scale.set(1, 1, 0.3);
-    ear.position.set(side * 0.13, 0.64, 0);
+    ear.position.set(side * 0.13, 0.2, -0.02);
     const inner = sphere(0.075, pink);
     inner.scale.set(1, 1, 0.2);
-    inner.position.set(side * 0.13, 0.64, 0.025);
+    inner.position.set(side * 0.13, 0.2, 0.005);
     const eye = sphere(0.02, mat('#120c0a', { r: 0.2 }), 8);
-    eye.position.set(side * 0.06, 0.53, 0.2);
-    group.add(ear, inner, eye);
+    eye.position.set(side * 0.06, 0.09, 0.14);
+    head.add(ear, inner, eye);
+    for (const tilt of [-0.15, 0.15]) {
+      const whisker = new Mesh(new CylinderGeometry(0.003, 0.003, 0.14, 4), pale);
+      whisker.rotation.z = Math.PI / 2 + tilt * side;
+      whisker.position.set(side * 0.07, 0.02 + tilt * 0.1, 0.2);
+      head.add(whisker);
+    }
   }
   const nose = sphere(0.025, pink, 8);
-  nose.position.set(0, 0.48, 0.23);
-  const tail = new Mesh(new TorusGeometry(0.16, 0.015, 6, 16, Math.PI * 1.2), pink);
-  tail.position.set(0, 0.12, -0.24);
-  tail.rotation.y = Math.PI / 2;
+  nose.position.set(0, 0.04, 0.25);
+  head.add(nose);
+  const tail = pivot(body, 0, 0.1, -0.18);
+  const tailMesh = new Mesh(new TorusGeometry(0.16, 0.014, 6, 16, Math.PI * 1.2), pink);
+  tailMesh.rotation.y = Math.PI / 2;
+  tailMesh.position.set(0, 0.02, -0.06);
+  tail.add(tailMesh);
   const silver = mat('#dfe6ef', { r: 0.2 });
   silver.metalness = 0.8;
   const flute = new Mesh(new CylinderGeometry(0.018, 0.018, 0.5, 8), silver);
   flute.rotation.z = Math.PI / 2;
-  flute.position.set(0.18, 0.45, 0.2);
-  group.add(nose, tail, flute);
+  flute.position.set(0.18, 0.02, 0.2);
+  head.add(flute);
+  mergeStatic(body, [head, tail]);
+  mergeStatic(head, [flute]);
+  const wag = new Spring(0, { frequency: 2.2, damping: 0.35 });
   return {
     group,
-    update(t, playing, beat, calm) {
-      const sway = playing && !calm ? Math.sin(t * 2.6) * 0.12 : 0;
+    update(g, playing) {
+      groove(body, head, g, playing, -0.08);
+      const live = playing ? g.level : 0;
+      const sway = Math.sin(Math.PI * (g.count + g.phase)) * 0.13 * live;
       group.rotation.z = sway;
+      // The tail trails the sway and whips back past it.
+      tail.rotation.z = wag.step(g.dt, -sway * 2.2);
       flute.visible = playing;
-      head.rotation.x = playing ? -0.1 - beat * 0.05 : 0.3;
+      group.position.y = 0.52 + partyHop(g, 2);
     },
   };
 }
 
-/** Two glow-moths ringing little bells. */
+/** Two glow-moths ringing little bells: they dip on each beat and their bells swing after. */
 function moths(): Musician {
   const group = new Group();
   const glow = mat('#fff6c8', { emissive: '#ffe58a', e: 0.9 });
@@ -567,85 +793,129 @@ function moths(): Musician {
     side: DoubleSide,
   });
   const gold = mat('#ffcf33', { r: 0.3, emissive: '#7a5200', e: 0.6 });
-  const flyers: { root: Group; wings: Mesh[]; home: Vector3 }[] = [];
+  const fuzz = mat('#f1e3c4', { r: 1 });
+  const flyers: { root: Group; wings: Mesh[]; bell: Group; home: Vector3 }[] = [];
+  const wingShape = new CircleGeometry(0.16, 16);
   for (const side of [-1, 1]) {
     const root = new Group();
     const body = sphere(0.07, glow, 10);
     body.scale.set(1, 1, 2);
-    root.add(body);
+    const ruff = sphere(0.06, fuzz, 10);
+    ruff.position.set(0, 0.01, 0.1);
+    root.add(body, ruff);
+    for (const a of [-1, 1]) {
+      const feeler = new Mesh(new CylinderGeometry(0.005, 0.005, 0.12, 4), fuzz);
+      feeler.position.set(a * 0.03, 0.06, 0.17);
+      feeler.rotation.set(0.7, 0, -a * 0.5);
+      root.add(feeler);
+    }
     const wings: Mesh[] = [];
     for (const w of [-1, 1]) {
-      const pane = new Mesh(new CircleGeometry(0.16, 16), wing);
+      const pane = new Mesh(wingShape, wing);
       pane.scale.set(1, 0.75, 1);
       pane.position.set(w * 0.14, 0.02, 0);
       pane.rotation.x = -Math.PI / 2;
       wings.push(pane);
       root.add(pane);
     }
-    const bell = new Mesh(new ConeGeometry(0.06, 0.09, 12, 1, true), gold);
-    bell.position.set(0, -0.12, 0.04);
-    root.add(bell);
+    const bell = pivot(root, 0, -0.04, 0.04);
+    const cup = new Mesh(new ConeGeometry(0.06, 0.09, 12, 1, true), gold);
+    cup.position.y = -0.08;
+    const clapper = sphere(0.018, gold, 6);
+    clapper.position.y = -0.12;
+    bell.add(cup, clapper);
+    mergeStatic(bell);
     const home = new Vector3(side * 0.18, 0.18, 0);
     root.position.copy(home);
-    flyers.push({ root, wings, home });
+    flyers.push({ root, wings, bell, home });
     group.add(root);
   }
   return {
     group,
-    update(t, playing, beat, calm) {
+    update(g, playing) {
+      const live = playing ? g.level : 0;
       flyers.forEach((flyer, index) => {
-        const flap = playing ? (calm ? 0.5 : Math.sin(t * 24 + index) * 0.7) : 0.05;
+        const flap = playing ? (g.calm ? 0.5 : Math.sin(g.t * 24 + index) * 0.7) : 0.05;
         flyer.wings.forEach((pane, w) => (pane.rotation.y = (w ? -1 : 1) * flap));
-        const hover = playing ? 0.45 + (calm ? 0 : Math.sin(t * 2 + index * 2) * 0.08) : 0;
+        // Each moth takes its own beat of two, dipping on it.
+        const mine = (g.count + index) % 2 === 0;
+        const dip = mine ? nod(g.phase) * 0.06 * live : 0;
+        const hover = playing ? 0.45 : 0;
+        const loop = g.party >= 0 && !g.calm ? g.party * 3 + index * Math.PI : 0;
         flyer.root.position.set(
-          flyer.home.x + (playing && !calm ? Math.cos(t * 1.4 + index * 3) * 0.08 : 0),
-          flyer.home.y + hover + beat * 0.03,
+          flyer.home.x + (loop ? Math.cos(loop) * 0.25 : 0),
+          flyer.home.y + hover - dip + (loop ? Math.sin(loop) * 0.2 + 0.2 : 0),
           flyer.home.z,
         );
+        flyer.bell.rotation.z = capWobble(g.phase, mine ? 1 : -1) * 0.5 * live;
       });
-      glow.emissiveIntensity = playing ? 0.9 + beat * 0.6 : 0.15;
+      glow.emissiveIntensity = playing ? 0.9 + g.pulse * 0.6 : 0.15;
     },
   };
 }
 
-/** Three frogs singing, their throats swelling on the beat. */
+/** Three frogs singing: they hop in turn on the beat, throats swelling as they sing. */
 function frogs(): Musician {
   const group = new Group();
   const green = mat('#4f9d4a');
   const pale = mat('#d9edb0');
-  const singers: { throat: Mesh; mouth: Mesh; root: Group }[] = [];
+  const dark = mat('#2f6a33');
+  const singers: { throat: Mesh; mouth: Mesh; root: Group; body: Group; head: Group }[] = [];
   [-0.26, 0, 0.26].forEach((x, index) => {
     const root = new Group();
+    const body = pivot(root, 0, 0, 0);
     const scale = index === 1 ? 1.1 : 0.9;
-    const body = sphere(0.16, green);
-    body.scale.set(1.1, 0.8, 1);
-    body.position.y = 0.13;
+    const torso = sphere(0.16, green);
+    torso.scale.set(1.1, 0.75, 1.05);
+    torso.position.y = 0.11;
+    body.add(torso);
+    for (const side of [-1, 1]) {
+      // Folded back legs at the sides and small front feet.
+      const thigh = sphere(0.07, green, 10);
+      thigh.scale.set(0.8, 0.6, 1.5);
+      thigh.position.set(side * 0.14, 0.05, -0.03);
+      const foot = sphere(0.04, dark, 8);
+      foot.scale.set(1.3, 0.4, 1.4);
+      foot.position.set(side * 0.08, 0.01, 0.12);
+      const spot = sphere(0.03, dark, 6);
+      spot.scale.set(1, 0.4, 1);
+      spot.position.set(side * 0.06, 0.2, -0.04);
+      body.add(thigh, foot, spot);
+    }
+    const head = pivot(body, 0, 0.15, 0.05);
     const throat = sphere(0.09, pale);
-    throat.position.set(0, 0.1, 0.12);
+    throat.position.set(0, -0.05, 0.07);
     const mouth = new Mesh(new BoxGeometry(0.16, 0.012, 0.02), mat('#2a3d22'));
-    mouth.position.set(0, 0.17, 0.155);
-    root.add(body, throat, mouth);
+    mouth.position.set(0, 0.02, 0.105);
+    head.add(throat, mouth);
     for (const side of [-1, 1]) {
       const eye = sphere(0.055, green, 10);
-      eye.position.set(side * 0.08, 0.26, 0.06);
+      eye.position.set(side * 0.08, 0.11, 0.01);
       const pupil = sphere(0.025, mat('#14100c', { r: 0.2 }), 8);
-      pupil.position.set(0, 0.01, 0.045);
-      eye.add(pupil);
-      root.add(eye);
+      pupil.position.set(side * 0.08, 0.12, 0.055);
+      head.add(eye, pupil);
     }
+    mergeStatic(body, [head]);
+    mergeStatic(head, [throat, mouth]);
     root.position.x = x;
     root.scale.setScalar(scale);
-    singers.push({ throat, mouth, root });
+    singers.push({ throat, mouth, root, body, head });
     group.add(root);
   });
   return {
     group,
-    update(t, playing, beat, calm) {
+    update(g, playing) {
+      const live = playing ? g.level : 0;
       singers.forEach((singer, index) => {
-        const swell = playing ? 1 + (calm ? 0.2 : 0.25 + Math.sin(t * 4 + index) * 0.2) : 0.85;
-        singer.throat.scale.setScalar(swell + beat * 0.2);
-        singer.mouth.scale.y = playing ? 4 + beat * 3 : 1;
-        singer.root.position.y = playing && !calm ? Math.abs(Math.sin(t * 2 + index)) * 0.03 : 0;
+        groove(singer.body, singer.head, g, playing, -0.1);
+        // Frog 1, 2, 3 hop on beats 1, 2, 3; all three on beat 4.
+        const beat = ((g.count % 4) + 4) % 4;
+        const mine = beat === index || beat === 3;
+        const hop = mine && g.phase < 0.45 ? Math.sin((g.phase / 0.45) * Math.PI) * 0.06 : 0;
+        const swell = playing ? 1 + (g.calm ? 0.25 : 0.15 + nod(g.phase) * 0.35 * g.level) : 0.85;
+        singer.throat.scale.setScalar(swell);
+        singer.mouth.scale.y = playing ? 3 + nod(g.phase) * 3 * live : 1;
+        singer.root.position.y = hop * live + partyHop(g, 4 + index * 0.4);
       });
     },
   };
@@ -653,9 +923,9 @@ function frogs(): Musician {
 
 /**
  * The forest band on a mossy log: a beetle drummer, a badger with a tuba, a mouse with a
- * flute, two glow-moths with bells and a frog choir. Each one sits sleepily until its layer
- * joins the song, then plays; a little lantern at its feet lights up so the change reads at a
- * glance.
+ * flute, two glow-moths with bells and a frog choir. Each one dozes until its layer joins the
+ * song, then plays on the beat; a little lantern at its feet lights up so the change reads at a
+ * glance. At the end of the song they all leap up in a wave.
  */
 export function buildBand(): Band {
   const group = new Group();
@@ -670,36 +940,85 @@ export function buildBand(): Band {
     patch.position.set(-1.7 + index * 0.85, 0.5, 0.02);
     group.add(patch);
   }
+  const ring = mat('#c69c6d');
   for (const side of [-1, 1]) {
-    const end = new Mesh(new CircleGeometry(0.3, 18), mat('#c69c6d'));
+    const end = new Mesh(new CircleGeometry(0.3, 18), ring);
     end.position.set(side * (BAND_WIDTH / 2 + 0.001), 0.26, 0);
     end.rotation.y = side * (Math.PI / 2);
     group.add(end);
   }
   group.add(log);
+  mergeStatic(group);
   const players = [beetle(), badger(), mouse(), moths(), frogs()];
   const lanterns: MeshStandardMaterial[] = [];
+  const lampShape = new SphereGeometry(0.05, 10, 7);
   players.forEach((player, index) => {
     player.group.position.set(-1.68 + index * 0.84, 0.52, 0);
     const light = mat('#fff1c2', { emissive: '#ffcf5a', e: 0 });
-    const lamp = sphere(0.05, light, 10);
+    const lamp = new Mesh(lampShape, light);
     lamp.position.set(-1.68 + index * 0.84, 0.28, 0.32);
     lanterns.push(light);
     group.add(player.group, lamp);
   });
   return {
     group,
-    update(t, layers, beat, calm) {
+    update(g, layers) {
+      const party = g.party >= 0;
       players.forEach((player, index) => {
-        const playing = index < layers;
-        player.update(t, playing, playing ? beat : 0, calm);
-        lanterns[index].emissiveIntensity = playing ? 1.4 + beat : 0.05;
+        const playing = party || index < layers;
+        player.update(g, playing);
+        lanterns[index]!.emissiveIntensity = playing ? 1.4 + g.pulse + (party ? 1 : 0) : 0.05;
       });
     },
   };
 }
 
-/** Disposes a geometry list; small helper for worlds holding shared shapes. */
-export function disposeGeometries(geometries: readonly BufferGeometry[]) {
-  for (const geometry of geometries) geometry.dispose();
+/**
+ * Merges the plain meshes under `parent` (not those in `keep`, nor anything under them) into one
+ * mesh per material, so a figure built from many small shapes draws in a few calls. Only for
+ * parts that never move on their own.
+ */
+export function mergeStatic(parent: Object3D, keep: readonly Object3D[] = []) {
+  parent.updateMatrixWorld(true);
+  const inverse = new Matrix4().copy(parent.matrixWorld).invert();
+  const relative = new Matrix4();
+  const byMaterial = new Map<Material, BufferGeometry[]>();
+  const merged: Mesh[] = [];
+  const kept = new Set<BufferGeometry>();
+  const visit = (object: Object3D) => {
+    for (const child of object.children) {
+      if (keep.includes(child)) {
+        child.traverse((inner) => {
+          if (inner instanceof Mesh) kept.add(inner.geometry);
+        });
+        continue;
+      }
+      if (!(child instanceof Mesh) || Array.isArray(child.material) || child.type !== 'Mesh')
+        continue;
+      {
+        relative.multiplyMatrices(inverse, child.matrixWorld);
+        const geometry = (child.geometry as BufferGeometry).clone().applyMatrix4(relative);
+        const list = byMaterial.get(child.material) ?? [];
+        list.push(geometry.index ? geometry.toNonIndexed() : geometry);
+        if (geometry.index) geometry.dispose();
+        byMaterial.set(child.material, list);
+        merged.push(child);
+      }
+      visit(child);
+    }
+  };
+  visit(parent);
+  if (merged.length < 2) {
+    for (const list of byMaterial.values()) for (const geometry of list) geometry.dispose();
+    return;
+  }
+  for (const mesh of merged) {
+    mesh.removeFromParent();
+    if (!kept.has(mesh.geometry)) mesh.geometry.dispose();
+  }
+  for (const [material, list] of byMaterial) {
+    const geometry = mergeGeometries(list);
+    for (const part of list) part.dispose();
+    if (geometry) parent.add(new Mesh(geometry, material));
+  }
 }

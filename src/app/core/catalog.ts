@@ -9,6 +9,7 @@ import { drumLevels } from '../pages/drums/drum-patterns';
 import { starLevels } from '../pages/star-catcher/star-levels';
 import { fireworkCatalogLevels } from '../pages/fireworks/firework-levels';
 import { gondolaLevels } from '../pages/gondola/gondola-levels';
+import { meadowLevels } from '../pages/meadow/meadow-levels';
 import { picnicLevels } from '../pages/picnic/picnic-levels';
 import { glassLevels } from '../pages/glass/glass-levels';
 import { scalesLevels } from '../pages/scales/scales-levels';
@@ -93,6 +94,13 @@ export const worlds: readonly World[] = [
         description: 'fireworksChapterHelp',
         emblem: '🎆',
         levels: fireworkCatalogLevels,
+      },
+      {
+        id: 'meadow',
+        title: 'meadowChapter',
+        description: 'meadowChapterHelp',
+        emblem: '🐸',
+        levels: meadowLevels,
       },
     ],
   },
