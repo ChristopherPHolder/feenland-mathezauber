@@ -72,33 +72,39 @@ const CAPTIONS: Record<DemoStep, MeadowMessageKey> = {
       <g class="chart">
         <rect x="14" y="16" width="292" height="170" rx="14" class="board" />
         <rect x="24" y="26" width="272" height="150" rx="10" class="paper" />
-        <path d="M60 40v120h220" class="axis" />
-        @for (tick of [0, 1, 2, 3, 4, 5]; track tick) {
-          <text [attr.x]="48" [attr.y]="160 - tick * 22 + 5" class="tick">{{ tick }}</text>
-          <path [attr.d]="'M60 ' + (160 - tick * 22) + 'h220'" class="grid" />
-        }
         @if (chart() === 'picture') {
+          <ellipse cx="44" cy="60" rx="11" ry="7" class="frog-body" />
+          <circle cx="39" cy="53" r="3.5" class="frog-body" />
+          <circle cx="49" cy="53" r="3.5" class="frog-body" />
+          <path d="M30 104q0-4 4-4h16q5 0 6-7 3 0 3 4-1 7-8 7z" class="snail-body" />
+          <circle cx="42" cy="94" r="8" class="shell" />
+          <path d="M70 78h220" class="grid" />
           @for (picture of [0, 1, 2, 3, 4]; track picture) {
             <g class="picture" [style.--i]="picture">
-              <ellipse [attr.cx]="96 + picture * 34" cy="80" rx="12" ry="8" class="frog-body" />
-              <circle [attr.cx]="90 + picture * 34" cy="72" r="4" class="frog-body" />
-              <circle [attr.cx]="102 + picture * 34" cy="72" r="4" class="frog-body" />
+              <ellipse [attr.cx]="96 + picture * 38" cy="60" rx="13" ry="9" class="frog-body" />
+              <circle [attr.cx]="90 + picture * 38" cy="51" r="4.5" class="frog-body" />
+              <circle [attr.cx]="102 + picture * 38" cy="51" r="4.5" class="frog-body" />
             </g>
           }
-          <path d="M110 130q0-4 4-4h16q5 0 6-7 3 0 3 4-1 7-8 7z" class="snail-body" />
-          <circle cx="122" cy="120" r="8" class="shell" />
-          <path d="M156 130q0-4 4-4h16q5 0 6-7 3 0 3 4-1 7-8 7z" class="snail-body" />
-          <circle cx="168" cy="120" r="8" class="shell" />
+          <path d="M84 104q0-4 4-4h16q5 0 6-7 3 0 3 4-1 7-8 7z" class="snail-body" />
+          <circle cx="96" cy="94" r="8" class="shell" />
+          <path d="M122 104q0-4 4-4h16q5 0 6-7 3 0 3 4-1 7-8 7z" class="snail-body" />
+          <circle cx="134" cy="94" r="8" class="shell" />
         } @else {
-          <rect x="110" y="50" width="34" height="110" rx="6" class="bar frog-bar" />
-          <rect x="190" y="116" width="34" height="44" rx="6" class="bar" />
+          <path d="M60 32v88h220" class="axis" />
+          @for (tick of [0, 1, 2, 3, 4, 5]; track tick) {
+            <text [attr.x]="48" [attr.y]="120 - tick * 16 + 5" class="tick">{{ tick }}</text>
+            <path [attr.d]="'M60 ' + (120 - tick * 16) + 'h220'" class="grid" />
+          }
+          <rect x="110" y="40" width="34" height="80" rx="6" class="bar frog-bar" />
+          <rect x="190" y="88" width="34" height="32" rx="6" class="bar" />
         }
       </g>
       <g class="bubble">
-        <rect x="70" y="22" width="180" height="40" rx="14" class="speech" />
-        <text x="160" y="48" class="speech-text">? 🐸</text>
-        <rect x="120" y="70" width="80" height="48" rx="12" class="answer" />
-        <text x="160" y="103" class="answer-text">5 ✓</text>
+        <rect x="30" y="132" width="170" height="40" rx="14" class="speech" />
+        <text x="115" y="158" class="speech-text">? 🐸</text>
+        <rect x="210" y="128" width="84" height="48" rx="12" class="answer" />
+        <text x="252" y="161" class="answer-text">5 ✓</text>
       </g>
       <path
         class="finger"

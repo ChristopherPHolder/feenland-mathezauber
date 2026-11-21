@@ -107,6 +107,16 @@ interface Round {
   readonly complete: boolean;
   readonly counters: Counters;
   readonly note: Note | null;
+  /** The last chart the child made (or tally they kept), for Fern's notebook at the end. */
+  readonly made: MadeChart | null;
+}
+
+interface MadeChart {
+  readonly kinds: readonly Species[];
+  readonly values: readonly number[];
+  readonly chart: 'tally' | 'picture' | 'bar';
+  readonly scale: number;
+  readonly top: number;
 }
 
 const PACE_KEY = 'feenland.meadow-pace.v1';
@@ -285,13 +295,13 @@ export class Meadow {
       right: 'rewardRight',
       chart: 'rewardChart',
       fireflies: 'rewardFireflies',
-      page: 'rewardRight',
+      page: 'rewardPage',
     };
     const kind: RewardBurstKind =
       round.reward === 'page' ? 'big' : round.reward === 'fireflies' ? 'golden' : 'plain';
     return {
       kind,
-      cheer: round.reward === 'page' ? this.pageCheer() : this.t(cheers[round.reward]),
+      cheer: this.t(cheers[round.reward]),
       points: this.t('rewardPoints', { n: this.i.format(round.gain) }),
       badges: round.badges.map((key) => this.t(key)),
     };
@@ -491,6 +501,14 @@ export class Meadow {
         ? { key: 'slippedOne' }
         : { key: 'slipped', values: { n: count.missed } };
     this.sounds.play('page');
+    const made: MadeChart = {
+      kinds: this.kinds(),
+      values,
+      chart: plan.draw ? plan.chart : 'tally',
+      scale: plan.scale,
+      top: axisTop(plan, values),
+    };
+    this.patch({ made });
     if (plan.draw) {
       this.patch({ phase: 'chart', count, values, drawn: values.map(() => 0), note });
       this.focus(plan.chart === 'bar' ? '.track' : '.tool:not([disabled])');
@@ -918,6 +936,7 @@ export class Meadow {
       complete: false,
       counters: NO_COUNTERS,
       note: null,
+      made: null,
     };
   }
 }

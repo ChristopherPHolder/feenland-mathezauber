@@ -106,14 +106,16 @@
     >
       <div class="notebook">
         <p class="notebook-title">{{ t('readTitle') }}</p>
-        <app-meadow-chart
-          class="notebook-chart"
-          [kinds]="kinds()"
-          [values]="round().values"
-          [chart]="plan().chart"
-          [scale]="plan().scale"
-          [top]="top()"
-        />
+        @if (round().made; as made) {
+          <app-meadow-chart
+            class="notebook-chart"
+            [kinds]="made.kinds"
+            [values]="made.values"
+            [chart]="made.chart"
+            [scale]="made.scale"
+            [top]="made.top"
+          />
+        }
         <div class="notebook-stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
           @for (star of starSlots; track star) {
             <span class="star" [class.earned]="star <= stars()" [style.--i]="star"

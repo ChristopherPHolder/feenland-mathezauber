@@ -240,7 +240,7 @@
   fill: #f4a0c0;
 }
 .column:nth-child(2) .flower {
-  fill: #ffd23f;
+  fill: var(--gold);
 }
 .column:nth-child(3) .flower {
   fill: #b9a3e3;
@@ -298,6 +298,12 @@
   color: var(--amber-ink);
 }
 
+/* A short chart with many numbers labels every other line; the lines all stay. */
+@container (max-height: 300px) {
+  :host(.many-ticks) .tick:nth-child(even) {
+    visibility: hidden;
+  }
+}
 @container (max-height: 200px) {
   .label .who-name {
     display: none;

@@ -32,6 +32,7 @@ const CHART_NAMES: Record<ChartKind, MeadowMessageKey> = {
   host: {
     '[attr.data-chart]': 'chart()',
     '[class.is-drawing]': 'draw()',
+    '[class.many-ticks]': 'ticks().length > 9',
   },
 })
 export class MeadowChart {
