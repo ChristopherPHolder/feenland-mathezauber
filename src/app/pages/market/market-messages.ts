@@ -1,6 +1,20 @@
 import { Locale } from '../../core/messages';
 
 const en = {
+  treatShelf: 'Treats',
+  giftShelf: 'Treasures',
+  toyShelf: 'Toys',
+  myBasket: 'My basket',
+  pickPrompt: 'Tap a treat to put it in your basket.',
+  returnGood: 'Put {good} back',
+  payOlli: 'Pay Olli',
+  addPrices: 'Add the prices',
+  countLeft: 'Count what’s left',
+  freeTrip: 'Choose my own shopping',
+  chooseGoods: 'Choose what goes in your basket.',
+  checkout: 'Go to checkout',
+  overBudget: 'That costs more than your pocket money. Put something back.',
+  backLevels: 'Back to levels',
   title: 'The Fairy Market',
   level: 'Level {n} of {total}',
   allLevels: 'All levels',
@@ -176,6 +190,20 @@ export type MarketMessageKey = keyof typeof en;
 type Messages = Record<MarketMessageKey, string>;
 
 const de: Messages = {
+  treatShelf: 'Leckereien',
+  giftShelf: 'Schätze',
+  toyShelf: 'Spielzeug',
+  myBasket: 'Mein Korb',
+  pickPrompt: 'Tippe etwas an und leg es in deinen Korb.',
+  returnGood: '{good} zurücklegen',
+  payOlli: 'Olli bezahlen',
+  addPrices: 'Preise addieren',
+  countLeft: 'Restgeld zählen',
+  freeTrip: 'Selbst einkaufen',
+  chooseGoods: 'Wähle aus, was in deinen Korb kommt.',
+  checkout: 'Zur Kasse',
+  overBudget: 'Das kostet mehr als dein Taschengeld. Lege etwas zurück.',
+  backLevels: 'Zurück zu den Stufen',
   title: 'Der Feenmarkt',
   level: 'Level {n} von {total}',
   allLevels: 'Alle Level',
@@ -349,6 +377,20 @@ const de: Messages = {
 };
 
 const es: Messages = {
+  treatShelf: 'Delicias',
+  giftShelf: 'Tesoros',
+  toyShelf: 'Juguetes',
+  myBasket: 'Mi cesta',
+  pickPrompt: 'Toca lo que quieras llevar en tu cesta.',
+  returnGood: 'Devolver {good}',
+  payOlli: 'Pagar a Olli',
+  addPrices: 'Sumar los precios',
+  countLeft: 'Contar lo que queda',
+  freeTrip: 'Elegir mis compras',
+  chooseGoods: 'Elige qué poner en tu cesta.',
+  checkout: 'Ir a la caja',
+  overBudget: 'La cesta cuesta más que tu paga. Devuelve algo al estante.',
+  backLevels: 'Volver a los niveles',
   title: 'El mercado de las hadas',
   level: 'Nivel {n} de {total}',
   allLevels: 'Todos los niveles',
@@ -521,6 +563,20 @@ const es: Messages = {
 };
 
 const fr: Messages = {
+  treatShelf: 'Gourmandises',
+  giftShelf: 'Trésors',
+  toyShelf: 'Jouets',
+  myBasket: 'Mon panier',
+  pickPrompt: 'Touche un article pour le mettre dans ton panier.',
+  returnGood: 'Reposer {good}',
+  payOlli: 'Payer Olli',
+  addPrices: 'Additionner les prix',
+  countLeft: 'Compter le reste',
+  freeTrip: 'Choisir mes achats',
+  chooseGoods: 'Choisis ce que tu mets dans ton panier.',
+  checkout: 'Passer en caisse',
+  overBudget: 'Ton panier coûte plus que ton argent de poche. Remets un article en rayon.',
+  backLevels: 'Retour aux niveaux',
   title: 'Le marché des fées',
   level: 'Niveau {n} sur {total}',
   allLevels: 'Tous les niveaux',
