@@ -61,6 +61,10 @@ export interface ScalesFrame {
   readonly feast: boolean;
   /** The feast table: one plate per level, true once that level's dish was cooked. */
   readonly dishes: readonly boolean[];
+  /** What goes into the pot when this line is cooked, so the soup takes on its colour. */
+  readonly dish: ItemId;
+  /** This round's bowls on the feast table: the ingredient of each line cooked so far. */
+  readonly bowls: readonly ItemId[];
   readonly finished: boolean;
   /** Bramble's face: waiting, pleased with a level beam, or "oops" when it tipped. */
   readonly mood: 'wait' | 'happy' | 'oops';

@@ -31,6 +31,7 @@ import {
   ItemId,
   LINES,
   Load,
+  Side,
   MAX_PIECES,
   parseScalesPace,
   ROUND_LENGTH,
@@ -101,6 +102,11 @@ interface Round {
 
 const PACE_KEY = 'feenland.scales-pace.v1';
 const ADVANCE_DELAY = 4200;
+/** When a weight lands from Bramble's hand, and when cooked food lands in the pot, in seconds. */
+const WEIGHT_LANDS = 0.32;
+const FOOD_LANDS = 0.9;
+/** The soup blubs every second once this few seconds are left on the timer. */
+const BLUB_SECONDS = 8;
 const BANNER_TIME = 2600;
 /** The film each level shows, by level. */
 const DEMO_KINDS: readonly DemoKind[] = [
@@ -134,7 +140,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
   ],
   providers: [ScalesSounds],
   templateUrl: './scales.html',
-  styleUrls: ['./scales.css', './scales-play.css'],
+  styleUrls: ['./scales.css', './scales-play.css', './scales-play-motion.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -286,6 +292,20 @@ export class Scales {
     return `${side(task.left, balance && task.side === 'left')} = ${side(task.right, balance && task.side === 'right')}`;
   });
 
+  /** Once an equation is cooked, what each side weighs: "9 kg = 9 kg", so = reads as "the same". */
+  protected readonly equationTotals = computed(() => {
+    const task = this.task();
+    if (!this.line().done || !this.equation()) return null;
+    if (task.kind !== 'missing' && task.kind !== 'balance') return null;
+    const loads = (side: Side) => (side === 'left' ? task.left : task.right);
+    const box = task.kind === 'missing' ? task.answer : 0;
+    const weight = (side: Side) =>
+      sum(loads(side).map((load) => (load.kind === 'mystery' ? box : load.amount))) +
+      (task.kind === 'balance' && task.side === side ? task.need : 0);
+    const left = weight('left');
+    return left === weight('right') ? this.amount(left) : null;
+  });
+
   protected readonly question = computed(() => {
     const task = this.task();
     switch (task.kind) {
@@ -364,6 +384,8 @@ export class Scales {
       golden: this.golden(),
       feast: this.feast(),
       dishes: this.scores.table(),
+      dish: this.taskItem(task),
+      bowls: round.tasks.slice(0, cooked).map((cookedTask) => this.taskItem(cookedTask)),
       finished: round.complete,
       mood: line.done ? 'happy' : line.verdict ? 'oops' : 'wait',
       ...round.counters,
@@ -531,6 +553,7 @@ export class Scales {
   }
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly scene = viewChild<ThreeStage<ScalesFrame>>('scene');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
@@ -600,7 +623,8 @@ export class Scales {
     const line = addWeight(round.line, size);
     if (line === round.line) return;
     const biggest = Math.max(...this.sizes());
-    this.sounds.play('clunk', size / biggest);
+    // Bramble's hand sets the weight down a moment later; the clink comes when it lands.
+    this.sounds.play('clunk', size / biggest, this.scene()?.ready() ? WEIGHT_LANDS : 0);
     this.patch({ line, counters: { ...round.counters, adds: round.counters.adds + 1 } });
   }
 
@@ -624,7 +648,7 @@ export class Scales {
     const round = this.round();
     const line = pour(round.line, jug);
     if (line === round.line) return;
-    this.sounds.play('glug');
+    this.sounds.play('pour');
     this.patch({ line, counters: { ...round.counters, pours: round.counters.pours + 1 } });
   }
 
@@ -719,8 +743,11 @@ export class Scales {
       counters: { ...round.counters, cooks: round.counters.cooks + 1 },
     });
     if (guide.add() >= GUIDED_LINES) this.learning.set(false);
+    if (line.task.kind !== 'dial' && line.task.kind !== 'pour') this.sounds.play('thud');
     this.sounds.play('level', streak);
-    this.sounds.play('splash');
+    // The food flies into the pot, splashes, and Bramble sniffs it.
+    this.sounds.play('splash', 0, FOOD_LANDS);
+    this.sounds.play('mmm', streak, FOOD_LANDS + 0.2);
     if (streak === HEARTY_STREAK) {
       this.sounds.play('trumpet');
       this.showBanner('heartyBanner');
@@ -799,6 +826,17 @@ export class Scales {
   protected helpText() {
     const line = this.line();
     const task = line.task;
+    switch (line.mistake) {
+      case 'sameAs': {
+        if (task.kind !== 'missing') return this.t('helpSameAsPan');
+        const boxes = [...task.left, ...task.right].filter((load) => load.kind === 'mystery');
+        return this.t(boxes.length > 1 ? 'helpSameAsBoxes' : 'helpSameAs');
+      }
+      case 'eachMark':
+        return this.t('helpEachMark');
+      case 'nearMark':
+        return this.t('helpNearMark');
+    }
     switch (line.verdict) {
       case 'leftDown':
       case 'rightDown': {
@@ -866,7 +904,13 @@ export class Scales {
     this.soupDue = Date.now() + this.soupRemaining;
     const count = () => {
       const left = Math.max(0, this.soupDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
+      const seconds = Math.ceil(left / 1000);
+      // The soup blubs louder and faster as it nears the boil.
+      if (seconds !== this.secondsLeft() && seconds > 0 && seconds <= BLUB_SECONDS) {
+        this.sounds.play('blub');
+        if (seconds <= 4) this.sounds.play('blub', 0, 0.45);
+      }
+      this.secondsLeft.set(seconds);
       if (left > 0) return;
       this.stopSoup();
       this.patch({ bubbled: true });
