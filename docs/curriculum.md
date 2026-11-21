@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 208 selectable levels across sixteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 232 selectable levels across eighteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -30,11 +30,13 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min             |
 | The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min             |
 | The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                 |
+| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)           | 7 × 15–30 s ≈ 2–3.5 min                                     |
 | The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare) | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                |
 | The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min          |
 | The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read  | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min |
 | Dragon Duels         | one duel: 20–30 sprite energy, 2–4 a hit (6–12 right answers)    | 9 × 8–15 s + attacks ≈ 2–3 min; boss ≈ 3–4 min              |
 | The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min        |
+| The Glass Workshop   | 5 windows or towers and a showpiece (4 on the seven-piece level) | 6 × 20–35 s ≈ 2.5–3.5 min; 4 × 45–60 s ≈ 3–4 min            |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
 
@@ -165,6 +167,18 @@ The generator spreads a round's numbers across the bridge, one from each equal s
 
 Every cabin holds ten, in two rows of five. Every item crosses a ten (the generator filters for it), no item repeats in a round, and the last cabin is a big summit cabin from a harder pool that pays double. Single-digit levels (1–6) play 8 or 10 cabins with four answer buttons; levels 1 and 2 have only 8 different sums, so they play 8. Two-digit levels play 8 cabins with a number pad laid out in fives. The split must fill the cabin exactly (or, from level 6, take everything from a full ten; from level 10, send the express): a wrong split bounces a bunny off or jams the door, and after two slips Gusti shows a picture card with other numbers. Levels 1–6 show bunnies, 7–9 show full tens as "10" cabins, and 10–12 show numbers with a split diagram and a "Show the bunnies" button. Within a level, three quick first-try turns in a row bring a snow tarp over the cabins until the next miss. Level 10 asks for +9 and +8 rather than the issue's +11, because +11 only crosses a ten after a number ending in 9. Round stars come from first-try splits (three for 75%, two for half), and the master level needs three to be mastered.
 
+### The Fairy Picnic: 12 levels (`pages/picnic/picnic-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Fair halves    | halves (cut in two, and "is it fair?") · quarters (halve the halves) · thirds and sixths                   |
+| Name the piece | one of many ½ ⅓ ¼ ⅙ ⅛ · more than one piece ¾ ⅔ ⅝ · ribbons (fractions of a length, fifths and tenths too) |
+| Who gets more? | more friends, smaller slices ⅓ > ⅙ (pictures, then under a cloth) · same size? ½ = 2⁄4, ⅓ = 2⁄6            |
+| Sharing groups | berries for everyone (½ ⅓ ¼ of a group to 24) · bigger baskets (to 60) · some for later ¾ of 12            |
+| The big picnic | picnic master (everything mixed; needs ★★★)                                                                |
+
+The picnic is the first fractions game and leads with cutting and sharing objects, not number lines (a fraction number-line game showed no transfer in a 2022 randomised trial). Pies, cakes, honey bars and ribbons have twelve cut marks, so every cut task (2, 3, 4 or 6 friends) snaps to a fair answer and an unfair one is always possible; a pie keeps its top cut, so n friends take n − 1 taps, the same as a bar. Quarters start halved on their first two shares ("halve the halves"). Naming offers four fractions that are real slips (the shares the other way round, one piece more or fewer, a neighbour unit fraction) and never one that is the same amount as the answer; picking a plate always offers the share cut unfairly, the wrong number of pieces and the wrong jam. Comparisons on level 7 are unit fractions only, the last three under a cloth so the child reasons from the number of friends; level 8 mixes three equal pairs with three pairs that only look alike, and offers "the same". Berries are dealt in handfuls to every plate at once (1 or 2 each, 5 and 10 on the bigger baskets), so a share is always fair and the question is what one plate, or the friends' plates when some are kept for later, holds. Help names what to look at, never the answer: the smallest and biggest piece side by side after an unfair cut, the bottom or top number after a wrong name, "More friends, so each slice is …" for the child to finish after a unit comparison, and "count one plate" after a wrong group answer. Fractions are always stacked (`ui-fraction`) and spoken as words in all four languages.
+
 ### The Giant’s Scales: 12 levels (`pages/scales/scales-levels.ts`)
 
 | Topic           | Levels, easiest first                                                                            |
@@ -222,6 +236,17 @@ Each level is one sprite. Questions come from `duel-questions.ts` with four choi
 | Questions      | how many more? · altogether · ranger master (mixed; needs three stars)                                                        |
 
 The first data game. A round is three pages: two counts and one of Fern's finished sheets to read. On a count, creatures cross the meadow path one by one; each tap on a tally button counts the creature of that kind that has been on the path the longest, and a tap no creature matches adds no mark, so the tally only becomes less exact when a creature slips past. The pace (No rush, Relaxed, Normal, Fast) is remembered; No rush lets every creature wait in front of Fern until it is counted. The child then draws the chart from their own tally (picture rows with +, − and a ½ picture, or bars dragged to whole numbers), and Fern's questions are worked out from that tally (`makeQuestions`), so the counting matters; a question a tie can't answer becomes "how many". Sheet numbers always have one clear biggest and one clear smallest, and a count stays at 21 creatures or fewer. Help never shows a number: a wrong chart names the creature to check and lights its tally row, a wrong "how many more" lights both bars with a gap marker, and adding the two instead gets its own hint. Three first-try answers bring the fireflies (double points until a slip). Round stars come from first-try answers and charts: all but one for three, seven in ten for two. About one count in four, a moon moth flutters past for the field guide.
+
+### The Glass Workshop: 12 levels (`pages/glass/glass-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Mirror windows | butterfly window (vertical line) · lake reflections (horizontal line) · is it symmetric? · big mirror    |
+| Glass pieces   | first pieces (3–4, no turning) · turn it · flip it (parallelograms, name the shape) · seven-piece puzzle |
+| Crystal towers | count the cubes (with hidden ones) · build from the plan · which view? (above, front, side)              |
+| Master glazier | mirror, spot or line, flip pieces, count, view and a build showpiece (needs three stars for mastery)     |
+
+A commission is five windows or towers and a showpiece worth double; the flip level has four and a showpiece, the seven-piece level three and a showpiece. Mirror windows come from a pattern book written as their made half and mirrored in code, so every window is symmetric by construction; the first level starts with single-colour windows and finishes with a big three-colour one, and the big-mirror level plays two windows each of a vertical, horizontal and corner-to-corner line. "Is it symmetric?" alternates three windows to compare (one changed cell on the paint side makes the other two lopsided) with "where is the line?", which only uses windows symmetric about exactly one line. Glass pieces are made of quarter cells (each grid cell split by both diagonals), so every piece stays on the grid when it turns by a quarter or flips over; an outline is written as text, its pieces are listed, and the game's solver finds one way to fill it (the spec checks every outline). Level 5 lays the pieces in the tray as they fit, level 6 turns each one, level 7 flips them first (a parallelogram cannot be turned into its mirror image), and level 8 lays them any way. Any way of filling the outline counts, a piece snaps in when it is dropped within 0.85 of a cell of a place where it fits, and a window still counts as a first try after one bounce. Towers have up to three squares each way and four cubes high; counting offers the cubes you can see from the front corner as one of the wrong answers, and the view pictures are drawn from the tower (from above the squares a cube stands on, from the front and the right the tallest stack in each line) with look-alikes from the other side, the turned tower, the mirror image and one stack changed.
 
 ## Adding a level
 

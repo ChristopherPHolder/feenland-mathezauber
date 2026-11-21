@@ -36,6 +36,10 @@ import { gondolaStage } from '../gondola/gondola-levels';
 import { GondolaScores } from '../gondola/gondola-scores';
 import { meadowStage } from '../meadow/meadow-levels';
 import { MeadowScores } from '../meadow/meadow-scores';
+import { picnicExample, picnicStage } from '../picnic/picnic-levels';
+import { PicnicScores } from '../picnic/picnic-scores';
+import { glassStage } from '../glass/glass-levels';
+import { GlassScores } from '../glass/glass-scores';
 import { scalesStage } from '../scales/scales-levels';
 import { ScalesScores } from '../scales/scales-scores';
 import { marketStage } from '../market/market-levels';
@@ -112,6 +116,8 @@ export class Games {
   private readonly fireworkScores = inject(FireworkScores);
   private readonly gondolaScores = inject(GondolaScores);
   private readonly meadowScores = inject(MeadowScores);
+  private readonly picnicScores = inject(PicnicScores);
+  private readonly glassScores = inject(GlassScores);
   private readonly scalesScores = inject(ScalesScores);
   private readonly marketScores = inject(MarketScores);
   private readonly clockScores = inject(ClockScores);
@@ -271,6 +277,8 @@ export class Games {
         this.fireworkScores.best()[level.id] ??
         this.gondolaScores.best()[level.id] ??
         this.meadowScores.best()[level.id] ??
+        this.picnicScores.best()[level.id] ??
+        this.glassScores.best()[level.id] ??
         this.scalesScores.best()[level.id] ??
         this.marketScores.best()[level.id] ??
         this.clockScores.best()[level.id] ??
@@ -323,6 +331,10 @@ export class Games {
     if (gondola) return gondola;
     const meadow = meadowStage(level.id)?.example;
     if (meadow) return meadow;
+    const picnic = picnicStage(level.id);
+    if (picnic) return picnicExample(picnic, this.i.t('picnicOf'));
+    const glass = glassStage(level.id)?.example;
+    if (glass) return glass;
     const scales = scalesStage(level.id)?.example;
     if (scales) return scales;
     const market = marketStage(level.id)?.example;

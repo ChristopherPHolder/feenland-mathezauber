@@ -1,0 +1,246 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { LocaleService } from '../../core/locale';
+import type { GlassTopic } from './glass-levels';
+import { glassText, GlassMessageKey } from './glass-messages';
+import { BoardPiece, GlassOutline } from './glass-outline';
+import { GlassPane } from './glass-pane';
+import { parseTower, Pose } from './glass-shapes';
+import { TowerPicture } from './tower-picture';
+import { TowerSketch } from './tower-sketch';
+
+interface Step {
+  readonly caption: GlassMessageKey;
+  readonly ms: number;
+}
+
+/** A made-up half window: the film's own, never a window from a level. */
+const DEMO_HALF = [3, 0, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0];
+/** The panes the finger glazes, in order, and the full window they make. */
+const DEMO_TAPS = [3, 6, 10] as const;
+const DEMO_FULL = [3, 0, 0, 3, 0, 3, 3, 0, 0, 3, 3, 0];
+const DEMO_TOWER = parseTower(['21', '11']);
+/** Cubes appear one square at a time while the film stacks. */
+const STACKS = [
+  [0, 0, 0, 0],
+  [1, 0, 0, 0],
+  [2, 0, 1, 0],
+  [2, 1, 1, 1],
+];
+
+export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
+  if (topic === 'pieces')
+    return [
+      { caption: 'demoNew', ms: 900 },
+      { caption: 'demoDrag', ms: 1500 },
+      { caption: flip ? 'demoFlip' : 'demoTurn', ms: 1500 },
+      { caption: 'demoClink', ms: 1300 },
+      { caption: 'demoSun', ms: 2000 },
+    ];
+  if (topic === 'towers')
+    return [
+      { caption: 'demoPlan', ms: 1300 },
+      { caption: 'demoStack', ms: 900 },
+      { caption: 'demoStack', ms: 900 },
+      { caption: 'demoStack', ms: 1200 },
+      { caption: 'demoLook', ms: 2000 },
+    ];
+  return [
+    { caption: 'demoNew', ms: 900 },
+    ...DEMO_TAPS.map(() => ({ caption: 'demoTwin' as const, ms: 1200 })),
+    { caption: 'demoFire', ms: 1100 },
+    { caption: 'demoSun', ms: 2000 },
+  ];
+}
+
+/**
+ * A tiny "how to glaze" film made from the workshop's own pieces, with a made-up window: a
+ * finger glazes each pane's twin and fires it; a glass piece slides in, turns (or flips) and
+ * clinks home; cubes stack up from a plan and the tower turns. It plays once and then waits on
+ * the last picture; the button plays it again or pauses it.
+ */
+@Component({
+  selector: 'app-glass-demo',
+  imports: [GlassPane, GlassOutline, TowerPicture, TowerSketch],
+  template: `
+    <div class="film" [attr.data-topic]="film()" [class.sunny]="sunny()" aria-hidden="true">
+      @switch (film()) {
+        @case ('pieces') {
+          <app-glass-outline
+            class="demo-outline"
+            [rows]="outlineRows()"
+            [pieces]="setPieces()"
+            [held]="held()"
+          />
+        }
+        @case ('towers') {
+          <div class="towers">
+            <app-tower-picture class="demo-plan" [plan]="tower" />
+            <app-tower-sketch
+              class="demo-tower"
+              [tower]="stacked()"
+              [turn]="looked() ? 1 : 0"
+              [glow]="false"
+            />
+          </div>
+        }
+        @default {
+          <div class="mirror">
+            <app-glass-pane
+              class="demo-pane"
+              [grid]="{ w: 4, h: 3, cells: cells() }"
+              line="vertical"
+            />
+            @if (finger(); as finger) {
+              <svg class="finger-layer" viewBox="0 0 40 30">
+                <path
+                  class="finger"
+                  [style.transform]="'translate(' + finger.x + 'px, ' + finger.y + 'px) scale(0.2)'"
+                  d="M15 25V7a4.5 4.5 0 0 1 9 0v13l9.5 2.2A5 5 0 0 1 37 27.6L35 40a9 9 0 0 1-9 7.5h-8.6a9 9 0 0 1-7.3-3.8L4 35.4a4 4 0 0 1 6-5.2l5 4.3z"
+                />
+              </svg>
+            }
+          </div>
+        }
+      }
+    </div>
+    <div class="controls">
+      <ol class="steps" aria-hidden="true">
+        @for (n of numbers(); track n) {
+          <li [class.on]="step() === n" [class.done]="step() > n">{{ n }}</li>
+        }
+      </ol>
+      <button
+        type="button"
+        class="replay"
+        [attr.aria-label]="t(playing() ? 'demoPause' : 'demoReplay')"
+        [title]="t(playing() ? 'demoPause' : 'demoReplay')"
+        (click)="toggle()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (playing()) {
+            <path d="M8 5v14M16 5v14" />
+          } @else {
+            <path d="M7 4v16l13-8z" />
+          }
+        </svg>
+      </button>
+    </div>
+    <p class="caption" aria-hidden="true">{{ t(steps()[step()].caption) }}</p>
+    <p class="sr-only">{{ t(summary()) }}</p>
+  `,
+  styleUrl: './glass-demo.css',
+})
+export class GlassDemo {
+  private readonly i = inject(LocaleService);
+  readonly topic = input.required<GlassTopic>();
+  /** The level, so the pieces film flips on the flipping level. */
+  readonly stage = input(1);
+  protected readonly tower = DEMO_TOWER;
+  protected readonly step = signal(0);
+  protected readonly playing = signal(false);
+  private timer?: ReturnType<typeof setTimeout>;
+
+  /** The master level shows the first film; each topic shows its own. */
+  protected readonly film = computed<'mirror' | 'pieces' | 'towers'>(() => {
+    const topic = this.topic();
+    return topic === 'master' ? 'mirror' : topic;
+  });
+  private readonly flip = computed(() => this.stage() === 7);
+  protected readonly steps = computed(() => demoSteps(this.film(), this.flip()));
+  protected readonly numbers = computed(() =>
+    this.steps()
+      .map((_, index) => index)
+      .slice(1),
+  );
+  protected readonly summary = computed(() => `demoSummary_${this.film()}` as GlassMessageKey);
+  private readonly name = computed(() => this.steps()[this.step()].caption);
+  protected readonly sunny = computed(() => this.name() === 'demoSun');
+
+  // Mirror film: the finger taps each twin in turn, then the kiln.
+  protected readonly cells = computed(() => {
+    const taps = Math.max(0, this.step());
+    if (taps > DEMO_TAPS.length) return DEMO_FULL;
+    const cells = [...DEMO_HALF];
+    for (const index of DEMO_TAPS.slice(0, taps)) cells[index] = 3;
+    return cells;
+  });
+  protected readonly finger = computed(() => {
+    const step = this.step();
+    if (step < 1 || step > DEMO_TAPS.length) return null;
+    const index = DEMO_TAPS[step - 1];
+    return { x: (index % 4) * 10 + 3, y: Math.floor(index / 4) * 10 + 4 };
+  });
+
+  // Pieces film: two squares are set; the roof comes in the wrong way round, turns, clinks.
+  protected readonly outlineRows = computed(() => (this.flip() ? ['JF', '##'] : ['JL', '##']));
+  private readonly roof = computed(() => (this.flip() ? 'para' : 'medium') as 'para' | 'medium');
+  private readonly fitPose: Pose = { turn: 0, flip: false };
+  private readonly wrongPose = computed<Pose>(() =>
+    this.flip() ? { turn: 0, flip: true } : { turn: 3, flip: false },
+  );
+  private readonly settled = computed(() => this.step() >= 3);
+  protected readonly setPieces = computed<BoardPiece[]>(() => [
+    { index: 1, placement: { kind: 'square', pose: this.fitPose, x: 0, y: 1 } },
+    { index: 3, placement: { kind: 'square', pose: this.fitPose, x: 1, y: 1 } },
+    ...(this.settled()
+      ? [{ index: 0, placement: { kind: this.roof(), pose: this.fitPose, x: 0, y: 0 } }]
+      : []),
+  ]);
+  protected readonly held = computed<BoardPiece | null>(() => {
+    const step = this.step();
+    if (this.settled()) return null;
+    const pose = step >= 2 ? this.fitPose : this.wrongPose();
+    const x = step === 0 ? 2 : 0;
+    return { index: 0, placement: { kind: this.roof(), pose, x, y: step === 0 ? 0 : -1 } };
+  });
+
+  // Towers film: the plan, cubes stacking square by square, then a turn to look.
+  protected readonly stacked = computed(() => {
+    const step = Math.min(this.step(), STACKS.length - 1);
+    return { ...DEMO_TOWER, heights: STACKS[step] };
+  });
+  protected readonly looked = computed(() => this.name() === 'demoLook');
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    afterNextRender(() => this.play());
+  }
+
+  protected t(key: GlassMessageKey) {
+    return glassText(this.i.locale(), key);
+  }
+
+  protected toggle() {
+    if (this.playing()) {
+      clearTimeout(this.timer);
+      this.playing.set(false);
+    } else this.play();
+  }
+
+  private play() {
+    clearTimeout(this.timer);
+    const last = this.steps().length - 1;
+    if (this.step() === last) this.step.set(0);
+    this.playing.set(true);
+    const next = () => {
+      const step = this.step();
+      if (step === last) {
+        this.playing.set(false);
+        return;
+      }
+      this.timer = setTimeout(() => {
+        this.step.set(step + 1);
+        next();
+      }, this.steps()[step].ms);
+    };
+    next();
+  }
+}

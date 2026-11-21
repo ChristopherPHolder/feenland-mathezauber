@@ -10,6 +10,8 @@ import { starLevels } from '../pages/star-catcher/star-levels';
 import { fireworkCatalogLevels } from '../pages/fireworks/firework-levels';
 import { gondolaLevels } from '../pages/gondola/gondola-levels';
 import { meadowLevels } from '../pages/meadow/meadow-levels';
+import { picnicLevels } from '../pages/picnic/picnic-levels';
+import { glassLevels } from '../pages/glass/glass-levels';
 import { scalesLevels } from '../pages/scales/scales-levels';
 import { duelLevels } from '../pages/dragon-duel/duel';
 import { marketLevels } from '../pages/market/market-levels';
@@ -167,6 +169,13 @@ export const worlds: readonly World[] = [
         levels: gondolaLevels,
       },
       {
+        id: 'picnic',
+        title: 'picnicChapter',
+        description: 'picnicChapterHelp',
+        emblem: '🧺',
+        levels: picnicLevels,
+      },
+      {
         id: 'scales',
         title: 'scalesChapter',
         description: 'scalesChapterHelp',
@@ -193,6 +202,23 @@ export const worlds: readonly World[] = [
         description: 'duelChapterHelp',
         emblem: '🐉',
         levels: duelLevels,
+      },
+    ],
+  },
+  {
+    id: 'shapes',
+    title: 'shapes',
+    description: 'shapesPreview',
+    emblem: '💎',
+    color: '#5b4a8a',
+    ground: '#ece6f7',
+    chapters: [
+      {
+        id: 'glass-workshop',
+        title: 'glassChapter',
+        description: 'glassChapterHelp',
+        emblem: '🪟',
+        levels: glassLevels,
       },
     ],
   },

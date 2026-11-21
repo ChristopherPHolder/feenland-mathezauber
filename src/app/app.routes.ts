@@ -16,6 +16,8 @@ import { StarRoute } from './pages/star-catcher/star-route';
 import { FireworkRoute } from './pages/fireworks/firework-route';
 import { GondolaRoute } from './pages/gondola/gondola-route';
 import { MeadowRoute } from './pages/meadow/meadow-route';
+import { PicnicRoute } from './pages/picnic/picnic-route';
+import { GlassRoute } from './pages/glass/glass-route';
 import { ScalesRoute } from './pages/scales/scales-route';
 import { DragonDuelRoute } from './pages/dragon-duel/dragon-duel-route';
 import { MarketRoute } from './pages/market/market-route';
@@ -121,6 +123,16 @@ export const routes: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
+      /^glass-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: GlassRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
       /^drums-(?:[1-9]|1[0-2])$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
@@ -166,6 +178,16 @@ export const routes: Routes = [
         : null,
     data: { focusedGame: true },
     component: MeadowRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^picnic-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: PicnicRoute,
   },
   {
     matcher: (segments) =>
