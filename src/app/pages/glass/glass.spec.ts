@@ -90,7 +90,7 @@ describe('the glass workshop', () => {
     const text = el(fixture).textContent!;
     expect(text).toContain(en.title);
     expect(text).toContain(en.tip1);
-    expect(el(fixture).querySelectorAll('.level-pill')).toHaveLength(12);
+    expect(el(fixture).querySelectorAll('.level-pill')).toHaveLength(13);
     expect(el(fixture).querySelector('app-glass-demo')).not.toBeNull();
     expect(el(fixture).querySelectorAll('.pace-choice input')).toHaveLength(4);
   });
@@ -243,12 +243,20 @@ describe('the glass workshop', () => {
       const fixture = setup('glass-10');
       start(fixture);
       useTasks(fixture, [
-        { kind: 'build', tower },
-        { kind: 'build', tower },
+        { kind: 'build', tower, from: 'plan' },
+        { kind: 'build', tower, from: 'plan' },
       ]);
       const add = () => el(fixture).querySelectorAll<HTMLButtonElement>('.pad-add');
       expect(add()).toHaveLength(4);
-      expect(add()[0].getAttribute('aria-label')).toBe('Back left: 0 cubes. Add a cube');
+      expect(add()[0].getAttribute('aria-label')).toBe(
+        `Back left, plan ${tower.heights[0]}: 0 cubes. Add a cube`,
+      );
+      expect(add()[0].textContent).toContain(String(tower.heights[0]));
+      add()[0].click();
+      fixture.detectChanges();
+      expect(status(fixture)).toBe('Back left: 1 cube.');
+      el(fixture).querySelectorAll<HTMLButtonElement>('.pad-remove')[0].click();
+      fixture.detectChanges();
       click(fixture, '.fire-button');
       expect(hint(fixture)).toContain(en.hintBuild);
       tower.heights.forEach((h, i) => {
@@ -260,6 +268,34 @@ describe('the glass workshop', () => {
       click(fixture, '.fire-button');
       expect(status(fixture)).toBe(en.built);
     });
+  });
+
+  it('builds from a front and a side view, takes any tower that matches both and names the view that does not', () => {
+    const fixture = setup('glass-13');
+    start(fixture);
+    // Front: stacks 2 and 1. From the right: the front row 1 high, the back row 2.
+    const goal = parseTower(['21', '10']);
+    useTasks(fixture, [
+      { kind: 'build', tower: goal, from: 'views' },
+      { kind: 'build', tower: goal, from: 'views' },
+    ]);
+    expect(el(fixture).querySelectorAll('.view-card')).toHaveLength(2);
+    expect(el(fixture).querySelector('.pad-plan')).toBeNull();
+    const add = (i: number, n = 1) => {
+      for (let k = 0; k < n; k++)
+        el(fixture).querySelectorAll<HTMLButtonElement>('.pad-add')[i].click();
+      fixture.detectChanges();
+    };
+    // The back row only: right from the front, not yet from the side.
+    add(0, 2);
+    add(1);
+    click(fixture, '.fire-button');
+    expect(hint(fixture)).toContain(en.hintViewsSide);
+    expect(hint(fixture)).not.toMatch(/\d/);
+    // A cube at the front right, not the front left as in the goal, matches both pictures too.
+    add(3);
+    click(fixture, '.fire-button');
+    expect(status(fixture)).toBe(en.built);
   });
 
   it('finishes the commission with stars, a note and a showpiece for the gallery', () => {
