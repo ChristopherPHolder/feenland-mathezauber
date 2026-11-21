@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BackSide,
   BoxGeometry,
   BufferGeometry,
@@ -11,10 +12,12 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   Material,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  Object3D,
   PlaneGeometry,
   Shape,
   ShapeGeometry,
@@ -69,6 +72,25 @@ const LOOKS: Readonly<
 
 let brickGeometry: BufferGeometry | undefined;
 let faceGeometry: BufferGeometry | undefined;
+let haloGeometry: BufferGeometry | undefined;
+let haloTexture: CanvasTexture | undefined;
+
+/** A soft warm glow, brightest in the middle, for the light behind a brick's number. */
+function glowTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 96;
+  const c = canvas.getContext('2d')!;
+  const gradient = c.createRadialGradient(64, 48, 4, 64, 48, 60);
+  gradient.addColorStop(0, 'rgba(255,250,215,1)');
+  gradient.addColorStop(0.45, 'rgba(255,214,107,0.65)');
+  gradient.addColorStop(1, 'rgba(255,190,60,0)');
+  c.fillStyle = gradient;
+  c.fillRect(0, 0, 128, 96);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
 
 /** A chunky clay brick with its number painted on the front. */
 export class Brick {
@@ -77,6 +99,10 @@ export class Brick {
   /** The block itself, moved inside `root` when it drops in, wobbles or tumbles. */
   readonly block = new Group();
   readonly material = new MeshLambertMaterial();
+  /** The painted number, scaled to pop it in when the brick lands. */
+  readonly face: Mesh;
+  /** A warm light over the number: flares when it appears and as the finished wall lights up. */
+  readonly halo: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly faceMaterial = new MeshBasicMaterial({ transparent: true, depthWrite: false });
   private label?: TextLabel;
   private ink = '';
@@ -88,12 +114,34 @@ export class Brick {
   ) {
     brickGeometry ??= new RoundedBoxGeometry(BRICK.w, BRICK.h, BRICK.d, 3, 0.13);
     faceGeometry ??= new PlaneGeometry(BRICK.w * 0.9, BRICK.h * 0.86);
+    haloGeometry ??= new PlaneGeometry(BRICK.w * 1.5, BRICK.h * 1.45);
+    haloTexture ??= glowTexture();
     const body = mesh(brickGeometry, this.material);
     const face = new Mesh(faceGeometry, this.faceMaterial);
     face.position.z = BRICK.d / 2 + 0.006;
     face.renderOrder = 2;
-    this.block.add(body, face);
+    this.face = face;
+    this.halo = new Mesh(
+      haloGeometry,
+      new MeshBasicMaterial({
+        map: haloTexture,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        opacity: 0,
+      }),
+    );
+    this.halo.position.z = BRICK.d / 2 + 0.03;
+    this.halo.renderOrder = 3;
+    this.halo.visible = false;
+    this.block.add(body, face, this.halo);
     this.root.add(this.block);
+  }
+
+  /** Shows the halo at `amount` (0..1); hidden at 0 so it costs nothing. */
+  shine(amount: number) {
+    this.halo.visible = amount > 0.01;
+    this.halo.material.opacity = Math.min(1, amount);
   }
 
   setLook(look: BrickLook, text: string) {
@@ -131,6 +179,7 @@ export class Brick {
     this.label?.texture.dispose();
     this.material.dispose();
     this.faceMaterial.dispose();
+    this.halo.material.dispose();
   }
 }
 
@@ -192,6 +241,14 @@ function tree(scale: number): Group {
 export class Scenery {
   readonly group = new Group();
   readonly clouds: Group[] = [];
+  /** Trees sway a touch in the breeze; the world turns them a little each frame. */
+  readonly trees: Group[] = [];
+  /** Tufts of grass that bend in the wind, all one draw call, swayed in the shader. */
+  readonly grass: InstancedMesh;
+  /** Seconds of wind for the grass shader; the world moves it on (and holds it when calm). */
+  readonly wind = { value: 0 };
+  /** Little birds circling far behind the castle: a body and two wings each, instanced. */
+  readonly birds: Birds;
   readonly sky: Mesh<SphereGeometry, MeshBasicMaterial>;
   readonly sunGlow: Mesh<CircleGeometry, MeshBasicMaterial>;
 
@@ -240,8 +297,14 @@ export class Scenery {
     for (const [x, z, s] of trees) {
       const t = tree(s);
       t.position.set(x, 0, z);
+      this.trees.push(t);
       this.group.add(t);
     }
+
+    this.grass = grassField(this.wind);
+    this.group.add(this.grass);
+    this.birds = new Birds();
+    this.group.add(this.birds.wings, this.birds.bodies);
 
     const petals = ['#ff8fb8', '#ffd23f', '#ffffff', '#b99cff'].map((color) => lambert(color));
     const bloom = new SphereGeometry(0.09, 5, 4);
@@ -266,6 +329,137 @@ export class Scenery {
       this.clouds.push(c);
       this.group.add(c);
     }
+  }
+}
+
+/** Three bent blades of grass from one root, about 0.4 high. */
+function tuftGeometry(): BufferGeometry {
+  const positions: number[] = [];
+  const blades: [number, number, number][] = [
+    [0, 0.42, 0.08],
+    [2.1, 0.32, 0.12],
+    [4.2, 0.36, -0.1],
+  ];
+  for (const [angle, height, lean] of blades) {
+    const cx = Math.cos(angle) * 0.06;
+    const cz = Math.sin(angle) * 0.06;
+    const sx = Math.sin(angle) * 0.045;
+    const sz = -Math.cos(angle) * 0.045;
+    positions.push(
+      cx - sx,
+      0,
+      cz - sz,
+      cx + sx,
+      0,
+      cz + sz,
+      cx * 2.2 + lean,
+      height,
+      cz * 2.2,
+    );
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
+ * Grass tufts scattered over the meadow, kept clear of the wall and the troll's road so they
+ * never hide a brick. The wind bends their tips in the vertex shader, so swaying costs no CPU.
+ */
+function grassField(wind: { value: number }): InstancedMesh {
+  const material = lambert('#5fae4f', { side: DoubleSide, flatShading: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms['wind'] = wind;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float wind;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec4 rootAt = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float bend = position.y * position.y * 2.2;
+        transformed.x += sin(wind * 1.7 + rootAt.x * 0.6 + rootAt.z * 0.4) * bend * 0.32;
+        transformed.z += cos(wind * 1.3 + rootAt.x * 0.3) * bend * 0.1;`,
+      );
+  };
+  const spots: [number, number][] = [];
+  for (let i = 0; spots.length < 110 && i < 400; i++) {
+    const angle = i * 2.39996;
+    const radius = 3 + ((i * 53) % 97) / 9;
+    const x = Math.cos(angle) * radius;
+    const z = 2.6 + Math.sin(angle) * radius * 0.55 - 3.5;
+    // Keep the wall, its plinth and the front of the scene clear, and stay off the road.
+    if (Math.abs(x) < 4.6 && z > -2) continue;
+    if (z > 4.5 || z < -11) continue;
+    if (x > 3 && x < 7 && z < -1 && z > -10) continue;
+    spots.push([x, z]);
+  }
+  const field = new InstancedMesh(tuftGeometry(), material, spots.length);
+  const place = new Object3D();
+  spots.forEach(([x, z], index) => {
+    place.position.set(x, 0, z);
+    place.rotation.y = index * 1.7;
+    place.scale.setScalar(0.8 + ((index * 31) % 10) / 14);
+    place.updateMatrix();
+    field.setMatrixAt(index, place.matrix);
+  });
+  field.receiveShadow = true;
+  return field;
+}
+
+const BIRDS = 3;
+
+/**
+ * Three small birds wheeling slowly over the hills, wings beating with a glide between. Two
+ * instanced meshes (bodies and wings) whose matrices the world refreshes each frame.
+ */
+export class Birds {
+  readonly bodies: InstancedMesh;
+  readonly wings: InstancedMesh;
+  private readonly place = new Object3D();
+
+  constructor() {
+    const ink = new MeshLambertMaterial({ color: '#4a5a7a' });
+    const body = new SphereGeometry(0.16, 7, 5);
+    body.scale(1, 0.8, 2);
+    this.bodies = new InstancedMesh(body, ink, BIRDS);
+    const wing = new BufferGeometry();
+    wing.setAttribute(
+      'position',
+      new Float32BufferAttribute([0, 0, -0.18, 0, 0, 0.16, 0.62, 0.02, -0.12], 3),
+    );
+    wing.computeVertexNormals();
+    this.wings = new InstancedMesh(wing, lambert('#5c6d90', { side: DoubleSide }), BIRDS * 2);
+    for (const mesh of [this.bodies, this.wings]) mesh.frustumCulled = false;
+    this.update(0, true);
+  }
+
+  /** Moves the birds on to time `t`; `still` holds their wings level. */
+  update(t: number, still: boolean) {
+    const { place } = this;
+    for (let i = 0; i < BIRDS; i++) {
+      const angle = t * 0.12 + i * 0.5;
+      const x = -6 + Math.cos(angle) * 9 + i * 1.3;
+      const y = 8.2 + i * 0.7 + Math.sin(t * 0.7 + i) * 0.3;
+      const z = -20 + Math.sin(angle) * 4 - i * 1.5;
+      const heading = Math.atan2(-9 * Math.sin(angle), 4 * Math.cos(angle));
+      // Flap for a beat, then glide.
+      const cycle = (t * 0.6 + i * 0.37) % 1;
+      const flap = still ? 0.15 : cycle < 0.6 ? Math.sin(t * 13 + i) * 0.7 : 0.18;
+      place.position.set(x, y, z);
+      place.rotation.set(0, heading, 0);
+      place.scale.setScalar(1);
+      place.updateMatrix();
+      this.bodies.setMatrixAt(i, place.matrix);
+      for (const side of [-1, 1]) {
+        place.rotation.set(0, heading, side * flap);
+        place.scale.set(side, 1, 1);
+        place.updateMatrix();
+        this.wings.setMatrixAt(i * 2 + (side > 0 ? 1 : 0), place.matrix);
+      }
+    }
+    this.bodies.instanceMatrix.needsUpdate = true;
+    this.wings.instanceMatrix.needsUpdate = true;
   }
 }
 
