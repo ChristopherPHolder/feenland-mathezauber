@@ -11,7 +11,8 @@ import {
   TorusGeometry,
   Vector2,
 } from 'three';
-import { RAINBOW } from './dragon-model';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RAINBOW } from './dragon-parts';
 import type { Dragon } from './dragons';
 
 // Three.js only: the hatchery world and the hatchery's loading scene both build from here.
@@ -147,6 +148,8 @@ export class EggModel {
   readonly bottom = new Group();
   private readonly topTexture = shellTexture();
   private readonly bottomTexture = shellTexture();
+  /** Where light shines out of the shell: the cracks, plus a faint glow all over. */
+  private glowTextures?: [CanvasTexture, CanvasTexture];
   readonly shellMaterial: MeshStandardMaterial[];
   constructor(
     readonly dragon: Dragon,
@@ -167,47 +170,74 @@ export class EggModel {
     this.top.position.y = splitY;
     this.top.add(upper);
     this.bottom.add(lower);
-    // Jagged teeth on the broken rim, only shown once the egg has opened.
+    // Jagged teeth on the broken rim, only shown once the egg has opened: one mesh.
     const rim = eggRadius(SPLIT);
-    const teeth = new Group();
+    const tooth = new ConeGeometry(0.06, 0.12, 4);
+    const teeth = new Mesh(
+      mergeGeometries(
+        Array.from({ length: 12 }, (_, i) => {
+          const angle = (i / 12) * Math.PI * 2;
+          return tooth
+            .clone()
+            .translate(Math.cos(angle) * rim * 0.96, splitY + 0.05, Math.sin(angle) * rim * 0.96);
+        }),
+      ),
+      bottom,
+    );
+    tooth.dispose();
     teeth.name = 'teeth';
     teeth.visible = false;
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      const tooth = new Mesh(new ConeGeometry(0.06, 0.12, 4), bottom);
-      tooth.position.set(Math.cos(angle) * rim * 0.96, splitY + 0.05, Math.sin(angle) * rim * 0.96);
-      teeth.add(tooth);
-    }
     this.bottom.add(teeth);
     this.root.add(this.bottom, this.top);
     this.setCracks(0);
   }
+  /** Paints `cracks` taps' worth of crack; fractions show a crack still spreading. */
   setCracks(cracks: number) {
     paintShell(this.topTexture, this.dragon, cracks, 'top');
     paintShell(this.bottomTexture, this.dragon, cracks, 'bottom');
   }
-  /** Lets light shine out of the cracks: drive it with `emissiveIntensity` on `shellMaterial`. */
-  glowCracks(cracks: number, color: string) {
+  /**
+   * Lets light shine out of the cracks, and faintly through the whole shell by `base` (0..1):
+   * drive it with `emissiveIntensity` on `shellMaterial`. Repaints the same two textures.
+   */
+  glowCracks(cracks: number, color: string, base = 0) {
+    const textures = (this.glowTextures ??= [shellTexture(), shellTexture()]);
     for (const [index, material] of this.shellMaterial.entries()) {
-      const glow = shellTexture();
+      const glow = textures[index]!;
       const context = (glow.image as HTMLCanvasElement).getContext('2d');
       if (context) {
-        context.fillStyle = '#000';
+        const level = Math.round(Math.max(0, Math.min(1, base)) * 255);
+        context.fillStyle = `rgb(${level},${level},${level})`;
         context.fillRect(0, 0, context.canvas.width, context.canvas.height);
         context.strokeStyle = '#fff';
         context.shadowColor = '#fff';
         context.shadowBlur = 6;
         // Thinner than the painted crack, so the light shines from inside its dark edges.
         drawCrack(context, cracks, index ? 'bottom' : 'top', 3);
+        context.shadowBlur = 0;
       }
+      glow.needsUpdate = true;
       material.emissive.set(color);
-      material.emissiveMap = glow;
-      material.needsUpdate = true;
+      if (material.emissiveMap !== glow) {
+        material.emissiveMap = glow;
+        material.needsUpdate = true;
+      }
     }
   }
   open() {
     const teeth = this.bottom.getObjectByName('teeth');
     if (teeth) teeth.visible = true;
+  }
+  /** Frees the shell's geometry, materials and painted textures. */
+  dispose() {
+    this.root.traverse((object) => {
+      if (object instanceof Mesh) object.geometry.dispose();
+    });
+    for (const material of this.shellMaterial) {
+      material.map?.dispose();
+      material.emissiveMap?.dispose();
+      material.dispose();
+    }
   }
 }
 
