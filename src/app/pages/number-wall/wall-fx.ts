@@ -166,7 +166,7 @@ export class WallFx {
         0.9 + Math.random() * 0.9,
         (Math.random() - 0.5) * 0.2,
         1.4 + Math.random() * 0.9,
-        0.18 + Math.random() * 0.16,
+        0.3 + Math.random() * 0.22,
         this.pick('party'),
         -0.3,
         -0.15,

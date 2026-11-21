@@ -345,17 +345,7 @@ function tuftGeometry(): BufferGeometry {
     const cz = Math.sin(angle) * 0.06;
     const sx = Math.sin(angle) * 0.045;
     const sz = -Math.cos(angle) * 0.045;
-    positions.push(
-      cx - sx,
-      0,
-      cz - sz,
-      cx + sx,
-      0,
-      cz + sz,
-      cx * 2.2 + lean,
-      height,
-      cz * 2.2,
-    );
+    positions.push(cx - sx, 0, cz - sz, cx + sx, 0, cz + sz, cx * 2.2 + lean, height, cz * 2.2);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -420,13 +410,13 @@ export class Birds {
 
   constructor() {
     const ink = new MeshLambertMaterial({ color: '#4a5a7a' });
-    const body = new SphereGeometry(0.16, 7, 5);
-    body.scale(1, 0.8, 2);
+    const body = new SphereGeometry(0.09, 7, 5);
+    body.scale(1, 0.9, 3.4);
     this.bodies = new InstancedMesh(body, ink, BIRDS);
     const wing = new BufferGeometry();
     wing.setAttribute(
       'position',
-      new Float32BufferAttribute([0, 0, -0.18, 0, 0, 0.16, 0.62, 0.02, -0.12], 3),
+      new Float32BufferAttribute([0, 0, -0.12, 0, 0, 0.16, 0.9, 0.04, -0.26], 3),
     );
     wing.computeVertexNormals();
     this.wings = new InstancedMesh(wing, lambert('#5c6d90', { side: DoubleSide }), BIRDS * 2);
@@ -445,7 +435,7 @@ export class Birds {
       const heading = Math.atan2(-9 * Math.sin(angle), 4 * Math.cos(angle));
       // Flap for a beat, then glide.
       const cycle = (t * 0.6 + i * 0.37) % 1;
-      const flap = still ? 0.15 : cycle < 0.6 ? Math.sin(t * 13 + i) * 0.7 : 0.18;
+      const flap = still ? 0.15 : cycle < 0.6 ? Math.sin(t * 11 + i) * 0.8 : 0.12;
       place.position.set(x, y, z);
       place.rotation.set(0, heading, 0);
       place.scale.setScalar(1);

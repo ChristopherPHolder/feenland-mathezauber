@@ -110,6 +110,8 @@ export const WOBBLE = 1.1;
 export interface WobblePose {
   /** Slide out of the gap toward us. */
   z: number;
+  /** A small lift as it comes out, so it clears the bricks it rests on. */
+  y: number;
   /** A small side-to-side shake, like a head saying no. */
   x: number;
   roll: number;
@@ -121,14 +123,17 @@ export interface WobblePose {
  */
 export function wobblePose(age: number, out: WobblePose, calm = false): WobblePose {
   out.x = 0;
+  out.y = 0;
   out.z = 0;
   out.roll = 0;
   if (calm || age < 0 || age >= WOBBLE) return out;
   const k = age / WOBBLE;
-  out.z = 0.32 * smooth(k / 0.2) * (1 - smooth((k - 0.62) / 0.38));
-  const shake = Math.sin(age * 19) * Math.exp(-age * 2.6) * smooth(k / 0.12);
-  out.x = 0.07 * shake;
-  out.roll = 0.13 * shake;
+  const outward = smooth(k / 0.2) * (1 - smooth((k - 0.62) / 0.38));
+  out.z = 0.55 * outward;
+  out.y = 0.1 * outward;
+  const shake = Math.sin(age * 19) * Math.exp(-age * 2.4) * smooth(k / 0.12);
+  out.x = 0.11 * shake;
+  out.roll = 0.2 * shake;
   return out;
 }
 

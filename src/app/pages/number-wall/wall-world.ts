@@ -8,7 +8,6 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   OctahedronGeometry,
-  PCFSoftShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PointLight,
@@ -158,13 +157,12 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
   private rectsDirty = true;
   private lastRects = '';
   private readonly pose: DropPose = { y: 0, z: 0, scaleY: 1, scaleXZ: 1, tilt: 0 };
-  private readonly wobble: WobblePose = { x: 0, z: 0, roll: 0 };
+  private readonly wobble: WobblePose = { x: 0, y: 0, z: 0, roll: 0 };
   private readonly at = new Vector3();
   private readonly heartOrigin = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    super(canvas, host, { shadows: true, fov: FOV, background: '#bfe6f8' });
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    super(canvas, host, { shadows: true, fov: FOV, background: '#bfe6f8', shadowSoftness: 3 });
     this.sun.position.set(-5, 12, 9);
     this.sun.intensity = 2;
     // A sky-and-meadow light under the sun: soft blue from above, green bounced from the grass.
@@ -176,7 +174,6 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     shadow.top = 9;
     shadow.bottom = -6;
     shadow.far = 40;
-    this.sun.shadow.radius = 4;
     this.glow.position.set(0, 2.5, 3.2);
     this.scene.add(
       this.sky,
@@ -438,7 +435,8 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     this.fx.update(dt);
 
     const age = t - this.builtAt;
-    const swoop = !calm && frame.built && age >= 0 && age < SWOOP ? Math.sin((Math.PI * age) / SWOOP) : 0;
+    const swoop =
+      !calm && frame.built && age >= 0 && age < SWOOP ? Math.sin((Math.PI * age) / SWOOP) : 0;
     // The wall already fills the box, so the victory swoop circles and eases back a touch
     // instead of diving in: the top brick and the plinth stay in view.
     this.placeCamera(this.camera, swoop * 0.38, 1 + swoop * 0.08, swoop * 0.25);
@@ -522,6 +520,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
         // the same way for any wrong number, so it never points at the right one.
         wobblePose(miss, this.wobble, calm);
         block.position.x += this.wobble.x;
+        block.position.y += this.wobble.y;
         block.position.z += this.wobble.z;
         block.rotation.z = this.wobble.roll;
       }
@@ -532,11 +531,11 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
         // The finished wall lights up from the bottom row up, each brick hopping as the light
         // passes, and keeps a warm shimmering glow.
         const delay = brick.row * RIPPLE_ROW + brick.col * RIPPLE_COL;
-        const glow = rippleGlow(builtAge, delay, 0.42);
-        const shimmer = calm ? 0 : 0.1 * Math.sin(t * 3.2 - brick.row * 1.1 - brick.col * 0.7);
+        const glow = 0.8 * rippleGlow(builtAge, delay, 0.3);
+        const shimmer = calm ? 0 : 0.07 * Math.sin(t * 3.2 - brick.row * 1.1 - brick.col * 0.7);
         brick.glowTo(GOLD_GLOW, Math.max(0, glow + (builtAge > delay + 0.3 ? shimmer : 0)));
         if (!calm) block.position.y += rippleHop(builtAge, delay);
-        shine = Math.max(shine, rippleGlow(builtAge, delay, 0.28));
+        shine = Math.max(shine, 0.55 * rippleGlow(builtAge, delay, 0.1));
       } else if (isSelected) {
         brick.glowTo(PINK_GLOW, 0.25 + 0.45 * pulse);
         if (!calm) block.scale.multiplyScalar(1 + 0.035 * pulse);
@@ -588,7 +587,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
     const on = frame.built && age >= 0;
     const rows = frame.rows.length;
     const lit = on ? smooth(age / (rows * RIPPLE_ROW + 0.4)) : 0;
-    this.glow.intensity = approach(this.glow.intensity, lit * (calm ? 3 : 5), 6, dt);
+    this.glow.intensity = approach(this.glow.intensity, lit * (calm ? 1.5 : 2.5), 6, dt);
     if (!on || calm || age > CELEBRATE) return;
     this.riseClock -= dt;
     if (this.riseClock > 0) return;
@@ -919,8 +918,6 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
 
   override dispose() {
     for (const brick of this.bricks) brick.dispose();
-    // Points are not freed by the stage's clean-up, which only walks meshes and sprites.
-    this.fx.dispose();
     super.dispose();
   }
 }

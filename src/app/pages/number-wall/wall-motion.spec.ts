@@ -18,7 +18,7 @@ import {
 } from './wall-motion';
 
 const pose = (): DropPose => ({ y: 0, z: 0, scaleY: 1, scaleXZ: 1, tilt: 0 });
-const wobble = (): WobblePose => ({ x: 0, z: 0, roll: 0 });
+const wobble = (): WobblePose => ({ x: 0, y: 0, z: 0, roll: 0 });
 
 describe('Magic wall brick motion', () => {
   it('starts a placed brick high in front of the wall and rests it in its gap', () => {
@@ -90,9 +90,9 @@ describe('Magic wall brick motion', () => {
 
   it('wobbles a wrong brick out and back the same way whatever was typed', () => {
     const out = wobblePose(WOBBLE * 0.4, wobble());
-    expect(out.z).toBeGreaterThan(0.25);
-    expect(wobblePose(WOBBLE, wobble())).toEqual({ x: 0, z: 0, roll: 0 });
-    expect(wobblePose(0.3, wobble(), true)).toEqual({ x: 0, z: 0, roll: 0 });
+    expect(out.z).toBeGreaterThan(0.4);
+    expect(wobblePose(WOBBLE, wobble())).toEqual({ x: 0, y: 0, z: 0, roll: 0 });
+    expect(wobblePose(0.3, wobble(), true)).toEqual({ x: 0, y: 0, z: 0, roll: 0 });
     // A soft flush rather than a blink: it rises once and falls once.
     let rising = true;
     let last = 0;
