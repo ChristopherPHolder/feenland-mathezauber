@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 188 selectable levels across fourteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 212 selectable levels across sixteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -30,9 +30,11 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min       |
 | The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min       |
 | The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min           |
+| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)           | 7 × 15–30 s ≈ 2–3.5 min                               |
 | The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare) | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min          |
 | The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min    |
 | Dragon Duels         | one duel: 20–30 sprite energy, 2–4 a hit (6–12 right answers)    | 9 × 8–15 s + attacks ≈ 2–3 min; boss ≈ 3–4 min        |
+| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min  |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
 
@@ -163,6 +165,18 @@ The generator spreads a round's numbers across the bridge, one from each equal s
 
 Every cabin holds ten, in two rows of five. Every item crosses a ten (the generator filters for it), no item repeats in a round, and the last cabin is a big summit cabin from a harder pool that pays double. Single-digit levels (1–6) play 8 or 10 cabins with four answer buttons; levels 1 and 2 have only 8 different sums, so they play 8. Two-digit levels play 8 cabins with a number pad laid out in fives. The split must fill the cabin exactly (or, from level 6, take everything from a full ten; from level 10, send the express): a wrong split bounces a bunny off or jams the door, and after two slips Gusti shows a picture card with other numbers. Levels 1–6 show bunnies, 7–9 show full tens as "10" cabins, and 10–12 show numbers with a split diagram and a "Show the bunnies" button. Within a level, three quick first-try turns in a row bring a snow tarp over the cabins until the next miss. Level 10 asks for +9 and +8 rather than the issue's +11, because +11 only crosses a ten after a number ending in 9. Round stars come from first-try splits (three for 75%, two for half), and the master level needs three to be mastered.
 
+### The Fairy Picnic: 12 levels (`pages/picnic/picnic-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Fair halves    | halves (cut in two, and "is it fair?") · quarters (halve the halves) · thirds and sixths                   |
+| Name the piece | one of many ½ ⅓ ¼ ⅙ ⅛ · more than one piece ¾ ⅔ ⅝ · ribbons (fractions of a length, fifths and tenths too) |
+| Who gets more? | more friends, smaller slices ⅓ > ⅙ (pictures, then under a cloth) · same size? ½ = 2⁄4, ⅓ = 2⁄6            |
+| Sharing groups | berries for everyone (½ ⅓ ¼ of a group to 24) · bigger baskets (to 60) · some for later ¾ of 12            |
+| The big picnic | picnic master (everything mixed; needs ★★★)                                                                |
+
+The picnic is the first fractions game and leads with cutting and sharing objects, not number lines (a fraction number-line game showed no transfer in a 2022 randomised trial). Pies, cakes, honey bars and ribbons have twelve cut marks, so every cut task (2, 3, 4 or 6 friends) snaps to a fair answer and an unfair one is always possible; a pie keeps its top cut, so n friends take n − 1 taps, the same as a bar. Quarters start halved on their first two shares ("halve the halves"). Naming offers four fractions that are real slips (the shares the other way round, one piece more or fewer, a neighbour unit fraction) and never one that is the same amount as the answer; picking a plate always offers the share cut unfairly, the wrong number of pieces and the wrong jam. Comparisons on level 7 are unit fractions only, the last three under a cloth so the child reasons from the number of friends; level 8 mixes three equal pairs with three pairs that only look alike, and offers "the same". Berries are dealt in handfuls to every plate at once (1 or 2 each, 5 and 10 on the bigger baskets), so a share is always fair and the question is what one plate, or the friends' plates when some are kept for later, holds. Help names what to look at, never the answer: the smallest and biggest piece side by side after an unfair cut, the bottom or top number after a wrong name, "More friends, so each slice is …" for the child to finish after a unit comparison, and "count one plate" after a wrong group answer. Fractions are always stacked (`ui-fraction`) and spoken as words in all four languages.
+
 ### The Giant’s Scales: 12 levels (`pages/scales/scales-levels.ts`)
 
 | Topic           | Levels, easiest first                                                                            |
@@ -188,6 +202,18 @@ A round is six recipe lines and a feast dish that pays double. The beam is the o
 | Plan and save   | party plan (10 €: the cupcake is a need, add up to two wants that fit, then what's left) · the wish jar (save pocket money day by day: how much more is needed?) |
 
 Money is in euro values drawn in the game's own style, whole euros first; cents come in a later topic. The purse shows every coin on the coin levels and the first three "enough?" turns, then only a tag with its amount, so the child moves from counting coins to working with numbers. The tray never shows a running total and screen readers hear the coins on it, not their sum, because counting is the skill. Paying too little or too much gets a rule ("Olli needs a little more", "take a coin back"), never an amount; typing the price, the whole purse or purse + price for "what's left" each get their own hint. A missed turn comes back two turns later with a different treat (the spree keeps its order, because its purse carries over). Level 2 pays a bonus for the fewest coins; level 5 refills the purse to 20 € after a treat that costs too much, and needs three stars to be mastered. Adding up shows the list with each price; typing one treat's price or forgetting one treat on a list of three get their own hints, and once the total is right the game says it, since the child found it. Each level card plays a short film with made-up numbers (coins counted onto the tray, a purse against two prices, hops counted up to the purse, a price counted on), and `?` opens it during play while the sun waits; when the turn on screen uses the film's numbers the film shows another set. Change asks for the change as a typed amount (adding the price on, typing the price or typing the note each get a hint that names the rule, never a number); at the till the roles swap: a fox, rabbit, hedgehog or squirrel pays with the smallest note that covers the price, and Lumi counts the change out of a till drawer that can always make it, with a bonus for the fewest coins. Plan and save brings in the money habits the frameworks ask for at this age: needs before wants (any party plan within the budget is right, so the child chooses; more than the budget or more than two wants get a hint) and waiting and saving for something (the jar fills with the day's pocket money, typing what is in the jar or the whole price get their own hints, and the last day buys the wish). The plan for the next topics ( plan and save with a wish jar, cents) is in issue #264.
+
+### The Clock Tower: 12 levels (`pages/clock/clock-levels.ts`)
+
+| Topic         | Levels, easiest first                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Full and half | o'clock 3:00 · half past 3:30 (German "halb vier")                                                       |
+| Quarters      | quarter past and to 3:15 · 3:45 · all the quarters 7:45                                                  |
+| Minutes       | five-minute steps 4:25 · clock to digital 8:40 (type it) · to the minute 2:17                            |
+| Day and night | afternoon times 15:00 (24-hour clock) · morning or evening? 7:00 · 19:00 (read the sky)                  |
+| How long?     | whole hours later 3:30 + 2 h · minutes until 3:40 → 4:15 (time line) · tower master (mixed, three stars) |
+
+The time maths and the spoken wording per language live in `clock-time.ts` and are tested on their own, including German _halb_ (3:30 is "halb vier", 3:25 "fünf vor halb vier"), French _et demie_, _moins le quart_, _midi_ and _minuit_, and Spanish _y media_ and _menos cuarto_. Times not on a five-minute mark are only shown digitally. Each round is eight different events in the order of the day plus the midnight bell, each at an hour that suits it (breakfast in the morning, fireworks in the evening), so the sky makes sense on the 24-hour levels; no clock picture repeats within a round. The kinds of turn a level mixes take turns (set the hands, pick from three, type the digital time, how long), and pick-from-three offers the mix-ups children really make: the hour after (the _halb_ slip), the hands swapped, the quarter the wrong way round, or the other half of the day. "Minutes until" always starts before a full hour so the first hop on the time line goes to it; durations run from 15 minutes to just under two hours. A missed time comes back once before the midnight bell (at most two per round, for half points), and stars come from first tries on the round's own nine times.
 
 ### Dragon Duels: 8 levels (`pages/dragon-duel/duel.ts`)
 
