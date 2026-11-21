@@ -1,107 +1,216 @@
-<section class="stall" aria-labelledby="stall-title">
-  <div class="awning" aria-hidden="true"></div>
-  <header class="shopfront">
-    <span class="keeper"
-      ><img class="olli" ngSrc="/images/market/olli.webp" width="112" height="112" priority alt=""
-    /></span>
-    <div class="greeting">
-      <h2 #heading id="stall-title" tabindex="-1">{{ t('boardLabel') }}</h2>
-      <p>{{ t('pickPrompt') }}</p>
-    </div>
-    <strong class="pocket" [attr.aria-label]="t('purseTag', { amount: money(budget) })"
-      ><span aria-hidden="true">€</span>{{ money(budget) }}</strong
-    >
-  </header>
-  <div class="shelf-switch" role="group" [attr.aria-label]="t('chooseGoods')">
-    @for (tab of shelves; track tab) {
-      <button type="button" [attr.aria-pressed]="tab === shelf()" (click)="shelf.set(tab)">
-        {{ t(tab) }}
-      </button>
+<ng-template #chip let-state let-plain="plain">
+  <span class="pic">
+    @if (state.good) {
+      <img [ngSrc]="'/images/market/' + state.good + '.webp'" width="48" height="48" alt="" />
+    } @else {
+      <span class="mystery" aria-hidden="true">?</span>
     }
-  </div>
-  <div class="display" [attr.aria-label]="t(shelf())" role="group">
-    @for (item of onDisplay(); track item.good) {
-      <button
-        class="goods"
-        type="button"
-        [id]="'basket-' + item.good"
-        [attr.aria-pressed]="selected().includes(item.good)"
-        (click)="toggle(item.good, art)"
-      >
-        <span class="plinth">
-          <img
-            #art
-            [ngSrc]="'/images/market/' + item.good + '.webp'"
-            width="144"
-            height="144"
-            alt=""
-          />
-          @if (selected().includes(item.good)) {
-            <span class="picked"><ui-icon kind="check" /></span>
-          }
-        </span>
-        <span class="tag"
-          ><span>{{ name(item.good) }}</span
-          ><strong>{{ money(item.price) }}</strong></span
-        >
-      </button>
+    @if (state.done) {
+      <span class="tick"><ui-icon kind="check" /></span>
     }
-  </div>
-  <div class="counter">
-    <div class="basket">
-      <span class="basket-art">
-        <img #basketArt ngSrc="/images/market/basket.webp" width="72" height="72" alt="" />
-        @for (id of selected().slice(-3); track id; let index = $index) {
-          <img
-            class="packed"
-            [style.--slot]="index"
-            [ngSrc]="'/images/market/' + id + '.webp'"
-            width="28"
-            height="28"
-            alt=""
-          />
-        }
-      </span>
-      <div class="contents">
-        <h3>
-          {{ t('myBasket') }} <span>{{ selected().length }}</span>
-        </h3>
-        @if (items().length) {
-          <div class="purchases">
-            @for (id of selected(); track id) {
-              <button
-                class="return"
-                type="button"
-                [attr.aria-label]="t('returnGood', { good: name(id) })"
-                #returnButton
-                (click)="putBack(id, returnButton)"
-              >
-                <img
-                  [ngSrc]="'/images/market/' + id + '.webp'"
-                  width="36"
-                  height="36"
-                  alt=""
-                /><span aria-hidden="true">×</span>
-              </button>
+  </span>
+  @if (state.need > 1) {
+    <span class="times" aria-hidden="true">×{{ state.need }}</span>
+  }
+  @if (state.line.kind !== 'good') {
+    <span class="choice" aria-hidden="true">{{ lineName(state) }}</span>
+  }
+  <span class="sr-only">{{ plain ? state.need + ' × ' + lineName(state) : lineLabel(state) }}</span>
+</ng-template>
+
+@if (view() === 'board') {
+  <section class="stall" aria-labelledby="stall-title">
+    <div class="awning" aria-hidden="true"></div>
+    <header class="shopfront">
+      <span class="keeper"
+        ><img
+          class="olli"
+          ngSrc="/images/market/olli.webp"
+          width="112"
+          height="112"
+          priority
+          alt=""
+      /></span>
+      <div class="greeting">
+        <h2 #heading id="stall-title" tabindex="-1">{{ t('errandBoardTitle') }}</h2>
+        <p>{{ t('errandBoardPrompt') }}</p>
+      </div>
+    </header>
+    <ul class="errands">
+      @for (errand of errands; track errand.id) {
+        <li>
+          <button
+            class="errand-card"
+            type="button"
+            [id]="'errand-' + errand.id"
+            [class.done]="stickers().includes(errand.id)"
+            (click)="choose(errand)"
+          >
+            <span class="friend" aria-hidden="true">{{ emoji[errand.friend] }}</span>
+            <span class="card-title">{{ errand.name }}</span>
+            <span class="card-list">
+              @for (state of plainList(errand); track $index) {
+                <span class="chip">
+                  <ng-container
+                    *ngTemplateOutlet="chip; context: { $implicit: state, plain: true }"
+                  />
+                </span>
+              }
+            </span>
+            <span class="card-purse"
+              ><span class="sr-only">{{ t('purseTag', { amount: money(purseOf(errand)) }) }}</span
+              ><span aria-hidden="true">{{ money(purseOf(errand)) }}</span></span
+            >
+            @if (stickers().includes(errand.id)) {
+              <span class="sticker"><ui-icon kind="star" />{{ t('errandSticker') }}</span>
             }
-          </div>
+          </button>
+        </li>
+      }
+      <li>
+        <button class="errand-card own" type="button" id="errand-own" (click)="choose(null)">
+          <img class="own-art" ngSrc="/images/market/basket.webp" width="72" height="72" alt="" />
+          <span class="card-title">{{ t('errandOwn') }}</span>
+          <span class="card-purse"
+            ><span class="sr-only">{{ t('purseTag', { amount: money(ownBudget) }) }}</span
+            ><span aria-hidden="true">{{ money(ownBudget) }}</span></span
+          >
+        </button>
+      </li>
+    </ul>
+  </section>
+  <button class="exit secondary" type="button" (click)="back()">
+    <ui-icon kind="back" />{{ t('backLevels') }}
+  </button>
+} @else {
+  <section class="stall" aria-labelledby="stall-title">
+    <div class="awning" aria-hidden="true"></div>
+    <header class="shopfront">
+      <span class="keeper"
+        ><img
+          class="olli"
+          ngSrc="/images/market/olli.webp"
+          width="112"
+          height="112"
+          priority
+          alt=""
+      /></span>
+      <div class="greeting">
+        @if (errand(); as errand) {
+          <h2 #heading id="stall-title" tabindex="-1">
+            <span class="friend-badge" aria-hidden="true">{{ emoji[errand.friend] }}</span>
+            {{ t('errandListTitle', { friend: errand.name }) }}
+          </h2>
+          <p class="sr-only">{{ t('errandShopPrompt') }}</p>
+          <ul class="shopping-list">
+            @for (state of check()!.lines; track $index) {
+              <li class="chip" [class.done]="state.done">
+                <ng-container *ngTemplateOutlet="chip; context: { $implicit: state }" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <h2 #heading id="stall-title" tabindex="-1">{{ t('boardLabel') }}</h2>
+          <p>{{ t('pickPrompt') }}</p>
         }
       </div>
+      <strong class="pocket" [attr.aria-label]="t('purseTag', { amount: money(budget()) })"
+        ><span aria-hidden="true">€</span>{{ money(budget()) }}</strong
+      >
+    </header>
+    <div class="shelf-switch" role="group" [attr.aria-label]="t('chooseGoods')">
+      @for (tab of shelves; track tab) {
+        <button type="button" [attr.aria-pressed]="tab === shelf()" (click)="shelf.set(tab)">
+          {{ t(tab) }}
+        </button>
+      }
     </div>
-    <p class="sr-only" role="status">{{ total() > budget ? t('overBudget') : announcement() }}</p>
-    @if (total() > budget) {
-      <p class="warning">{{ t('overBudget') }}</p>
-    }
-    <button
-      class="button primary"
-      type="button"
-      [disabled]="!items().length || total() > budget"
-      (click)="checkout.emit(items())"
-    >
-      {{ t('payOlli') }} <ui-icon kind="arrow" />
-    </button>
-  </div>
-</section>
-<button class="exit secondary" type="button" (click)="leave.emit()">
-  <ui-icon kind="back" />{{ t('backLevels') }}
-</button>
+    <div class="display" [attr.aria-label]="t(shelf())" role="group">
+      @for (item of onDisplay(); track item.good) {
+        <button
+          class="goods"
+          type="button"
+          [id]="'basket-' + item.good"
+          [class.picked]="countOf(item.good) > 0"
+          (click)="add(item.good, art)"
+        >
+          <span class="plinth">
+            <img
+              #art
+              [ngSrc]="'/images/market/' + item.good + '.webp'"
+              width="144"
+              height="144"
+              alt=""
+            />
+            @if (countOf(item.good); as count) {
+              <span class="count"
+                ><span aria-hidden="true">×{{ count }}</span
+                ><span class="sr-only">{{ t('errandInBasket', { n: count }) }}</span></span
+              >
+            }
+          </span>
+          <span class="tag"
+            ><span>{{ name(item.good) }}</span
+            ><strong>{{ money(item.price) }}</strong></span
+          >
+        </button>
+      }
+    </div>
+    <div class="counter">
+      <div class="basket">
+        <span class="basket-art">
+          <img #basketArt ngSrc="/images/market/basket.webp" width="72" height="72" alt="" />
+          @for (id of selected().slice(-3); track $index; let index = $index) {
+            <img
+              class="packed"
+              [style.--slot]="index"
+              [ngSrc]="'/images/market/' + id + '.webp'"
+              width="28"
+              height="28"
+              alt=""
+            />
+          }
+        </span>
+        <div class="contents">
+          <h3>
+            {{ t('myBasket') }} <span>{{ selected().length }}</span>
+          </h3>
+          @if (basket().length) {
+            <div class="purchases">
+              @for (entry of basket(); track entry.good) {
+                <button
+                  class="return"
+                  type="button"
+                  [attr.aria-label]="t('errandTakeOne', { good: name(entry.good), n: entry.count })"
+                  #returnButton
+                  (click)="takeOne(entry.good, returnButton)"
+                >
+                  <img
+                    [ngSrc]="'/images/market/' + entry.good + '.webp'"
+                    width="36"
+                    height="36"
+                    alt=""
+                  />
+                  @if (entry.count > 1) {
+                    <span class="many" aria-hidden="true">{{ entry.count }}</span>
+                  }
+                  <span class="minus" aria-hidden="true">×</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <p class="sr-only" role="status">{{ announcement() }} {{ hint() }}</p>
+      @if (hint()) {
+        <p class="warning" [class.ready]="ready()" aria-hidden="true">{{ hint() }}</p>
+      }
+      <button class="button primary pay" type="button" [disabled]="!ready()" (click)="pay()">
+        {{ t('payOlli') }} <ui-icon kind="arrow" />
+      </button>
+    </div>
+  </section>
+  <button class="exit secondary" type="button" (click)="back()">
+    <ui-icon kind="back" />{{ t(errand() ? 'errandOtherErrands' : 'errandBoardTitle') }}
+  </button>
+}

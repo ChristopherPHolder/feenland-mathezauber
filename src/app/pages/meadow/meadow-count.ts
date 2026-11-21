@@ -11,7 +11,7 @@ export const MEADOW_PACES = [
   { id: 'off', label: 'paceOff', gap: 0 },
   { id: 'relaxed', label: 'paceRelaxed', gap: 3.4 },
   { id: 'normal', label: 'paceNormal', gap: 2.5 },
-  { id: 'fast', label: 'paceFast', gap: 1.8 },
+  { id: 'fast', label: 'paceFast', gap: 2.1 },
 ] as const;
 
 export type MeadowPace = (typeof MEADOW_PACES)[number]['id'];

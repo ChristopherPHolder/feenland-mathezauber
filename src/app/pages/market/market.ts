@@ -61,7 +61,8 @@ import { Denomination, fewestCoins, formatMoney, isNote, total } from './market-
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
-import { MarketBasket, SHOPPING_PURSE } from './market-basket';
+import { MarketBasket, ShoppingTrip } from './market-basket';
+import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
 import { MarketPiggy } from './market-piggy';
@@ -125,6 +126,17 @@ const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
 /** Olli's spoken cheers; "Ka-ching!" stays a sound. */
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
 const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
+
+/** Equal treats at an equal price as one line with a count, in first-seen order. */
+function countSame(items: readonly Item[]): (Item & { readonly count: number })[] {
+  const lines: (Item & { count: number })[] = [];
+  for (const item of items) {
+    const line = lines.find((entry) => entry.good === item.good && entry.price === item.price);
+    if (line) line.count++;
+    else lines.push({ ...item, count: 1 });
+  }
+  return lines;
+}
 
 @Component({
   selector: 'app-market',
@@ -195,6 +207,10 @@ export class Market {
   });
   protected readonly freeTrip = linkedSignal({ source: this.stage, computation: () => false });
   private readonly freeStart = viewChild<ElementRef<HTMLButtonElement>>('freeStart');
+  /** The friend whose errand this free trip is, if any. */
+  protected readonly errand = signal<Errand | null>(null);
+  protected readonly friendEmoji = FRIEND_EMOJI;
+  private readonly errandStickers = inject(ErrandStickers);
 
   protected leaveFreeTrip() {
     this.started.set(false);
@@ -266,14 +282,16 @@ export class Market {
   protected readonly question = computed(() =>
     this.t('costs', { good: capitalise(this.goodName()), price: this.priceText() }),
   );
-  /** The shopping list of a multi-treat turn, with each price written out. */
+  /** The shopping list of a multi-treat turn, the same treats as one line with how many. */
   protected readonly listItems = computed(() =>
-    (this.turn().items ?? []).map((item) => ({
+    countSame(this.turn().items ?? []).map((item) => ({
       ...item,
       name: this.goodLabel(item.good),
       priceText: this.money(item.price),
     })),
   );
+  /** The receipt: each treat once, with how many and what they cost together. */
+  protected readonly receiptLines = computed(() => countSame(this.round().bought));
   /** What to do now. After a list is added up, the total is said, since the child found it. */
   protected readonly askText = computed(() => {
     const step = this.step();
@@ -298,7 +316,12 @@ export class Market {
     const list = this.listItems();
     const parts = [
       list.length
-        ? list.map((item) => `${item.name}: ${item.priceText}.`).join(' ')
+        ? list
+            .map(
+              (item) =>
+                `${item.count > 1 ? `${item.count} × ` : ''}${item.name}: ${item.priceText}.`,
+            )
+            .join(' ')
         : this.question(),
     ];
     if ((step === 'left' || step === 'enough' || step === 'need') && !this.showCoins())
@@ -469,15 +492,16 @@ export class Market {
     }
   }
 
-  protected checkout(items: readonly Item[]) {
+  protected checkout({ items, purse, errand }: ShoppingTrip) {
     const price = items.reduce((sum, item) => sum + item.price, 0);
-    if (!items.length || price > total(SHOPPING_PURSE)) return;
+    if (!items.length || price > total(purse)) return;
+    this.errand.set(errand ? errandById(errand) : null);
     this.startRound([
       {
         good: items[0].good,
         items,
         price,
-        purse: SHOPPING_PURSE,
+        purse,
         steps: items.length > 1 ? ['total', 'pay', 'left'] : ['pay', 'left'],
         look: 'tag',
       },
@@ -833,6 +857,8 @@ export class Market {
     this.stopTimers();
     this.round.set({ ...round, phase: 'complete', cheers: round.cheers + 1 });
     this.saveFailed.set(!this.freeTrip() && !this.record());
+    const errand = this.errand();
+    if (this.freeTrip() && errand) this.errandStickers.mark(errand.id);
     const result = this.scores.record(
       this.scoreId(),
       round.score,
