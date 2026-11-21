@@ -1,9 +1,8 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, inject, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { GoodId } from './market-levels';
 import {
   countBought,
-  EMPTY_ROOM,
   ItemKey,
   keepOwned,
   ownedItems,
@@ -25,9 +24,12 @@ const KEY = 'feenland.market-room.v1';
  */
 @Service()
 export class RoomStore {
-  private readonly document = inject(DOCUMENT);
   private readonly scores = inject(MarketScores);
-  private readonly save = signal<RoomSave>(this.restore());
+  /** Stored as `{ version: 1, counts, placed, seen }`. */
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseRoomSave(stored),
+  }));
 
   /** Every item Lumi owns, in the order she first bought each treat. */
   readonly owned = computed(() => ownedItems(this.scores.shelf(), this.save().counts));
@@ -65,21 +67,7 @@ export class RoomStore {
   }
 
   private commit(save: RoomSave) {
-    this.save.set(save);
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify({ version: 1, ...save }));
-    } catch {
-      /* The room stays as it is for this visit. */
-    }
-  }
-
-  private restore(): RoomSave {
-    try {
-      return parseRoomSave(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return EMPTY_ROOM;
-    }
+    // When storage is blocked the room still stays as it is for this visit.
+    this.save.set({ version: 1, ...save });
   }
 }

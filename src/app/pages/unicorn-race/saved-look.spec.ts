@@ -19,6 +19,10 @@ describe('the saved look for the loading scene', () => {
         mane: 'fire',
         marking: 'star',
         horn: 'gold',
+        hair: 'flowing',
+        eyes: 'dark',
+        hooves: 'natural',
+        wings: 'soft',
       },
       outfit: 'crown',
     });

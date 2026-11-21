@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 
 const KEY = 'feenland.gondola-scores.v1';
 const LEVEL_ID = /^gondola-\d{1,2}$/;
@@ -41,8 +41,11 @@ export function parseGondolaSave(value: unknown): GondolaSave {
 /** Best points per gondola level and the summit village the finished levels have built. */
 @Service()
 export class GondolaScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly save = signal<GondolaSave>(this.restore());
+  /** Stored as `{ version: 1, best, built }`. */
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseGondolaSave(stored),
+  }));
   readonly best = computed(() => this.save().best);
   /** Buildings in the summit village: one per level finished at least once. */
   readonly village = computed(() => this.save().built.length);
@@ -57,27 +60,10 @@ export class GondolaScores {
     const fresh = !save.built.includes(levelId);
     if (!best && !fresh) return { best: false, building: null };
     this.save.set({
+      ...save,
       best: best ? { ...save.best, [levelId]: score } : save.best,
       built: fresh ? [...save.built, levelId] : save.built,
     });
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, ...this.save() }),
-      );
-    } catch {
-      /* The village stays for this visit. */
-    }
     return { best, building: fresh ? this.save().built.length : null };
-  }
-
-  private restore(): GondolaSave {
-    try {
-      return parseGondolaSave(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return { best: {}, built: [] };
-    }
   }
 }

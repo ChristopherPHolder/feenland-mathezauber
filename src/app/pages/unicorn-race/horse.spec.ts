@@ -1,6 +1,10 @@
 import {
   cleanName,
   coatIds,
+  eyeIds,
+  hoofIds,
+  hairStyles,
+  wingIds,
   freeCoatIds,
   freeManeIds,
   hasHorn,
@@ -13,6 +17,7 @@ import {
   randomHorse,
   readHorse,
   sameHorse,
+  sameLook,
   SPECIALS,
   specialsOf,
 } from './horse';
@@ -26,6 +31,10 @@ describe('the horse a child races with', () => {
       mane: 'rainbow',
       marking: 'none',
       horn: 'gold',
+      hair: 'flowing',
+      eyes: 'dark',
+      hooves: 'natural',
+      wings: 'soft',
     });
     expect(hasHorn(LUMI.kind)).toBe(true);
     expect(hasWings(LUMI.kind)).toBe(false);
@@ -56,6 +65,10 @@ describe('the horse a child races with', () => {
       mane: freeManeIds[Math.floor(0.5 * freeManeIds.length)],
       marking: markings[markings.length - 1],
       horn: hornIds[1],
+      hair: hairStyles[0],
+      eyes: eyeIds[eyeIds.length - 1],
+      hooves: hoofIds[Math.floor(0.5 * hoofIds.length)],
+      wings: wingIds[wingIds.length - 1],
     });
     for (let n = 0; n < 50; n++) {
       const random = randomHorse('Pip');
@@ -73,6 +86,10 @@ describe('the horse a child races with', () => {
         mane: 'berry',
         marking: 'blaze',
         horn: 'crystal',
+        hair: 'braids',
+        eyes: 'green',
+        hooves: 'gold',
+        wings: 'rainbow',
       }),
     ).toEqual({
       name: 'Mo',
@@ -81,8 +98,14 @@ describe('the horse a child races with', () => {
       mane: 'berry',
       marking: 'blaze',
       horn: 'crystal',
+      hair: 'braids',
+      eyes: 'green',
+      hooves: 'gold',
+      wings: 'rainbow',
     });
-    // A horse saved before markings and horn colours keeps its look and gets Lumi's for those.
+    expect(readHorse({ hair: 'mohawk', eyes: 'red', hooves: 'glass', wings: 'bat' })).toEqual(LUMI);
+    // A horse saved before markings, horn colours and the rest keeps its look and gets Lumi's
+    // for those.
     expect(readHorse({ name: 'Mo', kind: 'pony', coat: 'sky', mane: 'berry' })).toEqual({
       name: 'Mo',
       kind: 'pony',
@@ -90,6 +113,10 @@ describe('the horse a child races with', () => {
       mane: 'berry',
       marking: 'none',
       horn: 'gold',
+      hair: 'flowing',
+      eyes: 'dark',
+      hooves: 'natural',
+      wings: 'soft',
     });
     expect(readHorse({ kind: 'griffin', coat: 'sky' })).toEqual({ ...LUMI, coat: 'sky' });
   });
@@ -99,6 +126,11 @@ describe('the horse a child races with', () => {
     expect(sameHorse(LUMI, { ...LUMI, mane: 'night' })).toBe(false);
     expect(sameHorse(LUMI, { ...LUMI, marking: 'star' })).toBe(false);
     expect(sameHorse(LUMI, { ...LUMI, horn: 'rose' })).toBe(false);
+    expect(sameHorse(LUMI, { ...LUMI, hair: 'braids' })).toBe(false);
+    expect(sameHorse(LUMI, { ...LUMI, eyes: 'blue' })).toBe(false);
+    expect(sameHorse(LUMI, { ...LUMI, hooves: 'gold' })).toBe(false);
+    expect(sameHorse(LUMI, { ...LUMI, wings: 'dusk' })).toBe(false);
+    expect(sameLook(LUMI, { ...LUMI, name: 'Lu' })).toBe(true);
   });
   it('keeps sparkle specials out of a surprise until they are bought', () => {
     expect(Object.keys(SPECIALS)).toHaveLength(6);

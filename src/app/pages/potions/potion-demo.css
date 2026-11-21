@@ -197,7 +197,10 @@
   background: var(--paper);
   color: var(--ink);
 }
-:is([data-step='4'], [data-step='5']) :is(.equals, .slot.r) {
+[data-step='4'] .equals,
+[data-step='5'] .equals,
+[data-step='4'] .slot.r,
+[data-step='5'] .slot.r {
   opacity: 1;
 }
 :is([data-step='4'], [data-step='5']) .slot.r {

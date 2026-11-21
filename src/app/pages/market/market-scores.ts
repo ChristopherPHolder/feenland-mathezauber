@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { GOOD_IDS, GoodId } from './market-levels';
 
 const KEY = 'feenland.market-scores.v1';
@@ -39,8 +39,11 @@ export function parseMarketSave(value: unknown): MarketSave {
 /** Best points per market level and Lumi's shelf of every treat she has bought. */
 @Service()
 export class MarketScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly save = signal<MarketSave>(this.restore());
+  /** Stored as `{ version: 1, best, shelf }`. */
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseMarketSave(stored),
+  }));
   readonly best = computed(() => this.save().best);
   readonly shelf = computed(() => this.save().shelf);
 
@@ -54,27 +57,10 @@ export class MarketScores {
     const fresh = [...new Set(bought)].filter((good) => !save.shelf.includes(good));
     if (!best && !fresh.length) return { best: false, fresh: 0 };
     this.save.set({
+      ...save,
       best: best ? { ...save.best, [levelId]: score } : save.best,
       shelf: [...save.shelf, ...fresh],
     });
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, ...this.save() }),
-      );
-    } catch {
-      /* The shelf stays for this visit. */
-    }
     return { best, fresh: fresh.length };
-  }
-
-  private restore(): MarketSave {
-    try {
-      return parseMarketSave(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return { best: {}, shelf: [] };
-    }
   }
 }
