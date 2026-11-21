@@ -65,6 +65,7 @@ import { meadowText, MeadowMessageKey } from './meadow-messages';
 import { MeadowScene } from './meadow-scene';
 import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
+import { saved } from '../../core/saved';
 
 type Note = { readonly key: MeadowMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'count' | 'chart' | 'ask' | 'page';
@@ -120,7 +121,7 @@ interface MadeChart {
 }
 
 const PACE_KEY = 'feenland.meadow-pace.v1';
-const guide = guideCounter('feenland.meadow-guided.v1');
+const GUIDE_KEY = 'feenland.meadow-guided.v1';
 /** Answers on a device before the "tap here next" hop only comes back when the child waits. */
 const GUIDED_ANSWERS = 4;
 const IDLE_GUIDE = 6000;
@@ -198,7 +199,7 @@ export class Meadow {
     return false;
   });
   protected readonly paces = MEADOW_PACES;
-  protected readonly pace = signal<MeadowPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseMeadowPace, { format: 'text' });
   /** The game clock in seconds, moved on by the ticker while a count runs. */
   protected readonly now = signal(0);
   protected readonly coachOpen = signal(false);
@@ -206,7 +207,8 @@ export class Meadow {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   /** The first answers on a device always show what to tap next. */
-  private readonly learning = signal(guide.count() < GUIDED_ANSWERS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guide.count() < GUIDED_ANSWERS);
   private readonly idle = signal(false);
 
   protected readonly sheet = computed(() => this.round().sheets[this.round().index]);
@@ -337,11 +339,6 @@ export class Meadow {
 
   protected selectPace(pace: MeadowPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
   }
 
   protected play() {
@@ -642,7 +639,7 @@ export class Meadow {
       counters: { ...round.counters, rights: round.counters.rights + 1 },
       note: { key: chart ? 'chartRight' : firstTry ? 'right' : 'rightAgain' },
     });
-    if (guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
+    if (this.guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
     this.sounds.play('right', streak);
     if (lit) {
       this.sounds.play('fireflies');
@@ -894,14 +891,6 @@ export class Meadow {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): MeadowPace {
-    try {
-      return parseMeadowPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   protected crossing() {

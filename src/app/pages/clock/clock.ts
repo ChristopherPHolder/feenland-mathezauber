@@ -14,6 +14,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -23,7 +24,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';
-import { clockGuide, GUIDED_TIMES } from './clock-guide';
+import { GUIDE_KEY, GUIDED_TIMES } from './clock-guide';
 import {
   candleSeconds,
   checkSet,
@@ -69,6 +70,7 @@ import {
   wrapDial,
 } from './clock-time';
 import { ClockTimeline } from './clock-timeline';
+import { saved } from '../../core/saved';
 
 type Phase = 'play' | 'solved' | 'complete';
 
@@ -184,7 +186,7 @@ export class Clock {
     return false;
   });
   protected readonly paces = CLOCK_PACES;
-  protected readonly pace = signal<ClockPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseClockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the candle has burnt down in this turn, 0 to 1. */
   protected readonly burn = signal(0);
@@ -192,7 +194,8 @@ export class Clock {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly coaching = signal(false);
-  protected readonly guided = signal(clockGuide.count() < GUIDED_TIMES);
+  private readonly guidedTimes = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guidedTimes.count() < GUIDED_TIMES);
   protected readonly idle = signal(false);
   protected readonly guide = computed(
     () => this.playing() && !this.coaching() && (this.guided() || this.idle()),
@@ -372,11 +375,6 @@ export class Clock {
 
   protected selectPace(pace: ClockPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopCandle();
@@ -613,7 +611,7 @@ export class Clock {
   private solve() {
     this.stopCandle();
     this.stopIdle();
-    this.guided.set(clockGuide.add() < GUIDED_TIMES);
+    this.guided.set(this.guidedTimes.add() < GUIDED_TIMES);
     const round = this.round();
     const item = this.item();
     const firstTry = round.slips === 0;
@@ -850,14 +848,6 @@ export class Clock {
         .querySelector<HTMLElement>('.hand-button, .choice, ui-number-pad .key')
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): ClockPace {
-    try {
-      return parseClockPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private turnState(round: Round, index: number): Round {

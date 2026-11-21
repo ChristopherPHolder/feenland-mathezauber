@@ -13,6 +13,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -23,7 +24,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
 import { GondolaDemo } from './gondola-demo';
-import { countGuidedCabin, GUIDED_CABINS, guidedCabins } from './gondola-guide';
+import { GUIDE_KEY, GUIDED_CABINS } from './gondola-guide';
 import { GondolaFrame, GondolaPhase } from './gondola-frame';
 import {
   answerChoices,
@@ -63,6 +64,7 @@ import { GondolaReward, GondolaRewardKind } from './gondola-reward';
 import { GondolaScores } from './gondola-scores';
 import { GondolaSounds } from './gondola-sounds';
 import { GondolaCherry, GondolaSplit } from './gondola-split';
+import { saved } from '../../core/saved';
 
 interface Round {
   readonly items: readonly GondolaItem[];
@@ -188,7 +190,7 @@ export class Gondola {
     return false;
   });
   protected readonly paces = GONDOLA_PACES;
-  protected readonly pace = signal<GondolaPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseGondolaPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = signal(0);
@@ -199,7 +201,8 @@ export class Gondola {
   /** The "how to ride" film is open over the game; the cloud waits. */
   protected readonly coaching = signal(false);
   /** The first cabins on a device show what to tap next. */
-  protected readonly guided = signal(guidedCabins() < GUIDED_CABINS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_CABINS);
   /** The child has waited a while: show what to tap next again. */
   protected readonly idle = signal(false);
   protected readonly guideSplit = computed(
@@ -399,11 +402,6 @@ export class Gondola {
 
   protected selectPace(pace: GondolaPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopCloud();
@@ -677,7 +675,7 @@ export class Gondola {
   private solve(round: Round) {
     this.stopCloud();
     this.stopIdle();
-    this.guided.set(countGuidedCabin() < GUIDED_CABINS);
+    this.guided.set(this.guide.add() < GUIDED_CABINS);
     clearTimeout(this.tarpTimer);
     const firstTry = round.splitSlips === 0;
     const oneMove = firstTry && round.moves <= 1 && !round.showBunnies;
@@ -926,14 +924,6 @@ export class Gondola {
         .querySelector<HTMLElement>('.choice, .key')
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): GondolaPace {
-    try {
-      return parseGondolaPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   /** The per-turn part of the state reset for turn `index`; the round's tallies carry on. */

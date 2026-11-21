@@ -76,6 +76,7 @@ import {
 import { PieceIcon } from './piece-icon';
 import { TowerPicture } from './tower-picture';
 import { TowerSketch } from './tower-sketch';
+import { saved } from '../../core/saved';
 
 type Note = { readonly key: GlassMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'work' | 'name' | 'fired';
@@ -209,7 +210,7 @@ export class Glass {
     return false;
   });
   protected readonly paces = GLASS_PACES;
-  protected readonly pace = signal<GlassPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseGlassPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly kilnTotal = signal(0);
@@ -497,11 +498,6 @@ export class Glass {
 
   protected selectPace(pace: GlassPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
     if (this.started() && pace === 'off') {
       this.stopKiln();
       this.kilnTotal.set(0);
@@ -1321,14 +1317,6 @@ export class Glass {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): GlassPace {
-    try {
-      return parseGlassPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private startWork(task: Task): Work {
