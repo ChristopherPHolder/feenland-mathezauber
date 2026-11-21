@@ -104,13 +104,54 @@ describe('The Fairy Market', () => {
     TestBed.resetTestingModule();
   });
 
+  it('checks out the chosen basket, retries arithmetic, and starts a fresh trip', () => {
+    const fixture = setup('market-1');
+    const root = element(fixture);
+    click(fixture, '.start-dock .secondary');
+    const checkout = root.querySelector<HTMLButtonElement>('app-market-basket .primary')!;
+    expect(checkout.disabled).toBe(true);
+    click(fixture, '.shelf-switch button:nth-child(3)');
+    click(fixture, '#basket-kite');
+    click(fixture, '#basket-dragon');
+    click(fixture, '.shelf-switch button:nth-child(2)');
+    click(fixture, '#basket-book');
+    click(fixture, '.shelf-switch button:first-child');
+    click(fixture, '#basket-apple');
+    expect(checkout.disabled).toBe(true);
+    expect(root.textContent).toContain(en.overBudget);
+    click(fixture, '.return:last-child');
+    expect(checkout.disabled).toBe(false);
+    click(fixture, 'app-market-basket .primary');
+    expect(root.querySelector('app-three-stage.scene')).toBeTruthy();
+    expect(root.querySelectorAll('.list li')).toHaveLength(3);
+    type(fixture, 49);
+    expect(status(fixture)).toBe(en.totalOff);
+    type(fixture, 50);
+    payExactly(fixture);
+    expect(current(fixture).items?.map((item) => item.good)).toEqual(['book', 'kite', 'dragon']);
+    expect(status(fixture)).toBe(en.cheer2);
+    expect(root.querySelector('.ask')?.textContent).toContain('€50');
+    type(fixture, 0);
+    expect(root.querySelector('ui-reward-burst')).toBeTruthy();
+    next(fixture);
+    expect(root.querySelectorAll('.receipt li')).toHaveLength(3);
+    expect(root.querySelector('.receipt-total strong')?.textContent).toBe('€50');
+    expect(TestBed.inject(MarketScores).best()['market-1']).toBeUndefined();
+    click(fixture, '.outcome-actions .primary');
+    expect(root.querySelector('app-market-basket')).toBeTruthy();
+    expect(root.querySelector('.return')).toBeNull();
+    click(fixture, 'app-market-basket .secondary');
+    start(fixture);
+    expect(root.querySelector('.hud')).toBeTruthy();
+  });
+
   it('shows the level card with the tip, the timer choice and Lumi’s empty shelf', () => {
     const fixture = setup('market-1');
     const text = element(fixture).textContent!;
     expect(text).toContain(en.coinByCoin);
     expect(text).toContain(en.paceTitle);
     expect(text).toContain(en.shelfEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill')).toHaveLength(7);
+    expect(element(fixture).querySelectorAll('.level-pill')).toHaveLength(10);
     expect(element(fixture).querySelector('app-market-demo .caption')!.textContent).toContain(
       en.demoPay1,
     );
@@ -256,5 +297,47 @@ describe('The Fairy Market', () => {
     ).toBe(sun);
     click(fixture, 'ui-coach-dialog .button.primary');
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+  });
+
+  it('asks for the change from a 10 € note on level 8', () => {
+    const fixture = setup('market-8');
+    start(fixture);
+    const turn = current(fixture);
+    expect(element(fixture).querySelector('.ask')!.textContent).toContain('Lumi pays with €10');
+    type(fixture, 10);
+    expect(status(fixture)).toBe(en.changePaid);
+    type(fixture, (1000 - turn.price) / 100);
+    expect(status(fixture)).toContain('Right!');
+    expect(internals(fixture).round().phase).toBe('solved');
+  });
+
+  it('lets Lumi count out change at the till on level 10', () => {
+    const fixture = setup('market-10');
+    start(fixture);
+    for (let index = 0; index < 7; index++) {
+      const turn = current(fixture);
+      expect(element(fixture).querySelector('.till')).not.toBeNull();
+      let left = turn.paid![0] - turn.price;
+      for (const coin of [...turn.till!].sort((a, b) => b - a))
+        if (coin <= left) {
+          tapCoin(fixture, coin);
+          left -= coin;
+        }
+      click(fixture, '.pay');
+      expect(internals(fixture).round().phase).toBe('solved');
+      next(fixture);
+    }
+    expect(element(fixture).textContent).toContain(en.perfectRound);
+  });
+
+  it('says when the change at the till is short', () => {
+    const fixture = setup('market-10');
+    start(fixture);
+    const turn = current(fixture);
+    const due = turn.paid![0] - turn.price;
+    const coin = [...turn.till!].sort((a, b) => a - b).find((value) => value < due)!;
+    tapCoin(fixture, coin);
+    click(fixture, '.pay');
+    expect(status(fixture)).toBe(en.giveShort);
   });
 });
