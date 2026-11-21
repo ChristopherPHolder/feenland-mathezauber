@@ -54,6 +54,8 @@ Switching levels never requires leaving the game:
 - **The Fairy Market** has twelve level routes (`/adventure/market-1` … `-12`); its intro has a level strip 1–12 and a how-to film with the current level marked `aria-current="page"`, Lumi's shelf of bought treats, and the finish shows a receipt and offers the next level.
 - **Dragon Duels** has eight level routes (`/adventure/dragon-duel-1` … `-8`), one per sprite; its intro has a level strip 1–8 with the current duel marked `aria-current="page"`, the child's hatched dragons to pick from, and the finish offers the next duel.
 - **The Clock Tower** has twelve level routes (`/adventure/clock-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, the tower balcony of woken friends, and the finish shows Pip's day planner and offers the next level.
+- **The Glass Workshop** has twelve level routes (`/adventure/glass-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, and the finish (the customer's thank-you note) offers the next level.
+- **The Gem Mine** has twelve level routes (`/adventure/mine-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, the film and Moss's treasure room, and the finish shows the order book and offers the next level.
 - **Defend the Fairy Castle** keeps its wave path (all twenty waves open) and the picture cards for the thirty practice stages, grouped under a heading per topic. Those stages belong to the castle chapter, so Home shows one castle card and the hub lists them under the castle section.
 - Finishing a round offers Next level, Play again and All games.
 

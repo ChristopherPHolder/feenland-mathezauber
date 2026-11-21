@@ -36,6 +36,8 @@ import { gondolaStage } from '../gondola/gondola-levels';
 import { GondolaScores } from '../gondola/gondola-scores';
 import { picnicExample, picnicStage } from '../picnic/picnic-levels';
 import { PicnicScores } from '../picnic/picnic-scores';
+import { glassStage } from '../glass/glass-levels';
+import { GlassScores } from '../glass/glass-scores';
 import { scalesStage } from '../scales/scales-levels';
 import { ScalesScores } from '../scales/scales-scores';
 import { marketStage } from '../market/market-levels';
@@ -43,6 +45,8 @@ import { MarketScores } from '../market/market-scores';
 import { clockStage } from '../clock/clock-levels';
 import { ClockScores } from '../clock/clock-scores';
 import { duelSprite } from '../dragon-duel/duel';
+import { mineLevel } from '../mine/mine-math';
+import { MineScores } from '../mine/mine-scores';
 import {
   levelPosition,
   levels as wallLevels,
@@ -112,9 +116,11 @@ export class Games {
   private readonly fireworkScores = inject(FireworkScores);
   private readonly gondolaScores = inject(GondolaScores);
   private readonly picnicScores = inject(PicnicScores);
+  private readonly glassScores = inject(GlassScores);
   private readonly scalesScores = inject(ScalesScores);
   private readonly marketScores = inject(MarketScores);
   private readonly clockScores = inject(ClockScores);
+  private readonly mineScores = inject(MineScores);
   protected readonly walls = inject(NumberWallStore);
   protected readonly totalWaves = TOTAL_WAVES;
   protected readonly nextId = computed(() => this.p.next()?.id);
@@ -271,9 +277,11 @@ export class Games {
         this.fireworkScores.best()[level.id] ??
         this.gondolaScores.best()[level.id] ??
         this.picnicScores.best()[level.id] ??
+        this.glassScores.best()[level.id] ??
         this.scalesScores.best()[level.id] ??
         this.marketScores.best()[level.id] ??
         this.clockScores.best()[level.id] ??
+        this.mineScores.best()[level.id] ??
         0,
       state: mastered ? 'mastered' : progress.completed?.includes(level.id) ? 'completed' : null,
       recommended: level.id === this.nextId(),
@@ -323,6 +331,8 @@ export class Games {
     if (gondola) return gondola;
     const picnic = picnicStage(level.id);
     if (picnic) return picnicExample(picnic, this.i.t('picnicOf'));
+    const glass = glassStage(level.id)?.example;
+    if (glass) return glass;
     const scales = scalesStage(level.id)?.example;
     if (scales) return scales;
     const market = marketStage(level.id)?.example;
@@ -331,6 +341,8 @@ export class Games {
     if (clock) return clock;
     const duel = duelSprite(level.id)?.example;
     if (duel) return duel;
+    const mine = mineLevel(level.id)?.example;
+    if (mine) return mine;
     return lockStage(level.id)?.example ?? '';
   }
   private wallTitle(level: WallLevel): MessageKey {

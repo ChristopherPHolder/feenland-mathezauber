@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 212 selectable levels across sixteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 236 selectable levels across eighteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -35,6 +35,8 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min    |
 | Dragon Duels         | one duel: 20–30 sprite energy, 2–4 a hit (6–12 right answers)    | 9 × 8–15 s + attacks ≈ 2–3 min; boss ≈ 3–4 min        |
 | The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min  |
+| The Glass Workshop   | 5 windows or towers and a showpiece (4 on the seven-piece level) | 6 × 20–35 s ≈ 2.5–3.5 min; 4 × 45–60 s ≈ 3–4 min      |
+| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min   |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
 
@@ -224,6 +226,31 @@ The time maths and the spoken wording per language live in `clock-time.ts` and a
 | Night sprites  | Frost Wisp (missing numbers to 20) · Grumble, the storm sprite (everything mixed, boss)     |
 
 Each level is one sprite. Questions come from `duel-questions.ts` with four choices whose wrong ones are near misses (off by one or two, a ten, a digit swap). A right answer hits for 2 on the first try and 1 after a miss; a first try within 6 s (stretched by the sprite's `slow`, up to 1.4 for the later sprites) is a critical hit (+1), and a dragon whose element is the sprite's weak spot hits +1 more. Every element is some sprite's weak spot. A wrong answer is struck out and the sum stays until it is solved; after two slips the dragon whispers the sprite's trick in words, never with numbers. With a charge pace (Relaxed 24 s, Normal 15 s, Fast 9 s, times `slow`) the sprite fills its charge while the child thinks and a wrong answer adds a third; a full charge zaps one of three hearts, and three zaps send the dragon for a nap (no stars, try again). No zaps is the default. Stars: three for no heart lost and at most one slip, two for at most one heart and three slips, else one; three stars master a level. Every right answer warms the egg and a won duel adds 5 warmth.
+
+### The Glass Workshop: 12 levels (`pages/glass/glass-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Mirror windows | butterfly window (vertical line) · lake reflections (horizontal line) · is it symmetric? · big mirror    |
+| Glass pieces   | first pieces (3–4, no turning) · turn it · flip it (parallelograms, name the shape) · seven-piece puzzle |
+| Crystal towers | count the cubes (with hidden ones) · build from the plan · which view? (above, front, side)              |
+| Master glazier | mirror, spot or line, flip pieces, count, view and a build showpiece (needs three stars for mastery)     |
+
+A commission is five windows or towers and a showpiece worth double; the flip level has four and a showpiece, the seven-piece level three and a showpiece. Mirror windows come from a pattern book written as their made half and mirrored in code, so every window is symmetric by construction; the first level starts with single-colour windows and finishes with a big three-colour one, and the big-mirror level plays two windows each of a vertical, horizontal and corner-to-corner line. "Is it symmetric?" alternates three windows to compare (one changed cell on the paint side makes the other two lopsided) with "where is the line?", which only uses windows symmetric about exactly one line. Glass pieces are made of quarter cells (each grid cell split by both diagonals), so every piece stays on the grid when it turns by a quarter or flips over; an outline is written as text, its pieces are listed, and the game's solver finds one way to fill it (the spec checks every outline). Level 5 lays the pieces in the tray as they fit, level 6 turns each one, level 7 flips them first (a parallelogram cannot be turned into its mirror image), and level 8 lays them any way. Any way of filling the outline counts, a piece snaps in when it is dropped within 0.85 of a cell of a place where it fits, and a window still counts as a first try after one bounce. Towers have up to three squares each way and four cubes high; counting offers the cubes you can see from the front corner as one of the wrong answers, and the view pictures are drawn from the tower (from above the squares a cube stands on, from the front and the right the tallest stack in each line) with look-alikes from the other side, the turned tower, the mirror image and one stack changed.
+
+### The Gem Mine: 12 levels (`pages/mine/mine-math.ts`)
+
+| Topic         | Levels, easiest first                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Bars and gems | bars and gems 47 · crystal blocks 347 · empty bins 406 · ten and a hundred more 357 + 10                 |
+| Fusing        | fuse the gems 38 + 5 · two carts 38 + 25 · big carts 456 + 278 (one or two fuses)                        |
+| Cracking      | crack a bar 42 − 7 · pay the order 62 − 27 · crack a block 403 − 128 (through a zero, or the bars short) |
+| Close enough  | which shelf? (nearest 10 for two- and three-digit numbers, then nearest 100)                             |
+| Mine master   | everything mixed, the piles shown as digits (needs three stars for mastery)                              |
+
+A gem is a one, ten gems fuse into a bar (a ten) and ten bars into a crystal block (a hundred). The cart shows its piles like a number: blocks left, bars in the middle, gems right, gems in ten-frames and bars with a gap after five. Building taps the bins (+ and − per pile) and sends the cart; a wrong cart bumps back and only the wrong pile's bin wobbles ("look at the bars"), never a count. Adding pours the second cart in pile by pile, ones first, and the child must tap Fuse for every pile of ten: moving on with ten in a pile is a slip ("ten gems in one pile? They want to become a bar"), and Fuse on fewer than ten is one too. Taking away pays pile by pile; a short pile asks "can a bar help?", and the child taps Crack on the nearest pile above (cracking when there is enough, or skipping a nearer pile, is a slip). The game never fuses or cracks on its own. After adding or taking away the child reads the cart: four choices on levels 5 and 8 (the no-fuse and no-crack slips among them, in counting order), the number pad elsewhere. Rounding sends the cart to the nearer of two shelves; a 5 rolls up.
+
+Every generator guarantees its level's regrouping, and the tests check it over many seeded rounds: levels 5 and 6 fuse exactly once in the ones and stay under 100, level 7 fuses once in the ones, once in the tens or both (the royal order always twice), levels 8 and 9 crack exactly one bar, and level 10 always cracks a block, through a zero on every other order and on the royal one. Levels 1–4 and 11 never regroup: level 4's steps stay inside one pile. A round is six orders and the royal crown order (double points); an order missed on the first try comes back once before the royal order (at most two), but stars count only the seven first orders (six first tries for three stars, four for two). Three first tries in a row start the mother lode (points double until a slip). The lantern (No rush, Relaxed, Normal, Fast, remembered) burns about 45, 28 or 16 s an order, longer for adding and taking away; when it goes out Moss lights a new one and only the 15-point lantern bonus is lost.
 
 ## Adding a level
 

@@ -370,6 +370,14 @@ main.focused-game {
   --loader-star: var(--gold-deep);
   --loader-dot: var(--pink);
 }
+.is-route-tone[data-tone='mine'] {
+  --loader-ground: radial-gradient(circle at 50% 35%, #5a4270, #2f2440 70%);
+  --loader-orb: #3b2a52;
+  --loader-star: var(--gold);
+  --loader-dot: #ff8fb8;
+  --loader-ink: var(--cream);
+  --loader-pill: #1a1428cc;
+}
 .is-route-tone[data-tone='potion'] {
   --loader-ground: linear-gradient(#e6e0ff, #f4eefc 40%, #e9f6ee);
   --loader-star: var(--violet);
@@ -379,6 +387,11 @@ main.focused-game {
   --loader-ground: linear-gradient(#fde9d2, #fff4e4 45%, #f6e7d6);
   --loader-star: var(--pink);
   --loader-dot: var(--bronze);
+}
+.is-route-tone[data-tone='glass'] {
+  --loader-ground: linear-gradient(#ece6f7, #f8f3ea 45%, #efe4d3);
+  --loader-star: var(--violet);
+  --loader-dot: var(--sky-deep);
 }
 .is-route-tone[data-tone='drums'] {
   --loader-ground: radial-gradient(circle at 50% 35%, #3a2f7a, #17123a 75%);

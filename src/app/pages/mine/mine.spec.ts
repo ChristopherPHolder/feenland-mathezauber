@@ -1,0 +1,304 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { WritableSignal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { HatcheryStore } from '../hatchery/hatchery-store';
+import { Mine } from './mine';
+import { Order, Piles, RoundOrder, seeded } from './mine-math';
+import { mineTranslations } from './mine-messages';
+import { MineScores } from './mine-scores';
+
+const en = mineTranslations.en;
+
+interface Internals {
+  random: () => number;
+  announceOrder(): void;
+  round: WritableSignal<{
+    orders: readonly RoundOrder[];
+    index: number;
+    cart: Piles;
+    phase: string;
+    help: { kind: string; place: number };
+    choices: readonly number[];
+  }>;
+  orderState(round: unknown, index: number): unknown;
+}
+
+function setup(id: string) {
+  TestBed.configureTestingModule({
+    imports: [Mine],
+    providers: [
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(Mine);
+  (fixture.componentInstance as unknown as Internals).random = seeded(11);
+  fixture.detectChanges();
+  return fixture;
+}
+
+const element = (fixture: ComponentFixture<Mine>) => fixture.nativeElement as HTMLElement;
+const internals = (fixture: ComponentFixture<Mine>) =>
+  fixture.componentInstance as unknown as Internals;
+const status = (fixture: ComponentFixture<Mine>) =>
+  element(fixture).querySelector('.status')!.textContent!.trim();
+const cart = (fixture: ComponentFixture<Mine>) => internals(fixture).round().cart;
+
+function start(fixture: ComponentFixture<Mine>) {
+  element(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
+  fixture.detectChanges();
+}
+
+/** Puts a known order on the current turn and starts it fresh. */
+function useOrder(fixture: ComponentFixture<Mine>, order: Order) {
+  const game = internals(fixture);
+  game.round.update((round) => {
+    const orders = [...round.orders];
+    orders[round.index] = { ...orders[round.index], ...order };
+    return game.orderState({ ...round, orders }, round.index) as typeof round;
+  });
+  game.announceOrder();
+  fixture.detectChanges();
+}
+
+function button(fixture: ComponentFixture<Mine>, text: string) {
+  const found = [...element(fixture).querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.textContent!.trim() === text || b.getAttribute('aria-label') === text,
+  );
+  if (!found) throw new Error(`No button "${text}"`);
+  return found;
+}
+
+function press(fixture: ComponentFixture<Mine>, text: string, times = 1) {
+  for (let i = 0; i < times; i++) {
+    button(fixture, text).click();
+    fixture.detectChanges();
+  }
+}
+
+describe('The Gem Mine', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    TestBed.resetTestingModule();
+  });
+
+  it('opens on the level card with the film, the lantern choice and the treasure room', () => {
+    const fixture = setup('mine-5');
+    const host = element(fixture);
+    expect(host.querySelectorAll('.level-pill')).toHaveLength(12);
+    expect(host.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('5');
+    expect(host.querySelector('app-mine-demo')).not.toBeNull();
+    expect(host.querySelectorAll('.pace-choice')).toHaveLength(4);
+    expect(host.querySelectorAll('.room-slot')).toHaveLength(12);
+    start(fixture);
+    expect(host.querySelectorAll('.order-slot')).toHaveLength(7);
+    expect(host.querySelector('app-mine-scene')).not.toBeNull();
+  });
+
+  it('builds a number from the bins and sends it', () => {
+    const fixture = setup('mine-2');
+    start(fixture);
+    useOrder(fixture, { kind: 'build', a: 243, b: 0 });
+    expect(status(fixture)).toContain('Build 243');
+    press(fixture, en.addBlocks, 2);
+    press(fixture, en.addBars, 4);
+    press(fixture, en.addGems, 3);
+    expect(cart(fixture)).toEqual([3, 4, 2]);
+    press(fixture, en.send);
+    expect(internals(fixture).round().phase).toBe('sent');
+    expect(status(fixture)).toContain('Sent!');
+    expect(element(fixture).querySelector('ui-reward-burst')).not.toBeNull();
+    expect(element(fixture).querySelector('.points strong')!.textContent!.trim()).toBe('20');
+  });
+
+  it('bumps a wrong cart back and points at the pile, never at a count', () => {
+    const fixture = setup('mine-2');
+    start(fixture);
+    useOrder(fixture, { kind: 'build', a: 243, b: 0 });
+    press(fixture, en.addBlocks, 2);
+    press(fixture, en.addBars, 3);
+    press(fixture, en.addGems, 3);
+    press(fixture, en.send);
+    expect(status(fixture)).toBe(`${en.bumped} ${en.lookBars}`);
+    expect(status(fixture)).not.toMatch(/\d/);
+    expect(element(fixture).querySelector('.pile.is-wobble[data-place="1"]')).not.toBeNull();
+    expect(internals(fixture).round().phase).toBe('work');
+  });
+
+  it('pours two carts and waits for the child to fuse, never fusing on its own', () => {
+    const fixture = setup('mine-5');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 38, b: 5 });
+    press(fixture, en.pourGems);
+    expect(cart(fixture)).toEqual([13, 3, 0]);
+    vi.advanceTimersByTime(20000);
+    fixture.detectChanges();
+    expect(cart(fixture)).toEqual([13, 3, 0]);
+    press(fixture, en.countCart);
+    expect(status(fixture)).toBe(en.forgotFuseGems);
+    expect(element(fixture).querySelector('.regroup.is-shimmer')).not.toBeNull();
+    press(fixture, en.fuseGems);
+    expect(cart(fixture)).toEqual([3, 4, 0]);
+    press(fixture, en.countCart);
+    expect(internals(fixture).round().phase).toBe('answer');
+    press(fixture, '43');
+    expect(internals(fixture).round().phase).toBe('sent');
+    expect(status(fixture)).toContain('38 + 5 = 43');
+  });
+
+  it('says a fuse needs ten when the pile is short', () => {
+    const fixture = setup('mine-5');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 38, b: 5 });
+    press(fixture, en.fuseGems);
+    expect(status(fixture)).toBe(en.notTenGems);
+    expect(cart(fixture)).toEqual([8, 3, 0]);
+  });
+
+  it('cracks a bar when the gems run short, only when the child taps it', () => {
+    const fixture = setup('mine-8');
+    start(fixture);
+    useOrder(fixture, { kind: 'sub', a: 42, b: 7 });
+    press(fixture, 'Pay 7 gems');
+    expect(status(fixture)).toBe(en.shortGems);
+    expect(cart(fixture)).toEqual([2, 4, 0]);
+    press(fixture, en.crackBars);
+    expect(cart(fixture)).toEqual([12, 3, 0]);
+    press(fixture, 'Pay 7 gems');
+    expect(cart(fixture)).toEqual([5, 3, 0]);
+    expect(internals(fixture).round().phase).toBe('answer');
+    press(fixture, '45');
+    expect(status(fixture)).toBe(en.noCrack);
+    press(fixture, '35');
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('cracks through a zero: a block first, then a bar, and types the answer', () => {
+    const fixture = setup('mine-10');
+    start(fixture);
+    useOrder(fixture, { kind: 'sub', a: 403, b: 128 });
+    press(fixture, en.crackBars);
+    expect(status(fixture)).toBe(en.crackEmptyBars);
+    press(fixture, en.crackBlocks);
+    expect(cart(fixture)).toEqual([3, 10, 3]);
+    press(fixture, en.crackBars);
+    expect(cart(fixture)).toEqual([13, 9, 3]);
+    press(fixture, 'Pay 8 gems');
+    press(fixture, 'Pay 2 bars');
+    press(fixture, 'Pay 1 block');
+    expect(cart(fixture)).toEqual([5, 7, 2]);
+    expect(internals(fixture).round().phase).toBe('answer');
+    for (const digit of ['2', '7', '5']) press(fixture, digit);
+    press(fixture, en.ok);
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('refuses a crack that is not needed', () => {
+    const fixture = setup('mine-8');
+    start(fixture);
+    useOrder(fixture, { kind: 'sub', a: 48, b: 7 });
+    press(fixture, en.crackBars);
+    expect(status(fixture)).toBe(en.crackEnough);
+    expect(cart(fixture)).toEqual([8, 4, 0]);
+  });
+
+  it('rolls a number to the nearer shelf, with the rule as the only hint', () => {
+    const fixture = setup('mine-11');
+    start(fixture);
+    useOrder(fixture, { kind: 'round', a: 347, b: 10 });
+    press(fixture, '340');
+    expect(status(fixture)).toBe(`${en.bumped} ${en.roundTen}`);
+    press(fixture, '350');
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('brings a missed order back once before the royal order', () => {
+    const fixture = setup('mine-2');
+    start(fixture);
+    useOrder(fixture, { kind: 'build', a: 111, b: 0 });
+    press(fixture, en.send);
+    press(fixture, en.addBlocks);
+    press(fixture, en.addBars);
+    press(fixture, en.addGems);
+    press(fixture, en.send);
+    const orders = internals(fixture).round().orders;
+    expect(orders).toHaveLength(8);
+    expect(orders[6]).toMatchObject({ a: 111, comeback: true });
+    expect(orders[7].royal).toBe(true);
+    expect(status(fixture)).toContain(en.comesBack);
+  });
+
+  it('plays a whole shift to the order book, the stars and new treasures', () => {
+    const fixture = setup('mine-1');
+    const hatchery = TestBed.inject(HatcheryStore);
+    const warm = vi.spyOn(hatchery, 'warm');
+    start(fixture);
+    for (let order = 0; order < 7; order++) {
+      const round = internals(fixture).round();
+      const want = round.orders[round.index].a;
+      press(fixture, en.addBars, Math.floor(want / 10));
+      press(fixture, en.addGems, want % 10);
+      press(fixture, en.send);
+      vi.advanceTimersByTime(3000);
+      fixture.detectChanges();
+    }
+    expect(warm).toHaveBeenCalledTimes(7);
+    const host = element(fixture);
+    expect(host.querySelector('.outcome h2')!.textContent!.trim()).toBe(en.perfectRound);
+    expect(host.querySelectorAll('.star.earned')).toHaveLength(3);
+    expect(host.querySelectorAll('.book-list li')).toHaveLength(7);
+    expect(host.querySelector('.treasure-line')!.textContent).toContain('Crown');
+    expect(TestBed.inject(MineScores).made()).toBe(7);
+  });
+
+  it('starts the mother lode after three first tries', () => {
+    const fixture = setup('mine-1');
+    start(fixture);
+    for (let order = 0; order < 3; order++) {
+      const round = internals(fixture).round();
+      const want = round.orders[round.index].a;
+      press(fixture, en.addBars, Math.floor(want / 10));
+      press(fixture, en.addGems, want % 10);
+      press(fixture, en.send);
+      if (order < 2) {
+        vi.advanceTimersByTime(3000);
+        fixture.detectChanges();
+      }
+    }
+    expect(status(fixture)).toContain(en.lodeStart);
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.lode-chip')).not.toBeNull();
+  });
+
+  it('burns the lantern down and lights a new one without the bonus', () => {
+    localStorage.setItem('feenland.mine-pace.v1', 'fast');
+    const fixture = setup('mine-1');
+    start(fixture);
+    expect(element(fixture).querySelector('.lantern-chip')).not.toBeNull();
+    vi.advanceTimersByTime(17000);
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.lanternOut);
+    vi.advanceTimersByTime(1500);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.lantern-chip.relit')).not.toBeNull();
+  });
+
+  it('opens the how-to film from ? with other numbers when the order matches the film', () => {
+    const fixture = setup('mine-5');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 26, b: 7 });
+    press(fixture, en.help);
+    const film = element(fixture).querySelector('ui-coach-dialog app-mine-demo');
+    expect(film).not.toBeNull();
+    expect(film!.textContent).toContain('18 + 5');
+    press(fixture, en.coachGo);
+    expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+  });
+});
