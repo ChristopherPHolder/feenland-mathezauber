@@ -246,7 +246,7 @@ export class ParticleSpec {
   cover = 0;
   /** Seconds before it appears; it waits where it was emitted. */
   delay = 0;
-  readonly color = new Color('#ffffff');
+  readonly color = new Color(1, 1, 1);
 
   reset(): this {
     this.life = 1;
@@ -264,7 +264,7 @@ export class ParticleSpec {
     this.shape = ParticleShape.Glow;
     this.cover = 0;
     this.delay = 0;
-    this.color.set('#ffffff');
+    this.color.setRGB(1, 1, 1);
     return this;
   }
 }
