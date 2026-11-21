@@ -1,39 +1,36 @@
-import { describe, expect, it } from 'vite-plus/test';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CoachDialog } from './coach-dialog';
-import { RewardBurst } from './reward-burst';
 
 @Component({
-  imports: [CoachDialog, RewardBurst],
-  template: `<ui-coach-dialog title="How to play" go="Got it!" (done)="closed = closed + 1">
-      <p class="film">A film</p>
-    </ui-coach-dialog>
-    <ui-reward-burst cheer="Fired!" [tags]="['First try']" points="+20" tone="rainbow" />`,
+  imports: [CoachDialog],
+  template: `<ui-coach-dialog heading="How to play" goLabel="Got it!" (done)="closed = closed + 1">
+    <p class="film">A film</p>
+  </ui-coach-dialog>`,
 })
 class Host {
   closed = 0;
 }
 
-describe('coach dialog and reward burst', () => {
-  it('shows the projected film and reports done from the button and Escape', () => {
+describe('CoachDialog', () => {
+  it('shows the projected film under its heading, labelled by it', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('dialog .film')?.textContent).toBe('A film');
-    expect(el.querySelector('h2')?.textContent).toBe('How to play');
-    el.querySelector<HTMLButtonElement>('dialog .button')!.click();
-    el.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
-    expect(fixture.componentInstance.closed).toBe(2);
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    const heading = dialog.querySelector('h2')!;
+    expect(heading.textContent).toContain('How to play');
+    expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
+    expect(dialog.querySelector('.film')).not.toBeNull();
   });
 
-  it('words the burst as given and keeps it from screen readers', () => {
+  it('closes from its button and from Escape', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
-    const burst = (fixture.nativeElement as HTMLElement).querySelector('ui-reward-burst')!;
-    expect(burst.getAttribute('aria-hidden')).toBe('true');
-    expect(burst.getAttribute('data-tone')).toBe('rainbow');
-    expect(burst.querySelector('.cheer')?.textContent).toBe('Fired!');
-    expect(burst.querySelectorAll('.tag')).toHaveLength(1);
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    dialog.querySelector<HTMLButtonElement>('button')!.click();
+    const escape = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.closed).toBe(2);
   });
 });

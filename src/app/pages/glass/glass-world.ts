@@ -375,10 +375,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 128;
       const context = canvas.getContext('2d');
-      if (context)
-        art.kind === 'tower'
-          ? paintTowerIcon(context, art.tower)
-          : paintArt(context, art, 128, 128);
+      if (context && art.kind === 'tower') paintTowerIcon(context, art.tower);
+      else if (context) paintArt(context, art, 128, 128);
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       const pane = new Group();

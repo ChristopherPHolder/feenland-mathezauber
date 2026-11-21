@@ -12,12 +12,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, RewardBurst, RewardTone } from '@feenland/ui';
+import { CoachDialog, Icon, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { CompletionService } from '../../core/completion';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { IDLE_GUIDE, TapGuide } from '../../core/tap-guide';
+import { guideCounter } from '../../core/guide-counter';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../hatchery/hatchery-store';
@@ -133,6 +133,10 @@ interface Round {
 const PACE_KEY = 'feenland.glass-pace.v1';
 const ADVANCE_DELAY = 4200;
 const BANNER_TIME = 2600;
+/** Windows that always show the next-tap hop on a new device; after that only after a wait. */
+const GUIDED = 3;
+/** How long a child may wait before the next controls hop again. */
+const IDLE_GUIDE = 6000;
 /** Pixels a finger may wobble on a tray piece and still count as a tap, not a drag. */
 const TAP_SLOP = 8;
 const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogram', 'rectangle'];
@@ -177,7 +181,7 @@ export class Glass {
   protected readonly scores = inject(GlassScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly guide = new TapGuide('feenland.glass-guided.v1');
+  private readonly guide = guideCounter('feenland.glass-guided.v1');
 
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
@@ -215,7 +219,7 @@ export class Glass {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly coachOpen = signal(false);
-  private readonly learning = signal(this.guide.learning());
+  private readonly learning = signal(this.guide.count() < GUIDED);
   private readonly idle = signal(false);
   /** The mirror cell that holds the keyboard focus in the window. */
   protected readonly focusCell = signal(-1);
@@ -420,16 +424,17 @@ export class Glass {
       rainbow: 'rewardRainbow',
       showpiece: 'rewardShowpiece',
     };
-    const tones: Record<GlassReward, RewardTone> = {
+    const kinds: Record<GlassReward, RewardBurstKind> = {
       fired: 'plain',
-      first: 'gold',
-      rainbow: 'rainbow',
+      first: 'golden',
+      rainbow: 'plain',
       showpiece: 'big',
     };
     return {
-      tone: tones[round.reward],
+      kind: kinds[round.reward],
+      rainbow: round.reward === 'rainbow',
       cheer: this.t(cheers[round.reward]),
-      tags: round.tags.map((key) => this.t(key)),
+      badges: round.tags.map((key) => this.t(key)),
       points: this.t('rewardPoints', { n: this.i.format(round.gain) }),
     };
   });
@@ -976,7 +981,7 @@ export class Glass {
       showpiece: showpiece ? this.art() : round.showpiece,
       work: { ...round.work, held: null },
     });
-    if (this.guide.add() >= this.guide.guided) this.learning.set(false);
+    if (this.guide.add() >= GUIDED) this.learning.set(false);
     this.sounds.play('fire');
     this.sounds.play('chime', streak);
     if (streak === RAINBOW_STREAK) {

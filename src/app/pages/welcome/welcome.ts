@@ -26,6 +26,9 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   fireworks: 'fireworksPlay',
   gondola: 'gondolaPlay',
   'glass-workshop': 'glassPlay',
+  scales: 'scalesPlay',
+  market: 'marketPlay',
+  'dragon-duel': 'duelPlay',
 };
 @Component({
   selector: 'app-welcome',

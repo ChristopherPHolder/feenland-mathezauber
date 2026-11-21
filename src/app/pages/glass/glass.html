@@ -383,11 +383,12 @@
         }
         @if (reward(); as reward) {
           <ui-reward-burst
+            [class.is-rainbow]="reward.rainbow"
+            [kind]="reward.kind"
             [cheer]="reward.cheer"
-            [tags]="reward.tags"
+            [badges]="reward.badges"
             [points]="reward.points"
-            [tone]="reward.tone"
-            [delay]="scene.ready() ? 0.5 : 0"
+            [wait]="scene.ready() ? 0.5 : 0"
           />
         }
       </section>
@@ -679,7 +680,7 @@
       </svg>
     }
     @if (coachOpen()) {
-      <ui-coach-dialog [title]="t('demoTitle')" [go]="t('coachGo')" (done)="closeCoach()">
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
         <app-glass-demo [topic]="stage().topic" [stage]="stage().stage" />
       </ui-coach-dialog>
     }

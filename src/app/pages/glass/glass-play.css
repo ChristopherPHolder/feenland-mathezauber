@@ -330,3 +330,17 @@
     padding-bottom: 8px;
   }
 }
+
+/* The reward card in the workshop's violet glass; rainbow glass gets a rainbow edge. */
+ui-reward-burst {
+  --burst-edge: #7a5cc4;
+  --burst-ground: #efe8ff;
+  --burst-shadow: #4b3590;
+  --burst-cheer: #4b3590;
+}
+ui-reward-burst.is-rainbow {
+  --burst-edge: #d0458f;
+  --burst-ground: #fff0f7;
+  --burst-shadow: #8a2a63;
+  --burst-cheer: #a12a6b;
+}
