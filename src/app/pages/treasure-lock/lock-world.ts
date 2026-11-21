@@ -137,6 +137,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   /** The last hop onto a thorn, so the hop back can wait for Pip's "ouch". */
   private thornHop?: Hop;
   private landedAt = -10;
+  private tagged = -1;
 
   private readonly chest: ChestModel;
   private readonly lidSpring = new Spring(0, { frequency: 2.4, damping: 0.3 });
@@ -195,10 +196,11 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private readonly pricks = new EventCounter();
   private readonly gems = new EventCounter();
   private readonly glowColor = new Color('#ffb800');
-  private readonly ouchColor = new Color('#ff7aa8');
+  private readonly ouchColor = new Color('#ff3d84');
   private readonly gemColor = new Color('#5fe2ff');
   private readonly feverColor = new Color('#ff8fd0');
   private readonly warmLight = new Color('#ffd966');
+  private readonly lanternColor = new Color('#fff0a0');
   private readonly feverLight = new Color('#ff7ac8');
   private readonly spot = new Vector3();
 
@@ -357,7 +359,6 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       this.popped = false;
     }
     if (this.gem && frame.gem === null && this.gemGoneAt === Infinity) this.gemGoneAt = hopEnds;
-    this.pipLabel.update(String(frame.value));
     this.plateLabel.update(String(frame.target));
     this.signLabel.update(String(frame.target));
     this.chest.bodyMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
@@ -531,8 +532,10 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
             ? this.feverColor
             : this.glowColor,
     );
-    lantern.emissiveIntensity =
-      frame.fever && !calm
+    lantern.color.copy(pricked ? this.ouchColor : this.lanternColor);
+    lantern.emissiveIntensity = pricked
+      ? 0.9
+      : frame.fever && !calm
         ? 1.6 + Math.sin(t * 10) * 0.5
         : calm
           ? 1.4
@@ -540,7 +543,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.pipLight.intensity = gemmed ? 12 : 5;
     if (pricked && this.prickFx !== this.prickedAt) {
       this.prickFx = this.prickedAt;
-      this.sparks.burst(pip.root.position, '#ffb3cf', 12, { speed: 1.6, life: 0.5 });
+      this.sparks.burst(pip.root.position, '#ff8fbf', 18, { speed: 2, life: 0.6 });
       this.swingZ.kick(calm ? 0 : 3.5);
     }
     if (gemmed && this.gemFx !== this.gemAt) {
@@ -549,6 +552,12 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     }
 
     // Pip's number tag sits on the inside of the ring, clear of the printed numbers outside.
+    // The tag names the tile Pip is heading for, so it never runs ahead of Pip.
+    const tagged = hop && t >= hop.start ? hop.to : this.shown;
+    if (tagged !== this.tagged) {
+      this.tagged = tagged;
+      this.pipLabel.update(String(tagged));
+    }
     const p = pip.root.position;
     this.pipTag.position.set(x - (x / RING) * 0.95, p.y + 0.42, z - (z / RING) * 0.95);
   }
@@ -630,7 +639,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     // The gold glows from inside, the shaft of light rises and the sign lifts with the lid.
     const sinceTop = t - this.openedAt - RATTLE_TIME;
     const open = this.popped;
-    const flare = open && sinceTop < 1.2 && !calm ? 20 * (1 - sinceTop / 1.2) ** 2 : 0;
+    const flare = open && sinceTop < 1.2 && !calm ? 10 * (1 - sinceTop / 1.2) ** 2 : 0;
     this.treasureLight.intensity = open ? 3 + flare : rattling ? 3 * (age / RATTLE_TIME) : 0;
     this.shaft.visible = open;
     this.shaft.material.opacity = open
