@@ -133,6 +133,30 @@ const STARS = [
       </g>
       <circle class="pin" r="7" />
     </g>
+    <!-- The candle on its shelf, burning down -->
+    @if (candle(); as candle) {
+      <g class="candle" [attr.transform]="'translate(' + candle.x + ' ' + candle.y + ')'">
+        <rect
+          class="shelf"
+          [attr.x]="-r() * 0.2"
+          y="0"
+          [attr.width]="r() * 0.5"
+          height="4"
+          rx="2"
+        />
+        <rect
+          class="wax"
+          [attr.x]="-r() * 0.075"
+          [attr.y]="-candle.height"
+          [attr.width]="r() * 0.15"
+          [attr.height]="candle.height"
+          rx="2"
+        />
+        @if (candle.lit) {
+          <path class="flame" [class.low]="candle.low" [attr.d]="candle.flame" />
+        }
+      </g>
+    }
     <!-- The balcony -->
     <rect
       class="balcony"
@@ -247,8 +271,20 @@ const STARS = [
       stroke: ${INK};
       stroke-width: 2;
     }
-    .balcony {
+    .balcony,
+    .shelf {
       fill: #9c7a52;
+    }
+    .wax {
+      fill: #fff1d6;
+      stroke: #c98a3a;
+      stroke-width: 1.5;
+    }
+    .flame {
+      fill: #ffb347;
+    }
+    .flame.low {
+      fill: #ff5a36;
     }
     @media (prefers-reduced-motion: no-preference) {
       .five-light {
@@ -323,6 +359,22 @@ export class ClockScene {
   protected readonly r = computed(() => this.box().size / 2);
   protected readonly rail = computed(() => this.cy() + this.r() * 1.45);
   protected readonly sky = computed(() => skyAt(this.frame().sky));
+  /** The candle left of the face, where the 3D tower has it; null without a candle. */
+  protected readonly candle = computed(() => {
+    const burn = this.frame().candle;
+    if (burn < 0) return null;
+    const r = this.r();
+    const height = r * 0.46 * (0.14 + 0.86 * (1 - Math.min(1, burn)));
+    const [w, h] = [r * 0.07, r * 0.2];
+    return {
+      x: this.cx() - r * 1.34,
+      y: this.cy() + r * 0.66,
+      height,
+      flame: `M0 ${-height - h - 2}q${w} ${h * 0.6} 0 ${h}q${-w} ${-h * 0.4} 0 ${-h}z`,
+      lit: burn < 1,
+      low: burn >= 0.75,
+    };
+  });
   protected readonly angles = computed(() => handAngles(this.frame().dial));
   protected readonly hill = computed(() => {
     const w = this.w();
