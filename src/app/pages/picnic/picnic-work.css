@@ -1,11 +1,12 @@
 /* The work area: the question, the thing to cut, pick or deal, and the answers. It is a size
-   container so the food can grow to whatever room the screen leaves. */
+   container so the food can grow to whatever room the screen leaves. The question starts at the
+   top; the food sits in the middle of the room left, and the answers below it. */
 .work {
   container-type: size;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  justify-content: safe center;
+  justify-content: flex-start;
   min-height: 0;
   padding: 12px 14px;
   border-radius: var(--radius-panel);
@@ -13,11 +14,29 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
 }
+.cutter,
+.work > .work-food,
+.name-row,
+.choices.plates,
+.choices.blankets {
+  margin-block: auto;
+}
 .share-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin: 0;
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+.second-helping {
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  background: #fff3c4;
+  border: 2px solid var(--sun);
+  color: var(--amber-ink);
 }
 .ask {
   margin: 0;
@@ -49,6 +68,16 @@
 }
 .has-help .work-food {
   width: min(40%, 26cqh, 200px);
+}
+/* With help showing, the blankets shrink so the hint and its buttons fit without scrolling. */
+.has-help .blanket-food {
+  width: min(70%, 18cqh, 150px);
+}
+.has-help .cloth {
+  width: min(60%, 16cqh, 120px);
+}
+.has-help .blanket-fraction {
+  font-size: 24px;
 }
 .cut-row {
   display: flex;
@@ -368,7 +397,11 @@
     filter: drop-shadow(0 0 8px var(--sun));
   }
 }
-:host-context(.calm-motion) [data-guide] :is(.choice, .handful, .button, .cutter) {
+/* Spelled out: a descendant combinator before :is() loses its scoping in this build. */
+:host-context(.calm-motion) [data-guide] .choice,
+:host-context(.calm-motion) [data-guide] .handful,
+:host-context(.calm-motion) [data-guide] .button,
+:host-context(.calm-motion) [data-guide] .cutter {
   animation: none;
 }
 
@@ -389,6 +422,17 @@
   .side-by-side svg {
     width: 48px;
     height: 48px;
+  }
+  /* The hint takes the place of the share count and the status line, which say nothing new. */
+  .has-help .share-count:not(:has(.second-helping)),
+  .has-help .status {
+    display: none;
+  }
+  .has-help .ask {
+    font-size: 16px;
+  }
+  .hint {
+    padding: 8px 12px;
   }
   .work {
     padding: 10px 12px;

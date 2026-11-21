@@ -16,9 +16,20 @@ import { bigger, roundFood, Task } from './picnic-levels';
 export type Help =
   /** Too many or too few pieces for the friends. */
   | { readonly key: 'helpCount' }
-  /** Uneven pieces: the smallest and biggest are shown side by side (shares of the whole). */
-  | { readonly key: 'helpSame'; readonly pieces: readonly [number, number] }
-  | { readonly key: 'helpFair'; readonly pieces: readonly [number, number] }
+  /**
+   * Uneven pieces: the smallest and biggest are shown side by side (shares of the whole) and
+   * marked where they lie (`at`, their indexes), until the child cuts again. Never where to cut.
+   */
+  | {
+      readonly key: 'helpSame';
+      readonly pieces: readonly [number, number];
+      readonly at: readonly [number, number] | null;
+    }
+  | {
+      readonly key: 'helpFair';
+      readonly pieces: readonly [number, number];
+      readonly at: readonly [number, number] | null;
+    }
   /** Naming: the bottom number counts the equal pieces, the top the friend's pieces. */
   | { readonly key: 'helpBottom' }
   | { readonly key: 'helpTop' }
@@ -120,7 +131,11 @@ export function share(state: TaskState): Step {
     return {
       right: false,
       state: slip(state),
-      help: { key: 'helpSame', pieces: [small / TICKS, big / TICKS] },
+      help: {
+        key: 'helpSame',
+        pieces: [small / TICKS, big / TICKS],
+        at: [sizes.indexOf(small), sizes.indexOf(big)],
+      },
     };
   }
   return { right: false, state: slip(state), help: { key: 'helpCount' } };
@@ -134,8 +149,15 @@ export function answerFair(state: TaskState, fair: boolean): Step {
   return {
     right: false,
     state: slip(state, String(fair)),
-    help: { key: 'helpFair', pieces: extremes(task.sizes) },
+    help: { key: 'helpFair', pieces: extremes(task.sizes), at: extremeIndexes(task.sizes) },
   };
+}
+
+/** Where the smallest and the biggest piece lie, or null when every piece is the same. */
+export function extremeIndexes(sizes: readonly number[]): [number, number] | null {
+  const [small, big] = extremes(sizes);
+  if (big - small < 1e-9) return null;
+  return [sizes.indexOf(small), sizes.indexOf(big)];
 }
 
 export const fractionKey = (f: Fraction) => `${f.n}/${f.d}`;
