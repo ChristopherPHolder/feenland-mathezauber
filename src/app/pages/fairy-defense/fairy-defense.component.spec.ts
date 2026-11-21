@@ -309,7 +309,7 @@ describe('Wave 1 playable integration', () => {
   it('starts a practice stage with one tap on its card', () => {
     const { fixture, element, click } = setup();
     const cards = element.querySelectorAll<HTMLInputElement>('.level-card input');
-    expect(cards).toHaveLength(31);
+    expect(cards).toHaveLength(41);
     expect(cards[0].checked).toBe(true);
     expect(element.textContent).toContain('4 + □ = 9');
     cards[5].click();
@@ -317,7 +317,7 @@ describe('Wave 1 playable integration', () => {
     expect(element.querySelector('.level-picker')).toBeNull();
     expect(element.querySelector('.wave-path')).toBeNull();
     expect(element.querySelector('.spell-bar')).toBeTruthy();
-    expect(element.textContent).toContain('Stage 5 / 30');
+    expect(element.textContent).toContain('Stage 5 / 40');
     const line = element.querySelector('.training-position')?.textContent?.trim() ?? '';
     expect(line.length).toBeGreaterThan(0);
     expect(line).not.toMatch(/Stage|up to|·/);
