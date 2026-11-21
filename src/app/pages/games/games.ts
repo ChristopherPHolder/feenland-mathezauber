@@ -34,6 +34,8 @@ import { fireworkLevel } from '../fireworks/firework-levels';
 import { FireworkScores } from '../fireworks/firework-scores';
 import { gondolaStage } from '../gondola/gondola-levels';
 import { GondolaScores } from '../gondola/gondola-scores';
+import { meadowStage } from '../meadow/meadow-levels';
+import { MeadowScores } from '../meadow/meadow-scores';
 import { marketStage } from '../market/market-levels';
 import { MarketScores } from '../market/market-scores';
 import {
@@ -104,6 +106,7 @@ export class Games {
   private readonly starScores = inject(StarScores);
   private readonly fireworkScores = inject(FireworkScores);
   private readonly gondolaScores = inject(GondolaScores);
+  private readonly meadowScores = inject(MeadowScores);
   private readonly marketScores = inject(MarketScores);
   protected readonly walls = inject(NumberWallStore);
   protected readonly totalWaves = TOTAL_WAVES;
@@ -260,6 +263,7 @@ export class Games {
         this.starScores.best()[level.id] ??
         this.fireworkScores.best()[level.id] ??
         this.gondolaScores.best()[level.id] ??
+        this.meadowScores.best()[level.id] ??
         this.marketScores.best()[level.id] ??
         0,
       state: mastered ? 'mastered' : progress.completed?.includes(level.id) ? 'completed' : null,
@@ -308,6 +312,8 @@ export class Games {
     if (firework) return firework;
     const gondola = gondolaStage(level.id)?.example;
     if (gondola) return gondola;
+    const meadow = meadowStage(level.id)?.example;
+    if (meadow) return meadow;
     const market = marketStage(level.id)?.example;
     if (market) return market;
     return lockStage(level.id)?.example ?? '';

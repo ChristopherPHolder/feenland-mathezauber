@@ -347,6 +347,11 @@ main.focused-game {
   --loader-star: var(--gold-deep);
   --loader-dot: var(--pink);
 }
+.is-route-tone[data-tone='meadow'] {
+  --loader-ground: linear-gradient(#d4efff, #effae6 45%, #cdeab8);
+  --loader-star: #4f9a3a;
+  --loader-dot: var(--pink);
+}
 .is-route-tone[data-tone='potion'] {
   --loader-ground: linear-gradient(#e6e0ff, #f4eefc 40%, #e9f6ee);
   --loader-star: var(--violet);

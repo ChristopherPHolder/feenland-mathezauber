@@ -1,0 +1,923 @@
+import { DOCUMENT } from '@angular/common';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
+import { LocaleService } from '../../core/locale';
+import { MessageKey } from '../../core/messages';
+import { ProgressService } from '../../core/progress';
+import { GameHeader } from '../../shared/game-header';
+import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { HatcheryStore } from '../hatchery/hatchery-store';
+import { ChartChange, MeadowChart } from './meadow-chart';
+import {
+  advance,
+  CountRules,
+  CountState,
+  crossingTime,
+  MEADOW_PACES,
+  MeadowPace,
+  mothOut,
+  parseMeadowPace,
+  spotMoth,
+  startCount,
+  tapTally,
+} from './meadow-count';
+import { MeadowCritter } from './meadow-critter';
+import { MeadowDemo } from './meadow-demo';
+import { MeadowFrame } from './meadow-frame';
+import {
+  answerPoints,
+  axisTop,
+  chartMistakes,
+  createRound,
+  FIREFLY_STREAK,
+  Help,
+  isMastered,
+  makeQuestions,
+  meadowPosition,
+  meadowStage,
+  meadowStages,
+  POINTS,
+  Question,
+  questionHelp,
+  roundStars,
+  Sheet,
+  Species,
+  STICKERS,
+  tallyGroups,
+  TOTAL_STAGES,
+  Visitor,
+} from './meadow-levels';
+import { meadowText, MeadowMessageKey } from './meadow-messages';
+import { MeadowScene } from './meadow-scene';
+import { MeadowScores } from './meadow-scores';
+import { MeadowSounds } from './meadow-sounds';
+
+type Note = { readonly key: MeadowMessageKey; readonly values?: Record<string, string | number> };
+type Phase = 'count' | 'chart' | 'ask' | 'page';
+type Reward = 'right' | 'chart' | 'fireflies' | 'page';
+
+interface Counters {
+  readonly counted: number;
+  readonly rights: number;
+  readonly slips: number;
+  readonly moth: number;
+}
+
+interface Round {
+  readonly sheets: readonly Sheet[];
+  readonly index: number;
+  readonly phase: Phase;
+  readonly count: CountState | null;
+  /** The numbers on the chart: the child's tally after a count, Fern's numbers otherwise. */
+  readonly values: readonly number[];
+  /** The chart the child is drawing, or drew. */
+  readonly drawn: readonly number[];
+  readonly questions: readonly Question[];
+  readonly question: number;
+  readonly entry: string;
+  /** Slips on the current chart or question. */
+  readonly slips: number;
+  readonly help: Help | null;
+  /** Chart rows the last check found off. */
+  readonly wrong: readonly number[];
+  readonly score: number;
+  readonly gain: number;
+  readonly badges: readonly MeadowMessageKey[];
+  readonly reward: Reward | null;
+  readonly streak: number;
+  readonly bestStreak: number;
+  readonly firstTries: number;
+  readonly tries: number;
+  readonly counted: number;
+  readonly stickers: readonly Visitor[];
+  readonly complete: boolean;
+  readonly counters: Counters;
+  readonly note: Note | null;
+}
+
+const PACE_KEY = 'feenland.meadow-pace.v1';
+const guide = guideCounter('feenland.meadow-guided.v1');
+/** Answers on a device before the "tap here next" hop only comes back when the child waits. */
+const GUIDED_ANSWERS = 4;
+const IDLE_GUIDE = 6000;
+const TICK = 100;
+/** How long the cheer shows before the next question. */
+const NEXT_QUESTION = 1500;
+/** The page card waits this long for a tap on Next page, then turns the page itself. */
+const NEXT_PAGE = 5000;
+const BANNER_TIME = 2600;
+const NO_COUNTERS: Counters = { counted: 0, rights: 0, slips: 0, moth: 0 };
+const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
+  tally: 'chartTally',
+  picture: 'chartPicture',
+  bar: 'chartBar',
+};
+
+@Component({
+  selector: 'app-meadow',
+  imports: [
+    RouterLink,
+    Icon,
+    GameHeader,
+    ThreeStage,
+    NumberPad,
+    RewardBurst,
+    CoachDialog,
+    MeadowChart,
+    MeadowCritter,
+    MeadowDemo,
+    MeadowScene,
+  ],
+  providers: [MeadowSounds],
+  templateUrl: './meadow.html',
+  styleUrls: ['./meadow.css', './meadow-play.css'],
+  host: {
+    '(document:keydown)': 'onKey($event)',
+    '(document:visibilitychange)': 'visibilityChanged()',
+  },
+})
+export class Meadow {
+  protected readonly i = inject(LocaleService);
+  private readonly p = inject(ProgressService);
+  private readonly hatchery = inject(HatcheryStore);
+  private readonly completion = inject(CompletionService);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly sounds = inject(MeadowSounds);
+  protected readonly scores = inject(MeadowScores);
+  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+  /** Swapped for a seeded random in tests and screenshots. */
+  private random: () => number = Math.random;
+
+  protected readonly total = TOTAL_STAGES;
+  protected readonly stickers = STICKERS;
+  protected readonly starSlots = [1, 2, 3];
+  protected readonly stage = computed(
+    () => meadowStage(this.params()?.get('id')) ?? meadowStage('meadow-1')!,
+  );
+  protected readonly levelId = computed(() => `meadow-${this.stage().stage}`);
+  protected readonly position = computed(() => meadowPosition(this.stage()));
+  protected readonly levelLinks = meadowStages.map((stage, index) => ({
+    stage: stage.stage,
+    position: index + 1,
+    route: ['/adventure', `meadow-${stage.stage}`],
+  }));
+  protected readonly nextLink = computed(() => {
+    const next = meadowStages[this.position()];
+    return next ? ['/adventure', `meadow-${next.stage}`] : null;
+  });
+
+  protected readonly round = linkedSignal<Round>(() => this.fresh());
+  protected readonly started = linkedSignal<boolean>(() => {
+    this.stage();
+    return false;
+  });
+  protected readonly paces = MEADOW_PACES;
+  protected readonly pace = signal<MeadowPace>(this.readPace());
+  /** The game clock in seconds, moved on by the ticker while a count runs. */
+  protected readonly now = signal(0);
+  protected readonly coachOpen = signal(false);
+  protected readonly banner = signal<MeadowMessageKey | null>(null);
+  protected readonly saveFailed = signal(false);
+  protected readonly newBest = signal(false);
+  /** The first answers on a device always show what to tap next. */
+  private readonly learning = signal(guide.count() < GUIDED_ANSWERS);
+  private readonly idle = signal(false);
+
+  protected readonly sheet = computed(() => this.round().sheets[this.round().index]);
+  protected readonly plan = computed(() => this.sheet().plan);
+  protected readonly phase = computed(() => this.round().phase);
+  protected readonly kinds = computed(() => this.sheet().kinds);
+  protected readonly names = computed(() => this.kinds().map((kind) => this.t(kind)));
+  protected readonly top = computed(() => axisTop(this.plan(), this.round().values));
+  protected readonly tally = computed(() => this.round().count?.tally ?? this.round().values);
+  protected readonly fireflies = computed(() => this.round().streak >= FIREFLY_STREAK);
+  protected readonly question = computed<Question | undefined>(
+    () => this.round().questions[this.round().question],
+  );
+  protected readonly picking = computed(() => {
+    const kind = this.question()?.kind;
+    return kind === 'most' || kind === 'least';
+  });
+  protected readonly mothFlying = computed(() => {
+    const count = this.round().count;
+    return this.phase() === 'count' && !!count && mothOut(count);
+  });
+  protected readonly stars = computed(() =>
+    roundStars(this.round().firstTries, this.round().tries),
+  );
+  protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
+  protected readonly tipKey = computed(() => `tip${this.stage().stage}` as MeadowMessageKey);
+  /** The chart in the controls: the one being drawn, the one being read, or the tally. */
+  protected readonly chartValues = computed(() =>
+    this.phase() === 'chart' ? this.round().drawn : this.round().values,
+  );
+  protected readonly chartKind = computed(() =>
+    this.phase() === 'chart' || this.plan().draw || !this.plan().count
+      ? this.plan().chart
+      : 'tally',
+  );
+  /** Which controls hop to say "tap one of these": while learning, or after a wait. */
+  protected readonly nextTap = computed(() => {
+    if (!this.started() || this.round().complete || this.coachOpen()) return null;
+    if (!this.learning() && !this.idle()) return null;
+    switch (this.phase()) {
+      case 'count':
+        return 'tally';
+      case 'chart':
+        return 'chart';
+      case 'ask':
+        return this.round().reward ? null : this.picking() ? 'choices' : 'pad';
+      default:
+        return 'next';
+    }
+  });
+  protected readonly frame = computed<MeadowFrame>(() => {
+    const round = this.round();
+    const phase = round.complete ? 'done' : round.phase;
+    return {
+      phase,
+      clock: this.now(),
+      running: this.ticking(),
+      walkers: (round.count?.walkers ?? []).map((walker) => ({
+        id: walker.id,
+        kind: walker.kind,
+        start: walker.start,
+        duration: walker.duration,
+        waits: walker.waits,
+        counted: walker.counted,
+      })),
+      kinds: this.kinds(),
+      values: phase === 'count' ? this.tally() : this.chartValues(),
+      chart: phase === 'count' ? 'tally' : this.chartKind(),
+      scale: this.plan().scale,
+      top: this.top(),
+      highlight: round.help?.highlight ?? round.wrong,
+      gap: !!round.help?.gap,
+      fireflies: this.fireflies(),
+      counted: round.counters.counted,
+      rights: round.counters.rights,
+      slips: round.counters.slips,
+      moth: round.counters.moth,
+    };
+  });
+  protected readonly loadWorld: WorldLoader<MeadowFrame> = () =>
+    import('./meadow-world').then((m) => m.MeadowWorld);
+  protected readonly reward = computed(() => {
+    const round = this.round();
+    if (!round.reward || round.complete) return null;
+    const cheers: Record<Reward, MeadowMessageKey> = {
+      right: 'rewardRight',
+      chart: 'rewardChart',
+      fireflies: 'rewardFireflies',
+      page: 'rewardRight',
+    };
+    const kind: RewardBurstKind =
+      round.reward === 'page' ? 'big' : round.reward === 'fireflies' ? 'golden' : 'plain';
+    return {
+      kind,
+      cheer: round.reward === 'page' ? this.pageCheer() : this.t(cheers[round.reward]),
+      points: this.t('rewardPoints', { n: this.i.format(round.gain) }),
+      badges: round.badges.map((key) => this.t(key)),
+    };
+  });
+
+  private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly ticking = signal(false);
+  private ticker?: ReturnType<typeof setInterval>;
+  private timer?: ReturnType<typeof setTimeout>;
+  private idleTimer?: ReturnType<typeof setTimeout>;
+  private bannerTimer?: ReturnType<typeof setTimeout>;
+  private clockBase = 0;
+  private clockAt = 0;
+
+  constructor() {
+    effect(() => {
+      if (this.started()) this.p.explore('numbers');
+    });
+    inject(DestroyRef).onDestroy(() => this.stopTimers());
+  }
+
+  protected t(key: MeadowMessageKey, values: Record<string, string | number> = {}) {
+    return meadowText(this.i.locale(), key, values);
+  }
+
+  protected levelKey(stage: number) {
+    return `meadow${stage}` as MessageKey;
+  }
+
+  protected paceSeconds(pace: MeadowPace) {
+    return MEADOW_PACES.find((option) => option.id === pace)?.gap ?? 0;
+  }
+
+  protected selectPace(pace: MeadowPace) {
+    this.pace.set(pace);
+    try {
+      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
+    } catch {
+      /* The choice stays for this visit. */
+    }
+  }
+
+  protected play() {
+    this.stopTimers();
+    this.round.set(this.fresh());
+    this.saveFailed.set(false);
+    this.newBest.set(false);
+    this.started.set(true);
+    this.sounds.play('start');
+    this.startSheet(0);
+    this.armIdle();
+  }
+
+  // ---- Sheets -------------------------------------------------------------------------------
+
+  private startSheet(index: number) {
+    const sheet = this.round().sheets[index];
+    if (sheet.plan.count) {
+      this.clockBase = 0;
+      this.now.set(0);
+      this.patch({
+        index,
+        phase: 'count',
+        count: startCount(sheet, 0),
+        values: sheet.kinds.map(() => 0),
+        drawn: sheet.kinds.map(() => 0),
+        questions: [],
+        question: 0,
+        entry: '',
+        slips: 0,
+        help: null,
+        wrong: [],
+        reward: null,
+        note: null,
+      });
+      this.startClock();
+      this.focus('.tally-button');
+    } else {
+      this.patch({
+        index,
+        phase: 'ask',
+        count: null,
+        values: sheet.values,
+        drawn: sheet.values,
+        questions: makeQuestions(sheet.plan.questions, sheet.values, this.random),
+        question: 0,
+        entry: '',
+        slips: 0,
+        help: null,
+        wrong: [],
+        reward: null,
+        note: { key: 'readIntro' },
+      });
+      this.focusAnswer();
+    }
+  }
+
+  // ---- Counting -----------------------------------------------------------------------------
+
+  private rules(): CountRules {
+    const view = this.document.defaultView;
+    const calm =
+      this.document.documentElement.classList.contains('calm-motion') ||
+      !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return { pace: this.pace(), calm };
+  }
+
+  private clock() {
+    return this.ticking() ? this.clockBase + (Date.now() - this.clockAt) / 1000 : this.clockBase;
+  }
+
+  private startClock() {
+    if (this.ticking()) return;
+    this.clockAt = Date.now();
+    this.ticking.set(true);
+    clearInterval(this.ticker);
+    this.ticker = setInterval(() => this.tick(), TICK);
+  }
+
+  private stopClock() {
+    if (!this.ticking()) return;
+    this.clockBase = this.clock();
+    this.ticking.set(false);
+    clearInterval(this.ticker);
+    this.ticker = undefined;
+  }
+
+  private tick() {
+    const round = this.round();
+    if (round.phase !== 'count' || !round.count) return this.stopClock();
+    const now = this.clock();
+    this.now.set(now);
+    const before = round.count;
+    const count = advance(before, this.sheet(), now, this.rules());
+    if (count === before) return;
+    if (count.moth === 'out' && before.moth === 'away') this.sounds.play('moth');
+    this.round.update((r) => ({ ...r, count }));
+    if (count.done) this.endCount(count);
+  }
+
+  /** A tap on a tally button. */
+  protected tap(category: number) {
+    const round = this.round();
+    if (round.phase !== 'count' || !round.count) return;
+    const now = this.clock();
+    const result = tapTally(round.count, this.sheet(), category, now, this.rules());
+    if (result.result === 'counted') {
+      const n = result.state.tally[category];
+      const fresh = this.scores.see(result.walker.kind);
+      this.sounds.play(n % 5 === 0 ? 'bundle' : 'tick');
+      this.patch({
+        count: result.state,
+        score: round.score + POINTS.counted,
+        counted: round.counted + 1,
+        stickers: fresh ? [...round.stickers, result.walker.kind] : round.stickers,
+        counters: { ...round.counters, counted: round.counters.counted + 1 },
+        note: { key: 'counted', values: { name: this.t(result.walker.kind), n } },
+      });
+      if (result.state.done) this.endCount(result.state);
+      return;
+    }
+    this.sounds.play('oops');
+    this.patch({
+      count: result.state,
+      counters:
+        result.result === 'wrong'
+          ? { ...round.counters, slips: round.counters.slips + 1 }
+          : round.counters,
+      note: { key: result.result === 'wrong' ? 'wrongTap' : 'emptyTap' },
+    });
+  }
+
+  protected spot() {
+    const round = this.round();
+    if (!round.count) return;
+    const count = spotMoth(round.count, this.clock());
+    if (count === round.count) return;
+    const fresh = this.scores.see('moth');
+    this.sounds.play('moth');
+    this.patch({
+      count,
+      score: round.score + POINTS.moth,
+      stickers: fresh ? [...round.stickers, 'moth'] : round.stickers,
+      counters: { ...round.counters, moth: round.counters.moth + 1 },
+      note: { key: 'mothSpotted' },
+    });
+    this.focus('.tally-button');
+  }
+
+  private endCount(count: CountState) {
+    this.stopClock();
+    const plan = this.plan();
+    const values = count.tally;
+    const note: Note = !count.missed
+      ? { key: 'allCounted' }
+      : count.missed === 1
+        ? { key: 'slippedOne' }
+        : { key: 'slipped', values: { n: count.missed } };
+    this.sounds.play('page');
+    if (plan.draw) {
+      this.patch({ phase: 'chart', count, values, drawn: values.map(() => 0), note });
+      this.focus(plan.chart === 'bar' ? '.track' : '.tool:not([disabled])');
+    } else {
+      this.patch({
+        phase: 'ask',
+        count,
+        values,
+        drawn: values,
+        questions: makeQuestions(plan.questions, values, this.random),
+        question: 0,
+        note,
+      });
+      this.focusAnswer();
+    }
+  }
+
+  // ---- Drawing the chart --------------------------------------------------------------------
+
+  protected setBar(change: ChartChange) {
+    const round = this.round();
+    if (round.phase !== 'chart') return;
+    const drawn = round.drawn.map((value, i) => (i === change.index ? change.value : value));
+    this.sounds.play('grow');
+    this.patch({ drawn, wrong: round.wrong.filter((i) => i !== change.index) });
+  }
+
+  protected checkChart() {
+    const round = this.round();
+    if (round.phase !== 'chart' || round.reward) return;
+    const mistakes = chartMistakes(round.drawn, round.values);
+    if (mistakes.length) {
+      const first = mistakes[0];
+      this.sounds.play('oops');
+      this.patch({
+        slips: round.slips + 1,
+        streak: 0,
+        wrong: mistakes,
+        help: null,
+        counters: { ...round.counters, slips: round.counters.slips + 1 },
+        note: { key: 'chartWrong', values: { pa: this.plural(this.kinds()[first]) } },
+      });
+      return;
+    }
+    const firstTry = round.slips === 0;
+    this.scoreRight(firstTry, true);
+    this.timer = setTimeout(() => {
+      const plan = this.plan();
+      this.patch({
+        phase: 'ask',
+        questions: makeQuestions(plan.questions, this.round().values, this.random),
+        question: 0,
+        entry: '',
+        slips: 0,
+        reward: null,
+        wrong: [],
+        note: null,
+      });
+      this.focusAnswer();
+    }, NEXT_QUESTION);
+  }
+
+  // ---- Fern's questions ---------------------------------------------------------------------
+
+  protected type(digit: number) {
+    if (this.phase() !== 'ask' || this.picking() || this.round().reward) return;
+    const entry = this.round().entry;
+    if (entry.length >= 2) return;
+    this.patch({ entry: entry === '0' ? String(digit) : entry + digit });
+  }
+
+  protected erase() {
+    if (this.phase() !== 'ask') return;
+    this.patch({ entry: this.round().entry.slice(0, -1) });
+  }
+
+  protected submit() {
+    const round = this.round();
+    if (round.phase !== 'ask' || !round.entry || this.picking() || round.reward) return;
+    this.answer(Number(round.entry));
+  }
+
+  protected pick(index: number) {
+    if (this.phase() !== 'ask' || !this.picking() || this.round().reward) return;
+    this.answer(index);
+  }
+
+  private answer(given: number) {
+    const round = this.round();
+    const question = this.question();
+    if (!question) return;
+    if (given !== question.answer) {
+      this.sounds.play('oops');
+      this.patch({
+        slips: round.slips + 1,
+        streak: 0,
+        entry: '',
+        help: questionHelp(question, this.chartKind(), given, round.values),
+        counters: { ...round.counters, slips: round.counters.slips + 1 },
+        note: null,
+      });
+      return;
+    }
+    this.scoreRight(round.slips === 0, false);
+    this.timer = setTimeout(() => this.nextQuestion(), NEXT_QUESTION);
+  }
+
+  /** A right chart or answer: points (doubled by the fireflies), the streak and the cheer. */
+  private scoreRight(firstTry: boolean, chart: boolean) {
+    const round = this.round();
+    const doubled = this.fireflies() && firstTry;
+    const gain = answerPoints(firstTry, this.fireflies(), chart);
+    const streak = firstTry ? round.streak + 1 : round.streak;
+    const lit = streak === FIREFLY_STREAK && round.streak < FIREFLY_STREAK;
+    const badges: MeadowMessageKey[] = [];
+    if (firstTry) badges.push('badgeFirst');
+    if (doubled) badges.push('badgeDouble');
+    this.hatchery.warm();
+    this.patch({
+      score: round.score + gain,
+      gain,
+      badges,
+      reward: lit ? 'fireflies' : chart ? 'chart' : 'right',
+      streak,
+      bestStreak: Math.max(round.bestStreak, streak),
+      firstTries: round.firstTries + (firstTry ? 1 : 0),
+      tries: round.tries + 1,
+      help: null,
+      wrong: [],
+      entry: '',
+      counters: { ...round.counters, rights: round.counters.rights + 1 },
+      note: { key: chart ? 'chartRight' : firstTry ? 'right' : 'rightAgain' },
+    });
+    if (guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
+    this.sounds.play('right', streak);
+    if (lit) {
+      this.sounds.play('fireflies');
+      this.showBanner('firefliesBanner');
+    }
+  }
+
+  private nextQuestion() {
+    clearTimeout(this.timer);
+    const round = this.round();
+    if (round.phase !== 'ask') return;
+    if (round.question + 1 < round.questions.length) {
+      this.patch({
+        question: round.question + 1,
+        entry: '',
+        slips: 0,
+        help: null,
+        reward: null,
+        note: null,
+      });
+      this.focusAnswer();
+      return;
+    }
+    // The page is done: a bonus, and Fern turns to the next page.
+    this.sounds.play('chime');
+    this.patch({
+      phase: 'page',
+      score: round.score + POINTS.page,
+      gain: POINTS.page,
+      badges: [],
+      reward: 'page',
+      help: null,
+      note: null,
+    });
+    this.timer = setTimeout(() => this.nextPage(), NEXT_PAGE);
+    this.focus('.next-page');
+  }
+
+  protected nextPage() {
+    clearTimeout(this.timer);
+    const round = this.round();
+    if (round.phase !== 'page' || round.complete) return;
+    if (round.index + 1 < round.sheets.length) {
+      this.startSheet(round.index + 1);
+      return;
+    }
+    this.patch({ complete: true, reward: null });
+    this.saveFailed.set(!this.record());
+    this.newBest.set(this.scores.finish(this.levelId(), this.round().score));
+    this.sounds.play('jingle');
+    requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
+  }
+
+  private pageCheer() {
+    return this.round().index + 1 < this.round().sheets.length
+      ? this.t('nextPage')
+      : this.t('done');
+  }
+
+  // ---- Text ---------------------------------------------------------------------------------
+
+  protected plural(kind: Visitor) {
+    return this.t(`${kind}s` as MeadowMessageKey);
+  }
+
+  private of(kind: Species) {
+    return this.t(`${kind}sOf` as MeadowMessageKey);
+  }
+
+  protected questionText() {
+    const question = this.question();
+    if (!question) return '';
+    const kinds = this.kinds();
+    const a = kinds[question.a];
+    const b = kinds[question.b];
+    const values = {
+      a: a ? this.of(a) : '',
+      b: b ? this.of(b) : '',
+      pa: a ? this.plural(a) : '',
+      pb: b ? this.plural(b) : '',
+    };
+    const keys: Record<Question['kind'], MeadowMessageKey> = {
+      howMany: 'qHowMany',
+      most: 'qMost',
+      least: 'qLeast',
+      more: 'qMore',
+      pair: 'qPair',
+      total: 'qTotal',
+    };
+    return this.t(keys[question.kind], values);
+  }
+
+  protected statusText() {
+    const round = this.round();
+    if (round.note) return this.t(round.note.key, round.note.values);
+    switch (round.phase) {
+      case 'count':
+        return this.t(this.pace() === 'off' ? 'statusCountWait' : 'statusCount');
+      case 'chart':
+        return this.t(
+          this.plan().chart === 'bar'
+            ? 'drawBar'
+            : this.plan().scale > 1
+              ? 'drawPicture2'
+              : 'drawPicture',
+        );
+      default:
+        return '';
+    }
+  }
+
+  protected helpText() {
+    const help = this.round().help;
+    const question = this.question();
+    if (!help || !question) return '';
+    const a = this.kinds()[question.a];
+    return this.t(help.key, { pa: a ? this.plural(a) : '' });
+  }
+
+  protected tallyLabel(index: number) {
+    return this.t('tallyButton', { name: this.names()[index], n: this.tally()[index] ?? 0 });
+  }
+
+  protected marks(n: number) {
+    return tallyGroups(n);
+  }
+
+  protected chartName() {
+    return this.t(CHART_KEYS[this.chartKind()]);
+  }
+
+  // ---- Keys ---------------------------------------------------------------------------------
+
+  /** Keys: 1–4 tap the tally buttons (or pick a creature), M spots the moth, digits answer. */
+  protected onKey(event: KeyboardEvent) {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!this.started() || this.coachOpen() || this.round().complete) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('input, textarea, select, dialog, [role="slider"]')) return;
+    const key = event.key.toLowerCase();
+    const phase = this.phase();
+    if (phase === 'count') {
+      if (/^[1-5]$/.test(key) && Number(key) <= this.kinds().length) {
+        event.preventDefault();
+        this.tap(Number(key) - 1);
+      } else if (key === 'm' && this.mothFlying()) {
+        event.preventDefault();
+        this.spot();
+      }
+      return;
+    }
+    if (phase !== 'ask' || this.round().reward) return;
+    if (this.picking()) {
+      if (/^[1-5]$/.test(key) && Number(key) <= this.kinds().length) {
+        event.preventDefault();
+        this.pick(Number(key) - 1);
+      }
+      return;
+    }
+    if (/^\d$/.test(key)) {
+      event.preventDefault();
+      this.type(Number(key));
+    } else if (key === 'backspace') {
+      event.preventDefault();
+      this.erase();
+    } else if (key === 'enter' && !target?.closest('button, a')) {
+      event.preventDefault();
+      this.submit();
+    }
+  }
+
+  protected visibilityChanged() {
+    if (this.document.hidden) this.stopClock();
+    else if (this.started() && this.phase() === 'count' && !this.coachOpen()) this.startClock();
+  }
+
+  // ---- Coach --------------------------------------------------------------------------------
+
+  /** Opens "how to count". The creatures wait while the film is open. */
+  protected openCoach() {
+    if (!this.started() || this.coachOpen()) return;
+    clearTimeout(this.idleTimer);
+    this.idle.set(false);
+    this.stopClock();
+    this.coachOpen.set(true);
+  }
+
+  protected closeCoach() {
+    if (!this.coachOpen()) return;
+    this.coachOpen.set(false);
+    if (this.phase() === 'count' && !this.document.hidden) this.startClock();
+    this.armIdle();
+    requestAnimationFrame(() =>
+      this.host.nativeElement.querySelector<HTMLElement>('.help')?.focus({ preventScroll: true }),
+    );
+  }
+
+  // ---- Helpers ------------------------------------------------------------------------------
+
+  private patch(change: Partial<Round>) {
+    this.round.update((round) => ({ ...round, ...change }));
+    this.armIdle();
+  }
+
+  private armIdle() {
+    clearTimeout(this.idleTimer);
+    this.idle.set(false);
+    if (this.started()) this.idleTimer = setTimeout(() => this.idle.set(true), IDLE_GUIDE);
+  }
+
+  private showBanner(key: MeadowMessageKey) {
+    clearTimeout(this.bannerTimer);
+    this.banner.set(key);
+    this.bannerTimer = setTimeout(() => this.banner.set(null), BANNER_TIME);
+  }
+
+  private stopTimers() {
+    clearTimeout(this.timer);
+    clearTimeout(this.idleTimer);
+    clearTimeout(this.bannerTimer);
+    clearInterval(this.ticker);
+    this.ticker = undefined;
+    this.ticking.set(false);
+  }
+
+  private record() {
+    const stars = this.stars();
+    return this.completion.finish({
+      levelId: this.levelId(),
+      completed: true,
+      mastered: isMastered(this.stage(), stars),
+      stars,
+    });
+  }
+
+  protected celebrate() {
+    if (this.completion.result()?.levelId === this.levelId() || this.record())
+      void this.router.navigate(['/complete', this.levelId()]);
+    else this.saveFailed.set(true);
+  }
+
+  private focusAnswer() {
+    this.focus(this.picking() ? '.choice' : 'ui-number-pad .key');
+  }
+
+  private focus(selector: string) {
+    requestAnimationFrame(() =>
+      this.host.nativeElement
+        .querySelector<HTMLElement>(`${selector}:not([disabled])`)
+        ?.focus({ preventScroll: true }),
+    );
+  }
+
+  private readPace(): MeadowPace {
+    try {
+      return parseMeadowPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
+    } catch {
+      return 'off';
+    }
+  }
+
+  protected crossing() {
+    return crossingTime(this.rules());
+  }
+
+  private fresh(): Round {
+    const sheets = createRound(this.stage(), this.random);
+    return {
+      sheets,
+      index: 0,
+      phase: 'count',
+      count: null,
+      values: [],
+      drawn: [],
+      questions: [],
+      question: 0,
+      entry: '',
+      slips: 0,
+      help: null,
+      wrong: [],
+      score: 0,
+      gain: 0,
+      badges: [],
+      reward: null,
+      streak: 0,
+      bestStreak: 0,
+      firstTries: 0,
+      tries: 0,
+      counted: 0,
+      stickers: [],
+      complete: false,
+      counters: NO_COUNTERS,
+      note: null,
+    };
+  }
+}

@@ -219,6 +219,24 @@ import { Component, input } from '@angular/core';
         <path d="M4 58h56" />
       </svg>
     }
+    @case ('meadow') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="22" y="6" width="38" height="34" rx="4" fill="#c89b62" />
+        <rect x="26" y="10" width="30" height="26" rx="2" class="cream" />
+        <path d="M31 33V24m9 9V16m9 17v-6" stroke="#4f9a3a" stroke-width="4" />
+        <circle cx="31" cy="22" r="3" fill="#f4a0c0" />
+        <circle cx="40" cy="14" r="3" class="gold" />
+        <circle cx="49" cy="25" r="3" fill="#b9a3e3" />
+        <path d="M30 40v14M52 40v14" stroke="#8a5a33" stroke-width="3" />
+        <path d="M2 58q30-8 60 0v4H2z" fill="#7cc46a" />
+        <ellipse cx="16" cy="50" rx="12" ry="8" fill="#5fb34a" />
+        <circle cx="10" cy="41" r="4.5" fill="#5fb34a" />
+        <circle cx="21" cy="41" r="4.5" fill="#5fb34a" />
+        <circle cx="10" cy="41" r="2" class="dot" />
+        <circle cx="21" cy="41" r="2" class="dot" />
+        <path d="M11 52q5 3 10 0" stroke-width="1.6" />
+      </svg>
+    }
     @case ('numbers') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 58V30" class="stem" stroke-width="5" />

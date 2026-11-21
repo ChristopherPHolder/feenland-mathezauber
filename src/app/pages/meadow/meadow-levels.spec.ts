@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  answerPoints,
+  axisTop,
+  chartMistakes,
+  createRound,
+  crossingOrder,
+  isMastered,
+  makeQuestions,
+  meadowLevels,
+  meadowStage,
+  meadowStages,
+  pictureCount,
+  pictureValue,
+  questionHelp,
+  roundStars,
+  seeded,
+  sheetValues,
+  tallyGroups,
+} from './meadow-levels';
+
+describe('meadow levels', () => {
+  it('has ten levels in four topics with stable ids', () => {
+    expect(meadowLevels.map((level) => level.id)).toEqual(
+      Array.from({ length: 10 }, (_, i) => `meadow-${i + 1}`),
+    );
+    expect(new Set(meadowStages.map((stage) => stage.group)).size).toBe(4);
+    expect(meadowStage('meadow-10')?.masteryStars).toBe(3);
+    expect(meadowStage('meadow-11')).toBeUndefined();
+    expect(meadowStage('bakery-1')).toBeUndefined();
+  });
+
+  it('plays a round as two sheets with counting and a finished sheet to read', () => {
+    for (const stage of meadowStages) {
+      const kinds = stage.sheets.map((sheet) => sheet.count);
+      expect(kinds.at(-1)).toBe(false);
+      expect(kinds[0]).toBe(true);
+    }
+  });
+
+  it('gives every sheet one clear biggest and smallest number, inside the range', () => {
+    const random = seeded(3);
+    for (const stage of meadowStages)
+      for (const plan of stage.sheets)
+        for (let i = 0; i < 30; i++) {
+          const values = sheetValues(plan, random);
+          expect(values).toHaveLength(plan.kinds);
+          const sorted = [...values].sort((a, b) => a - b);
+          expect(sorted[0]).toBeLessThan(sorted[1]);
+          expect(sorted.at(-1)).toBeGreaterThan(sorted.at(-2)!);
+          for (const value of values) {
+            expect(value).toBeGreaterThanOrEqual(plan.min);
+            expect(value).toBeLessThanOrEqual(plan.max);
+            expect(value % (plan.step ?? 1)).toBe(0);
+          }
+          if (plan.count) expect(values.reduce((a, b) => a + b)).toBeLessThanOrEqual(21);
+        }
+  });
+
+  it('sends every creature across once and never four of a kind in a row', () => {
+    const order = crossingOrder([5, 4, 6], seeded(9));
+    expect(order.filter((k) => k === 0)).toHaveLength(5);
+    expect(order.filter((k) => k === 2)).toHaveLength(6);
+    expect(order).toHaveLength(15);
+  });
+
+  it('builds a round with the crossing order, the species and now and then the moon moth', () => {
+    const random = seeded(1);
+    let moths = 0;
+    for (let i = 0; i < 60; i++) {
+      const round = createRound(meadowStages[4], random);
+      expect(round).toHaveLength(3);
+      const [first, , last] = round;
+      expect(new Set(first.kinds).size).toBe(first.kinds.length);
+      expect(first.order).toHaveLength(first.values.reduce((a, b) => a + b));
+      expect(last.order).toEqual([]);
+      expect(last.moth).toBe(-1);
+      if (first.moth >= 0) {
+        moths++;
+        expect(first.moth).toBeLessThan(first.order.length);
+      }
+    }
+    expect(moths).toBeGreaterThan(5);
+    expect(moths).toBeLessThan(40);
+  });
+
+  it('starts level 1 with frogs, snails and butterflies', () => {
+    const round = createRound(meadowStages[0], seeded(4));
+    expect([...round[0].kinds].sort()).toEqual(['butterfly', 'frog', 'snail']);
+  });
+});
+
+describe('questions', () => {
+  it('asks from the numbers on the chart', () => {
+    const questions = makeQuestions(
+      ['howMany', 'most', 'least', 'pair', 'total'],
+      [4, 7, 2],
+      seeded(2),
+    );
+    const [howMany, most, least, pair, total] = questions;
+    expect(howMany.answer).toBe([4, 7, 2][howMany.a]);
+    expect(most).toMatchObject({ kind: 'most', answer: 1 });
+    expect(least).toMatchObject({ kind: 'least', answer: 2 });
+    expect(pair.answer).toBe([4, 7, 2][pair.a] + [4, 7, 2][pair.b]);
+    expect(pair.a).not.toBe(pair.b);
+    expect(total.answer).toBe(13);
+  });
+
+  it('asks how many more with the bigger one first', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const [more] = makeQuestions(['more'], [4, 7, 2], seeded(seed));
+      expect(more.answer).toBeGreaterThan(0);
+      expect(more.answer).toBe([4, 7, 2][more.a] - [4, 7, 2][more.b]);
+    }
+  });
+
+  it('turns a question a tie can not answer into how many', () => {
+    const [most, least] = makeQuestions(['most', 'least'], [5, 5, 2], seeded(1));
+    expect(most.kind).toBe('howMany');
+    expect(least.kind).toBe('least');
+    const [more] = makeQuestions(['more'], [3, 3, 3], seeded(1));
+    expect(more.kind).toBe('howMany');
+  });
+
+  it('asks how many about different categories in a sheet', () => {
+    const questions = makeQuestions(['howMany', 'howMany', 'howMany'], [4, 7, 2], seeded(5));
+    expect(new Set(questions.map((q) => q.a)).size).toBe(3);
+  });
+
+  it('helps without giving the answer', () => {
+    const values = [6, 2, 9];
+    const more = { kind: 'more' as const, a: 2, b: 1, answer: 7 };
+    expect(questionHelp(more, 'bar', 11, values)).toEqual({
+      key: 'helpMoreAdded',
+      highlight: [2, 1],
+      gap: true,
+    });
+    expect(questionHelp(more, 'bar', 5, values).key).toBe('helpMore');
+    const howMany = { kind: 'howMany' as const, a: 0, b: -1, answer: 6 };
+    expect(questionHelp(howMany, 'tally', 5, values)).toMatchObject({
+      key: 'helpHowManyTally',
+      highlight: [0],
+    });
+    expect(questionHelp(howMany, 'picture', 5, values).key).toBe('helpHowManyPicture');
+    for (const kind of ['most', 'least', 'pair', 'total'] as const) {
+      const help = questionHelp({ kind, a: 0, b: 1, answer: 1 }, 'bar', 3, values);
+      expect(JSON.stringify(help)).not.toMatch(/answer/);
+    }
+  });
+});
+
+describe('charts and scoring', () => {
+  it('bundles tally marks in fives', () => {
+    expect(tallyGroups(0)).toEqual([]);
+    expect(tallyGroups(5)).toEqual([5]);
+    expect(tallyGroups(12)).toEqual([5, 5, 2]);
+  });
+
+  it('draws half pictures when a picture stands for two', () => {
+    expect(pictureCount(7, 2)).toEqual({ whole: 3, half: true });
+    expect(pictureCount(6, 2)).toEqual({ whole: 3, half: false });
+    expect(pictureCount(4, 1)).toEqual({ whole: 4, half: false });
+    expect(pictureValue(3, true, 2)).toBe(7);
+    expect(pictureValue(3, true, 1)).toBe(3);
+  });
+
+  it('labels the axis up to the next step of the scale', () => {
+    const plan = meadowStages[6].sheets[2];
+    expect(axisTop(plan)).toBe(40);
+    expect(axisTop(meadowStages[6].sheets[0], [11])).toBe(12);
+  });
+
+  it('finds the bars that differ from the tally', () => {
+    expect(chartMistakes([3, 5, 2], [3, 4, 2])).toEqual([1]);
+    expect(chartMistakes([3, 4, 2], [3, 4, 2])).toEqual([]);
+  });
+
+  it('doubles first-try answers while the fireflies are out', () => {
+    expect(answerPoints(true, false)).toBe(10);
+    expect(answerPoints(true, true)).toBe(20);
+    expect(answerPoints(false, true)).toBe(4);
+    expect(answerPoints(true, true, true)).toBe(30);
+  });
+
+  it('gives three stars for all but one right first time', () => {
+    expect(roundStars(11, 12)).toBe(3);
+    expect(roundStars(9, 12)).toBe(2);
+    expect(roundStars(6, 12)).toBe(1);
+    expect(isMastered(meadowStages[9], 2)).toBe(false);
+    expect(isMastered(meadowStages[0], 2)).toBe(true);
+  });
+});

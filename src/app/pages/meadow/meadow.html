@@ -1,0 +1,396 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="level-pill"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.position }}</a
+          >
+        }
+      </nav>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-meadow-demo [chart]="stage().sheets[0].chart" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="tip-card">
+            <h3>
+              {{ t('tipTitle') }} <span class="example">{{ stage().example }}</span>
+            </h3>
+            <p>{{ t(tipKey()) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <fieldset class="pace" aria-describedby="pace-help">
+        <legend>{{ t('paceTitle') }}</legend>
+        <p id="pace-help" class="pace-help">
+          {{ t(pace() === 'off' ? 'paceCalm' : 'paceTimed') }}
+          <span class="sr-only">{{ t('paceHelp') }}</span>
+        </p>
+        <div class="pace-options">
+          @for (option of paces; track option.id; let index = $index) {
+            <label class="pace-choice" [class.selected]="pace() === option.id">
+              <input
+                type="radio"
+                name="meadow-pace"
+                [value]="option.id"
+                [checked]="pace() === option.id"
+                (change)="selectPace(option.id)"
+              />
+              <span class="pace-art" aria-hidden="true">
+                @for (step of [0, 1, 2].slice(0, index + 1); track step) {
+                  <app-meadow-critter [kind]="index === 0 ? 'snail' : 'rabbit'" />
+                }
+              </span>
+              <strong>{{ t(option.label) }}</strong>
+              <span class="pace-time">{{
+                option.id === 'off'
+                  ? t('paceWaits')
+                  : t('paceSeconds', { n: i.format(paceSeconds(option.id)) })
+              }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+      <section class="field-guide" aria-labelledby="guide-title">
+        <h3 id="guide-title">
+          {{ t('guideTitle') }}
+          <span>{{
+            t('guideProgress', { n: scores.stickers().length, total: stickers.length })
+          }}</span>
+        </h3>
+        <ul class="sticker-row">
+          @for (kind of stickers; track kind) {
+            <li class="sticker" [class.found]="(scores.seen()[kind] ?? 0) > 0">
+              <app-meadow-critter [kind]="kind" />
+              <span class="sr-only">{{
+                (scores.seen()[kind] ?? 0) > 0 ? t(kind) : t('guideMissing')
+              }}</span>
+            </li>
+          }
+        </ul>
+        <p class="sr-only">{{ t('guideHelp') }}</p>
+      </section>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="notebook">
+        <p class="notebook-title">{{ t('readTitle') }}</p>
+        <app-meadow-chart
+          class="notebook-chart"
+          [kinds]="kinds()"
+          [values]="round().values"
+          [chart]="plan().chart"
+          [scale]="plan().scale"
+          [top]="top()"
+        />
+        <div class="notebook-stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+      </div>
+      <div class="outcome-copy">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li>
+            <strong>{{ round().counted }}</strong
+            ><span>{{ t('tileCounted') }}</span>
+          </li>
+          <li>
+            <strong>{{ round().firstTries }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li>
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+          <li>
+            <strong>+{{ round().stickers.length }}</strong
+            ><span>{{ t('tileStickers') }}</span>
+          </li>
+        </ul>
+        @if (round().stickers.length) {
+          <p class="sticker-line">
+            @for (kind of round().stickers; track kind) {
+              <app-meadow-critter [kind]="kind" />
+            }
+            {{ t('newSticker') }}
+          </p>
+        }
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+            <button class="button secondary" type="button" (click)="celebrate()">
+              {{ t('celebrate') }}
+            </button>
+          } @else {
+            <button class="button primary" type="button" (click)="celebrate()">
+              {{ t('celebrate') }}<ui-icon kind="arrow" />
+            </button>
+          }
+          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="hud">
+      <ol class="pages" [attr.aria-label]="t('hud', { n: round().index + 1, total: 3 })">
+        @for (sheet of round().sheets; track $index) {
+          <li
+            class="page-slot"
+            [class.done]="
+              $index < round().index || ($index === round().index && phase() === 'page')
+            "
+            [class.current]="$index === round().index"
+            [class.fern]="!sheet.plan.count"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="page-icon" d="M5 3h11l4 4v14H5z" />
+              <path class="page-lines" d="M8 10h9M8 14h9M8 18h6" />
+            </svg>
+          </li>
+        }
+      </ol>
+      <p class="points">
+        <span>{{ t('points') }}</span>
+        <strong>{{ i.format(round().score) }}</strong>
+      </p>
+      @if (fireflies()) {
+        <p class="firefly-chip">{{ t('fireflies') }}</p>
+      }
+      <button
+        type="button"
+        class="help"
+        [attr.aria-label]="t('help')"
+        [title]="t('help')"
+        (click)="openCoach()"
+      >
+        ?
+      </button>
+    </div>
+    <div class="play-area" [attr.data-phase]="phase()">
+      <section class="board" [attr.aria-label]="t('boardLabel')" [class.lit]="fireflies()">
+        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+          <app-meadow-scene [frame]="frame()" />
+        </app-three-stage>
+        @if (banner(); as banner) {
+          <p class="banner" aria-hidden="true">{{ t(banner) }}</p>
+        }
+        @if (reward(); as reward) {
+          <ui-reward-burst
+            class="reward"
+            [kind]="reward.kind"
+            [cheer]="reward.cheer"
+            [points]="reward.points"
+            [badges]="reward.badges"
+          />
+        }
+      </section>
+      <div class="controls" [attr.data-guide]="nextTap()">
+        <p class="sheet-title">
+          {{
+            t(
+              phase() === 'count'
+                ? 'countTitle'
+                : phase() === 'chart'
+                  ? 'drawTitle'
+                  : plan().count
+                    ? 'question'
+                    : 'readTitle'
+            )
+          }}
+        </p>
+        @switch (phase()) {
+          @case ('count') {
+            <p class="status" aria-live="polite">{{ statusText() }}</p>
+            <div class="tally-pad" role="group" [attr.aria-label]="t('tallyGroup')">
+              @for (kind of kinds(); track kind; let index = $index) {
+                <button
+                  type="button"
+                  class="tally-button"
+                  [attr.aria-label]="tallyLabel(index)"
+                  (click)="tap(index)"
+                >
+                  <span class="tally-who"
+                    ><app-meadow-critter [kind]="kind" /><span>{{ names()[index] }}</span></span
+                  >
+                  <span class="tally-marks" aria-hidden="true">
+                    @for (group of marks(tally()[index] ?? 0); track $index) {
+                      <svg class="bundle" viewBox="0 0 34 30">
+                        @for (mark of [0, 1, 2, 3]; track mark) {
+                          @if (mark < group) {
+                            <path [attr.d]="'M' + (6 + mark * 7) + ' 4v22'" />
+                          }
+                        }
+                        @if (group === 5) {
+                          <path class="cross" d="M2 22 32 8" />
+                        }
+                      </svg>
+                    }
+                  </span>
+                </button>
+              }
+            </div>
+            @if (mothFlying()) {
+              <button type="button" class="moth-button" (click)="spot()">
+                <app-meadow-critter kind="moth" />{{ t('mothButton') }}
+              </button>
+            }
+          }
+          @case ('chart') {
+            <p class="status" aria-live="polite">{{ statusText() }}</p>
+            <app-meadow-chart
+              class="tally-card"
+              [style.--rows]="kinds().length"
+              [kinds]="kinds()"
+              [values]="round().values"
+              chart="tally"
+              [highlight]="round().wrong.slice(0, 1)"
+            />
+            <app-meadow-chart
+              class="draw-chart"
+              [kinds]="kinds()"
+              [values]="round().drawn"
+              [chart]="plan().chart"
+              [scale]="plan().scale"
+              [top]="top()"
+              [draw]="true"
+              [wrong]="round().wrong"
+              (change)="setBar($event)"
+            />
+            <button
+              type="button"
+              class="button primary check"
+              [disabled]="!!round().reward"
+              (click)="checkChart()"
+            >
+              {{ t('check') }}
+            </button>
+          }
+          @case ('ask') {
+            <app-meadow-chart
+              class="read-chart"
+              [kinds]="kinds()"
+              [values]="round().values"
+              [chart]="chartKind()"
+              [scale]="plan().scale"
+              [top]="top()"
+              [highlight]="round().help?.highlight ?? []"
+              [gap]="!!round().help?.gap"
+            />
+            <div class="ask">
+              <p class="question">
+                <span class="sr-only">{{ t('question') }}: </span>{{ questionText() }}
+              </p>
+              <p class="status" aria-live="polite">
+                @if (round().help) {
+                  {{ helpText() }}
+                } @else {
+                  {{ statusText() }}
+                }
+              </p>
+              @if (picking()) {
+                <div class="choices" role="group" [attr.aria-label]="questionText()">
+                  @for (kind of kinds(); track kind; let index = $index) {
+                    <button
+                      type="button"
+                      class="choice"
+                      [disabled]="!!round().reward"
+                      (click)="pick(index)"
+                    >
+                      <app-meadow-critter [kind]="kind" /><span>{{ names()[index] }}</span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="entry" aria-hidden="true">{{ round().entry || '?' }}</p>
+                <ui-number-pad
+                  [value]="round().entry"
+                  [disabled]="!!round().reward"
+                  [answerLabel]="t('answerLabel')"
+                  [padLabel]="t('padLabel')"
+                  [deleteLabel]="t('erase')"
+                  [okLabel]="t('ok')"
+                  (digit)="type($event)"
+                  (erase)="erase()"
+                  (submit)="submit()"
+                />
+              }
+            </div>
+          }
+          @default {
+            <app-meadow-chart
+              class="read-chart"
+              [kinds]="kinds()"
+              [values]="round().values"
+              [chart]="chartKind()"
+              [scale]="plan().scale"
+              [top]="top()"
+            />
+            <p class="status" aria-live="polite">
+              {{ t('rewardPoints', { n: i.format(round().gain) }) }}
+            </p>
+            <button type="button" class="button primary next-page" (click)="nextPage()">
+              {{ round().index + 1 < round().sheets.length ? t('nextPage') : t('finish')
+              }}<ui-icon kind="arrow" />
+            </button>
+          }
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-meadow-demo [chart]="plan().chart" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

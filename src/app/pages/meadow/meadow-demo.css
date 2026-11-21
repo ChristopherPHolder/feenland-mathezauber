@@ -1,0 +1,226 @@
+/* The "how to count" film. Each step is a state of `data-step`; transitions carry the motion, so
+   under calm motion it becomes a still slideshow that still teaches the same pictures. */
+:host {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.film {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-surface);
+}
+.sky {
+  fill: #cfeaff;
+}
+.grass {
+  fill: #8fd07a;
+}
+.path {
+  fill: none;
+  stroke: #e9d2a0;
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+.frog-body {
+  fill: #5fb34a;
+}
+.eye {
+  fill: #1d2a1a;
+}
+.snail-body {
+  fill: #e8c9a0;
+}
+.shell {
+  fill: #d9824a;
+}
+.frog {
+  transform: translate(150px, 92px);
+}
+.film[data-step='cross'] .frog {
+  animation: frog-cross 1.4s ease-in-out both;
+}
+@keyframes frog-cross {
+  from {
+    transform: translate(-20px, 100px);
+  }
+  50% {
+    transform: translate(65px, 90px);
+  }
+}
+.button-box {
+  fill: var(--paper);
+  stroke: #b9cde0;
+  stroke-width: 2;
+}
+.frog-button {
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
+}
+.film[data-step='tap'] .frog-button,
+.film[data-step='five'] .frog-button {
+  fill: #e9f7e2;
+  stroke: var(--success-strong);
+  stroke-width: 3;
+}
+.marks path,
+.mark-line {
+  stroke: #3b2a1c;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.marks path:nth-child(4) {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.film:not([data-step='cross']) .marks path:nth-child(4) {
+  opacity: 1;
+}
+.marks .fifth {
+  stroke: #c0392b;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.film[data-step='five'] .marks .fifth,
+.film[data-step='chart'] .marks .fifth,
+.film[data-step='ask'] .marks .fifth {
+  opacity: 1;
+}
+.finger {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.film[data-step='tap'] .finger,
+.film[data-step='five'] .finger {
+  opacity: 1;
+}
+.chart,
+.bubble {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.film[data-step='chart'] .chart,
+.film[data-step='ask'] .chart {
+  opacity: 1;
+}
+.film[data-step='ask'] .bubble {
+  opacity: 1;
+}
+.board {
+  fill: #a06a38;
+}
+.paper {
+  fill: #fffaf0;
+}
+.axis {
+  fill: none;
+  stroke: #6f4422;
+  stroke-width: 3;
+}
+.grid {
+  stroke: #e2cfae;
+  stroke-dasharray: 4 4;
+}
+.tick {
+  font: 600 14px var(--font-sans);
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.bar {
+  fill: #6cbf55;
+}
+.frog-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0.05);
+  transition: transform 1.2s ease-out 0.2s;
+}
+.film[data-step='chart'] .frog-bar,
+.film[data-step='ask'] .frog-bar {
+  transform: none;
+}
+.picture {
+  opacity: 0;
+  transition: opacity 0.2s calc(var(--i) * 0.22s + 0.2s);
+}
+.film[data-step='chart'] .picture,
+.film[data-step='ask'] .picture {
+  opacity: 1;
+}
+.speech {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.answer {
+  fill: var(--success-ground);
+  stroke: var(--success-strong);
+  stroke-width: 3;
+}
+.speech-text,
+.answer-text {
+  font: 600 22px var(--font-sans);
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.caption {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.replay {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--leaf, #4f9a3a);
+  border-radius: 50%;
+  background: var(--paper);
+  cursor: pointer;
+}
+.replay svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.replay:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:host-context(.calm-motion) * {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
