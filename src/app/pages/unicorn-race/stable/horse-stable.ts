@@ -31,8 +31,22 @@ import {
   markings,
   NAME_MAX,
   randomHorse,
+  sameLook,
   SpecialId,
   specialPrice,
+  EYES,
+  eyeIds,
+  HairStyle,
+  hairStyles,
+  hasWings,
+  HoofPaint,
+  HOOVES,
+  hoofIds,
+  HoofId,
+  WingId,
+  wingIds,
+  WingPaint,
+  WINGS,
 } from '../horse';
 import { RaceSounds } from '../race-sounds';
 import { cupTitleKey, outfitEmblem, outfitNameKey } from '../outfits';
@@ -68,7 +82,7 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
   selector: 'app-horse-stable',
   imports: [ThreeStage, RacerArt],
   templateUrl: './horse-stable.html',
-  styleUrl: './horse-stable.css',
+  styleUrls: ['./horse-stable.css', './horse-stable-sizes.css'],
 })
 export class HorseStable {
   protected readonly i = inject(LocaleService);
@@ -84,6 +98,11 @@ export class HorseStable {
   protected readonly hornPaint = HORNS;
   protected readonly outfits = outfits;
   protected readonly coatPaint = COATS;
+  protected readonly wingOptions = wingIds;
+  protected readonly hoofOptions = hoofIds;
+  protected readonly hairOptions = hairStyles;
+  protected readonly eyeOptions = eyeIds;
+  protected readonly eyePaint = EYES;
   protected readonly nameMax = NAME_MAX;
   protected readonly loadWorld = loadWorld;
   protected readonly tab = signal<Tab>('name');
@@ -113,6 +132,7 @@ export class HorseStable {
   protected readonly defaultName = computed(() => raceText(this.i.locale(), 'racerPlayer'));
   protected readonly shownName = computed(() => this.horse().name || this.defaultName());
   protected readonly horned = computed(() => hasHorn(this.shown().kind));
+  protected readonly winged = computed(() => hasWings(this.shown().kind));
   protected readonly outfit = computed(() => this.store.save().outfit);
   /** What is in the name field; the store keeps it tidied, this keeps the spaces being typed. */
   protected readonly nameDraft = linkedSignal<string, string>({
@@ -162,6 +182,34 @@ export class HorseStable {
   protected hornFill(horn: HornId): string {
     const [colour, groove] = HORNS[horn];
     return `repeating-linear-gradient(135deg, ${colour} 0 7px, ${groove} 7px 9px)`;
+  }
+  /** The name of a wing, hoof, hairstyle or eye option, such as `wingRainbow`. */
+  protected partKey(part: 'wing' | 'hoof' | 'hair' | 'eye', id: string): StableMessageKey {
+    return `${part}${capital(id)}` as StableMessageKey;
+  }
+  /** A wing swatch: its colours fanned like feathers, or a pale take on the coat for soft wings. */
+  protected wingFill(wing: WingId): string {
+    const { feathers }: WingPaint = WINGS[wing];
+    if (!feathers.length) return COATS[this.shown().coat].coat;
+    if (feathers.length === 1) return feathers[0];
+    return `conic-gradient(from 200deg, ${feathers.join(', ')}, ${feathers[0]})`;
+  }
+  /** Soft wings can be as pale as the panel, so their swatch gets the coat's shade as a rim. */
+  protected wingRim(wing: WingId): string | null {
+    return wing === 'soft' ? COATS[this.shown().coat].shade : null;
+  }
+  /** A hoof swatch: a painted colour, or the dark take on the coat's shade natural hooves have. */
+  protected hoofFill(hoof: HoofId): string {
+    const paint: HoofPaint = HOOVES[hoof];
+    const shade = COATS[this.shown().coat].shade;
+    const colour = paint.colour ?? `color-mix(in srgb, ${shade} 62%, #26224a)`;
+    return paint.metal
+      ? `linear-gradient(135deg, #ffffff 0 12%, ${colour} 40% 70%, #ffffffaa 90%)`
+      : colour;
+  }
+  /** The horse with another hairstyle, for the pictures on the hairstyle options. */
+  protected withHair(hair: HairStyle): Horse {
+    return { ...this.shown(), hair };
   }
   /** Race texts (keepsake names, "Just Lumi") with the horse's name filled in. */
   protected r(key: Parameters<typeof raceText>[1], values: Record<string, string> = {}) {
@@ -319,12 +367,6 @@ export class HorseStable {
     this.tabButtons()[target]?.nativeElement.focus();
   }
   private looksSame(horse: Horse): boolean {
-    const now = this.horse();
-    return (
-      horse.kind === now.kind &&
-      horse.coat === now.coat &&
-      horse.mane === now.mane &&
-      horse.marking === now.marking
-    );
+    return sameLook(horse, this.horse());
   }
 }
