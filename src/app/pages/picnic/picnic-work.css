@@ -293,8 +293,8 @@
   margin-top: 6px;
 }
 .side-by-side svg {
-  width: 64px;
-  height: 64px;
+  width: clamp(48px, 11cqh, 104px);
+  height: clamp(48px, 11cqh, 104px);
   overflow: visible;
 }
 .side-by-side svg.strip {
@@ -419,10 +419,6 @@
   }
 }
 @media (max-width: 520px) {
-  .side-by-side svg {
-    width: 48px;
-    height: 48px;
-  }
   /* The hint takes the place of the share count and the status line, which say nothing new. */
   .has-help .share-count:not(:has(.second-helping)),
   .has-help .status {
@@ -473,6 +469,39 @@
   }
   .has-help .cutter {
     --cut-size: min(30cqh, 100cqw);
+  }
+  /* With help, the hint sits in one row beside its pieces or buttons, and the status steps
+     aside, so nothing scrolls. */
+  .has-help .status {
+    display: none;
+  }
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+  }
+  .hint p {
+    flex: 1;
+    font-size: 15px;
+  }
+  .side-by-side,
+  .finish-thought {
+    margin-top: 0;
+    gap: 8px;
+  }
+  .side-by-side svg {
+    width: 40px;
+    height: 40px;
+  }
+  .finish-thought .button {
+    min-height: 44px;
+  }
+  .has-help .blanket-food {
+    width: min(50%, 14cqh);
+  }
+  .has-help .blanket-fraction {
+    font-size: 20px;
   }
   .cut-row .button,
   .handful {
