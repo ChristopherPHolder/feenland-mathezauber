@@ -198,9 +198,7 @@ export class MarketShop {
   protected readonly sunShown = computed(() => (this.frame().sunset >= 1 ? 0 : 1));
   protected readonly shelfGoods = computed(() => GOOD_IDS.slice(0, this.frame().shelf));
   protected readonly basketGoods = computed(() => this.frame().basket.slice(-9));
-  protected readonly showTreat = computed(
-    () => this.frame().phase === 'shop' || this.frame().outcome === 'none',
-  );
+  protected readonly showTreat = computed(() => this.frame().outcome === 'none');
   protected shelfRow(row: number) {
     return GOOD_IDS.slice(row * 6, row * 6 + 6);
   }
