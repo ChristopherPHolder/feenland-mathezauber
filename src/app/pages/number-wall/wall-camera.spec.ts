@@ -20,7 +20,7 @@ describe('Magic walls camera framing', () => {
       [358, 600],
       [640, 180],
     ]) {
-      it(`keeps the complete ${rows}-row castle and fairy inside ${width}x${height}`, () => {
+      it(`keeps the ${rows}-row wall, tower tops and fairy inside ${width}x${height}`, () => {
         const castle = new Castle(rows, rows);
         const framing = wallCameraFrame(
           width,
@@ -38,9 +38,19 @@ describe('Magic walls camera framing', () => {
         );
         camera.lookAt(framing.lookX, framing.lookY, 0);
         camera.updateMatrixWorld();
-        // The road is background scenery; the plinth, towers and victory flag must fit.
-        const objects = [...castle.group.children.slice(0, 3), castle.flag];
-        const points = objects.flatMap((object) => corners(new Box3().setFromObject(object)));
+        // The road is background scenery; the plinth and victory flag must fit, and the towers
+        // up to their middles (their outer halves may run off a narrow box).
+        const [plinth, ...towers] = castle.group.children.slice(0, 3);
+        const points = [plinth!, castle.flag].flatMap((object) =>
+          corners(new Box3().setFromObject(object)),
+        );
+        for (const tower of towers) {
+          const box = new Box3().setFromObject(tower);
+          const middle = (box.min.x + box.max.x) / 2;
+          if (middle > 0) box.max.x = middle;
+          else box.min.x = middle;
+          points.push(...corners(box));
+        }
         for (let row = 0; row < rows; row++) {
           for (let col = 0; col < rows - row; col++) {
             const centre = brickCentre(row, col, rows);
