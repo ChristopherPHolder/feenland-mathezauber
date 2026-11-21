@@ -1,0 +1,529 @@
+/* A round in play. The page fills the screen (minus the notch and home bar). While counting the
+   meadow takes the room; for the chart and Fern's questions it shrinks to a band and the chart
+   takes over. Wide screens put the meadow and the controls side by side. */
+.game.playing {
+  height: calc(100dvh - var(--safe-y) - 32px);
+  min-height: 560px;
+}
+
+/* HUD: the three pages, points, the fireflies and help */
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.pages {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.page-slot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border-radius: var(--radius-chip);
+  background: #ffffffb3;
+  border: 2px solid #b9d8a8;
+}
+.page-slot svg {
+  width: 22px;
+  height: 22px;
+}
+.page-icon {
+  fill: #fffaf0;
+  stroke: #8aa87a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.page-lines {
+  stroke: #b9d8a8;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.page-slot.current {
+  border-color: #2f6b25;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #2f6b2533;
+}
+.page-slot.done {
+  background: #dff3d4;
+  border-color: #4f9a3a;
+}
+.page-slot.done .page-lines {
+  stroke: #2f6b25;
+}
+.page-slot.fern .page-icon {
+  fill: #fff1d6;
+}
+.points {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.points span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.points strong {
+  min-width: 2.5ch;
+  font-size: 22px;
+  color: #2f6b25;
+  font-variant-numeric: tabular-nums;
+}
+.firefly-chip {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(#fff6a8, #ffe04a);
+  border: 2px solid var(--gold-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.help {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #4f9a3a;
+  border-radius: 50%;
+  background: var(--paper);
+  color: #2f6b25;
+  font: 600 24px var(--font-sans);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.help:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The meadow and the controls */
+.play-area {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: minmax(200px, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+}
+.play-area:not([data-phase='count']) {
+  grid-template-rows: minmax(84px, 0.28fr) minmax(0, 1fr);
+}
+.board {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(#bfe6ff, #dff3d0 60%, #9ed88a);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.board.lit {
+  box-shadow:
+    0 0 0 4px #ffe04a,
+    var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 3;
+  translate: -50% 0;
+  margin: 0;
+  padding: 6px 18px;
+  border-radius: var(--radius-pill);
+  background: #fff6a8;
+  border: 3px solid var(--gold-deep);
+  font-size: clamp(15px, 2.2vw, 20px);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #8a5a00;
+}
+.reward {
+  --burst-edge: #4f9a3a;
+  --burst-ground: #e6f6dc;
+  --burst-shadow: #2f6b25;
+  --burst-cheer: #2f6b25;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.sheet-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f6b25;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Counting: one big button per creature, its tally growing inside */
+.tally-pad {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.tally-button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 16px var(--font-sans);
+  box-shadow:
+    inset 0 0 0 2px #9cc88a,
+    0 5px 0 #4f7a3e;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tally-button:active {
+  translate: 0 3px;
+  box-shadow: inset 0 0 0 2px #9cc88a;
+}
+.tally-button:focus-visible,
+.choice:focus-visible,
+.moth-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.tally-who {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.tally-who app-meadow-critter {
+  font-size: 22px;
+}
+.tally-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tally-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
+}
+.bundle {
+  width: 30px;
+  height: 26px;
+  fill: none;
+  stroke: #3b2a1c;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.bundle .cross {
+  stroke: #c0392b;
+}
+.moth-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border: 3px solid #a77fd6;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(#fffbe0, #efe6ff);
+  color: var(--ink);
+  font: 600 19px var(--font-sans);
+  cursor: pointer;
+}
+.moth-button app-meadow-critter {
+  font-size: 28px;
+}
+
+/* Drawing and reading the chart */
+.tally-card {
+  flex: none;
+  height: calc(var(--rows, 3) * 36px + 34px);
+}
+.draw-chart,
+.read-chart {
+  flex: 1 1 0;
+  min-height: 150px;
+}
+.check,
+.next-page {
+  flex: none;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 auto;
+}
+.ask {
+  display: grid;
+  gap: 6px;
+}
+.question {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 18px 18px 18px 4px;
+  background: #eef8e6;
+  border: 2px solid #7cc46a;
+  font-size: clamp(18px, 2.4vw, 22px);
+  font-weight: 600;
+}
+.entry {
+  margin: 0;
+  justify-self: center;
+  min-width: 3.4ch;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px #b9cde0;
+  font-size: 28px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 18px var(--font-sans);
+  box-shadow:
+    inset 0 0 0 2px #9cc88a,
+    0 4px 0 #4f7a3e;
+  cursor: pointer;
+}
+.choice app-meadow-critter {
+  font-size: 24px;
+}
+.choice[disabled] {
+  opacity: 0.6;
+}
+
+/* "Use one of these": a gold halo on the whole group, never on one answer, and a little hop. */
+[data-guide='tally'] .tally-button,
+[data-guide='choices'] .choice,
+[data-guide='next'] .next-page {
+  box-shadow:
+    0 0 0 4px var(--sun),
+    0 5px 0 #4f7a3e;
+}
+[data-guide='chart'] .draw-chart,
+[data-guide='pad'] ui-number-pad {
+  border-radius: 18px;
+  box-shadow: 0 0 0 4px var(--sun);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-guide='tally'] .tally-button,
+  [data-guide='choices'] .choice,
+  [data-guide='next'] .next-page {
+    animation: tap-me 1.6s ease-in-out infinite;
+  }
+  [data-guide] .tally-button:nth-child(2),
+  [data-guide] .choice:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  [data-guide] .tally-button:nth-child(3),
+  [data-guide] .choice:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  [data-guide] .tally-button:nth-child(4),
+  [data-guide] .choice:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+}
+@keyframes tap-me {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+:host-context(.calm-motion) [data-guide] :is(.tally-button, .choice, .next-page) {
+  animation: none;
+}
+
+/* Wide screens: the meadow on the left, the controls in a column beside it. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .play-area,
+  .play-area:not([data-phase='count']) {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+  }
+  .play-area[data-phase='count'] .controls {
+    justify-content: center;
+  }
+  /* One row per creature: its name on the left, its tally growing to the right. */
+  .play-area[data-phase='count'] .tally-pad {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play-area[data-phase='count'] .tally-button {
+    grid-template-columns: 9em minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    min-height: 80px;
+    padding: 8px 14px;
+  }
+  .play-area[data-phase='count'] .tally-who {
+    justify-content: flex-start;
+  }
+  .play-area[data-phase='count'] .tally-marks {
+    justify-content: flex-start;
+  }
+  .controls {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* A phone on its side: less chrome, so the controls stay in view. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :host {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .game {
+    gap: 6px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 12px);
+    min-height: 0;
+  }
+  .sheet-title,
+  .points span {
+    display: none;
+  }
+  .play-area[data-phase='count'] .tally-pad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .play-area[data-phase='count'] .tally-button {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 52px;
+    padding: 4px 8px;
+  }
+  /* No room for the meadow beside the chart and the pad: the chart takes its place. */
+  .play-area:not([data-phase='count']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .play-area:not([data-phase='count']) .board {
+    display: none;
+  }
+  .play-area:not([data-phase='count']) .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    align-content: start;
+    gap: 6px 12px;
+    overflow: hidden;
+  }
+  .play-area:not([data-phase='count']) :is(.read-chart, .draw-chart) {
+    grid-row: 1 / span 4;
+    height: calc(100dvh - var(--safe-y) - 150px);
+    min-height: 0;
+  }
+  [data-phase='chart'] .draw-chart {
+    grid-column: 2;
+  }
+  [data-phase='chart'] :is(.status, .tally-card, .check),
+  [data-phase='ask'] .read-chart,
+  [data-phase='page'] .read-chart {
+    grid-column: 1;
+  }
+  .play-area:not([data-phase='count']) .sheet-title,
+  .entry {
+    display: none;
+  }
+  .question {
+    padding: 4px 10px;
+    font-size: 16px;
+  }
+  .status {
+    font-size: 14px;
+  }
+}
+/* Upright phones */
+@media (orientation: portrait) and (max-width: 520px) {
+  .game.playing {
+    min-height: 0;
+  }
+  .points span,
+  .sheet-title {
+    display: none;
+  }
+  .controls {
+    padding: 8px;
+    gap: 6px;
+  }
+  .status {
+    font-size: 15px;
+  }
+  .tally-button {
+    min-height: 88px;
+    font-size: 14px;
+  }
+  .tally-who {
+    flex-direction: column;
+  }
+  .question {
+    font-size: 18px;
+    padding: 6px 12px;
+  }
+  .entry {
+    font-size: 24px;
+  }
+  .play-area:not([data-phase='count']) {
+    grid-template-rows: minmax(70px, 0.2fr) minmax(0, 1fr);
+  }
+}

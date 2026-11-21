@@ -1,0 +1,346 @@
+/* While playing, the whole game fits one screen: header, HUD, the workshop and the controls. */
+.game.playing {
+  height: calc(100dvh - var(--safe-y) - 40px);
+  min-height: 520px;
+  gap: 8px;
+}
+
+/* HUD: the commission's windows, points, rainbow glass, the kiln and help, in one row */
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.slots {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slot {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  max-width: 54px;
+  height: 36px;
+  border-radius: var(--radius-chip);
+  background: #ffffffb3;
+  border: 2px solid #d3c6ea;
+}
+.slot svg {
+  width: 22px;
+  height: 22px;
+  fill: #ebe5f5;
+  stroke: #8f7fb0;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.slot.showpiece {
+  max-width: 66px;
+  border-color: var(--sun);
+}
+.slot.current {
+  border-color: var(--violet);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #7950b033;
+}
+.slot.done {
+  background: #f1ebfa;
+  border-color: #b49ae0;
+}
+.slot.done svg {
+  fill: #9fd3ff;
+  stroke: #3b5aa3;
+}
+.slot.done .slot-star {
+  fill: var(--sun);
+  stroke: var(--amber-ink);
+}
+.points {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.points span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.points strong {
+  min-width: 2.5ch;
+  font-size: 22px;
+  color: var(--violet);
+  font-variant-numeric: tabular-nums;
+}
+.rainbow-chip {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #ffd1da, #ffe6b3, #fff4b8, #d3f2d6, #cfe7fb, #e5d6fa);
+  border: 2px solid var(--violet);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kiln-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 4px 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.ring {
+  width: 30px;
+  height: 30px;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: #ffe9c4;
+  stroke: #f3d2a2;
+  stroke-width: 5;
+}
+.ring-fill {
+  fill: none;
+  stroke: #e8601a;
+  stroke-width: 5;
+  transition: stroke-dasharray 0.3s linear;
+}
+.kiln-chip.urgent .ring-fill {
+  stroke: var(--pink);
+}
+.kiln-chip.cooled .ring-track {
+  fill: #dfe7f0;
+}
+.seconds {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.timer-off {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid #d3c6ea;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.timer-off svg,
+.tool svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.help {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--violet);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--violet);
+  font: 600 24px var(--font-sans);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.help:focus-visible,
+.timer-off:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The workshop on top (or on the left), the controls underneath (or on the right) */
+.play-area {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.stage {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: #efe2cf;
+  box-shadow: var(--shadow-panel);
+  container-type: size;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.front-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: #fff6d6e6;
+  color: var(--amber-ink);
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 4;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  border: 2px solid var(--violet);
+  color: var(--violet);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-float);
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+  overflow: auto;
+}
+.controls p {
+  margin: 0;
+}
+.order-line {
+  color: var(--muted);
+  font-size: 15px;
+}
+.ask {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.status {
+  min-height: 1.4em;
+  color: var(--violet);
+  font-weight: 600;
+}
+.status:empty {
+  display: none;
+}
+.hint {
+  padding: 8px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+  line-height: 1.4;
+}
+.after-fire {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+}
+.after-fire .button {
+  min-width: 200px;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .play-area {
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .controls {
+    min-height: 0;
+  }
+}
+@media (max-width: 520px) {
+  :host {
+    padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 20px);
+    min-height: 0;
+    gap: 6px;
+  }
+  .hud {
+    gap: 6px;
+  }
+  .slots {
+    gap: 3px;
+  }
+  .slot {
+    height: 32px;
+  }
+  .points {
+    padding: 4px 10px;
+  }
+  .points span {
+    display: none;
+  }
+  .rainbow-chip {
+    display: none;
+  }
+  .controls {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .order-line {
+    font-size: 14px;
+  }
+  .ask {
+    font-size: 17px;
+  }
+  .play-area {
+    gap: 8px;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 20px);
+    min-height: 0;
+  }
+  :host {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+/* The reward card in the workshop's violet glass; rainbow glass gets a rainbow edge. */
+ui-reward-burst {
+  --burst-edge: #7a5cc4;
+  --burst-ground: #efe8ff;
+  --burst-shadow: #4b3590;
+  --burst-cheer: #4b3590;
+}
+ui-reward-burst.is-rainbow {
+  --burst-edge: #d0458f;
+  --burst-ground: #fff0f7;
+  --burst-shadow: #8a2a63;
+  --burst-cheer: #a12a6b;
+}
