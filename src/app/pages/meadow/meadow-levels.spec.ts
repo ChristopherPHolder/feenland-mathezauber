@@ -5,6 +5,7 @@ import {
   chartMistakes,
   createRound,
   crossingOrder,
+  encoreQuestion,
   isMastered,
   makeQuestions,
   meadowLevels,
@@ -146,6 +147,50 @@ describe('questions', () => {
       const help = questionHelp({ kind, a: 0, b: 1, answer: 1 }, 'bar', 3, values);
       expect(JSON.stringify(help)).not.toMatch(/answer/);
     }
+  });
+
+  it('names the classic slips on scaled charts and on how many more', () => {
+    const values = [7, 6, 15];
+    const ask = (a: number) => ({ kind: 'howMany' as const, a, b: -1, answer: values[a] });
+    // 7 at one picture = 2 is three pictures and a half: typing 3 or 4 counts the pictures.
+    expect(questionHelp(ask(0), 'picture', 3, values, 2).key).toBe('helpPictureKey');
+    expect(questionHelp(ask(0), 'picture', 4, values, 2).key).toBe('helpPictureKey');
+    expect(questionHelp(ask(0), 'picture', 6, values, 2).key).toBe('helpHalfPicture');
+    expect(questionHelp(ask(0), 'picture', 9, values, 2).key).toBe('helpHowManyPicture');
+    // 15 on an axis in fives sits three lines up.
+    expect(questionHelp(ask(2), 'bar', 3, values, 5).key).toBe('helpBarScale');
+    expect(questionHelp(ask(2), 'bar', 14, values, 5).key).toBe('helpHowMany');
+    expect(questionHelp(ask(2), 'bar', 3, values, 1).key).toBe('helpHowMany');
+    const more = { kind: 'more' as const, a: 2, b: 0, answer: 8 };
+    expect(questionHelp(more, 'bar', 15, values, 5).key).toBe('helpMoreBigger');
+  });
+
+  it('asks one more question like a missed one, never the same one again', () => {
+    const values = [4, 9, 6, 2];
+    for (let seed = 1; seed < 30; seed++) {
+      const random = seeded(seed);
+      const howMany = encoreQuestion({ kind: 'howMany', a: 1, b: -1, answer: 9 }, values, random);
+      expect(howMany.kind).toBe('howMany');
+      expect(howMany.a).not.toBe(1);
+      expect(howMany.answer).toBe(values[howMany.a]);
+      const more = encoreQuestion({ kind: 'more', a: 1, b: 3, answer: 7 }, values, random);
+      expect(more.kind).toBe('more');
+      expect([more.a, more.b]).not.toEqual([1, 3]);
+      expect(more.answer).toBe(values[more.a] - values[more.b]);
+      expect(more.answer).toBeGreaterThan(0);
+      const pair = encoreQuestion({ kind: 'pair', a: 0, b: 2, answer: 10 }, values, random);
+      expect(new Set([pair.a, pair.b])).not.toEqual(new Set([0, 2]));
+      expect(pair.answer).toBe(values[pair.a] + values[pair.b]);
+      expect(encoreQuestion({ kind: 'total', a: -1, b: -1, answer: 21 }, values, random).kind).toBe(
+        'pair',
+      );
+    }
+    expect(encoreQuestion({ kind: 'most', a: 1, b: -1, answer: 1 }, values, seeded(3))).toEqual({
+      kind: 'least',
+      a: 3,
+      b: -1,
+      answer: 3,
+    });
   });
 });
 
