@@ -72,7 +72,7 @@ function tuftShape() {
     for (let index = 0; index < position.count; index++) {
       const y = position.getY(index) + height / 2;
       // Taper to a point and curve the blade outward.
-      position.setX(index, position.getX(index) * (1 - y / height) ** 0.8);
+      position.setX(index, position.getX(index) * Math.max(0, 1 - y / height) ** 0.8);
       position.setY(index, y);
       position.setZ(index, (y / height) ** 2 * 0.1);
     }
@@ -136,9 +136,9 @@ export class DrumForest {
   private planted: InstancedMesh[] = [];
   private readonly trunkShape = new CylinderGeometry(0.18, 0.26, 2.4, 7);
   private readonly crownShape = new ConeGeometry(1.3, 3.4, 8);
-  private readonly stoolCapShape = new SphereGeometry(0.16, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  private readonly stoolCapShape = new SphereGeometry(0.16, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2);
   private readonly stoolStemShape = new CylinderGeometry(0.035, 0.05, 1, 6);
-  private readonly bushShape = new IcosahedronGeometry(0.5, 1);
+  private readonly bushShape = new IcosahedronGeometry(0.5, 0);
   private readonly tuftShape = tuftShape();
   private readonly trunkMaterial = new MeshStandardMaterial({ color: '#2b2138', roughness: 1 });
   private readonly crownMaterial = new MeshStandardMaterial({ color: '#ffffff', roughness: 1 });
@@ -213,8 +213,8 @@ export class DrumForest {
     const spots = Math.max(8, count + 12);
     const trunks = new InstancedMesh(this.trunkShape, this.trunkMaterial, spots * 4);
     const crowns = new InstancedMesh(this.crownShape, this.crownMaterial, spots * 4);
-    const caps = new InstancedMesh(this.stoolCapShape, this.stoolMaterial, spots * 4);
-    const stems = new InstancedMesh(this.stoolStemShape, this.stoolStemMaterial, spots * 4);
+    const caps = new InstancedMesh(this.stoolCapShape, this.stoolMaterial, spots * 8);
+    const stems = new InstancedMesh(this.stoolStemShape, this.stoolStemMaterial, spots * 8);
     const bushes = new InstancedMesh(this.bushShape, this.bushMaterial, spots * 2);
     const tufts = new InstancedMesh(this.tuftShape, this.grassMaterial, spots * 8);
     const matrix = new Matrix4();
@@ -277,10 +277,10 @@ export class DrumForest {
         // A fern bush between the toadstools and the trees.
         const bushScale = 0.7 + jitter * 0.8;
         where.set(p.x + side * (3.4 + jitter * 1.6), 0.15 * bushScale, p.z + 0.8 - jitter);
-        size.set(bushScale * 1.3, bushScale * 0.7, bushScale);
+        size.set(bushScale * 1.1, bushScale * 1.15, bushScale);
         turn.setFromAxisAngle(up, jitter * 4);
         bushes.setMatrixAt(bush, matrix.compose(where, turn, size));
-        bushes.setColorAt(bush, tone.set(grass[(spot + 8 + side) % 4]).multiplyScalar(0.55));
+        bushes.setColorAt(bush, tone.set(grass[(spot + 8 + side) % 4]).multiplyScalar(0.75));
         bush++;
         // Grass tufts close to the path.
         for (let k = 0; k < 4; k++) {

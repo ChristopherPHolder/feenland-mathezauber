@@ -181,10 +181,9 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
   private readonly ringFill: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly ground: Mesh;
   private readonly moon: Mesh;
-  private readonly sparks = new ParticleBurst({ glow: true, size: 0.14, capacity: 160 });
+  private readonly sparks = new ParticleBurst({ glow: true, size: 0.34, capacity: 160 });
   private readonly notes = new ParticleBurst({
-    glow: true,
-    size: 0.42,
+    size: 1.25,
     capacity: 48,
     gravity: 0.6,
     drag: 1.6,
@@ -406,6 +405,10 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       }
     }
     this.ripple.update(now - this.landedAt, this.pendingStrength);
+    // Pom's lantern light flares with the hit, most for a perfect one.
+    const flare = now - this.landedAt;
+    this.pomLight.intensity =
+      7 + (flare >= 0 && flare < 0.5 ? (1 - flare / 0.5) * this.pendingStrength * 14 : 0);
 
     let lift = 0;
     let stretch = 0;
@@ -672,17 +675,17 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     if (grade === 'perfect') {
       this.ring(top, '#ffe27a', 2.8, 0.7, 0, 0.95);
       this.ring(top, '#ffffff', 2.2, 0.6, 0.1, 0.7);
-      this.sparks.burst(top, '#ffd23f', calm ? 6 : 16, { speed: 3.2, spread: 0.45, life: 0.9 });
-      this.sparks.burst(top, '#fff6bf', calm ? 3 : 8, { speed: 2.2, spread: 0.5, life: 0.8 });
-      for (let k = 0; k < (calm ? 2 : 4); k++)
+      this.sparks.burst(top, '#ffd23f', calm ? 6 : 18, { speed: 4, spread: 0.4, life: 1 });
+      this.sparks.burst(top, '#fff6bf', calm ? 3 : 10, { speed: 2.6, spread: 0.5, life: 0.8 });
+      for (let k = 0; k < (calm ? 2 : 5); k++)
         this.notes.burst(top, NOTE_COLORS[k % NOTE_COLORS.length]!, 1, {
-          speed: 1.6,
-          spread: 0.25,
-          life: 1.3,
+          speed: 2.6,
+          spread: 0.3,
+          life: 1.4,
         });
     } else if (grade === 'good') {
       this.ring(top, '#e6f2ff', 1.9, 0.55, 0, 0.7);
-      this.sparks.burst(top, '#d6f7c4', calm ? 3 : 7, { speed: 1.8, spread: 0.4, life: 0.7 });
+      this.sparks.burst(top, '#d6f7c4', calm ? 3 : 6, { speed: 1.8, spread: 0.4, life: 0.6 });
     } else {
       this.ring(top, '#ffffff', 1.6, 0.5, 0, 0.45);
     }
