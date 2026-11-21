@@ -120,20 +120,35 @@
   font-size: 14px;
 }
 
-/* Board and controls: side by side on wide screens, stacked on narrow ones */
+/*
+ * While playing, the page fits the screen without scrolling: the board takes whatever height
+ * the header, the HUD and the controls leave. Board and controls sit side by side on wide
+ * screens and stack on narrow ones.
+ */
+.game.playing {
+  height: calc(100dvh - var(--safe-y) - 32px);
+}
 .play-area {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
 .board {
   position: relative;
-  aspect-ratio: 1;
+  align-self: stretch;
+  min-height: 200px;
   border-radius: var(--radius-panel);
-  background: radial-gradient(circle at 50% 40%, #4b3c96, #1f1747);
+  background: radial-gradient(ellipse at 50% 35%, #3d2f70, #1a1230 75%);
   box-shadow: var(--shadow-panel);
   overflow: hidden;
+}
+/* The reward card waits for the 3D chest to rattle and burst open. */
+.dial-stage.is-3d ~ app-lock-reward {
+  --reward-delay: 0.9s;
 }
 .dial-stage {
   position: absolute;
@@ -227,7 +242,8 @@
   overflow-wrap: anywhere;
 }
 .status {
-  min-height: 3.2em;
+  /* Two lines kept free, so a longer message never moves the controls. */
+  min-height: 2.9em;
   margin: 0;
   font-size: 17px;
   line-height: 1.45;
@@ -299,11 +315,8 @@
 @media (max-width: 860px) {
   .play-area {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
     gap: 12px;
-  }
-  .board {
-    width: min(100%, 46dvh);
-    margin: auto;
   }
   /* Keep the hop spells right under the goal so they stay on screen. */
   .goal {
@@ -315,7 +328,6 @@
   }
   .status {
     order: 2;
-    min-height: 0;
   }
   .trail {
     order: 3;
@@ -325,9 +337,6 @@
   }
 }
 @media (max-width: 520px) {
-  .board {
-    width: min(100%, 38dvh);
-  }
   .controls {
     gap: 10px;
   }
@@ -387,4 +396,102 @@
 }
 .chest-slot.big ui-icon {
   color: var(--gold-deep);
+}
+
+/* A small phone: the HUD already shows which chest it is, so the controls drop that line. */
+@media (max-width: 520px) and (max-height: 780px) {
+  .chest-name {
+    display: none;
+  }
+  .controls {
+    padding: 12px 14px;
+  }
+  .coins {
+    padding: 4px 12px;
+  }
+  .coins strong {
+    font-size: 20px;
+  }
+  .status {
+    font-size: 15px;
+  }
+}
+/* A phone on its side: the dial on the left, the HUD and the hop spells on the right. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.playing {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 6px 12px;
+    height: calc(100dvh - var(--safe-y) - 12px);
+  }
+  .game.playing > app-game-header {
+    grid-column: 1 / -1;
+  }
+  .game.playing .play-area {
+    display: contents;
+  }
+  .board {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    min-height: 0;
+  }
+  .hud,
+  .hourglass {
+    grid-column: 2;
+  }
+  .hourglass {
+    padding: 2px 4px 2px 12px;
+  }
+  .chest-slot {
+    height: 28px;
+  }
+  .coins {
+    padding: 2px 12px;
+  }
+  .coins strong {
+    font-size: 19px;
+  }
+  .controls {
+    grid-column: 2;
+    grid-row: 4;
+    gap: 6px;
+    padding: 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .chest-name {
+    display: none;
+  }
+  .goal-text {
+    font-size: 17px;
+  }
+  .goal-numbers {
+    font-size: 22px;
+  }
+  .goal-numbers small {
+    font-size: 11px;
+  }
+  .hop-count {
+    margin-top: 2px !important;
+    font-size: 14px;
+  }
+  .spells {
+    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    gap: 8px;
+  }
+  .spell {
+    min-height: 50px;
+    font-size: 24px;
+  }
+  .status {
+    font-size: 15px;
+  }
+  .trail {
+    padding: 4px 10px;
+    font-size: 14px;
+  }
+  .lock-actions .button {
+    min-height: 44px;
+  }
 }

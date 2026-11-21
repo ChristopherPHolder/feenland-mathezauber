@@ -82,24 +82,26 @@
 @media (prefers-reduced-motion: no-preference) {
   .glow {
     animation: glow 1.4s ease-out both;
+    animation-delay: var(--reward-delay, 0s);
   }
   .sparkle {
     animation: sparkle 0.9s ease-out both;
-    animation-delay: var(--at);
+    animation-delay: calc(var(--at) + var(--reward-delay, 0s));
   }
   .card {
     animation: card-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: var(--reward-delay, 0s);
   }
   .rays {
     animation: rays 6s linear infinite;
   }
   .key.won {
     animation: key-pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both;
-    animation-delay: var(--at);
+    animation-delay: calc(var(--at) + var(--reward-delay, 0s));
   }
   .gain {
     animation: gain-rise 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-    animation-delay: var(--at);
+    animation-delay: calc(var(--at) + var(--reward-delay, 0s));
   }
 }
 @keyframes glow {

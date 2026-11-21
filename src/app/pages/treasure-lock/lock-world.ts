@@ -1,10 +1,12 @@
 import {
-  BoxGeometry,
+  CanvasTexture,
   CircleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
+  Fog,
   Group,
+  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -14,50 +16,113 @@ import {
   SphereGeometry,
   Sprite,
   SpriteMaterial,
+  SRGBColorSpace,
   TorusGeometry,
+  Vector3,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TextLabel } from '../../shared/three/labels';
-import { bounce, easeOut, EventCounter, shake, smooth } from '../../shared/three/motion';
+import { EventCounter, Spring, squashStretch } from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
-import { buildChest } from './lock-chest';
+import { FLOOR_Y, TORCH_HEIGHT, TORCH_X, TORCH_Z, TreasureCave } from './lock-cave';
+import { buildChest, ChestModel } from './lock-chest';
 import { dialDegrees, dialNumbers, labelStep, LockFrame } from './lock-frame';
+import { DustMotes, lightShaft, TreasureSpill } from './lock-fx';
+import {
+  cheerLeap,
+  chestJiggle,
+  chestOpening,
+  HOP_TIME,
+  hopPose,
+  landing,
+  OUCH_HOLD,
+  RATTLE_TIME,
+  tilePress,
+  turnTo,
+} from './lock-motion';
+import { buildPip, PipModel } from './lock-pip';
 
 const RING = 3.2;
-const HOP_TIME = 0.45;
-/** How long the opening chest jumps and glows, and Pip twirls, in seconds. */
-const CHEER_TIME = 1.2;
+/** Where the chest stands, a little toward the camera so the back tiles show. */
+const CHEST_Z = 0.35;
+/** How high Pip hovers over a tile. */
+const HOVER = 0.3;
+/** How long Pip cheers once the lid pops. */
+const CHEER_TIME = 1.1;
+/** The camera looks down at this angle, in degrees: low enough to see the cave behind. */
+const ELEVATION = 54;
+/** Share of the screen (normalised units) the dial's outline may fill. */
+const FILL_X = 0.94;
+const FILL_Y = 0.9;
+const LID_OPEN = -1.95;
+
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+/** Where a number sits on the ring, on the table plane (x right, z toward the camera). */
+function ringPoint(value: number, max: number, radius = RING): [number, number] {
+  const angle = toRadians(dialDegrees(value, max));
+  return [radius * Math.sin(angle), -radius * Math.cos(angle)];
+}
+
+/** Height of whatever a falling coin lands on, at a distance `r` from the dial's middle. */
+function groundAt(r: number): number {
+  if (r < RING - 0.4) return 0.012;
+  if (r < RING + 0.42) return 0.16;
+  if (r < RING + 1.2) return 0.0;
+  return FLOOR_Y;
+}
 
 interface Hop {
   from: number;
   to: number;
   start: number;
+  /** Ends on a thorn, so no clunk and glint on landing. */
+  thorn: boolean;
+  landed: boolean;
 }
 
-interface Coin {
-  mesh: Mesh;
-  velocity: [number, number, number];
-  spin: number;
-}
-
-/** Where a number sits on the ring, on the table plane (x right, z toward the camera). */
-function ringPoint(value: number, max: number, radius = RING): [number, number] {
-  const angle = (dialDegrees(value, max) * Math.PI) / 180;
-  return [radius * Math.sin(angle), -radius * Math.cos(angle)];
-}
+/** Points on the dial's outline that the camera keeps in view. */
+const OUTLINE: readonly Vector3[] = [
+  ...Array.from({ length: 32 }, (_, index) => {
+    const angle = (index / 32) * Math.PI * 2;
+    const radius = RING + 1.3;
+    return [
+      new Vector3(radius * Math.sin(angle), -0.4, radius * Math.cos(angle)),
+      new Vector3(radius * Math.sin(angle), 0.1, radius * Math.cos(angle)),
+    ];
+  }).flat(),
+  new Vector3(0, 3.0, CHEST_Z),
+  // The torch flames behind the dial's top corners.
+  new Vector3(-TORCH_X, FLOOR_Y + TORCH_HEIGHT + 0.8, TORCH_Z),
+  new Vector3(TORCH_X, FLOOR_Y + TORCH_HEIGHT + 0.8, TORCH_Z),
+];
 
 /**
- * The treasure lock in 3D: a stone dial of number tiles around a treasure chest, with Pip the
- * firefly hopping from tile to tile. It draws the game's frame and never decides anything.
+ * The treasure lock in 3D: a stone dial of number tiles in a torch-lit treasure cave, a
+ * brass dial face that swings round to Pip with weight, a treasure chest with a padlock in
+ * the middle, and Pip the firefly hopping from tile to tile. Each landing clunks the tile
+ * down with a glint; a thorn makes the chest jiggle shut; the right number makes the chest
+ * rattle, fling its lid open and spill coins and gems. It draws the game's frame and never
+ * decides anything.
  */
 export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private frame?: LockFrame;
   private dialKey = '';
   private readonly dial = new Group();
-  private readonly pip = new Group();
-  private readonly pipBody: Mesh;
-  private readonly pipLight = new PointLight('#ffd966', 6, 5);
-  private readonly wings: Mesh[] = [];
+  private readonly face = new Group();
+  private readonly faceSpring = new Spring(0, { frequency: 1.6, damping: 0.42 });
+  private tiles: InstancedMesh[] = [];
+  /** For each number: which tile mesh and instance draws it, and its resting height. */
+  private tileSlot: { mesh: number; index: number; y: number }[] = [];
+  private readonly tileDummy = new Object3D();
+  private pressed = -1;
+  private pressedAt = -10;
+
+  private readonly pip: PipModel;
+  private readonly pipLight = new PointLight('#ffd966', 5, 5, 1.6);
   private readonly pipLabel = new TextLabel('0', {
     fill: '#fff8d6',
     border: '#b77f00',
@@ -66,9 +131,18 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     radius: 0.45,
   });
   private readonly pipTag: Sprite;
-  private readonly chest: Group;
-  private readonly lid: Group;
-  private readonly crystal: Mesh;
+  private readonly yaw = new Spring(0, { frequency: 3.2, damping: 0.6 });
+  private shown = 0;
+  private hop?: Hop;
+  /** The last hop onto a thorn, so the hop back can wait for Pip's "ouch". */
+  private thornHop?: Hop;
+  private landedAt = -10;
+
+  private readonly chest: ChestModel;
+  private readonly lidSpring = new Spring(0, { frequency: 2.4, damping: 0.3 });
+  private readonly swingX = new Spring(0, { frequency: 1.8, damping: 0.18 });
+  private readonly swingZ = new Spring(0, { frequency: 1.8, damping: 0.18 });
+  private readonly shackleSpring = new Spring(0, { frequency: 3, damping: 0.4 });
   private readonly plateLabel = new TextLabel('0', {
     fill: '#ffd23f',
     border: '#8a5a00',
@@ -76,8 +150,6 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     height: 128,
     radius: 0.3,
   });
-  private readonly bodyMaterial: MeshStandardMaterial;
-  private readonly lidMaterial: MeshStandardMaterial;
   /** The keyhole number floats over the chest, big enough to read from across the table. */
   private readonly signLabel = new TextLabel('0', {
     fill: '#ffd23f',
@@ -88,287 +160,617 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   });
   private readonly sign: Sprite;
   private readonly keyhole = new Group();
+  private readonly halo: Mesh<TorusGeometry, MeshBasicMaterial>;
+  /** A warm light inside the chest that flares as the lid flies open. */
+  private readonly treasureLight = new PointLight('#ffcc33', 0, 7, 1.5);
+  private readonly shaft = lightShaft();
+  private readonly spill = new TreasureSpill(groundAt);
+  private readonly cave = new TreasureCave();
+  private readonly dust = new DustMotes();
+  private readonly sparks = new ParticleBurst({
+    capacity: 96,
+    size: 0.16,
+    glow: true,
+    gravity: -4,
+  });
+  private readonly glints = new ParticleBurst({
+    capacity: 16,
+    size: 0.6,
+    glow: true,
+    gravity: 0,
+    drag: 0,
+  });
+  private nextGlint = 0;
   private gem?: Mesh;
-  private shown = 0;
-  private hop?: Hop;
-  private lidOpen = 0;
-  private prickedAt = -10;
+  private gemGoneAt = Infinity;
   private gemAt = -10;
   private openedAt = -10;
-  /** A warm light inside the chest that flares as the lid flies open. */
-  private readonly treasureLight = new PointLight('#ffcc33', 0, 6);
-  private readonly coins: Coin[] = [];
+  private popped = false;
+  private prickedAt = -10;
+  /** Which events already played their one-off effects. */
+  private prickFx = -10;
+  private gemFx = -10;
+
   private readonly hops = new EventCounter();
   private readonly pricks = new EventCounter();
   private readonly gems = new EventCounter();
-  private readonly coinGeometry = new CylinderGeometry(0.11, 0.11, 0.04, 16);
-  private readonly coinMaterial = new MeshStandardMaterial({
-    color: '#ffcf33',
-    metalness: 0.6,
-    roughness: 0.3,
-    emissive: '#5a3c00',
-  });
+  private readonly glowColor = new Color('#ffb800');
+  private readonly ouchColor = new Color('#ff7aa8');
+  private readonly gemColor = new Color('#5fe2ff');
+  private readonly feverColor = new Color('#ff8fd0');
+  private readonly warmLight = new Color('#ffd966');
+  private readonly feverLight = new Color('#ff7ac8');
+  private readonly spot = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    super(canvas, host, { shadows: true, fov: 38 });
-    this.fill.intensity = 1.6;
-    this.sun.position.set(3, 10, 7);
+    super(canvas, host, { shadows: true, fov: 36, shadowSoftness: 3 });
+    this.scene.fog = new Fog('#1a1230', 18, 36);
+    // Cave light: a cool dim ambience, a warm beam from a crack overhead and two torches.
+    this.fill.color.set('#8d7fd0');
+    this.fill.intensity = 1.05;
+    this.sun.color.set('#ffe6bd');
+    this.sun.intensity = 1.9;
+    this.sun.position.set(2.5, 12, 5);
+    const shadow = this.sun.shadow.camera;
+    shadow.left = shadow.bottom = -6;
+    shadow.right = shadow.top = 6;
+    shadow.near = 2;
+    shadow.far = 30;
+    shadow.updateProjectionMatrix();
+    this.sun.shadow.bias = -0.0008;
 
+    // The stone base with its gold rim.
     const base = new Mesh(
       new CylinderGeometry(RING + 1.15, RING + 1.3, 0.4, 72),
-      new MeshStandardMaterial({ color: '#3b2f7d', roughness: 0.85 }),
+      new MeshStandardMaterial({ color: '#43358a', roughness: 0.8 }),
     );
     base.position.y = -0.2;
     base.receiveShadow = true;
     const rim = new Mesh(
       new TorusGeometry(RING + 1.2, 0.08, 10, 96),
-      new MeshStandardMaterial({ color: '#d9ad4a', metalness: 0.7, roughness: 0.35 }),
+      new MeshStandardMaterial({
+        color: '#e0b24c',
+        metalness: 0.75,
+        roughness: 0.3,
+        emissive: '#3a2400',
+      }),
     );
     rim.rotation.x = Math.PI / 2;
-    const inner = new Mesh(
-      new CircleGeometry(RING - 0.55, 64),
-      new MeshStandardMaterial({ color: '#2a2160', roughness: 0.9 }),
-    );
-    inner.rotation.x = -Math.PI / 2;
-    inner.position.y = 0.01;
-    inner.receiveShadow = true;
-    this.scene.add(base, rim, inner, this.dial, this.keyhole);
 
-    // Pip: a glowing body, a small head, two fluttering wings and a number tag.
-    this.pipBody = new Mesh(
-      new SphereGeometry(0.2, 24, 16),
-      new MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb800', emissiveIntensity: 1.4 }),
+    // The dial face: an engraved disc with a gold pointer that swings round to Pip.
+    const disc = new Mesh(
+      new CircleGeometry(RING - 0.55, 72),
+      new MeshStandardMaterial({ map: faceTexture(), roughness: 0.75, metalness: 0.1 }),
     );
-    const head = new Mesh(
-      new SphereGeometry(0.12, 20, 14),
-      new MeshStandardMaterial({ color: '#4a3a8c', roughness: 0.6 }),
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.012;
+    disc.receiveShadow = true;
+    const pointer = new Mesh(
+      mergeGeometries([
+        new ConeGeometry(0.2, 0.5, 4)
+          .rotateX(-Math.PI / 2)
+          .scale(1, 0.35, 1)
+          .translate(0, 0.05, -(RING - 0.88))
+          .toNonIndexed(),
+        new CylinderGeometry(0.05, 0.05, 0.06, 10)
+          .translate(0, 0.04, -(RING - 1.15))
+          .toNonIndexed(),
+      ]),
+      new MeshStandardMaterial({
+        color: '#ffd45a',
+        metalness: 0.7,
+        roughness: 0.3,
+        emissive: '#5a3a00',
+      }),
     );
-    head.position.set(0, 0.12, -0.16);
-    for (const side of [-1, 1]) {
-      const wing = new Mesh(
-        new SphereGeometry(0.2, 16, 8),
-        new MeshStandardMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.7 }),
-      );
-      wing.scale.set(1, 0.15, 0.6);
-      wing.position.set(side * 0.2, 0.18, -0.05);
-      this.wings.push(wing);
-      this.pip.add(wing);
-    }
-    this.pipBody.castShadow = true;
+    pointer.castShadow = true;
+    this.face.add(disc, pointer);
+    this.scene.add(this.cave, base, rim, this.face, this.dial, this.keyhole);
+
+    // The keyhole marker: a halo over the target tile (its gold tile is built with the dial).
+    this.halo = new Mesh(
+      new TorusGeometry(0.42, 0.05, 8, 32),
+      new MeshBasicMaterial({ color: '#fff3a6', transparent: true }),
+    );
+    this.halo.rotation.x = Math.PI / 2;
+    this.keyhole.add(this.halo);
+
+    // Pip and its number tag, which sits on the inside of the ring.
+    this.pip = buildPip();
+    this.pipLight.position.set(0, 0.2, -0.25);
     this.pipTag = new Sprite(
       new SpriteMaterial({ map: this.pipLabel.texture, depthTest: false, transparent: true }),
     );
     this.pipTag.scale.set(0.66, 0.44, 1);
     this.pipTag.renderOrder = 10;
-    this.pip.add(this.pipBody, head, this.pipLight, this.pipTag);
-    this.scene.add(this.pip);
+    this.pip.root.add(this.pipLight);
+    this.pip.root.scale.setScalar(1.4);
+    this.scene.add(this.pip.root, this.pipTag);
 
-    // The chest in the middle: body, a hinged lid with a crystal, and the keyhole plate.
-    const model = buildChest(this.plateLabel.texture);
-    this.chest = model.chest;
-    this.lid = model.lid;
-    this.crystal = model.crystal;
-    this.bodyMaterial = model.bodyMaterial;
-    this.lidMaterial = model.lidMaterial;
-    this.treasureLight.position.set(0, 1.1, 0);
-    this.chest.add(this.treasureLight);
-    this.chest.position.set(0, 0, 0.35);
+    // The chest in the middle, a light inside, the shaft of gold light and the floating sign.
+    this.chest = buildChest(this.plateLabel.texture);
+    this.treasureLight.position.set(0, 1.2, 0.1);
+    this.chest.chest.add(this.treasureLight);
+    this.chest.chest.position.set(0, 0, CHEST_Z);
+    this.shaft.position.set(0, 0.8, CHEST_Z);
     this.sign = new Sprite(new SpriteMaterial({ map: this.signLabel.texture, transparent: true }));
     this.sign.scale.set(1.3, 0.93, 1);
     this.sign.position.set(0, 2.1, 0.1);
-    this.scene.add(this.chest, this.sign);
+    this.glints.material.map?.dispose();
+    this.glints.material.map = starTexture();
+    this.scene.add(
+      this.chest.chest,
+      this.shaft,
+      this.sign,
+      this.spill,
+      this.dust,
+      this.sparks,
+      this.glints,
+    );
   }
 
   setState(frame: LockFrame) {
     const previous = this.frame;
     this.frame = frame;
+    const t = this.elapsed;
     const key = `${frame.lock}|${frame.max}|${frame.target}|${frame.thorns.join(',')}`;
     if (key !== this.dialKey) {
       this.dialKey = key;
       this.buildDial(frame);
       this.shown = frame.value;
       this.hop = undefined;
-      this.lidOpen = frame.opened ? 1 : 0;
-      this.coins.splice(0).forEach((coin) => coin.mesh.removeFromParent());
+      this.thornHop = undefined;
+      this.popped = frame.opened;
+      this.openedAt = frame.opened ? t - 10 : -10;
+      this.lidSpring.snap(frame.opened ? LID_OPEN : 0);
+      this.shackleSpring.snap(frame.opened ? 0.09 : 0);
+      this.faceSpring.snap(this.faceAngle(frame.value, frame.max));
+      this.spill.empty();
+      this.gemGoneAt = Infinity;
     } else if (previous && frame.value !== previous.value) {
-      this.hop = { from: this.shown, to: frame.value, start: this.elapsed };
+      let from = this.shown;
+      let start = t;
+      const thorn = this.thornHop;
+      this.thornHop = undefined;
+      if (thorn && previous.value === thorn.to) {
+        // Coming back off a thorn: hold the "ouch" for a moment before flying home.
+        from = this.shown = thorn.to;
+        start = Math.max(t, thorn.start + HOP_TIME + OUCH_HOLD);
+      } else if (this.hop) {
+        from = this.hopValue(t);
+      }
+      this.hop = {
+        from,
+        to: frame.value,
+        start,
+        thorn: frame.thorns.includes(frame.value),
+        landed: false,
+      };
+      if (this.hop.thorn) this.thornHop = this.hop;
     }
-    if (this.hops.take(frame.hops) && !this.hop) this.shown = frame.value;
-    if (this.pricks.take(frame.pricks)) this.prickedAt = this.elapsed;
-    if (this.gems.take(frame.gems)) this.gemAt = this.elapsed;
-    if (frame.opened && !previous?.opened) {
-      this.openedAt = this.elapsed;
-      this.burst(frame.big);
+    const hopEnds = this.hop ? this.hop.start + HOP_TIME : t;
+    this.hops.take(frame.hops);
+    if (this.pricks.take(frame.pricks)) this.prickedAt = hopEnds;
+    if (this.gems.take(frame.gems)) this.gemAt = hopEnds;
+    if (previous && frame.opened && !previous.opened) {
+      this.openedAt = hopEnds;
+      this.popped = false;
     }
-    if (this.gem && frame.gem === null) this.gem.visible = false;
+    if (this.gem && frame.gem === null && this.gemGoneAt === Infinity) this.gemGoneAt = hopEnds;
     this.pipLabel.update(String(frame.value));
     this.plateLabel.update(String(frame.target));
     this.signLabel.update(String(frame.target));
-    this.chest.scale.setScalar(frame.big ? 1.25 : 1);
-    this.bodyMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
-    this.lidMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
-    this.crystal.visible = frame.crystal !== 'none';
-    (this.crystal.material as MeshStandardMaterial).opacity = frame.crystal === 'faded' ? 0.2 : 1;
-    this.pipLight.color = new Color(frame.fever ? '#ff7ac8' : '#ffd966');
+    this.chest.bodyMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
+    this.chest.lidMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
+    this.chest.crystal.visible = frame.crystal !== 'none';
+    (this.chest.crystal.material as MeshStandardMaterial).opacity =
+      frame.crystal === 'faded' ? 0.2 : 1;
+    this.pipLight.color.copy(frame.fever ? this.feverLight : this.warmLight);
     this.draw();
   }
 
   protected override layout(aspect: number) {
     super.layout(aspect);
-    // Pull back on narrow screens so the whole dial stays in view.
-    const distance = (aspect < 1 ? 14.2 / aspect ** 0.7 : 14.2) * 1;
-    this.camera.position.set(0, distance * 0.86, distance * 0.5);
-    this.camera.lookAt(0, 0, 0.35);
+    // Find the closest camera that keeps the whole dial and the sign in view, then centre it.
+    const camera = this.camera;
+    const elevation = toRadians(ELEVATION);
+    const direction = new Vector3(0, Math.sin(elevation), Math.cos(elevation));
+    const target = new Vector3(0, 0.3, 0.2);
+    const point = new Vector3();
+    const place = (distance: number) => {
+      camera.position.copy(target).addScaledVector(direction, distance);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+    };
+    const extent = () => {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const corner of OUTLINE) {
+        point.copy(corner).project(camera);
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
+      }
+      return { minX, maxX, minY, maxY };
+    };
+    let far = 90;
+    for (let pass = 0; pass < 3; pass++) {
+      let near = 4;
+      far = 90;
+      for (let step = 0; step < 22; step++) {
+        const distance = (near + far) / 2;
+        place(distance);
+        const box = extent();
+        const fits = box.maxX - box.minX <= 2 * FILL_X && box.maxY - box.minY <= 2 * FILL_Y;
+        if (fits) far = distance;
+        else near = distance;
+      }
+      place(far);
+      const box = extent();
+      const halfHeight = far * Math.tan(toRadians(camera.fov) / 2);
+      const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      target.addScaledVector(up, ((box.maxY + box.minY) / 2) * halfHeight);
+      target.addScaledVector(right, ((box.maxX + box.minX) / 2) * halfHeight * aspect);
+    }
+    place(far);
+
+    // The far walls fade into the dark; the dial itself stays clear of the fog.
+    const fog = this.scene.fog as Fog;
+    const distance = camera.position.distanceTo(target);
+    fog.near = distance + 4;
+    fog.far = distance + 20;
   }
 
   protected update(dt: number, t: number) {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
+    this.cave.update(t, calm);
+    this.dust.update(t, calm);
+    this.movePip(frame, t, dt, calm);
+    this.moveDial(frame, t, dt, calm);
+    this.moveChest(frame, t, dt, calm);
+    this.spill.update(dt);
+    this.sparks.update(dt);
+    this.glints.update(dt);
 
-    // Pip hops along the ring in an arc; long hops (doubling) fly higher.
+    // Idle glints on the gold heaps, the rim and the chest's bands.
+    if (!calm && t >= this.nextGlint) {
+      this.nextGlint = t + 0.35 + Math.random() * 0.5;
+      const spots = this.cave.glintSpots;
+      const index = Math.floor(Math.random() * (spots.length / 3 + 3));
+      if (index * 3 < spots.length) {
+        this.spot.set(spots[index * 3]!, spots[index * 3 + 1]!, spots[index * 3 + 2]!);
+      } else {
+        const a = Math.random() * Math.PI * 2;
+        this.spot.set(Math.sin(a) * (RING + 1.2), 0.08, Math.cos(a) * (RING + 1.2));
+      }
+      this.glints.burst(this.spot, '#fff1b8', 1, { speed: 0.02, life: 0.65 });
+    }
+  }
+
+  /** Where Pip is along the dial during the current hop, as a (fractional) number. */
+  private hopValue(t: number): number {
+    const hop = this.hop;
+    if (!hop) return this.shown;
+    const span = Math.abs(hop.to - hop.from) / (this.frame?.max ?? 20);
+    return hop.from + (hop.to - hop.from) * hopPose(t - hop.start, span).along;
+  }
+
+  private movePip(frame: LockFrame, t: number, dt: number, calm: boolean) {
+    const pip = this.pip;
     let value = this.shown;
     let lift = 0;
-    if (this.hop) {
-      const progress = Math.min(1, (t - this.hop.start) / HOP_TIME);
-      const eased = smooth(progress);
-      value = this.hop.from + (this.hop.to - this.hop.from) * eased;
-      const span = Math.abs(this.hop.to - this.hop.from) / frame.max;
-      lift = Math.sin(progress * Math.PI) * (0.6 + span * 2.4);
-      if (progress >= 1) {
-        this.shown = this.hop.to;
+    let stretch = landing(t - this.landedAt);
+    let flying = false;
+    let heading = 0;
+    const hop = this.hop;
+    if (hop && t >= hop.start) {
+      const span = Math.abs(hop.to - hop.from) / frame.max;
+      const pose = hopPose(t - hop.start, span);
+      value = hop.from + (hop.to - hop.from) * pose.along;
+      lift = pose.lift;
+      stretch = pose.stretch;
+      flying = pose.flying;
+      // Face along the ring the way Pip travels.
+      const way = hop.to > hop.from ? Math.PI / 2 : -Math.PI / 2;
+      heading = way - toRadians(dialDegrees(value, frame.max));
+      if (t - hop.start >= HOP_TIME && !hop.landed) {
+        hop.landed = true;
+        this.shown = hop.to;
+        this.landedAt = t;
         this.hop = undefined;
+        if (!hop.thorn) this.clunk(hop.to, frame, t);
       }
     }
     const [x, z] = ringPoint(value, frame.max);
-    const bob = calm ? 0 : Math.sin(t * 3) * 0.06;
-    const jolt = shake(t, this.prickedAt, 0.5, 0.12);
-    // When a chest opens, Pip jumps for joy and twirls once.
-    const cheer = (t - this.openedAt) / CHEER_TIME;
-    const cheering = cheer >= 0 && cheer < 1 && !calm;
-    const joy = cheering ? Math.sin(cheer * Math.PI) * 0.5 : 0;
-    this.pip.position.set(x + jolt, 0.55 + lift + bob + joy, z);
-    this.pip.rotation.y = cheering ? smooth(cheer) * Math.PI * 2 : 0;
-    // Pip's number tag sits on the inside of the ring, clear of the printed numbers outside.
-    this.pipTag.position.set((-x / RING) * 0.95, 0.35, (-z / RING) * 0.95);
-    const flap = calm ? 0.3 : Math.sin(t * (this.hop ? 40 : 18)) * 0.6;
-    this.wings.forEach((wing, index) => (wing.rotation.z = (index ? -1 : 1) * flap));
-    const pricked = t - this.prickedAt < 0.5;
-    const gemmed = t - this.gemAt < 0.6;
-    const glow = frame.fever && !calm ? 1.6 + Math.sin(t * 10) * 0.6 : 1.4;
-    const body = this.pipBody.material as MeshStandardMaterial;
-    body.emissive.set(pricked ? '#ff3355' : gemmed ? '#55ddff' : '#ffb800');
-    body.emissiveIntensity = glow;
-    this.pipLight.intensity = gemmed ? 12 : 6;
+    const slot = this.tileSlot[Math.round(value)];
+    const press = Math.round(value) === this.pressed ? tilePress(t - this.pressedAt) : 0;
+    const floor = (slot?.y ?? 0.12) + 0.08 - press;
 
-    // The keyhole tile pulses; the gem spins above its tile.
-    const pulse = calm ? 1 : 1 + Math.sin(t * 4) * 0.08;
-    this.keyhole.scale.setScalar(pulse);
-    if (this.gem) {
-      this.gem.rotation.y += dt * 2;
-      this.gem.position.y = 0.55 + (calm ? 0 : Math.sin(t * 2.5) * 0.08);
+    // A thorn: Pip jolts up, glows rosy and shakes it off, kindly; then flies home.
+    const ouch = t - this.prickedAt;
+    const pricked = ouch >= 0 && ouch < 0.6;
+    const jolt = pricked ? Math.sin((ouch / 0.6) * Math.PI) * 0.35 : 0;
+    const shiver = pricked && !calm ? Math.sin(ouch * 50) * 0.12 * (1 - ouch / 0.6) : 0;
+
+    // When the lid pops, Pip leaps for joy and twirls once.
+    const cheer = this.popped ? (t - this.openedAt - RATTLE_TIME) / CHEER_TIME : -1;
+    const cheering = cheer >= 0 && cheer < 1 && !calm;
+    const joy = cheering ? cheerLeap(cheer) : 0;
+    const bob = calm || flying ? 0 : Math.sin(t * 3) * 0.05;
+    pip.root.position.set(x, floor + HOVER + lift + bob + joy + jolt, z);
+
+    // Look along the hop, else turn toward the camera with a little idle glance about.
+    const idle = calm ? 0 : Math.sin(t * 0.7) * 0.35;
+    const aim = flying ? heading : idle * 0.4;
+    this.yaw.step(dt, this.yaw.value + turnTo(this.yaw.value, aim));
+    pip.root.rotation.y =
+      this.yaw.value + (cheering ? Math.min(1, cheer * 1.4) * Math.PI * 2 : 0) + shiver;
+    pip.head.rotation.y = flying ? 0 : idle;
+    pip.head.rotation.x = pricked ? -0.3 : 0;
+    pip.body.rotation.x = flying ? 0.25 : pricked ? -0.35 : 0;
+    squashStretch(cheering && cheer < 0.15 ? 0.8 : stretch, pip.body.scale);
+
+    const flap = calm ? 0.3 : Math.sin(t * (flying || cheering ? 46 : 20)) * (flying ? 0.8 : 0.5);
+    pip.wings[0]!.rotation.z = flap + 0.2;
+    pip.wings[1]!.rotation.z = -flap - 0.2;
+
+    const gemmed = t - this.gemAt >= 0 && t - this.gemAt < 0.6;
+    const lantern = pip.lantern.material;
+    lantern.emissive.copy(
+      pricked
+        ? this.ouchColor
+        : gemmed
+          ? this.gemColor
+          : frame.fever
+            ? this.feverColor
+            : this.glowColor,
+    );
+    lantern.emissiveIntensity =
+      frame.fever && !calm
+        ? 1.6 + Math.sin(t * 10) * 0.5
+        : calm
+          ? 1.4
+          : 1.3 + Math.sin(t * 2.2) * 0.25;
+    this.pipLight.intensity = gemmed ? 12 : 5;
+    if (pricked && this.prickFx !== this.prickedAt) {
+      this.prickFx = this.prickedAt;
+      this.sparks.burst(pip.root.position, '#ffb3cf', 12, { speed: 1.6, life: 0.5 });
+      this.swingZ.kick(calm ? 0 : 3.5);
+    }
+    if (gemmed && this.gemFx !== this.gemAt) {
+      this.gemFx = this.gemAt;
+      this.sparks.burst(pip.root.position, '#8ff0ff', 18, { speed: 2.4, life: 0.7 });
     }
 
-    // The lid swings open; coins fly out and fall back onto the chest.
-    const target = frame.opened ? 1 : 0;
-    this.lidOpen += (target - this.lidOpen) * Math.min(1, dt * 8);
-    this.lid.rotation.x = -easeOut(this.lidOpen) * 1.25;
-    // The chest jumps as the lock clicks, lands with a bounce, and glows from inside.
-    const rise = cheer < 0.12 ? easeOut(cheer / 0.12) : 1 - bounce((cheer - 0.12) / 0.48);
-    const leap = cheering && cheer < 0.6 ? rise : 0;
-    this.chest.position.y = leap * 0.6;
-    const flare = cheer >= 0 && cheer < 1 ? 16 * (1 - cheer) ** 2 : 0;
-    this.treasureLight.intensity = frame.opened ? Math.max(2.5, flare) : 0;
-    this.sign.position.y = 2.1 + easeOut(this.lidOpen) * 0.5 + (calm ? 0 : Math.sin(t * 2) * 0.05);
-    this.crystal.rotation.y += dt * (calm ? 0 : 1.5);
-    for (const coin of this.coins) {
-      coin.velocity[1] -= 9.8 * dt;
-      coin.mesh.position.x += coin.velocity[0] * dt;
-      coin.mesh.position.y = Math.max(0.05, coin.mesh.position.y + coin.velocity[1] * dt);
-      coin.mesh.position.z += coin.velocity[2] * dt;
-      if (coin.mesh.position.y <= 0.05) coin.velocity = [0, 0, 0];
-      coin.mesh.rotation.x += coin.spin * dt;
+    // Pip's number tag sits on the inside of the ring, clear of the printed numbers outside.
+    const p = pip.root.position;
+    this.pipTag.position.set(x - (x / RING) * 0.95, p.y + 0.42, z - (z / RING) * 0.95);
+  }
+
+  /** A right step: the tile clunks down and springs back with a glint. */
+  private clunk(value: number, frame: LockFrame, t: number) {
+    if (this.pressed >= 0) this.setTileY(this.pressed, 0);
+    this.pressed = value;
+    this.pressedAt = t;
+    const [x, z] = ringPoint(value, frame.max);
+    this.spot.set(x, 0.35, z);
+    this.glints.burst(this.spot, '#fff6c8', 1, { speed: 0.02, life: 0.5 });
+    this.sparks.burst(this.spot, '#ffd76a', 8, { speed: 1.8, life: 0.45, spread: 0.45 });
+  }
+
+  private moveDial(frame: LockFrame, t: number, dt: number, calm: boolean) {
+    // The brass face swings round to Pip with weight: it lags, overshoots and settles.
+    this.faceSpring.damping = calm ? 1 : 0.42;
+    const target = this.faceAngle(
+      this.hop && t >= this.hop.start ? this.hop.to : this.shown,
+      frame.max,
+    );
+    this.face.rotation.y = this.faceSpring.step(dt, target);
+
+    // The landed tile clunks down and back.
+    if (this.pressed >= 0 && t - this.pressedAt < 0.6) {
+      this.setTileY(this.pressed, tilePress(t - this.pressedAt));
+    }
+
+    // The keyhole halo breathes; the gem spins above its tile until Pip takes it.
+    const pulse = calm ? 1 : 1 + Math.sin(t * 4) * 0.08;
+    this.keyhole.scale.setScalar(pulse);
+    this.halo.material.opacity = calm ? 0.9 : 0.75 + Math.sin(t * 4) * 0.2;
+    if (this.gem) {
+      if (t >= this.gemGoneAt && this.gem.visible) this.gem.visible = false;
+      this.gem.rotation.y += dt * (calm ? 0 : 2);
+      this.gem.position.y = 0.6 + (calm ? 0 : Math.sin(t * 2.5) * 0.08);
     }
   }
 
-  private burst(big: boolean) {
-    const count = big ? 36 : 24;
-    for (let index = 0; index < count; index++) {
-      const mesh = new Mesh(this.coinGeometry, this.coinMaterial);
-      mesh.position.set(0, 1.1, 0.35);
-      const angle = (index / count) * Math.PI * 2;
-      const speed = 1.3 + (index % 3) * 0.6;
-      this.coins.push({
-        mesh,
-        velocity: [Math.cos(angle) * speed, 4.6 + (index % 4) * 0.7, Math.sin(angle) * speed],
-        spin: 6 + index,
-      });
-      this.scene.add(mesh);
+  private moveChest(frame: LockFrame, t: number, dt: number, calm: boolean) {
+    const chest = this.chest;
+    const age = t - this.openedAt;
+    const opening = frame.opened ? chestOpening(age, calm) : chestOpening(-1, calm);
+    if (frame.opened && opening.popped && !this.popped) {
+      this.popped = true;
+      this.lidSpring.kick(calm ? 0 : -9);
+      this.shackleSpring.target = 0.09;
+      this.shackleSpring.kick(calm ? 0 : 1.6);
+      this.swingX.kick(calm ? 0 : 5);
+      const scale = frame.big ? 1.25 : 1;
+      this.spot.set(0, 0.95 * scale, CHEST_Z);
+      this.spill.spill(0, 0.95 * scale, CHEST_Z, frame.big, calm);
+      if (!calm)
+        this.sparks.burst(this.spot, '#ffe27a', frame.big ? 40 : 28, {
+          speed: 4.2,
+          spread: 0.5,
+          life: 0.9,
+        });
     }
+    if (!frame.opened) this.shackleSpring.target = 0;
+    this.lidSpring.damping = calm ? 1 : 0.3;
+    this.lidSpring.frequency = calm ? 1.4 : 2.4;
+    const rattling = frame.opened && !this.popped && age >= 0 && !calm;
+    const chatter = rattling ? -Math.abs(Math.sin(age * 38)) * 0.07 * (age / RATTLE_TIME) : 0;
+    chest.lid.rotation.x = this.lidSpring.step(dt, this.popped ? LID_OPEN : 0) + chatter;
+
+    // A thorn: the chest jiggles "not yet" and stays shut; the padlock swings.
+    const jiggle = chestJiggle(t - this.prickedAt);
+    const scale = frame.big ? 1.25 : 1;
+    chest.chest.rotation.z = opening.rock + (calm ? 0 : jiggle);
+    chest.chest.position.y = opening.lift;
+    squashStretch(opening.stretch, chest.chest.scale);
+    chest.chest.scale.multiplyScalar(scale);
+    chest.padlock.rotation.x = this.swingX.step(dt, 0) + (rattling ? Math.sin(age * 45) * 0.12 : 0);
+    chest.padlock.rotation.z = this.swingZ.step(dt, 0);
+    chest.shackle.position.y = -0.1 + this.shackleSpring.step(dt);
+
+    // The gold glows from inside, the shaft of light rises and the sign lifts with the lid.
+    const sinceTop = t - this.openedAt - RATTLE_TIME;
+    const open = this.popped;
+    const flare = open && sinceTop < 1.2 && !calm ? 20 * (1 - sinceTop / 1.2) ** 2 : 0;
+    this.treasureLight.intensity = open ? 3 + flare : rattling ? 3 * (age / RATTLE_TIME) : 0;
+    this.shaft.visible = open;
+    this.shaft.material.opacity = open
+      ? calm
+        ? 0.35
+        : 0.1 + 0.3 * Math.max(0, 1 - sinceTop / 1.2)
+      : 0;
+    this.shaft.scale.set(scale, scale * (calm ? 1 : Math.min(1, 0.4 + sinceTop * 2)), scale);
+    const lift = open ? Math.min(1, Math.max(0, sinceTop * 3)) : 0;
+    this.sign.position.y = 2.1 * scale + lift * 0.9 + (calm ? 0 : Math.sin(t * 2) * 0.05);
+    chest.crystal.rotation.y += dt * (calm ? 0 : 1.5);
+    if (open && !calm && Math.random() < dt * 3) {
+      this.spot.set(
+        (Math.random() - 0.5) * 1.1 * scale,
+        0.95 * scale,
+        CHEST_Z + (Math.random() - 0.5) * 0.6,
+      );
+      this.glints.burst(this.spot, '#fff6c8', 1, { speed: 0.02, life: 0.5 });
+    }
+  }
+
+  /** Sinks a tile `depth` below its resting height. */
+  private setTileY(value: number, depth: number) {
+    const slot = this.tileSlot[value];
+    const mesh = slot && this.tiles[slot.mesh];
+    if (!slot || !mesh) return;
+    const dummy = this.tileDummy;
+    mesh.getMatrixAt(slot.index, dummy.matrix);
+    dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+    dummy.position.y = slot.y - depth;
+    dummy.updateMatrix();
+    mesh.setMatrixAt(slot.index, dummy.matrix);
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private faceAngle(value: number, max: number) {
+    return -toRadians(dialDegrees(value, max));
   }
 
   private buildDial(frame: LockFrame) {
-    for (const child of [...this.dial.children, ...this.keyhole.children]) {
+    for (const child of [...this.dial.children]) {
       disposeTree(child);
       child.removeFromParent();
     }
+    for (const child of [...this.keyhole.children])
+      if (child !== this.halo) {
+        disposeTree(child);
+        child.removeFromParent();
+      }
     this.gem = undefined;
+    this.pressed = -1;
     const step = labelStep(frame.max);
     const spacing = ((270 / frame.max) * Math.PI * RING) / 180;
     const width = Math.min(0.6, spacing * 0.78);
-    const stone = new MeshStandardMaterial({ color: '#6a5bc0', roughness: 0.6 });
-    const majorStone = new MeshStandardMaterial({ color: '#8f80e0', roughness: 0.5 });
-    const tile = new BoxGeometry(width, 0.16, 0.5);
-    const majorTile = new BoxGeometry(width, 0.24, 0.62);
-    for (const value of dialNumbers(frame.max)) {
+    const values = dialNumbers(frame.max);
+    const majors = values.filter((value) => value % step === 0);
+    const minors = values.filter((value) => value % step !== 0);
+    const stone = new MeshStandardMaterial({ color: '#7464cc', roughness: 0.55 });
+    const majorStone = new MeshStandardMaterial({ color: '#9a8cf0', roughness: 0.45 });
+    const radius = Math.min(0.04, width * 0.2);
+    const minorMesh = new InstancedMesh(
+      new RoundedBoxGeometry(width, 0.16, 0.5, 1, radius),
+      stone,
+      Math.max(1, minors.length),
+    );
+    const majorMesh = new InstancedMesh(
+      new RoundedBoxGeometry(width, 0.24, 0.62, 1, radius),
+      majorStone,
+      majors.length,
+    );
+    minorMesh.count = minors.length;
+    this.tiles = [minorMesh, majorMesh];
+    this.tileSlot = [];
+    const dummy = this.tileDummy;
+    for (const value of values) {
       const major = value % step === 0;
-      const mesh = new Mesh(major ? majorTile : tile, major ? majorStone : stone);
-      this.place(mesh, value, frame.max, RING, major ? 0.12 : 0.08);
-      mesh.receiveShadow = true;
-      this.dial.add(mesh);
+      const mesh = major ? majorMesh : minorMesh;
+      const index = (major ? majors : minors).indexOf(value);
+      const y = major ? 0.12 : 0.08;
+      this.place(dummy, value, frame.max, RING, y);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      this.tileSlot[value] = { mesh: major ? 1 : 0, index, y };
       // A printed number right next to an off-step keyhole would sit under its gold label.
       const crowded = value !== frame.target && Math.abs(value - frame.target) < frame.max / 25;
       if (major && !crowded)
         this.dial.add(this.numberSprite(value, frame.max, value === frame.target));
     }
+    for (const mesh of this.tiles) {
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      mesh.instanceMatrix.needsUpdate = true;
+      this.dial.add(mesh);
+    }
     if (frame.target % step !== 0) this.dial.add(this.numberSprite(frame.target, frame.max, true));
 
-    // The keyhole: a gold tile with a glowing ring around it.
+    // The keyhole: a gold tile under the glowing halo.
     const gold = new Mesh(
-      new BoxGeometry(width * 1.1, 0.3, 0.7),
+      new RoundedBoxGeometry(width * 1.1, 0.3, 0.7, 1, radius),
       new MeshStandardMaterial({
         color: '#ffd23f',
-        metalness: 0.5,
-        roughness: 0.3,
+        metalness: 0.55,
+        roughness: 0.28,
         emissive: '#6b4a00',
       }),
     );
-    this.place(gold, frame.target, frame.max, RING, 0.15);
-    const halo = new Mesh(
-      new TorusGeometry(0.42, 0.05, 8, 32),
-      new MeshBasicMaterial({ color: '#fff3a6' }),
-    );
-    halo.rotation.x = Math.PI / 2;
     const [hx, hz] = ringPoint(frame.target, frame.max);
     this.keyhole.position.set(hx, 0.32, hz);
-    halo.position.set(0, 0, 0);
     gold.position.set(0, -0.17, 0);
-    gold.rotation.y = -(dialDegrees(frame.target, frame.max) * Math.PI) / 180;
-    this.keyhole.add(gold, halo);
+    gold.rotation.y = this.faceAngle(frame.target, frame.max);
+    this.keyhole.add(gold);
 
-    for (const thorn of frame.thorns) {
-      const bush = new Group();
-      const material = new MeshStandardMaterial({ color: '#d8476a', roughness: 0.5 });
-      for (let spike = 0; spike < 5; spike++) {
-        const cone = new Mesh(new ConeGeometry(0.07, 0.42, 8), material);
-        const a = (spike / 5) * Math.PI * 2;
-        cone.position.set(Math.cos(a) * 0.1, 0.22, Math.sin(a) * 0.1);
-        cone.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5);
-        cone.castShadow = true;
-        bush.add(cone);
+    // Thorn bushes: a mossy tuft with rosy thorns, one merged mesh each.
+    if (frame.thorns.length) {
+      const thornMaterial = new MeshStandardMaterial({ color: '#e0577c', roughness: 0.45 });
+      const moss = new MeshStandardMaterial({ color: '#5f9e6e', roughness: 0.8 });
+      const spikes = mergeGeometries(
+        Array.from({ length: 7 }, (_, spike) => {
+          const a = (spike / 7) * Math.PI * 2;
+          const tilt = spike % 2 ? 0.75 : 0.4;
+          return new ConeGeometry(0.06, 0.38, 6)
+            .translate(0, 0.19, 0)
+            .rotateX(Math.sin(a) * tilt)
+            .rotateZ(-Math.cos(a) * tilt)
+            .translate(Math.cos(a) * 0.08, 0.06, Math.sin(a) * 0.08)
+            .toNonIndexed();
+        }),
+      );
+      const tuft = new SphereGeometry(0.17, 10, 6).scale(1, 0.55, 1).translate(0, 0.06, 0);
+      for (const thorn of frame.thorns) {
+        const bush = new Group();
+        const spikeMesh = new Mesh(spikes, thornMaterial);
+        const tuftMesh = new Mesh(tuft, moss);
+        spikeMesh.castShadow = true;
+        bush.add(tuftMesh, spikeMesh);
+        this.place(bush, thorn, frame.max, RING, 0.16);
+        bush.scale.setScalar(frame.max > 20 ? 1.35 : 1.15);
+        this.dial.add(bush);
       }
-      this.place(bush, thorn, frame.max, RING, 0.12);
-      this.dial.add(bush);
     }
 
     if (frame.gem !== null) {
@@ -378,11 +780,12 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
           color: '#6fe0ff',
           emissive: '#0b6c8c',
           metalness: 0.3,
-          roughness: 0.2,
+          roughness: 0.15,
         }),
       );
+      this.gem.scale.set(1, 1.3, 1);
       const [gx, gz] = ringPoint(frame.gem, frame.max);
-      this.gem.position.set(gx, 0.55, gz);
+      this.gem.position.set(gx, 0.6, gz);
       this.gem.castShadow = true;
       this.dial.add(this.gem);
     }
@@ -391,7 +794,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private place(object: Object3D, value: number, max: number, radius: number, y: number) {
     const [x, z] = ringPoint(value, max, radius);
     object.position.set(x, y, z);
-    object.rotation.y = -(dialDegrees(value, max) * Math.PI) / 180;
+    object.rotation.set(0, this.faceAngle(value, max), 0);
   }
 
   private numberSprite(value: number, max: number, target: boolean): Sprite {
@@ -410,10 +813,63 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     sprite.scale.set(size * 1.25, size, 1);
     return sprite;
   }
+}
 
-  override dispose() {
-    this.coinGeometry.dispose();
-    this.coinMaterial.dispose();
-    super.dispose();
+/** The dial face: dark engraved stone with gold rings and notches round the edge. */
+function faceTexture(): CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  if (c) {
+    const centre = size / 2;
+    const fill = c.createRadialGradient(centre, centre, 0, centre, centre, centre);
+    fill.addColorStop(0, '#3a2d78');
+    fill.addColorStop(1, '#2a2062');
+    c.fillStyle = fill;
+    c.fillRect(0, 0, size, size);
+    c.strokeStyle = 'rgba(240,196,90,0.55)';
+    c.lineWidth = 5;
+    for (const r of [0.97, 0.78, 0.5]) {
+      c.beginPath();
+      c.arc(centre, centre, centre * r, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.lineWidth = 4;
+    for (let notch = 0; notch < 48; notch++) {
+      const a = (notch / 48) * Math.PI * 2;
+      const inner = centre * (notch % 4 ? 0.86 : 0.81);
+      c.beginPath();
+      c.moveTo(centre + Math.cos(a) * inner, centre + Math.sin(a) * inner);
+      c.lineTo(centre + Math.cos(a) * centre * 0.95, centre + Math.sin(a) * centre * 0.95);
+      c.stroke();
+    }
   }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+/** A four-point sparkle for glints on gold. */
+function starTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const c = canvas.getContext('2d');
+  if (c) {
+    const glow = c.createRadialGradient(32, 32, 0, 32, 32, 30);
+    glow.addColorStop(0, 'rgba(255,255,255,1)');
+    glow.addColorStop(0.3, 'rgba(255,255,255,0.7)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = glow;
+    c.beginPath();
+    c.moveTo(32, 0);
+    c.quadraticCurveTo(35, 29, 64, 32);
+    c.quadraticCurveTo(35, 35, 32, 64);
+    c.quadraticCurveTo(29, 35, 0, 32);
+    c.quadraticCurveTo(29, 29, 32, 0);
+    c.fill();
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }
