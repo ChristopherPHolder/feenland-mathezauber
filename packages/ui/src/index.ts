@@ -6,6 +6,7 @@
 export { CoachDialog } from './coach-dialog';
 export { DragonFace, type DragonFaceColors } from './dragon-face';
 export { Emblem } from './emblem';
+export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';
 export { NumberPad } from './number-pad';

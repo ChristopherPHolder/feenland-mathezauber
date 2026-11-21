@@ -25,8 +25,10 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'star-catcher': 'starCatcherPlay',
   fireworks: 'fireworksPlay',
   gondola: 'gondolaPlay',
+  picnic: 'picnicPlay',
   scales: 'scalesPlay',
   market: 'marketPlay',
+  'clock-tower': 'clockPlay',
   'dragon-duel': 'duelPlay',
   'gem-mine': 'minePlay',
 };
