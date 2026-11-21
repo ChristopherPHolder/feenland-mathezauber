@@ -81,7 +81,7 @@ button.cell:focus-visible {
   stroke: #ffe14d;
   stroke-width: 8;
   stroke-dasharray: none;
-  filter: drop-shadow(0 0 6px #ffd23f);
+  filter: drop-shadow(0 0 6px var(--gold));
 }
 .spot-row {
   display: flex;
@@ -278,7 +278,7 @@ button.cell:focus-visible {
   padding: 4px;
   border: 2px solid #d3c6ea;
   border-radius: var(--radius-chip);
-  background: #fffdf5;
+  background: var(--cream);
   cursor: grab;
   touch-action: none;
 }

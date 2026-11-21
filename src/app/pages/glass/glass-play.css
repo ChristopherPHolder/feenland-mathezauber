@@ -256,7 +256,7 @@
 .hint {
   padding: 8px 12px;
   border-radius: var(--radius-surface);
-  background: #fff1cb;
+  background: var(--warm-ground);
   border: 2px solid var(--sun);
   line-height: 1.4;
 }

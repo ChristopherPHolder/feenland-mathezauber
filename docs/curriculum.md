@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 156 selectable levels across eleven games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 168 selectable levels across twelve games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -30,6 +30,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min       |
 | The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min       |
 | The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min           |
+| The Glass Workshop   | 5 windows or towers and a showpiece (4 on the seven-piece level) | 6 × 20–35 s ≈ 2.5–3.5 min; 4 × 45–60 s ≈ 3–4 min      |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
 
@@ -159,6 +160,17 @@ The generator spreads a round's numbers across the bridge, one from each equal s
 | Clever tricks     | the express 34 + 9 → 44 − 1 · express both ways 63 − 9 → 53 + 1 · mountain master (mixed, numbers only)         |
 
 Every cabin holds ten, in two rows of five. Every item crosses a ten (the generator filters for it), no item repeats in a round, and the last cabin is a big summit cabin from a harder pool that pays double. Single-digit levels (1–6) play 8 or 10 cabins with four answer buttons; levels 1 and 2 have only 8 different sums, so they play 8. Two-digit levels play 8 cabins with a number pad laid out in fives. The split must fill the cabin exactly (or, from level 6, take everything from a full ten; from level 10, send the express): a wrong split bounces a bunny off or jams the door, and after two slips Gusti shows a picture card with other numbers. Levels 1–6 show bunnies, 7–9 show full tens as "10" cabins, and 10–12 show numbers with a split diagram and a "Show the bunnies" button. Within a level, three quick first-try turns in a row bring a snow tarp over the cabins until the next miss. Level 10 asks for +9 and +8 rather than the issue's +11, because +11 only crosses a ten after a number ending in 9. Round stars come from first-try splits (three for 75%, two for half), and the master level needs three to be mastered.
+
+### The Glass Workshop: 12 levels (`pages/glass/glass-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Mirror windows | butterfly window (vertical line) · lake reflections (horizontal line) · is it symmetric? · big mirror    |
+| Glass pieces   | first pieces (3–4, no turning) · turn it · flip it (parallelograms, name the shape) · seven-piece puzzle |
+| Crystal towers | count the cubes (with hidden ones) · build from the plan · which view? (above, front, side)              |
+| Master glazier | mirror, spot or line, flip pieces, count, view and a build showpiece (needs three stars for mastery)     |
+
+A commission is five windows or towers and a showpiece worth double; the flip level has four and a showpiece, the seven-piece level three and a showpiece. Mirror windows come from a pattern book written as their made half and mirrored in code, so every window is symmetric by construction; the first level starts with single-colour windows and finishes with a big three-colour one, and the big-mirror level plays two windows each of a vertical, horizontal and corner-to-corner line. "Is it symmetric?" alternates three windows to compare (one changed cell on the paint side makes the other two lopsided) with "where is the line?", which only uses windows symmetric about exactly one line. Glass pieces are made of quarter cells (each grid cell split by both diagonals), so every piece stays on the grid when it turns by a quarter or flips over; an outline is written as text, its pieces are listed, and the game's solver finds one way to fill it (the spec checks every outline). Level 5 lays the pieces in the tray as they fit, level 6 turns each one, level 7 flips them first (a parallelogram cannot be turned into its mirror image), and level 8 lays them any way. Any way of filling the outline counts, a piece snaps in when it is dropped within 0.85 of a cell of a place where it fits, and a window still counts as a first try after one bounce. Towers have up to three squares each way and four cubes high; counting offers the cubes you can see from the front corner as one of the wrong answers, and the view pictures are drawn from the tower (from above the squares a cube stands on, from the front and the right the tallest stack in each line) with look-alikes from the other side, the turned tower, the mirror image and one stack changed.
 
 ## Adding a level
 
