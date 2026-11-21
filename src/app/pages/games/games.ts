@@ -47,6 +47,8 @@ import { MarketScores } from '../market/market-scores';
 import { clockStage } from '../clock/clock-levels';
 import { ClockScores } from '../clock/clock-scores';
 import { duelSprite } from '../dragon-duel/duel';
+import { mineLevel } from '../mine/mine-math';
+import { MineScores } from '../mine/mine-scores';
 import {
   levelPosition,
   levels as wallLevels,
@@ -121,6 +123,7 @@ export class Games {
   private readonly scalesScores = inject(ScalesScores);
   private readonly marketScores = inject(MarketScores);
   private readonly clockScores = inject(ClockScores);
+  private readonly mineScores = inject(MineScores);
   protected readonly walls = inject(NumberWallStore);
   protected readonly totalWaves = TOTAL_WAVES;
   protected readonly nextId = computed(() => this.p.next()?.id);
@@ -282,6 +285,7 @@ export class Games {
         this.scalesScores.best()[level.id] ??
         this.marketScores.best()[level.id] ??
         this.clockScores.best()[level.id] ??
+        this.mineScores.best()[level.id] ??
         0,
       state: mastered ? 'mastered' : progress.completed?.includes(level.id) ? 'completed' : null,
       recommended: level.id === this.nextId(),
@@ -343,6 +347,8 @@ export class Games {
     if (clock) return clock;
     const duel = duelSprite(level.id)?.example;
     if (duel) return duel;
+    const mine = mineLevel(level.id)?.example;
+    if (mine) return mine;
     return lockStage(level.id)?.example ?? '';
   }
   private wallTitle(level: WallLevel): MessageKey {

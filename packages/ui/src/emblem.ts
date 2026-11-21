@@ -318,6 +318,21 @@ import { Component, input } from '@angular/core';
         <path d="M41 25l3 3m4-6v4m6-2-3 3" stroke-width="2" />
       </svg>
     }
+    @case ('gem-mine') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M2 6q30-8 60 0v12H2z" fill="#3b2a52" stroke="none" />
+        <path d="m10 12 3-5 3 5-3 4zm38-1 3-5 3 5-3 4z" fill="#b998ea" stroke-width="1.2" />
+        <rect x="16" y="16" width="5" height="22" rx="2" fill="#8a5cc7" />
+        <rect x="24" y="20" width="4.5" height="18" rx="2" fill="#3d8fe0" />
+        <rect x="30.5" y="20" width="4.5" height="18" rx="2" fill="#3d8fe0" />
+        <path d="m45 18 6 7-6 9-6-9z" fill="#e2467c" />
+        <path d="M8 34h48l-5 16H13z" fill="#a46b35" />
+        <path d="M8 34h48" stroke-width="3" />
+        <circle cx="20" cy="53" r="5" fill="#5b6270" />
+        <circle cx="44" cy="53" r="5" fill="#5b6270" />
+        <path d="M2 60h60" />
+      </svg>
+    }
     @case ('numbers') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 58V30" class="stem" stroke-width="5" />
