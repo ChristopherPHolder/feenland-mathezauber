@@ -275,11 +275,11 @@
         }
         @if (reward(); as reward) {
           <ui-reward-burst
-            [tone]="reward.tone"
+            [kind]="reward.kind"
             [cheer]="reward.cheer"
-            [tags]="reward.tags"
+            [badges]="reward.tags"
             [points]="reward.points"
-            [delay]="scene.ready() ? 0.9 : 0"
+            [wait]="scene.ready() ? 0.9 : 0"
           />
         }
       </section>
@@ -594,7 +594,7 @@
       </div>
     </div>
     @if (coachOpen()) {
-      <ui-coach-dialog [heading]="t('demoTitle')" [go]="t('coachGo')" (done)="closeCoach()">
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
         <app-picnic-demo [card]="demoCard()" />
       </ui-coach-dialog>
     }

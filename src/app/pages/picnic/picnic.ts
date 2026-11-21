@@ -12,9 +12,9 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, RewardBurst, StackedFraction } from '@feenland/ui';
+import { CoachDialog, Icon, RewardBurst, RewardBurstKind, StackedFraction } from '@feenland/ui';
 import { CompletionService } from '../../core/completion';
-import { GuideCounter, IDLE_GUIDE } from '../../core/guide-counter';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -126,6 +126,10 @@ interface Round {
 }
 
 const PACE_KEY = 'feenland.picnic-pace.v1';
+/** Shares made on a device before the "tap here next" hop waits for an idle child. */
+const GUIDED_SHARES = 3;
+/** How long a child may wait before the next controls hop again. */
+const IDLE_GUIDE = 6000;
 const ADVANCE_DELAY = 3800;
 const BANNER_TIME = 2600;
 const NO_COUNTERS: Counters = { rights: 0, wrongs: 0, cuts: 0, deals: 0 };
@@ -186,7 +190,7 @@ export class Picnic {
   protected readonly sounds = inject(PicnicSounds);
   protected readonly scores = inject(PicnicScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
-  private readonly guideCounter = new GuideCounter('feenland.picnic-guided.v1');
+  private readonly guide = guideCounter('feenland.picnic-guided.v1');
 
   protected readonly total = TOTAL_STAGES;
   protected readonly shares = SHARES;
@@ -226,7 +230,7 @@ export class Picnic {
   protected readonly newFriend = signal<FriendKind | null>(null);
   protected readonly coachOpen = signal(false);
   /** The first few shares on a device always show what to tap next. */
-  private readonly learning = signal(this.guideCounter.learning());
+  private readonly learning = signal(this.guide.count() < GUIDED_SHARES);
   private readonly idle = signal(false);
 
   protected readonly state = computed(() => this.round().state);
@@ -542,10 +546,11 @@ export class Picnic {
       cake: 'rewardCake',
     };
     return {
-      tone: (round.reward === 'cake' ? 'big' : round.reward === 'golden' ? 'golden' : 'plain') as
-        | 'big'
-        | 'golden'
-        | 'plain',
+      kind: (round.reward === 'cake'
+        ? 'big'
+        : round.reward === 'golden'
+          ? 'golden'
+          : 'plain') as RewardBurstKind,
       cheer: this.t(cheers[round.reward]),
       tags: round.tags.map((key) => this.t(key)),
       points: this.t('rewardPoints', { n: this.i.format(round.gain) }),
@@ -734,7 +739,7 @@ export class Picnic {
     });
     this.hatchery.warm();
     this.scores.shared();
-    if (this.guideCounter.add() >= this.guideCounter.limit) this.learning.set(false);
+    if (this.guide.add() >= GUIDED_SHARES) this.learning.set(false);
     this.sounds.play('share');
     this.sounds.play('munch');
     this.sounds.play('heart', streak);

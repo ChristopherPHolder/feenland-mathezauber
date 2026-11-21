@@ -9,6 +9,7 @@ export { Emblem } from './emblem';
 export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';
-export { RewardBurst } from './reward-burst';
+export { NumberPad } from './number-pad';
+export { RewardBurst, type RewardBurstKind } from './reward-burst';
 export { SoundToggle } from './sound-toggle';
 export { StarRating } from './star-rating';

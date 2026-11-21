@@ -1,15 +1,16 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { GuideCounter } from './guide-counter';
+import { guideCounter } from './guide-counter';
 
-describe('GuideCounter', () => {
+describe('guideCounter', () => {
   afterEach(() => localStorage.clear());
 
-  it('guides the first few times on a device, then stops', () => {
-    const guide = new GuideCounter('test.guide', 2);
-    expect(guide.learning()).toBe(true);
-    guide.add();
-    expect(new GuideCounter('test.guide', 2).learning()).toBe(true);
-    expect(guide.add()).toBe(2);
-    expect(guide.learning()).toBe(false);
+  it('counts finished turns per key on the device', () => {
+    const market = guideCounter('test.market-guided');
+    const other = guideCounter('test.other-guided');
+    expect(market.count()).toBe(0);
+    expect(market.add()).toBe(1);
+    expect(market.add()).toBe(2);
+    expect(guideCounter('test.market-guided').count()).toBe(2);
+    expect(other.count()).toBe(0);
   });
 });
