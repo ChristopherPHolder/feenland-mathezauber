@@ -72,7 +72,9 @@
     transform: translateY(-4px);
   }
 }
-:host-context(.calm-motion) [data-guide] :is(.cut-button, .choice, .answer-box) {
+:host-context(.calm-motion) [data-guide] .cut-button,
+:host-context(.calm-motion) [data-guide] .choice,
+:host-context(.calm-motion) [data-guide] .answer-box {
   animation: none;
 }
 
