@@ -9,6 +9,7 @@ import { drumLevels } from '../pages/drums/drum-patterns';
 import { starLevels } from '../pages/star-catcher/star-levels';
 import { fireworkCatalogLevels } from '../pages/fireworks/firework-levels';
 import { gondolaLevels } from '../pages/gondola/gondola-levels';
+import { picnicLevels } from '../pages/picnic/picnic-levels';
 import { scalesLevels } from '../pages/scales/scales-levels';
 import { duelLevels } from '../pages/dragon-duel/duel';
 import { marketLevels } from '../pages/market/market-levels';
@@ -157,6 +158,13 @@ export const worlds: readonly World[] = [
         description: 'gondolaChapterHelp',
         emblem: '🚡',
         levels: gondolaLevels,
+      },
+      {
+        id: 'picnic',
+        title: 'picnicChapter',
+        description: 'picnicChapterHelp',
+        emblem: '🧺',
+        levels: picnicLevels,
       },
       {
         id: 'scales',
