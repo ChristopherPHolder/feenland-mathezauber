@@ -40,6 +40,8 @@ import { scalesStage } from '../scales/scales-levels';
 import { ScalesScores } from '../scales/scales-scores';
 import { marketStage } from '../market/market-levels';
 import { MarketScores } from '../market/market-scores';
+import { clockStage } from '../clock/clock-levels';
+import { ClockScores } from '../clock/clock-scores';
 import { duelSprite } from '../dragon-duel/duel';
 import {
   levelPosition,
@@ -112,6 +114,7 @@ export class Games {
   private readonly picnicScores = inject(PicnicScores);
   private readonly scalesScores = inject(ScalesScores);
   private readonly marketScores = inject(MarketScores);
+  private readonly clockScores = inject(ClockScores);
   protected readonly walls = inject(NumberWallStore);
   protected readonly totalWaves = TOTAL_WAVES;
   protected readonly nextId = computed(() => this.p.next()?.id);
@@ -270,6 +273,7 @@ export class Games {
         this.picnicScores.best()[level.id] ??
         this.scalesScores.best()[level.id] ??
         this.marketScores.best()[level.id] ??
+        this.clockScores.best()[level.id] ??
         0,
       state: mastered ? 'mastered' : progress.completed?.includes(level.id) ? 'completed' : null,
       recommended: level.id === this.nextId(),
@@ -323,6 +327,8 @@ export class Games {
     if (scales) return scales;
     const market = marketStage(level.id)?.example;
     if (market) return market;
+    const clock = clockStage(level.id)?.example;
+    if (clock) return clock;
     const duel = duelSprite(level.id)?.example;
     if (duel) return duel;
     return lockStage(level.id)?.example ?? '';
