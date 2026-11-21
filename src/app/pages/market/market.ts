@@ -63,6 +63,9 @@ import { MarketScores } from './market-scores';
 import { MarketBasket, SHOPPING_PURSE } from './market-basket';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
+import { MarketPiggy } from './market-piggy';
+import { MarketPiggyPocket } from './market-piggy-pocket';
+import { PiggyStore, pocketFor } from './piggy-store';
 
 interface Bought {
   readonly good: GoodId;
@@ -133,6 +136,8 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
     MarketBasket,
     MarketMoney,
     MarketDemo,
+    MarketPiggy,
+    MarketPiggyPocket,
   ],
   providers: [MarketSounds],
   templateUrl: './market.html',
@@ -151,6 +156,9 @@ export class Market {
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
   protected readonly scores = inject(MarketScores);
+  private readonly piggy = inject(PiggyStore);
+  /** Pocket money the last finished round put into Lumi's piggy bank, in cents. */
+  protected readonly pocket = signal(0);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
   random: Random = Math.random;
@@ -777,6 +785,7 @@ export class Market {
       round.bought.map((item) => item.good),
     );
     this.newBest.set(result.best);
+    this.pocket.set(this.freeTrip() ? 0 : this.piggy.earn(pocketFor(this.stars())));
     this.newTreats.set(result.fresh);
     this.sounds.play('win');
     this.status.set(null);
