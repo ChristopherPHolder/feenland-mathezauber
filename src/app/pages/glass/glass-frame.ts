@@ -49,6 +49,8 @@ export interface GlassFrame {
   readonly lineGlow: boolean;
   /** The tower on the turntable (for building: what stands so far). */
   readonly tower: Tower | null;
+  /** The tallest the tower on the turntable will get, so the camera frames it once. */
+  readonly reach: number;
   /** Quarter turns of the turntable. */
   readonly turn: number;
   /** Share of the kiln's heat left, or null with no timer. */
