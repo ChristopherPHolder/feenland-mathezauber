@@ -526,8 +526,8 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     const age = t - pour.start;
     const pose = pourPose(age);
     const scale = this.cauldron.group.scale.x;
-    const toX = pour.side * 1.5 * scale;
-    const toY = (SURFACE_Y + 1.45) * scale - BELLY;
+    const toX = pour.side * 1.6 * scale;
+    const toY = (SURFACE_Y + 1.25) * scale - BELLY;
     const group = view.group;
     group.position.x = pour.fromX + (toX - pour.fromX) * pose.travel;
     group.position.y =

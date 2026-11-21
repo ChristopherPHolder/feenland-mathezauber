@@ -147,9 +147,9 @@ export class Owl {
       glint.position.set(side * 0.2 + 0.035, 0.04, 0.08);
       this.eyes.add(iris, pupil, glint);
       // Brow feathers over each eye, and an ear tuft.
-      const brow = new Mesh(new CapsuleGeometry(0.028, 0.14, 4, 8), dark);
-      brow.position.set(side * 0.21, 0.22, 0.41);
-      brow.rotation.z = Math.PI / 2 - side * 0.3;
+      const brow = new Mesh(new CapsuleGeometry(0.022, 0.1, 4, 8), dark);
+      brow.position.set(side * 0.22, 0.27, 0.38);
+      brow.rotation.z = Math.PI / 2 - side * 0.4;
       const tuft = new Mesh(new ConeGeometry(0.09, 0.3, 8), feathers);
       tuft.position.set(side * 0.34, 0.42, 0.02);
       tuft.rotation.z = -side * 0.45;
