@@ -419,10 +419,14 @@ export interface Help {
     | 'helpHowMany'
     | 'helpHowManyTally'
     | 'helpHowManyPicture'
+    | 'helpPictureKey'
+    | 'helpHalfPicture'
+    | 'helpBarScale'
     | 'helpMost'
     | 'helpLeast'
     | 'helpMore'
     | 'helpMoreAdded'
+    | 'helpMoreBigger'
     | 'helpPair'
     | 'helpTotal';
   /** Categories to light on the chart. */
@@ -433,34 +437,52 @@ export interface Help {
 
 /**
  * The help for a wrong answer. It says where to look and how to work it out, and lights the bars
- * or rows that matter; it never shows the result.
+ * or rows that matter; it never shows the result. The classic slips on a scaled chart (counting
+ * the pictures or the lines instead of reading the key or the numbers, leaving out the half
+ * picture) and on "how many more" (adding, or typing the bigger number) each get their own rule.
  */
 export function questionHelp(
   question: Question,
   chart: ChartKind,
   given: number,
   values: readonly number[],
+  scale = 1,
 ): Help {
   switch (question.kind) {
-    case 'howMany':
-      return {
-        key:
-          chart === 'tally'
-            ? 'helpHowManyTally'
-            : chart === 'picture'
-              ? 'helpHowManyPicture'
-              : 'helpHowMany',
-        highlight: [question.a],
-        gap: false,
-      };
+    case 'howMany': {
+      const value = values[question.a];
+      const highlight = [question.a];
+      if (chart === 'tally') return { key: 'helpHowManyTally', highlight, gap: false };
+      if (chart === 'picture') {
+        const { whole, half } = pictureCount(value, scale);
+        const pictures = whole + (half ? 1 : 0);
+        const key =
+          scale > 1 && (given === pictures || given === whole) && given !== value
+            ? 'helpPictureKey'
+            : half && given === whole * scale
+              ? 'helpHalfPicture'
+              : 'helpHowManyPicture';
+        return { key, highlight, gap: false };
+      }
+      const lines = value / scale;
+      const counted =
+        scale > 1 && given !== value && (given === Math.floor(lines) || given === Math.ceil(lines));
+      return { key: counted ? 'helpBarScale' : 'helpHowMany', highlight, gap: false };
+    }
     case 'most':
       return { key: 'helpMost', highlight: [], gap: false };
     case 'least':
       return { key: 'helpLeast', highlight: [], gap: false };
     case 'more':
       return {
-        // Adding the two is the classic slip: say so without giving the gap.
-        key: given === values[question.a] + values[question.b] ? 'helpMoreAdded' : 'helpMore',
+        // Adding the two, or typing the bigger number, are the classic slips: say so without
+        // giving the gap.
+        key:
+          given === values[question.a] + values[question.b]
+            ? 'helpMoreAdded'
+            : given === values[question.a]
+              ? 'helpMoreBigger'
+              : 'helpMore',
         highlight: [question.a, question.b],
         gap: true,
       };
@@ -468,6 +490,58 @@ export function questionHelp(
       return { key: 'helpPair', highlight: [question.a, question.b], gap: false };
     default:
       return { key: 'helpTotal', highlight: values.map((_, i) => i), gap: false };
+  }
+}
+
+/**
+ * One more question like a missed one, so the rule gets used right after the hint: the same kind
+ * about other creatures where the chart has them (most and least swap, a missed total asks for a
+ * pair). Never the same question again.
+ */
+export function encoreQuestion(
+  missed: Question,
+  values: readonly number[],
+  random: Random,
+): Question {
+  const others = (taken: readonly number[]) =>
+    shuffle(
+      random,
+      values.map((_, i) => i).filter((i) => !taken.includes(i)),
+    );
+  switch (missed.kind) {
+    case 'howMany': {
+      const a = others([missed.a])[0] ?? missed.a;
+      return { kind: 'howMany', a, b: -1, answer: values[a] };
+    }
+    case 'most':
+    case 'least': {
+      const kind = missed.kind === 'most' ? 'least' : 'most';
+      const [question] = makeQuestions([kind], values, random);
+      return question;
+    }
+    case 'more': {
+      const pairs = values
+        .flatMap((x, i) => values.map((y, j) => [i, j, x - y] as const))
+        .filter(([i, j, gap]) => gap > 0 && !(i === missed.a && j === missed.b));
+      if (!pairs.length) return encoreQuestion({ ...missed, kind: 'howMany' }, values, random);
+      const [a, b, gap] = pairs[int(random, 0, pairs.length - 1)];
+      return { kind: 'more', a, b, answer: gap };
+    }
+    default: {
+      const pairs = values
+        .flatMap((_, i) => values.map((__, j) => [i, j] as const))
+        .filter(
+          ([i, j]) =>
+            i < j &&
+            !(
+              missed.kind === 'pair' &&
+              [missed.a, missed.b].includes(i) &&
+              [missed.a, missed.b].includes(j)
+            ),
+        );
+      const [a, b] = pairs[int(random, 0, pairs.length - 1)] ?? [0, 1];
+      return { kind: 'pair', a, b, answer: values[a] + values[b] };
+    }
   }
 }
 
