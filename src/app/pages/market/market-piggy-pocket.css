@@ -1,0 +1,118 @@
+/* The finish card's pocket money: coins drop into the jar, then save it or buy a sticker. */
+:host {
+  display: block;
+  margin: 10px 0 4px;
+}
+.pocket {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--pink-ground);
+  border: 2px solid #f3a6c8;
+}
+.pocket-art {
+  position: relative;
+  padding-top: 20px;
+}
+.pocket-jar {
+  width: 64px;
+}
+.drops {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+.drop {
+  margin: 0 -6px;
+  animation: drop 700ms calc(300ms + var(--i) * 260ms) cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+@keyframes drop {
+  from {
+    translate: 0 -24px;
+    opacity: 0;
+  }
+  30% {
+    translate: 0 -12px;
+    opacity: 1;
+  }
+  to {
+    translate: 0 24px;
+    scale: 0.5;
+    opacity: 0;
+  }
+}
+.pocket-copy {
+  display: grid;
+  gap: 8px;
+}
+h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pink-deep);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+h3 strong {
+  color: var(--ink);
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.choice {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 2px solid var(--pink);
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #f3a6c8;
+}
+.choice:hover {
+  background: #fff7fb;
+}
+.choice.save {
+  border-color: var(--gold-deep);
+  box-shadow: 0 3px 0 #e8c46a;
+}
+.choice span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pocket-note,
+.pocket-hint {
+  margin: 0;
+  font-weight: 600;
+}
+.pocket-note:empty {
+  display: none;
+}
+.sticker {
+  font-size: 24px;
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop {
+    animation: none;
+    opacity: 0;
+  }
+}
