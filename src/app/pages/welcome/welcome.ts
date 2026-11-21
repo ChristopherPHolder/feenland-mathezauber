@@ -28,6 +28,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   meadow: 'meadowPlay',
   scales: 'scalesPlay',
   market: 'marketPlay',
+  'clock-tower': 'clockPlay',
   'dragon-duel': 'duelPlay',
 };
 @Component({
