@@ -30,6 +30,7 @@ import {
   shake,
   smooth,
 } from '../../shared/three/motion';
+import { ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import type { ConstellationId } from './star-constellations';
@@ -37,7 +38,6 @@ import { BRIDGE, FrameTick, StarFrame } from './star-frame';
 import { buildNova, glowTexture, GlowKind, HOOP_Y, Nova, NOVA_HEIGHT } from './star-nova';
 import { NightSky } from './star-sky';
 import { beamTexture, PictureTextures, SkyPicture, softTexture } from './star-sky-picture';
-import { SparkPool } from './star-sparks';
 
 const DEG = Math.PI / 180;
 /** The bridge is always this long in the world; the camera moves so it spans BRIDGE on screen. */
@@ -136,7 +136,12 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
   private readonly night: NightSky;
   /** How far behind the camera the star field hangs. */
   private skyDepth = 55;
-  private readonly sparks: SparkPool;
+  /** Every spark of the night sky in one draw call. */
+  private readonly sparks = new ParticleSystem({
+    capacity: 384,
+    blending: 'additive',
+    renderOrder: 19,
+  });
   private readonly pictureTex: PictureTextures;
   private readonly ringGeometry = new RingGeometry(0.8, 1, 48);
   private readonly moon: Sprite;
@@ -252,15 +257,9 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     this.scene.background = this.sky;
     this.scene.add(this.camera);
     this.camera.add(this.backdrop);
-    this.night = new NightSky(
-      this.backdrop,
-      this.tex.spark,
-      this.tex.trail,
-      this.renderer.getPixelRatio(),
-    );
+    this.night = new NightSky(this.backdrop, this.tex.spark, this.tex.trail);
     this.pictureTex = { star: this.tex.star, beam: beamTexture(), soft: softTexture() };
-    this.sparks = new SparkPool(this.tex.spark);
-    this.scene.add(this.sparks.points);
+    this.scene.add(this.sparks);
     this.moon = new Sprite(
       new SpriteMaterial({ map: this.tex.moon, transparent: true, depthWrite: false }),
     );
@@ -460,7 +459,6 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     };
     this.skyDepth = depth + 45;
     this.night.layout(this.skyDepth, tan, aspect, h);
-    this.sparks.setScale((h * this.renderer.getPixelRatio()) / (2 * tan));
     at(this.hills, depth + 14);
     this.hills.position.y += cy * (depth + 14) * tan;
     const meadowDepth = depth + 12;
@@ -816,6 +814,36 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     return { sprite, material };
   }
 
+  /**
+   * Starts a spark at (x, y, z) flying at (vx, vy, vz) for `life` seconds. It grows by `grow`
+   * times its size over its life (negative shrinks), falls with `fall` and slows with `drag`.
+   */
+  private spark(
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    life: number,
+    size: number,
+    color: Color,
+    alpha = 1,
+    grow = -0.6,
+    fall = 0,
+    drag = 0,
+  ) {
+    const spec = this.sparks.spec;
+    spec.life = life;
+    spec.size = size;
+    spec.color.copy(color);
+    spec.alpha = alpha;
+    spec.grow = grow;
+    spec.fall = fall;
+    spec.drag = drag;
+    this.sparks.emit(x, y, z, vx, vy, vz);
+  }
+
   /** A burst of light where a star is caught: a flash, a ring of light and a spray of sparks. */
   private burst(at: Vector3, golden: boolean) {
     const t = this.elapsed;
@@ -828,8 +856,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       const angle = (index / count) * Math.PI * 2 + (index % 2) * 0.13;
       const speed = size * (golden ? 3.4 : 2.5) * (0.65 + (index % 3) * 0.22);
       this.sparkColor.set(colors[index % colors.length]);
-      this.sparks.spawn(
-        t,
+      this.spark(
         at.x,
         at.y,
         at.z + 0.1,
@@ -849,8 +876,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     for (let index = 0; index < (golden ? 14 : 8); index++) {
       const angle = index * 2.39996;
       this.sparkColor.set(colors[(index + 1) % colors.length]);
-      this.sparks.spawn(
-        t,
+      this.spark(
         at.x + Math.cos(angle) * size * 0.3,
         at.y + Math.sin(angle) * size * 0.3,
         at.z + 0.15,
@@ -1043,7 +1069,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     this.updateFlyers(t, calm);
     this.updateSky(frame, t, calm);
     this.updateParticles(t, dt);
-    this.sparks.update(t, dt);
+    this.sparks.update(dt);
   }
 
   private animateNova(frame: StarFrame, t: number, speed: number, calm: boolean) {
@@ -1098,8 +1124,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
         this.cometSparkAt = t;
         this.hoop(this.hoopPosition);
         this.tint.setHSL((t * 0.6) % 1, 0.9, 0.7);
-        this.sparks.spawn(
-          t,
+        this.spark(
           this.hoopPosition.x,
           this.hoopPosition.y - 0.2 * this.novaScale,
           this.hoopPosition.z + 0.05,
@@ -1284,8 +1309,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
         const f = n / spawns;
         const wobble = Math.sin(t * 40 + n * 2.1);
         this.sparkColor.set(TRAIL_SPARKS[(flyer.point + n + Math.floor(t * 20)) % 4]);
-        this.sparks.spawn(
-          t,
+        this.spark(
           lerp(this.scratch.x, sprite.position.x, f) + wobble * size * 0.12,
           lerp(this.scratch.y, sprite.position.y, f) - wobble * size * 0.08,
           lerp(this.scratch.z, sprite.position.z, f),
@@ -1320,8 +1344,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     for (let index = 0; index < 10; index++) {
       const angle = (index / 10) * Math.PI * 2;
       this.sparkColor.set(colors[index % colors.length]);
-      this.sparks.spawn(
-        this.elapsed,
+      this.spark(
         at.x,
         at.y,
         at.z + 0.05,
@@ -1361,8 +1384,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       const index = Math.floor(t * 37) % CATCH_SPARKS.length;
       sky.pointWorld(Math.floor(t * 53) % sky.count, this.scratch2);
       this.sparkColor.set(CATCH_SPARKS[index]);
-      this.sparks.spawn(
-        t,
+      this.spark(
         this.scratch2.x,
         this.scratch2.y,
         this.scratch2.z + 0.05,
