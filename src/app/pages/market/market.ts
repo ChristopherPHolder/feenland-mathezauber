@@ -60,6 +60,8 @@ import { Denomination, fewestCoins, formatMoney, isNote, total } from './market-
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
+import { RoomMessageKey, roomText } from './market-room-messages';
+import { RoomStore } from './market-room-store';
 import { MarketBasket, SHOPPING_PURSE } from './market-basket';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
@@ -151,6 +153,7 @@ export class Market {
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
   protected readonly scores = inject(MarketScores);
+  private readonly room = inject(RoomStore);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
   random: Random = Math.random;
@@ -196,6 +199,8 @@ export class Market {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
+  /** Treats this trip added to Lumi's room. */
+  protected readonly roomAdded = signal(0);
   protected readonly guided = signal(guide.count() < GUIDED_TURNS);
   protected readonly idle = signal(false);
   /** The "how to shop" film is open over the game; the sun waits. */
@@ -396,6 +401,11 @@ export class Market {
 
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     return marketText(this.i.locale(), key, values);
+  }
+
+  /** Lumi's room's words, for the ways into her room. */
+  protected roomT(key: RoomMessageKey) {
+    return roomText(this.i.locale(), key);
   }
   protected money(cents: number) {
     return formatMoney(cents, this.i.locale());
@@ -771,6 +781,8 @@ export class Market {
     this.stopTimers();
     this.round.set({ ...round, phase: 'complete', cheers: round.cheers + 1 });
     this.saveFailed.set(!this.freeTrip() && !this.record());
+    // The room counts the copies first, while the shelf still shows what Lumi had before.
+    this.roomAdded.set(this.room.collect(round.bought.map((item) => item.good)));
     const result = this.scores.record(
       this.scoreId(),
       round.score,

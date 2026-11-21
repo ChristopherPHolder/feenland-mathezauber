@@ -21,6 +21,7 @@ import { GlassRoute } from './pages/glass/glass-route';
 import { ScalesRoute } from './pages/scales/scales-route';
 import { DragonDuelRoute } from './pages/dragon-duel/dragon-duel-route';
 import { MarketRoute } from './pages/market/market-route';
+import { MarketRoomRoute } from './pages/market/market-room-route';
 import { ClockRoute } from './pages/clock/clock-route';
 import { MineRoute } from './pages/mine/mine-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
@@ -239,6 +240,11 @@ export const routes: Routes = [
         : null,
     data: { focusedGame: true },
     component: MineRoute,
+  },
+  {
+    path: 'adventure/market-room',
+    data: { focusedGame: true },
+    component: MarketRoomRoute,
   },
   {
     path: 'adventure/number-wall',
