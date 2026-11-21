@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { Gondola } from './gondola';
 import { GondolaItem, seeded, shapeOf } from './gondola-levels';
 import { gondolaTranslations } from './gondola-messages';
