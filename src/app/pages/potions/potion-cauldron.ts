@@ -4,14 +4,19 @@ import {
   CylinderGeometry,
   DoubleSide,
   Group,
+  InstancedMesh,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Matrix4,
   TorusGeometry,
   Vector2,
 } from 'three';
 import { LiquidMotion, PotionLiquid } from './potion-liquid';
+import { mergeStatic } from './potion-merge';
+
+const FLAMES = 5;
 
 /** Height of the potion's surface inside the cauldron. */
 export const SURFACE_Y = 1.55;
@@ -23,7 +28,8 @@ export interface Cauldron {
   readonly group: Group;
   /** The potion: it sloshes, bubbles and takes the colour it is painted. */
   readonly liquid: PotionLiquid;
-  readonly flames: readonly Mesh[];
+  /** Five flames under the pot, drawn as two instanced meshes (the tongues and their hearts). */
+  readonly flames: { readonly outer: InstancedMesh; readonly inner: InstancedMesh };
 }
 
 /** Olli's cauldron: a round iron pot with handles, on three legs over a log fire, full of potion. */
@@ -93,24 +99,43 @@ export function buildCauldron(): Cauldron {
   flameShape.translate(0, 0.25, 0);
   const heartShape = new ConeGeometry(0.08, 0.28, 8);
   heartShape.translate(0, 0.14, 0);
-  const flames = Array.from({ length: 5 }, (_, index) => {
-    const mesh = new Mesh(flameShape, outer);
-    mesh.position.set((index - 2) * 0.22, 0.02, ((index % 2) - 0.5) * 0.2);
-    mesh.add(new Mesh(heartShape, inner));
-    return mesh;
-  });
-  group.add(...flames);
-  return { group, liquid, flames };
+  // The pot, legs, trim and logs never move apart: bake them into one mesh per material.
+  mergeStatic(group);
+  const flames = {
+    outer: new InstancedMesh(flameShape, outer, FLAMES),
+    inner: new InstancedMesh(heartShape, inner, FLAMES),
+  };
+  flames.outer.frustumCulled = flames.inner.frustumCulled = false;
+  group.add(flames.outer, flames.inner);
+  const cauldron = { group, liquid, flames };
+  lickFlames(cauldron, 0, true);
+  return cauldron;
+}
+
+const flameMatrix = new Matrix4();
+const flameTurn = new Matrix4();
+
+/** Sets each flame's height and sway. */
+function lickFlames(cauldron: Cauldron, t: number, calm: boolean) {
+  for (let index = 0; index < FLAMES; index++) {
+    const lick = calm ? 0 : Math.sin(t * 11 + index * 1.7) * 0.25 + Math.sin(t * 17 + index) * 0.1;
+    const sway = calm ? 0 : Math.sin(t * 7 + index * 2.1) * 0.12;
+    flameMatrix
+      .makeScale(1 - lick * 0.3, 0.9 + lick, 1 - lick * 0.3)
+      .premultiply(flameTurn.makeRotationZ(sway))
+      .setPosition((index - 2) * 0.22, 0.02, ((index % 2) - 0.5) * 0.2);
+    cauldron.flames.outer.setMatrixAt(index, flameMatrix);
+    cauldron.flames.inner.setMatrixAt(index, flameMatrix);
+  }
+  cauldron.flames.outer.instanceMatrix.needsUpdate = true;
+  cauldron.flames.inner.instanceMatrix.needsUpdate = true;
 }
 
 /** The potion moves on and the flames lick; under calm motion the flames hold still. */
 export function simmer(cauldron: Cauldron, dt: number, t: number, motion: LiquidMotion) {
   cauldron.liquid.update(dt, t, motion);
-  cauldron.flames.forEach((mesh, index) => {
-    const lick = motion.calm
-      ? 0
-      : Math.sin(t * 11 + index * 1.7) * 0.25 + Math.sin(t * 17 + index) * 0.1;
-    mesh.scale.set(1 - lick * 0.3, 0.9 + lick, 1 - lick * 0.3);
-    mesh.rotation.z = motion.calm ? 0 : Math.sin(t * 7 + index * 2.1) * 0.12;
-  });
+  if (!motion.calm || cauldron.flames.outer.userData['licking'] !== false) {
+    lickFlames(cauldron, t, motion.calm);
+    cauldron.flames.outer.userData['licking'] = !motion.calm;
+  }
 }

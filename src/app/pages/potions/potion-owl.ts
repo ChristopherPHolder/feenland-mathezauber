@@ -10,6 +10,7 @@ import {
   Vector2,
 } from 'three';
 import { impactSquash, Spring, squashStretch } from '../../shared/three/motion';
+import { mergeStatic } from './potion-merge';
 
 /** How long a cheer lasts: crouch, hop, land. */
 const CHEER = 0.95;
@@ -25,7 +26,8 @@ export class Owl {
   readonly group = new Group();
   private readonly body = new Group();
   private readonly head = new Group();
-  private readonly eyes: Group[] = [];
+  /** Both eyes in one group, so a blink squashes them together. */
+  private readonly eyes = new Group();
   private readonly wings: Group[] = [];
   private readonly yaw = new Spring(0, { frequency: 2.2, damping: 0.55 });
   private readonly tilt = new Spring(0, { frequency: 2, damping: 0.35 });
@@ -81,24 +83,8 @@ export class Owl {
     torso.position.y = 0.12;
     torso.castShadow = true;
     const belly = new Mesh(new SphereGeometry(0.42, 20, 14), cream);
-    belly.scale.set(0.95, 1.15, 0.5);
-    belly.position.set(0, 0.62, 0.3);
-    // Dark chevrons on the belly feathers.
-    const chevron = new ConeGeometry(0.05, 0.1, 3);
-    for (const [x, y] of [
-      [-0.14, 0.78],
-      [0.14, 0.78],
-      [0, 0.62],
-      [-0.2, 0.52],
-      [0.2, 0.52],
-      [0, 0.4],
-    ]) {
-      const mark = new Mesh(chevron, dark);
-      mark.position.set(x!, y!, 0.5 - Math.abs(x!) * 0.4);
-      mark.rotation.set(-0.3, 0, Math.PI);
-      mark.scale.set(1, 1, 0.3);
-      this.body.add(mark);
-    }
+    belly.scale.set(0.9, 1.1, 0.42);
+    belly.position.set(0, 0.6, 0.36);
     const tail = new Mesh(new ConeGeometry(0.22, 0.4, 10), dark);
     tail.scale.z = 0.35;
     tail.position.set(0, 0.12, -0.42);
@@ -128,9 +114,9 @@ export class Owl {
     wingGeometry.translate(0, -0.7, 0);
     for (const side of [-1, 1]) {
       const shoulder = new Group();
-      shoulder.position.set(side * 0.5, 0.95, -0.02);
+      shoulder.position.set(side * 0.47, 0.98, -0.04);
       const wing = new Mesh(wingGeometry, dark);
-      wing.scale.set(0.55, 1, 1.25);
+      wing.scale.set(0.42, 1, 1.2);
       wing.rotation.z = side * 0.12;
       wing.castShadow = true;
       shoulder.add(wing);
@@ -151,22 +137,19 @@ export class Owl {
       disc.position.set(side * 0.2, 0.02, 0.37);
       disc.rotation.z = side * -0.25;
       this.head.add(disc);
-      const eye = new Group();
-      eye.position.set(side * 0.2, 0.04, 0.44);
       const iris = new Mesh(new SphereGeometry(0.13, 18, 12), amber);
       iris.scale.z = 0.45;
+      iris.position.x = side * 0.2;
       const pupil = new Mesh(new SphereGeometry(0.075, 14, 10), black);
       pupil.scale.z = 0.4;
-      pupil.position.z = 0.045;
+      pupil.position.set(side * 0.2, 0, 0.045);
       const glint = new Mesh(new SphereGeometry(0.025, 8, 6), shine);
-      glint.position.set(0.035, 0.04, 0.08);
-      eye.add(iris, pupil, glint);
-      this.eyes.push(eye);
-      this.head.add(eye);
+      glint.position.set(side * 0.2 + 0.035, 0.04, 0.08);
+      this.eyes.add(iris, pupil, glint);
       // Brow feathers over each eye, and an ear tuft.
-      const brow = new Mesh(new CapsuleGeometry(0.035, 0.18, 4, 8), dark);
-      brow.position.set(side * 0.2, 0.2, 0.42);
-      brow.rotation.z = Math.PI / 2 + side * 0.35;
+      const brow = new Mesh(new CapsuleGeometry(0.028, 0.14, 4, 8), dark);
+      brow.position.set(side * 0.21, 0.22, 0.41);
+      brow.rotation.z = Math.PI / 2 - side * 0.3;
       const tuft = new Mesh(new ConeGeometry(0.09, 0.3, 8), feathers);
       tuft.position.set(side * 0.34, 0.42, 0.02);
       tuft.rotation.z = -side * 0.45;
@@ -175,8 +158,14 @@ export class Owl {
     const beak = new Mesh(new ConeGeometry(0.06, 0.2, 10), horn);
     beak.rotation.x = Math.PI + 0.35;
     beak.position.set(0, -0.08, 0.5);
-    this.head.add(beak);
+    this.eyes.position.set(0, 0.04, 0.44);
+    this.head.add(beak, this.eyes);
     this.body.add(this.head);
+    // Parts that never move apart become one mesh per material.
+    mergeStatic(this.eyes);
+    mergeStatic(this.head);
+    mergeStatic(this.body);
+    mergeStatic(this.group);
   }
 
   /** A right brew: a crouch, a hop with flapping wings, a soft landing. */
@@ -236,6 +225,6 @@ export class Owl {
     const beat = t % 3.6;
     const blink =
       !calm && (beat < 0.12 || (Math.floor(t / 3.6) % 3 === 1 && beat > 0.22 && beat < 0.32));
-    for (const eye of this.eyes) eye.scale.y = blink ? 0.12 : 1;
+    this.eyes.scale.y = blink ? 0.12 : 1;
   }
 }

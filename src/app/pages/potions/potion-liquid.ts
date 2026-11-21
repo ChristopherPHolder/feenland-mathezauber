@@ -335,23 +335,23 @@ function swirlTexture(): CanvasTexture {
   canvas.width = canvas.height = 128;
   const c = canvas.getContext('2d');
   if (c) {
-    c.fillStyle = 'rgb(150,150,150)';
+    c.fillStyle = 'rgb(165,165,165)';
     c.fillRect(0, 0, 128, 128);
     c.lineCap = 'round';
-    for (let arm = 0; arm < 3; arm++) {
+    for (let arm = 0; arm < 5; arm++) {
       c.beginPath();
       for (let step = 0; step <= 40; step++) {
         const k = step / 40;
-        const angle = arm * ((Math.PI * 2) / 3) + k * Math.PI * 1.6;
+        const angle = arm * ((Math.PI * 2) / 5) + k * Math.PI * 1.2;
         const r = 6 + k * 58;
         const x = 64 + Math.cos(angle) * r;
         const y = 64 + Math.sin(angle) * r;
         if (step === 0) c.moveTo(x, y);
         else c.lineTo(x, y);
       }
-      c.strokeStyle = 'rgba(255,255,255,0.55)';
-      c.lineWidth = 9;
-      c.filter = 'blur(3px)';
+      c.strokeStyle = 'rgba(255,255,255,0.3)';
+      c.lineWidth = 12;
+      c.filter = 'blur(5px)';
       c.stroke();
     }
     c.filter = 'none';

@@ -49,7 +49,7 @@ import { Workshop } from './potion-workshop';
 const POT_Z = -0.7;
 const SHELF_Z = 2.1;
 const SHELF_WIDTH = 6.6;
-const OWL_AT = new Vector3(-4, 0.9, -2);
+const OWL_AT = new Vector3(-3.7, 0.9, -1.8);
 const OWL_TURN = 0.45;
 const POP_TIME = 0.4;
 const FLY_TIME = 0.45;
@@ -60,19 +60,17 @@ const TIP = 1.95;
 /** The bottle's belly centre above its base; it tips around this point. */
 const BELLY = 0.68;
 const COINS = 24;
-/** The camera looks down on the workshop from this many degrees up. */
-const PITCH = 25;
 const DEG = Math.PI / 180;
 
-const DONE_COLOR = new Color('#ffd23f');
+const DONE_COLOR = new Color('#ffc13b');
 const FIZZ_COLOR = new Color('#9a94b4');
 const BASE_COLOR = new Color(BREW_COLOR);
 const STEAM = ['#fff7e0', '#ffd6f0', '#fff0a8', '#e6dcff'];
 
 /** What must stay on screen: Olli and its stump, the number sign, the shelf and its bottles. */
 const FRAME_POINTS: readonly Vector3[] = [
-  new Vector3(-4.7, 0, -2),
-  new Vector3(-4, 3.05, -2),
+  new Vector3(-4.3, 0, -1.8),
+  new Vector3(-3.7, 3.05, -1.8),
   new Vector3(0, 3.55, POT_Z),
   new Vector3(-3.7, 0, SHELF_Z + 0.7),
   new Vector3(3.7, 0, SHELF_Z + 0.7),
@@ -148,7 +146,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private readonly shineMaterial = new MeshBasicMaterial({
     color: '#ffffff',
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.38,
     blending: AdditiveBlending,
     depthWrite: false,
   });
@@ -196,6 +194,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private readonly goal = new Color();
   private readonly pourTint = new Color();
   private pourMix = 0;
+  private pouring = false;
   private glow = 0.75;
   private swirl = 0.35;
   private lastMade: number | null = null;
@@ -355,11 +354,13 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     // As close as fits Olli, the sign and the shelf, then shifted so they sit in the middle.
     const { width, height } = this;
     const room = { x: width * 0.94, y: height * 0.9 };
+    // Tall screens look down more steeply, so the floor between cauldron and shelf fills them.
+    const pitch = 24 + 12 * Math.max(0, Math.min(1, (1.25 - aspect) / 0.8));
     let distance = 7;
-    let box = this.aim(distance);
+    let box = this.aim(distance, pitch);
     while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 80) {
       distance *= 1.03;
-      box = this.aim(distance);
+      box = this.aim(distance, pitch);
     }
     const dx = (box.left + box.right) / 2 - width / 2;
     // A little more room above for the steam and the sign's bob.
@@ -368,12 +369,12 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   }
 
   /** Puts the camera `distance` away and returns the framed points' box on screen, in pixels. */
-  private aim(distance: number) {
+  private aim(distance: number, pitch: number) {
     const camera = this.camera;
     camera.position.set(
       0,
-      1.3 + Math.sin(PITCH * DEG) * distance,
-      0.4 + Math.cos(PITCH * DEG) * distance,
+      1.3 + Math.sin(pitch * DEG) * distance,
+      0.4 + Math.cos(pitch * DEG) * distance,
     );
     camera.lookAt(0, 1.3, 0.4);
     camera.updateMatrixWorld();
@@ -424,6 +425,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       this.updateShelfBottle(view, dt, t, calm);
       if (view.picked) watching = this.lookAt(view.group.position.x, SHELF_Z);
     }
+    this.pouring = !!pouring;
     if (!pouring) this.stream.update(this.mouth, this.landing, 0, 0, t, calm);
     if (pouring || (this.verdict && t - this.verdictAt < 1.5)) watching = this.lookAt(0, POT_Z);
 
@@ -585,14 +587,14 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     else if (wrong) this.goal.copy(FIZZ_COLOR);
     else if (frame.fever && !calm) this.goal.setHSL((t * 0.25) % 1, 0.7, 0.6);
     else this.goal.copy(BASE_COLOR);
-    if (this.verdict) this.pourMix = approach(this.pourMix, 0, 2.5, dt);
+    if (this.verdict || !this.pouring) this.pourMix = approach(this.pourMix, 0, 2.5, dt);
     this.goal.lerp(this.pourTint, this.pourMix);
     this.liquidColor.lerp(this.goal, 1 - Math.exp(-6 * dt));
 
     // A right potion flares up and keeps glowing with a slow pulse; a fizzle goes dull.
     const flare = right ? Math.max(0, 1 - since / 0.8) : 0;
     const pulse = right && !calm ? Math.sin(t * 4) * 0.15 : 0;
-    const glowGoal = right ? 1.35 + flare * 1.2 + pulse : wrong ? 0.35 : 0.75;
+    const glowGoal = right ? 1.0 + flare * 0.9 + pulse : wrong ? 0.4 : 0.75;
     this.glow = approach(this.glow, glowGoal, 8, dt);
     this.cauldron.liquid.paint(this.liquidColor, this.glow);
     this.potLight.color.copy(this.liquidColor);
@@ -684,17 +686,17 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     this.verdictAt = t;
     this.owl.comfort(t);
     const scale = this.cauldron.group.scale.x;
-    for (let i = 0; i < 7; i++) {
-      const angle = (i / 7) * Math.PI * 2;
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2;
       this.steam.puff(
         Math.cos(angle) * 0.5 * scale,
         (SURFACE_Y + 0.15) * scale,
         POT_Z + Math.sin(angle) * 0.5 * scale,
-        '#c4c0d4',
+        '#d8d4e6',
         1,
-        0.6,
-        0.6,
-        { speed: 0.55, life: 1.3, spread: 0.3 },
+        0.85,
+        0.75,
+        { speed: 0.6, life: 1.5, spread: 0.3 },
       );
     }
     this.cauldron.liquid.slosh.kick(-0.12, 0.1);
