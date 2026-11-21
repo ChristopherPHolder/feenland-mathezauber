@@ -44,7 +44,7 @@ export function leap(since: number): number {
   const x = since / span;
   if (x <= 0 || x >= 1) return 0;
   // A quick launch and a floatier fall: up fast, hang, drop.
-  return Math.sin(Math.pow(x, 0.8) * Math.PI) * 0.55;
+  return Math.sin(Math.pow(x, 0.8) * Math.PI) * 0.42;
 }
 
 /** The baby's size coming out of the egg: tiny at the burst, overshooting a little, then 1. */

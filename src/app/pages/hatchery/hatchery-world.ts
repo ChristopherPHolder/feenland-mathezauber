@@ -451,7 +451,9 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     // screens come a little closer, so the egg stays big and the meadow's edge may crop.
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
     const width = aspect < 1 ? 3.0 : 3.4;
-    const distance = Math.max(2.5 / (2 * tan), width / (2 * tan * aspect));
+    // Wide screens are short: leave headroom for the baby's leap and the grown wings.
+    const height = aspect < 1 ? 2.5 : 2.75;
+    const distance = Math.max(height / (2 * tan), width / (2 * tan * aspect));
     this.camera.position.set(0, 0.85 + distance * 0.3, distance);
     this.camera.lookAt(0, 0.8, 0);
     this.camera.updateProjectionMatrix();

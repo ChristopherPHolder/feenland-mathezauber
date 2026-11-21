@@ -51,7 +51,7 @@ export class ShellShards extends InstancedMesh<SphereGeometry, MeshStandardMater
 
   constructor(readonly capacity = 26) {
     // A curved patch of the egg's surface, centred so it spins round its middle.
-    const geometry = new SphereGeometry(0.42, 4, 3, 0, 0.62, 1.1, 0.55);
+    const geometry = new SphereGeometry(0.42, 3, 2, 0, 0.55, 1.1, 0.5);
     geometry.center();
     super(
       geometry,
@@ -131,7 +131,12 @@ export class ShellShards extends InstancedMesh<SphereGeometry, MeshStandardMater
       const fade = age < life - 0.35 ? 1 : Math.max(0, (life - age) / 0.35);
       pose.position.set(s[0]!, s[1]!, s[2]!);
       pose.rotation.set(s[6]!, s[7]!, 0);
-      pose.scale.setScalar(s[12]! * fade);
+      // Each piece its own shape: some long splinters, some broad chips.
+      pose.scale.set(
+        s[12]! * fade * (0.6 + (i % 4) * 0.25),
+        s[12]! * fade * (1.3 - (i % 3) * 0.3),
+        s[12]! * fade,
+      );
       pose.updateMatrix();
       this.setMatrixAt(i, pose.matrix);
     }
@@ -170,17 +175,17 @@ export class Motes extends Points<BufferGeometry, PointsMaterial> {
     super(
       geometry,
       new PointsMaterial({
-        size: 0.07,
+        // Painted rather than added: added light vanishes against the pale sky.
+        size: 0.075,
         map: glowTexture(),
         vertexColors: true,
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
       }),
     );
     this.colors = colors;
     this.seeds = new Float32Array(total * 4);
-    const palette = ['#ffcf7a', '#ffb070', '#fff1b8', '#ffd6f0'].map((c) => new Color(c));
+    const palette = ['#ffb347', '#ff9a5c', '#ffd166', '#ff8cbf'].map((c) => new Color(c));
     for (let i = 0; i < total; i++) {
       // A golden-angle spiral spreads them evenly without clumps.
       const angle = i * 2.39996;
