@@ -1,35 +1,21 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { parseBestScores } from './crocodile-score';
 const KEY = 'feenland.crocodile-scores.v1';
 /** Best points per crocodile level. Kept apart from earned stars and mastery. */
 @Service()
 export class CrocodileScores {
-  private readonly document = inject(DOCUMENT);
-  readonly best = signal<Readonly<Record<string, number>>>(this.restore());
-  readonly saveFailed = signal(false);
+  /** Stored as `{ version: 1, best }`. */
+  private readonly state = saved(KEY, (stored) => ({
+    version: 1 as const,
+    best: parseBestScores(stored),
+  }));
+  readonly best = computed(() => this.state().best);
+  readonly saveFailed = this.state.saveFailed;
   /** Returns true when `score` beats the stored best for `levelId`. */
   record(levelId: string, score: number): boolean {
     if ((this.best()[levelId] ?? 0) >= score) return false;
-    this.best.update((best) => ({ ...best, [levelId]: score }));
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, best: this.best() }),
-      );
-      this.saveFailed.set(false);
-    } catch {
-      this.saveFailed.set(true);
-    }
+    this.state.update((state) => ({ ...state, best: { ...state.best, [levelId]: score } }));
     return true;
-  }
-  private restore() {
-    try {
-      return parseBestScores(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return {};
-    }
   }
 }
