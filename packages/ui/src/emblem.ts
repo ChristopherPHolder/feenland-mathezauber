@@ -206,6 +206,42 @@ import { Component, input } from '@angular/core';
         <path d="M4 58h56" />
       </svg>
     }
+    @case ('picnic') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M4 44 32 30l28 14-28 14z" fill="#fff6ee" />
+        <path
+          d="m11 40.5 28 14M18 37l28 14M25 33.5l28 14M53 40.5l-28 14M46 37 18 51M39 33.5 11 47.5"
+          stroke="#e2526e"
+          stroke-width="3"
+          opacity="0.75"
+        />
+        <ellipse cx="32" cy="36" rx="15" ry="7" fill="#fff" />
+        <path d="M17 34a15 7 0 0 0 30 0v-3H17z" fill="#d99a4e" />
+        <ellipse cx="32" cy="31" rx="15" ry="7" fill="#f4c77d" />
+        <path d="M32 31 32 24M32 31l13 3M32 31l-13 3" stroke="#a86d12" stroke-width="1.6" />
+        <path d="M32 31V24a15 7 0 0 1 13 3.5z" fill="#e2526e" />
+        <circle cx="22" cy="14" r="5" fill="#c4234a" />
+        <circle cx="30" cy="11" r="4" fill="#c4234a" />
+        <path d="M22 9q2-4 6-4M30 7q1-3 4-3" stroke="#3f7d2c" stroke-width="1.6" />
+      </svg>
+    }
+    @case ('glass-workshop') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M14 28a18 18 0 0 1 18-18v24H14z" fill="#e0445f" />
+        <path d="M32 10a18 18 0 0 1 18 18v6H32z" fill="#f2a227" />
+        <path d="M14 34h18v24H14z" fill="#3d9be0" />
+        <path d="M32 34h18v24H32z" fill="#47b25a" />
+        <path d="M14 58V28a18 18 0 0 1 36 0v30zM14 34h36M32 10v48" stroke-width="3" />
+        <path d="M8 58h48" />
+        <path d="m53 6 1.4 3.6L58 11l-3.6 1.4L53 16l-1.4-3.6L48 11l3.6-1.4z" class="gold" />
+      </svg>
+    }
+    @case ('shapes') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M20 12h24l12 14-24 28L8 26z" fill="#c6b5ff" />
+        <path d="M8 26h48M20 12l6 14 6 28 6-28 6-14M26 26l6-14 6 14" />
+      </svg>
+    }
     @case ('scales') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M24 58h16l-3-5H27z" fill="#c9a24a" />
@@ -232,6 +268,36 @@ import { Component, input } from '@angular/core';
         <path d="M4 58h56" />
       </svg>
     }
+    @case ('meadow') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="22" y="6" width="38" height="34" rx="4" fill="#c89b62" />
+        <rect x="26" y="10" width="30" height="26" rx="2" class="cream" />
+        <path d="M31 33V24m9 9V16m9 17v-6" stroke="#4f9a3a" stroke-width="4" />
+        <circle cx="31" cy="22" r="3" fill="#f4a0c0" />
+        <circle cx="40" cy="14" r="3" class="gold" />
+        <circle cx="49" cy="25" r="3" fill="#b9a3e3" />
+        <path d="M30 40v14M52 40v14" stroke="#8a5a33" stroke-width="3" />
+        <path d="M2 58q30-8 60 0v4H2z" fill="#7cc46a" />
+        <ellipse cx="16" cy="50" rx="12" ry="8" fill="#5fb34a" />
+        <circle cx="10" cy="41" r="4.5" fill="#5fb34a" />
+        <circle cx="21" cy="41" r="4.5" fill="#5fb34a" />
+        <circle cx="10" cy="41" r="2" class="dot" />
+        <circle cx="21" cy="41" r="2" class="dot" />
+        <path d="M11 52q5 3 10 0" stroke-width="1.6" />
+      </svg>
+    }
+    @case ('clock-tower') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M14 58V26h36v32z" fill="#e8d3b4" />
+        <path d="M10 27 32 6l22 21z" fill="#7a5ac0" />
+        <circle cx="32" cy="38" r="12" fill="#fff8e6" />
+        <path d="M32 29v9l6 4" stroke-width="2.6" />
+        <path d="M32 27.5v2m0 17v2M21.5 38h2m17 0h2" stroke-width="1.6" />
+        <path d="M28 14q4-5 8 0v5h-8z" class="gold" />
+        <circle cx="32" cy="38" r="1.6" fill="#2a2350" stroke="none" />
+        <path d="M4 58h56" />
+      </svg>
+    }
     @case ('dragon-duel') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M4 56q28-10 56 0v4H4z" fill="#a8dca0" />
@@ -250,6 +316,21 @@ import { Component, input } from '@angular/core';
         <circle cx="45.5" cy="37.5" r="1.6" fill="#2a2148" stroke="none" />
         <circle cx="52.5" cy="37.5" r="1.6" fill="#2a2148" stroke="none" />
         <path d="M41 25l3 3m4-6v4m6-2-3 3" stroke-width="2" />
+      </svg>
+    }
+    @case ('gem-mine') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M2 6q30-8 60 0v12H2z" fill="#3b2a52" stroke="none" />
+        <path d="m10 12 3-5 3 5-3 4zm38-1 3-5 3 5-3 4z" fill="#b998ea" stroke-width="1.2" />
+        <rect x="16" y="16" width="5" height="22" rx="2" fill="#8a5cc7" />
+        <rect x="24" y="20" width="4.5" height="18" rx="2" fill="#3d8fe0" />
+        <rect x="30.5" y="20" width="4.5" height="18" rx="2" fill="#3d8fe0" />
+        <path d="m45 18 6 7-6 9-6-9z" fill="#e2467c" />
+        <path d="M8 34h48l-5 16H13z" fill="#a46b35" />
+        <path d="M8 34h48" stroke-width="3" />
+        <circle cx="20" cy="53" r="5" fill="#5b6270" />
+        <circle cx="44" cy="53" r="5" fill="#5b6270" />
+        <path d="M2 60h60" />
       </svg>
     }
     @case ('numbers') {
