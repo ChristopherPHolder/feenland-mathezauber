@@ -172,6 +172,9 @@ circle.gone {
 :host-context(.calm-motion) circle.lit {
   animation: none;
 }
-:host-context(.calm-motion) :is(.knife, .finger, circle, .dough) {
+:host-context(.calm-motion) .knife,
+:host-context(.calm-motion) .finger,
+:host-context(.calm-motion) circle,
+:host-context(.calm-motion) .dough {
   transition: none;
 }
