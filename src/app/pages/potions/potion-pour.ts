@@ -168,7 +168,7 @@ export class PourStream {
         .normalize();
       this.across.copy(this.tangent).cross(this.side).normalize();
       const wobble = calm ? 0 : Math.sin(s * 28 - t * 22) * 0.008;
-      const radius = 0.075 * (1 - 0.4 * s) + wobble;
+      const radius = 0.095 * (1 - 0.4 * s) + wobble;
       for (let k = 0; k < SIDES; k++) {
         const angle = (k / SIDES) * Math.PI * 2;
         const cos = Math.cos(angle);

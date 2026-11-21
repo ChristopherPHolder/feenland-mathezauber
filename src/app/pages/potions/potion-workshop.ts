@@ -180,6 +180,11 @@ export class Workshop {
       [-5.9, 4.1],
       [6.0, 2.5],
       [5.7, 4.1],
+      // Further out, for wide screens.
+      [-10.2, 1.7],
+      [-9.8, 3.4],
+      [10.0, 1.7],
+      [10.4, 3.4],
     ];
     const plank = new InstancedMesh(new BoxGeometry(3.4, 0.14, 0.75), wood, spots.length);
     const bracket = new InstancedMesh(new BoxGeometry(0.1, 0.45, 0.5), wood, spots.length * 2);

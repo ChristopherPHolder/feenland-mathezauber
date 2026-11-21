@@ -57,13 +57,15 @@ const FLY_TIME = 0.45;
 const POUR_DELAY = 0.55;
 /** How far a pouring bottle tips, in radians. */
 const TIP = 1.95;
+/** How much bigger than the flat picture's bottles the 3D ones are drawn. */
+const BOTTLE_SIZE = 1.2;
 /** The bottle's belly centre above its base; it tips around this point. */
-const BELLY = 0.68;
+const BELLY = 0.68 * BOTTLE_SIZE;
 const COINS = 24;
 const DEG = Math.PI / 180;
 
-const DONE_COLOR = new Color('#ffc13b');
-const FIZZ_COLOR = new Color('#9a94b4');
+const DONE_COLOR = new Color('#ffb42e');
+const FIZZ_COLOR = new Color('#7d7896');
 const BASE_COLOR = new Color(BREW_COLOR);
 const STEAM = ['#fff7e0', '#ffd6f0', '#fff0a8', '#e6dcff'];
 
@@ -77,6 +79,8 @@ const FRAME_POINTS: readonly Vector3[] = [
   new Vector3(-SHELF_WIDTH / 2, 1.7, SHELF_Z),
   new Vector3(SHELF_WIDTH / 2, 1.7, SHELF_Z),
   new Vector3(3.2, 0, -1.6),
+  // The top of a bottle pouring over the rim.
+  new Vector3(1.9, 3.6, POT_Z + 0.25),
 ];
 
 interface Leaving {
@@ -108,6 +112,7 @@ interface BottleView {
   readonly glass: MeshStandardMaterial;
   readonly potionMaterial: MeshStandardMaterial;
   readonly tag: Sprite;
+  readonly cork: Mesh;
   readonly color: Color;
   x: number;
   born: number;
@@ -355,7 +360,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     const { width, height } = this;
     const room = { x: width * 0.94, y: height * 0.9 };
     // Tall screens look down more steeply, so the floor between cauldron and shelf fills them.
-    const pitch = 24 + 12 * Math.max(0, Math.min(1, (1.25 - aspect) / 0.8));
+    const pitch = 24 + 20 * Math.max(0, Math.min(1, (1.5 - aspect) / 0.8));
     let distance = 7;
     let box = this.aim(distance, pitch);
     while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 80) {
@@ -486,7 +491,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     // A dead-end mix wobbles and puffs grey.
     view.body.rotation.z = view.fizzAt === undefined ? 0 : shake(t, view.fizzAt, 0.7, 0.14);
     if (view.fizzAt !== undefined && t >= view.fizzAt && t - dt < view.fizzAt) {
-      this.steam.puff(view.x, 1.3, SHELF_Z, '#c4c0d4', 6, 0.45, 0.6, { speed: 0.5 });
+      this.steam.puff(view.x, 1.3, SHELF_Z, '#d8d4e6', 10, 0.6, 0.75, { speed: 0.55 });
     }
     // The potion lags behind the bottle's movement and swings back.
     const vx = dt > 0 ? (group.position.x - view.lastX) / dt : 0;
@@ -521,8 +526,8 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     const age = t - pour.start;
     const pose = pourPose(age);
     const scale = this.cauldron.group.scale.x;
-    const toX = pour.side * 1.2 * scale;
-    const toY = (SURFACE_Y + 1.0) * scale - BELLY;
+    const toX = pour.side * 1.5 * scale;
+    const toY = (SURFACE_Y + 1.45) * scale - BELLY;
     const group = view.group;
     group.position.x = pour.fromX + (toX - pour.fromX) * pose.travel;
     group.position.y =
@@ -537,9 +542,16 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     view.potion.scale.setScalar(Math.max(0.05, 1 - pose.poured * 0.75));
     view.glass.emissiveIntensity = 0;
     view.tag.visible = pose.travel < 0.6;
+    // The cork pops off just before the bottle tips, and spins away.
+    const popped = age - POUR.tipStart;
+    view.cork.visible = popped < 0.45;
+    if (popped >= 0) {
+      view.cork.position.set(pour.side * popped * 0.9, 0.8 + popped * 2.2 - popped * popped * 5, 0);
+      view.cork.rotation.z = pour.side * popped * 14;
+    }
 
     group.updateMatrixWorld(true);
-    this.mouth.set(0, 0.75 - BELLY, 0);
+    this.mouth.set(0, 0.75, 0);
     view.body.localToWorld(this.mouth);
     const liquid = this.cauldron.liquid;
     const landX = pour.side * 0.32;
@@ -594,20 +606,20 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     // A right potion flares up and keeps glowing with a slow pulse; a fizzle goes dull.
     const flare = right ? Math.max(0, 1 - since / 0.8) : 0;
     const pulse = right && !calm ? Math.sin(t * 4) * 0.15 : 0;
-    const glowGoal = right ? 1.0 + flare * 0.9 + pulse : wrong ? 0.4 : 0.75;
+    const glowGoal = right ? 0.5 + flare * 0.6 + pulse * 0.6 : wrong ? 0.3 : 0.75;
     this.glow = approach(this.glow, glowGoal, 8, dt);
     this.cauldron.liquid.paint(this.liquidColor, this.glow);
     this.potLight.color.copy(this.liquidColor);
     this.potLight.intensity = approach(
       this.potLight.intensity,
-      right ? 9 + flare * 8 : wrong ? 2.5 : 5,
+      right ? 5 + flare * 4 : wrong ? 2.5 : 5,
       6,
       dt,
     );
     const haloMaterial = this.halo.material;
     haloMaterial.opacity = approach(
       haloMaterial.opacity,
-      right ? 0.5 + flare * 0.4 + pulse : 0,
+      right ? 0.32 + flare * 0.3 + pulse * 0.5 : 0,
       5,
       dt,
     );
@@ -776,10 +788,11 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     const group = new Group();
     const body = new Group();
     body.position.y = BELLY;
+    body.scale.setScalar(BOTTLE_SIZE);
     const glass = new MeshStandardMaterial({
       color: '#eaf4ff',
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.4,
       roughness: 0.08,
       emissive: '#ffd23f',
       emissiveIntensity: 0,
@@ -812,7 +825,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       new SpriteMaterial({ map: label.texture, depthTest: false, transparent: true }),
     );
     tag.scale.set(0.72, 0.54, 1);
-    tag.position.set(0, 0.62, 0.5);
+    tag.position.set(0, 0.7, 0.6);
     tag.renderOrder = 10;
     group.add(body, tag);
     const index = frame.bottles.findIndex((item) => item.id === bottle.id);
@@ -828,6 +841,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       glass,
       potionMaterial,
       tag,
+      cork,
       color,
       x,
       born,
