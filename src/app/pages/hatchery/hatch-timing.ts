@@ -52,7 +52,7 @@ export function popScale(since: number): number {
   if (since <= 0) return 0.05;
   const x = clamp01(since / 0.55);
   // An elastic pop: past full size, back a bit, settle.
-  return Math.max(0.05, 1 - Math.cos(x * Math.PI * 2.2) * (1 - x) ** 2.2);
+  return Math.max(0.05, 1 - Math.cos(x * Math.PI * 2.2) * (1 - x) ** 3);
 }
 
 /** Stretch along y for the baby's leap: tall going up, squashed on landing. */

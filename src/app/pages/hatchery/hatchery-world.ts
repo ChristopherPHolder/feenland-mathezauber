@@ -23,7 +23,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel, RAINBOW } from './dragon-model';
 import { buildNest, EGG_HEIGHT, EggModel, SPLIT } from './egg-model';
 import type { Dragon } from './dragons';
-import { Flare, glowTexture, Motes, ShellShards } from './hatch-fx';
+import { Flare, Motes, ShellShards } from './hatch-fx';
 import {
   crackJolt,
   crackSpread,
@@ -151,7 +151,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     const nook = this.buildNook();
     const nest = buildNest();
     for (const group of [meadow, nook, nest]) mergeStatic(group);
-    this.scene.add(meadow, nook, nest, this.buildDistance());
+    this.scene.add(meadow, nook, nest);
 
     this.ember = new Mesh(
       new CircleGeometry(0.46, 32),
@@ -390,23 +390,25 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
    */
   private buildNook(): Group {
     const nook = new Group();
-    const stone = new MeshStandardMaterial({ color: '#b9a8d6', roughness: 0.95 });
-    const stoneDark = new MeshStandardMaterial({ color: '#9d8cc0', roughness: 0.95 });
-    const moss = new MeshStandardMaterial({ color: '#86c98a', roughness: 0.9 });
+    const stone = new MeshStandardMaterial({ color: '#dccbe6', roughness: 0.95 });
+    const stoneDark = new MeshStandardMaterial({ color: '#c9b4da', roughness: 0.95 });
+    const moss = new MeshStandardMaterial({ color: '#9fd69a', roughness: 0.9 });
+    // Two low arms of boulders round the back corners frame the nest; the middle stays open
+    // to the sky, so the egg keeps a clear, light background.
     const boulders: readonly [number, number, number, number, number][] = [
-      // angle round the back, distance, radius, height squash, which stone
-      [-2.45, 1.65, 0.62, 0.95, 0],
-      [-2.05, 1.8, 0.78, 1.15, 1],
-      [-1.62, 1.85, 0.7, 1.35, 0],
-      [-1.2, 1.78, 0.6, 1.05, 1],
-      [-0.82, 1.62, 0.5, 0.8, 0],
-      [-2.78, 1.35, 0.42, 0.75, 1],
+      // angle round the meadow, distance, radius, height squash, which stone
+      [-2.55, 1.75, 0.42, 0.9, 0],
+      [-2.2, 1.8, 0.5, 1.15, 1],
+      [-1.85, 1.86, 0.34, 0.8, 0],
+      [-1.0, 1.82, 0.46, 1.05, 1],
+      [-0.65, 1.75, 0.36, 0.85, 0],
+      [-2.85, 1.55, 0.28, 0.8, 1],
     ];
     for (const [angle, distance, radius, squash, kind] of boulders) {
       const rock = new Mesh(new DodecahedronGeometry(radius, 1), kind ? stoneDark : stone);
       rock.position.set(
         Math.cos(angle) * distance,
-        radius * squash * 0.55,
+        radius * squash * 0.45,
         Math.sin(angle) * distance,
       );
       rock.scale.set(1, squash, 0.85);
@@ -424,9 +426,9 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     // Crystal clusters between the boulders catch the hearth light.
     const crystal = new OctahedronGeometry(0.16, 0);
     const clusters: readonly [number, number, number][] = [
-      [-1.25, 0.1, -1.45],
-      [1.05, 0.1, -1.45],
-      [-1.75, 0.15, -0.6],
+      [-0.95, 0.05, -1.35],
+      [0.85, 0.05, -1.4],
+      [-1.45, 0.05, -0.8],
     ];
     for (const [x, y, z] of clusters) {
       for (let i = 0; i < 4; i++) {
@@ -441,48 +443,6 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     }
     crystal.dispose();
     return nook;
-  }
-
-  /** Little islands far away in the haze give the sky depth. */
-  private buildDistance(): Group {
-    const far = new Group();
-    const haze = new MeshBasicMaterial({ color: '#e9dcf5' });
-    const hazeGreen = new MeshBasicMaterial({ color: '#cfe8dc' });
-    const glowDot = new MeshBasicMaterial({
-      map: glowTexture(),
-      color: '#ffffff',
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    });
-    const islands: readonly [number, number, number, number][] = [
-      [-4.2, 1.6, -7, 0.9],
-      [4.6, 2.3, -8, 0.7],
-      [2.6, 0.4, -6, 0.45],
-    ];
-    for (const [x, y, z, s] of islands) {
-      const top = new Mesh(new CylinderGeometry(1, 1, 0.18, 20), hazeGreen);
-      top.position.set(x, y, z);
-      top.scale.setScalar(s);
-      const under = new Mesh(new ConeGeometry(0.98, 1.1, 20), haze);
-      under.rotation.x = Math.PI;
-      under.position.set(x, y - 0.6 * s, z);
-      under.scale.setScalar(s);
-      far.add(top, under);
-    }
-    // Soft pale clouds drifting behind the islands.
-    for (const [x, y, z, s] of [
-      [-2.6, 2.9, -9, 3.2],
-      [3.4, 3.4, -10, 3.8],
-      [0.4, 0.2, -11, 4.2],
-    ] as const) {
-      const cloud = new Mesh(new CircleGeometry(0.5, 20), glowDot);
-      cloud.position.set(x, y, z);
-      cloud.scale.set(s * 1.6, s * 0.7, 1);
-      far.add(cloud);
-    }
-    mergeStatic(far);
-    return far;
   }
 
   protected override layout(aspect: number) {
@@ -623,8 +583,8 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     dragon.root.visible = true;
     const y = SPLIT * EGG_HEIGHT + 0.05;
     const calm = this.calm;
-    const shell = this.frame?.egg.shell ?? '#fff';
-    const spots = this.frame?.egg.spots ?? '#ffb35c';
+    // The page has already moved on to the next egg: the shell comes from the one hatching.
+    const { shell, spots } = egg.dragon;
     this.shards.burst(y, shell, spots, calm ? 10 : 20, calm ? 0.6 : 1);
     for (const [index, color] of [...RAINBOW, '#ffe27a', '#fffefc'].entries())
       this.sparks.burst({ x: 0, y: y + 0.1, z: 0.1 }, color, calm ? 3 : 7, {
@@ -662,7 +622,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     dragon.root.position.y = IN_SHELL * (1 - settle) + leap(since) * (calm ? 0.5 : 1);
     const at = (moment: number) => since >= moment && since - dt < moment;
     if (at(HATCH_LAND - 0.02))
-      this.dust.burst({ x: 0, y: 0.4, z: 0.2 }, this.frame?.egg.shell ?? '#fff', 6, {
+      this.dust.burst({ x: 0, y: 0.4, z: 0.2 }, egg.dragon.shell, 6, {
         speed: 0.9,
         spread: 0.6,
         life: 0.5,
