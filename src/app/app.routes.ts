@@ -15,6 +15,7 @@ import { DrumRoute } from './pages/drums/drum-route';
 import { StarRoute } from './pages/star-catcher/star-route';
 import { FireworkRoute } from './pages/fireworks/firework-route';
 import { GondolaRoute } from './pages/gondola/gondola-route';
+import { MeadowRoute } from './pages/meadow/meadow-route';
 import { PicnicRoute } from './pages/picnic/picnic-route';
 import { GlassRoute } from './pages/glass/glass-route';
 import { ScalesRoute } from './pages/scales/scales-route';
@@ -168,6 +169,16 @@ export const routes: Routes = [
         : null,
     data: { focusedGame: true },
     component: GondolaRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^meadow-(?:[1-9]|10)$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: MeadowRoute,
   },
   {
     matcher: (segments) =>
