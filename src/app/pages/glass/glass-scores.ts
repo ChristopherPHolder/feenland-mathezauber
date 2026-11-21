@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import type { GlassArt } from './glass-frame';
 
 const KEY = 'feenland.glass.v1';
@@ -87,8 +87,7 @@ export function parseGlass(value: unknown): GlassRecord {
  */
 @Service()
 export class GlassScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly state = signal<GlassRecord>(this.restore());
+  private readonly state = saved(KEY, parseGlass);
   readonly best = computed(() => this.state().best);
   readonly made = computed(() => this.state().made);
   /** The gallery in level order. */
@@ -100,34 +99,18 @@ export class GlassScores {
 
   /** One more window or tower made. */
   make() {
-    this.update({ made: this.state().made + 1 });
+    this.state.update((state) => ({ ...state, made: state.made + 1 }));
   }
 
   /** Records a finished commission. Returns whether it was a new best. */
   finish(levelId: string, score: number, showpiece: GlassArt | null): { best: boolean } {
     const state = this.state();
     const best = (state.best[levelId] ?? 0) < score;
-    this.update({
+    this.state.set({
+      ...state,
       best: best ? { ...state.best, [levelId]: score } : state.best,
       gallery: showpiece ? { ...state.gallery, [levelId]: showpiece } : state.gallery,
     });
     return { best };
-  }
-
-  private update(change: Partial<GlassRecord>) {
-    this.state.update((state) => ({ ...state, ...change }));
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify(this.state()));
-    } catch {
-      /* The workshop remembers this visit only. */
-    }
-  }
-
-  private restore(): GlassRecord {
-    try {
-      return parseGlass(JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'));
-    } catch {
-      return empty();
-    }
   }
 }
