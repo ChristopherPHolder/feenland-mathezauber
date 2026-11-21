@@ -1,0 +1,341 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  answerChoices,
+  canCrack,
+  canFuse,
+  checkCrack,
+  classifyAnswer,
+  comeBack,
+  crack,
+  cracksFor,
+  createRound,
+  fuse,
+  fusesFor,
+  isMastered,
+  mineCatalog,
+  mineLevel,
+  mineLevels,
+  nextPay,
+  nextPour,
+  oilSeconds,
+  orderPoints,
+  orderText,
+  parseMinePace,
+  pilesOf,
+  roundStars,
+  roundTo,
+  seeded,
+  settled,
+  shelvesFor,
+  startPiles,
+  target,
+  unfused,
+  valueOf,
+  wrongPile,
+} from './mine-math';
+
+/** Every order a level can ask, from many seeded rounds. */
+function ordersOf(stage: number, rounds = 60) {
+  const level = mineLevel(`mine-${stage}`)!;
+  return Array.from({ length: rounds }, (_, seed) => createRound(level, seeded(seed + 1))).flat();
+}
+
+describe('piles', () => {
+  it('splits a number into gems, bars and blocks and back', () => {
+    expect(pilesOf(347)).toEqual([7, 4, 3]);
+    expect(pilesOf(406)).toEqual([6, 0, 4]);
+    expect(pilesOf(58)).toEqual([8, 5, 0]);
+    expect(valueOf([13, 4, 0])).toBe(53);
+    expect(settled([13, 4, 0])).toBe(false);
+    expect(settled([3, 5, 0])).toBe(true);
+  });
+
+  it('fuses ten gems into a bar and ten bars into a block, never on its own', () => {
+    expect(canFuse([9, 4, 0], 0)).toBe(false);
+    expect(fuse([9, 4, 0], 0)).toEqual([9, 4, 0]);
+    expect(fuse([13, 4, 0], 0)).toEqual([3, 5, 0]);
+    expect(fuse([3, 12, 2], 1)).toEqual([3, 2, 3]);
+    expect(canFuse([3, 3, 12], 2)).toBe(false);
+  });
+
+  it('cracks a bar into ten gems and a block into ten bars, never gems', () => {
+    expect(crack([2, 4, 0], 1)).toEqual([12, 3, 0]);
+    expect(crack([3, 0, 4], 2)).toEqual([3, 10, 3]);
+    expect(canCrack([3, 0, 4], 1)).toBe(false);
+    expect(canCrack([3, 4, 4], 0)).toBe(false);
+    expect(valueOf(crack(pilesOf(403), 2))).toBe(403);
+  });
+});
+
+describe('regrouping', () => {
+  it('finds every fuse of a sum, ones first', () => {
+    expect(fusesFor(38, 5)).toEqual([0]);
+    expect(fusesFor(38, 25)).toEqual([0]);
+    expect(fusesFor(456, 278)).toEqual([0, 1]);
+    expect(fusesFor(250, 170)).toEqual([1]);
+    expect(fusesFor(95, 5)).toEqual([0, 1]);
+    expect(fusesFor(23, 45)).toEqual([]);
+  });
+
+  it('finds every crack of a difference, through a zero too', () => {
+    expect(cracksFor(42, 7)).toEqual([1]);
+    expect(cracksFor(62, 27)).toEqual([1]);
+    expect(cracksFor(403, 128)).toEqual([2, 1]);
+    expect(cracksFor(532, 271)).toEqual([2]);
+    expect(cracksFor(342, 158)).toEqual([1, 2]);
+    expect(cracksFor(58, 23)).toEqual([]);
+  });
+});
+
+describe('level generators', () => {
+  it('has twelve levels in five topics with stable ids', () => {
+    expect(mineLevels.map((level) => level.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(mineCatalog[0].id).toBe('mine-1');
+    expect(new Set(mineLevels.map((level) => level.group)).size).toBe(5);
+    expect(mineLevel('mine-12')?.strict).toBe(true);
+    expect(mineLevel('mine-13')).toBeUndefined();
+    expect(mineLevel('gondola-1')).toBeUndefined();
+  });
+
+  it('plays six orders and a royal crown, none asked twice', () => {
+    for (const level of mineLevels) {
+      const round = createRound(level, seeded(level.stage));
+      expect(round).toHaveLength(7);
+      expect(round.filter((order) => order.royal)).toEqual([round[6]]);
+      expect(round[6].treasure).toBe('crown');
+      expect(new Set(round.map((order) => order.treasure)).size).toBe(7);
+      expect(new Set(round.map((order) => orderText(order))).size).toBe(7);
+    }
+  });
+
+  it('builds numbers to 100 from bars and gems, with no empty pile (level 1)', () => {
+    for (const order of ordersOf(1)) {
+      expect(order.kind).toBe('build');
+      expect(order.a).toBeGreaterThanOrEqual(11);
+      expect(order.a).toBeLessThanOrEqual(99);
+      expect(order.a % 10).not.toBe(0);
+    }
+  });
+
+  it('builds numbers to 1000 (level 2) and numbers with an empty pile (level 3)', () => {
+    for (const order of ordersOf(2)) {
+      expect(order.a).toBeGreaterThanOrEqual(111);
+      expect(pilesOf(order.a)).not.toContain(0);
+    }
+    for (const order of ordersOf(3)) {
+      expect(order.a).toBeGreaterThanOrEqual(101);
+      expect(order.a).toBeLessThanOrEqual(990);
+      expect(pilesOf(order.a).slice(0, 2)).toContain(0);
+    }
+  });
+
+  it('steps by ten or a hundred inside one pile, never fusing or cracking (level 4)', () => {
+    const steps = new Set<number>();
+    for (const order of ordersOf(4)) {
+      expect(order.kind).toBe('step');
+      steps.add(order.b);
+      const from = pilesOf(order.a);
+      const to = pilesOf(target(order));
+      const changed = [0, 1, 2].filter((place) => from[place] !== to[place]);
+      expect(changed).toEqual([Math.abs(order.b) === 10 ? 1 : 2]);
+      expect(target(order)).toBeGreaterThanOrEqual(100);
+    }
+    expect([...steps].sort((x, y) => x - y)).toEqual([-100, -10, 10, 100]);
+  });
+
+  it('fuses exactly once in the ones on levels 5 and 6, and stays under 100', () => {
+    for (const stage of [5, 6]) {
+      for (const order of ordersOf(stage)) {
+        expect(order.kind).toBe('add');
+        expect(fusesFor(order.a, order.b)).toEqual([0]);
+        expect(target(order)).toBeLessThanOrEqual(99);
+      }
+    }
+    for (const order of ordersOf(5)) expect(order.b).toBeLessThan(10);
+    for (const order of ordersOf(6)) expect(order.b).toBeGreaterThanOrEqual(10);
+  });
+
+  it('fuses once or twice on level 7, twice on the royal order, never past 999', () => {
+    const kinds = new Set<string>();
+    for (const order of ordersOf(7)) {
+      const fuses = fusesFor(order.a, order.b);
+      expect(fuses.length).toBeGreaterThanOrEqual(1);
+      expect(fuses).not.toContain(2);
+      expect(target(order)).toBeLessThanOrEqual(999);
+      expect(order.a).toBeGreaterThanOrEqual(100);
+      expect(order.b).toBeGreaterThanOrEqual(100);
+      if (order.royal) expect(fuses).toEqual([0, 1]);
+      kinds.add(fuses.join());
+    }
+    expect([...kinds].sort()).toEqual(['0', '0,1', '1']);
+  });
+
+  it('cracks exactly one bar on levels 8 and 9', () => {
+    for (const stage of [8, 9]) {
+      for (const order of ordersOf(stage)) {
+        expect(order.kind).toBe('sub');
+        expect(cracksFor(order.a, order.b)).toEqual([1]);
+        expect(target(order)).toBeGreaterThan(0);
+      }
+    }
+    for (const order of ordersOf(8)) expect(order.b).toBeLessThan(10);
+    for (const order of ordersOf(9)) expect(order.b).toBeGreaterThanOrEqual(10);
+  });
+
+  it('cracks a block on level 10, through a zero on every other order and the royal one', () => {
+    let zeros = 0;
+    for (const order of ordersOf(10)) {
+      const cracks = cracksFor(order.a, order.b);
+      expect(cracks).toContain(2);
+      if (Math.floor(order.a / 10) % 10 === 0) {
+        zeros++;
+        expect(cracks).toEqual([2, 1]);
+      }
+      if (order.royal) expect(Math.floor(order.a / 10) % 10).toBe(0);
+    }
+    expect(zeros).toBeGreaterThan(60 * 3);
+  });
+
+  it('never regroups on the levels that are not about it', () => {
+    for (const stage of [1, 2, 3, 4, 11]) {
+      for (const order of ordersOf(stage)) expect(['build', 'step', 'round']).toContain(order.kind);
+    }
+    for (const stage of [5, 6, 7])
+      for (const order of ordersOf(stage)) expect(order.kind).toBe('add');
+    for (const stage of [8, 9, 10])
+      for (const order of ordersOf(stage)) expect(order.kind).toBe('sub');
+  });
+
+  it('rounds numbers that sit between two shelves (level 11)', () => {
+    const tos = new Set<number>();
+    for (const order of ordersOf(11)) {
+      expect(order.kind).toBe('round');
+      expect(order.a % order.b).not.toBe(0);
+      tos.add(order.b);
+      const [low, high] = shelvesFor(order);
+      expect([low, high]).toContain(target(order));
+      expect(high - low).toBe(order.b);
+    }
+    expect([...tos].sort((x, y) => x - y)).toEqual([10, 100]);
+  });
+
+  it('mixes every kind of order on the master level, shown as digits', () => {
+    const level = mineLevel('mine-12')!;
+    expect(level.digits).toBe(true);
+    const kinds = new Set(ordersOf(12).map((order) => order.kind));
+    expect([...kinds].sort()).toEqual(['add', 'build', 'round', 'sub']);
+    for (const order of ordersOf(12)) {
+      if (order.kind === 'add') expect(fusesFor(order.a, order.b).length).toBeGreaterThan(0);
+      if (order.kind === 'sub') expect(cracksFor(order.a, order.b)).toContain(2);
+    }
+  });
+});
+
+describe('orders', () => {
+  it('starts empty to build and full to step or take away', () => {
+    expect(startPiles({ kind: 'build', a: 347, b: 0 })).toEqual([0, 0, 0]);
+    expect(startPiles({ kind: 'sub', a: 42, b: 7 })).toEqual([2, 4, 0]);
+    expect(orderText({ kind: 'step', a: 357, b: -100 })).toBe('357 − 100');
+    expect(orderText({ kind: 'sub', a: 42, b: 7 })).toBe('42 − 7');
+  });
+
+  it('rounds a five up, as in school', () => {
+    expect(roundTo(345, 10)).toBe(350);
+    expect(roundTo(344, 10)).toBe(340);
+    expect(roundTo(350, 100)).toBe(400);
+    expect(roundTo(349, 100)).toBe(300);
+  });
+
+  it('puts a missed order back once before the royal order', () => {
+    const round = createRound(mineLevels[0], seeded(3));
+    const next = comeBack(round, round[1]);
+    expect(next).toHaveLength(8);
+    expect(next[6]).toMatchObject({ a: round[1].a, comeback: true });
+    expect(next[7].royal).toBe(true);
+  });
+});
+
+describe('checking moves', () => {
+  it('points at the biggest wrong pile of a built cart, never at a count', () => {
+    expect(wrongPile([7, 4, 3], 347)).toBeNull();
+    expect(wrongPile([7, 3, 3], 347)).toBe(1);
+    expect(wrongPile([7, 3, 2], 347)).toBe(2);
+    expect(wrongPile([6, 0, 4], 406)).toBeNull();
+  });
+
+  it('finds a pile of ten still waiting to fuse, and what to pour or pay next', () => {
+    expect(unfused([13, 4, 0])).toBe(0);
+    expect(unfused([13, 4, 0], 0)).toBeNull();
+    expect(unfused([3, 10, 4])).toBe(1);
+    expect(unfused([3, 5, 12])).toBeNull();
+    expect(nextPour([0, 2, 1])).toBe(1);
+    expect(nextPour([0, 0, 0])).toBeNull();
+    expect(nextPay([8, 2, 1])).toBe(0);
+  });
+
+  it('cracks only the nearest pile above a short one', () => {
+    const owe = pilesOf(128);
+    expect(checkCrack(pilesOf(403), owe, 0, 1)).toBe('empty');
+    expect(checkCrack(pilesOf(403), owe, 0, 2)).toBe('ok');
+    expect(checkCrack([3, 10, 3], owe, 0, 1)).toBe('ok');
+    expect(checkCrack(pilesOf(442), owe, 0, 2)).toBe('nearer');
+    expect(checkCrack(pilesOf(449), owe, 0, 1)).toBe('enough');
+    expect(checkCrack(pilesOf(449), owe, 1, 1)).toBe('below');
+  });
+});
+
+describe('answers', () => {
+  it('offers the answer, the no-fuse slip and near misses in counting order', () => {
+    const order = { kind: 'add', a: 38, b: 25 } as const;
+    for (let seed = 1; seed < 30; seed++) {
+      const choices = answerChoices(order, seeded(seed));
+      expect(choices).toHaveLength(4);
+      expect(choices).toContain(63);
+      expect(choices).toContain(53);
+      expect([...choices].sort((x, y) => x - y)).toEqual(choices);
+      expect(new Set(choices).size).toBe(4);
+    }
+  });
+
+  it('names the no-fuse and no-crack slips', () => {
+    expect(classifyAnswer({ kind: 'add', a: 38, b: 5 }, 33)).toBe('noFuse');
+    expect(classifyAnswer({ kind: 'sub', a: 42, b: 7 }, 45)).toBe('noCrack');
+    expect(classifyAnswer({ kind: 'sub', a: 42, b: 7 }, 36)).toBe('other');
+  });
+
+  it('keeps choices inside the level range', () => {
+    for (const order of ordersOf(8, 20)) {
+      const choices = answerChoices(order, seeded(order.a));
+      expect(Math.max(...choices)).toBeLessThanOrEqual(99);
+      expect(Math.min(...choices)).toBeGreaterThanOrEqual(1);
+    }
+  });
+});
+
+describe('score and pace', () => {
+  it('doubles the royal order and the mother lode, and adds the lantern bonus', () => {
+    const plain = { firstTry: false, lantern: false, lode: false, royal: false };
+    expect(orderPoints(plain)).toBe(10);
+    expect(orderPoints({ ...plain, firstTry: true })).toBe(20);
+    expect(orderPoints({ ...plain, firstTry: true, lode: true })).toBe(40);
+    expect(orderPoints({ ...plain, firstTry: true, lode: true, royal: true })).toBe(80);
+    expect(orderPoints({ ...plain, lantern: true })).toBe(25);
+  });
+
+  it('gives three stars for six first tries of seven and two for four', () => {
+    expect(roundStars(7)).toBe(3);
+    expect(roundStars(6)).toBe(3);
+    expect(roundStars(5)).toBe(2);
+    expect(roundStars(4)).toBe(2);
+    expect(roundStars(3)).toBe(1);
+    expect(isMastered(mineLevels[0], 2)).toBe(true);
+    expect(isMastered(mineLevels[11], 2)).toBe(false);
+  });
+
+  it('burns the lantern longer for adding and taking away', () => {
+    expect(oilSeconds('off', 'add')).toBe(0);
+    expect(oilSeconds('normal', 'add')).toBeGreaterThan(oilSeconds('normal', 'build'));
+    expect(parseMinePace('fast')).toBe('fast');
+    expect(parseMinePace('nope')).toBe('off');
+  });
+});

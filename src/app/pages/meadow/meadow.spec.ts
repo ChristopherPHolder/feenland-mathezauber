@@ -1,0 +1,312 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { WritableSignal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { CompletionService } from '../../core/completion';
+import { Meadow } from './meadow';
+import type { CountState } from './meadow-count';
+import { Question, seeded, Sheet } from './meadow-levels';
+import { meadowTranslations } from './meadow-messages';
+import { MeadowScores } from './meadow-scores';
+
+const en = meadowTranslations.en;
+
+interface Internals {
+  random: () => number;
+  endCount(count: CountState): void;
+  round: WritableSignal<{
+    sheets: readonly Sheet[];
+    index: number;
+    phase: string;
+    count: CountState | null;
+    values: readonly number[];
+    drawn: readonly number[];
+    questions: readonly Question[];
+    question: number;
+    score: number;
+    complete: boolean;
+  }>;
+}
+
+function setup(id: string) {
+  TestBed.configureTestingModule({
+    imports: [Meadow],
+    providers: [
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(Meadow);
+  (fixture.componentInstance as unknown as Internals).random = seeded(5);
+  fixture.detectChanges();
+  return fixture;
+}
+
+const element = (fixture: ComponentFixture<Meadow>) => fixture.nativeElement as HTMLElement;
+const internals = (fixture: ComponentFixture<Meadow>) =>
+  fixture.componentInstance as unknown as Internals;
+const status = (fixture: ComponentFixture<Meadow>) =>
+  element(fixture).querySelector('.status')?.textContent?.trim() ?? '';
+const points = (fixture: ComponentFixture<Meadow>) =>
+  Number(element(fixture).querySelector('.points strong')!.textContent!.trim());
+
+function start(fixture: ComponentFixture<Meadow>) {
+  element(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
+  fixture.detectChanges();
+}
+
+function advance(fixture: ComponentFixture<Meadow>, ms: number) {
+  vi.advanceTimersByTime(ms);
+  fixture.detectChanges();
+}
+
+function tallyButtons(fixture: ComponentFixture<Meadow>) {
+  return [...element(fixture).querySelectorAll<HTMLButtonElement>('.tally-button')];
+}
+
+/** Counts every creature on the path that matches, the way a child taps. */
+function countAll(fixture: ComponentFixture<Meadow>) {
+  for (let i = 0; i < 400 && internals(fixture).round().phase === 'count'; i++) {
+    const walker = internals(fixture)
+      .round()
+      .count?.walkers.find((w) => !w.counted && !w.missed && w.category >= 0);
+    if (walker) {
+      tallyButtons(fixture)[walker.category].click();
+      fixture.detectChanges();
+    }
+    advance(fixture, 300);
+  }
+}
+
+/** Ends the count at once with a known tally. */
+function finishCount(fixture: ComponentFixture<Meadow>, tally: readonly number[]) {
+  const count = internals(fixture).round().count!;
+  internals(fixture).endCount({ ...count, tally, walkers: [], done: true, missed: 0 });
+  fixture.detectChanges();
+}
+
+function type(fixture: ComponentFixture<Meadow>, n: number) {
+  const keys = [...element(fixture).querySelectorAll<HTMLButtonElement>('ui-number-pad .key')];
+  for (const digit of String(n)) keys.find((key) => key.textContent!.trim() === digit)!.click();
+  fixture.detectChanges();
+  keys.find((key) => key.classList.contains('ok'))!.click();
+  fixture.detectChanges();
+}
+
+/** Answers the current question right (or with `wrong`). */
+function answer(fixture: ComponentFixture<Meadow>, wrong = false) {
+  const round = internals(fixture).round();
+  const question = round.questions[round.question];
+  if (question.kind === 'most' || question.kind === 'least') {
+    const choices = [...element(fixture).querySelectorAll<HTMLButtonElement>('.choice')];
+    const pick = wrong ? (question.answer + 1) % choices.length : question.answer;
+    choices[pick].click();
+    fixture.detectChanges();
+  } else type(fixture, wrong ? question.answer + 1 : question.answer);
+}
+
+function drawChart(fixture: ComponentFixture<Meadow>, values: readonly number[]) {
+  const sliders = [
+    ...element(fixture).querySelectorAll<HTMLElement>('.draw-chart [role="slider"]'),
+  ];
+  sliders.forEach((slider, index) => {
+    for (let i = 0; i < values[index]; i++) {
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      fixture.detectChanges();
+    }
+  });
+}
+
+describe('The Meadow Count', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('opens on a level card with every level, the pace choice and the field guide', () => {
+    const fixture = setup('meadow-3');
+    const pills = element(fixture).querySelectorAll('.level-pill');
+    expect(pills).toHaveLength(10);
+    expect(pills[2].getAttribute('aria-current')).toBe('page');
+    expect(element(fixture).querySelectorAll('.pace-choice input')).toHaveLength(4);
+    expect(element(fixture).querySelectorAll('.sticker')).toHaveLength(7);
+    expect(element(fixture).textContent).toContain(en.tip3);
+  });
+
+  it('counts each creature with a tap on its button, bundling the fifth mark', () => {
+    const fixture = setup('meadow-1');
+    start(fixture);
+    expect(status(fixture)).toBe(en.statusCountWait);
+    advance(fixture, 1000);
+    const walker = internals(fixture).round().count!.walkers[0];
+    const other = (walker.category + 1) % 3;
+    tallyButtons(fixture)[other].click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.wrongTap);
+    tallyButtons(fixture)[walker.category].click();
+    fixture.detectChanges();
+    expect(internals(fixture).round().count!.tally[walker.category]).toBe(1);
+    expect(tallyButtons(fixture)[walker.category].getAttribute('aria-label')).toContain('1');
+    expect(points(fixture)).toBe(2);
+    expect(TestBed.inject(MeadowScores).stickers()).toContain(walker.kind);
+    countAll(fixture);
+    expect(internals(fixture).round().phase).toBe('ask');
+    expect(status(fixture)).toBe(en.allCounted);
+  });
+
+  it('lets creatures slip past at a timed pace and uses the child’s own tally', () => {
+    localStorage.setItem('feenland.meadow-pace.v1', 'fast');
+    const fixture = setup('meadow-1');
+    start(fixture);
+    advance(fixture, 60000);
+    const round = internals(fixture).round();
+    expect(round.phase).toBe('ask');
+    expect(round.values).toEqual([0, 0, 0]);
+    expect(status(fixture)).toContain('slipped past');
+    // Fern's question uses the tally: nothing was counted, so every answer is 0.
+    const question = round.questions[0];
+    if (question.kind === 'howMany') expect(question.answer).toBe(0);
+  });
+
+  it('checks the drawn chart against the tally without drawing it for the child', () => {
+    const fixture = setup('meadow-5');
+    start(fixture);
+    finishCount(fixture, [3, 5, 2]);
+    expect(internals(fixture).round().phase).toBe('chart');
+    drawChart(fixture, [3, 4, 2]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    const kind = internals(fixture).round().sheets[0].kinds[1];
+    expect(status(fixture)).toBe(en.chartWrong.replace('{pa}', en[`${kind}s` as keyof typeof en]));
+    expect(element(fixture).querySelector('.tally-card .row.lit')).not.toBeNull();
+    expect(internals(fixture).round().drawn).toEqual([3, 4, 2]);
+    drawChart(fixture, [0, 1, 0]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.chartRight);
+    advance(fixture, 1600);
+    expect(internals(fixture).round().phase).toBe('ask');
+  });
+
+  it('gives help without the answer, then the points for a right one', () => {
+    const fixture = setup('meadow-8');
+    start(fixture);
+    finishCount(fixture, [7, 3, 5]);
+    drawChart(fixture, [7, 3, 5]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    advance(fixture, 1600);
+    const round = internals(fixture).round();
+    const question = round.questions[0];
+    expect(question.kind).toBe('more');
+    answer(fixture, true);
+    const help = element(fixture).querySelector('.ask .status')!.textContent!;
+    expect(help).not.toContain(String(question.answer));
+    expect(element(fixture).querySelectorAll('.read-chart .column.lit')).toHaveLength(2);
+    expect(element(fixture).querySelector('.read-chart .gap')).not.toBeNull();
+    const before = points(fixture);
+    answer(fixture);
+    expect(points(fixture)).toBe(before + 4);
+  });
+
+  it('reads Fern’s finished chart with a data table for screen readers', () => {
+    const fixture = setup('meadow-5');
+    start(fixture);
+    finishCount(fixture, [2, 4, 6]);
+    drawChart(fixture, [2, 4, 6]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    advance(fixture, 1600);
+    const table = element(fixture).querySelector('.read-chart table')!;
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect([...table.querySelectorAll('td')].map((cell) => cell.textContent!.trim())).toEqual([
+      '2',
+      '4',
+      '6',
+    ]);
+    expect(element(fixture).querySelector('.read-chart figcaption')!.textContent).toContain(
+      en.chartBar,
+    );
+    expect(element(fixture).querySelector('.read-chart .plot')!.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
+  });
+
+  it('plays a whole round to the notebook page with stars and fireflies', () => {
+    const fixture = setup('meadow-3');
+    start(fixture);
+    let fireflies = false;
+    for (let sheet = 0; sheet < 3; sheet++) {
+      const round = internals(fixture).round();
+      if (round.phase === 'count') {
+        const values = round.sheets[round.index].values;
+        finishCount(fixture, values);
+        const tools = () => [
+          ...element(fixture).querySelectorAll<HTMLButtonElement>('.draw-chart .tool'),
+        ];
+        values.forEach((value, row) => {
+          for (let i = 0; i < value; i++) {
+            tools()[row * 2 + 1].click();
+            fixture.detectChanges();
+          }
+        });
+        element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+        advance(fixture, 1600);
+      }
+      while (internals(fixture).round().phase === 'ask') {
+        answer(fixture);
+        fireflies ||= !!element(fixture).querySelector('.firefly-chip');
+        advance(fixture, 1600);
+      }
+      expect(internals(fixture).round().phase).toBe('page');
+      element(fixture).querySelector<HTMLButtonElement>('.next-page')!.click();
+      fixture.detectChanges();
+    }
+    expect(fireflies).toBe(true);
+    expect(internals(fixture).round().complete).toBe(true);
+    expect(element(fixture).querySelector('.notebook-stars')!.getAttribute('aria-label')).toBe(
+      '3 of 3 stars',
+    );
+    expect(TestBed.inject(CompletionService).result()).toMatchObject({
+      levelId: 'meadow-3',
+      stars: 3,
+      mastered: true,
+    });
+    expect(TestBed.inject(MeadowScores).best()['meadow-3']).toBe(internals(fixture).round().score);
+  });
+
+  it('remembers the pace and spots the moon moth for the field guide', () => {
+    const fixture = setup('meadow-1');
+    const relaxed = element(fixture).querySelectorAll<HTMLInputElement>('.pace-choice input')[1];
+    relaxed.click();
+    fixture.detectChanges();
+    expect(localStorage.getItem('feenland.meadow-pace.v1')).toBe('relaxed');
+    start(fixture);
+    internals(fixture).round.update((round) => ({
+      ...round,
+      sheets: round.sheets.map((sheet, i) => (i === 0 ? { ...sheet, moth: 0 } : sheet)),
+      count: round.count && { ...round.count, moth: 'away' },
+    }));
+    advance(fixture, 1500);
+    const moth = element(fixture).querySelector<HTMLButtonElement>('.moth-button');
+    expect(moth).not.toBeNull();
+    moth!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.mothSpotted);
+    expect(TestBed.inject(MeadowScores).stickers()).toContain('moth');
+  });
+
+  it('pauses the creatures while the ? film is open', () => {
+    const fixture = setup('meadow-1');
+    localStorage.setItem('feenland.meadow-pace.v1', 'fast');
+    start(fixture);
+    element(fixture).querySelector<HTMLButtonElement>('.help')!.click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('ui-coach-dialog')).not.toBeNull();
+    advance(fixture, 20000);
+    expect(internals(fixture).round().count!.sent).toBe(0);
+    element(fixture).querySelector<HTMLButtonElement>('ui-coach-dialog .button')!.click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+  });
+});

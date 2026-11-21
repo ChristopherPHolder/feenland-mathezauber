@@ -1,0 +1,207 @@
+<figure class="board">
+  <figcaption class="sr-only">
+    {{ name() }}
+    @if (chart() === 'picture') {
+      . {{ t('pictureKey', { n: scale() }) }}
+    }
+  </figcaption>
+  @if (!draw()) {
+    <table class="sr-only">
+      <caption>
+        {{
+          t('tableCaption')
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('tableKind') }}</th>
+          <th scope="col">{{ t('tableCount') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.kind) {
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ format(row.value) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+  <div class="plot" [attr.aria-hidden]="draw() ? null : 'true'">
+    @switch (chart()) {
+      @case ('bar') {
+        <div class="bars" [style.--count]="rows().length">
+          <div class="axis" aria-hidden="true">
+            @for (tick of ticks(); track tick) {
+              <span class="tick" [style.bottom.%]="(tick / top()) * 100">{{ tick }}</span>
+            }
+          </div>
+          <div class="field">
+            @for (tick of ticks(); track tick) {
+              <span class="grid" [style.bottom.%]="(tick / top()) * 100"></span>
+            }
+            @if (gapLine(); as gap) {
+              <span class="gap-line" [style.bottom.%]="gap.low * 100"></span>
+            }
+            <div class="columns">
+              @for (row of rows(); track row.kind) {
+                <div
+                  class="column"
+                  [class.lit]="row.lit"
+                  [class.wrong]="row.wrong"
+                  [attr.data-index]="row.index"
+                >
+                  @if (draw()) {
+                    <div
+                      class="track"
+                      role="slider"
+                      tabindex="0"
+                      [attr.aria-label]="t('barSlider', { name: row.label })"
+                      aria-valuemin="0"
+                      [attr.aria-valuemax]="top()"
+                      [attr.aria-valuenow]="row.value"
+                      aria-orientation="vertical"
+                      (pointerdown)="barDown($event, row.index)"
+                      (pointermove)="barMove($event)"
+                      (pointerup)="barUp()"
+                      (pointercancel)="barUp()"
+                      (keydown)="barKey($event, row.index)"
+                    >
+                      <span class="stem" [style.height.%]="row.share * 100">
+                        <svg class="flower" viewBox="-12 -12 24 24" aria-hidden="true">
+                          <circle r="5" cy="-6" />
+                          <circle r="5" cx="6" cy="-1" />
+                          <circle r="5" cx="4" cy="6" />
+                          <circle r="5" cx="-4" cy="6" />
+                          <circle r="5" cx="-6" cy="-1" />
+                          <circle class="heart" r="4" />
+                        </svg>
+                        <span class="bubble" aria-hidden="true">{{ row.value }}</span>
+                      </span>
+                    </div>
+                  } @else {
+                    <div class="track">
+                      <span class="stem" [style.height.%]="row.share * 100">
+                        <svg class="flower" viewBox="-12 -12 24 24" aria-hidden="true">
+                          <circle r="5" cy="-6" />
+                          <circle r="5" cx="6" cy="-1" />
+                          <circle r="5" cx="4" cy="6" />
+                          <circle r="5" cx="-4" cy="6" />
+                          <circle r="5" cx="-6" cy="-1" />
+                          <circle class="heart" r="4" />
+                        </svg>
+                      </span>
+                      @if (gapLine(); as gap) {
+                        @if (gap.tall === row.index) {
+                          <span
+                            class="gap"
+                            [style.bottom.%]="gap.low * 100"
+                            [style.height.%]="(gap.high - gap.low) * 100"
+                          ></span>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <div class="labels" aria-hidden="true">
+            @for (row of rows(); track row.kind) {
+              <span class="label" [class.lit]="row.lit"
+                ><app-meadow-critter [kind]="row.kind" /><span class="who-name">{{
+                  row.label
+                }}</span></span
+              >
+            }
+          </div>
+        </div>
+      }
+      @case ('picture') {
+        <ul class="rows" [style.--slots]="slots()">
+          @for (row of rows(); track row.kind) {
+            <li class="row" [class.lit]="row.lit" [class.wrong]="row.wrong">
+              <span class="who"
+                ><app-meadow-critter [kind]="row.kind" /><span class="who-name">{{
+                  row.label
+                }}</span></span
+              >
+              <span class="pictures">
+                @for (picture of row.whole; track picture) {
+                  <app-meadow-critter class="pic" [kind]="row.kind" />
+                }
+                @if (row.half) {
+                  <app-meadow-critter class="pic" [kind]="row.kind" [half]="true" />
+                }
+              </span>
+              @if (draw()) {
+                <span class="row-tools">
+                  <button
+                    type="button"
+                    class="tool"
+                    [attr.aria-label]="t('removePicture', { name: row.label })"
+                    [disabled]="row.value === 0"
+                    (click)="removePicture(row.index)"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    class="tool"
+                    [attr.aria-label]="t('addPicture', { name: row.label })"
+                    [disabled]="row.value + scale() > top()"
+                    (click)="addPicture(row.index)"
+                  >
+                    +
+                  </button>
+                  @if (scale() > 1) {
+                    <button
+                      type="button"
+                      class="tool half"
+                      [attr.aria-label]="t('halfPicture', { name: row.label })"
+                      [attr.aria-pressed]="row.half"
+                      (click)="toggleHalf(row.index)"
+                    >
+                      ½
+                    </button>
+                  }
+                </span>
+              }
+            </li>
+          }
+        </ul>
+        <p class="key" aria-hidden="true">
+          <app-meadow-critter [kind]="kinds()[0]" />{{ t('pictureKey', { n: scale() }) }}
+        </p>
+      }
+      @default {
+        <ul class="rows">
+          @for (row of rows(); track row.kind) {
+            <li class="row" [class.lit]="row.lit">
+              <span class="who"
+                ><app-meadow-critter [kind]="row.kind" /><span class="who-name">{{
+                  row.label
+                }}</span></span
+              >
+              <span class="marks">
+                @for (group of row.tally; track $index) {
+                  <svg class="bundle" viewBox="0 0 34 30" aria-hidden="true">
+                    @for (mark of [0, 1, 2, 3]; track mark) {
+                      @if (mark < group) {
+                        <path [attr.d]="'M' + (6 + mark * 7) + ' 4v22'" />
+                      }
+                    }
+                    @if (group === 5) {
+                      <path class="cross" d="M2 22 32 8" />
+                    }
+                  </svg>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</figure>

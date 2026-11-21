@@ -33,21 +33,24 @@ long-standing base classes listed below.
 
 ## Contents
 
-| Path                  | What it is                                                                                                                                          |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tokens.json`         | The token source: colours, spacing, radii, shadows, type. See [TOKENS.md](TOKENS.md).                                                               |
-| `styles/tokens.css`   | Generated from `tokens.json` by `vp run tokens`. Never edit by hand.                                                                                |
-| `styles/base.css`     | Reset, type, focus ring, `.button` `.primary` `.secondary`, `.panel`, `.lead`, `dialog`, `.sr-only`, `.ui-pill`, and the reduced/calm motion rules. |
-| `src/icon.ts`         | `ui-icon`: the line icons (`IconKind`).                                                                                                             |
-| `src/dragon-face.ts`  | `ui-dragon-face`: a flat dragon face in given colours; bigger horns for each evolved `form`.                                                        |
-| `src/emblem.ts`       | `ui-emblem`: a game's or world's illustrated emblem, by catalog id, with an emoji fallback.                                                         |
-| `src/star-rating.ts`  | `ui-star-rating`: three star slots and one spoken label.                                                                                            |
-| `src/game-bar.ts`     | `ui-game-bar`: the way out, title and actions above a game.                                                                                         |
-| `src/sound-toggle.ts` | `ui-sound-toggle`: the round speaker button.                                                                                                        |
-| `src/coach-dialog.ts` | `ui-coach-dialog`: the "how to play" modal with a game's demo film projected inside (market, dragon duels, scales).                                 |
-| `src/number-pad.ts`   | `ui-number-pad`: the number pad in rows of five, with Delete and OK (gondola, market).                                                              |
-| `src/reward-burst.ts` | `ui-reward-burst`: the glow, sparkles and points card after a right answer, tinted with `--burst-*` (market, scales).                               |
-| `src/index.ts`        | The public API. Export every new component here.                                                                                                    |
+| Path                  | What it is                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.json`         | The token source: colours, spacing, radii, shadows, type. See [TOKENS.md](TOKENS.md).                                                                     |
+| `styles/tokens.css`   | Generated from `tokens.json` by `vp run tokens`. Never edit by hand.                                                                                      |
+| `styles/base.css`     | Reset, type, focus ring, `.button` `.primary` `.secondary`, `.panel`, `.lead`, `dialog`, `.sr-only`, `.ui-pill`, and the reduced/calm motion rules.       |
+| `src/icon.ts`         | `ui-icon`: the line icons (`IconKind`).                                                                                                                   |
+| `src/coach-dialog.ts` | `ui-coach-dialog`: the full-screen "how to play" dialog around a projected demo film, with one button; emits `done` (also on Escape).                     |
+| `src/reward-burst.ts` | `ui-reward-burst`: the glow, sparkles and cheer card over a board after a win, with bonus tags and points; `tone` plain, gold, rainbow or big.            |
+| `src/dragon-face.ts`  | `ui-dragon-face`: a flat dragon face in given colours; bigger horns for each evolved `form`.                                                              |
+| `src/emblem.ts`       | `ui-emblem`: a game's or world's illustrated emblem, by catalog id, with an emoji fallback.                                                               |
+| `src/star-rating.ts`  | `ui-star-rating`: three star slots and one spoken label.                                                                                                  |
+| `src/game-bar.ts`     | `ui-game-bar`: the way out, title and actions above a game.                                                                                               |
+| `src/fraction.ts`     | `ui-fraction`: a stacked fraction (numerator over a bar over the denominator) that screen readers hear as words.                                          |
+| `src/sound-toggle.ts` | `ui-sound-toggle`: the round speaker button.                                                                                                              |
+| `src/coach-dialog.ts` | `ui-coach-dialog`: the "how to play" modal with a game's demo film projected inside (market, dragon duels, scales, gondola, clock, picnic, mine, meadow). |
+| `src/number-pad.ts`   | `ui-number-pad`: the number pad in rows of five, with Delete and OK (gondola, market, clock, mine, meadow).                                               |
+| `src/reward-burst.ts` | `ui-reward-burst`: the glow, sparkles and points card after a right answer, tinted with `--burst-*` (market, scales, clock, picnic, mine, meadow).        |
+| `src/index.ts`        | The public API. Export every new component here.                                                                                                          |
 
 `index.html` loads `styles/tokens.css`, then `styles/base.css`, then the app's own
 `src/styles.css`, so the app can build on the base and never the other way round.
