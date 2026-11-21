@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import type { DragonElement } from './dragons';
+import type { DragonElement } from '../../core/dragons/dragons';
 import {
   ball,
   buildCrest,

@@ -14,7 +14,7 @@ import {
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { RAINBOW } from './dragon-model';
-import type { Dragon } from './dragons';
+import type { Dragon } from '../../core/dragons/dragons';
 import { buildNest, EGG_HEIGHT, EggModel, SPLIT } from './egg-model';
 import { mergeStatic } from './merge-static';
 

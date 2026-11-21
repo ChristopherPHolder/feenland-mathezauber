@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
 import { locales } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BLOOM, FADE_OUT, FIZZLE, FireworkFrame, RISE, SHOW } from './firework-frame';
 import { FINALE, Pattern, ROUND_LENGTH, signature } from './firework-levels';
 import { fireworkTranslations } from './firework-messages';
