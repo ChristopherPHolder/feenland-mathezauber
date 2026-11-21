@@ -108,6 +108,7 @@
           }
         </ol>
       </section>
+      <app-market-piggy class="piggy" />
     </section>
   } @else if (!started()) {
     <app-market-basket (checkout)="checkout($event)" (leave)="leaveFreeTrip()" />
@@ -191,6 +192,9 @@
             <dd>{{ i.format(round().bestStreak) }}</dd>
           </div>
         </dl>
+        @if (pocket()) {
+          <app-market-piggy-pocket [earned]="pocket()" />
+        }
         @if (newTreats()) {
           <p class="treats-line">{{ t('newTreats', { n: newTreats() }) }}</p>
         }
