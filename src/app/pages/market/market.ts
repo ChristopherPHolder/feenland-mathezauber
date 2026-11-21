@@ -18,9 +18,10 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { DragToZone } from '../../shared/drag-to-zone';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
 import {
   affordable,
@@ -63,6 +64,11 @@ import { MarketScores } from './market-scores';
 import { MarketBasket, SHOPPING_PURSE } from './market-basket';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
+import { MarketPiggy } from './market-piggy';
+import { MarketPiggyPocket } from './market-piggy-pocket';
+import { PiggyStore, pocketFor } from './piggy-store';
+import { MarketVoice } from './market-voice';
+import { VoiceMessageKey, voiceText } from './market-voice-messages';
 
 interface Bought {
   readonly good: GoodId;
@@ -116,6 +122,8 @@ const REWARD_WAIT_3D = 1;
 const SOLVE_DELAY = 2600;
 const IDLE_MS = 6000;
 const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
+/** Olli's spoken cheers; "Ka-ching!" stays a sound. */
+const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
 const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
 
 @Component({
@@ -133,10 +141,13 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
     MarketBasket,
     MarketMoney,
     MarketDemo,
+    MarketPiggy,
+    MarketPiggyPocket,
+    DragToZone,
   ],
-  providers: [MarketSounds],
+  providers: [MarketSounds, MarketVoice],
   templateUrl: './market.html',
-  styleUrls: ['./market.css', './market-play.css'],
+  styleUrls: ['./market.css', './market-play.css', './market-voice.css'],
   host: {
     '(document:visibilitychange)': 'visibilityChanged()',
     '(document:keydown)': 'onKey($event)',
@@ -150,7 +161,11 @@ export class Market {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
+  protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
+  private readonly piggy = inject(PiggyStore);
+  /** Pocket money the last finished round put into Lumi's piggy bank, in cents. */
+  protected readonly pocket = signal(0);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
   random: Random = Math.random;
@@ -274,6 +289,31 @@ export class Market {
       return this.t('askGive', { customer: this.customerName(), paid: this.paidText() });
     return list ? this.t('leftTotal', { amount: this.priceText() }) : this.t('askLeft');
   });
+  /**
+   * What Olli reads when a step starts: the question with its given prices, then the task.
+   * Never a sum the child works out, so a list's total is not read once it is found.
+   */
+  protected readonly spokenAsk = computed(() => {
+    const step = this.step();
+    const list = this.listItems();
+    const parts = [
+      list.length
+        ? list.map((item) => `${item.name}: ${item.priceText}.`).join(' ')
+        : this.question(),
+    ];
+    if ((step === 'left' || step === 'enough' || step === 'need') && !this.showCoins())
+      parts.push(`${this.t('purseTag', { amount: this.purseText() })}.`);
+    parts.push(
+      list.length && step === 'pay'
+        ? this.v('voicePayList')
+        : list.length && step === 'left'
+          ? this.v('voiceLeftList')
+          : this.askText(),
+    );
+    return parts.join(' ');
+  });
+  /** The tray, where coins are dragged to (and dragged off to go back). */
+  protected readonly trayZone = viewChild<ElementRef<HTMLElement>>('dropTray');
   protected readonly typing = computed(
     () =>
       this.step() === 'total' ||
@@ -397,6 +437,13 @@ export class Market {
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     return marketText(this.i.locale(), key, values);
   }
+  protected v(key: VoiceMessageKey) {
+    return voiceText(this.i.locale(), key);
+  }
+  /** Olli reads the current step aloud, after an optional lead such as "Right!". */
+  protected readAloud(lead = '') {
+    this.voice.say(lead ? `${lead} ${this.spokenAsk()}` : this.spokenAsk());
+  }
   protected money(cents: number) {
     return formatMoney(cents, this.i.locale());
   }
@@ -486,9 +533,10 @@ export class Market {
 
   private beginTurn() {
     const turn = this.turn();
-    if (turn.refill && this.round().index > 0)
-      this.status.set({ key: 'refill', values: { amount: this.purseText() } });
+    const refill = !!turn.refill && this.round().index > 0;
+    if (refill) this.status.set({ key: 'refill', values: { amount: this.purseText() } });
     else this.status.set(null);
+    this.readAloud(refill ? this.statusText() : '');
     this.armIdle();
   }
 
@@ -500,18 +548,20 @@ export class Market {
       tray: [...round.tray, index],
       coins: round.coins + 1,
     }));
-    this.sounds.play('coin');
+    this.sounds.money(this.source()[index]);
     this.announceTray();
     this.armIdle();
   }
 
   protected takeBack(position: number) {
     if (!this.shopping() || !this.counting()) return;
+    const value = this.trayCoins()[position];
+    if (value === undefined) return;
     this.round.update((round) => ({
       ...round,
       tray: round.tray.filter((_, at) => at !== position),
     }));
-    this.sounds.play('back');
+    this.sounds.money(value, true);
     this.announceTray();
     this.armIdle();
   }
@@ -547,6 +597,7 @@ export class Market {
       }));
       this.status.set({ key: 'cheer2' });
       this.sounds.play('till');
+      this.readAloud(this.t('cheer2'));
       this.armIdle();
       return;
     }
@@ -562,6 +613,7 @@ export class Market {
       this.round.update((round) => ({ ...round, step: round.step + 1, typed: '' }));
       this.sounds.play('coin');
       this.status.set({ key: 'askLeft', lead: 'enoughYes' });
+      this.readAloud(this.v('voiceRight'));
       this.armIdle();
       return;
     }
@@ -616,6 +668,7 @@ export class Market {
     this.round.update((round) => ({ ...round, step: round.step + 1 }));
     this.sounds.play('coin');
     this.status.set({ key: 'together', values: { amount: this.priceText() } });
+    this.readAloud(this.v('voiceRight'));
     this.armIdle();
   }
 
@@ -643,6 +696,7 @@ export class Market {
     this.round.update((round) => ({ ...round, step: round.step + 1, typed: '' }));
     this.sounds.play('chime');
     this.status.set({ key: 'planRight' });
+    this.readAloud(this.t('planRight'));
     this.armIdle();
   }
 
@@ -662,6 +716,8 @@ export class Market {
       golden: false,
     }));
     this.status.set({ key, values });
+    // The hint, never the answer: no hint carries an amount the child has to work out.
+    this.voice.say(this.t(key, values));
     this.sounds.play('nope');
     this.armIdle();
   }
@@ -735,6 +791,12 @@ export class Market {
               : { key: 'bought', values: { good: this.goodLabel(turn.good) } },
     );
     if (!round.golden && golden) this.status.set({ key: 'goldenStart' });
+    // A short cheer only: the status line may name the change or what is left.
+    this.voice.say(
+      outcome === 'putBack'
+        ? this.t('cheerNo')
+        : this.v(VOICE_CHEERS[round.index % VOICE_CHEERS.length]),
+    );
     this.hatchery.warm();
     if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
@@ -777,6 +839,7 @@ export class Market {
       round.bought.map((item) => item.good),
     );
     this.newBest.set(result.best);
+    this.pocket.set(this.freeTrip() ? 0 : this.piggy.earn(pocketFor(this.stars())));
     this.newTreats.set(result.fresh);
     this.sounds.play('win');
     this.status.set(null);
@@ -827,6 +890,7 @@ export class Market {
   }
 
   protected visibilityChanged() {
+    if (this.document.visibilityState === 'hidden') this.voice.stop();
     if (!this.daylight || !this.started() || this.round().phase === 'complete') return;
     if (this.document.visibilityState === 'hidden') {
       if (!this.tick) return;
@@ -839,6 +903,7 @@ export class Market {
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
+    this.voice.stop();
     if (this.tick) {
       clearInterval(this.tick);
       this.tick = undefined;
@@ -857,7 +922,10 @@ export class Market {
   private armIdle() {
     this.stopIdle();
     this.idle.set(false);
-    this.idleTimer = setTimeout(() => this.idle.set(true), IDLE_MS);
+    this.idleTimer = setTimeout(() => {
+      this.idle.set(true);
+      if (this.shopping() && !this.coaching()) this.sounds.play('think');
+    }, IDLE_MS);
   }
 
   private stopIdle() {

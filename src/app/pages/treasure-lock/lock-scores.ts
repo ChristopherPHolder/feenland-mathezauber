@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 
 const KEY = 'feenland.treasure-lock-scores.v1';
 
@@ -22,31 +22,17 @@ export function parseLockScores(value: unknown): Readonly<Record<string, number>
 /** Most coins won per treasure lock level, kept apart from stars and mastery. */
 @Service()
 export class LockScores {
-  private readonly document = inject(DOCUMENT);
-  readonly best = signal<Readonly<Record<string, number>>>(this.restore());
+  /** Stored as `{ version: 1, best }`. */
+  private readonly state = saved(KEY, (stored) => ({
+    version: 1 as const,
+    best: parseLockScores(stored),
+  }));
+  readonly best = computed(() => this.state().best);
 
   /** Returns true when `score` beats the stored best for `levelId`. */
   record(levelId: string, score: number): boolean {
     if ((this.best()[levelId] ?? 0) >= score) return false;
-    this.best.update((best) => ({ ...best, [levelId]: score }));
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, best: this.best() }),
-      );
-    } catch {
-      /* The best score stays for this visit. */
-    }
+    this.state.update((state) => ({ ...state, best: { ...state.best, [levelId]: score } }));
     return true;
-  }
-
-  private restore() {
-    try {
-      return parseLockScores(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return {};
-    }
   }
 }

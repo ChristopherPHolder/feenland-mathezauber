@@ -5,9 +5,9 @@ The code is split into layers, and each layer may only import from the layers be
 ```
 src/app/pages/<game>   one folder per screen or game: its route, components, rules, 3D world
         │
-src/app/shared         app widgets several pages use: GameHeader, route loaders, the 3D stage
+src/app/shared         app widgets several pages use: GameHeader, EggChip, game audio, route loaders, the 3D stage
         │
-src/app/core           domain and services: catalog, progress, results, locale, messages
+src/app/core           domain and services: catalog, progress, results, locale, messages, the dragon egg
         │
 @feenland/ui           packages/ui: tokens, base styles, dumb presentational components
 ```
@@ -31,18 +31,28 @@ the router, a store) and hands plain values to dumb ones. `shared/game-header.ts
 pattern: it reads the locale, links to the games hub and shows the dragon egg, and leaves the
 layout to `ui-game-bar` and `ui-sound-toggle`.
 
+## Building blocks in core
+
+Reach for these before writing the same thing again in a game folder:
+
+- **`core/saved.ts`**: `saved(key, parse)` gives a signal kept in device storage. It reads once,
+  writes on every `set`/`update`, never throws, and reports a failed write through `saveFailed`.
+  A game's save is then just its pure `parseX(stored: unknown)` function, which turns `null` or
+  anything malformed into an empty save. Keep the version inside the stored value.
+- **`core/guide-counter.ts`**: counts finished turns so the "tap here next" hop stops after the
+  first few.
+
 ## Where things still cross the lines
 
 These imports go against the arrows above. They work, but each one couples two features, so
 new code should not add more, and the next refactors remove them:
 
-- **Cross-game stores live in a game's folder.** Ten games import `pages/hatchery/hatchery-store`
-  (the dragon egg every game warms), eleven import `pages/fairy-defense/playtest-store`, and
-  `number-wall` uses `fairy-defense/game-audio`. They belong in `core` (stores) and `shared`
-  (`EggChip`, game audio), which also lets `shared/game-header.ts` stop importing a page.
 - **The catalog imports level lists from ten games** (`core/catalog.ts`), and the games hub
   imports every game's levels and scores. A small per-game manifest that the catalog and hub
   read would point the dependency the right way.
+- **Moved modules keep a re-export at their old path.** `pages/hatchery/hatchery-store.ts`,
+  `pages/hatchery/dragons.ts` and `pages/fairy-defense/playtest-store.ts` only re-export from
+  `core/` so branches opened before the move still compile. Import from `core/` in new code.
 - **The hatchery imports the crocodile game** (`crocodile-game`, `coach-memory`) and Home
   imports hatchery and number-wall internals.
 
