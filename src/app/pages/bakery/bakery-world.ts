@@ -27,13 +27,14 @@ import {
   Vector3,
 } from 'three';
 import { approach, EventCounter, shake, smooth } from '../../shared/three/motion';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../hatchery/dragon-model';
 import { dragonById, DAY_DRAGONS } from '../hatchery/dragons';
 import { Animal, AnimalKind, ball, Bruno, paint } from './bakery-characters';
 import { BakeryFrame, cookieColor, dragonCustomer } from './bakery-frame';
-import { BakeryFx, CRUMB, DustMotes, PUFF, softTextures, STAR } from './bakery-fx';
+import { DustMotes, softTextures } from './bakery-fx';
 import {
   CHOP_IMPACT,
   CHOP_TIME,
@@ -65,6 +66,10 @@ const LIT = new Color('#fff8dc');
 const WHITE = new Color('#ffffff');
 const STEAM = new Color('#fffaf2');
 const GOLD = new Color('#ffd34d');
+/** What a particle looks like: a soft puff (flour, steam), a crisp crumb or a twinkling star. */
+const PUFF = ParticleShape.Puff;
+const CRUMB = ParticleShape.Crumb;
+const STAR = ParticleShape.Sparkle;
 const CRUMB_COLOUR = new Color('#c98a45');
 const CHIP_COLOUR = new Color('#4a2a12');
 const SPRINKLES = ['#f7a8c4', '#ffd34d', '#8fd0e8', '#a8e6b8', '#c9a8f5', '#ff8a8a'].map(
@@ -201,7 +206,6 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private readonly axis = new Vector3();
   /** The box's and the cake's resting sizes for this layout, before they pop and squash. */
   private boxSize = 1;
-  private seenRatio = 0;
   private cakeSize = 1;
 
   private readonly textures = softTextures();
@@ -244,7 +248,8 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     blending: AdditiveBlending,
     depthWrite: false,
   });
-  private readonly fx = new BakeryFx(360);
+  /** Every flour puff, curl of steam, crumb, sprinkle and sparkle in one draw call. */
+  private readonly fx = new ParticleSystem({ capacity: 360, blending: 'normal', renderOrder: 20 });
   private readonly motes = new DustMotes(56);
   private readonly shaft = new Group();
   private readonly shaftBeam: Mesh;
@@ -535,7 +540,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.buildCake();
     this.partyGlow = new Mesh(this.quad, this.partyMaterial);
     this.partyGlow.visible = false;
-    this.scene.add(this.partyGlow, this.cake, this.fx.points);
+    this.scene.add(this.partyGlow, this.cake, this.fx);
   }
 
   /** A soft round shadow on the floor under a character, tipped toward the camera. */
@@ -710,10 +715,6 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       object.quaternion.copy(this.camera.quaternion);
       object.scale.setScalar((px * this.pixel(depth)) / size);
     };
-    // Particles are sized in world units; one world unit at one unit away is this many pixels.
-    const unit =
-      (this.height * this.renderer.getPixelRatio()) / (2 * Math.tan((FOV * Math.PI) / 360));
-    this.fx.setScale(unit);
     // The tray, square on to the camera.
     const centre = { u: (fit.x + fit.width / 2) / width, v: (fit.y + fit.height / 2) / height };
     this.anchor(centre.u, centre.v, TRAY_DEPTH, this.tray.position);
@@ -795,10 +796,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.shaftBeam.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
     this.motes.points.rotation.z = this.shaftBeam.rotation.z;
     this.motes.points.scale.set(breadth * 0.7, length * 0.85, breadth);
-    this.motes.setScale(
-      (this.height * this.renderer.getPixelRatio()) / (2 * Math.tan((FOV * Math.PI) / 360)),
-      px * 5,
-    );
+    this.motes.setSize(px * 5);
   }
 
   /** Rebuilds the tray's sheets, lines and guides when its shape changes. */
@@ -1057,13 +1055,6 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const shape = this.shape;
     if (!frame || !shape) return;
     const calm = this.calm;
-    // The stage may drop the pixel ratio on a slow device: particles are sized in pixels.
-    const ratio = this.renderer.getPixelRatio();
-    if (ratio !== this.seenRatio) {
-      this.seenRatio = ratio;
-      this.layoutScene();
-    }
-
     // The tray slides in for a new order, wobbles at a slip, thunks at a chop, turns a quarter
     // turn for "Turn!" and goes into the oven when baked.
     const arrive = (t - this.orderAt) / SLIDE_IN;
@@ -1126,7 +1117,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.updateBox(frame, t, dt, calm);
     this.updateParty(frame, t, dt, calm);
     this.updateNibbler(frame, shape, t);
-    this.fx.update(t, dt);
+    this.fx.update(dt);
   }
 
   /** The oven's fire flickers and glows hotter as the timer runs; it flares at a bake. */
@@ -1463,8 +1454,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     // Warm wisps from the fresh bake inside.
     if (!calm && boxAge > shut && Math.random() < dt * 3) {
       const top = this.box.localToWorld(this.v1.set((Math.random() - 0.5) * 0.4, 0.8, 0));
-      this.fx.spawn(
-        t,
+      this.particle(
         PUFF,
         top.x,
         top.y,
@@ -1507,8 +1497,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const fall = this.height * this.pixel(CAST_DEPTH - 2);
     for (let count = Math.floor(rate * dt + Math.random()); count > 0; count--) {
       const from = this.anchor(Math.random(), -0.03, CAST_DEPTH - 2, this.v2);
-      this.fx.spawn(
-        t,
+      this.particle(
         CRUMB,
         from.x,
         from.y,
@@ -1556,17 +1545,57 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   // ---- Particles: flour puffs, sparkles, crumbs and steam, all from one pool -----------------
 
   /** A soft puff of flour off the tray's lower corners at a slip, or round Bruno as he dances. */
+  /**
+   * Starts a particle at (x, y, z) moving at (vx, vy, vz) for `life` seconds. It grows by
+   * `grow` times its size over its life, falls with `fall`, slows with `drag`, and sways
+   * sideways by `curl` (world units per second) `rate` times a second, as steam curls. Puffs
+   * swell in from small and fade in and out; crumbs and stars are bright at once.
+   */
+  private particle(
+    shape: number,
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    life: number,
+    size: number,
+    color: Color,
+    alpha = 1,
+    grow = 0,
+    fall = 0,
+    drag = 0,
+    curl = 0,
+    rate = 0,
+  ) {
+    const spec = this.fx.spec;
+    const puff = shape === PUFF;
+    spec.shape = shape;
+    spec.life = life;
+    spec.size = size;
+    spec.color.copy(color);
+    spec.alpha = alpha;
+    spec.grow = grow;
+    spec.fall = fall;
+    spec.drag = drag;
+    spec.curl = curl;
+    spec.curlRate = rate;
+    spec.swell = puff ? 0.4 : 1;
+    spec.fadeIn = puff ? life / 6 : 0;
+    spec.hold = puff ? 0 : 0.5;
+    this.fx.emit(x, y, z, vx, vy, vz);
+  }
+
   private flour(dance = false) {
     if (this.calm) return;
-    const t = this.elapsed;
     const origin = dance ? this.brunoHolder.position : this.tray.position;
     const unit = dance ? this.brunoHolder.scale.x : this.trayScale;
     const half = dance ? unit * 1.1 : (this.shape?.width ?? 6) * this.trayScale * 0.5;
     const low = dance ? 0 : -(this.shape?.height ?? 4) * this.trayScale * 0.5;
     for (let index = 0; index < (dance ? 2 : 6); index++) {
       const side = index % 2 ? 1 : -1;
-      this.fx.spawn(
-        t,
+      this.particle(
         PUFF,
         origin.x + side * half * (0.75 + Math.random() * 0.3),
         origin.y + low + Math.random() * unit * 0.6,
@@ -1587,12 +1616,10 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
 
   /** Stars bursting out from `at`, `size` world units across. */
   private sparkle(at: Vector3, count: number, size: number, speed = 1.6) {
-    const t = this.elapsed;
     for (let index = 0; index < count; index++) {
       const angle = (index / count) * Math.PI * 2 + Math.random() * 0.3;
       const pace = size * speed * (0.8 + Math.random() * 0.5);
-      this.fx.spawn(
-        t,
+      this.particle(
         STAR,
         at.x,
         at.y + size * 0.4,
@@ -1613,12 +1640,10 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
 
   /** Crumbs flying from a spot on the tray (tray units), dough-coloured with a chip or two. */
   private crumbs(x: number, y: number, count: number, puff: boolean) {
-    const t = this.elapsed;
     const s = this.trayScale;
     const at = this.trayInner.localToWorld(this.v1.set(x, y, 0.3));
     for (let index = 0; index < count; index++)
-      this.fx.spawn(
-        t,
+      this.particle(
         CRUMB,
         at.x,
         at.y,
@@ -1634,7 +1659,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         9 * s,
       );
     if (puff)
-      this.fx.spawn(t, PUFF, at.x, at.y, at.z, 0, 0.5 * s, 0, 0.7, s * 0.9, WHITE, 0.45, 1, 0, 2);
+      this.particle(PUFF, at.x, at.y, at.z, 0, 0.5 * s, 0, 0.7, s * 0.9, WHITE, 0.45, 1, 0, 2);
   }
 
   /** Where the blade lands: crumbs spray up all along the cut. */
@@ -1653,8 +1678,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private steam() {
     const s = this.oven.scale.x;
     const top = this.oven.localToWorld(this.v1.set(0.8, 2.05, -0.2));
-    this.fx.spawn(
-      this.elapsed,
+    this.particle(
       PUFF,
       top.x,
       top.y,

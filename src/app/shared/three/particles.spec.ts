@@ -225,7 +225,8 @@ describe('ParticleSystem', () => {
     // A map the world passed in is the world's to free.
     expect(dispose).not.toHaveBeenCalled();
     const freeAtlas = vi.spyOn(atlas, 'dispose');
-    own.dispose();
+    // Freeing the material, as disposeTree does, frees the atlas with it.
+    own.material.dispose();
     expect(freeAtlas).toHaveBeenCalled();
   });
 });

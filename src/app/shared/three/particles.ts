@@ -322,7 +322,6 @@ export class ParticleSystem extends Points<BufferGeometry, ShaderMaterial> {
   private readonly look: Float32Array;
   private readonly velocity: Float32Array;
   private readonly state: Float32Array;
-  private readonly ownMap: Texture | null;
   private next: number;
   private alive = 0;
   private tintChanged = false;
@@ -367,7 +366,8 @@ export class ParticleSystem extends Points<BufferGeometry, ShaderMaterial> {
     this.velocity = new Float32Array(capacity * 3);
     this.state = new Float32Array(capacity * STRIDE);
     for (let slot = 0; slot < capacity; slot++) this.state[slot * STRIDE + 1] = -1;
-    this.ownMap = ownMap;
+    // `disposeTree` frees the material but cannot see a texture inside its uniforms.
+    material.addEventListener('dispose', () => ownMap?.dispose());
     this.next = pinned;
     // Particles fly anywhere; a bounding sphere would cull them wrongly.
     this.frustumCulled = false;
@@ -534,7 +534,6 @@ export class ParticleSystem extends Points<BufferGeometry, ShaderMaterial> {
     this.removeFromParent();
     this.geometry.dispose();
     this.material.dispose();
-    this.ownMap?.dispose();
     super.dispose();
   }
 }
