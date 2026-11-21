@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Service, signal } from '@angular/core';
+import { Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { FireworkPace, parsePace } from './firework-levels';
 import { BOOK_SHAPES, BookShape } from './firework-shapes';
 
@@ -40,8 +40,11 @@ export function parseFireworkSave(value: unknown): FireworkSave {
 /** Best points per level, the shapes in the firework book and the remembered look pace. */
 @Service()
 export class FireworkScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly state = signal<FireworkSave>(this.restore());
+  /** Stored as `{ version: 1, best, book, pace }`. */
+  private readonly state = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseFireworkSave(stored),
+  }));
   readonly best = () => this.state().best;
   readonly book = () => this.state().book;
   readonly pace = () => this.state().pace;
@@ -49,37 +52,18 @@ export class FireworkScores {
   /** Returns true when `score` beats the stored best for `levelId`. */
   record(levelId: string, score: number): boolean {
     if ((this.best()[levelId] ?? 0) >= score) return false;
-    this.save({ ...this.state(), best: { ...this.best(), [levelId]: score } });
+    this.state.set({ ...this.state(), best: { ...this.best(), [levelId]: score } });
     return true;
   }
 
   /** Adds a shape to the book. Returns true when it is new. */
   collect(shape: BookShape): boolean {
     if (this.book().includes(shape)) return false;
-    this.save({ ...this.state(), book: [...this.book(), shape] });
+    this.state.set({ ...this.state(), book: [...this.book(), shape] });
     return true;
   }
 
   choosePace(pace: FireworkPace) {
-    if (pace !== this.pace()) this.save({ ...this.state(), pace });
-  }
-
-  private save(next: FireworkSave) {
-    this.state.set(next);
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify({ version: 1, ...next }));
-    } catch {
-      /* It stays for this visit. */
-    }
-  }
-
-  private restore(): FireworkSave {
-    try {
-      return parseFireworkSave(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return EMPTY;
-    }
+    if (pace !== this.pace()) this.state.set({ ...this.state(), pace });
   }
 }

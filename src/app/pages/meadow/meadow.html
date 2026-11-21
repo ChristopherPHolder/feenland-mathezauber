@@ -219,7 +219,7 @@
         ?
       </button>
     </div>
-    <div class="play-area" [attr.data-phase]="phase()">
+    <div class="play-area" [attr.data-phase]="phase()" [attr.data-chart]="chartKind()">
       <section class="board" [attr.aria-label]="t('boardLabel')" [class.lit]="fireflies()">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-meadow-scene [frame]="frame()" />
@@ -300,6 +300,7 @@
             />
             <app-meadow-chart
               class="draw-chart"
+              [style.--rows]="kinds().length"
               [kinds]="kinds()"
               [values]="round().drawn"
               [chart]="plan().chart"
@@ -321,6 +322,7 @@
           @case ('ask') {
             <app-meadow-chart
               class="read-chart"
+              [style.--rows]="kinds().length"
               [kinds]="kinds()"
               [values]="round().values"
               [chart]="chartKind()"
@@ -372,6 +374,7 @@
           @default {
             <app-meadow-chart
               class="read-chart"
+              [style.--rows]="kinds().length"
               [kinds]="kinds()"
               [values]="round().values"
               [chart]="chartKind()"

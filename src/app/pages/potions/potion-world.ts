@@ -1,67 +1,141 @@
 import {
+  AdditiveBlending,
   BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  CircleGeometry,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PointLight,
+  Quaternion,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
+  SRGBColorSpace,
+  TorusGeometry,
+  Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TextLabel } from '../../shared/three/labels';
-import { easeOutBack, EventCounter, shake, smooth } from '../../shared/three/motion';
+import {
+  anticipate,
+  approach,
+  easeOutBack,
+  EventCounter,
+  impactSquash,
+  shake,
+  smooth,
+  Spring,
+  squashStretch,
+} from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
-import { BREW_COLOR, bubble, buildCauldron, Cauldron, SURFACE_Y } from './potion-cauldron';
+import { BREW_COLOR, buildCauldron, Cauldron, simmer, SURFACE_Y } from './potion-cauldron';
 import { FrameBottle, liquid, PotionFrame, shelfSpot } from './potion-frame';
+import { Owl } from './potion-owl';
+import { POUR, pourPose, PourStream } from './potion-pour';
+import { PuffCloud } from './potion-puffs';
+import { Workshop } from './potion-workshop';
 
 /** Where the cauldron stands, and where the bottle shelf is. */
 const POT_Z = -0.7;
 const SHELF_Z = 2.1;
 const SHELF_WIDTH = 6.6;
+const OWL_AT = new Vector3(-3.7, 0.9, -1.8);
+const OWL_TURN = 0.45;
 const POP_TIME = 0.4;
 const FLY_TIME = 0.45;
-const POUR_DELAY = 0.9;
+/** The last bottle sets off for the cauldron this long after the mix that made it. */
+const POUR_DELAY = 0.55;
+/** How far a pouring bottle tips, in radians. */
+const TIP = 1.95;
+/** How much bigger than the flat picture's bottles the 3D ones are drawn. */
+const BOTTLE_SIZE = 1.2;
+/** The bottle's belly centre above its base; it tips around this point. */
+const BELLY = 0.68 * BOTTLE_SIZE;
+const COINS = 24;
+const DEG = Math.PI / 180;
 
-const DONE_COLOR = '#ffd23f';
-const FIZZ_COLOR = '#8f8d9e';
+const DONE_COLOR = new Color('#ffb42e');
+const FIZZ_COLOR = new Color('#7d7896');
+const BASE_COLOR = new Color(BREW_COLOR);
+const STEAM = ['#fff7e0', '#ffd6f0', '#fff0a8', '#e6dcff'];
+
+/** What must stay on screen: Olli and its stump, the number sign, the shelf and its bottles. */
+const FRAME_POINTS: readonly Vector3[] = [
+  new Vector3(-4.3, 0, -1.8),
+  new Vector3(-3.7, 3.05, -1.8),
+  new Vector3(0, 3.55, POT_Z),
+  new Vector3(-3.7, 0, SHELF_Z + 0.7),
+  new Vector3(3.7, 0, SHELF_Z + 0.7),
+  new Vector3(-SHELF_WIDTH / 2, 1.7, SHELF_Z),
+  new Vector3(SHELF_WIDTH / 2, 1.7, SHELF_Z),
+  new Vector3(3.2, 0, -1.6),
+  // The top of a bottle pouring over the rim.
+  new Vector3(1.9, 3.6, POT_Z + 0.25),
+];
+
+interface Leaving {
+  readonly start: number;
+  readonly fromX: number;
+  readonly fromY: number;
+  readonly toX: number;
+  readonly toY: number;
+  readonly tilt: number;
+}
+
+interface Pour {
+  readonly start: number;
+  readonly fromX: number;
+  /** +1 pours from the right of the cauldron, -1 from the left. */
+  readonly side: number;
+  landed: boolean;
+  judged: boolean;
+  dripAt: number;
+}
 
 interface BottleView {
   readonly id: number;
   readonly group: Group;
+  /** Tips around the belly. */
+  readonly body: Group;
+  /** The potion inside: it stays level and sloshes. */
+  readonly potion: Mesh;
   readonly glass: MeshStandardMaterial;
-  readonly label: TextLabel;
+  readonly potionMaterial: MeshStandardMaterial;
+  readonly tag: Sprite;
+  readonly cork: Mesh;
+  readonly color: Color;
   x: number;
-  lift: number;
   born: number;
-  /** When the bottle started leaving, and where it flies to. */
-  leaving?: { start: number; to: [number, number, number]; tilt: number };
-  /** When the bottle starts pouring itself into the cauldron. */
+  readonly lift: Spring;
+  readonly slosh: Spring;
+  lastX: number;
+  lastY: number;
+  picked: boolean;
+  /** A freshly mixed bottle splashes as it appears. */
+  splash: boolean;
+  leaving?: Leaving;
   pourAt?: number;
-}
-
-/** A bottle tips toward where it pours. */
-function tiltToward(to: number, from: number) {
-  return to < from ? 1 : -1;
-}
-
-interface Particle {
-  readonly mesh: Mesh;
-  velocity: [number, number, number];
-  readonly born: number;
-  readonly life: number;
-  readonly spin: number;
-  readonly grow: number;
+  pour?: Pour;
+  /** A dead-end mix: the new bottle fizzes on the shelf. */
+  fizzAt?: number;
 }
 
 /**
- * Olli's potion kitchen in 3D: a bubbling cauldron with the potion number above it, Olli the
- * owl on a stump, and the bottles on the shelf in front. Picked bottles lift, mixed bottles
- * pour into each other, and the last one pours into the cauldron. It never decides anything.
+ * Olli's potion workshop in 3D: a sloshing, bubbling cauldron with the potion number over it,
+ * Olli the owl on a stump, candles, shelves of jars and the bottles on the shelf in front.
+ * Picked bottles hop up with their potion sloshing, mixed bottles arc into each other, and
+ * the last one flies over the rim, tips and pours a stream in. A right potion glows, swirls
+ * and puffs sparkly steam; a fizzle gives a kind grey puff. It never decides anything.
  */
 export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private frame?: PotionFrame;
@@ -69,13 +143,19 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private readonly bottles = new Map<number, BottleView>();
   /** Bottles already poured into the cauldron: they stay gone while the game still lists them. */
   private readonly poured = new Set<number>();
-  private readonly bottleGlass = new SphereGeometry(0.44, 28, 20);
-  private readonly bottleLiquid = new SphereGeometry(0.38, 28, 20, 0, Math.PI * 2, Math.PI * 0.42);
-  private readonly bottleNeck = new CylinderGeometry(0.13, 0.15, 0.36, 18);
-  private readonly bottleCork = new CylinderGeometry(0.15, 0.13, 0.16, 18);
+  private readonly glassShape: BufferGeometry;
+  private readonly potionShape: BufferGeometry;
+  private readonly corkShape = new CylinderGeometry(0.15, 0.13, 0.16, 18);
+  private readonly shineShape = new SphereGeometry(0.452, 10, 8, 0.7, 0.4, 0.55, 0.55);
   private readonly corkMaterial = new MeshStandardMaterial({ color: '#b98a5a', roughness: 0.8 });
-  private readonly brew: MeshStandardMaterial;
-  private readonly potLight = new PointLight(BREW_COLOR, 5, 6);
+  private readonly shineMaterial = new MeshBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.38,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  private readonly potLight = new PointLight(BREW_COLOR, 5, 7);
   private readonly cauldron: Cauldron;
   private readonly signLabel = new TextLabel('0', {
     fill: '#ffd23f',
@@ -85,55 +165,114 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     radius: 0.35,
   });
   private readonly sign: Sprite;
+  private readonly signPop = new Spring(1, { frequency: 3, damping: 0.3 });
   private readonly sparkle: Mesh;
-  private readonly owl = new Group();
-  private readonly owlEyes: Mesh[] = [];
-  private readonly owlWings: Mesh[] = [];
-  private readonly particles: Particle[] = [];
-  private readonly coinGeometry = new CylinderGeometry(0.11, 0.11, 0.04, 16);
-  private readonly coinMaterial = new MeshStandardMaterial({
-    color: '#ffcf33',
-    metalness: 0.6,
-    roughness: 0.3,
-    emissive: '#5a3c00',
+  private readonly owl = new Owl();
+  private readonly workshop = new Workshop();
+  private readonly stream = new PourStream();
+  private readonly sparkles = new ParticleBurst({
+    capacity: 140,
+    size: 0.16,
+    glow: true,
+    gravity: 0.4,
+    drag: 1.4,
   });
-  private readonly puffGeometry = new SphereGeometry(0.28, 14, 10);
+  private readonly splashes = new ParticleBurst({
+    capacity: 60,
+    size: 0.1,
+    gravity: -7,
+    drag: 0.5,
+  });
+  private readonly steam = new PuffCloud(56, 0.9);
+  private readonly halo: Sprite;
+  private readonly coins: InstancedMesh;
+  private readonly coinPos = new Float32Array(COINS * 3);
+  private readonly coinVel = new Float32Array(COINS * 3);
+  private readonly coinBorn = new Float32Array(COINS).fill(-10);
   private readonly fizzles = new EventCounter();
   private readonly brews = new EventCounter();
-  /** When the last pour reached the cauldron, and whether it was the right potion. */
-  private landedAt = -10;
-  private landedRight = false;
-  private landing = false;
-  private fizzedAt = -10;
-  private cheeredAt = -10;
-  private liquidColor = new Color(BREW_COLOR);
+  /** The verdict shown in the cauldron, once the pour has landed. */
+  private verdict: 'right' | 'wrong' | null = null;
+  private verdictAt = -10;
+  private steamDue = 0;
+  private readonly liquidColor = new Color(BREW_COLOR);
+  private readonly goal = new Color();
+  private readonly pourTint = new Color();
+  private pourMix = 0;
+  private pouring = false;
+  private glow = 0.75;
+  private swirl = 0.35;
+  private lastMade: number | null = null;
+  private readonly mouth = new Vector3();
+  private readonly landing = new Vector3();
+  private readonly probe = new Vector3();
+  private readonly matrix = new Matrix4();
+  private readonly spin = new Quaternion();
+  private readonly coinScale = new Vector3();
+  private readonly coinAt = new Vector3();
+  private readonly axis = new Vector3(1, 0.3, 0.2).normalize();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { shadows: true, fov: 40 });
-    this.fill.intensity = 1.5;
+    this.fill.intensity = 1.15;
+    this.sun.intensity = 2;
     this.sun.position.set(-3, 10, 8);
+    this.scene.add(this.workshop.group);
 
-    const floor = new Mesh(
-      new CylinderGeometry(6, 6.3, 0.4, 72),
-      new MeshStandardMaterial({ color: '#3b2f7d', roughness: 0.9 }),
-    );
-    floor.position.set(0, -0.2, 0.4);
-    floor.receiveShadow = true;
-    const shelf = new Mesh(
-      new BoxGeometry(SHELF_WIDTH + 0.6, 0.24, 1.3),
-      new MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.8 }),
-    );
-    shelf.position.set(0, 0.12, SHELF_Z);
-    shelf.receiveShadow = true;
-    this.scene.add(floor, shelf);
+    // The bottle shapes: a round belly with a neck and lip, and the potion inside it.
+    const belly = new SphereGeometry(0.44, 28, 20);
+    const neck = new CylinderGeometry(0.13, 0.15, 0.36, 18, 1, true);
+    neck.translate(0, 0.57, 0);
+    const lip = new TorusGeometry(0.135, 0.03, 8, 18);
+    lip.rotateX(Math.PI / 2);
+    lip.translate(0, 0.75, 0);
+    this.glassShape = mergeGeometries([
+      belly.toNonIndexed(),
+      neck.toNonIndexed(),
+      lip.toNonIndexed(),
+    ])!;
+    belly.dispose();
+    neck.dispose();
+    lip.dispose();
+    const cap = new SphereGeometry(0.385, 28, 16, 0, Math.PI * 2, Math.PI * 0.42);
+    const top = new CircleGeometry(0.385 * Math.sin(Math.PI * 0.42), 28);
+    top.rotateX(-Math.PI / 2);
+    top.translate(0, 0.385 * Math.cos(Math.PI * 0.42), 0);
+    this.potionShape = mergeGeometries([cap.toNonIndexed(), top.toNonIndexed()])!;
+    cap.dispose();
+    top.dispose();
+
+    // The shelf: a plank with a rounded front edge.
+    const wood = new MeshStandardMaterial({ color: '#9b6a38', roughness: 0.8 });
+    const plank = new Mesh(new BoxGeometry(SHELF_WIDTH + 0.6, 0.24, 1.3), wood);
+    plank.position.set(0, 0.12, SHELF_Z);
+    const shelf = new Mesh(new CylinderGeometry(0.13, 0.13, SHELF_WIDTH + 0.6, 16), wood);
+    shelf.rotation.z = Math.PI / 2;
+    shelf.position.set(0, 0.12, SHELF_Z + 0.65);
+    shelf.receiveShadow = plank.receiveShadow = true;
+    plank.castShadow = true;
+    this.scene.add(shelf, plank);
 
     // The cauldron, shared with the loading scene.
     this.cauldron = buildCauldron();
-    this.brew = this.cauldron.brew;
-    this.potLight.position.set(0, 2.2, 0);
+    this.potLight.position.set(0, 2.3, 0);
     this.cauldron.group.add(this.potLight);
     this.cauldron.group.position.set(0, 0, POT_Z);
     this.scene.add(this.cauldron.group);
+
+    // The glow over a right potion.
+    this.halo = new Sprite(
+      new SpriteMaterial({
+        map: haloTexture(),
+        color: '#ffd23f',
+        blending: AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0,
+      }),
+    );
+    this.halo.position.set(0, SURFACE_Y + 0.5, POT_Z);
+    this.halo.scale.set(4.6, 3.6, 1);
 
     // The potion number floats over the cauldron, with the hourglass sparkle beside it.
     this.sign = new Sprite(new SpriteMaterial({ map: this.signLabel.texture, transparent: true }));
@@ -149,9 +288,34 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       }),
     );
     this.sparkle.position.set(0.95, 3.25, POT_Z);
-    this.scene.add(this.sign, this.sparkle);
 
-    this.buildOwl();
+    this.coins = new InstancedMesh(
+      new CylinderGeometry(0.11, 0.11, 0.04, 16),
+      new MeshStandardMaterial({
+        color: '#ffcf33',
+        metalness: 0.6,
+        roughness: 0.3,
+        emissive: '#5a3c00',
+      }),
+      COINS,
+    );
+    this.coins.frustumCulled = false;
+    this.matrix.makeScale(0, 0, 0);
+    for (let i = 0; i < COINS; i++) this.coins.setMatrixAt(i, this.matrix);
+
+    this.owl.group.position.copy(OWL_AT);
+    this.owl.group.rotation.y = OWL_TURN;
+    this.scene.add(
+      this.halo,
+      this.sign,
+      this.sparkle,
+      this.owl.group,
+      this.stream.mesh,
+      this.sparkles,
+      this.splashes,
+      this.steam,
+      this.coins,
+    );
   }
 
   setState(frame: PotionFrame) {
@@ -163,22 +327,25 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       frame.bottles.forEach((bottle, index) =>
         this.addBottle(bottle, frame, this.elapsed + index * 0.08),
       );
-      this.landedAt = -10;
-      this.landing = false;
-      this.liquidColor.set(BREW_COLOR);
+      this.verdict = null;
+      this.pourMix = 0;
+      this.cauldron.liquid.slosh.reset();
+      this.cauldron.liquid.slosh.kick(0.15, 0.08);
     } else {
       this.syncBottles(frame);
     }
     const fizzed = this.fizzles.take(frame.fizzles) > 0;
     const brewed = this.brews.take(frame.brews) > 0;
-    if (fizzed || brewed) {
+    if (brewed || (fizzed && frame.bottles.length === 1)) {
       // The last bottle pours itself into the cauldron.
       for (const view of this.bottles.values())
-        if (!view.leaving) view.pourAt = this.elapsed + POUR_DELAY;
-      this.landedRight = brewed;
-      // Nothing shows in the cauldron until the bottle has poured in.
-      this.landedAt = Infinity;
+        if (!view.leaving && !view.pour) view.pourAt = this.elapsed + POUR_DELAY;
+    } else if (fizzed && this.lastMade !== null) {
+      // A dead end: the bottle just mixed fizzes on the shelf; the cauldron stays out of it.
+      const made = this.bottles.get(this.lastMade);
+      if (made) made.fizzAt = Math.max(this.elapsed, made.born) + POP_TIME;
     }
+    if (!frame.fizzing && !frame.brewed && this.verdict) this.verdict = null;
     this.signLabel.update(String(frame.target));
     this.cauldron.group.scale.setScalar(frame.big ? 1.12 : 1);
     this.sparkle.visible = frame.sparkle !== 'none';
@@ -187,107 +354,396 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   }
 
   protected override layout(aspect: number) {
+    this.camera.clearViewOffset();
     super.layout(aspect);
-    // Pull back on narrow screens so the shelf and Olli stay in view.
-    const distance = aspect < 1.25 ? 10.4 * (1.25 / aspect) ** 0.85 : 10.4;
-    this.camera.position.set(0, 1.1 + distance * 0.45, 0.7 + distance * 0.89);
-    this.camera.lookAt(0, 1.05, 0.7);
+    // As close as fits Olli, the sign and the shelf, then shifted so they sit in the middle.
+    const { width, height } = this;
+    const room = { x: width * 0.94, y: height * 0.9 };
+    // Tall screens look down more steeply, so the floor between cauldron and shelf fills them.
+    const pitch = 24 + 20 * Math.max(0, Math.min(1, (1.5 - aspect) / 0.8));
+    let distance = 7;
+    let box = this.aim(distance, pitch);
+    while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 80) {
+      distance *= 1.03;
+      box = this.aim(distance, pitch);
+    }
+    const dx = (box.left + box.right) / 2 - width / 2;
+    // A little more room above for the steam and the sign's bob.
+    const dy = (box.top + box.bottom) / 2 - height / 2 + height * 0.015;
+    this.camera.setViewOffset(width, height, dx, dy, width, height);
+  }
+
+  /** Puts the camera `distance` away and returns the framed points' box on screen, in pixels. */
+  private aim(distance: number, pitch: number) {
+    const camera = this.camera;
+    camera.position.set(
+      0,
+      1.3 + Math.sin(pitch * DEG) * distance,
+      0.4 + Math.cos(pitch * DEG) * distance,
+    );
+    camera.lookAt(0, 1.3, 0.4);
+    camera.updateMatrixWorld();
+    const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    for (const point of FRAME_POINTS) {
+      const { x, y } = this.probe.copy(point).project(camera);
+      const px = ((x + 1) / 2) * this.width;
+      const py = ((1 - y) / 2) * this.height;
+      box.left = Math.min(box.left, px);
+      box.right = Math.max(box.right, px);
+      box.top = Math.min(box.top, py);
+      box.bottom = Math.max(box.bottom, py);
+    }
+    return box;
   }
 
   protected update(dt: number, t: number) {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
+    let watching: number | null = null;
+    let pouring: BottleView | null = null;
 
-    // Bottles pop in, lift when picked, fly to where they pour, and shrink away.
     for (const view of [...this.bottles.values()]) {
-      const group = view.group;
+      if (view.pour) {
+        pouring = view;
+        this.updatePour(view, t, calm);
+        continue;
+      }
       if (view.leaving) {
-        const progress = Math.min(1, (t - view.leaving.start) / FLY_TIME);
-        const eased = smooth(progress);
-        const [tx, ty, tz] = view.leaving.to;
-        group.position.x += (tx - group.position.x) * eased;
-        group.position.y += (ty - group.position.y) * eased;
-        group.position.z += (tz - group.position.z) * eased;
-        group.rotation.z = view.leaving.tilt * eased;
-        group.scale.setScalar(Math.max(0.001, 1 - eased));
-        if (progress >= 1) this.disposeBottle(view);
+        this.updateLeaving(view, t);
         continue;
       }
       if (view.pourAt !== undefined && t >= view.pourAt) {
-        view.leaving = { start: t, to: [0, SURFACE_Y + 0.6, POT_Z], tilt: tiltToward(0, view.x) };
+        view.pour = {
+          start: t,
+          fromX: view.group.position.x,
+          side: view.x < 0 ? -1 : 1,
+          landed: false,
+          judged: false,
+          dripAt: 0,
+        };
         this.poured.add(view.id);
-        this.landedAt = t + FLY_TIME;
-        this.landing = true;
+        pouring = view;
+        this.updatePour(view, t, calm);
         continue;
       }
-      const age = t - view.born;
-      group.scale.setScalar(age < 0 ? 0.001 : Math.max(0.001, easeOutBack(age / POP_TIME)));
-      const picked = view.id === frame.picked;
-      view.lift += ((picked ? 0.5 : 0) - view.lift) * Math.min(1, dt * 12);
-      group.position.x += (view.x - group.position.x) * Math.min(1, dt * 8);
-      const bob = calm || !picked ? 0 : Math.sin(t * 5) * 0.05;
-      group.position.y = view.lift + bob;
-      group.position.z = SHELF_Z;
-      group.rotation.z = 0;
-      view.glass.emissiveIntensity = picked ? 0.9 : 0;
+      this.updateShelfBottle(view, dt, t, calm);
+      if (view.picked) watching = this.lookAt(view.group.position.x, SHELF_Z);
     }
+    this.pouring = !!pouring;
+    if (!pouring) this.stream.update(this.mouth, this.landing, 0, 0, t, calm);
+    if (pouring || (this.verdict && t - this.verdictAt < 1.5)) watching = this.lookAt(0, POT_Z);
 
-    // The potion surface turns gold for a right potion and grey for a fizz.
-    const landed = t >= this.landedAt;
-    if (this.landing && landed) {
-      this.landing = false;
-      if (this.landedRight) this.celebrate(frame.big);
-      else this.fizz();
-    }
-    const tint = frame.fever && !calm ? new Color().setHSL((t * 0.25) % 1, 0.7, 0.6) : null;
-    const goal = frame.brewed && landed ? DONE_COLOR : frame.fizzing && landed ? FIZZ_COLOR : null;
-    const color = goal ?? tint ?? BREW_COLOR;
-    this.liquidColor.lerp(new Color(color), Math.min(1, dt * 5));
-    this.brew.color.copy(this.liquidColor);
-    this.brew.emissive.copy(this.liquidColor);
-    this.potLight.color.copy(this.liquidColor);
-    this.potLight.intensity = frame.brewed && landed ? 9 : 5;
-    this.cauldron.group.position.x = shake(t, this.fizzedAt, 0.6, 0.12);
+    this.updatePotion(dt, t, frame, calm);
+    this.updateCoins(dt, t);
+    this.sparkles.update(dt);
+    this.splashes.update(dt);
+    this.steam.update(dt, this.renderer, this.camera);
 
-    // Bubbles rise faster once the potion is brewed; flames flicker.
-    bubble(this.cauldron, t, frame.brewed ? 1.4 : 0.7, calm);
-
+    const pop = this.signPop.step(dt, 1);
+    this.sign.scale.set(1.25 * pop, 0.9 * pop, 1);
     this.sign.position.y = 3.0 + (calm ? 0 : Math.sin(t * 2) * 0.05);
     this.sparkle.rotation.y += dt * (calm ? 0 : 1.5);
+    this.owl.update(dt, t, calm, watching);
+    this.workshop.update(dt, t, calm);
+  }
 
-    // Olli bobs, blinks, cheers with flapping wings, and shakes its head at a fizz.
-    const cheer = t - this.cheeredAt;
-    const hop = cheer < 0.9 ? Math.sin((cheer / 0.9) * Math.PI) * 0.6 : 0;
-    this.owl.position.y = hop + (calm ? 0 : Math.sin(t * 1.6) * 0.03);
-    this.owl.rotation.y = 0.45 + shake(t, this.fizzedAt, 0.8, 0.5);
-    const flap = cheer < 1.2 && !calm ? Math.sin(t * 30) * 0.6 : 0;
-    this.owlWings.forEach((wing, index) => (wing.rotation.z = (index ? -1 : 1) * (0.1 + flap)));
-    const blink = !calm && t % 4 < 0.12 ? 0.1 : 1;
-    this.owlEyes.forEach((eye) => (eye.scale.y = blink));
+  /** The turn of Olli's head that looks at (x, z) on the floor. */
+  private lookAt(x: number, z: number) {
+    const turn = Math.atan2(x - OWL_AT.x, z - OWL_AT.z) - OWL_TURN;
+    return Math.max(-1.1, Math.min(1.1, turn));
+  }
 
-    // Coins and smoke fly and fade.
-    for (const particle of [...this.particles]) {
-      const age = t - particle.born;
-      if (age > particle.life) {
-        particle.mesh.removeFromParent();
-        if (particle.grow) (particle.mesh.material as MeshStandardMaterial).dispose();
-        this.particles.splice(this.particles.indexOf(particle), 1);
-        continue;
-      }
-      particle.velocity[1] -= particle.grow ? -0.4 * dt : 9.8 * dt;
-      particle.mesh.position.x += particle.velocity[0] * dt;
-      particle.mesh.position.y = Math.max(
-        0.05,
-        particle.mesh.position.y + particle.velocity[1] * dt,
-      );
-      particle.mesh.position.z += particle.velocity[2] * dt;
-      particle.mesh.rotation.x += particle.spin * dt;
-      if (particle.grow) {
-        particle.mesh.scale.setScalar(1 + age * particle.grow);
-        (particle.mesh.material as MeshStandardMaterial).opacity = 0.75 * (1 - age / particle.life);
+  /** A bottle on the shelf: pops in, hops up when picked, slides along, its potion sloshing. */
+  private updateShelfBottle(view: BottleView, dt: number, t: number, calm: boolean) {
+    const frame = this.frame!;
+    const group = view.group;
+    const age = t - view.born;
+    if (view.splash && age >= POP_TIME * 0.4) {
+      view.splash = false;
+      this.splashes.burst({ x: view.x, y: 1.2, z: SHELF_Z }, view.color, 12, {
+        speed: 2.2,
+        spread: 0.35,
+        life: 0.55,
+      });
+      this.sparkles.burst({ x: view.x, y: 1.2, z: SHELF_Z }, '#fff3b0', 8, {
+        speed: 1.6,
+        life: 0.7,
+      });
+      view.slosh.kick(4);
+    }
+    const picked = view.id === frame.picked;
+    if (picked !== view.picked) {
+      view.picked = picked;
+      view.slosh.kick(picked ? -3 : 2.5);
+    }
+    const lift = view.lift.step(dt, picked ? 0.5 : 0);
+    group.position.x += (view.x - group.position.x) * Math.min(1, dt * 8);
+    const bob = calm || !picked ? 0 : Math.sin(t * 5) * 0.05;
+    group.position.y = Math.max(0, lift + bob);
+    group.position.z = SHELF_Z;
+    // Pops in with an overshoot, then a soft squash as it settles.
+    const grow = age < 0 ? 0.001 : Math.max(0.001, easeOutBack(age / POP_TIME));
+    const stretch = impactSquash(t, view.born + POP_TIME * 0.7, 0.14, 0.45);
+    squashStretch(stretch, group.scale).x *= grow;
+    group.scale.y *= grow;
+    group.scale.z *= grow;
+    // A dead-end mix wobbles and puffs grey.
+    view.body.rotation.z = view.fizzAt === undefined ? 0 : shake(t, view.fizzAt, 0.7, 0.14);
+    if (view.fizzAt !== undefined && t >= view.fizzAt && t - dt < view.fizzAt) {
+      this.steam.puff(view.x, 1.3, SHELF_Z, '#d8d4e6', 10, 0.6, 0.75, { speed: 0.55 });
+    }
+    // The potion lags behind the bottle's movement and swings back.
+    const vx = dt > 0 ? (group.position.x - view.lastX) / dt : 0;
+    const vy = dt > 0 ? (group.position.y - view.lastY) / dt : 0;
+    view.lastX = group.position.x;
+    view.lastY = group.position.y;
+    const lean = Math.max(-0.5, Math.min(0.5, vx * 0.09 + (calm ? 0 : vy * 0.02)));
+    view.potion.rotation.z = view.slosh.step(dt, lean) - view.body.rotation.z;
+    view.glass.emissiveIntensity = picked ? 0.9 : 0;
+  }
+
+  /** A bottle leaving the shelf: arcs to where it pours, tipping, and shrinks away. */
+  private updateLeaving(view: BottleView, t: number) {
+    const leaving = view.leaving!;
+    const progress = Math.min(1, (t - leaving.start) / FLY_TIME);
+    const eased = smooth(progress);
+    const group = view.group;
+    group.position.x = leaving.fromX + (leaving.toX - leaving.fromX) * eased;
+    group.position.y =
+      leaving.fromY + (leaving.toY - leaving.fromY) * eased + Math.sin(progress * Math.PI) * 0.7;
+    group.position.z = SHELF_Z;
+    view.body.rotation.z = leaving.tilt * 1.4 * anticipate(progress, 0.3, 0.15);
+    view.potion.rotation.z = -view.body.rotation.z * 0.6;
+    const size = Math.max(0.001, 1 - smooth((progress - 0.55) / 0.45));
+    group.scale.setScalar(size);
+    if (progress >= 1) this.disposeBottle(view);
+  }
+
+  /** The last bottle: crouch, fly over the rim, tip, pour a stream in, fade away. */
+  private updatePour(view: BottleView, t: number, calm: boolean) {
+    const pour = view.pour!;
+    const age = t - pour.start;
+    const pose = pourPose(age);
+    const scale = this.cauldron.group.scale.x;
+    const toX = pour.side * 1.6 * scale;
+    const toY = (SURFACE_Y + 1.25) * scale - BELLY;
+    const group = view.group;
+    group.position.x = pour.fromX + (toX - pour.fromX) * pose.travel;
+    group.position.y =
+      toY * pose.travel + Math.sin(pose.travel * Math.PI) * 1.1 - pose.crouch * 0.06;
+    group.position.z = SHELF_Z + (POT_Z + 0.25 - SHELF_Z) * pose.travel;
+    const flight = Math.sin(pose.travel * Math.PI);
+    squashStretch((1 - 0.16 * pose.crouch + 0.1 * flight) * 1, group.scale);
+    group.scale.multiplyScalar(Math.max(0.001, pose.scale));
+    view.body.rotation.z = pour.side * pose.tip * TIP;
+    // The potion stays level in the tipping bottle and drains away.
+    view.potion.rotation.z = -view.body.rotation.z;
+    view.potion.scale.setScalar(Math.max(0.05, 1 - pose.poured * 0.75));
+    view.glass.emissiveIntensity = 0;
+    view.tag.visible = pose.travel < 0.6;
+    // The cork pops off just before the bottle tips, and spins away.
+    const popped = age - POUR.tipStart;
+    view.cork.visible = popped < 0.45;
+    if (popped >= 0) {
+      view.cork.position.set(pour.side * popped * 0.9, 0.8 + popped * 2.2 - popped * popped * 5, 0);
+      view.cork.rotation.z = pour.side * popped * 14;
+    }
+
+    group.updateMatrixWorld(true);
+    this.mouth.set(0, 0.75, 0);
+    view.body.localToWorld(this.mouth);
+    const liquid = this.cauldron.liquid;
+    const landX = pour.side * 0.32;
+    this.landing.set(landX * scale, liquid.heightAt(landX, 0, t) * scale, POT_Z);
+    this.stream.mesh.material.color.copy(view.color);
+    this.stream.mesh.material.emissive.copy(view.color);
+    this.stream.update(this.mouth, this.landing, pose.tail, pose.head, t, calm);
+
+    if (!pour.landed && age >= POUR.land) {
+      pour.landed = true;
+      liquid.splash(landX, 0, t, view.color, 1);
+      this.pourTint.copy(view.color);
+    }
+    if (pour.landed && age < POUR.flowEnd) {
+      // The stream keeps drumming on the potion while it flows.
+      this.pourMix = 0.7 * pose.poured;
+      if (t >= pour.dripAt) {
+        pour.dripAt = t + 0.11;
+        liquid.slosh.drop(landX, 0, t, 0.025);
+        liquid.droplets.burst(
+          { x: landX, y: liquid.heightAt(landX, 0, t) + 0.05, z: 0 },
+          view.color,
+          3,
+          { speed: 1.8, spread: 0.3, life: 0.45 },
+        );
       }
     }
+    if (!pour.judged && age >= POUR.land + 0.18) {
+      pour.judged = true;
+      if (this.frame?.brewed) this.celebrate();
+      else this.fizz();
+    }
+    if (age >= POUR.done) {
+      this.stream.update(this.mouth, this.landing, 0, 0, t, calm);
+      this.disposeBottle(view);
+    }
+  }
+
+  /** The cauldron's potion: its colour, glow, swirl, bubbles, steam and light. */
+  private updatePotion(dt: number, t: number, frame: PotionFrame, calm: boolean) {
+    const since = t - this.verdictAt;
+    const right = this.verdict === 'right' && frame.brewed;
+    const wrong = this.verdict === 'wrong' && frame.fizzing;
+    if (right) this.goal.copy(DONE_COLOR);
+    else if (wrong) this.goal.copy(FIZZ_COLOR);
+    else if (frame.fever && !calm) this.goal.setHSL((t * 0.25) % 1, 0.7, 0.6);
+    else this.goal.copy(BASE_COLOR);
+    if (this.verdict || !this.pouring) this.pourMix = approach(this.pourMix, 0, 2.5, dt);
+    this.goal.lerp(this.pourTint, this.pourMix);
+    this.liquidColor.lerp(this.goal, 1 - Math.exp(-6 * dt));
+
+    // A right potion flares up and keeps glowing with a slow pulse; a fizzle goes dull.
+    const flare = right ? Math.max(0, 1 - since / 0.8) : 0;
+    const pulse = right && !calm ? Math.sin(t * 4) * 0.15 : 0;
+    const glowGoal = right ? 0.5 + flare * 0.6 + pulse * 0.6 : wrong ? 0.3 : 0.75;
+    this.glow = approach(this.glow, glowGoal, 8, dt);
+    this.cauldron.liquid.paint(this.liquidColor, this.glow);
+    this.potLight.color.copy(this.liquidColor);
+    this.potLight.intensity = approach(
+      this.potLight.intensity,
+      right ? 5 + flare * 4 : wrong ? 2.5 : 5,
+      6,
+      dt,
+    );
+    const haloMaterial = this.halo.material;
+    haloMaterial.opacity = approach(
+      haloMaterial.opacity,
+      right ? 0.32 + flare * 0.3 + pulse * 0.5 : 0,
+      5,
+      dt,
+    );
+    const haloSize = 4.2 + flare * 1.6;
+    this.halo.scale.set(haloSize, haloSize * 0.8, 1);
+    this.swirl = approach(
+      this.swirl,
+      right ? (calm ? 0.4 : 1.2 + flare * 4) : calm ? 0 : 0.35,
+      4,
+      dt,
+    );
+    this.cauldron.group.rotation.z = shake(t, wrong ? this.verdictAt : -10, 0.8, 0.025);
+
+    simmer(this.cauldron, dt, t, {
+      calm,
+      bubbles: right ? 12 : wrong ? 1.5 : 5,
+      swirl: this.swirl,
+    });
+
+    // Sparkly steam rises from a right potion for a while.
+    if (right && since < 2.2) {
+      this.steamDue += dt * (calm ? 5 : 14);
+      const scale = this.cauldron.group.scale.x;
+      while (this.steamDue >= 1) {
+        this.steamDue -= 1;
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.random() * 0.9 * scale;
+        const x = Math.cos(angle) * r;
+        const z = POT_Z + Math.sin(angle) * r;
+        const y = (SURFACE_Y + 0.15) * scale;
+        this.steam.puff(x, y, z, STEAM[Math.floor(Math.random() * STEAM.length)]!, 1, 0.55, 0.55, {
+          speed: 0.9,
+          life: 1.6,
+          spread: 0.2,
+        });
+        this.sparkles.burst({ x, y, z }, Math.random() < 0.5 ? '#fff1a0' : '#ffd0f2', 2, {
+          speed: 1.4,
+          spread: 0.25,
+          life: 1.1,
+        });
+      }
+    }
+  }
+
+  private celebrate() {
+    const t = this.elapsed;
+    this.verdict = 'right';
+    this.verdictAt = t;
+    this.owl.cheer(t);
+    this.signPop.kick(3.5);
+    const scale = this.cauldron.group.scale.x;
+    const y = (SURFACE_Y + 0.2) * scale;
+    this.sparkles.burst({ x: 0, y, z: POT_Z }, '#ffe066', 36, {
+      speed: 3.4,
+      spread: 0.4,
+      life: 1.2,
+    });
+    this.cauldron.liquid.slosh.drop(0, 0, t, 0.09);
+    this.cauldron.liquid.slosh.kick(0.25, -0.15);
+    const count = this.frame?.big ? COINS : 14;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const speed = 1.1 + (i % 3) * 0.5;
+      this.coinPos.set([0, y, POT_Z], i * 3);
+      this.coinVel.set(
+        [Math.cos(angle) * speed, 4.6 + (i % 4) * 0.6, Math.sin(angle) * speed],
+        i * 3,
+      );
+      this.coinBorn[i] = t;
+    }
+  }
+
+  private fizz() {
+    const t = this.elapsed;
+    this.verdict = 'wrong';
+    this.verdictAt = t;
+    this.owl.comfort(t);
+    const scale = this.cauldron.group.scale.x;
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2;
+      this.steam.puff(
+        Math.cos(angle) * 0.5 * scale,
+        (SURFACE_Y + 0.15) * scale,
+        POT_Z + Math.sin(angle) * 0.5 * scale,
+        '#d8d4e6',
+        1,
+        0.85,
+        0.75,
+        { speed: 0.6, life: 1.5, spread: 0.3 },
+      );
+    }
+    this.cauldron.liquid.slosh.kick(-0.12, 0.1);
+  }
+
+  private updateCoins(dt: number, t: number) {
+    let any = false;
+    for (let i = 0; i < COINS; i++) {
+      const age = t - this.coinBorn[i]!;
+      if (age < 0 || age > 2.2) {
+        this.matrix.makeScale(0, 0, 0);
+        this.coins.setMatrixAt(i, this.matrix);
+        continue;
+      }
+      any = true;
+      const p = i * 3;
+      this.coinVel[p + 1]! -= 9.8 * dt;
+      this.coinPos[p]! += this.coinVel[p]! * dt;
+      this.coinPos[p + 1]! += this.coinVel[p + 1]! * dt;
+      this.coinPos[p + 2]! += this.coinVel[p + 2]! * dt;
+      if (this.coinPos[p + 1]! < 0.03) {
+        // A coin lands, bounces a little and rests.
+        this.coinPos[p + 1] = 0.03;
+        this.coinVel[p + 1] = Math.abs(this.coinVel[p + 1]!) * 0.3;
+        this.coinVel[p]! *= 0.5;
+        this.coinVel[p + 2]! *= 0.5;
+      }
+      const size = age > 1.9 ? Math.max(0.001, (2.2 - age) / 0.3) : 1;
+      this.spin.setFromAxisAngle(this.axis, age * (6 + i));
+      this.coinAt.set(this.coinPos[p]!, this.coinPos[p + 1]!, this.coinPos[p + 2]!);
+      this.matrix.compose(this.coinAt, this.spin, this.coinScale.setScalar(size));
+      this.coins.setMatrixAt(i, this.matrix);
+    }
+    if (any || this.coins.visible) this.coins.instanceMatrix.needsUpdate = true;
+    this.coins.visible = any;
   }
 
   /** Adds new bottles, sends removed ones off, and slides the rest to their new spots. */
@@ -298,21 +754,29 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       (bottle) => !this.bottles.has(bottle.id) && !this.poured.has(bottle.id),
     );
     const made = fresh.length === 1 ? fresh[0] : null;
+    if (made) this.lastMade = made.id;
     for (const view of this.bottles.values()) {
-      if (ids.has(view.id) || view.leaving) continue;
+      if (ids.has(view.id) || view.leaving || view.pour) continue;
+      const from = {
+        start: this.elapsed,
+        fromX: view.group.position.x,
+        fromY: view.group.position.y,
+      };
       if (made) {
-        // Mixed: both bottles pour into the new one.
+        // Mixed: both bottles hop over and pour into the new one.
         const x = this.spotX(frame.bottles.indexOf(made), frame.bottles.length);
-        view.leaving = { start: this.elapsed, to: [x, 0.9, SHELF_Z], tilt: tiltToward(x, view.x) };
+        view.leaving = { ...from, toX: x, toY: 0.9, tilt: x < view.x ? 1 : -1 };
       } else {
-        view.leaving = { start: this.elapsed, to: [view.x, 0, SHELF_Z], tilt: 0 };
+        view.leaving = { ...from, toX: view.x, toY: 0, tilt: 0 };
       }
     }
-    for (const bottle of fresh)
+    for (const bottle of fresh) {
       this.addBottle(bottle, frame, this.elapsed + (made ? FLY_TIME * 0.6 : 0));
+      if (made) this.bottles.get(bottle.id)!.splash = true;
+    }
     frame.bottles.forEach((bottle, index) => {
       const view = this.bottles.get(bottle.id);
-      if (view && !view.leaving) view.x = this.spotX(index, frame.bottles.length);
+      if (view && !view.leaving && !view.pour) view.x = this.spotX(index, frame.bottles.length);
     });
   }
 
@@ -322,27 +786,34 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
 
   private addBottle(bottle: FrameBottle, frame: PotionFrame, born: number) {
     const group = new Group();
+    const body = new Group();
+    body.position.y = BELLY;
+    body.scale.setScalar(BOTTLE_SIZE);
     const glass = new MeshStandardMaterial({
       color: '#eaf4ff',
       transparent: true,
-      opacity: 0.35,
-      roughness: 0.1,
+      opacity: 0.4,
+      roughness: 0.08,
       emissive: '#ffd23f',
       emissiveIntensity: 0,
+      depthWrite: false,
     });
-    const color = liquid(bottle.id);
-    const body = new Mesh(this.bottleGlass, glass);
-    body.position.y = 0.68;
-    const potion = new Mesh(
-      this.bottleLiquid,
-      new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 }),
-    );
-    potion.position.y = 0.68;
-    const neck = new Mesh(this.bottleNeck, glass);
-    neck.position.y = 1.25;
-    const cork = new Mesh(this.bottleCork, this.corkMaterial);
-    cork.position.y = 1.48;
-    body.castShadow = true;
+    const color = new Color(liquid(bottle.id));
+    const potionMaterial = new MeshStandardMaterial({
+      color,
+      emissive: color,
+      emissiveIntensity: 0.4,
+      roughness: 0.3,
+    });
+    const potion = new Mesh(this.potionShape, potionMaterial);
+    const shell = new Mesh(this.glassShape, glass);
+    shell.renderOrder = 1;
+    shell.castShadow = true;
+    const shine = new Mesh(this.shineShape, this.shineMaterial);
+    shine.renderOrder = 2;
+    const cork = new Mesh(this.corkShape, this.corkMaterial);
+    cork.position.y = 0.8;
+    body.add(potion, shell, shine, cork);
     const label = new TextLabel(String(bottle.value), {
       fill: '#ffffff',
       border: '#b9a9e0',
@@ -354,135 +825,69 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       new SpriteMaterial({ map: label.texture, depthTest: false, transparent: true }),
     );
     tag.scale.set(0.72, 0.54, 1);
-    tag.position.set(0, 0.62, 0.5);
+    tag.position.set(0, 0.7, 0.6);
     tag.renderOrder = 10;
-    group.add(body, potion, neck, cork, tag);
+    group.add(body, tag);
     const index = frame.bottles.findIndex((item) => item.id === bottle.id);
     const x = this.spotX(index, frame.bottles.length);
     group.position.set(x, 0, SHELF_Z);
     group.scale.setScalar(0.001);
     this.scene.add(group);
-    this.bottles.set(bottle.id, { id: bottle.id, group, glass, label, x, lift: 0, born });
+    this.bottles.set(bottle.id, {
+      id: bottle.id,
+      group,
+      body,
+      potion,
+      glass,
+      potionMaterial,
+      tag,
+      cork,
+      color,
+      x,
+      born,
+      lift: new Spring(0, { frequency: 3.2, damping: 0.42 }),
+      slosh: new Spring(0, { frequency: 2.3, damping: 0.18 }),
+      lastX: x,
+      lastY: 0,
+      picked: false,
+      splash: false,
+    });
   }
 
   /** Frees a bottle's own materials and label; the shared shapes stay for the next bottles. */
   private disposeBottle(view: BottleView) {
     this.bottles.delete(view.id);
     view.group.removeFromParent();
-    view.group.traverse((object) => {
-      if (object instanceof Sprite) {
-        object.material.map?.dispose();
-        object.material.dispose();
-      } else if (object instanceof Mesh && object.material !== this.corkMaterial) {
-        (object.material as MeshStandardMaterial).dispose();
-      }
-    });
-  }
-
-  private celebrate(big: boolean) {
-    this.cheeredAt = this.elapsed;
-    const count = big ? 22 : 12;
-    for (let index = 0; index < count; index++) {
-      const mesh = new Mesh(this.coinGeometry, this.coinMaterial);
-      mesh.position.set(0, SURFACE_Y + 0.3, POT_Z);
-      const angle = (index / count) * Math.PI * 2;
-      const speed = 1.1 + (index % 3) * 0.5;
-      this.particles.push({
-        mesh,
-        velocity: [Math.cos(angle) * speed, 4.5 + (index % 4) * 0.6, Math.sin(angle) * speed],
-        born: this.elapsed,
-        life: 2.4,
-        spin: 6 + index,
-        grow: 0,
-      });
-      this.scene.add(mesh);
-    }
-  }
-
-  private fizz() {
-    this.fizzedAt = this.elapsed;
-    for (let index = 0; index < 7; index++) {
-      const mesh = new Mesh(
-        this.puffGeometry,
-        new MeshStandardMaterial({ color: '#b8b6c6', transparent: true, opacity: 0.75 }),
-      );
-      const angle = (index / 7) * Math.PI * 2;
-      mesh.position.set(Math.cos(angle) * 0.5, SURFACE_Y + 0.2, POT_Z + Math.sin(angle) * 0.5);
-      this.particles.push({
-        mesh,
-        velocity: [Math.cos(angle) * 0.5, 0.7 + (index % 3) * 0.2, Math.sin(angle) * 0.5],
-        born: this.elapsed,
-        life: 1.2,
-        spin: 0,
-        grow: 1.4,
-      });
-      this.scene.add(mesh);
-    }
-  }
-
-  private buildOwl() {
-    const feathers = new MeshStandardMaterial({ color: '#a7774d', roughness: 0.8 });
-    const light = new MeshStandardMaterial({ color: '#ecd6b2', roughness: 0.8 });
-    const stump = new Mesh(
-      new CylinderGeometry(0.5, 0.6, 0.9, 20),
-      new MeshStandardMaterial({ color: '#7a4f2a', roughness: 0.9 }),
-    );
-    stump.position.set(-4, 0.45, -2);
-    stump.castShadow = true;
-    this.scene.add(stump);
-    const body = new Mesh(new SphereGeometry(0.6, 24, 18), feathers);
-    body.scale.set(1, 1.15, 0.9);
-    body.position.y = 1.55;
-    body.castShadow = true;
-    const belly = new Mesh(new SphereGeometry(0.45, 20, 14), light);
-    belly.scale.set(1, 1.1, 0.5);
-    belly.position.set(0, 1.42, 0.36);
-    this.owl.add(body, belly);
-    const white = new MeshStandardMaterial({ color: '#fffaf0' });
-    const dark = new MeshStandardMaterial({ color: '#2a1d12' });
-    for (const side of [-1, 1]) {
-      const eye = new Mesh(new SphereGeometry(0.2, 18, 12), white);
-      eye.position.set(side * 0.23, 1.92, 0.42);
-      const pupil = new Mesh(new SphereGeometry(0.09, 12, 8), dark);
-      pupil.position.set(0, 0, 0.16);
-      eye.add(pupil);
-      this.owlEyes.push(eye);
-      const ear = new Mesh(new ConeGeometry(0.11, 0.32, 10), feathers);
-      ear.position.set(side * 0.33, 2.3, 0.05);
-      ear.rotation.z = -side * 0.35;
-      const wing = new Mesh(new SphereGeometry(0.36, 16, 12), feathers);
-      wing.scale.set(0.35, 1, 0.8);
-      wing.position.set(side * 0.6, 1.5, 0);
-      this.owlWings.push(wing);
-      this.owl.add(eye, ear, wing);
-    }
-    const beak = new Mesh(
-      new ConeGeometry(0.08, 0.22, 10),
-      new MeshStandardMaterial({ color: '#f4b740' }),
-    );
-    beak.rotation.x = Math.PI;
-    beak.position.set(0, 1.76, 0.56);
-    this.owl.add(beak);
-    const holder = new Group();
-    holder.position.set(-4, 0.4, -2);
-    holder.add(this.owl);
-    this.scene.add(holder);
+    view.glass.dispose();
+    view.potionMaterial.dispose();
+    view.tag.material.map?.dispose();
+    view.tag.material.dispose();
   }
 
   override dispose() {
     for (const view of [...this.bottles.values()]) this.disposeBottle(view);
-    for (const geometry of [
-      this.bottleGlass,
-      this.bottleLiquid,
-      this.bottleNeck,
-      this.bottleCork,
-      this.coinGeometry,
-      this.puffGeometry,
-    ])
+    for (const geometry of [this.glassShape, this.potionShape, this.corkShape, this.shineShape])
       geometry.dispose();
     this.corkMaterial.dispose();
-    this.coinMaterial.dispose();
-    for (const particle of this.particles) particle.mesh.removeFromParent();
+    this.shineMaterial.dispose();
     super.dispose();
   }
+}
+
+/** A soft round glow for the light over a right potion. */
+function haloTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d');
+  if (c) {
+    const glow = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0, 'rgba(255,255,255,0.9)');
+    glow.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 128, 128);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
 }

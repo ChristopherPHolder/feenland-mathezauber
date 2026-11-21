@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
 import { computed, inject, Service, signal } from '@angular/core';
+import { saved } from '../saved';
 import { LocaleService } from '../locale';
 import {
   bookComplete,
@@ -12,7 +12,6 @@ import {
   EvolveResult,
   growthTarget,
   hatch,
-  Hatchery,
   HatchResult,
   isReady,
   parseHatchery,
@@ -31,11 +30,11 @@ const KEY = 'feenland.hatchery';
  */
 @Service()
 export class HatcheryStore {
-  private readonly document = inject(DOCUMENT);
   private readonly locale = inject(LocaleService);
-  private readonly state = signal<Hatchery>(this.restore());
-  readonly hatchery = this.state.asReadonly();
-  readonly saveFailed = signal(false);
+  /** A damaged or missing save starts a fresh egg. */
+  private readonly state = saved(KEY, (stored) => parseHatchery(stored, Math.random));
+  readonly hatchery = computed(() => this.state());
+  readonly saveFailed = this.state.saveFailed;
   /** Counts warm-ups this visit, so the egg chip can glow on each one. */
   readonly pulse = signal(0);
   /** Every dragon has hatched: answers now evolve dragons instead of warming eggs. */
@@ -58,14 +57,12 @@ export class HatcheryStore {
   warm(amount = 1) {
     this.state.update((state) => warm(state, amount));
     this.pulse.update((count) => count + 1);
-    this.save();
   }
 
   hatch(): HatchResult | undefined {
     const result = hatch(this.state(), Math.random);
     if (!result) return undefined;
     this.state.set(result.state);
-    this.save();
     return result;
   }
 
@@ -74,18 +71,15 @@ export class HatcheryStore {
     const result = evolve(this.state());
     if (!result) return undefined;
     this.state.set(result.state);
-    this.save();
     return result;
   }
 
   choose(id: string) {
     this.state.update((state) => chooseFavorite(state, id));
-    this.save();
   }
 
   raise(id: string) {
     this.state.update((state) => chooseRaising(state, id));
-    this.save();
   }
 
   stage(dragon: Dragon): number {
@@ -98,24 +92,5 @@ export class HatcheryStore {
     const family = dragon.id.replace('-starlight', '');
     const base = hatcheryText(locale, `${family}${stage || ''}` as HatcheryMessageKey);
     return dragon.starlight ? hatcheryText(locale, 'starlightName', { name: base }) : base;
-  }
-
-  private save() {
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify(this.state()));
-      this.saveFailed.set(false);
-    } catch {
-      this.saveFailed.set(true);
-    }
-  }
-
-  private restore(): Hatchery {
-    let saved: unknown = null;
-    try {
-      saved = JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null');
-    } catch {
-      /* A damaged save starts a fresh egg. */
-    }
-    return parseHatchery(saved, Math.random);
   }
 }

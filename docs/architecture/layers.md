@@ -31,6 +31,17 @@ the router, a store) and hands plain values to dumb ones. `shared/game-header.ts
 pattern: it reads the locale, links to the games hub and shows the dragon egg, and leaves the
 layout to `ui-game-bar` and `ui-sound-toggle`.
 
+## Building blocks in core
+
+Reach for these before writing the same thing again in a game folder:
+
+- **`core/saved.ts`**: `saved(key, parse)` gives a signal kept in device storage. It reads once,
+  writes on every `set`/`update`, never throws, and reports a failed write through `saveFailed`.
+  A game's save is then just its pure `parseX(stored: unknown)` function, which turns `null` or
+  anything malformed into an empty save. Keep the version inside the stored value.
+- **`core/guide-counter.ts`**: counts finished turns so the "tap here next" hop stops after the
+  first few.
+
 ## Where things still cross the lines
 
 These imports go against the arrows above. They work, but each one couples two features, so

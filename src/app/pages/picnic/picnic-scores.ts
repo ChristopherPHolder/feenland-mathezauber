@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { FRIENDS, friendForStage, FriendKind } from './picnic-friends';
 
 const KEY = 'feenland.picnic.v1';
@@ -52,14 +52,13 @@ export function joinedFriends(finished: readonly string[]): FriendKind[] {
  */
 @Service()
 export class PicnicScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly state = signal<PicnicRecord>(this.restore());
+  private readonly state = saved(KEY, parsePicnic);
   readonly best = computed(() => this.state().best);
   readonly joined = computed(() => joinedFriends(this.state().finished));
 
   /** Counts one share made. */
   shared() {
-    this.update({ shares: this.state().shares + 1 });
+    this.state.update((state) => ({ ...state, shares: state.shares + 1 }));
   }
 
   /** Records a finished round: a new best, and the friend the level brings the first time. */
@@ -68,30 +67,12 @@ export class PicnicScores {
     const best = (state.best[levelId] ?? 0) < score;
     const fresh = !state.finished.includes(levelId);
     const before = new Set(this.joined());
-    this.update({
+    this.state.set({
+      ...state,
       best: best ? { ...state.best, [levelId]: score } : state.best,
       finished: fresh ? [...state.finished, levelId] : state.finished,
     });
     const friend = this.joined().find((kind) => !before.has(kind)) ?? null;
     return { best, friend };
-  }
-
-  private update(change: Partial<PicnicRecord>) {
-    this.state.update((state) => ({ ...state, ...change }));
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify(this.state()));
-    } catch {
-      /* The picnic remembers this visit only. */
-    }
-  }
-
-  private restore(): PicnicRecord {
-    try {
-      return parsePicnic(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return empty();
-    }
   }
 }
