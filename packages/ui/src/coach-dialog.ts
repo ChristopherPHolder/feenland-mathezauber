@@ -1,10 +1,13 @@
 import { afterNextRender, Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 /**
- * "How to play" over a game: a full-screen modal dialog with a heading, the game's demo film
- * projected inside, and one big button to go back. It opens itself as soon as it renders and
- * puts focus on the button; Escape closes it the same way the button does. The caller decides
- * when it shows (and pauses its own timers meanwhile) and words both labels.
+ * "How to play" over a game: a modal dialog with the game's demo film projected inside, a
+ * title and one big button. It opens itself when shown; Escape and the button both emit
+ * `done`, and the game removes it. Text arrives already translated.
+ *
+ *     <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
+ *       <app-market-demo [skill]="..." />
+ *     </ui-coach-dialog>
  */
 @Component({
   selector: 'ui-coach-dialog',
@@ -13,7 +16,7 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
       <h2 id="ui-coach-title">{{ heading() }}</h2>
       <ng-content />
       <button class="button primary" type="button" (click)="done.emit()">
-        {{ doneLabel() }}
+        {{ goLabel() }}
       </button>
     </div>
   </dialog>`,
@@ -50,7 +53,7 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
       gap: 12px;
       justify-items: center;
       width: 100%;
-      max-width: 420px;
+      max-width: 400px;
       padding: 18px 18px 20px;
       border-radius: var(--radius-panel);
       background: var(--cream);
@@ -68,10 +71,8 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
   `,
 })
 export class CoachDialog {
-  /** The dialog's heading, already translated, like "How to play". */
   readonly heading = input.required<string>();
-  /** The button that closes it, like "Got it!". */
-  readonly doneLabel = input.required<string>();
+  readonly goLabel = input.required<string>();
   readonly done = output<void>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -84,7 +85,7 @@ export class CoachDialog {
     });
   }
 
-  /** Escape closes the dialog the same way the button does. */
+  /** Escape closes the coach the same way the button does. */
   protected cancel(event: Event) {
     event.preventDefault();
     this.done.emit();

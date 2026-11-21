@@ -475,7 +475,7 @@
       </div>
     </div>
     @if (coaching()) {
-      <ui-coach-dialog [heading]="t('demoTitle')" [doneLabel]="t('coachGo')" (done)="closeHelp()">
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
         <app-mine-demo [kind]="demoKind()" [alternate]="demoClash()" />
       </ui-coach-dialog>
     }

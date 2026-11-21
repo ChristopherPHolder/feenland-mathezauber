@@ -9,6 +9,8 @@ import { drumLevels } from '../pages/drums/drum-patterns';
 import { starLevels } from '../pages/star-catcher/star-levels';
 import { fireworkCatalogLevels } from '../pages/fireworks/firework-levels';
 import { gondolaLevels } from '../pages/gondola/gondola-levels';
+import { scalesLevels } from '../pages/scales/scales-levels';
+import { duelLevels } from '../pages/dragon-duel/duel';
 import { mineCatalog } from '../pages/mine/mine-math';
 import { marketLevels } from '../pages/market/market-levels';
 import { MessageKey } from './messages';
@@ -157,11 +159,25 @@ export const worlds: readonly World[] = [
         levels: gondolaLevels,
       },
       {
+        id: 'scales',
+        title: 'scalesChapter',
+        description: 'scalesChapterHelp',
+        emblem: '⚖️',
+        levels: scalesLevels,
+      },
+      {
         id: 'market',
         title: 'marketChapter',
         description: 'marketChapterHelp',
         emblem: '🛍️',
         levels: marketLevels,
+      },
+      {
+        id: 'dragon-duel',
+        title: 'duelChapter',
+        description: 'duelChapterHelp',
+        emblem: '🐉',
+        levels: duelLevels,
       },
       {
         id: 'gem-mine',

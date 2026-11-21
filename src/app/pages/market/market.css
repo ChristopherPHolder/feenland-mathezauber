@@ -32,7 +32,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  max-width: calc(6 * 46px + 5 * 8px);
+  max-width: calc(10 * 46px + 9 * 8px);
   margin: 0 auto 16px;
   padding: 0;
 }
@@ -202,10 +202,14 @@
   line-height: 1.4;
 }
 .start-dock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin-top: 12px;
 }
 .start-dock .button {
-  margin: 0 auto;
+  margin: 0;
   max-width: 360px;
 }
 
@@ -316,7 +320,7 @@
   }
   .level-strip {
     gap: 6px;
-    max-width: calc(6 * 36px + 5 * 6px);
+    max-width: calc(5 * 36px + 4 * 6px);
     margin-bottom: 10px;
   }
   .level-pill {
@@ -396,13 +400,9 @@
   }
 }
 
-/* The level card's shop picture. */
+/* The level card's "how to shop" film. */
 .intro-art {
-  aspect-ratio: 8 / 5;
   width: 100%;
-  border-radius: var(--radius-surface);
-  overflow: hidden;
-  background: linear-gradient(#f3dcb8, #fdf1de);
 }
 .pace-art .hill {
   fill: #9fd28a;
@@ -456,7 +456,7 @@
   mask-position: top, bottom;
   mask-repeat: no-repeat, repeat-x;
 }
-.receipt h3 {
+.receipt h2 {
   margin: 0 0 6px;
   font-size: 15px;
   text-align: center;
@@ -491,9 +491,6 @@
   }
 }
 @media (max-width: 520px) {
-  .intro-art {
-    aspect-ratio: 16 / 9;
-  }
   .tip-card p {
     display: block;
     font-size: 14px;
@@ -509,8 +506,9 @@
     font-size: 16px;
   }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+/* Phones: the film stays short enough that Start is on the first screen. */
+@media (max-width: 520px) {
   .intro-art {
-    aspect-ratio: 4 / 3;
+    max-width: 300px;
   }
 }
