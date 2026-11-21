@@ -110,10 +110,16 @@ describe('The Fairy Market', () => {
     click(fixture, '.start-dock .secondary');
     const checkout = root.querySelector<HTMLButtonElement>('app-market-basket .primary')!;
     expect(checkout.disabled).toBe(true);
-    for (const id of ['kite', 'dragon', 'book', 'apple']) click(fixture, '#basket-' + id);
+    click(fixture, '.shelf-switch button:nth-child(3)');
+    click(fixture, '#basket-kite');
+    click(fixture, '#basket-dragon');
+    click(fixture, '.shelf-switch button:nth-child(2)');
+    click(fixture, '#basket-book');
+    click(fixture, '.shelf-switch button:first-child');
+    click(fixture, '#basket-apple');
     expect(checkout.disabled).toBe(true);
     expect(root.textContent).toContain(en.overBudget);
-    click(fixture, '#basket-apple');
+    click(fixture, '.return:last-child');
     expect(checkout.disabled).toBe(false);
     click(fixture, 'app-market-basket .primary');
     expect(root.querySelector('app-three-stage.scene')).toBeTruthy();
@@ -122,6 +128,8 @@ describe('The Fairy Market', () => {
     expect(status(fixture)).toBe(en.totalOff);
     type(fixture, 50);
     payExactly(fixture);
+    expect(current(fixture).items?.map((item) => item.good)).toEqual(['book', 'kite', 'dragon']);
+    expect(status(fixture)).toBe(en.cheer2);
     expect(root.querySelector('.ask')?.textContent).toContain('€50');
     type(fixture, 0);
     expect(root.querySelector('ui-reward-burst')).toBeTruthy();
@@ -131,7 +139,7 @@ describe('The Fairy Market', () => {
     expect(TestBed.inject(MarketScores).best()['market-1']).toBeUndefined();
     click(fixture, '.outcome-actions .primary');
     expect(root.querySelector('app-market-basket')).toBeTruthy();
-    expect(root.querySelector('input:checked')).toBeNull();
+    expect(root.querySelector('.return')).toBeNull();
     click(fixture, 'app-market-basket .secondary');
     start(fixture);
     expect(root.querySelector('.hud')).toBeTruthy();

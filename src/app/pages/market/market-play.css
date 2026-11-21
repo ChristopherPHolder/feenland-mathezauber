@@ -585,3 +585,9 @@ ui-number-pad.is-guided {
     font-size: 26px;
   }
 }
+
+.counter-step {
+  font-size: clamp(20px, 4cqi, 26px);
+  color: #245e4b;
+  font-weight: 600;
+}
