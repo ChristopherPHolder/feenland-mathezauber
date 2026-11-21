@@ -257,8 +257,9 @@
           [class.cake]="cake()"
           (pointerdown)="pointerDown($event)"
           (pointermove)="pointerMove($event)"
-          (pointerup)="pointerUp()"
+          (pointerup)="pointerUp($event)"
           (pointercancel)="pointerUp()"
+          (pointerleave)="pointerLeave()"
         >
           <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-bakery-tray [frame]="frame()" [size]="boardSize()" />
@@ -302,7 +303,7 @@
               (keydown)="knifeKey($event)"
               (pointerdown)="$event.stopPropagation(); pointerDown($event, true)"
               (pointermove)="pointerMove($event)"
-              (pointerup)="pointerUp()"
+              (pointerup)="pointerUp($event)"
             ></button>
           }
           @if (banner(); as banner) {

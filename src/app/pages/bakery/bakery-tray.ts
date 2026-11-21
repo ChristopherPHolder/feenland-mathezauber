@@ -84,6 +84,16 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
           rx="0.32"
         />
       }
+      @if (litRect(); as lit) {
+        <rect
+          class="lit"
+          [attr.x]="lit.x"
+          [attr.y]="lit.y"
+          [attr.width]="lit.width"
+          [attr.height]="lit.height"
+          rx="0.5"
+        />
+      }
       @for (line of sugarLines(); track $index) {
         <line
           class="sugar"
@@ -251,6 +261,18 @@ export class BakeryTray {
       }),
     );
     return out;
+  });
+
+  /** A soft glow behind the row (or column) under the child's finger. */
+  protected readonly litRect = computed(() => {
+    const lit = this.frame().lit;
+    const g = this.geometry();
+    if (!lit) return null;
+    const at = lit.dir === 'rows' ? g.rowY[lit.index] : g.colX[lit.index];
+    if (at === undefined) return null;
+    return lit.dir === 'rows'
+      ? { x: 0.12, y: at - 0.56, width: g.width - 0.24, height: 1.12 }
+      : { x: at - 0.56, y: 0.12, width: 1.12, height: g.height - 0.24 };
   });
 
   /** Sugar lines under every fifth row and column: a dotted line, not just a colour. */
