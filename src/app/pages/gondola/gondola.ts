@@ -19,7 +19,7 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon, NumberPad } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
 import { GondolaDemo } from './gondola-demo';

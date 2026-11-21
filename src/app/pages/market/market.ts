@@ -21,7 +21,7 @@ import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
 import {
   affordable,

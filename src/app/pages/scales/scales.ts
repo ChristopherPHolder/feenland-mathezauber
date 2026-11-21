@@ -19,7 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ScalesItem } from './scales-art';
 import { ScalesDemo, DemoKind } from './scales-demo';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';

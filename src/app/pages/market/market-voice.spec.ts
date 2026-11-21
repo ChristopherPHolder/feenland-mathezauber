@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { LocaleService } from '../../core/locale';
-import { PlaytestStore } from '../fairy-defense/playtest-store';
+import { PlaytestStore } from '../../core/playtest-store';
 import { Market } from './market';
 import {
   affordable,

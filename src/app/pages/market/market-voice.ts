@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { Locale } from '../../core/messages';
-import { PlaytestStore } from '../fairy-defense/playtest-store';
+import { PlaytestStore } from '../../core/playtest-store';
 
 const KEY = 'feenland.market-voice.v1';
 

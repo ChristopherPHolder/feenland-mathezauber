@@ -2,7 +2,7 @@ import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameBar, Icon, SoundToggle } from '@feenland/ui';
 import { LocaleService } from '../core/locale';
-import { EggChip } from '../pages/hatchery/egg-chip';
+import { EggChip } from './egg-chip';
 
 /**
  * The bar every game shows above its menu: the way back to the games hub (landing on this

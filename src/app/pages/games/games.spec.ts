@@ -50,6 +50,7 @@ describe('Games hub', () => {
         'castleAdding',
         'castleTakeAway',
         'castleTimes',
+        'castleBigTimes',
         'castleSharing',
         'castleMixed',
       ].map((key) => i.t(key as never)),

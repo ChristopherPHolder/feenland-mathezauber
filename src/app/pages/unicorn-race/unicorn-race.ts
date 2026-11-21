@@ -1,4 +1,4 @@
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   Component,
   computed,

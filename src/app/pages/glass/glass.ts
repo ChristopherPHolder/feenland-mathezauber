@@ -20,7 +20,7 @@ import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { outlineSolution } from './glass-designs';
 import { GlassDemo } from './glass-demo';
 import { GlassArt, GlassFrame, GLASS } from './glass-frame';
