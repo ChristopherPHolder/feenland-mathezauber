@@ -4,16 +4,29 @@ import type { Outfit } from './race-store';
 import {
   CoatPaint,
   COATS,
+  EYES,
   hasHorn,
   hasWings,
+  HoofPaint,
+  HOOVES,
   Horse,
   HORNS,
   LUMI,
   MANES,
   spotColour,
+  WingPaint,
+  WINGS,
 } from './horse';
-/** Each pony draws its socks with its own gradients, so every instance needs unique ids. */
+/** Each pony draws its socks and wings with its own gradients, so every instance needs unique ids. */
 let nextSockId = 0;
+/**
+ * A braided mane seen from the side: knots down the crest from the poll to the withers, each
+ * as [x, y, turn], leaning alternately one way and the other so they read as a plait.
+ */
+const BRAID: readonly (readonly [number, number, number])[] = Array.from({ length: 11 }, (_, n) => {
+  const share = n / 10;
+  return [127.5 - share * 28, 20 + share * 26, n % 2 ? 10 : -60] as const;
+});
 /**
  * One side-view pony, facing the finish, with the same outline as the ponies on the track:
  * the body, neck, head and legs are that model seen from the side. Each racer is the same
@@ -25,10 +38,19 @@ let nextSockId = 0;
 @Component({
   selector: 'app-racer',
   template: `<svg
-    [attr.viewBox]="bust() ? '112 3 45 45' : '0 0 170 120'"
+    [attr.viewBox]="bust() ? '112 3 45 45' : neck() ? '93 8 52 52' : '0 0 170 120'"
     aria-hidden="true"
     focusable="false"
   >
+    @if (wingStops(); as stops) {
+      <defs>
+        <linearGradient [attr.id]="sockId + '-wing'" x1="1" y1="0" x2="0" y2="0.3">
+          @for (stop of stops; track $index) {
+            <stop [attr.offset]="stop.at" [attr.stop-color]="stop.colour" />
+          }
+        </linearGradient>
+      </defs>
+    }
     @if (marking() === 'socks') {
       <defs>
         <linearGradient [attr.id]="sockId + '-near'" x1="0" y1="0" x2="0" y2="1">
@@ -130,10 +152,27 @@ let nextSockId = 0;
         d="M100.9 44.5C98.2 53.7 93.2 62 95.9 69C99.3 59.6 106.2 52.5 104.3 44.5z"
       />
       <path
-        class="mane-2"
+        class="mane-2 forelock"
         d="M128.5 18.6c4-.8 8 1.6 10.1 6-3-1.2-5.6-1-8 .2.2-2.4-.6-4.4-2.1-6.2z"
       />
     </g>
+    @if (hair() === 'braids') {
+      <g class="braid">
+        @for (knot of braid; track $index) {
+          <ellipse
+            [class]="'mane-' + (($index % 3) + 1)"
+            [attr.cx]="knot[0]"
+            [attr.cy]="knot[1]"
+            rx="3.4"
+            ry="2.1"
+            [attr.transform]="'rotate(' + knot[2] + ' ' + knot[0] + ' ' + knot[1] + ')'"
+          />
+        }
+        <circle class="mane-1" cx="98.5" cy="50.5" r="2.4" />
+        <circle class="mane-2" cx="98" cy="54.8" r="2.2" />
+        <circle class="mane-3" cx="97.8" cy="58.8" r="2" />
+      </g>
+    }
     @if (kind() === 'peach') {
       <path class="bow" d="m125 17.5-6.5-4.5.8 8.2zm0 0 5.8-6-.4 9z" />
       <circle class="bow" cx="125" cy="17.5" r="1.9" />
@@ -201,6 +240,13 @@ let nextSockId = 0;
       @case ('blaze') {
         <path class="blaze" d="M138.4 25.4 148 39.4" />
       }
+      @case ('pinto') {
+        <g class="spots">
+          <path d="M54.5 51.5c5-3.5 13-2.5 15.5 2.5s-.5 11-7 12.5-12.5-1-12.5-6 1-6.5 4-9z" />
+          <path d="M84 63c4.5-4 13.5-4 16 1.5s-1.5 11.5-8.5 11.5-11-2-11-6.5 0-4.5 3.5-6.5z" />
+          <path d="M105.5 48.5c4-1.5 10 0 11 4.5s-2.5 8.5-7 8.5-7.5-3-7.5-7 1-4.5 3.5-6z" />
+        </g>
+      }
       @case ('spots') {
         <g class="spots">
           <circle cx="58" cy="55" r="2.6" />
@@ -229,6 +275,11 @@ let nextSockId = 0;
       </g>
     }
     <ellipse class="eye" cx="134.9" cy="28.6" rx="2" ry="2.4" />
+    @if (paint()?.eye; as eye) {
+      @if (eye !== dark) {
+        <ellipse class="pupil" cx="135.1" cy="28.8" rx="1.05" ry="1.3" />
+      }
+    }
     <circle class="shine" cx="135.6" cy="27.7" r=".75" />
     <g class="legs">
       <g class="leg back-a">
@@ -258,6 +309,14 @@ let nextSockId = 0;
     '[class.is-stumbling]': 'stumbling()',
     '[class.is-rainbow]': 'rainbow()',
     '[class.is-bust]': 'bust()',
+    '[class.is-neck]': 'neck()',
+    '[class.is-long-hair]': 'hair() === "long"',
+    '[class.is-short-hair]': 'hair() === "short"',
+    '[class.is-braided]': 'hair() === "braids"',
+    '[style.--eye]': 'paint()?.eye',
+    '[style.--hoof]': 'paint()?.hoof',
+    '[style.--wing-fill]': 'wingStops() ? "url(#" + sockId + "-wing)" : null',
+    '[style.--wing-edge]': 'paint()?.wingEdge',
     '[style.--coat]': 'paint()?.coat',
     '[style.--shade]': 'paint()?.shade',
     '[style.--mane-1]': 'paint()?.mane?.[0]',
@@ -318,8 +377,38 @@ let nextSockId = 0;
       --mane-3: #efe8ff;
       opacity: 0.6;
     }
-    :host(.is-bust) svg {
+    :host(.is-bust) svg,
+    :host(.is-neck) svg {
       overflow: hidden;
+    }
+    .mane path,
+    .braid circle {
+      transform-box: fill-box;
+      transform-origin: 50% 0;
+    }
+    :host(.is-long-hair) .mane path:not(.forelock) {
+      scale: 1.25 1.55;
+    }
+    :host(.is-long-hair) .forelock {
+      scale: 1.2 1.4;
+    }
+    :host(.is-long-hair) .tail {
+      scale: 1.05 1.08;
+    }
+    :host(.is-short-hair) .mane path:not(.forelock) {
+      scale: 0.8 0.45;
+    }
+    :host(.is-short-hair) .forelock {
+      scale: 0.7;
+    }
+    :host(.is-short-hair) .tail {
+      scale: 0.85 0.6;
+    }
+    :host(.is-braided) .mane path:not(.forelock) {
+      display: none;
+    }
+    .pupil {
+      fill: #26224a;
     }
     svg {
       display: block;
@@ -339,15 +428,17 @@ let nextSockId = 0;
     }
     .leg .hoof,
     .far .leg .hoof {
-      fill: color-mix(in srgb, var(--shade) 62%, #26224a);
+      fill: var(--hoof, color-mix(in srgb, var(--shade) 62%, #26224a));
     }
     .muzzle {
       fill: var(--shade);
       opacity: 0.75;
     }
-    .nostril,
-    .eye {
+    .nostril {
       fill: #26224a;
+    }
+    .eye {
+      fill: var(--eye, #26224a);
     }
     .shine {
       fill: #fffdfd;
@@ -399,8 +490,8 @@ let nextSockId = 0;
     }
     .wing,
     .feather {
-      fill: #fdf6ff;
-      stroke: var(--shade);
+      fill: var(--wing-fill, #fdf6ff);
+      stroke: var(--wing-edge, var(--shade));
       stroke-width: 1;
       transform-origin: 100px 51px;
     }
@@ -410,7 +501,7 @@ let nextSockId = 0;
     }
     .wing-line {
       fill: none;
-      stroke: var(--shade);
+      stroke: var(--wing-edge, var(--shade));
       stroke-width: 0.9;
       stroke-linecap: round;
       transform-origin: 100px 51px;
@@ -525,18 +616,36 @@ export class RacerArt {
   readonly rainbow = input(false);
   /** Head and neck only, for sizes where a whole pony would be a smudge. */
   readonly bust = input(false, { transform: booleanAttribute });
+  /** The head, neck and mane, for showing off a hairstyle. */
+  readonly neck = input(false, { transform: booleanAttribute });
+  protected readonly braid = BRAID;
+  protected readonly dark = EYES.dark;
   private readonly mine = computed(() => this.kind() === 'player' || this.kind() === 'shadow');
   /** The player's own colours; every other racer keeps the ones in the stylesheet. */
   protected readonly paint = computed(() => {
     if (this.kind() !== 'player') return null;
     const horse = this.horse();
     const coat: CoatPaint = COATS[horse.coat];
+    const wings: WingPaint = WINGS[horse.wings];
     return {
       ...coat,
       spot: spotColour(horse.coat),
       mane: MANES[horse.mane],
       horn: HORNS[horse.horn],
+      eye: EYES[horse.eyes],
+      hoof: (HOOVES[horse.hooves] as HoofPaint).colour ?? undefined,
+      wingEdge: wings.feathers.length ? (wings.metal ? '#c99a1a' : '#b9a3d6') : undefined,
     };
+  });
+  /** The shadow shares the horse's hairstyle, as it does its kind. */
+  protected readonly hair = computed(() => (this.mine() ? this.horse().hair : 'flowing'));
+  /** Wings in colours of their own, as gradient stops from the front of the wing to its tip. */
+  protected readonly wingStops = computed(() => {
+    if (this.kind() !== 'player') return null;
+    const { feathers }: WingPaint = WINGS[this.horse().wings];
+    if (!feathers.length) return null;
+    const last = Math.max(1, feathers.length - 1);
+    return feathers.map((colour, index) => ({ colour, at: index / last }));
   });
   /** Markings are the player's own; the shadow is a plain ghost. */
   protected readonly marking = computed(() =>
