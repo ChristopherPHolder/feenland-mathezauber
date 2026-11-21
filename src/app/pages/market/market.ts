@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   Component,
   computed,
@@ -116,6 +116,7 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
 @Component({
   selector: 'app-market',
   imports: [
+    NgOptimizedImage,
     RouterLink,
     Icon,
     NumberPad,
@@ -321,19 +322,6 @@ export class Market {
       cheers: round.cheers,
     };
   });
-  private readonly basket = viewChild(MarketBasket);
-  protected readonly introFrame = computed<MarketFrame>(() => {
-    const items = this.basket()?.items() ?? [];
-    const first = items.at(0);
-    return stillFrame({
-      shelf: this.scores.shelf().length,
-      good: first?.good ?? 'honey',
-      priceText: first ? this.money(first.price) : '',
-      extras: items
-        .slice(1)
-        .map((item) => ({ good: item.good, priceText: this.money(item.price) })),
-    });
-  });
   protected readonly outcomeFrame = computed<MarketFrame>(() =>
     stillFrame({
       phase: 'complete',
@@ -523,9 +511,15 @@ export class Market {
     const result = checkPay(this.trayCoins(), turn.price);
     if (result !== 'ok') return this.slip(result);
     if (turn.steps[this.round().step + 1] === 'left') {
-      this.round.update((round) => ({ ...round, step: round.step + 1, tray: [], typed: '' }));
-      this.status.set(null);
-      this.sounds.play('coin');
+      this.round.update((round) => ({
+        ...round,
+        step: round.step + 1,
+        tray: [],
+        typed: '',
+        ...this.purchase(round, 'bought'),
+      }));
+      this.status.set({ key: 'cheer2' });
+      this.sounds.play('till');
       this.armIdle();
       return;
     }
@@ -610,6 +604,16 @@ export class Market {
     this.armIdle();
   }
 
+  private purchase(round: Round, outcome: 'bought' | 'putBack') {
+    const turn = round.turns[round.index];
+    const goods = turn.items ?? [{ good: turn.good, price: turn.price }];
+    return {
+      outcome,
+      pays: round.pays + 1,
+      bought: outcome === 'bought' ? [...round.bought, ...goods] : round.bought,
+    };
+  }
+
   private solve(outcome: 'bought' | 'putBack', fewest: boolean) {
     this.stopIdle();
     const round = this.round();
@@ -645,12 +649,7 @@ export class Market {
       gain,
       badges,
       cheer,
-      // A shopping list goes into the basket, and onto the receipt, treat by treat.
-      bought:
-        outcome === 'bought'
-          ? [...round.bought, ...(turn.items ?? [{ good: turn.good, price: turn.price }])]
-          : round.bought,
-      pays: round.pays + 1,
+      ...(round.outcome === 'none' ? this.purchase(round, outcome) : {}),
     });
     this.status.set(
       outcome === 'putBack'
@@ -664,7 +663,7 @@ export class Market {
     if (!round.golden && golden) this.status.set({ key: 'goldenStart' });
     this.hatchery.warm();
     if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
-    this.sounds.play(outcome === 'putBack' ? 'putBack' : 'till');
+    if (round.outcome === 'none') this.sounds.play(outcome === 'putBack' ? 'putBack' : 'till');
     this.sounds.play('chime', streak * 2);
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
