@@ -12,7 +12,7 @@ import {
 import { smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { BREW_COLOR, bubble, buildCauldron, Cauldron, SURFACE_Y } from './potion-cauldron';
+import { BREW_COLOR, buildCauldron, Cauldron, simmer, SURFACE_Y } from './potion-cauldron';
 import { LIQUIDS } from './potion-frame';
 
 const DEG = Math.PI / 180;
@@ -69,6 +69,9 @@ export class PotionLoaderWorld extends Stage implements StateWorld<null> {
   private readonly ripple: Mesh;
   private readonly probe = new Vector3();
   private readonly tint = new Color(BREW_COLOR);
+  private readonly drip = new Color();
+  private readonly lip = new Vector3();
+  private splashed = -1;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 34 });
@@ -156,13 +159,13 @@ export class PotionLoaderWorld extends Stage implements StateWorld<null> {
 
   protected update(dt: number, t: number) {
     const calm = this.calm;
-    bubble(this.cauldron, t, 0.8, calm);
+    simmer(this.cauldron, dt, t, { calm, bubbles: 4, swirl: calm ? 0 : 0.4 });
     if (calm) {
       // A still frame: the bottle held a little tipped, the potion glowing, no drop.
       this.bottle.rotation.z = TIP * 0.35;
       this.drop.visible = false;
       this.ripple.visible = false;
-      this.paint(BREW_COLOR, LIQUIDS[0]);
+      this.paint(this.tint.set(BREW_COLOR), LIQUIDS[0], 0.75);
       return;
     }
     const { pour, tip, drop, splash } = pourPhase(t);
@@ -184,27 +187,30 @@ export class PotionLoaderWorld extends Stage implements StateWorld<null> {
     if (splash !== null) {
       this.ripple.scale.setScalar(1 + splash * 3.4);
       (this.ripple.material as MeshBasicMaterial).opacity = 0.8 * (1 - splash);
+      // The drop lands: the potion rings and splashes once per pour.
+      if (this.splashed !== pour) {
+        this.splashed = pour;
+        this.cauldron.liquid.splash(0, 0, t, color, 0.8);
+      }
     }
     // The potion takes on the drop's colour when it lands, then settles back to violet.
     const glow = splash === null ? 0 : 1 - splash;
-    this.tint.set(BREW_COLOR).lerp(new Color(color), glow * 0.8);
-    this.paint(`#${this.tint.getHexString()}`, color);
-    this.cauldron.brew.emissiveIntensity = 0.6 + glow * 0.6;
+    this.tint.set(BREW_COLOR).lerp(this.drip.set(color), glow * 0.8);
+    this.paint(this.tint, color, 0.75 + glow * 0.6);
   }
 
   /** Where the bottle's mouth is, so the drop leaves from it. */
   private mouth() {
     const angle = this.bottle.rotation.z;
-    return new Vector3(
+    return this.lip.set(
       this.bottle.position.x - Math.sin(angle) * 0.75,
       this.bottle.position.y + Math.cos(angle) * 0.75,
       this.bottle.position.z,
     );
   }
 
-  private paint(potion: string, bottle: string) {
-    this.cauldron.brew.color.set(potion);
-    this.cauldron.brew.emissive.set(potion);
+  private paint(potion: Color, bottle: string, glow: number) {
+    this.cauldron.liquid.paint(potion, glow);
     this.bottleLiquid.color.set(bottle);
     this.bottleLiquid.emissive.set(bottle);
     this.dropMaterial.color.set(bottle);
