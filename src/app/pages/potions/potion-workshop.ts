@@ -27,6 +27,7 @@ import {
   TorusGeometry,
   Vector2,
 } from 'three';
+import { mergeStatic } from './potion-merge';
 
 /** Where the back wall stands. */
 const WALL_Z = -5.2;
@@ -169,6 +170,7 @@ export class Workshop {
     down.rotation.z = Math.PI / 2;
     across.position.z = down.position.z = 0.03;
     pane.add(sky, halo, moon, frame, across, down);
+    mergeStatic(pane);
     this.group.add(pane);
   }
 
