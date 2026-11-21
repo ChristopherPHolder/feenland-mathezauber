@@ -1,16 +1,19 @@
 import { afterNextRender, Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 /**
- * "How to play" over a game: a full-screen modal dialog with a heading, the game's demo film
- * projected inside and one big button. It opens as soon as it renders and focuses the button;
- * Escape and the button both emit `done`, and the game removes it. The game pauses its own
- * clock while it shows.
+ * "How to play" over a game: a modal dialog with the game's demo film projected inside, a
+ * title and one big button. It opens itself when shown; Escape and the button both emit
+ * `done`, and the game removes it. Text arrives already translated.
+ *
+ *     <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
+ *       <app-market-demo [skill]="..." />
+ *     </ui-coach-dialog>
  */
 @Component({
   selector: 'ui-coach-dialog',
-  template: `<dialog #dialog [attr.aria-label]="heading()" (cancel)="cancel($event)">
+  template: `<dialog #dialog aria-labelledby="ui-coach-title" (cancel)="cancel($event)">
     <div class="card">
-      <h2>{{ heading() }}</h2>
+      <h2 id="ui-coach-title">{{ heading() }}</h2>
       <ng-content />
       <button class="button primary" type="button" (click)="done.emit()">
         {{ goLabel() }}
@@ -39,7 +42,9 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
       place-items: center;
     }
     dialog::backdrop {
-      background: var(--coach-backdrop, rgb(22 38 79 / 0.55));
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgb(23 37 85 / 0.5);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
     }
@@ -48,7 +53,7 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
       gap: 12px;
       justify-items: center;
       width: 100%;
-      max-width: 420px;
+      max-width: 400px;
       padding: 18px 18px 20px;
       border-radius: var(--radius-panel);
       background: var(--cream);
@@ -67,7 +72,6 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
 })
 export class CoachDialog {
   readonly heading = input.required<string>();
-  /** The button's label, like "Got it!". */
   readonly goLabel = input.required<string>();
   readonly done = output<void>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -81,7 +85,7 @@ export class CoachDialog {
     });
   }
 
-  /** Escape closes the dialog the same way the button does. */
+  /** Escape closes the coach the same way the button does. */
   protected cancel(event: Event) {
     event.preventDefault();
     this.done.emit();
