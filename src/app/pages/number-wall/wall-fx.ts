@@ -131,7 +131,7 @@ export class WallFx {
   }
 
   /** A puff of dust rolling out along the ground from under a brick that lands. */
-  dust(at: Vector3, count: number, color = '#efe3cc', width = 1.3) {
+  dust(at: Vector3, count: number, color = '#efe3cc', width = 1.3, scale = 1) {
     this.color.set(color);
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
@@ -141,10 +141,10 @@ export class WallFx {
         at.y,
         at.z + 0.1,
         side * (1.1 + Math.random() * 0.6),
-        0.25 + Math.random() * 0.45,
-        Math.abs(Math.sin(angle)) * 0.7 + 0.25,
-        0.6 + Math.random() * 0.3,
-        0.34 + Math.random() * 0.18,
+        (0.25 + Math.random() * 0.45) * scale,
+        (Math.abs(Math.sin(angle)) * 0.7 + 0.25) * scale,
+        (0.6 + Math.random() * 0.3) * (0.5 + 0.5 * scale),
+        (0.34 + Math.random() * 0.18) * scale,
         this.color,
         1.4,
         0.5,

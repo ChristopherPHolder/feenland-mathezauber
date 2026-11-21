@@ -26,6 +26,7 @@ import {
   Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TextLabel } from '../../shared/three/labels';
 
 /** Brick sizes in world units. Rows step up by `rise`; the bottom row sits on a plinth. */
@@ -214,12 +215,12 @@ function cloud(): Group {
     [0.5, 0.55, -0.2, 0.9],
     [-0.6, 0.4, 0.1, 0.8],
   ];
-  for (const [x, y, z, r] of puffs) {
-    const puff = new Mesh(new SphereGeometry(r, 9, 7), white);
-    puff.position.set(x, y, z);
-    puff.scale.y = 0.75;
-    group.add(puff);
-  }
+  // One merged mesh per cloud: five puffs, one draw call.
+  const parts = puffs.map(([x, y, z, r]) =>
+    new SphereGeometry(r, 9, 7).scale(1, 0.75, 1).translate(x, y, z),
+  );
+  group.add(new Mesh(mergeGeometries(parts), white));
+  for (const part of parts) part.dispose();
   return group;
 }
 
@@ -306,16 +307,30 @@ export class Scenery {
     this.birds = new Birds();
     this.group.add(this.birds.wings, this.birds.bodies);
 
-    const petals = ['#ff8fb8', '#ffd23f', '#ffffff', '#b99cff'].map((color) => lambert(color));
-    const bloom = new SphereGeometry(0.09, 5, 4);
+    // Flowers dotted over the meadow, all one instanced draw call with a colour each.
+    const petals = ['#ff8fb8', '#ffd23f', '#ffffff', '#b99cff'].map((color) => new Color(color));
+    const spots: [number, number][] = [];
     for (let i = 0; i < 26; i++) {
-      const flower = new Mesh(bloom, petals[i % petals.length]!);
       const angle = i * 2.4;
       const radius = 4 + ((i * 37) % 9);
-      flower.position.set(Math.cos(angle) * radius, 0.06, 1 + Math.sin(angle) * radius * 0.5);
-      if (Math.abs(flower.position.x) < 4.5 && flower.position.z < 3) continue;
-      this.group.add(flower);
+      const x = Math.cos(angle) * radius;
+      const z = 1 + Math.sin(angle) * radius * 0.5;
+      if (Math.abs(x) < 4.5 && z < 3) continue;
+      spots.push([x, z]);
     }
+    const flowers = new InstancedMesh(
+      new SphereGeometry(0.09, 5, 4),
+      lambert('#ffffff'),
+      spots.length,
+    );
+    const place = new Object3D();
+    spots.forEach(([x, z], index) => {
+      place.position.set(x, 0.06, z);
+      place.updateMatrix();
+      flowers.setMatrixAt(index, place.matrix);
+      flowers.setColorAt(index, petals[index % petals.length]!);
+    });
+    this.group.add(flowers);
 
     for (const [x, y, z, s] of [
       [-12, 10, -30, 1.4],
@@ -553,13 +568,15 @@ function tower(height: number): Group {
   const band = mesh(new CylinderGeometry(0.86, 0.86, 0.28, 10), shade);
   band.position.y = height + 0.1;
   group.add(body, band);
-  for (let i = 0; i < 8; i++) {
+  // The battlements merged into one mesh: eight blocks, one draw call.
+  const merlons = Array.from({ length: 8 }, (_, i) => {
     const angle = (i / 8) * Math.PI * 2;
-    const merlon = mesh(new BoxGeometry(0.26, 0.3, 0.2), stone);
-    merlon.position.set(Math.cos(angle) * 0.76, height + 0.38, Math.sin(angle) * 0.76);
-    merlon.rotation.y = -angle;
-    group.add(merlon);
-  }
+    return new BoxGeometry(0.26, 0.3, 0.2)
+      .rotateY(-angle)
+      .translate(Math.cos(angle) * 0.76, height + 0.38, Math.sin(angle) * 0.76);
+  });
+  group.add(mesh(mergeGeometries(merlons), stone));
+  for (const merlon of merlons) merlon.dispose();
   const roof = mesh(new ConeGeometry(0.95, 1.4, 10), lambert('#e0457b', { flatShading: true }));
   roof.position.y = height + 1.1;
   const window = mesh(new BoxGeometry(0.26, 0.42, 0.1), lambert('#3c3a5c'));

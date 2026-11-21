@@ -500,8 +500,11 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
         if (age >= DROP_LAND && !block.userData['puffed']) {
           block.userData['puffed'] = true;
           const centre = brick.root.position;
-          this.at.set(centre.x, centre.y - BRICK.h / 2, centre.z + BRICK.d / 2);
-          this.fx.dust(this.at, calm ? 4 : 12);
+          // On the plinth the dust rolls out in front; on other bricks it stays a small puff
+          // along the joint, so it never covers the numbers below for long.
+          const onGround = brick.row === 0;
+          this.at.set(centre.x, centre.y - BRICK.h / 2, centre.z + BRICK.d / 2 - 0.1);
+          this.fx.dust(this.at, calm ? 4 : onGround ? 12 : 8, '#efe3cc', 1.3, onGround ? 1 : 0.6);
         }
       } else if (drop && !calm) {
         // Its neighbours take the weight: the bricks under it most, beside it a little.
