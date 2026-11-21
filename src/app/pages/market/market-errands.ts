@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { Customer, GoodId } from './market-levels';
 import { Denomination, EURO, total } from './market-money';
 
@@ -201,32 +201,18 @@ export function parseErrandStickers(value: unknown): readonly ErrandId[] {
 /** The stickers on the errand cards: every errand done on this device. */
 @Service()
 export class ErrandStickers {
-  private readonly document = inject(DOCUMENT);
-  private readonly stored = signal<readonly ErrandId[]>(this.restore());
-  readonly done = this.stored.asReadonly();
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1,
+    done: parseErrandStickers(stored),
+  }));
+  readonly done = computed(() => this.save().done);
 
   mark(id: ErrandId) {
-    if (this.stored().includes(id)) return;
-    this.stored.update((done) =>
-      ERRAND_IDS.filter((entry) => entry === id || done.includes(entry)),
-    );
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, done: this.stored() }),
-      );
-    } catch {
-      /* The sticker stays for this visit. */
-    }
-  }
-
-  private restore(): readonly ErrandId[] {
-    try {
-      return parseErrandStickers(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return [];
-    }
+    const done = this.done();
+    if (done.includes(id)) return;
+    this.save.set({
+      version: 1,
+      done: ERRAND_IDS.filter((entry) => entry === id || done.includes(entry)),
+    });
   }
 }
