@@ -18,6 +18,7 @@ import { mineCatalog } from '../pages/mine/mine-math';
 import { marketLevels } from '../pages/market/market-levels';
 import { clockLevels } from '../pages/clock/clock-levels';
 import { MessageKey } from './messages';
+import { schoolbookLevels } from './schoolbook/schoolbook';
 export interface Level {
   readonly practice?: PracticeConfig;
   readonly description: MessageKey;
@@ -28,6 +29,8 @@ export interface Level {
   readonly playtest?: boolean;
   /** The topic this level belongs to inside its game, like "Adding" or "Times tables". */
   readonly group?: MessageKey;
+  /** School-book lessons: the book pages they follow, like "31–32". */
+  readonly pages?: string;
 }
 /** A chapter is one game: its levels are the game's selectable levels. */
 export interface Chapter {
@@ -227,6 +230,25 @@ export const worlds: readonly World[] = [
         description: 'glassChapterHelp',
         emblem: '🪟',
         levels: glassLevels,
+      },
+    ],
+  },
+  {
+    // The class's maths book, lesson by lesson. Last in the catalog so recommendations keep
+    // following the games; the hub shows it first.
+    id: 'school',
+    title: 'schoolWorld',
+    description: 'schoolWorldPreview',
+    emblem: '📘',
+    color: '#2c4a86',
+    ground: '#e2e8f5',
+    chapters: [
+      {
+        id: 'zahlenreise-2',
+        title: 'zahlenreiseChapter',
+        description: 'zahlenreiseChapterHelp',
+        emblem: '📘',
+        levels: schoolbookLevels,
       },
     ],
   },

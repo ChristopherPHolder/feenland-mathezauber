@@ -1,6 +1,13 @@
 import { curriculumDe, curriculumEn, curriculumEs, curriculumFr } from './curriculum-messages';
+import {
+  schoolbookDe,
+  schoolbookEn,
+  schoolbookEs,
+  schoolbookFr,
+} from './schoolbook/schoolbook-messages';
 export const en = {
   ...curriculumEn,
+  ...schoolbookEn,
   practicePath: 'Your path to 30',
   practiceHelp: 'Choose any stage. Follow the recommended path or practise a specific skill.',
   placeValue: 'Tens and ones',
@@ -356,6 +363,7 @@ export const translations: Record<Locale, Messages> = {
   en,
   de: {
     ...curriculumDe,
+    ...schoolbookDe,
     crocodileChapter: 'Das hungrige Krokodil',
     crocodileChapterHelp:
       'Lerne den Krokodil-Trick für größer, kleiner und gleich. Dann vergleiche Zahlen, Rechnungen, Einmaleins und Teilen.',
@@ -710,6 +718,7 @@ export const translations: Record<Locale, Messages> = {
   },
   es: {
     ...curriculumEs,
+    ...schoolbookEs,
     crocodileChapter: 'El cocodrilo hambriento',
     crocodileChapterHelp:
       'Aprende el truco del cocodrilo para mayor, menor e igual. Luego compara números, cuentas, tablas de multiplicar y repartos.',
@@ -1063,6 +1072,7 @@ export const translations: Record<Locale, Messages> = {
   },
   fr: {
     ...curriculumFr,
+    ...schoolbookFr,
     crocodileChapter: 'Le crocodile affamé',
     crocodileChapterHelp:
       'Apprends l’astuce du crocodile pour plus grand, plus petit et égal. Puis compare des nombres, des calculs, des tables de multiplication et des partages.',

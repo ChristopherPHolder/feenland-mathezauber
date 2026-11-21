@@ -1,5 +1,5 @@
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
-import { localQuestion, PracticeConfig, practiceLevels } from '../../core/practice';
+import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '../../core/practice';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import { practiceBattle, practiceSpells, withCampaignMath } from './practice-battle';
@@ -123,7 +123,10 @@ export class FairyDefenseComponent {
   });
   /** "Half of" and the division sign in the child's language. */
   protected question(text: string): string {
-    return localQuestion(text, { halfOf: this.i.t('halfOf'), divide: this.i.t('divide') });
+    return localQuestion(
+      text,
+      questionWords((key) => this.i.t(key)),
+    );
   }
 
   protected readonly i = inject(LocaleService);
