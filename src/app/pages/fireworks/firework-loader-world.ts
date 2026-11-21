@@ -65,6 +65,11 @@ const FRAME_POINTS: readonly Vector3[] = [
   new Vector3(AT.x, AT.y + 1.6, AT.z),
 ];
 const STARS = 90;
+/** Particle colours and launch settings used every frame, made once so frames allocate nothing. */
+const FIZZ = new Color('#ffc46b');
+const GLITTER = new Color('#ffe9c4');
+const FIZZ_BURST = { speed: 1.4, spread: 0.35, life: 0.35 } as const;
+const GLITTER_BURST = { speed: 0.4, life: 0.5 } as const;
 
 /**
  * Where a loop stands at time `t`: how far the rocket has risen (null once it has burst), and how
@@ -118,9 +123,15 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
   });
   private readonly mirror: Points<BufferGeometry, PointsMaterial>;
   /** The rocket's glitter, the fuse's fizz and the fading tails the bloom's sparks leave. */
-  private readonly trail = new ParticleBurst({ capacity: 420, size: 0.16, glow: true, gravity: -1 });
+  private readonly trail = new ParticleBurst({
+    capacity: 420,
+    size: 0.16,
+    glow: true,
+    gravity: -1,
+  });
   private readonly sparkTint = new Color();
   private trailTick = 0;
+  private readonly tailBurst = { speed: 0.15, life: 0.45 };
   private readonly fox: Flick;
   private readonly tail = new Spring(0, { frequency: 1.6, damping: 0.3 });
   private readonly point: RocketPoint = { x: 0, y: 0, lean: 0, glow: 0 };
@@ -247,11 +258,7 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
   /** Puts the camera `distance` away and returns the scene's box on screen, in pixels. */
   private aim(distance: number) {
     const camera = this.camera;
-    camera.position.set(
-      0,
-      2 + Math.sin(PITCH * DEG) * distance,
-      Math.cos(PITCH * DEG) * distance,
-    );
+    camera.position.set(0, 2 + Math.sin(PITCH * DEG) * distance, Math.cos(PITCH * DEG) * distance);
     camera.lookAt(0, 2, 0);
     camera.updateMatrixWorld();
     const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
@@ -287,7 +294,7 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
     const fizzing = into >= BLOOM_END + 0.04 || into < 0.03;
     if (fizzing) {
       this.probe.set(FROM.x, DECK + 0.48, FROM.z);
-      this.trail.burst(this.probe, '#ffc46b', 1, { speed: 1.4, spread: 0.35, life: 0.35 });
+      this.trail.burst(this.probe, FIZZ, 1, FIZZ_BURST);
     }
     this.tube.position.x = FROM.x + (into < 0.04 ? Math.sin(into * 600) * 0.02 : 0);
     this.tube.scale.y = into < 0.05 ? 1 - Math.sin((into / 0.05) * Math.PI) * 0.12 : 1;
@@ -301,7 +308,7 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
       this.rocket.rotation.z = p.lean;
       this.rocket.scale.setScalar(0.9 + p.glow * 0.2);
       this.probe.set(p.x, p.y - 0.18, z);
-      this.trail.burst(this.probe, '#ffe9c4', 2, { speed: 0.4, life: 0.5 });
+      this.trail.burst(this.probe, GLITTER, 2, GLITTER_BURST);
     }
 
     if (bloom !== null && this.bloomed !== loop) {
@@ -341,7 +348,8 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
       const left = pool.remaining(index);
       if (left < 0.25) continue;
       this.probe.fromArray(pool.position, index * 3);
-      this.trail.burst(this.probe, this.sparkTint, 1, { speed: 0.15, life: 0.45 * left });
+      this.tailBurst.life = 0.45 * left;
+      this.trail.burst(this.probe, this.sparkTint, 1, this.tailBurst);
     }
   }
 
@@ -441,7 +449,10 @@ export class FireworkLoaderWorld extends Stage implements StateWorld<null> {
     }
     const pole = new Mesh(new CylinderGeometry(0.035, 0.035, 1.2, 8), dark);
     pole.position.set(-0.78, DECK + 0.6, -0.85);
-    const lamp = new Mesh(new SphereGeometry(0.11, 12, 10), new MeshBasicMaterial({ color: '#ffcf7a' }));
+    const lamp = new Mesh(
+      new SphereGeometry(0.11, 12, 10),
+      new MeshBasicMaterial({ color: '#ffcf7a' }),
+    );
     lamp.position.set(-0.78, DECK + 1.25, -0.85);
     jetty.add(pole, lamp);
     jetty.position.set(-1.25, 0, 0.9);

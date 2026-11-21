@@ -4,6 +4,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  Color,
   DoubleSide,
   DynamicDrawUsage,
   InstancedMesh,
@@ -51,6 +52,10 @@ const FRAME_POINTS: readonly Vector3[] = [
   new Vector3(0.6, STAR_TOP + 0.35, 0.3),
 ];
 const CATCH_SPARKS = ['#fff6c8', '#9fe6ff', '#ffffff', '#ffd6f1'] as const;
+/** The glitter a star sheds falling and rising, made once so frames allocate nothing. */
+const FALL_GLITTER = new Color('#fff3c4');
+const RISE_GLITTER = new Color('#bfefff');
+const GLITTER_BURST = { speed: 0.35, life: 0.6 } as const;
 
 /**
  * Where a catch stands at time `t`: how far the star has fallen toward the net (null once it is
@@ -82,7 +87,12 @@ export class StarLoaderWorld extends Stage implements StateWorld<null> {
   private readonly nova: Nova;
   private readonly star: Sprite;
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
-  private readonly sparks = new ParticleBurst({ capacity: 160, size: 0.14, glow: true, gravity: -1.6 });
+  private readonly sparks = new ParticleBurst({
+    capacity: 160,
+    size: 0.14,
+    glow: true,
+    gravity: -1.6,
+  });
   private readonly sky: Points<BufferGeometry, PointsMaterial>;
   private readonly probe = new Vector3();
   private readonly hoop = new Vector3();
@@ -201,7 +211,8 @@ export class StarLoaderWorld extends Stage implements StateWorld<null> {
     }
     const sinceCatch = t - this.caughtAt;
     // A dip under the star's weight that springs back, then a happy hop and a wave.
-    const give = sinceCatch < 0.7 ? Math.exp(-sinceCatch * 6) * Math.sin(sinceCatch * 16) * 0.09 : 0;
+    const give =
+      sinceCatch < 0.7 ? Math.exp(-sinceCatch * 6) * Math.sin(sinceCatch * 16) * 0.09 : 0;
     nova.body.scale.set(1 + give, 1 - give, 1 + give);
     const cheer = rise !== null ? Math.sin(rise * Math.PI) : 0;
     nova.body.position.y = Math.sin(t * 2.1) * 0.02 + cheer * 0.12;
@@ -223,12 +234,12 @@ export class StarLoaderWorld extends Stage implements StateWorld<null> {
         rest.z,
       );
       this.star.material.opacity = Math.min(1, fall * 4);
-      this.trailGlitter(dt, '#fff3c4');
+      this.trailGlitter(dt, FALL_GLITTER);
     } else if (rise !== null) {
       const up = easeOut(rise);
       this.star.position.set(rest.x - up * 0.6, rest.y + up * 1.8, rest.z - 0.1);
       this.star.material.opacity = 1 - rise;
-      this.trailGlitter(dt, '#bfefff');
+      this.trailGlitter(dt, RISE_GLITTER);
     } else {
       this.star.position.copy(rest);
       this.star.material.opacity = 1;
@@ -268,11 +279,11 @@ export class StarLoaderWorld extends Stage implements StateWorld<null> {
   }
 
   /** Glitter shed by the star as it moves, a few sparkles a second. */
-  private trailGlitter(dt: number, color: string) {
+  private trailGlitter(dt: number, color: Color) {
     this.glitter += dt * 24;
     while (this.glitter >= 1) {
       this.glitter -= 1;
-      this.sparks.burst(this.star.position, color, 1, { speed: 0.35, life: 0.6 });
+      this.sparks.burst(this.star.position, color, 1, GLITTER_BURST);
     }
   }
 

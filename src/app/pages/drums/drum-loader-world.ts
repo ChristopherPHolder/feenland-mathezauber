@@ -28,14 +28,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { glowTexture } from './drum-forest';
 import { CAP_COLORS } from './drum-frame';
-import {
-  buildPom,
-  MushroomKit,
-  MushroomView,
-  Pom,
-  SKIN_Y,
-  SkinRipple,
-} from './drum-models';
+import { buildPom, MushroomKit, MushroomView, Pom, SKIN_Y, SkinRipple } from './drum-models';
 
 const DEG = Math.PI / 180;
 /** One bounce, in seconds: Pom stands for the first part of it and hops for the rest. */
@@ -108,7 +101,12 @@ export class DrumLoaderWorld extends Stage implements StateWorld<null> {
   private readonly pom: Pom;
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly skinRipple = new SkinRipple();
-  private readonly notes = new ParticleBurst({ capacity: 48, size: 0.32, glow: true, gravity: 1.4 });
+  private readonly notes = new ParticleBurst({
+    capacity: 48,
+    size: 0.32,
+    glow: true,
+    gravity: 1.4,
+  });
   private readonly fireflies: Points<BufferGeometry, PointsMaterial>;
   private readonly fireflyHome: Float32Array;
   private readonly fireflyLight: Float32Array;

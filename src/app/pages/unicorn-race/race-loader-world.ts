@@ -3,6 +3,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   CircleGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -15,7 +16,6 @@ import {
   NoColorSpace,
   PlaneGeometry,
   RepeatWrapping,
-  SphereGeometry,
   SRGBColorSpace,
   Vector3,
 } from 'three';
@@ -44,7 +44,9 @@ const POSTS = 3;
 const POST_SPACING = STRIP_LENGTH / POSTS;
 /** Sparkles shed off the ribbon each second, and their colours. */
 const SHED = 14;
-const SPARKLE_COLORS = ['#ffe27a', '#ffffff', '#ffc4dc', '#bfe9ff'];
+const SPARKLE_COLORS = ['#ffe27a', '#ffffff', '#ffc4dc', '#bfe9ff'].map((hex) => new Color(hex));
+const SHED_BURST = { speed: 0.35, life: 0.9 } as const;
+const HOOF_BURST = { speed: 0.8, spread: 0.4, life: 0.45 } as const;
 /** The meadow round the lane, and how many times its grass repeats along it. */
 const MEADOW = { width: 30, depth: 22, repeat: 8 };
 /** Seconds of gallop run before the first frame, so Lumi is mid-stride the moment she shows. */
@@ -139,7 +141,7 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     meadow.rotation.x = -Math.PI / 2;
     meadow.position.set(STRIP_CENTRE, -0.01, MEADOW.depth / 2 - 6);
     meadow.renderOrder = -1;
-    this.scene.add(meadow, hills());
+    this.scene.add(meadow);
 
     // Trackside posts, one instanced mesh for the poles and one for the pennants.
     this.poles = new InstancedMesh(
@@ -229,7 +231,7 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     // A puff of sparkles where a hoof strikes the lane, each time she lands.
     if (this.lifted > 0.05 && lift <= 0.05) {
       this.at.set(0.15, 0.04, 0.1);
-      this.sparkles.burst(this.at, '#ffffff', 3, { speed: 0.8, spread: 0.4, life: 0.45 });
+      this.sparkles.burst(this.at, SPARKLE_COLORS[1]!, 3, HOOF_BURST);
     }
     this.lifted = lift;
 
@@ -239,7 +241,9 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
       const along = (index * POST_SPACING - this.travelled) % STRIP_LENGTH;
       const x = ((along + STRIP_LENGTH) % STRIP_LENGTH) - half;
       const size = Math.max(0.001, Math.min(1, (half - Math.abs(x)) / 0.8));
-      this.matrix.makeScale(size, size, size).setPosition(STRIP_CENTRE + x, 0, -STRIP_WIDTH / 2 + 0.05);
+      this.matrix
+        .makeScale(size, size, size)
+        .setPosition(STRIP_CENTRE + x, 0, -STRIP_WIDTH / 2 + 0.05);
       this.poles.setMatrixAt(index, this.matrix);
       this.flags.setMatrixAt(index, this.matrix);
     }
@@ -272,7 +276,7 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
         RIBBON_HEIGHT + lift * 0.06 + (((now * 3.7) % 1) - 0.5) * BAND * 5,
         -0.25,
       );
-      this.sparkles.burst(this.at, SPARKLE_COLORS[this.colour]!, 1, { speed: 0.35, life: 0.9 });
+      this.sparkles.burst(this.at, SPARKLE_COLORS[this.colour]!, 1, SHED_BURST);
     }
     this.sparkles.update(dt);
     const pool = this.sparkles.pool;
@@ -324,28 +328,6 @@ function meadowFade(): CanvasTexture {
   });
   texture.colorSpace = NoColorSpace;
   return texture;
-}
-
-/** Soft green hills far behind the lane, one instanced mesh. */
-function hills(): InstancedMesh {
-  const spots: readonly [number, number, number, number][] = [
-    [-7, -15, 5, 1],
-    [-0.5, -17, 7, 1.3],
-    [7, -15.5, 5.5, 1.1],
-    [13, -17, 6, 1.2],
-    [-14, -17, 6, 1.25],
-  ];
-  const mesh = new InstancedMesh(
-    new SphereGeometry(1, 20, 10),
-    new MeshLambertMaterial({ color: '#aedcb9' }),
-    spots.length,
-  );
-  const matrix = new Matrix4();
-  spots.forEach(([x, z, radius, height], index) => {
-    matrix.makeScale(radius, height, radius * 0.6).setPosition(x, -0.2, z);
-    mesh.setMatrixAt(index, matrix);
-  });
-  return mesh;
 }
 
 /** The pink lane with its white edges and arrows pointing the way she runs. */

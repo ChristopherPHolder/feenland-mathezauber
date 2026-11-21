@@ -306,7 +306,10 @@ export class CrocodileLoaderWorld extends Stage implements StateWorld<null> {
     }
     // Kiki follows it with her eyes and turns her head after it, a little behind.
     const look = Math.max(-1, Math.min(1, (this.flyAt.x - 0.3) * 0.9));
-    kiki.body.rotation.y = this.turn.step(dt, 0.55 + Math.max(-0.35, Math.min(0.3, this.flyAt.x * 0.22)));
+    kiki.body.rotation.y = this.turn.step(
+      dt,
+      0.55 + Math.max(-0.35, Math.min(0.3, this.flyAt.x * 0.22)),
+    );
     kiki.animate(t, dt, false, 0.15, look);
 
     // The clap: water splashes up round her snout.

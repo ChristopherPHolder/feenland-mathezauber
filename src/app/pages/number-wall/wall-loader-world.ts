@@ -281,7 +281,8 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     this.fx.dust(this.at, brick.row === 0 ? 10 : 6, '#efe3cc', 1.3, brick.row === 0 ? 1 : 0.6);
     for (const below of this.bricks) {
       const { row, col } = below.brick;
-      if (row === brick.row - 1 && (col === brick.col || col === brick.col + 1)) below.give.kick(-1.6);
+      if (row === brick.row - 1 && (col === brick.col || col === brick.col + 1))
+        below.give.kick(-1.6);
     }
   }
 
@@ -292,7 +293,8 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     // A small arc up and over on the way there and back.
     this.at.y += Math.sin(trip * Math.PI) * 0.35 * (trip < 1 ? 1 : 0);
     this.fairy.position.copy(this.at).setY(this.at.y + Math.sin(elapsed * 2.4) * 0.09);
-    this.fairy.material.rotation = Math.sin(elapsed * 1.7) * 0.06 - (trip > 0 && trip < 1 ? 0.12 : 0);
+    this.fairy.material.rotation =
+      Math.sin(elapsed * 1.7) * 0.06 - (trip > 0 && trip < 1 ? 0.12 : 0);
 
     this.sparkleClock -= dt;
     if (this.sparkleClock > 0) return;
@@ -359,7 +361,12 @@ function meadow(): Group {
   alpha.colorSpace = NoColorSpace;
   const ground = new Mesh(
     new CircleGeometry(1, 48),
-    new MeshLambertMaterial({ color: '#9bd67c', alphaMap: alpha, transparent: true, depthWrite: false }),
+    new MeshLambertMaterial({
+      color: '#9bd67c',
+      alphaMap: alpha,
+      transparent: true,
+      depthWrite: false,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.01, 5);

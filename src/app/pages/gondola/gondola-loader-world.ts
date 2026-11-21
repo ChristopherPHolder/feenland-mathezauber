@@ -97,7 +97,9 @@ export class GondolaLoaderWorld extends Stage implements StateWorld<null> {
       [ends[0].x + 0.2, ends[0].y],
       [ends[1].x - 0.2, ends[1].y],
     ]) {
-      this.scene.add(kit.rod(pylon, new Vector3(x, 0, -0.1), new Vector3(x, top + 0.15, -0.1), 0.09, 0.06));
+      this.scene.add(
+        kit.rod(pylon, new Vector3(x, 0, -0.1), new Vector3(x, top + 0.15, -0.1), 0.09, 0.06),
+      );
     }
     this.scene.add(...pines(kit));
 
@@ -252,7 +254,11 @@ const PINES: readonly [number, number, number][] = [
 
 /** Three tiers of branches on each pine, each tier capped with snow: two instanced meshes. */
 function pines(kit: Kit): InstancedMesh[] {
-  const tiers = new InstancedMesh(new ConeGeometry(0.6, 0.9, 9), kit.mat('#2f6b45'), PINES.length * 3);
+  const tiers = new InstancedMesh(
+    new ConeGeometry(0.6, 0.9, 9),
+    kit.mat('#2f6b45'),
+    PINES.length * 3,
+  );
   const caps = new InstancedMesh(
     new ConeGeometry(0.36, 0.34, 9),
     kit.mat('#ffffff', { roughness: 1 }),
@@ -289,7 +295,12 @@ function snowfield(): Mesh {
   alpha.colorSpace = NoColorSpace;
   const ground = new Mesh(
     new CircleGeometry(1, 48),
-    new MeshBasicMaterial({ color: '#f4f9ff', alphaMap: alpha, transparent: true, depthWrite: false }),
+    new MeshBasicMaterial({
+      color: '#f4f9ff',
+      alphaMap: alpha,
+      transparent: true,
+      depthWrite: false,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.01, 4);
