@@ -18,7 +18,8 @@ import {
   Vector3,
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
-import { approach, clamp01, easeOut, EventCounter, shake, smooth } from '../../shared/three/motion';
+import { approach, clamp01, easeOut, EventCounter, shake } from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import {
@@ -26,14 +27,14 @@ import {
   ClockFrame,
   CRITTERS,
   DIAL,
-  dialRadius,
+  dialPlace,
   FACE,
   GOLD,
   INK,
   skyAt,
 } from './clock-frame';
 import type { EventId } from './clock-levels';
-import { CritterModel, Kit, PipModel } from './clock-models';
+import { CritterModel, Kit, PIP_LID, PipModel } from './clock-models';
 import { handAngles } from './clock-time';
 
 const FOV = 38;
@@ -46,6 +47,11 @@ const FLIGHT_FROM = new Vector3(-3.8, -3.4, -2.5);
 const FLIGHT_SECONDS = 1.5;
 const DAY_FILL = new Color('#dfe9ff');
 const NIGHT_FILL = new Color('#8a8fe0');
+/** The candle on its little shelf left of the face, below the bell. */
+const CANDLE = new Vector3(-1.34, -0.66, 0.3);
+const WAX_HEIGHT = 0.46;
+const FLAME_NEW = new Color('#ffb347');
+const FLAME_LOW = new Color('#ff5a36');
 
 /** Friend `index` of `count` on the balcony floor. */
 export function balconySpot(index: number, count: number) {
@@ -102,8 +108,21 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private readonly stars: Points;
   private readonly sunDisc: Mesh;
   private readonly moonDisc: Mesh;
-  private readonly sparks: Points;
-  private readonly sparkSeeds: Vector3[] = [];
+  private readonly sparkles = new ParticleBurst({
+    glow: true,
+    capacity: 120,
+    size: 0.12,
+    gravity: -2.5,
+  });
+  private readonly smoke = new ParticleBurst({ capacity: 40, size: 0.26, gravity: 1.4, drag: 2.2 });
+  private readonly dialMaterial: MeshStandardMaterial;
+  private readonly candle = new Group();
+  private readonly wax: Mesh;
+  private readonly flame = new Group();
+  private readonly flameMaterial: MeshBasicMaterial;
+  private readonly halo: Mesh;
+  private waxShare = 1;
+  private lastCandle = -1;
   private skyKey = '';
   private hourAngle = 0;
   private minuteAngle = 0;
@@ -113,7 +132,6 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private lastDial = -1;
   private readonly rings = new EventCounter();
   private readonly wobbles = new EventCounter();
-  private readonly probe = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: FOV });
@@ -151,6 +169,12 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.buildVillage();
     this.buildTower();
     this.hourMaterial = kit.mat(INK, { emissive: '#e2467c', emissiveIntensity: 0 });
+    this.dialMaterial = new MeshStandardMaterial({
+      color: FACE,
+      roughness: 0.9,
+      emissive: GOLD,
+      emissiveIntensity: 0,
+    });
     this.buildFace();
     this.glow = new Mesh(
       new TorusGeometry(1.06, 0.07, 12, 64),
@@ -176,30 +200,43 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     perch.position.set(1.3, -0.44, 0.25);
     this.scene.add(perch);
 
-    // Sparkles for a right time: a little burst around the bell and the face.
-    const sparkPositions = new Float32Array(60 * 3);
-    for (let index = 0; index < 60; index++)
-      this.sparkSeeds.push(
-        new Vector3(
-          Math.random() - 0.5,
-          Math.random() * 0.8 + 0.2,
-          Math.random() - 0.5,
-        ).normalize(),
-      );
-    const sparkGeometry = new BufferGeometry();
-    sparkGeometry.setAttribute('position', new Float32BufferAttribute(sparkPositions, 3));
-    this.sparks = new Points(
-      sparkGeometry,
-      new PointsMaterial({
-        color: GOLD,
-        size: 0.09,
+    // The candle beside the face: wax that burns down, a flickering flame with a soft halo.
+    this.candle.position.copy(CANDLE);
+    const shelf = new Mesh(kit.cylinder, kit.mat('#8a5a3c'));
+    shelf.scale.set(0.04, 0.5, 0.04);
+    shelf.rotation.z = Math.PI / 2;
+    shelf.position.set(0.06, -0.04, -0.02);
+    const dish = new Mesh(kit.cylinder, kit.mat(BRONZE, { metalness: 0.6, roughness: 0.35 }));
+    dish.scale.set(0.15, 0.04, 0.15);
+    this.wax = new Mesh(kit.cylinder, kit.mat('#fff1d6', { roughness: 0.6 }));
+    this.wax.scale.set(0.075, WAX_HEIGHT, 0.075);
+    this.wax.position.y = WAX_HEIGHT / 2;
+    this.flameMaterial = new MeshBasicMaterial({ color: FLAME_NEW });
+    const tongue = new Mesh(kit.cone, this.flameMaterial);
+    tongue.scale.set(0.05, 0.16, 0.05);
+    tongue.position.y = 0.1;
+    const core = new Mesh(kit.small, new MeshBasicMaterial({ color: '#fff6c4' }));
+    core.scale.set(0.035, 0.05, 0.035);
+    core.position.y = 0.05;
+    this.halo = new Mesh(
+      kit.disc,
+      new MeshBasicMaterial({
+        color: '#ffcf66',
         transparent: true,
-        opacity: 0,
+        opacity: 0.35,
         blending: AdditiveBlending,
         depthWrite: false,
       }),
     );
-    this.scene.add(this.sparks);
+    this.halo.scale.setScalar(0.2);
+    this.halo.position.set(0, 0.08, -0.05);
+    this.flame.add(tongue, core, this.halo);
+    this.candle.add(shelf, dish, this.wax, this.flame);
+    this.candle.visible = false;
+    this.scene.add(this.candle);
+
+    // Sparkles for a right time, and the curl of smoke when the candle goes out.
+    this.scene.add(this.sparkles, this.smoke);
   }
 
   setState(frame: ClockFrame) {
@@ -207,8 +244,24 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.frame = frame;
     const rings = this.rings.take(frame.rings);
     const wobbles = this.wobbles.take(frame.wobbles);
-    if (rings) this.ringAt = this.elapsed;
+    if (rings) {
+      this.ringAt = this.elapsed;
+      if (!first && !this.calm) {
+        this.sparkles.burst({ x: -1.46, y: 0.42, z: 0.3 }, GOLD, 34, { speed: 2.6, life: 1.1 });
+        this.sparkles.burst({ x: 0, y: 0.2, z: 0.3 }, '#fff3a0', 40, { speed: 3.2, life: 1 });
+      }
+    }
     if (wobbles) this.wobbleAt = this.elapsed;
+    // The candle goes out: a puff of smoke from the wick.
+    if (frame.candle >= 1 && this.lastCandle >= 0 && this.lastCandle < 1 && !first && !this.calm)
+      this.smoke.burst({ x: CANDLE.x, y: CANDLE.y + 0.1, z: CANDLE.z }, '#c9c4d6', 14, {
+        speed: 0.7,
+        spread: 0.3,
+        life: 1.6,
+      });
+    this.lastCandle = frame.candle;
+    this.candle.visible = frame.candle >= 0;
+    if (first || frame.candle < 0) this.waxShare = candleShare(frame.candle);
     if (frame.dial !== this.lastDial) {
       if (this.lastDial >= 0) this.moveAt = this.elapsed;
       this.lastDial = frame.dial;
@@ -232,7 +285,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     super.layout(aspect);
     const { width, height } = this;
     // The face (radius 1) must come out exactly as big as `dialRadius` says.
-    const radiusPx = dialRadius(width, height);
+    const { radius: radiusPx, cy } = dialPlace(width, height);
     const distance = 1 / (radiusPx / (height / 2)) / Math.tan((FOV / 2) * DEG);
     this.camera.position.set(0, 0, distance);
     this.camera.lookAt(0, 0, 0);
@@ -240,7 +293,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       width,
       height,
       width * (0.5 - DIAL.cx),
-      height * (0.5 - DIAL.cy),
+      height * (0.5 - cy),
       width,
       height,
     );
@@ -270,11 +323,17 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       material.emissiveIntensity = approach(material.emissiveIntensity, on ? 1.6 : 0, 18, dt);
     });
 
-    // Golden Hour: the face glows.
+    // Golden Hour: the face glows gold from inside and a ring shines round it.
     const glow = this.glow.material as MeshBasicMaterial;
     glow.opacity = approach(
       glow.opacity,
-      frame.golden ? 0.38 + (calm ? 0 : Math.sin(t * 3) * 0.12) : 0,
+      frame.golden ? 0.55 + (calm ? 0 : Math.sin(t * 3) * 0.15) : 0,
+      6,
+      dt,
+    );
+    this.dialMaterial.emissiveIntensity = approach(
+      this.dialMaterial.emissiveIntensity,
+      frame.golden ? 0.32 : 0,
       6,
       dt,
     );
@@ -284,26 +343,32 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     const ringAge = t - this.ringAt;
     this.bell.rotation.z =
       ringAge < 2.4 && !calm ? Math.sin(ringAge * 9) * 0.5 * Math.exp(-ringAge * 1.6) : 0;
-    this.updateSparks(ringAge, calm);
+    this.sparkles.update(dt);
+    this.smoke.update(dt);
+    this.updateCandle(dt, t, calm);
 
-    // Gears turn a little all the time and hurry while the hands move.
-    const hurry = t - this.moveAt < 0.5 ? 6 : 1;
+    // Gears turn a little all the time, hurry while the hands move and race in Golden Hour.
+    const hurry = (t - this.moveAt < 0.5 ? 6 : 1) * (frame.golden ? 3 : 1);
     if (!calm)
       this.gears.forEach((gear, index) => {
         gear.rotation.z += dt * (index % 2 ? -0.5 : 0.62) * hurry * (index === 1 ? 1.5 : 1);
       });
 
-    // Pip blinks, hops on a ring and shakes her head on a wobble.
+    // Pip blinks, hops and flaps on a ring, tilts her head on a wobble, and dozes off once
+    // the candle has gone out.
+    const dozing = frame.candle >= 1 && ringAge > 0.8;
     const blink = calm ? 0 : t % 4.2 > 4.05 ? 1 : 0;
-    for (const lid of this.pip.lids) lid.scale.y = blink ? 1 : 0.001;
-    const hop = ringAge < 0.6 && !calm ? Math.sin((ringAge / 0.6) * Math.PI) * 0.18 : 0;
+    for (const lid of this.pip.lids) lid.scale.y = blink || dozing ? PIP_LID : 0.001;
+    const hop = ringAge < 0.8 && !calm ? Math.sin((ringAge / 0.8) * Math.PI) * 0.22 : 0;
     this.pip.root.position.y = -0.42 + hop;
     this.pip.head.rotation.z = calm
       ? 0
-      : shake(t, this.wobbleAt, 0.6, 0.25) + Math.sin(t * 0.8) * 0.06;
+      : shake(t, this.wobbleAt, 0.6, 0.25) + Math.sin(t * (dozing ? 0.5 : 0.8)) * 0.06;
+    this.pip.head.rotation.x = approach(this.pip.head.rotation.x, dozing ? 0.32 : 0, 4, dt);
+    const flap = hop ? 0.5 + Math.abs(Math.sin(ringAge * 22)) * 0.7 : 0;
     for (const [index, wing] of this.pip.wings.entries())
       wing.rotation.z =
-        (index ? -1 : 1) * (hop ? 0.8 : 0.05 + (calm ? 0 : Math.sin(t * 1.3) * 0.04));
+        (index ? -1 : 1) * (hop ? flap : 0.05 + (calm ? 0 : Math.sin(t * 1.3) * 0.04));
 
     this.updateFriends(dt, t, calm);
   }
@@ -329,11 +394,16 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       band.position.set(0, y, -0.75);
       this.scene.add(band);
     }
+    // A low roof with a gold ball on top, so the whole tower fits above the face on a phone
+    // (`DIAL.roof` is the ball's top).
     const roof = new Mesh(kit.cone, kit.mat('#7a5ac0', { roughness: 0.6 }));
-    roof.scale.set(2.1, 2.2, 2.1);
+    roof.scale.set(2.1, 0.88, 2.1);
     roof.rotation.y = Math.PI / 4;
-    roof.position.set(0, 2.55, -0.8);
+    roof.position.set(0, 1.44 + 0.44, -0.8);
     this.scene.add(roof);
+    const finial = kit.blob(kit.mat(GOLD, { metalness: 0.6, roughness: 0.3 }), 0.08, 0.08, 0.08);
+    finial.position.set(0, 2.32, -0.8);
+    this.scene.add(finial);
     // The round glass window with the gears behind it.
     const window = new Group();
     window.position.set(0, -2.1, 0.06);
@@ -405,7 +475,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     back.scale.setScalar(1.02);
     back.position.z = -0.02;
     this.face.add(back);
-    const dial = new Mesh(kit.disc, kit.mat(FACE, { roughness: 0.9 }));
+    const dial = new Mesh(kit.disc, this.dialMaterial);
     dial.scale.setScalar(0.94);
     this.face.add(dial);
     // Minute ticks: long ones on every five.
@@ -603,26 +673,25 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     });
   }
 
-  private updateSparks(age: number, calm: boolean) {
-    const material = this.sparks.material as PointsMaterial;
-    if (age > 1.4 || calm) {
-      material.opacity = 0;
-      return;
-    }
-    const share = smooth(age / 1.4);
-    material.opacity = 1 - share;
-    const positions = this.sparks.geometry.getAttribute('position');
-    for (const [index, seed] of this.sparkSeeds.entries()) {
-      const origin = index % 2 ? this.probe.set(-1.46, 0.4, 0.3) : this.probe.set(0, 0.2, 0.3);
-      const reach = 0.3 + share * (index % 2 ? 0.8 : 1.4);
-      positions.setXYZ(
-        index,
-        origin.x + seed.x * reach,
-        origin.y + seed.y * reach - share * 0.3,
-        origin.z + seed.z * 0.4,
-      );
-    }
-    positions.needsUpdate = true;
+  /** The wax burns down with the frame; the flame flickers and reddens near the end. */
+  private updateCandle(dt: number, t: number, calm: boolean) {
+    const burn = this.frame!.candle;
+    if (burn < 0) return;
+    const target = candleShare(burn);
+    // A new candle stands up at once; burning down follows smoothly.
+    this.waxShare = target > this.waxShare + 0.2 ? target : approach(this.waxShare, target, 3, dt);
+    const height = WAX_HEIGHT * this.waxShare;
+    this.wax.scale.y = height;
+    this.wax.position.y = height / 2;
+    const lit = burn < 1;
+    this.flame.visible = lit;
+    if (!lit) return;
+    this.flame.position.y = height + 0.02;
+    const low = clamp01((burn - 0.7) / 0.3);
+    const flicker = calm ? 1 : 1 + Math.sin(t * (13 + low * 14)) * (0.08 + low * 0.14);
+    this.flame.scale.set(1, flicker, 1);
+    this.flameMaterial.color.copy(FLAME_NEW).lerp(FLAME_LOW, low);
+    (this.halo.material as MeshBasicMaterial).opacity = 0.35 + (calm ? 0 : Math.sin(t * 9) * 0.08);
   }
 
   override dispose() {
@@ -632,6 +701,11 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
 }
 
 /** Moves an angle toward a target the short way round, in degrees. */
+/** How much wax is left for a burn share: a stub stays when it is out. */
+function candleShare(burn: number) {
+  return burn < 0 ? 1 : 0.14 + 0.86 * (1 - clamp01(burn));
+}
+
 function sweep(current: number, target: number, rate: number, dt: number) {
   let delta = (target - current) % 360;
   if (delta > 180) delta -= 360;

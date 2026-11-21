@@ -274,6 +274,9 @@ export class CritterModel {
   }
 }
 
+/** How tall Pip's closed eyelids are: set a lid's `scale.y` to this to shut it, 0.001 to open. */
+export const PIP_LID = 0.2;
+
 /** Pip the owl, who keeps the tower clock: a round purple owl with big eyes that blink. */
 export class PipModel {
   readonly root = new Group();
@@ -296,7 +299,7 @@ export class PipModel {
       this.head.add(kit.blob(white, 0.17, 0.18, 0.08, side * 0.19, 0.02, 0.33));
       this.head.add(kit.blob(ink, 0.08, 0.09, 0.05, side * 0.19, 0.02, 0.4));
       this.head.add(kit.blob(white, 0.025, 0.025, 0.02, side * 0.19 + 0.03, 0.06, 0.44));
-      const lid = kit.blob(feathers, 0.19, 0.2, 0.1, side * 0.19, 0.02, 0.34);
+      const lid = kit.blob(feathers, 0.19, PIP_LID, 0.1, side * 0.19, 0.02, 0.34);
       lid.scale.y = 0.001;
       this.lids.push(lid);
       this.head.add(lid);
