@@ -22,7 +22,7 @@ import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel, RAINBOW } from './dragon-model';
 import { buildNest, EGG_HEIGHT, EggModel, SPLIT } from './egg-model';
-import type { Dragon } from './dragons';
+import type { Dragon } from '../../core/dragons/dragons';
 import { Flare, Motes, ShellShards } from './hatch-fx';
 import {
   crackJolt,

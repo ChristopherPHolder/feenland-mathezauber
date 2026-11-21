@@ -1,10 +1,10 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DragonFace } from '@feenland/ui';
-import { LocaleService } from '../../core/locale';
+import { LocaleService } from '../core/locale';
 import { EggIcon } from './egg-icon';
-import { HatcheryStore } from './hatchery-store';
-import { hatcheryText } from './hatchery-messages';
+import { HatcheryStore } from '../core/dragons/hatchery-store';
+import { hatcheryText } from '../core/dragons/hatchery-messages';
 
 /**
  * The dragon egg in every game's header: it fills up and glows with each right answer, and

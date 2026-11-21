@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { EVENT_IDS, EventId } from './clock-levels';
 
 const KEY = 'feenland.clock-tower.v1';
@@ -47,8 +47,11 @@ export function parseClockSave(value: unknown): ClockSave {
 /** Best points per clock level and the friends living on the tower balcony. */
 @Service()
 export class ClockScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly save = signal<ClockSave>(this.restore());
+  /** Stored as `{ version: 1, best, friends }`. */
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseClockSave(stored),
+  }));
   readonly best = computed(() => this.save().best);
   readonly friends = computed(() => this.save().friends);
 
@@ -56,7 +59,7 @@ export class ClockScores {
   befriend(id: EventId): boolean {
     const save = this.save();
     if (save.friends.includes(id)) return false;
-    this.write({ ...save, friends: [...save.friends, id] });
+    this.save.set({ ...save, friends: [...save.friends, id] });
     return true;
   }
 
@@ -64,26 +67,7 @@ export class ClockScores {
   record(levelId: string, score: number): boolean {
     const save = this.save();
     if ((save.best[levelId] ?? 0) >= score) return false;
-    this.write({ ...save, best: { ...save.best, [levelId]: score } });
+    this.save.set({ ...save, best: { ...save.best, [levelId]: score } });
     return true;
-  }
-
-  private write(save: ClockSave) {
-    this.save.set(save);
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify({ version: 1, ...save }));
-    } catch {
-      /* The balcony stays for this visit. */
-    }
-  }
-
-  private restore(): ClockSave {
-    try {
-      return parseClockSave(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return { best: {}, friends: [] };
-    }
   }
 }

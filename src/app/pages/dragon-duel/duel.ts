@@ -1,6 +1,6 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import type { DragonElement } from '../hatchery/dragons';
+import type { DragonElement } from '../../core/dragons/dragons';
 import { duelQuestion, DuelQuestion, DuelSkill, Random } from './duel-questions';
 
 /**

@@ -32,14 +32,31 @@ export interface ClockFrame {
   readonly wobbles: number;
   /** The round is over: the scene shows the balcony with everyone on it. */
   readonly complete: boolean;
+  /**
+   * The candle beside the face: how far it has burnt down (0 new … 1 out), or -1 when the
+   * child plays without one.
+   */
+  readonly candle: number;
 }
 
 /**
  * Where the clock face sits on the board: its centre as shares of the board's width and height,
  * and its radius as a share of the shorter side. The 3D camera frames the face to exactly this
  * spot, the SVG fallback draws it there, and the hand handles are laid over it.
+ *
+ * `roof` is how far the tip of the tower roof rises above the face's centre, in face radii. The
+ * face moves down (to `lowest` at most, then shrinks) until the roof and the bell fit.
  */
-export const DIAL = { cx: 0.5, cy: 0.4, r: 0.27, maxShare: 0.23 } as const;
+export const DIAL = {
+  cx: 0.5,
+  cy: 0.4,
+  r: 0.27,
+  maxShare: 0.23,
+  roof: 2.42,
+  lowest: 0.56,
+} as const;
+/** Room kept above the roof's tip, in pixels. */
+const ROOF_GAP = 6;
 
 export interface DialBox {
   readonly left: number;
@@ -48,16 +65,30 @@ export interface DialBox {
 }
 
 export function dialBox(width: number, height: number): DialBox {
-  const size = 2 * dialRadius(width, height);
-  return { left: DIAL.cx * width - size / 2, top: DIAL.cy * height - size / 2, size };
+  const { radius, cy } = dialPlace(width, height);
+  const size = 2 * radius;
+  return { left: DIAL.cx * width - radius, top: cy * height - radius, size };
 }
 
 /**
- * The face's radius in pixels: a share of the shorter side, but never wider than a share of the
- * width, so the bell and Pip beside the face stay in view on wide boards.
+ * The face's radius in pixels and its centre as a share of the height: a share of the shorter
+ * side, never wider than a share of the width (so the bell and Pip beside the face stay in
+ * view), and low enough that the whole roof fits above it.
  */
+export function dialPlace(width: number, height: number): { radius: number; cy: number } {
+  if (!height) return { radius: 0, cy: DIAL.cy };
+  let radius = Math.min(DIAL.r * Math.min(width, height), DIAL.maxShare * width);
+  let cy = Math.max(DIAL.cy, (DIAL.roof * radius + ROOF_GAP) / height);
+  if (cy > DIAL.lowest) {
+    cy = DIAL.lowest;
+    radius = Math.max(0, (cy * height - ROOF_GAP) / DIAL.roof);
+  }
+  return { radius, cy };
+}
+
+/** The face's radius in pixels (see `dialPlace`). */
 export function dialRadius(width: number, height: number): number {
-  return Math.min(DIAL.r * Math.min(width, height), DIAL.maxShare * width);
+  return dialPlace(width, height).radius;
 }
 
 /** Sky colours (top, horizon) through the day, blended between these stops. */

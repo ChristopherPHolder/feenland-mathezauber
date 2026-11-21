@@ -1,4 +1,4 @@
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { localQuestion, PracticeConfig, practiceLevels } from '../../core/practice';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
@@ -34,9 +34,9 @@ import { FuseTimer } from './fuse-timer';
 import { SlipCallout, SlipKind } from './slip-callout';
 import { LostProgress } from './lost-progress';
 import { ruleHint } from './rule-hint';
-import { GameAudio } from './game-audio';
+import { GameAudio } from '../../shared/game-audio';
 import { gameText, GameMessageKey } from './game-messages';
-import { AudioSettings, PlaytestStore } from './playtest-store';
+import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
 @Component({
   selector: 'app-fairy-defense',
   imports: [

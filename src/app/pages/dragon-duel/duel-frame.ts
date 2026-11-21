@@ -1,4 +1,4 @@
-import type { Dragon } from '../hatchery/dragons';
+import type { Dragon } from '../../core/dragons/dragons';
 import type { SpriteId } from './duel';
 
 /** Day for the meadow sprites, a sunset for the sky sprites, a starry night for the last two. */

@@ -1,0 +1,106 @@
+/* The Stable's layout for big and short screens, kept apart to stay in the style budget. */
+/* Big screens get bigger options rather than empty space. */
+@container stable (width > 700px) and (height > 700px) {
+  .swatch {
+    max-width: 84px;
+  }
+  .kind-art {
+    max-height: 96px;
+  }
+  .kind-name,
+  .tab {
+    font-size: 15px;
+  }
+  .tab-icon {
+    font-size: 28px;
+  }
+  .tab {
+    min-height: 64px;
+  }
+  .idea {
+    min-height: 52px;
+    font-size: 18px;
+    padding: 4px 18px;
+  }
+  .name-field {
+    min-height: 60px;
+    font-size: 26px;
+  }
+  .panel {
+    padding: 18px;
+  }
+}
+/* Short screens (a phone on its side): slimmer tabs and options so it all still fits. */
+@container stable (height < 470px) {
+  .stable {
+    gap: 8px;
+  }
+  .tab {
+    min-height: 46px;
+    font-size: 11px;
+  }
+  .tab-icon {
+    font-size: 17px;
+  }
+  .dress {
+    min-height: 0;
+    padding: 2px 4px;
+  }
+  .dress-emblem {
+    font-size: 18px;
+  }
+  .extras {
+    gap: 4px 12px;
+    margin-top: 4px;
+  }
+  .extra {
+    grid-auto-columns: minmax(0, 40px);
+    column-gap: 6px;
+  }
+  .swatch.small {
+    max-width: 40px;
+  }
+  .small .dot {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  /* Horn and wing colours share one row; the swatches show which is which. */
+  .extras:has(.extra + .extra) .extra-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .panel {
+    padding: 8px;
+  }
+  .name-label {
+    font-size: 14px;
+  }
+  .name-field {
+    min-height: 46px;
+    font-size: 19px;
+  }
+  .idea {
+    font-size: 14px;
+    padding: 2px 10px;
+  }
+  .swatch {
+    max-width: 52px;
+  }
+  .kind-art {
+    max-height: 46px;
+  }
+  .done {
+    min-height: 48px;
+    font-size: 18px;
+  }
+}
+/* A phone on its side: the spare rows above and below the controls take no gaps. */
+@container stable (height < 470px) and (aspect-ratio > 1.15) {
+  .stable {
+    row-gap: 0;
+  }
+}

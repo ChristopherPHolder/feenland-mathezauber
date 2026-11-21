@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 246 selectable levels across nineteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 256 selectable levels across nineteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -47,19 +47,22 @@ Round lengths are data, not code paths: `snacks` on each crocodile stage, `walls
 
 Ids never change once shipped, because progress and bookmarks use them. New levels got new ids and were slotted into the list by difficulty. The number on a card is its position, not its id.
 
-### Defend the Fairy Castle: 30 stages (`core/practice.ts`)
+### Defend the Fairy Castle: 40 stages (`core/practice.ts`)
 
-| Topic         | Stages, easiest first                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| Castle waves  | the twenty-wave making-ten campaign                                                                         |
-| Tens and ones | 17 = 10 + □ (to 20) · 24 = □ + 4 (to 30) · 68 = 60 + □ (to 100)                                             |
-| Adding        | make ten 7 + □ = 10 · to 10 · to 20 · across ten to 20 · across ten to 30 · to 100 · across ten to 100      |
-| Taking away   | to 10 · to 20 · across ten 13 − □ = 6 · to 30 · find the starting number □ − 8 = 12 · to 100                |
-| Times tables  | ×2 ×5 ×10 to 100 · tables to 30 · ×3 ×4 · ×6 ×7 ×8 ×9 · missing factor to 30 · missing factor to 100        |
-| Sharing       | half of 14 · half of 48 · ÷2 ÷5 ÷10 (35 ÷ 5) · ÷3 ÷4 · ÷6 ÷7 ÷8 ÷9 · times and sharing (□ × 6 = 42, 42 ÷ 6) |
-| Mixed magic   | mixed to 30 · mixed to 100                                                                                  |
+| Topic               | Stages, easiest first                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Castle waves        | the twenty-wave making-ten campaign                                                                                                  |
+| Tens and ones       | 17 = 10 + □ (to 20) · 24 = □ + 4 (to 30) · 68 = 60 + □ (to 100)                                                                      |
+| Adding              | make ten 7 + □ = 10 · to 10 · to 20 · across ten to 20 · across ten to 30 · to 100 · across ten to 100                               |
+| Taking away         | to 10 · to 20 · across ten 13 − □ = 6 · to 30 · find the starting number □ − 8 = 12 · to 100                                         |
+| Times 2 to 5 and 10 | the 2 · the 10 · the 5 times table · ×2 ×5 ×10 mixed · the 3 · the 4 times table · ×3 ×4 mixed · tables to 30 · missing factor to 30 |
+| Times 6 to 9        | the 6 · the 7 · the 8 · the 9 times table · ×6 ×7 ×8 ×9 mixed · every table · missing factor to 100                                  |
+| Sharing             | half of 14 · half of 48 · ÷2 ÷5 ÷10 (35 ÷ 5) · ÷3 ÷4 · ÷6 ÷7 ÷8 ÷9 · times and sharing (□ × 6 = 42, 42 ÷ 6)                          |
+| Mixed magic         | mixed to 30 · mixed to 100                                                                                                           |
 
-Easy, medium and hard stay a separate, remembered choice. For the row-based table stages, easy keeps to ×2…×6 of each row and hard to ×5…×10, and both orders (4 × 7 and 7 × 4) appear. Sharing stages use the same rows and limits, so every division is exact and every half is of an even number.
+The times tables come one at a time, in the order schools teach them, so a child who knows ×2, ×3 and ×4 can see exactly which table comes next and practise it on its own before the mixed stage. A single-table stage asks its table in both orders (6 × 4 and 4 × 6): easy from 1 × to 6 ×, medium from 2 × to 10 ×, hard from 5 × to 10 ×.
+
+Easy, medium and hard stay a separate, remembered choice. For the row-based table stages that mix several rows, easy keeps to ×2…×6 of each row and hard to ×5…×10, and both orders (4 × 7 and 7 × 4) appear. Sharing stages use the same rows and limits, so every division is exact and every half is of an even number.
 
 German and French schools write division with a colon, so `localQuestion` (castle) and `raceSumText` (race) show `35 : 5` and the localized "half of" in those languages. Questions are generated in English form and translated only for display.
 
@@ -216,7 +219,7 @@ Money is in euro values drawn in the game's own style, whole euros first; cents 
 | Day and night | afternoon times 15:00 (24-hour clock) · morning or evening? 7:00 · 19:00 (read the sky)                  |
 | How long?     | whole hours later 3:30 + 2 h · minutes until 3:40 → 4:15 (time line) · tower master (mixed, three stars) |
 
-The time maths and the spoken wording per language live in `clock-time.ts` and are tested on their own, including German _halb_ (3:30 is "halb vier", 3:25 "fünf vor halb vier"), French _et demie_, _moins le quart_, _midi_ and _minuit_, and Spanish _y media_ and _menos cuarto_. Times not on a five-minute mark are only shown digitally. Each round is eight different events in the order of the day plus the midnight bell, each at an hour that suits it (breakfast in the morning, fireworks in the evening), so the sky makes sense on the 24-hour levels; no clock picture repeats within a round. The kinds of turn a level mixes take turns (set the hands, pick from three, type the digital time, how long), and pick-from-three offers the mix-ups children really make: the hour after (the _halb_ slip), the hands swapped, the quarter the wrong way round, or the other half of the day. "Minutes until" always starts before a full hour so the first hop on the time line goes to it; durations run from 15 minutes to just under two hours. A missed time comes back once before the midnight bell (at most two per round, for half points), and stars come from first tries on the round's own nine times.
+The time maths and the spoken wording per language live in `clock-time.ts` and are tested on their own, including German _halb_ (3:30 is "halb vier", 3:25 "fünf vor halb vier"), French _et demie_, _moins le quart_, _midi_ and _minuit_, and Spanish _y media_ and _menos cuarto_. Times not on a five-minute mark are only shown digitally. Each round is eight different events in the order of the day plus the midnight bell, each at an hour that suits it (breakfast in the morning, fireworks in the evening), so the sky makes sense on the 24-hour levels; no clock picture repeats within a round and no two events share a time of day. The kinds of turn a level mixes take turns (set the hands, pick from three, type the digital time, how long), and pick-from-three offers the mix-ups children really make: the hour after (the _halb_ slip), the hands swapped, the quarter the wrong way round, or the other half of the day. Wrong choices keep to the minute words the level teaches (on the o'clock level the hands-swapped slip is "twelve o'clock", never "twenty to one"), and a slip to the next hour gets its own rule: "halfway to the next hour" at half past, "the next hour has not come yet" for quarter to and the other "to" times. "Minutes until" always starts before a full hour so the first hop on the time line goes to it; durations run from 15 minutes to just under two hours. A missed time comes back once before the midnight bell (at most two per round, for half points), and stars come from first tries on the round's own nine times.
 
 ### Dragon Duels: 8 levels (`pages/dragon-duel/duel.ts`)
 

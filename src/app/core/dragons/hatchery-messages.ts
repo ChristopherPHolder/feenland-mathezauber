@@ -1,4 +1,4 @@
-import { Locale } from '../../core/messages';
+import { Locale } from '../messages';
 
 const en = {
   title: 'Dragon Hatchery',
