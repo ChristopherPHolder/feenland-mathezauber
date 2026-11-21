@@ -1,30 +1,32 @@
 import {
-  CircleGeometry,
+  AdditiveBlending,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
-  SphereGeometry,
   TorusGeometry,
   Vector2,
 } from 'three';
+import { LiquidMotion, PotionLiquid } from './potion-liquid';
 
 /** Height of the potion's surface inside the cauldron. */
 export const SURFACE_Y = 1.55;
+/** Radius of the potion's surface. */
+export const SURFACE_RADIUS = 1.2;
 export const BREW_COLOR = '#8a5cc7';
 
 export interface Cauldron {
   readonly group: Group;
-  /** The potion surface; its colour and glow show what is brewing. */
-  readonly brew: MeshStandardMaterial;
-  readonly bubbles: readonly Mesh[];
+  /** The potion: it sloshes, bubbles and takes the colour it is painted. */
+  readonly liquid: PotionLiquid;
   readonly flames: readonly Mesh[];
 }
 
-/** Olli's cauldron: a round iron pot on three legs over a fire, with a bubbling potion. */
+/** Olli's cauldron: a round iron pot with handles, on three legs over a log fire, full of potion. */
 export function buildCauldron(): Cauldron {
   const group = new Group();
   const profile = [
@@ -44,22 +46,24 @@ export function buildCauldron(): Cauldron {
   });
   const pot = new Mesh(new LatheGeometry(profile, 48), iron);
   pot.castShadow = true;
-  const rim = new Mesh(
-    new TorusGeometry(1.27, 0.09, 12, 48),
-    new MeshStandardMaterial({ color: '#4a4560', metalness: 0.6, roughness: 0.4 }),
-  );
+  const trim = new MeshStandardMaterial({ color: '#4a4560', metalness: 0.6, roughness: 0.4 });
+  const rim = new Mesh(new TorusGeometry(1.27, 0.09, 12, 48), trim);
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 1.7;
-  const brew = new MeshStandardMaterial({
-    color: BREW_COLOR,
-    emissive: BREW_COLOR,
-    emissiveIntensity: 0.6,
-    roughness: 0.3,
-  });
-  const surface = new Mesh(new CircleGeometry(1.2, 48), brew);
-  surface.rotation.x = -Math.PI / 2;
-  surface.position.y = SURFACE_Y;
-  group.add(pot, rim, surface);
+  // A band round the belly and two ring handles.
+  const band = new Mesh(new TorusGeometry(1.37, 0.05, 8, 48), trim);
+  band.rotation.x = Math.PI / 2;
+  band.position.y = 1.05;
+  const handleShape = new TorusGeometry(0.2, 0.045, 8, 20);
+  for (const side of [-1, 1]) {
+    const handle = new Mesh(handleShape, trim);
+    handle.position.set(side * 1.42, 1.3, 0);
+    handle.rotation.y = Math.PI / 2;
+    group.add(handle);
+  }
+  const liquid = new PotionLiquid(SURFACE_RADIUS, SURFACE_Y);
+  liquid.paint(liquid.material.color.set(BREW_COLOR), 0.75);
+  group.add(pot, rim, band, liquid.group);
   const leg = new CylinderGeometry(0.1, 0.07, 0.5);
   for (let index = 0; index < 3; index++) {
     const angle = (index / 3) * Math.PI * 2 + 0.5;
@@ -67,42 +71,46 @@ export function buildCauldron(): Cauldron {
     mesh.position.set(Math.cos(angle) * 0.75, 0.2, Math.sin(angle) * 0.75);
     group.add(mesh);
   }
-  const flame = new MeshStandardMaterial({
-    color: '#ff9a3d',
-    emissive: '#ff5a00',
-    emissiveIntensity: 1.2,
-  });
-  const flameShape = new ConeGeometry(0.16, 0.5, 10);
-  const flames = Array.from({ length: 5 }, (_, index) => {
-    const mesh = new Mesh(flameShape, flame);
-    mesh.position.set((index - 2) * 0.22, 0.2, ((index % 2) - 0.5) * 0.2);
-    return mesh;
-  });
-  const bubbleMaterial = new MeshStandardMaterial({
-    color: '#d9c6ff',
-    emissive: '#7a52c7',
-    emissiveIntensity: 0.5,
+  // Two crossed logs under the pot.
+  const log = new CylinderGeometry(0.08, 0.09, 1.1, 10);
+  const bark = new MeshStandardMaterial({ color: '#6b4226', roughness: 0.9 });
+  for (const turn of [0.6, -0.6]) {
+    const mesh = new Mesh(log, bark);
+    mesh.rotation.set(0, turn, Math.PI / 2);
+    mesh.position.y = 0.08;
+    group.add(mesh);
+  }
+  // Each flame: an orange tongue with a hot yellow heart, glowing rather than lit.
+  const outer = new MeshBasicMaterial({
+    color: '#ff7a1a',
     transparent: true,
     opacity: 0.9,
+    blending: AdditiveBlending,
+    depthWrite: false,
   });
-  const bubbleShape = new SphereGeometry(0.1, 12, 8);
-  const bubbles = Array.from({ length: 9 }, () => new Mesh(bubbleShape, bubbleMaterial));
-  group.add(...flames, ...bubbles);
-  return { group, brew, bubbles, flames };
+  const inner = new MeshBasicMaterial({ color: '#ffd54a' });
+  const flameShape = new ConeGeometry(0.16, 0.5, 10);
+  flameShape.translate(0, 0.25, 0);
+  const heartShape = new ConeGeometry(0.08, 0.28, 8);
+  heartShape.translate(0, 0.14, 0);
+  const flames = Array.from({ length: 5 }, (_, index) => {
+    const mesh = new Mesh(flameShape, outer);
+    mesh.position.set((index - 2) * 0.22, 0.02, ((index % 2) - 0.5) * 0.2);
+    mesh.add(new Mesh(heartShape, inner));
+    return mesh;
+  });
+  group.add(...flames);
+  return { group, liquid, flames };
 }
 
-/** Bubbles rise from the potion and pop; flames flicker. Under calm motion a few rest still. */
-export function bubble(cauldron: Cauldron, t: number, speed: number, calm: boolean) {
-  const count = cauldron.bubbles.length;
-  cauldron.bubbles.forEach((mesh, index) => {
-    const phase = calm ? 0.5 : (t * speed + index / count) % 1;
-    const angle = index * 2.4;
-    const radius = 0.25 + (index % 3) * 0.28;
-    mesh.position.set(Math.cos(angle) * radius, SURFACE_Y + phase * 0.35, Math.sin(angle) * radius);
-    mesh.scale.setScalar(calm ? 0.8 : 0.5 + phase * 0.9);
-    mesh.visible = calm ? index % 3 === 0 : phase < 0.92;
-  });
+/** The potion moves on and the flames lick; under calm motion the flames hold still. */
+export function simmer(cauldron: Cauldron, dt: number, t: number, motion: LiquidMotion) {
+  cauldron.liquid.update(dt, t, motion);
   cauldron.flames.forEach((mesh, index) => {
-    mesh.scale.y = calm ? 1 : 0.8 + Math.sin(t * 11 + index * 1.7) * 0.25;
+    const lick = motion.calm
+      ? 0
+      : Math.sin(t * 11 + index * 1.7) * 0.25 + Math.sin(t * 17 + index) * 0.1;
+    mesh.scale.set(1 - lick * 0.3, 0.9 + lick, 1 - lick * 0.3);
+    mesh.rotation.z = motion.calm ? 0 : Math.sin(t * 7 + index * 2.1) * 0.12;
   });
 }
