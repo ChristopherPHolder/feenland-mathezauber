@@ -295,7 +295,8 @@
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   gap: 6px;
-  padding: 0 6px;
+  /* Room for the flower of a bar at 0, which sits just below the line. */
+  padding: 10px 6px 0;
 }
 .label {
   display: grid;

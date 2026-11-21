@@ -37,8 +37,11 @@
 
 /* Wide screens: the tally rows share the column's height instead of leaving it empty. */
 @media (orientation: landscape) and (min-width: 640px) and (min-height: 600px) {
+  .play-area[data-phase='count'] .tally-pad {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(80px, 1fr);
+  }
   .play-area[data-phase='count'] .tally-button {
-    min-height: clamp(80px, 17vh, 150px);
     font-size: 20px;
   }
   .play-area[data-phase='count'] .tally-who app-meadow-critter {
@@ -59,7 +62,7 @@
     padding: 10px;
   }
   .notebook-chart {
-    height: 170px;
+    height: 214px;
   }
   .star {
     width: 34px;
