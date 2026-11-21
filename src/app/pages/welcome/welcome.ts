@@ -27,6 +27,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   gondola: 'gondolaPlay',
   scales: 'scalesPlay',
   market: 'marketPlay',
+  'clock-tower': 'clockPlay',
   'dragon-duel': 'duelPlay',
 };
 @Component({

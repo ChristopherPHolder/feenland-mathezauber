@@ -12,6 +12,7 @@ import { gondolaLevels } from '../pages/gondola/gondola-levels';
 import { scalesLevels } from '../pages/scales/scales-levels';
 import { duelLevels } from '../pages/dragon-duel/duel';
 import { marketLevels } from '../pages/market/market-levels';
+import { clockLevels } from '../pages/clock/clock-levels';
 import { MessageKey } from './messages';
 export interface Level {
   readonly practice?: PracticeConfig;
@@ -170,6 +171,13 @@ export const worlds: readonly World[] = [
         description: 'marketChapterHelp',
         emblem: '🛍️',
         levels: marketLevels,
+      },
+      {
+        id: 'clock-tower',
+        title: 'clockChapter',
+        description: 'clockChapterHelp',
+        emblem: '🕰️',
+        levels: clockLevels,
       },
       {
         id: 'dragon-duel',
