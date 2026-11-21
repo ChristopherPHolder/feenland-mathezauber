@@ -1,5 +1,6 @@
 import {
   CapsuleGeometry,
+  CatmullRomCurve3,
   ConeGeometry,
   CylinderGeometry,
   Group,
@@ -10,7 +11,11 @@ import {
   Object3D,
   SphereGeometry,
   TorusGeometry,
+  TubeGeometry,
+  Vector3,
 } from 'three';
+import { smooth } from '../../shared/three/motion';
+import { CHOP_IMPACT, cheerJump, glance, puzzled } from './bakery-motion';
 
 export const paint = (color: string, extra: MeshStandardMaterialParameters = {}) =>
   new MeshStandardMaterial({ color, roughness: 0.75, ...extra });
@@ -52,6 +57,22 @@ function eyes(parent: Object3D, spread: number, y: number, z: number, size: numb
   return made;
 }
 
+/** Blends `from` toward `to` by `share` (0–1). */
+const mix = (from: number, to: number, share: number) => from + (to - from) * share;
+
+/**
+ * A curved patch of cloth hugging the bear's round body: part of a sphere of `radius` around
+ * the body's centre, `width` radians across the front, from polar angle `top` to `bottom`.
+ */
+function cloth(material: Material, radius: number, width: number, top: number, bottom: number) {
+  const mesh = new Mesh(
+    new SphereGeometry(radius, 24, 12, Math.PI / 2 - width / 2, width, top, bottom - top),
+    material,
+  );
+  mesh.castShadow = true;
+  return mesh;
+}
+
 export interface BrunoPose {
   readonly calm: boolean;
   /** When Bruno last chopped, shrugged, cheered or started dancing; -10 for never. */
@@ -61,19 +82,27 @@ export interface BrunoPose {
   readonly dancing: boolean;
   /** The oven timer is nearly out: Bruno wipes his brow. */
   readonly worried: boolean;
+  /** Which way the tray is from Bruno, for his glances: 1 to his right on screen, 0 ahead. */
+  readonly look: number;
 }
 
 /**
  * Bruno, the bakery's bear: a round, soft brown bear with a pear-shaped body, short legs, a
- * rounded muzzle and round ears, wearing a white apron and a puffy chef's hat with flour on
- * his cheek. He kneads while he waits, chops when the child cuts, shrugs kindly at a slip,
- * wipes his brow when the timer runs low and does a flour-puff dance at the end.
+ * rounded muzzle and round ears, in a white bib apron (neck strap, waist tie with a bow, a pink
+ * pocket with a wooden spoon) and a puffy chef's hat, flour on his cheek. He breathes, blinks
+ * and glances at the tray while he kneads; winds up and chops when the child cuts; crouches and
+ * jumps for joy at a right answer; scratches his head kindly at a slip; wipes his brow when the
+ * timer runs low; and dances in a cloud of flour at the end.
  */
 export class Bruno {
   readonly root = new Group();
   private readonly body = new Group();
+  private readonly chest = new Group();
   private readonly head = new Group();
   private readonly arms: Group[] = [];
+  private readonly brows: Mesh[] = [];
+  private readonly smile: Mesh;
+  private readonly open: Mesh;
   private readonly eyes: Mesh[];
   private blinkAt = 2;
 
@@ -81,7 +110,8 @@ export class Bruno {
     const fur = paint('#a8703f', { roughness: 0.9 });
     const light = paint('#e3c39a', { roughness: 0.85 });
     const dark = paint('#6b4224', { roughness: 0.85 });
-    const apron = paint('#fffdf5', { roughness: 0.6 });
+    const apron = paint('#fffdf5', { roughness: 0.65 });
+    const trim = paint('#f28cb1', { roughness: 0.7 });
     const nose = paint('#24160e', { roughness: 0.25 });
     const flour = paint('#ffffff', { roughness: 1, transparent: true, opacity: 0.85 });
 
@@ -91,17 +121,61 @@ export class Bruno {
       this.body.add(ball(fur, 0.28, side * 0.32, 0.22, 0.05, [1, 1.1, 1]));
       this.body.add(ball(light, 0.14, side * 0.34, 0.12, 0.3, [1, 0.8, 0.4], 12));
     }
-    // A pear-shaped body with a lighter belly under the apron.
-    this.body.add(ball(fur, 0.62, 0, 0.95, 0, [1, 1.12, 0.92], 28));
-    this.body.add(ball(light, 0.42, 0, 0.88, 0.32, [1, 1.15, 0.6]));
-    // The apron: a rounded bib over the belly with a pocket, and its neck strap.
-    const bib = ball(apron, 0.5, 0, 0.85, 0.26, [1, 1.2, 0.62], 24);
-    this.body.add(bib);
-    this.body.add(ball(paint('#f2c9d6'), 0.13, 0, 0.66, 0.6, [1.4, 0.7, 0.4], 12));
-    const strap = new Mesh(new TorusGeometry(0.3, 0.03, 8, 24, Math.PI), apron);
-    strap.position.set(0, 1.4, 0.18);
-    strap.rotation.x = -0.4;
-    this.body.add(strap);
+    // A pear-shaped body that breathes; the apron moves with it.
+    this.chest.position.y = 0.95;
+    this.body.add(this.chest);
+    const torso = ball(fur, 0.62, 0, 0, 0, [1, 1.12, 0.92], 28);
+    this.chest.add(torso);
+    // The apron, wrapped round the body: a skirt from the waist, a narrower bib above it.
+    const wrap = new Group();
+    wrap.scale.set(1, 1.12, 0.92);
+    this.chest.add(wrap);
+    wrap.add(cloth(apron, 0.65, 2.1, 1.46, 2.5));
+    wrap.add(cloth(apron, 0.638, 1.05, 0.86, 1.56));
+    // A pink pocket on the skirt, with a wooden spoon poking out.
+    wrap.add(cloth(trim, 0.662, 0.5, 1.84, 2.16)).rotation.y = 0.32;
+    const spoon = limb(paint('#c98a45', { roughness: 0.6 }), 0.028, 0.22);
+    spoon.position.set(0.24, -0.12, 0.58);
+    spoon.rotation.set(0.25, 0, -0.35);
+    spoon.add(ball(paint('#c98a45', { roughness: 0.6 }), 0.06, 0, 0.16, 0, [1, 1.3, 0.5], 10));
+    this.chest.add(spoon);
+    // The waist tie, with a bow at the side, and a pink trim along the top of the bib.
+    const belt = new Mesh(new TorusGeometry(0.652, 0.04, 8, 48), trim);
+    belt.rotation.x = Math.PI / 2;
+    belt.position.y = 0.06;
+    belt.scale.set(1, 0.92, 1);
+    this.chest.add(belt);
+    const bow = new Group();
+    bow.position.set(0.56, 0.06, -0.3);
+    bow.rotation.y = 0.9;
+    for (const side of [-1, 1]) {
+      const loop = ball(trim, 0.09, side * 0.09, 0.02, 0, [1.2, 0.7, 0.45], 12);
+      loop.rotation.z = side * 0.4;
+      bow.add(loop);
+      const tail = limb(trim, 0.03, 0.16);
+      tail.position.set(side * 0.05, -0.12, 0);
+      tail.rotation.z = side * 0.3;
+      bow.add(tail);
+    }
+    bow.add(ball(trim, 0.045, 0, 0.02, 0.02, [1, 1, 0.8], 10));
+    this.chest.add(bow);
+    // The neck strap: up from the bib's top corners, round the back of the neck.
+    const corner = (side: number) => new Vector3(side * 0.24, 0.47, 0.38);
+    const strap = new CatmullRomCurve3([
+      corner(-1),
+      new Vector3(-0.32, 0.6, 0.27),
+      new Vector3(-0.36, 0.76, 0.02),
+      new Vector3(0, 0.86, -0.28),
+      new Vector3(0.36, 0.76, 0.02),
+      new Vector3(0.32, 0.6, 0.27),
+      corner(1),
+    ]);
+    this.chest.add(new Mesh(new TubeGeometry(strap, 32, 0.034, 6), apron));
+    const hem = new Mesh(new TorusGeometry(0.235, 0.022, 6, 20, Math.PI), trim);
+    hem.position.set(0, 0.36, 0.43);
+    hem.rotation.x = -0.55;
+    hem.scale.set(1.05, 0.28, 1);
+    this.chest.add(hem);
 
     // Arms hinge at the shoulders so they can knead, chop, shrug and wave.
     for (const side of [-1, 1]) {
@@ -127,11 +201,23 @@ export class Bruno {
     }
     this.head.add(ball(light, 0.24, 0, -0.12, 0.38, [1.2, 0.85, 0.85]));
     this.head.add(ball(nose, 0.08, 0, -0.03, 0.58, [1.3, 0.9, 0.9], 12));
-    const mouth = new Mesh(new TorusGeometry(0.07, 0.015, 6, 16, Math.PI), nose);
-    mouth.position.set(0, -0.19, 0.57);
-    mouth.rotation.z = Math.PI;
-    this.head.add(mouth);
+    this.smile = new Mesh(new TorusGeometry(0.07, 0.015, 6, 16, Math.PI), nose);
+    this.smile.position.set(0, -0.19, 0.57);
+    this.smile.rotation.z = Math.PI;
+    this.head.add(this.smile);
+    // An open, happy mouth that shows when he cheers.
+    this.open = ball(paint('#7a2e2a', { roughness: 0.5 }), 0.07, 0, -0.2, 0.55, [1, 0.8, 0.4], 12);
+    this.open.scale.setScalar(0.001);
+    this.head.add(this.open);
     this.eyes = eyes(this.head, 0.17, 0.08, 0.42, 0.065);
+    // Soft brows that lift for joy, for a puzzled look and when he worries.
+    for (const side of [-1, 1]) {
+      const brow = limb(dark, 0.022, 0.08);
+      brow.rotation.z = Math.PI / 2 - side * 0.15;
+      brow.position.set(side * 0.17, 0.2, 0.43);
+      this.brows.push(brow);
+      this.head.add(brow);
+    }
     // Rosy cheeks, one dusted with flour.
     for (const side of [-1, 1])
       this.head.add(
@@ -168,58 +254,109 @@ export class Bruno {
   update(t: number, pose: BrunoPose) {
     const idle = pose.calm ? 0 : 1;
     const chop = t - pose.chopAt;
-    const shrug = t - pose.shrugAt;
     const cheer = t - pose.cheerAt;
     const [left, right] = this.arms;
-    // Kneading: the paws press down in turn.
+    // Kneading: the paws press down in turn; he breathes and glances at the tray now and then.
     let leftZ = -0.35 - Math.max(0, Math.sin(t * 3)) * 0.25 * idle;
     let rightZ = 0.35 + Math.max(0, Math.sin(t * 3 + Math.PI)) * 0.25 * idle;
     let leftX = -0.5;
     let rightX = -0.5;
     let hop = 0;
+    let stretch = 0;
     let tilt = Math.sin(t * 0.8) * 0.05 * idle;
+    let lean = 0;
     let spin = 0;
+    let browLift = 0;
+    let browSkew = 0;
+    let joy = 0;
+    const look = pose.dancing ? 0 : glance(t, 0) * idle * pose.look;
+    let turn = look * 0.42;
+    let nod = Math.abs(look) * 0.16;
     if (pose.worried && !pose.dancing) {
-      // One paw up to the forehead, wiping.
+      // One paw up to the forehead, wiping; the brows knit.
       rightZ = 2.4 + Math.sin(t * 6) * 0.15 * idle;
       rightX = -0.6;
+      browLift = 0.4;
+      browSkew = 0.25;
     }
-    if (chop < 0.45) {
-      const swing = Math.sin((chop / 0.45) * Math.PI);
-      rightZ = 1.4 - swing * 1.3;
-      rightX = -0.4 - swing * 0.8;
+    if (chop < 0.6) {
+      // Wind-up (paw high and back, body leaning away), the strike, then a follow-through.
+      const wind = smooth(chop / (CHOP_IMPACT * 0.75));
+      const strike = smooth((chop - CHOP_IMPACT * 0.75) / (CHOP_IMPACT * 0.25));
+      const settle = smooth((chop - CHOP_IMPACT) / (0.6 - CHOP_IMPACT));
+      rightZ = mix(mix(mix(0.35, 2.3, wind), 0.7, strike), 0.35, settle);
+      rightX = mix(mix(mix(-0.5, -0.9, wind), -1.3, strike), -0.5, settle);
+      lean = (wind - strike) * -0.08 + strike * (1 - settle) * 0.1;
+      stretch = strike * (1 - settle) * -0.06 + wind * (1 - strike) * 0.03;
+      turn = mix(turn, 0.35 * pose.look, 1 - settle);
+      nod = mix(nod, 0.2, 1 - settle);
     }
-    if (shrug < 1) {
-      const up = Math.sin((shrug / 1) * Math.PI);
-      leftZ = -0.35 - up * 0.9;
-      rightZ = 0.35 + up * 0.9;
-      leftX = rightX = -0.2;
-      tilt = up * 0.22;
+    const puzzle = puzzled(t - pose.shrugAt);
+    if (puzzle > 0) {
+      // A kind, puzzled look: head tilted, one paw scratching his head, the other on his hip.
+      tilt = mix(tilt, 0.26, puzzle);
+      turn = mix(turn, -0.12, puzzle);
+      rightZ = mix(rightZ, 2.75 + Math.sin(t * 16) * 0.07 * idle, puzzle);
+      rightX = mix(rightX, -0.25, puzzle);
+      leftZ = mix(leftZ, -0.75, puzzle);
+      leftX = mix(leftX, 0.15, puzzle);
+      browSkew = mix(browSkew, 1, puzzle);
+      browLift = mix(browLift, 0.5, puzzle);
     }
-    if (cheer < 1) {
-      const up = Math.sin((cheer / 1) * Math.PI);
-      hop = up * 0.25;
-      leftZ = -0.35 - up * 2;
-      rightZ = 0.35 + up * 2;
+    if (cheer < 1.2) {
+      // Crouch, leap with his arms flung up, land squashed, settle.
+      const jump = cheerJump(cheer);
+      const arms = smooth(cheer / 0.2) * (1 - smooth((cheer - 0.9) / 0.3));
+      hop = jump.lift * 0.32;
+      stretch = jump.stretch;
+      leftZ = mix(leftZ, -2.5 + Math.sin(cheer * 18) * 0.15 * idle, arms);
+      rightZ = mix(rightZ, 2.5 - Math.sin(cheer * 18) * 0.15 * idle, arms);
+      leftX = mix(leftX, -0.2, arms);
+      rightX = mix(rightX, -0.2, arms);
+      tilt = mix(tilt, 0, arms);
+      turn = mix(turn, 0, arms);
+      nod = mix(nod, -0.12, arms);
+      browLift = mix(browLift, 1, arms);
+      joy = arms;
     }
     if (pose.dancing) {
       const beat = t * 4;
-      hop = Math.abs(Math.sin(beat)) * 0.3;
+      const bounce = Math.abs(Math.sin(beat));
+      hop = bounce * 0.3;
+      // Squashed at the bottom of each bounce, stretched at the top.
+      stretch = (bounce - 0.35) * 0.1;
       leftZ = -1.6 - Math.sin(beat) * 0.9;
       rightZ = 1.6 - Math.sin(beat) * 0.9;
       leftX = rightX = -0.3;
       tilt = Math.sin(beat) * 0.18;
       spin = pose.calm ? 0 : Math.sin(t * 1.3) * 0.6;
+      browLift = 1;
+      joy = 1;
     }
     left.rotation.set(leftX, 0, leftZ);
     right.rotation.set(rightX, 0, rightZ);
+    // Breathing lifts the chest and shoulders a touch.
+    const breath = Math.sin(t * 2.1) * idle;
+    left.position.y = right.position.y = 1.32 + breath * 0.012;
+    this.chest.scale.set(1 - breath * 0.008, 1 + breath * 0.014, 1 + breath * 0.01);
     this.body.position.y = hop;
-    this.body.rotation.y = spin;
-    this.body.scale.set(1 + Math.sin(t * 2) * 0.012 * idle, 1 - Math.sin(t * 2) * 0.012 * idle, 1);
-    this.head.rotation.z = tilt;
+    this.body.rotation.set(lean, spin, 0);
+    this.body.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
+    this.head.rotation.set(nod, turn, tilt);
+    for (const [index, brow] of this.brows.entries()) {
+      const side = index ? 1 : -1;
+      // The brow on the side he tilts toward lifts higher: a friendly "hmm?".
+      const skew = side * browSkew * 0.05;
+      brow.position.y = 0.2 + browLift * 0.035 + skew;
+      // Inner ends up for a soft, kind face; more so when he worries or wonders.
+      brow.rotation.z = Math.PI / 2 - side * (0.15 + browLift * 0.1) + side * skew * 4;
+    }
+    this.open.scale.setScalar(Math.max(0.001, joy));
+    this.smile.visible = joy < 0.5;
     if (t > this.blinkAt + 0.14) this.blinkAt = t + 2.6 + ((t * 7.1) % 2.4);
     const closed = t > this.blinkAt && t < this.blinkAt + 0.14;
-    for (const eye of this.eyes) eye.scale.y = closed ? 0.12 : 1.15;
+    // Happy squints while cheering.
+    for (const eye of this.eyes) eye.scale.y = closed ? 0.12 : 1.15 - joy * 0.45;
   }
 }
 
@@ -232,10 +369,19 @@ const COATS: Record<AnimalKind, { fur: string; light: string; dark: string }> = 
   squirrel: { fur: '#c0622d', light: '#f4dcc0', dark: '#7a3a17' },
 };
 
+export interface AnimalPose {
+  readonly calm: boolean;
+  /** When it got its box (a hop and a wave), and when the child last slipped (a puzzled tilt). */
+  readonly cheerAt: number;
+  readonly puzzledAt: number;
+  /** Which way the tray is, for its glances: -1 to its left on screen, 0 ahead. */
+  readonly look: number;
+}
+
 /**
  * A woodland customer at the counter: a fox, a rabbit, a hedgehog or a squirrel, each built
- * from soft shapes with its own ears, tail and colours. It pops up, bobs while it waits, and
- * waves when it gets its box.
+ * from soft shapes with its own ears, tail and colours. It pops up, breathes and peeks at the
+ * tray while it waits, tilts its head at a slip, and crouches, hops and waves for its box.
  */
 export class Animal {
   readonly root = new Group();
@@ -243,6 +389,8 @@ export class Animal {
   private readonly head = new Group();
   private readonly arms: Group[] = [];
   private readonly eyes: Mesh[];
+  private readonly ears: Object3D[] = [];
+  private readonly tail?: Object3D;
   private blinkAt = 1.3;
   private readonly phase = Math.random() * 6;
 
@@ -269,26 +417,9 @@ export class Animal {
     this.body.add(this.head);
     this.head.add(ball(fur, 0.36, 0, 0, 0, [1.05, 0.95, 0.95], 24));
     this.eyes = eyes(this.head, 0.13, 0.05, 0.3, 0.05);
-    this.head.add(
-      ball(
-        paint('#f29a8f', { transparent: true, opacity: 0.55 }),
-        0.06,
-        -0.22,
-        -0.08,
-        0.27,
-        [1, 0.7, 0.4],
-        10,
-      ),
-      ball(
-        paint('#f29a8f', { transparent: true, opacity: 0.55 }),
-        0.06,
-        0.22,
-        -0.08,
-        0.27,
-        [1, 0.7, 0.4],
-        10,
-      ),
-    );
+    const blush = paint('#f29a8f', { transparent: true, opacity: 0.55 });
+    for (const side of [-1, 1])
+      this.head.add(ball(blush, 0.06, side * 0.22, -0.08, 0.27, [1, 0.7, 0.4], 10));
 
     if (kind === 'fox') {
       this.head.add(ball(light, 0.18, 0, -0.1, 0.28, [1, 0.75, 1.1]));
@@ -301,30 +432,40 @@ export class Animal {
         tip.position.y = 0.1;
         ear.add(tip);
         this.head.add(ear);
+        this.ears.push(ear);
       }
       const tail = ball(fur, 0.2, 0.42, 0.42, -0.2, [1, 2, 1], 16);
       tail.rotation.z = -0.8;
       tail.add(ball(light, 0.12, 0, 0.18, 0, [1, 0.6, 1], 12));
       this.body.add(tail);
+      this.tail = tail;
     } else if (kind === 'rabbit') {
       this.head.add(ball(light, 0.15, 0, -0.1, 0.26, [1.2, 0.8, 0.8]));
       this.head.add(ball(paint('#e8879b'), 0.045, 0, -0.04, 0.39, [1.2, 0.9, 1], 10));
       for (const side of [-1, 1]) {
+        // Ears hinge at their base, so they can droop at a slip and spring up for joy.
+        const hinge = new Group();
+        hinge.position.set(side * 0.13, 0.3, -0.02);
+        hinge.rotation.z = -side * 0.14;
         const ear = limb(fur, 0.08, 0.42);
-        ear.position.set(side * 0.13, 0.52, -0.02);
-        ear.rotation.z = -side * 0.14;
+        ear.position.y = 0.22;
         ear.scale.z = 0.6;
         const inner = limb(paint('#f2b8c6'), 0.045, 0.34);
         inner.position.z = 0.04;
         ear.add(inner);
-        this.head.add(ear);
+        hinge.add(ear);
+        this.head.add(hinge);
+        this.ears.push(hinge);
       }
       this.body.add(ball(light, 0.12, 0, 0.3, -0.38, [1, 1, 1], 12));
     } else if (kind === 'hedgehog') {
       this.head.add(ball(light, 0.17, 0, -0.08, 0.26, [0.9, 0.8, 1.3]));
       this.head.add(ball(nose, 0.05, 0, -0.06, 0.48, [1, 1, 1], 10));
-      for (const side of [-1, 1])
-        this.head.add(ball(dark, 0.07, side * 0.24, 0.24, 0.05, [1, 1, 0.6], 10));
+      for (const side of [-1, 1]) {
+        const ear = ball(dark, 0.07, side * 0.24, 0.24, 0.05, [1, 1, 0.6], 10);
+        this.head.add(ear);
+        this.ears.push(ear);
+      }
       // A cloak of soft spines over the back of the head and body.
       const spines = paint(coat.dark, { roughness: 0.9 });
       const spine = new ConeGeometry(0.06, 0.24, 8);
@@ -354,6 +495,7 @@ export class Animal {
         tuft.position.y = 0.14;
         ear.add(tuft);
         this.head.add(ear);
+        this.ears.push(ear);
       }
       // A big bushy tail curling up behind.
       const tail = new Group();
@@ -362,20 +504,39 @@ export class Animal {
       tail.add(ball(fur, 0.26, 0.18, 0.75, -0.05, [1, 1.1, 0.8], 16));
       tail.add(ball(light, 0.14, 0.05, 0.95, 0.05, [1, 0.8, 0.8], 12));
       this.body.add(tail);
+      this.tail = tail;
     }
   }
 
-  /** `cheerAt` makes it hop and wave with its box; `poppedAt` is when it arrived. */
-  update(t: number, calm: boolean, cheerAt: number) {
-    const idle = calm ? 0 : 1;
+  update(t: number, pose: AnimalPose) {
+    const idle = pose.calm ? 0 : 1;
     const tt = t + this.phase;
-    const cheer = t - cheerAt;
-    const wave = cheer < 1.6 ? Math.sin(cheer * 14) * 0.5 : 0;
-    const hop = cheer < 0.8 ? Math.sin((cheer / 0.8) * Math.PI) * 0.25 : 0;
-    this.body.position.y = hop + Math.sin(tt * 2.2) * 0.02 * idle;
-    this.head.rotation.z = Math.sin(tt * 1.1) * 0.08 * idle;
-    this.arms[0].rotation.z = -0.3;
-    this.arms[1].rotation.z = cheer < 1.6 ? 2.5 + wave : 0.3;
+    const cheer = t - pose.cheerAt;
+    const puzzle = puzzled(t - pose.puzzledAt);
+    const look = glance(tt, 1) * idle * pose.look;
+    const jump = cheerJump(cheer);
+    const waving = cheer >= 0 && cheer < 1.8;
+    const wave = waving ? Math.sin(cheer * 14) * 0.5 * (idle || 0.3) : 0;
+    const breath = Math.sin(tt * 2.2) * idle;
+    this.body.position.y = jump.lift * 0.28 + breath * 0.012;
+    this.body.scale.set(1 - jump.stretch * 0.5, 1 + jump.stretch + breath * 0.012, 1);
+    // Peeks at the tray, tilts its head at a slip (as if to say "hmm?"), lifts its chin for joy.
+    this.head.rotation.set(
+      Math.abs(look) * 0.18 - (waving ? 0.12 : 0),
+      look * 0.45 + puzzle * 0.12,
+      mix(Math.sin(tt * 1.1) * 0.08 * idle, -0.28, puzzle),
+    );
+    this.arms[0].rotation.z = mix(-0.3, -1.1, puzzle * 0.6);
+    this.arms[0].rotation.x = -puzzle * 0.9;
+    this.arms[1].rotation.z = waving ? mix(0.3, 2.5 + wave, smooth(cheer / 0.18)) : 0.3;
+    // Ears droop a little at a slip and perk up at a cheer; the tail swishes.
+    const perk = waving ? Math.sin(Math.min(1, cheer / 0.3) * Math.PI) * 0.25 : 0;
+    for (const [index, ear] of this.ears.entries()) {
+      const side = index ? 1 : -1;
+      const base = this.kind === 'fox' ? 0.3 : this.kind === 'rabbit' ? 0.14 : 0.15;
+      ear.rotation.z = -side * (base + puzzle * 0.35 * (side < 0 ? 1 : 0.3) - perk);
+    }
+    if (this.tail) this.tail.rotation.y = Math.sin(tt * 2.6) * 0.25 * idle + perk;
     if (tt > this.blinkAt + 0.14) this.blinkAt = tt + 2.2 + ((tt * 5.3) % 2.5);
     const closed = tt > this.blinkAt && tt < this.blinkAt + 0.14;
     for (const eye of this.eyes) eye.scale.y = closed ? 0.12 : 1.15;

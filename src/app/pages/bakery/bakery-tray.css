@@ -114,6 +114,10 @@ svg {
 .dough.named {
   fill: #b07a45;
 }
+.lit {
+  fill: #ffe9a3;
+  opacity: 0.6;
+}
 .sugar {
   stroke: var(--cream);
   stroke-width: 0.09;
