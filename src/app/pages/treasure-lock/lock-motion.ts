@@ -16,30 +16,41 @@ export const RATTLE_TIME = 0.42;
 
 export interface HopPose {
   /** 0 at the start tile, 1 at the end tile. */
-  readonly along: number;
+  along: number;
   /** Height above the hop line. */
-  readonly lift: number;
+  lift: number;
   /** Stretch along Pip's height (1 at rest): squashed in the crouch, long in the air. */
-  readonly stretch: number;
-  readonly flying: boolean;
+  stretch: number;
+  flying: boolean;
+}
+
+function hopOut(out: HopPose, along: number, lift: number, stretch: number, flying: boolean) {
+  out.along = along;
+  out.lift = lift;
+  out.stretch = stretch;
+  out.flying = flying;
+  return out;
 }
 
 /**
  * Where Pip is `age` seconds into a hop that covers `span` of the dial (0..1): a crouch, an
  * eased arc that flies higher for longer hops, and a squash on landing.
  */
-export function hopPose(age: number, span: number): HopPose {
+export function hopPose(
+  age: number,
+  span: number,
+  out: HopPose = { along: 0, lift: 0, stretch: 1, flying: false },
+): HopPose {
   if (age < HOP_CROUCH) {
     const crouch = Math.sin((clamp01(age / HOP_CROUCH) * Math.PI) / 2);
-    return { along: 0, lift: 0, stretch: 1 - 0.28 * crouch, flying: false };
+    return hopOut(out, 0, 0, 1 - 0.28 * crouch, false);
   }
   const x = clamp01((age - HOP_CROUCH) / HOP_FLIGHT);
-  if (x >= 1) return { along: 1, lift: 0, stretch: landing(age - HOP_TIME), flying: false };
+  if (x >= 1) return hopOut(out, 1, 0, landing(age - HOP_TIME), false);
   // Leaves fast and floats in: the arc peaks a little after halfway.
   const along = easeOut(x * 0.85 + x * x * 0.15);
   const lift = Math.sin(x * Math.PI) * (0.55 + Math.min(1, span) * 2.6);
-  const stretch = 1.22 - 0.22 * x;
-  return { along, lift, stretch, flying: true };
+  return hopOut(out, along, lift, 1.22 - 0.22 * x, true);
 }
 
 /** The squash after landing, `age` seconds after touch-down: flat, past rest, settled. */
@@ -58,30 +69,37 @@ export function tilePress(age: number): number {
 
 export interface ChestPose {
   /** Side-to-side rock in radians. */
-  readonly rock: number;
+  rock: number;
   /** Stretch for `squashStretch` (1 at rest). */
-  readonly stretch: number;
+  stretch: number;
   /** Hop off the floor. */
-  readonly lift: number;
+  lift: number;
   /** True once the lid has been flung open. */
-  readonly popped: boolean;
+  popped: boolean;
+}
+
+function chestOut(out: ChestPose, rock: number, stretch: number, lift: number, popped: boolean) {
+  out.rock = rock;
+  out.stretch = stretch;
+  out.lift = lift;
+  out.popped = popped;
+  return out;
 }
 
 /**
  * The chest opening, `age` seconds after the winning hop lands: it rattles harder and harder
  * while crouching (anticipation), jumps as the lid pops, and lands with a squash.
  */
-export function chestOpening(age: number, calm: boolean): ChestPose {
-  if (age < 0) return { rock: 0, stretch: 1, lift: 0, popped: false };
-  if (calm) return { rock: 0, stretch: 1, lift: 0, popped: age >= RATTLE_TIME * 0.5 };
+export function chestOpening(
+  age: number,
+  calm: boolean,
+  out: ChestPose = { rock: 0, stretch: 1, lift: 0, popped: false },
+): ChestPose {
+  if (age < 0) return chestOut(out, 0, 1, 0, false);
+  if (calm) return chestOut(out, 0, 1, 0, age >= RATTLE_TIME * 0.5);
   if (age < RATTLE_TIME) {
     const x = age / RATTLE_TIME;
-    return {
-      rock: Math.sin(age * 62) * 0.075 * x,
-      stretch: 1 - 0.16 * x * x,
-      lift: 0,
-      popped: false,
-    };
+    return chestOut(out, Math.sin(age * 62) * 0.075 * x, 1 - 0.16 * x * x, 0, false);
   }
   const after = age - RATTLE_TIME;
   const jump = after < 0.42 ? Math.sin((after / 0.42) * Math.PI) * 0.45 : 0;
@@ -91,7 +109,7 @@ export function chestOpening(age: number, calm: boolean): ChestPose {
       : after < 0.42
         ? 1.26 - 0.26 * ((after - 0.12) / 0.3)
         : landing(after - 0.42);
-  return { rock: 0, stretch, lift: jump, popped: true };
+  return chestOut(out, 0, stretch, jump, true);
 }
 
 /**

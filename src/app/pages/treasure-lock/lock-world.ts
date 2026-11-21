@@ -35,7 +35,9 @@ import {
   cheerLeap,
   chestJiggle,
   chestOpening,
+  ChestPose,
   HOP_TIME,
+  HopPose,
   hopPose,
   landing,
   OUCH_HOLD,
@@ -63,9 +65,23 @@ const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** Where a number sits on the ring, on the table plane (x right, z toward the camera). */
 function ringPoint(value: number, max: number, radius = RING): [number, number] {
-  const angle = toRadians(dialDegrees(value, max));
-  return [radius * Math.sin(angle), -radius * Math.cos(angle)];
+  return ringInto([0, 0], value, max, radius);
 }
+
+/** `ringPoint` without allocating, for every frame. */
+function ringInto(out: [number, number], value: number, max: number, radius = RING) {
+  const angle = toRadians(dialDegrees(value, max));
+  out[0] = radius * Math.sin(angle);
+  out[1] = -radius * Math.cos(angle);
+  return out;
+}
+
+/** Burst settings, made once rather than on every burst. */
+const GLINT = { speed: 0.02, life: 0.6 } as const;
+const OUCH = { speed: 2, life: 0.6 } as const;
+const GEM = { speed: 2.4, life: 0.7 } as const;
+const CLUNK = { speed: 1.8, life: 0.45, spread: 0.45 } as const;
+const POP = { speed: 4.2, spread: 0.5, life: 0.9 } as const;
 
 /** Height of whatever a falling coin lands on, at a distance `r` from the dial's middle. */
 function groundAt(r: number): number {
@@ -203,6 +219,9 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private readonly lanternColor = new Color('#fff0a0');
   private readonly feverLight = new Color('#ff7ac8');
   private readonly spot = new Vector3();
+  private readonly ring: [number, number] = [0, 0];
+  private readonly hopPose: HopPose = { along: 0, lift: 0, stretch: 1, flying: false };
+  private readonly chestPose: ChestPose = { rock: 0, stretch: 1, lift: 0, popped: false };
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { shadows: true, fov: 36, shadowSoftness: 3 });
@@ -450,7 +469,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
         const a = Math.random() * Math.PI * 2;
         this.spot.set(Math.sin(a) * (RING + 1.2), 0.08, Math.cos(a) * (RING + 1.2));
       }
-      this.glints.burst(this.spot, '#fff1b8', 1, { speed: 0.02, life: 0.65 });
+      this.glints.burst(this.spot, '#fff1b8', 1, GLINT);
     }
   }
 
@@ -459,7 +478,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     const hop = this.hop;
     if (!hop) return this.shown;
     const span = Math.abs(hop.to - hop.from) / (this.frame?.max ?? 20);
-    return hop.from + (hop.to - hop.from) * hopPose(t - hop.start, span).along;
+    return hop.from + (hop.to - hop.from) * hopPose(t - hop.start, span, this.hopPose).along;
   }
 
   private movePip(frame: LockFrame, t: number, dt: number, calm: boolean) {
@@ -472,7 +491,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     const hop = this.hop;
     if (hop && t >= hop.start) {
       const span = Math.abs(hop.to - hop.from) / frame.max;
-      const pose = hopPose(t - hop.start, span);
+      const pose = hopPose(t - hop.start, span, this.hopPose);
       value = hop.from + (hop.to - hop.from) * pose.along;
       lift = pose.lift;
       stretch = pose.stretch;
@@ -488,7 +507,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
         if (!hop.thorn) this.clunk(hop.to, frame, t);
       }
     }
-    const [x, z] = ringPoint(value, frame.max);
+    const [x, z] = ringInto(this.ring, value, frame.max);
     const slot = this.tileSlot[Math.round(value)];
     const press = Math.round(value) === this.pressed ? tilePress(t - this.pressedAt) : 0;
     const floor = (slot?.y ?? 0.12) + 0.08 - press;
@@ -543,12 +562,12 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.pipLight.intensity = gemmed ? 12 : 5;
     if (pricked && this.prickFx !== this.prickedAt) {
       this.prickFx = this.prickedAt;
-      this.sparks.burst(pip.root.position, '#ff8fbf', 18, { speed: 2, life: 0.6 });
+      this.sparks.burst(pip.root.position, '#ff8fbf', 18, OUCH);
       this.swingZ.kick(calm ? 0 : 3.5);
     }
     if (gemmed && this.gemFx !== this.gemAt) {
       this.gemFx = this.gemAt;
-      this.sparks.burst(pip.root.position, '#8ff0ff', 18, { speed: 2.4, life: 0.7 });
+      this.sparks.burst(pip.root.position, '#8ff0ff', 18, GEM);
     }
 
     // Pip's number tag sits on the inside of the ring, clear of the printed numbers outside.
@@ -569,8 +588,8 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.pressedAt = t;
     const [x, z] = ringPoint(value, frame.max);
     this.spot.set(x, 0.35, z);
-    this.glints.burst(this.spot, '#fff6c8', 1, { speed: 0.02, life: 0.5 });
-    this.sparks.burst(this.spot, '#ffd76a', 8, { speed: 1.8, life: 0.45, spread: 0.45 });
+    this.glints.burst(this.spot, '#fff6c8', 1, GLINT);
+    this.sparks.burst(this.spot, '#ffd76a', 8, CLUNK);
   }
 
   private moveDial(frame: LockFrame, t: number, dt: number, calm: boolean) {
@@ -601,7 +620,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private moveChest(frame: LockFrame, t: number, dt: number, calm: boolean) {
     const chest = this.chest;
     const age = t - this.openedAt;
-    const opening = frame.opened ? chestOpening(age, calm) : chestOpening(-1, calm);
+    const opening = chestOpening(frame.opened ? age : -1, calm, this.chestPose);
     if (frame.opened && opening.popped && !this.popped) {
       this.popped = true;
       this.lidSpring.kick(calm ? 0 : -9);
@@ -611,12 +630,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       const scale = frame.big ? 1.25 : 1;
       this.spot.set(0, 0.95 * scale, CHEST_Z);
       this.spill.spill(0, 0.95 * scale, CHEST_Z, frame.big, calm);
-      if (!calm)
-        this.sparks.burst(this.spot, '#ffe27a', frame.big ? 40 : 28, {
-          speed: 4.2,
-          spread: 0.5,
-          life: 0.9,
-        });
+      if (!calm) this.sparks.burst(this.spot, '#ffe27a', frame.big ? 40 : 28, POP);
     }
     if (!frame.opened) this.shackleSpring.target = 0;
     this.lidSpring.damping = calm ? 1 : 0.3;
@@ -657,7 +671,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
         0.95 * scale,
         CHEST_Z + (Math.random() - 0.5) * 0.6,
       );
-      this.glints.burst(this.spot, '#fff6c8', 1, { speed: 0.02, life: 0.5 });
+      this.glints.burst(this.spot, '#fff6c8', 1, GLINT);
     }
   }
 

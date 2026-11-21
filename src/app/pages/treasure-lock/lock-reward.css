@@ -78,6 +78,26 @@
   color: var(--amber-ink);
   font-variant-numeric: tabular-nums;
 }
+/* A short board (a phone on its side): a smaller card, so the chest stays in view. */
+@media (max-height: 520px) {
+  :host {
+    padding-bottom: 3%;
+  }
+  .card {
+    padding: 4px 16px 6px;
+    border-width: 2px;
+  }
+  .cheer {
+    font-size: 20px;
+  }
+  .key {
+    width: 12px;
+    height: 24px;
+  }
+  .gain {
+    font-size: 15px;
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .glow {
