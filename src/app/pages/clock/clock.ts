@@ -19,7 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';

@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { potionTranslations } from './potion-messages';
 import { PotionOp, PotionPuzzle, potionStages, solve } from './potion-puzzles';
 import { PotionScores } from './potion-scores';

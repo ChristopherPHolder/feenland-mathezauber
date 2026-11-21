@@ -82,9 +82,12 @@ export function specialsOf(horse: Pick<Horse, 'coat' | 'mane'>): SpecialId[] {
   );
 }
 
-/** White patches a real horse can have: a star or a blaze on the face, socks, or spots. */
-export type Marking = 'none' | 'star' | 'blaze' | 'socks' | 'spots';
-export const markings: readonly Marking[] = ['none', 'star', 'blaze', 'socks', 'spots'];
+/**
+ * Patches a real horse can have: a star or a blaze on the face, socks, spots, or the big
+ * patches of a pinto.
+ */
+export type Marking = 'none' | 'star' | 'blaze' | 'socks' | 'spots' | 'pinto';
+export const markings: readonly Marking[] = ['none', 'star', 'blaze', 'socks', 'spots', 'pinto'];
 
 /** A horn's colour and the darker groove that winds round it. */
 export type HornPaint = readonly [string, string];
@@ -97,6 +100,65 @@ export const HORNS = {
 export type HornId = keyof typeof HORNS;
 export const hornIds = Object.keys(HORNS) as HornId[];
 
+/**
+ * How the mane and tail are done: flowing (Lumi's), long enough to sweep, short and standing up
+ * like a brush, or the mane in plaits.
+ */
+export type HairStyle = 'flowing' | 'long' | 'short' | 'braids';
+export const hairStyles: readonly HairStyle[] = ['flowing', 'long', 'short', 'braids'];
+
+/** Eye colours; the iris gets a dark pupil, so every colour still looks like an eye. */
+export const EYES = {
+  dark: '#26224a',
+  blue: '#3f8cff',
+  green: '#29ad6a',
+  violet: '#9b5cff',
+  pink: '#ff5fa2',
+} as const satisfies Record<string, string>;
+export type EyeId = keyof typeof EYES;
+export const eyeIds = Object.keys(EYES) as EyeId[];
+
+/** Hoof colours. Natural hooves are a dark take on the coat's shade; the rest are painted. */
+export interface HoofPaint {
+  readonly colour: string | null;
+  readonly metal?: boolean;
+}
+export const HOOVES = {
+  natural: { colour: null },
+  gold: { colour: '#ffd54a', metal: true },
+  silver: { colour: '#dfe3ef', metal: true },
+  rose: { colour: '#ff8fbf' },
+} as const satisfies Record<string, HoofPaint>;
+export type HoofId = keyof typeof HOOVES;
+export const hoofIds = Object.keys(HOOVES) as HoofId[];
+
+/**
+ * Wing colours, from the front flight feather to the back one; the shorter coverts on top take
+ * `covert`. Soft wings have no colours of their own: they are a pale take on the coat.
+ */
+export interface WingPaint {
+  readonly feathers: readonly string[];
+  readonly covert?: string;
+  readonly metal?: boolean;
+}
+export const WINGS = {
+  soft: { feathers: [] },
+  rainbow: {
+    feathers: ['#ff8fb8', '#ffb36b', '#ffe066', '#7ddf9b', '#7cc7ff', '#b79bff'],
+    covert: '#fff6fb',
+  },
+  gold: { feathers: ['#ffd56b', '#ffc94a'], covert: '#ffe7a3', metal: true },
+  dusk: { feathers: ['#ffb3d9', '#c79bff', '#8fb8ff'], covert: '#efe6ff' },
+} as const satisfies Record<string, WingPaint>;
+export type WingId = keyof typeof WINGS;
+export const wingIds = Object.keys(WINGS) as WingId[];
+/** The colour of flight feather `index` of `count`, spread evenly over the wing's colours. */
+export function featherColour(wings: WingId, index: number, count: number): string | null {
+  const { feathers } = WINGS[wings] as WingPaint;
+  if (!feathers.length) return null;
+  return feathers[Math.min(feathers.length - 1, Math.floor((index / count) * feathers.length))];
+}
+
 export interface Horse {
   /** What the child called it; empty means the default name in the child's language. */
   readonly name: string;
@@ -106,6 +168,11 @@ export interface Horse {
   readonly marking: Marking;
   /** Only shows on a horse with a horn, but is kept when the kind changes. */
   readonly horn: HornId;
+  readonly hair: HairStyle;
+  readonly eyes: EyeId;
+  readonly hooves: HoofId;
+  /** Only shows on a horse with wings, but is kept when the kind changes. */
+  readonly wings: WingId;
 }
 export const LUMI: Horse = {
   name: '',
@@ -114,7 +181,23 @@ export const LUMI: Horse = {
   mane: 'rainbow',
   marking: 'none',
   horn: 'gold',
+  hair: 'flowing',
+  eyes: 'dark',
+  hooves: 'natural',
+  wings: 'soft',
 };
+/** Every part of a horse but its name, for comparing and copying looks. */
+const PARTS = [
+  'kind',
+  'coat',
+  'mane',
+  'marking',
+  'horn',
+  'hair',
+  'eyes',
+  'hooves',
+  'wings',
+] as const;
 /** Long enough for any first name, short enough for the name tag over the track. */
 export const NAME_MAX = 12;
 
@@ -138,14 +221,11 @@ export function cleanName(name: string): string {
 }
 
 export function sameHorse(a: Horse, b: Horse): boolean {
-  return (
-    a.name === b.name &&
-    a.kind === b.kind &&
-    a.coat === b.coat &&
-    a.mane === b.mane &&
-    a.marking === b.marking &&
-    a.horn === b.horn
-  );
+  return a.name === b.name && sameLook(a, b);
+}
+/** Whether two horses look alike, whatever they are called. */
+export function sameLook(a: Horse, b: Horse): boolean {
+  return PARTS.every((part) => a[part] === b[part]);
 }
 
 /**
@@ -171,6 +251,10 @@ export function randomHorse(
     mane: pick(manes),
     marking: pick(markings),
     horn: pick(hornIds),
+    hair: pick(hairStyles),
+    eyes: pick(eyeIds),
+    hooves: pick(hoofIds),
+    wings: pick(wingIds),
   };
 }
 
@@ -184,5 +268,9 @@ export function readHorse(value: unknown): Horse {
   const mane = maneIds.find((mane) => mane === saved['mane']) ?? LUMI.mane;
   const marking = markings.find((marking) => marking === saved['marking']) ?? LUMI.marking;
   const horn = hornIds.find((horn) => horn === saved['horn']) ?? LUMI.horn;
-  return { name, kind, coat, mane, marking, horn };
+  const hair = hairStyles.find((hair) => hair === saved['hair']) ?? LUMI.hair;
+  const eyes = eyeIds.find((eyes) => eyes === saved['eyes']) ?? LUMI.eyes;
+  const hooves = hoofIds.find((hooves) => hooves === saved['hooves']) ?? LUMI.hooves;
+  const wings = wingIds.find((wings) => wings === saved['wings']) ?? LUMI.wings;
+  return { name, kind, coat, mane, marking, horn, hair, eyes, hooves, wings };
 }

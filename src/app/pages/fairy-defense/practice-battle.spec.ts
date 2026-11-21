@@ -5,7 +5,7 @@ import { practiceConfig, practiceLevels, STAGE_QUESTIONS } from '../../core/prac
 import { ProgressService } from '../../core/progress';
 import { CampaignStore } from './campaign';
 import { FairyDefenseComponent } from './fairy-defense.component';
-import { GameAudio } from './game-audio';
+import { GameAudio } from '../../shared/game-audio';
 import { practiceBattle, practiceSpells, withCampaignMath } from './practice-battle';
 import { advance, cast, resolveSpell, freshBattle } from './battle';
 

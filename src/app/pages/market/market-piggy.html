@@ -1,0 +1,195 @@
+<button type="button" class="piggy-chip" [class.is-ready]="store.ready()" (click)="open()">
+  <app-market-piggy-jar class="chip-jar" [fill]="fill()" />
+  <span class="chip-text">
+    <strong>{{ t('piggyOpen') }}</strong>
+    <span>{{ money(store.saved()) }}</span>
+  </span>
+  @if (store.wish(); as wish) {
+    <span class="chip-wish" aria-hidden="true">{{ wish.emoji }}</span>
+    <span class="sr-only">{{
+      t('piggyWishTag', { name: name(wish.id), price: money(wish.price) })
+    }}</span>
+  }
+</button>
+
+<dialog
+  #dialog
+  class="piggy-dialog"
+  closedby="any"
+  aria-labelledby="piggy-heading"
+  (close)="closed()"
+>
+  <div class="card">
+    <header class="card-head">
+      <h2 #heading id="piggy-heading" tabindex="-1">
+        {{
+          t(
+            view() === 'pick'
+              ? 'piggyPickTitle'
+              : view() === 'unwrap'
+                ? 'piggyUnwrapTitle'
+                : 'piggyTitle'
+          )
+        }}
+      </h2>
+      <button type="button" class="close" [attr.aria-label]="t('piggyClose')" (click)="close()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </header>
+
+    @switch (view()) {
+      @case ('pick') {
+        <p class="pick-help">{{ t('piggyPickHelp') }}</p>
+        <div class="wish-grid">
+          @for (wish of wishes; track wish.id) {
+            <button
+              type="button"
+              class="wish-card"
+              [attr.aria-pressed]="store.wish()?.id === wish.id"
+              (click)="pick(wish.id)"
+            >
+              <span class="wish-art" aria-hidden="true">{{ wish.emoji }}</span>
+              <span class="wish-name">{{ name(wish.id) }}</span>
+              <strong class="wish-price">{{ money(wish.price) }}</strong>
+              <span class="wish-visits">{{ visitsText(projected(wish.id)) }}</span>
+            </button>
+          }
+        </div>
+      }
+      @case ('unwrap') {
+        @if (unwrapped(); as wish) {
+          <div class="present is-open" aria-hidden="true">
+            <span class="burst"></span>
+            <span class="present-wish">{{ wish.emoji }}</span>
+            <span class="present-box"><span class="present-lid"></span></span>
+          </div>
+          <p class="got" role="status">{{ t('piggyGot', { wish: theName(wish.id) }) }}</p>
+          <button type="button" class="button primary" (click)="show('pick')">
+            {{ t('piggyNext') }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="present"
+            [attr.aria-label]="t('piggyUnwrapTap')"
+            (click)="unwrap()"
+          >
+            <span class="present-box" aria-hidden="true"><span class="present-lid"></span></span>
+          </button>
+          <p class="got">{{ t('piggyUnwrapTap') }}</p>
+        }
+      }
+      @default {
+        <div class="bank" [class.is-asking]="asking()">
+          <figure class="bank-jar">
+            <app-market-piggy-jar [fill]="fill()" />
+            <figcaption>
+              <span class="sr-only">{{ jarLabel() }}</span>
+              <strong aria-hidden="true">{{
+                t('piggySaved', { amount: money(store.saved()) })
+              }}</strong>
+            </figcaption>
+          </figure>
+          <div class="bank-side">
+            @if (store.wish(); as wish) {
+              <div class="goal">
+                <span class="goal-art" aria-hidden="true">{{ wish.emoji }}</span>
+                <p class="goal-text">
+                  <span>{{ t('piggyWishFor') }}</span>
+                  <strong>{{ name(wish.id) }}</strong>
+                  <span class="goal-price">{{ money(wish.price) }}</span>
+                </p>
+                <button type="button" class="change" (click)="show('pick')">
+                  {{ t('piggyChange') }}
+                </button>
+              </div>
+              @if (store.ready()) {
+                <p class="ready">{{ t('piggyReady') }}</p>
+                <button type="button" class="button primary unwrap" (click)="show('unwrap')">
+                  {{ t('piggyUnwrap', { wish: theName(wish.id) }) }}
+                </button>
+              } @else {
+                @if (!asking()) {
+                  <div class="visits">
+                    <p>{{ visitsText(visits()) }}</p>
+                    <ol class="visit-dots" aria-hidden="true">
+                      @for (dot of visitDots(); track dot) {
+                        <li></li>
+                      }
+                      @if (visits() > visitDots().length) {
+                        <li class="more">…</li>
+                      }
+                    </ol>
+                  </div>
+                }
+                @if (asking()) {
+                  <div class="ask">
+                    <p class="ask-title">{{ t('piggyAsk') }}</p>
+                    <p class="typed" aria-hidden="true">
+                      <span [class.empty]="!typed()">{{ typed() || '?' }}</span> €
+                    </p>
+                    <ui-number-pad
+                      [value]="typed()"
+                      [answerLabel]="t('piggyAnswer')"
+                      [padLabel]="t('piggyKeypad')"
+                      [deleteLabel]="t('piggyDelete')"
+                      [okLabel]="t('piggyOk')"
+                      (digit)="typeDigit($event)"
+                      (erase)="erase()"
+                      (submit)="submit()"
+                    />
+                  </div>
+                } @else if (store.askable()) {
+                  <button type="button" class="button secondary ask-open" (click)="startAsk()">
+                    <span>{{ t('piggyAsk') }}</span>
+                    <small>{{ t('piggyAskBonus') }}</small>
+                  </button>
+                } @else if (!status()) {
+                  <p class="ask-done">{{ t('piggyAskDone') }}</p>
+                }
+              }
+            } @else {
+              <p class="ready">{{ t('piggyNoWish') }}</p>
+              <button type="button" class="button primary" (click)="show('pick')">
+                {{ t('piggyPick') }}
+              </button>
+            }
+            <p class="status" role="status">{{ status() ? t(status()!) : '' }}</p>
+          </div>
+        </div>
+        @if (!asking()) {
+          <div class="books">
+            <section class="book" aria-labelledby="piggy-stickers">
+              <h3 id="piggy-stickers">
+                {{ t('piggyStickers') }}
+                <span>{{ t('piggyStickersCount', { n: store.stickers() }) }}</span>
+              </h3>
+              <ol class="slots" aria-hidden="true">
+                @for (slot of stickerSlots(); track slot.index) {
+                  <li [class.owned]="slot.art">
+                    <span aria-hidden="true">{{ slot.art ?? '' }}</span>
+                  </li>
+                }
+              </ol>
+            </section>
+            <section class="book" aria-labelledby="piggy-wishes">
+              <h3 id="piggy-wishes">{{ t('piggyBook') }}</h3>
+              <ol class="slots wishes">
+                @for (slot of bookSlots(); track slot.id) {
+                  <li [class.owned]="slot.owned">
+                    @if (slot.owned) {
+                      <span aria-hidden="true">{{ slot.emoji }}</span>
+                      <span class="sr-only">{{ name(slot.id) }}</span>
+                    } @else {
+                      <span aria-hidden="true">?</span>
+                    }
+                  </li>
+                }
+              </ol>
+            </section>
+          </div>
+        }
+      }
+    }
+  </div>
+</dialog>

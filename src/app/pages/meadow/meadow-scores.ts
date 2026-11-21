@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { STICKERS, Visitor } from './meadow-levels';
 
 const KEY = 'feenland.meadow.v1';
@@ -47,8 +47,7 @@ export function parseMeadow(value: unknown): MeadowRecord {
  */
 @Service()
 export class MeadowScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly state = signal<MeadowRecord>(this.restore());
+  private readonly state = saved(KEY, parseMeadow);
   readonly best = computed(() => this.state().best);
   readonly seen = computed(() => this.state().seen);
   readonly stickers = computed(() => STICKERS.filter((kind) => (this.state().seen[kind] ?? 0) > 0));
@@ -57,7 +56,7 @@ export class MeadowScores {
   see(kind: Visitor): boolean {
     const seen = this.state().seen;
     const fresh = !seen[kind];
-    this.update({ seen: { ...seen, [kind]: (seen[kind] ?? 0) + 1 } });
+    this.state.update((state) => ({ ...state, seen: { ...seen, [kind]: (seen[kind] ?? 0) + 1 } }));
     return fresh;
   }
 
@@ -65,26 +64,7 @@ export class MeadowScores {
   finish(levelId: string, score: number): boolean {
     const state = this.state();
     if ((state.best[levelId] ?? 0) >= score) return false;
-    this.update({ best: { ...state.best, [levelId]: score } });
+    this.state.set({ ...state, best: { ...state.best, [levelId]: score } });
     return true;
-  }
-
-  private update(change: Partial<MeadowRecord>) {
-    this.state.update((state) => ({ ...state, ...change }));
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify(this.state()));
-    } catch {
-      /* The meadow remembers this visit only. */
-    }
-  }
-
-  private restore(): MeadowRecord {
-    try {
-      return parseMeadow(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return empty();
-    }
   }
 }

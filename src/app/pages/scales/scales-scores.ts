@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 
 const KEY = 'feenland.scales.v1';
 const LEVEL_ID = /^scales-([1-9]|1[0-2])$/;
@@ -42,8 +42,7 @@ export function parseScales(value: unknown): ScalesRecord {
  */
 @Service()
 export class ScalesScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly state = signal<ScalesRecord>(this.restore());
+  private readonly state = saved(KEY, parseScales);
   readonly best = computed(() => this.state().best);
   /** One plate per level, in level order: true once its dish was cooked. */
   readonly table = computed(() =>
@@ -56,29 +55,11 @@ export class ScalesScores {
     const state = this.state();
     const best = (state.best[levelId] ?? 0) < score;
     const dish = !state.dishes.includes(levelId);
-    this.update({
+    this.state.set({
+      ...state,
       best: best ? { ...state.best, [levelId]: score } : state.best,
       dishes: dish ? [...state.dishes, levelId] : state.dishes,
     });
     return { best, dish };
-  }
-
-  private update(change: Partial<ScalesRecord>) {
-    this.state.update((state) => ({ ...state, ...change }));
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify(this.state()));
-    } catch {
-      /* The kitchen remembers this visit only. */
-    }
-  }
-
-  private restore(): ScalesRecord {
-    try {
-      return parseScales(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return empty();
-    }
   }
 }
