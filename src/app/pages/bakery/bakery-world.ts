@@ -201,6 +201,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private readonly axis = new Vector3();
   /** The box's and the cake's resting sizes for this layout, before they pop and squash. */
   private boxSize = 1;
+  private seenRatio = 0;
   private cakeSize = 1;
 
   private readonly textures = softTextures();
@@ -612,14 +613,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     }
     if (this.chops.take(frame.chops)) {
       this.chopAt = this.elapsed;
-      // The blade comes down where it rests now, in the tray as it was before the cut.
-      Object.assign(this.chopLine, {
-        x: this.knifeAt.x,
-        y: this.knifeAt.y,
-        angle: this.knifeAt.angle,
-        rows: this.knifeAt.angle === 0,
-        length: this.blade.scale.x,
-      });
+      this.aimChop(frame, before);
     }
     const turned = this.turns.take(frame.turns) > 0;
     const scaleBefore = this.trayScale;
@@ -643,6 +637,33 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.fillShop(frame.treats);
     if (first || before?.finished !== frame.finished) this.layoutScene();
     this.draw();
+  }
+
+  /**
+   * The blade comes down on the gap just cut, in the tray as it was before the cut, so it lands
+   * between the cookies the child sees even if the knife was still gliding there.
+   */
+  private aimChop(frame: BakeryFrame, before: BakeryFrame | undefined) {
+    const old = this.shape;
+    const cut = frame.cuts.find((at) => !before?.cuts.includes(at));
+    if (!old || cut === undefined || !frame.dir) {
+      Object.assign(this.chopLine, {
+        x: this.knifeAt.x,
+        y: this.knifeAt.y,
+        angle: this.knifeAt.angle,
+        rows: this.knifeAt.angle === 0,
+        length: this.blade.scale.x,
+      });
+      return;
+    }
+    const rows = frame.dir === 'rows';
+    const gap = (rows ? old.rowGaps[cut - 1] : old.colGaps[cut - 1]) ?? 0;
+    Object.assign(
+      this.chopLine,
+      rows
+        ? { x: -0.1, y: old.height / 2 - gap, angle: 0, rows, length: old.width + 0.2 }
+        : { x: gap - old.width / 2, y: 0.1, angle: -Math.PI / 2, rows, length: old.height + 0.2 },
+    );
   }
 
   protected override layout(aspect: number) {
@@ -1036,6 +1057,12 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const shape = this.shape;
     if (!frame || !shape) return;
     const calm = this.calm;
+    // The stage may drop the pixel ratio on a slow device: particles are sized in pixels.
+    const ratio = this.renderer.getPixelRatio();
+    if (ratio !== this.seenRatio) {
+      this.seenRatio = ratio;
+      this.layoutScene();
+    }
 
     // The tray slides in for a new order, wobbles at a slip, thunks at a chop, turns a quarter
     // turn for "Turn!" and goes into the oven when baked.

@@ -5,6 +5,7 @@ import {
   CylinderGeometry,
   Group,
   Material,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   MeshStandardMaterialParameters,
@@ -14,6 +15,7 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth } from '../../shared/three/motion';
 import { CHOP_IMPACT, cheerJump, glance, puzzled } from './bakery-motion';
 
@@ -55,6 +57,50 @@ function eyes(parent: Object3D, spread: number, y: number, z: number, size: numb
     made.push(eye);
   }
   return made;
+}
+
+/**
+ * Bakes every mesh under `root` that uses one of `materials` into a single mesh per material,
+ * placed in `root`'s space, so a character made of many small pieces costs a few draw calls.
+ */
+function mergeByMaterial(root: Object3D, materials: readonly Material[]) {
+  root.updateMatrixWorld(true);
+  const toRoot = root.matrixWorld.clone().invert();
+  const relative = new Matrix4();
+  for (const material of materials) {
+    const meshes: Mesh[] = [];
+    root.traverse((object) => {
+      if (object instanceof Mesh && object.material === material) meshes.push(object);
+    });
+    if (meshes.length < 2) continue;
+    const indexed = meshes.every((mesh) => mesh.geometry.index);
+    const merged = mergeGeometries(
+      meshes.map((mesh) => {
+        relative.multiplyMatrices(toRoot, mesh.matrixWorld);
+        const geometry = (
+          indexed || !mesh.geometry.index ? mesh.geometry.clone() : mesh.geometry.toNonIndexed()
+        ).applyMatrix4(relative);
+        for (const name of Object.keys(geometry.attributes))
+          if (name !== 'position' && name !== 'normal' && name !== 'uv')
+            geometry.deleteAttribute(name);
+        return geometry;
+      }),
+    );
+    if (!merged) continue;
+    for (const mesh of meshes) {
+      mesh.geometry.dispose();
+      // Children of a merged mesh (the spoon's bowl) are merged too, or kept by their parent.
+      const keep = mesh.children.filter((child) => !meshes.includes(child as Mesh));
+      for (const child of keep) {
+        child.applyMatrix4(mesh.matrix);
+        mesh.parent?.add(child);
+      }
+      mesh.removeFromParent();
+    }
+    const mesh = new Mesh(merged, material);
+    mesh.castShadow = true;
+    root.add(mesh);
+  }
 }
 
 /** Blends `from` toward `to` by `share` (0–1). */
@@ -134,10 +180,11 @@ export class Bruno {
     wrap.add(cloth(apron, 0.638, 1.05, 0.86, 1.56));
     // A pink pocket on the skirt, with a wooden spoon poking out.
     wrap.add(cloth(trim, 0.662, 0.5, 1.84, 2.16)).rotation.y = 0.32;
-    const spoon = limb(paint('#c98a45', { roughness: 0.6 }), 0.028, 0.22);
+    const wood = paint('#c98a45', { roughness: 0.6 });
+    const spoon = limb(wood, 0.028, 0.22);
     spoon.position.set(0.24, -0.12, 0.58);
     spoon.rotation.set(0.25, 0, -0.35);
-    spoon.add(ball(paint('#c98a45', { roughness: 0.6 }), 0.06, 0, 0.16, 0, [1, 1.3, 0.5], 10));
+    spoon.add(ball(wood, 0.06, 0, 0.16, 0, [1, 1.3, 0.5], 10));
     this.chest.add(spoon);
     // The waist tie, with a bow at the side, and a pink trim along the top of the bib.
     const belt = new Mesh(new TorusGeometry(0.652, 0.04, 8, 48), trim);
@@ -176,6 +223,8 @@ export class Bruno {
     hem.rotation.x = -0.55;
     hem.scale.set(1.05, 0.28, 1);
     this.chest.add(hem);
+    // The apron is a dozen small pieces in three materials: one mesh per material to draw.
+    mergeByMaterial(this.chest, [apron, trim, wood]);
 
     // Arms hinge at the shoulders so they can knead, chop, shrug and wave.
     for (const side of [-1, 1]) {
@@ -249,6 +298,10 @@ export class Bruno {
       hat.add(ball(apron, r, x, y, z, [1, 0.9, 1], 16));
     hat.rotation.z = -0.08;
     this.head.add(hat);
+    // The hat's puffs, and the head with its ears, each draw as one mesh. The eyes, brows and
+    // mouth stay apart: they move.
+    mergeByMaterial(hat, [apron]);
+    mergeByMaterial(this.head, [fur]);
   }
 
   update(t: number, pose: BrunoPose) {
