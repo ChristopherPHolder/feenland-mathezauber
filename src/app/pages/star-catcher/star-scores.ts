@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { ALL_CONSTELLATIONS, parseStarPace, StarPace } from './star-levels';
 import type { ConstellationId } from './star-constellations';
 
@@ -42,62 +42,39 @@ export function parseStarRecords(value: unknown): StarRecords {
  */
 @Service()
 export class StarScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly records = this.restore();
-  readonly best = signal<Readonly<Record<string, number>>>(this.records.best);
-  readonly constellations = signal<readonly ConstellationId[]>(this.records.constellations);
+  /** Stored as `{ version: 1, best, constellations }`. */
+  private readonly records = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseStarRecords(stored),
+  }));
+  /** Stored as the pace id in plain text. */
+  private readonly savedPace = saved(PACE_KEY, parseStarPace, { format: 'text' });
+  readonly best = computed(() => this.records().best);
+  readonly constellations = computed(() => this.records().constellations);
 
   /** Returns true when `score` beats the stored best for `levelId`. */
   record(levelId: string, score: number): boolean {
     if ((this.best()[levelId] ?? 0) >= score) return false;
-    this.best.update((best) => ({ ...best, [levelId]: score }));
-    this.save();
+    this.records.update((records) => ({ ...records, best: { ...records.best, [levelId]: score } }));
     return true;
   }
 
   /** Puts a finished constellation in the sky for good. */
   draw(id: ConstellationId) {
     if (this.constellations().includes(id)) return;
-    this.constellations.update((list) =>
-      ALL_CONSTELLATIONS.filter((c) => c === id || list.includes(c)),
-    );
-    this.save();
+    this.records.update((records) => ({
+      ...records,
+      constellations: ALL_CONSTELLATIONS.filter(
+        (c) => c === id || records.constellations.includes(c),
+      ),
+    }));
   }
 
   pace(): StarPace {
-    try {
-      return parseStarPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
+    return this.savedPace();
   }
 
   rememberPace(pace: StarPace) {
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
-  }
-
-  private save() {
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, best: this.best(), constellations: this.constellations() }),
-      );
-    } catch {
-      /* The records stay for this visit. */
-    }
-  }
-
-  private restore(): StarRecords {
-    try {
-      return parseStarRecords(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return { best: {}, constellations: [] };
-    }
+    this.savedPace.set(pace);
   }
 }

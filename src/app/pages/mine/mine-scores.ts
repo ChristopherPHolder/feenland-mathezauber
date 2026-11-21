@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { TREASURES, TreasureKind } from './mine-math';
 
 const KEY = 'feenland.mine-scores.v1';
@@ -35,8 +35,11 @@ export function parseMineSave(value: unknown): MineSave {
 /** Best points per mine level and Moss's treasure room, which fills up over visits. */
 @Service()
 export class MineScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly save = signal<MineSave>(this.restore());
+  /** Stored as `{ version: 1, best, room }`. */
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseMineSave(stored),
+  }));
   readonly best = computed(() => this.save().best);
   readonly room = computed(() => this.save().room);
   /** Every treasure ever made, all kinds together. */
@@ -58,25 +61,7 @@ export class MineScores {
     const fresh = [...new Set(made)].filter((kind) => !save.room[kind]);
     const room = { ...save.room };
     for (const kind of made) room[kind] = (room[kind] ?? 0) + 1;
-    this.save.set({ best: best ? { ...save.best, [levelId]: score } : save.best, room });
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, ...this.save() }),
-      );
-    } catch {
-      /* The room stays full for this visit. */
-    }
+    this.save.set({ ...save, best: best ? { ...save.best, [levelId]: score } : save.best, room });
     return { best, fresh };
-  }
-
-  private restore(): MineSave {
-    try {
-      return parseMineSave(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return { best: {}, room: {} };
-    }
   }
 }
