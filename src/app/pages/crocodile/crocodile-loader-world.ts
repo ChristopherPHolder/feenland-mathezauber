@@ -1,9 +1,11 @@
 import {
+  CanvasTexture,
   CircleGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  NoColorSpace,
   Object3D,
   RingGeometry,
   SphereGeometry,
@@ -11,9 +13,11 @@ import {
 } from 'three';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { easeOut, smooth } from '../../shared/three/motion';
+import { easeOut, smooth, Spring } from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Kiki } from './pond-kiki';
-import { makeLilyPad } from './pond-life';
+import { Dragonfly, makeLilyPad } from './pond-life';
+import { ReedBed } from './pond-plants';
 
 const DEG = Math.PI / 180;
 /** One bob-and-snap takes this long; everything else repeats on the same beat, so it loops. */
@@ -31,7 +35,15 @@ const RIPPLES = 3;
 /** Roughly where the tip of her snout meets the water, for the splash. */
 const SNOUT_X = 0.75;
 const SNOUT_Z = 1.2;
-const DROPS = 5;
+/** Where the dragonfly hovers to tease her, just out past her open snout. */
+const HOVER = new Vector3(0.95, 0.95, 1.55);
+/** Where it zips off to as the jaws clap, and loops round from back to the hover. */
+const ESCAPE = new Vector3(-0.9, 1.75, 0.2);
+const LOOP_CENTRE = new Vector3(-0.2, 1.55, -0.4);
+/** The loop is an ellipse, flattened front to back, through the escape point. */
+const LOOP_FLAT = 0.7;
+const LOOP_START = Math.atan2((ESCAPE.z - LOOP_CENTRE.z) / LOOP_FLAT, ESCAPE.x - LOOP_CENTRE.x);
+const LOOP_RADIUS = Math.hypot(ESCAPE.x - LOOP_CENTRE.x, (ESCAPE.z - LOOP_CENTRE.z) / LOOP_FLAT);
 /**
  * The shared loader centres its "Loading…" pill a little below the middle, with its top about
  * this many pixels under the centre line; the pond ends there, so the pill sits on clear ground.
@@ -66,17 +78,59 @@ export function sinceSnap(phase: number): number {
 }
 
 /**
- * The loading view's little pond: Kiki bobbing in a round of water, snapping her jaws open and
- * shut on a steady beat, with ripples spreading past the lily pads after every snap. The water
- * floats on the loader's own colour (no sky), and calm motion holds her still with a smile.
+ * Where the dragonfly is at `phase` seconds into a beat, written into `out`: it flies in to hover
+ * just past Kiki's snout while her jaws open, darts up and away a moment before they clap, and
+ * loops lazily round over the pond back to her. It always gets away: she only plays.
+ */
+export function dragonflyAt(phase: number, out: Vector3): Vector3 {
+  const p = ((phase % SNAP_SECONDS) + SNAP_SECONDS) % SNAP_SECONDS;
+  const leave = SNAP_AT - 0.1;
+  if (p < 0.35) {
+    // The last part of the loop: in from the escape point to the hover.
+    const k = smooth(p / 0.35);
+    out.lerpVectors(ESCAPE, HOVER, k);
+    out.y += Math.sin(k * Math.PI) * 0.35;
+  } else if (p < leave) {
+    out.copy(HOVER);
+    out.y += Math.sin(p * 18) * 0.03;
+  } else if (p < leave + 0.28) {
+    // The getaway: fast at first, up and back over her head.
+    const k = easeOut((p - leave) / 0.28);
+    out.lerpVectors(HOVER, ESCAPE, k);
+    out.y += Math.sin(k * Math.PI) * 0.4;
+  } else {
+    // A lazy loop round the back of the pond, ending where the getaway did.
+    const k = (p - leave - 0.28) / (SNAP_SECONDS - leave - 0.28);
+    const angle = LOOP_START - smooth(k) * Math.PI * 2;
+    out.set(
+      LOOP_CENTRE.x + Math.cos(angle) * LOOP_RADIUS,
+      ESCAPE.y + Math.sin(k * Math.PI) * 0.25,
+      LOOP_CENTRE.z + Math.sin(angle) * LOOP_RADIUS * LOOP_FLAT,
+    );
+  }
+  return out;
+}
+
+/**
+ * The loading view's little pond: Kiki bobbing in a round of water ringed with grass and reeds.
+ * A dragonfly teases her: it hovers past her snout while she opens wide and watches it, then
+ * zips off just as her jaws clap shut on the beat, splashing water and sending ripples past
+ * the lily pads, and loops round to try again. She turns her head to follow it. Calm motion
+ * holds her still with a smile and the dragonfly resting nearby.
  */
 export class CrocodileLoaderWorld extends Stage implements StateWorld<null> {
   private readonly kiki = new Kiki();
   private readonly ripples: Mesh<RingGeometry, MeshBasicMaterial>[] = [];
-  private readonly drops: Mesh[] = [];
   private readonly pads: Group[] = [];
   private readonly probe = new Vector3();
-  private readonly dropMaterial = new MeshBasicMaterial({ color: '#ffffff', transparent: true });
+  private readonly fly = new Dragonfly();
+  private readonly flyAt = new Vector3();
+  private readonly flyWas = new Vector3();
+  private readonly reeds = new ReedBed();
+  private readonly splash = new ParticleBurst({ capacity: 48, size: 0.13, gravity: -7, drag: 0.6 });
+  /** Her head turns after the dragonfly, a little behind it. */
+  private readonly turn = new Spring(0.55, { frequency: 1.6, damping: 0.6 });
+  private snapped = -1;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 36 });
@@ -141,13 +195,17 @@ export class CrocodileLoaderWorld extends Stage implements StateWorld<null> {
       this.ripples.push(ripple);
       pond.add(ripple);
     }
-    const drop = new SphereGeometry(1, 8, 6);
-    for (let i = 0; i < DROPS; i++) {
-      const mesh = new Mesh(drop, this.dropMaterial);
-      mesh.visible = false;
-      this.drops.push(mesh);
-      pond.add(mesh);
+    // Reeds at the back of the bank, and the meadow round the pond running down the screen.
+    for (const [x, z, size, seed] of REEDS) {
+      const clump = this.reeds.clump(seed);
+      clump.position.set(x, 0, z);
+      clump.scale.setScalar(size);
+      pond.add(clump);
     }
+    pond.add(meadow());
+    this.splash.material.color.set('#e8f8ff');
+    this.fly.root.scale.setScalar(1.7);
+    pond.add(this.fly.root, this.splash);
 
     // Facing the camera, turned a little so her long snout shows when she opens wide.
     this.kiki.body.rotation.y = 0.55;
@@ -209,12 +267,17 @@ export class CrocodileLoaderWorld extends Stage implements StateWorld<null> {
         ripple.scale.setScalar(1 + index * 0.5);
         ripple.material.opacity = 0.28 - index * 0.08;
       }
-      for (const drop of this.drops) drop.visible = false;
       for (const pad of this.pads) {
         pad.position.y = PAD_Y;
         pad.rotation.z = 0;
       }
-      kiki.animate(t, dt, true, 0, 0);
+      kiki.body.rotation.y = 0.55;
+      kiki.animate(t, dt, true, 0, 0.4);
+      this.splash.stop();
+      // The dragonfly rests on the near lily pad's rim, wings still.
+      this.fly.root.position.set(-0.55, 0.32, 1.6);
+      this.fly.root.rotation.set(0, 0.9, 0);
+      this.reeds.update(t, 0);
       return;
     }
 
@@ -227,28 +290,41 @@ export class CrocodileLoaderWorld extends Stage implements StateWorld<null> {
     kiki.root.position.y = Math.sin(beat) * 0.06 - dip;
     kiki.body.rotation.x = -kiki.jaw * 0.1 + dip * 0.6;
     kiki.body.scale.set(1, 1, 1);
-    kiki.animate(t, dt, false, 0.15, Math.sin(beat * 0.5) * 0.5);
+
+    // The dragonfly: it buzzes along its path, nose first.
+    this.flyWas.copy(this.flyAt);
+    dragonflyAt(phase, this.flyAt);
+    this.fly.update(t, false);
+    this.fly.root.position.copy(this.flyAt);
+    const dx = this.flyAt.x - this.flyWas.x;
+    const dz = this.flyAt.z - this.flyWas.z;
+    if (dx * dx + dz * dz > 1e-6) {
+      const heading = Math.atan2(dx, dz);
+      let delta = heading - this.fly.root.rotation.y;
+      delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+      this.fly.root.rotation.y += delta * Math.min(1, dt * 12);
+    }
+    // Kiki follows it with her eyes and turns her head after it, a little behind.
+    const look = Math.max(-1, Math.min(1, (this.flyAt.x - 0.3) * 0.9));
+    kiki.body.rotation.y = this.turn.step(dt, 0.55 + Math.max(-0.35, Math.min(0.3, this.flyAt.x * 0.22)));
+    kiki.animate(t, dt, false, 0.15, look);
+
+    // The clap: water splashes up round her snout.
+    const beatIndex = Math.floor((phase - SNAP_AT) / SNAP_SECONDS);
+    if (since < 0.1 && beatIndex !== this.snapped) {
+      this.snapped = beatIndex;
+      this.probe.set(SNOUT_X, 0.12, SNOUT_Z);
+      this.splash.burst(this.probe, '#ffffff', 16, { speed: 2.4, spread: 0.32, life: 0.6 });
+      this.splash.burst(this.probe, '#bfe8ff', 10, { speed: 1.6, spread: 0.45, life: 0.5 });
+    }
+    this.splash.update(dt);
+    this.reeds.update(t, 1);
 
     // A ripple leaves her after each snap; the older ones spread past the lily pads and fade.
     for (const [index, ripple] of this.ripples.entries()) {
       const age = (since + index * SNAP_SECONDS) / (SNAP_SECONDS * RIPPLES);
       ripple.scale.setScalar(0.7 + easeOut(age) * (POND_RADIUS - 0.75));
       ripple.material.opacity = 0.5 * (1 - age) * smooth(age * 12);
-    }
-    // A few drops fly up from the snap and fall back.
-    const flight = since / 0.55;
-    this.dropMaterial.opacity = 0.9 * Math.max(0, 1 - flight);
-    for (const [index, drop] of this.drops.entries()) {
-      drop.visible = flight < 1;
-      if (!drop.visible) continue;
-      const angle = (index / DROPS) * Math.PI * 2 + 0.4;
-      const reach = 0.35 + flight * 0.55;
-      drop.position.set(
-        SNOUT_X + Math.sin(angle) * reach,
-        0.15 + Math.sin(flight * Math.PI) * 0.6,
-        SNOUT_Z + Math.cos(angle) * reach,
-      );
-      drop.scale.setScalar(0.065 * (1 - flight * 0.5));
     }
     // The pads rock gently as the ripples pass under them.
     for (const [index, pad] of this.pads.entries()) {
@@ -266,6 +342,48 @@ const PADS: readonly [number, number, number, number, number][] = [
   [0.2, -1.75, 0.3, 4.1, 1],
   [-0.65, 1.65, 0.3, 5.2, 0],
 ];
+
+/** Reed clumps round the back of the bank: x, z, size, seed. */
+const REEDS: readonly [number, number, number, number][] = [
+  [-1.9, -1.45, 0.75, 1],
+  [-2.35, -0.6, 0.6, 2],
+  [1.95, -1.4, 0.7, 3],
+  [2.4, 0.2, 0.55, 4],
+];
+
+/**
+ * The meadow round the pond, fading into the loader's colour at its rim, so the grass runs on
+ * down the screen under the loader's pill.
+ */
+function meadow(): Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d');
+  if (context) {
+    const fade = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fade.addColorStop(0, '#fff');
+    fade.addColorStop(0.65, '#ddd');
+    fade.addColorStop(1, '#000');
+    context.fillStyle = fade;
+    context.fillRect(0, 0, 64, 64);
+  }
+  const alpha = new CanvasTexture(canvas);
+  alpha.colorSpace = NoColorSpace;
+  const grass = new Mesh(
+    new CircleGeometry(1, 48),
+    new MeshStandardMaterial({
+      color: '#8fd08a',
+      roughness: 0.9,
+      alphaMap: alpha,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.set(0, -0.04, 2.5);
+  grass.scale.set(9, 8, 1);
+  return grass;
+}
 
 /**
  * Swaps Kiki's smooth spheres for lighter ones. The loader only shows her for a moment, so she
