@@ -10,8 +10,8 @@ import {
 } from './practice';
 const stage = (key: number) => practiceConfig(`practice-30-${key}`)!;
 describe('practice progression', () => {
-  it('offers thirty selectable stages with valid equations at every difficulty', () => {
-    expect(practiceLevels).toHaveLength(30);
+  it('offers forty selectable stages with valid equations at every difficulty', () => {
+    expect(practiceLevels).toHaveLength(40);
     expect(practiceLevels.map((level) => level.practice!.stage)).toEqual(
       practiceLevels.map((_, index) => index + 1),
     );
@@ -117,6 +117,61 @@ describe('practice progression', () => {
     );
     expect(groups.lastIndexOf('castleTimes')).toBeLessThan(groups.indexOf('castleSharing'));
     expect(groups.lastIndexOf('castleSharing')).toBeLessThan(groups.indexOf('castleMixed'));
+  });
+  it('teaches the times tables one by one, in two topics', () => {
+    const titles = (group: string) =>
+      practiceLevels.filter((level) => level.group === group).map((level) => level.title);
+    expect(titles('castleTimes')).toEqual([
+      'timesRow2',
+      'timesRow10',
+      'timesRow5',
+      'timesEasyRows',
+      'timesRow3',
+      'timesRow4',
+      'timesThreeFour',
+      'times',
+      'missingFactor',
+    ]);
+    expect(titles('castleBigTimes')).toEqual([
+      'timesRow6',
+      'timesRow7',
+      'timesRow8',
+      'timesRow9',
+      'timesBigRows',
+      'timesAllRows',
+      'missingFactor',
+    ]);
+    const groups = practiceLevels.map((level) => level.group);
+    expect(groups.lastIndexOf('castleTimes')).toBeLessThan(groups.indexOf('castleBigTimes'));
+  });
+  it('keeps a single-table stage to its own table, in both orders', () => {
+    for (const [key, row] of [
+      [31, 2],
+      [32, 10],
+      [33, 5],
+      [34, 3],
+      [35, 4],
+      [36, 6],
+      [37, 7],
+      [38, 8],
+      [39, 9],
+    ] as const)
+      for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+        const pool = questionPool(stage(key), difficulty);
+        for (const q of pool) {
+          const [a, b] = q.text.match(/\d+/g)!.map(Number);
+          expect(a === row || b === row).toBe(true);
+          expect(q.answer).toBe(a! * b!);
+        }
+        expect(pool.some((q) => q.text.startsWith(`${row} ×`))).toBe(true);
+        expect(
+          pool.some((q) => q.text.endsWith(`× ${row} = □`) && !q.text.startsWith(`${row} ×`)),
+        ).toBe(true);
+      }
+    const others = (difficulty: 'easy' | 'hard') =>
+      questionPool(stage(38), difficulty).map((q) => q.answer / 8);
+    expect(Math.max(...others('easy'))).toBe(6);
+    expect(Math.min(...others('hard'))).toBe(5);
   });
   it('halves only even numbers, so every half is whole', () => {
     for (const [key, max] of [

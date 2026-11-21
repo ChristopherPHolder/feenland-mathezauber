@@ -4,10 +4,17 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { DragonFace, Icon } from '@feenland/ui';
 import { DragonPortraits } from './dragon-portraits';
-import { DAY_DRAGONS, Dragon, GRAND, STAGES, STARLIGHT_DRAGONS, starlightAwake } from './dragons';
-import { EggIcon } from './egg-icon';
-import { HatcheryStore } from './hatchery-store';
-import { HatcheryMessageKey, hatcheryText } from './hatchery-messages';
+import {
+  DAY_DRAGONS,
+  Dragon,
+  GRAND,
+  STAGES,
+  STARLIGHT_DRAGONS,
+  starlightAwake,
+} from '../../core/dragons/dragons';
+import { EggIcon } from '../../shared/egg-icon';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { HatcheryMessageKey, hatcheryText } from '../../core/dragons/hatchery-messages';
 import type { NestFrame } from './hatchery-world';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 

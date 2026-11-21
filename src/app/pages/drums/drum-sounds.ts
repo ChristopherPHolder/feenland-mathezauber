@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../fairy-defense/playtest-store';
+import { PlaytestStore } from '../../core/playtest-store';
 
 export type DrumEffect =
   | 'start'
