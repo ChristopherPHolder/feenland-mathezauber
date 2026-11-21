@@ -383,6 +383,15 @@
   .pace-art {
     display: none;
   }
+  /* Four narrow choices: the radio sits above the name instead of over it. */
+  .pace-choice {
+    padding: 8px 4px;
+  }
+  .pace-choice input {
+    position: static;
+    width: 16px;
+    height: 16px;
+  }
   .tip-card {
     padding: 8px 12px;
   }
