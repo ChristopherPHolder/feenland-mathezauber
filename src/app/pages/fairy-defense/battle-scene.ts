@@ -1,4 +1,4 @@
-import { EggChip } from '../hatchery/egg-chip';
+import { EggChip } from '../../shared/egg-chip';
 import { NgOptimizedImage } from '@angular/common';
 import {
   afterRenderEffect,

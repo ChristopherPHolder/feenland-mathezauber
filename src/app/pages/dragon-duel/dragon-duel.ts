@@ -20,8 +20,8 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { DragonPortraits } from '../hatchery/dragon-portraits';
-import { Dragon, DragonElement, dragonById, DRAGONS } from '../hatchery/dragons';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { Dragon, DragonElement, dragonById, DRAGONS } from '../../core/dragons/dragons';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   answer,
   charge,

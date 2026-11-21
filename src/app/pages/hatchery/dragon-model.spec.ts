@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Box3, BufferGeometry, Mesh, Object3D, Vector3 } from 'three';
 import { DragonModel } from './dragon-model';
-import { dragonById, DRAGONS, GRAND } from './dragons';
+import { dragonById, DRAGONS, GRAND } from '../../core/dragons/dragons';
 
 const meshes = (model: DragonModel) => {
   let count = 0;

@@ -11,7 +11,7 @@ import {
   Shape,
   SphereGeometry,
 } from 'three';
-import type { Dragon, DragonElement } from './dragons';
+import type { Dragon, DragonElement } from '../../core/dragons/dragons';
 
 /**
  * The soft shapes every dragon form is built from, and the parts the forms share: wings, eyes,

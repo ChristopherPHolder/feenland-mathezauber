@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { StarCatcher } from './star-catcher';
 import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
