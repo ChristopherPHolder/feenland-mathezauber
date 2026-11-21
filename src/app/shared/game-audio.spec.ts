@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vite-plus/test';
 import { GameAudio } from './game-audio';
-import { PlaytestStore } from './playtest-store';
+import { PlaytestStore } from '../core/playtest-store';
 class Utterance {
   constructor(readonly text: string) {}
   voice: unknown;
