@@ -352,6 +352,11 @@ main.focused-game {
   --loader-star: var(--pink);
   --loader-dot: var(--bronze);
 }
+.is-route-tone[data-tone='glass'] {
+  --loader-ground: linear-gradient(#ece6f7, #f8f3ea 45%, #efe4d3);
+  --loader-star: var(--violet);
+  --loader-dot: var(--sky-deep);
+}
 .is-route-tone[data-tone='drums'] {
   --loader-ground: radial-gradient(circle at 50% 35%, #3a2f7a, #17123a 75%);
   --loader-orb: #2c2560;

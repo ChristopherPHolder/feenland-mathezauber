@@ -1,0 +1,974 @@
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  CircleGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  EdgesGeometry,
+  Float32BufferAttribute,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  OctahedronGeometry,
+  PlaneGeometry,
+  RepeatWrapping,
+  SphereGeometry,
+  SRGBColorSpace,
+  TorusGeometry,
+  Vector3,
+} from 'three';
+import { approach, clamp01, easeOutBack, EventCounter, shake } from '../../shared/three/motion';
+import { disposeTree, Stage } from '../../shared/three/stage';
+import type { StateWorld } from '../../shared/three/three-stage';
+import type { Customer } from './glass-levels';
+import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW } from './glass-frame';
+import { outlineBox, parseOutline, Tower } from './glass-shapes';
+
+const DEG = Math.PI / 180;
+/** Height of the middle of the window in the wall. */
+const WINDOW_Y = 3.3;
+/** Where the turntable stands in front of the wall. */
+const TABLE = new Vector3(0, 0, 3.2);
+const TABLE_TOP = 0.9;
+/** Characters stand on the floor this far in front of the wall. */
+const FLOOR_Z = 1.7;
+/** Where the window sits on the canvas: its middle, and how much of the canvas it may fill. */
+const WINDOW_AIM = { x: 0.5, y: 0.38, w: 0.92, h: 0.7 };
+const TOWER_AIM = { x: 0.5, y: 0.5, w: 0.78, h: 0.8 };
+const CUBE = 0.96;
+
+interface View {
+  readonly position: Vector3;
+  readonly target: Vector3;
+  readonly offX: number;
+  readonly offY: number;
+}
+
+/**
+ * The Glass Workshop in 3D, drawn from the game's plain frame and deciding nothing. A plaster
+ * wall holds the window being glazed (the game's own board sits in front of it), the floor
+ * catches coloured sunlight through each window once it is fired, the kiln glows with the
+ * timer's heat, Iris the glass fairy hovers by the bench and the customer waits on the other
+ * side. Finished showpieces hang beside the window. For towers the camera swings down to the
+ * turntable, where crystal cubes stack and the tower turns a quarter at a time.
+ */
+export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
+  private frame?: GlassFrame;
+  private readonly windowGroup = new Group();
+  private readonly frameBars: Mesh[] = [];
+  private readonly sky: MeshBasicMaterial;
+  private readonly lunette = new Group();
+  private readonly sill: Mesh;
+  private readonly shaft: Mesh;
+  private readonly shaftMaterial: MeshBasicMaterial;
+  private readonly patch: Mesh;
+  private readonly patchMaterial: MeshBasicMaterial;
+  private readonly patchCanvas = document.createElement('canvas');
+  private readonly patchTexture: CanvasTexture;
+  private readonly kilnMouth: MeshStandardMaterial;
+  private readonly kiln = new Group();
+  private readonly iris = new Group();
+  private readonly irisHome = new Vector3();
+  private readonly wings: Group[] = [];
+  private readonly irisHead = new Group();
+  private readonly wandStar: Mesh;
+  private customerGroup = new Group();
+  private customerKind: Customer | null = null;
+  private readonly galleryGroup = new Group();
+  private galleryKey = '';
+  private readonly table = new Group();
+  private readonly turntable = new Group();
+  private readonly plate: Mesh;
+  private readonly frontGem: Mesh;
+  private readonly cubes = new Group();
+  private cubeKey = '';
+  private readonly cubeGeometry = new BoxGeometry(CUBE, CUBE, CUBE);
+  private readonly cubeEdges = new EdgesGeometry(this.cubeGeometry);
+  private readonly crystal = new MeshStandardMaterial({
+    color: '#a9dbff',
+    emissive: '#3d9be0',
+    emissiveIntensity: 0.12,
+    roughness: 0.12,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.84,
+  });
+  private readonly crystalEdge = new LineBasicMaterial({ color: '#2f4a8a' });
+  private readonly sparkles: { mesh: Mesh; born: number; dir: Vector3 }[] = [];
+  private readonly fires = new EventCounter();
+  private readonly hums = new EventCounter();
+  private readonly clinks = new EventCounter();
+  private firedAt = -10;
+  private humAt = -10;
+  private clinkAt = -10;
+  private windowSize = { w: 3, h: 3 };
+  private turnAngle = 0;
+  private turnTarget = 0;
+  private lastTurn = 0;
+  private sunlight = 0;
+  private readonly view = {
+    position: new Vector3(0, 4, 9),
+    target: new Vector3(0, WINDOW_Y, 0),
+    offX: 0,
+    offY: 0,
+  };
+  private wanted: View | null = null;
+  private readonly probe = new Vector3();
+
+  constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
+    super(canvas, host, { fov: 30, background: '#efe2cf' });
+    this.fill.intensity = 1.5;
+    this.sun.position.set(3, 9, 8);
+    this.sun.intensity = 2;
+
+    // The room: a plaster wall, a skirting board and a plank floor.
+    const wall = new Mesh(
+      new PlaneGeometry(40, 14),
+      new MeshStandardMaterial({ color: '#efe2cf', roughness: 0.95 }),
+    );
+    wall.position.set(0, 7, 0);
+    const skirting = new Mesh(
+      new BoxGeometry(40, 0.3, 0.12),
+      new MeshStandardMaterial({ color: '#8c6239' }),
+    );
+    skirting.position.set(0, 0.15, 0.06);
+    const floor = new Mesh(
+      new PlaneGeometry(40, 20),
+      new MeshStandardMaterial({ map: plankTexture(), roughness: 0.85 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0, 10);
+    this.scene.add(wall, skirting, floor);
+
+    // The window: lead frame, a bright sky behind clear glass, a sill and a little lunette.
+    const lead = new MeshStandardMaterial({ color: '#4a3a62', roughness: 0.5 });
+    for (let i = 0; i < 4; i++) {
+      const bar = new Mesh(new BoxGeometry(1, 1, 0.22), lead);
+      this.frameBars.push(bar);
+      this.windowGroup.add(bar);
+    }
+    this.sky = new MeshBasicMaterial({ color: '#dff1ff' });
+    const skyPane = new Mesh(new PlaneGeometry(1, 1), this.sky);
+    skyPane.name = 'sky';
+    this.windowGroup.add(skyPane);
+    this.sill = new Mesh(
+      new BoxGeometry(1, 0.16, 0.5),
+      new MeshStandardMaterial({ color: '#cbb69a' }),
+    );
+    this.windowGroup.add(this.sill);
+    const lunetteColours = [1, 2, 4, 3, 5];
+    lunetteColours.forEach((colour, index) => {
+      const slice = new Mesh(
+        new CircleGeometry(1, 8, (index * Math.PI) / 5, Math.PI / 5),
+        new MeshStandardMaterial({
+          color: GLASS[colour],
+          emissive: GLASS[colour],
+          emissiveIntensity: 0.35,
+          roughness: 0.3,
+        }),
+      );
+      this.lunette.add(slice);
+    });
+    const rim = new Mesh(new TorusGeometry(1, 0.08, 6, 24, Math.PI), lead);
+    this.lunette.add(rim);
+    this.windowGroup.add(this.lunette);
+    this.windowGroup.position.set(0, WINDOW_Y, 0.02);
+    this.scene.add(this.windowGroup);
+
+    // Sunlight: a soft shaft from the window down to the floor, and the window's colours on it.
+    this.shaftMaterial = new MeshBasicMaterial({
+      color: '#fff3b0',
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+    this.shaft = new Mesh(new BufferGeometry(), this.shaftMaterial);
+    this.patchCanvas.width = 256;
+    this.patchCanvas.height = 256;
+    this.patchTexture = new CanvasTexture(this.patchCanvas);
+    this.patchTexture.colorSpace = SRGBColorSpace;
+    this.patchMaterial = new MeshBasicMaterial({
+      map: this.patchTexture,
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    this.patch = new Mesh(new PlaneGeometry(1, 1), this.patchMaterial);
+    this.patch.rotation.x = -Math.PI / 2;
+    this.scene.add(this.shaft, this.patch);
+
+    // The kiln, glowing with the heat that is left.
+    const brick = new MeshStandardMaterial({ color: '#b5523b', roughness: 0.9 });
+    const body = new Mesh(new CylinderGeometry(0.85, 0.95, 1.3, 20), brick);
+    body.position.y = 0.65;
+    const dome = new Mesh(new SphereGeometry(0.85, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), brick);
+    dome.position.y = 1.3;
+    const chimney = new Mesh(new CylinderGeometry(0.14, 0.16, 0.9, 10), brick);
+    chimney.position.set(0.25, 2.3, -0.2);
+    this.kilnMouth = new MeshStandardMaterial({
+      color: '#ffb347',
+      emissive: '#ff7a1a',
+      emissiveIntensity: 1,
+    });
+    const mouth = new Mesh(new CircleGeometry(0.42, 20, 0, Math.PI), this.kilnMouth);
+    mouth.position.set(0, 0.45, 0.93);
+    const mouthBase = new Mesh(new PlaneGeometry(0.84, 0.45), this.kilnMouth);
+    mouthBase.position.set(0, 0.23, 0.93);
+    this.kiln.add(body, dome, chimney, mouth, mouthBase);
+    this.scene.add(this.kiln);
+
+    // Iris, the glass fairy.
+    this.wandStar = buildIris(this.iris, this.wings, this.irisHead);
+    this.scene.add(this.iris);
+
+    this.scene.add(this.galleryGroup);
+
+    // The turntable on its little table, for towers.
+    const wood = new MeshStandardMaterial({ color: '#9b6f45', roughness: 0.8 });
+    const top = new Mesh(new CylinderGeometry(2.6, 2.6, 0.14, 40), wood);
+    top.position.y = TABLE_TOP - 0.07;
+    const leg = new Mesh(new CylinderGeometry(0.25, 0.4, TABLE_TOP - 0.14, 14), wood);
+    leg.position.y = (TABLE_TOP - 0.14) / 2;
+    this.table.add(top, leg);
+    this.plate = new Mesh(
+      new BoxGeometry(1, 0.14, 1),
+      new MeshStandardMaterial({ color: '#d9cdb4', roughness: 0.7 }),
+    );
+    this.plate.position.y = 0.07;
+    this.frontGem = new Mesh(
+      new OctahedronGeometry(0.16),
+      new MeshStandardMaterial({ color: '#f4b740', emissive: '#c98a00', emissiveIntensity: 0.5 }),
+    );
+    this.cubes.position.y = 0.14;
+    this.turntable.add(this.plate, this.frontGem, this.cubes);
+    this.turntable.position.y = TABLE_TOP;
+    this.table.add(this.turntable);
+    this.table.position.copy(TABLE);
+    this.scene.add(this.table);
+
+    // A pool of sparkles for bursts.
+    const sparkleGeometry = new OctahedronGeometry(0.07);
+    for (let i = 0; i < 18; i++) {
+      const mesh = new Mesh(
+        sparkleGeometry,
+        new MeshBasicMaterial({ color: RAINBOW[i % RAINBOW.length], transparent: true }),
+      );
+      mesh.visible = false;
+      this.sparkles.push({ mesh, born: -10, dir: new Vector3() });
+      this.scene.add(mesh);
+    }
+  }
+
+  setState(frame: GlassFrame) {
+    const previous = this.frame;
+    this.frame = frame;
+    if (frame.customer !== this.customerKind) this.buildCustomer(frame.customer);
+    this.buildGallery(frame.gallery);
+    if (frame.mode === 'window') this.sizeWindow(frame);
+    if (frame.tower) this.buildTower(frame.tower);
+    if (previous?.task !== frame.task) {
+      this.sunlight = 0;
+      this.turnAngle = this.turnTarget = 0;
+      this.lastTurn = 0;
+    }
+    const step = (((frame.turn - this.lastTurn) % 4) + 4) % 4;
+    if (step) this.turnTarget -= (step === 3 ? -1 : step) * (Math.PI / 2);
+    this.lastTurn = frame.turn;
+    if (this.fires.take(frame.fires)) {
+      this.firedAt = this.elapsed;
+      if (frame.art && frame.mode === 'window')
+        paintArt(this.patchContext(), frame.art, 256, 256, frame.rainbow, true);
+      this.patchTexture.needsUpdate = true;
+      this.burst(frame.mode === 'tower' ? this.towerTop() : this.irisWand());
+    }
+    if (this.hums.take(frame.hums)) this.humAt = this.elapsed;
+    if (this.clinks.take(frame.clinks)) this.clinkAt = this.elapsed;
+    this.aimFor(frame);
+  }
+
+  protected override layout(aspect: number) {
+    super.layout(aspect);
+    if (this.frame) this.aimFor(this.frame);
+  }
+
+  // ---- Building ---------------------------------------------------------------------------
+
+  /** Shapes the window to the glass on the bench, so the board in front of it lines up. */
+  private sizeWindow(frame: GlassFrame) {
+    const ratio = artRatio(frame.art, frame);
+    const h = ratio > 1.6 ? 3.4 / ratio + 0.9 : 3.2;
+    const w = Math.min(6.4, h * ratio);
+    if (Math.abs(w - this.windowSize.w) < 0.01 && Math.abs(h - this.windowSize.h) < 0.01) return;
+    this.windowSize = { w, h };
+    const bar = 0.2;
+    const [top, bottom, left, right] = this.frameBars;
+    top.scale.set(w + bar * 2, bar, 1);
+    top.position.set(0, h / 2 + bar / 2, 0);
+    bottom.scale.set(w + bar * 2, bar, 1);
+    bottom.position.set(0, -h / 2 - bar / 2, 0);
+    left.scale.set(bar, h, 1);
+    left.position.set(-w / 2 - bar / 2, 0, 0);
+    right.scale.set(bar, h, 1);
+    right.position.set(w / 2 + bar / 2, 0, 0);
+    const sky = this.windowGroup.getObjectByName('sky')!;
+    sky.scale.set(w, h, 1);
+    this.sill.scale.set(w + 0.8, 1, 1);
+    this.sill.position.set(0, -h / 2 - bar - 0.08, 0.2);
+    const r = Math.min(0.9, w / 2.6);
+    this.lunette.scale.set(r, r, 1);
+    this.lunette.position.set(0, h / 2 + bar, 0);
+    // The light: from the window's bottom edge down onto the floor in front of the wall.
+    const y0 = WINDOW_Y - h / 2;
+    const y1 = WINDOW_Y + h / 2;
+    const near = FLOOR_Z - 0.1;
+    const far = FLOOR_Z + 1.4 + h * 0.3;
+    const spread = w * 0.62;
+    this.shaft.geometry.dispose();
+    this.shaft.geometry = shaftGeometry(
+      [
+        [-w / 2, y1, 0.06],
+        [w / 2, y1, 0.06],
+        [w / 2, y0, 0.06],
+        [-w / 2, y0, 0.06],
+      ],
+      [
+        [-spread, 0.02, near],
+        [spread, 0.02, near],
+        [spread, 0.02, far],
+        [-spread, 0.02, far],
+      ],
+    );
+    this.patch.scale.set(spread * 2, far - near, 1);
+    this.patch.position.set(0, 0.025, (near + far) / 2);
+    this.placeGallery();
+  }
+
+  private buildCustomer(kind: Customer) {
+    this.scene.remove(this.customerGroup);
+    disposeTree(this.customerGroup);
+    this.customerGroup = buildCustomer(kind);
+    this.customerKind = kind;
+    this.scene.add(this.customerGroup);
+  }
+
+  private buildGallery(gallery: readonly GlassArt[]) {
+    const key = JSON.stringify(gallery);
+    if (key === this.galleryKey) return;
+    this.galleryKey = key;
+    for (const child of [...this.galleryGroup.children]) {
+      this.galleryGroup.remove(child);
+      disposeTree(child);
+    }
+    const lead = new MeshStandardMaterial({ color: '#4a3a62' });
+    gallery.slice(-12).forEach((art) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 128;
+      const context = canvas.getContext('2d');
+      if (context)
+        art.kind === 'tower'
+          ? paintTowerIcon(context, art.tower)
+          : paintArt(context, art, 128, 128);
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      const pane = new Group();
+      const back = new Mesh(new BoxGeometry(0.72, 0.72, 0.06), lead);
+      const face = new Mesh(
+        new PlaneGeometry(0.6, 0.6),
+        new MeshStandardMaterial({
+          map: texture,
+          emissive: '#ffffff',
+          emissiveMap: texture,
+          emissiveIntensity: 0.35,
+        }),
+      );
+      face.position.z = 0.035;
+      pane.add(back, face);
+      this.galleryGroup.add(pane);
+    });
+    this.placeGallery();
+  }
+
+  /** Showpieces hang in rows beside the window, nearest first. */
+  private placeGallery() {
+    const { w } = this.windowSize;
+    this.galleryGroup.children.forEach((pane, index) => {
+      const side = index % 2 ? 1 : -1;
+      const slot = Math.floor(index / 2);
+      const col = slot % 3;
+      const row = Math.floor(slot / 3);
+      pane.position.set(side * (w / 2 + 0.9 + col * 0.9), WINDOW_Y + 0.9 - row * 0.95, 0.05);
+    });
+  }
+
+  private buildTower(tower: Tower) {
+    const key = `${tower.w}x${tower.d}:${tower.heights.join('')}`;
+    if (key === this.cubeKey) return;
+    const before = new Set(this.cubes.children.map((cube) => cube.name));
+    this.cubeKey = key;
+    for (const child of [...this.cubes.children]) this.cubes.remove(child);
+    this.plate.scale.set(tower.w + 0.4, 1, tower.d + 0.4);
+    this.frontGem.position.set(0, 0.16, tower.d / 2 + 0.32);
+    for (let z = 0; z < tower.d; z++)
+      for (let x = 0; x < tower.w; x++)
+        for (let y = 0; y < tower.heights[z * tower.w + x]; y++) {
+          const cube = new Mesh(this.cubeGeometry, this.crystal);
+          cube.add(new LineSegments(this.cubeEdges, this.crystalEdge));
+          cube.name = `${x},${y},${z}`;
+          cube.position.set(x - (tower.w - 1) / 2, y + CUBE / 2, z - (tower.d - 1) / 2);
+          cube.userData['born'] = before.has(cube.name) || !before.size ? -10 : this.elapsed;
+          this.cubes.add(cube);
+        }
+  }
+
+  // ---- Camera -----------------------------------------------------------------------------
+
+  private aimFor(frame: GlassFrame) {
+    if (this.width < 2 || this.height < 2) return;
+    const tower = frame.mode === 'tower' && frame.tower;
+    const { w, h } = this.windowSize;
+    const target = tower
+      ? new Vector3(TABLE.x, TABLE_TOP + Math.max(...tower.heights, 1) * 0.45, TABLE.z)
+      : new Vector3(0, WINDOW_Y, 0);
+    const pitch = (tower ? 30 : 13) * DEG;
+    const corners: Vector3[] = tower
+      ? boxCorners(
+          target.x,
+          TABLE.z,
+          Math.hypot(tower.w, tower.d) / 2 + 0.3,
+          TABLE_TOP,
+          TABLE_TOP + Math.max(...tower.heights, 1) + 0.2,
+        )
+      : [
+          new Vector3(-w / 2 - 0.25, WINDOW_Y - h / 2 - 0.3, 0),
+          new Vector3(w / 2 + 0.25, WINDOW_Y - h / 2 - 0.3, 0),
+          new Vector3(-w / 2 - 0.25, WINDOW_Y + h / 2 + 0.2 + Math.min(0.9, w / 2.6), 0),
+          new Vector3(w / 2 + 0.25, WINDOW_Y + h / 2 + 0.2 + Math.min(0.9, w / 2.6), 0),
+        ];
+    const aim = tower ? TOWER_AIM : WINDOW_AIM;
+    const camera = this.camera;
+    camera.clearViewOffset();
+    let distance = 4;
+    let box = this.project(corners, target, pitch, distance);
+    while (
+      (box.right - box.left > aim.w * this.width || box.bottom - box.top > aim.h * this.height) &&
+      distance < 90
+    ) {
+      distance *= 1.04;
+      box = this.project(corners, target, pitch, distance);
+    }
+    const position = this.probe
+      .set(0, Math.sin(pitch), Math.cos(pitch))
+      .multiplyScalar(distance)
+      .add(target)
+      .clone();
+    this.wanted = {
+      position,
+      target,
+      offX: (box.left + box.right) / 2 - aim.x * this.width,
+      offY: (box.top + box.bottom) / 2 - aim.y * this.height,
+    };
+    // Characters stand near the edges of what the camera sees of the floor.
+    const reach = Math.min(
+      4.6,
+      Math.max(1.4, distance * Math.tan(15 * DEG) * this.camera.aspect * 0.6),
+    );
+    if (tower) {
+      const side = Math.hypot(tower.w, tower.d) / 2 + 0.9;
+      this.irisHome.set(TABLE.x - side, TABLE_TOP + 0.75, TABLE.z + 0.2);
+      this.customerGroup.position.set(TABLE.x + side + 0.5, 0, TABLE.z - 0.4);
+      this.kiln.position.set(TABLE.x + side + 2.4, 0, TABLE.z - 1.6);
+    } else {
+      this.irisHome.set(-reach, 1.15, FLOOR_Z);
+      this.customerGroup.position.set(reach, 0, FLOOR_Z);
+      this.kiln.position.set(reach + 1.8, 0, 0.9);
+    }
+    this.iris.position.copy(this.irisHome);
+    if (!this.frame || this.calm || this.elapsed < 0.2) this.snapView();
+  }
+
+  private project(corners: readonly Vector3[], target: Vector3, pitch: number, distance: number) {
+    const camera = this.camera;
+    camera.position.set(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(distance).add(target);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    for (const corner of corners) {
+      const { x, y } = this.probe.copy(corner).project(camera);
+      const px = ((x + 1) / 2) * this.width;
+      const py = ((1 - y) / 2) * this.height;
+      box.left = Math.min(box.left, px);
+      box.right = Math.max(box.right, px);
+      box.top = Math.min(box.top, py);
+      box.bottom = Math.max(box.bottom, py);
+    }
+    return box;
+  }
+
+  private snapView() {
+    if (!this.wanted) return;
+    this.view.position.copy(this.wanted.position);
+    this.view.target.copy(this.wanted.target);
+    this.view.offX = this.wanted.offX;
+    this.view.offY = this.wanted.offY;
+    this.applyView();
+  }
+
+  private applyView() {
+    const camera = this.camera;
+    camera.position.copy(this.view.position);
+    camera.lookAt(this.view.target);
+    camera.setViewOffset(
+      this.width,
+      this.height,
+      this.view.offX,
+      this.view.offY,
+      this.width,
+      this.height,
+    );
+  }
+
+  // ---- Motion -----------------------------------------------------------------------------
+
+  protected update(dt: number, t: number) {
+    const frame = this.frame;
+    if (!frame) return;
+    const calm = this.calm;
+    if (this.wanted) {
+      const rate = calm ? 1000 : 4;
+      this.view.position.x = approach(this.view.position.x, this.wanted.position.x, rate, dt);
+      this.view.position.y = approach(this.view.position.y, this.wanted.position.y, rate, dt);
+      this.view.position.z = approach(this.view.position.z, this.wanted.position.z, rate, dt);
+      this.view.target.x = approach(this.view.target.x, this.wanted.target.x, rate, dt);
+      this.view.target.y = approach(this.view.target.y, this.wanted.target.y, rate, dt);
+      this.view.target.z = approach(this.view.target.z, this.wanted.target.z, rate, dt);
+      this.view.offX = approach(this.view.offX, this.wanted.offX, rate, dt);
+      this.view.offY = approach(this.view.offY, this.wanted.offY, rate, dt);
+      this.applyView();
+    }
+
+    const tower = frame.mode === 'tower';
+    this.table.visible = tower;
+    this.windowGroup.visible = !tower;
+
+    // Sunlight through a fired window.
+    const lit = frame.fired && !tower;
+    this.sunlight = approach(this.sunlight, lit ? 1 : 0, lit ? 2.2 : 6, dt);
+    this.shaftMaterial.opacity = this.sunlight * 0.08;
+    this.patchMaterial.opacity = this.sunlight * 0.7;
+    const glow = this.sunlight;
+    if (frame.rainbow && !calm) this.sky.color.setHSL((t * 0.15) % 1, 0.7, 0.85);
+    else this.sky.color.set('#dff1ff').lerp(SUNNY, glow);
+
+    // A slip makes the window frame hum; a clink makes it ring a little.
+    const humming = shake(t, this.humAt, 0.5, 0.06);
+    this.windowGroup.position.x = calm ? 0 : humming;
+    this.windowGroup.rotation.z = calm ? 0 : shake(t, this.clinkAt, 0.3, 0.004);
+
+    // The kiln's heat.
+    const heat = frame.kiln === null ? 0.8 : 0.15 + frame.kiln * 0.95;
+    this.kilnMouth.emissiveIntensity = heat * (calm ? 1 : 0.9 + Math.sin(t * 7) * 0.1);
+
+    // Iris hovers, flaps, twirls when a window is fired and shakes her head on a slip.
+    const fired = t - this.firedAt;
+    this.iris.position.y = this.irisHome.y + (calm ? 0 : Math.sin(t * 2.1) * 0.08);
+    this.iris.rotation.y = calm
+      ? 0.3
+      : 0.3 + (fired < 1.2 ? easeOutBack(fired / 1.2) * Math.PI * 2 : 0);
+    this.irisHead.rotation.y = calm ? 0 : shake(t, this.humAt, 0.7, 0.5);
+    const flap = calm ? 0.3 : 0.35 + Math.sin(t * 14) * 0.3;
+    this.wings.forEach((wing, index) => (wing.rotation.y = (index % 2 ? -1 : 1) * flap));
+    (this.wandStar.material as MeshStandardMaterial).emissiveIntensity =
+      0.6 + (fired < 1.5 ? (1 - fired / 1.5) * 2 : 0);
+    this.wandStar.rotation.y = t * 2;
+
+    // The customer bobs, and hops for joy at each fired window.
+    const hop = fired < 0.8 && !calm ? Math.sin((fired / 0.8) * Math.PI) * 0.4 : 0;
+    this.customerGroup.position.y = hop;
+    this.customerGroup.rotation.z = calm ? 0 : Math.sin(t * 1.6) * 0.03;
+
+    // The turntable turns a quarter at a time; new cubes pop onto it.
+    this.turnAngle = calm ? this.turnTarget : approach(this.turnAngle, this.turnTarget, 6, dt);
+    this.turntable.rotation.y = this.turnAngle;
+    const towerGlow = frame.fired && tower ? clamp01(fired * 2) : 0;
+    this.crystal.emissiveIntensity = 0.12 + towerGlow * 0.5;
+    for (const cube of this.cubes.children) {
+      const born = cube.userData['born'] as number;
+      const pop = calm ? 1 : easeOutBack(clamp01((t - born) / 0.35));
+      cube.scale.setScalar(Math.max(0.001, pop));
+    }
+
+    // Sparkles fly out and fade.
+    for (const sparkle of this.sparkles) {
+      const age = t - sparkle.born;
+      sparkle.mesh.visible = age >= 0 && age < 1.1 && !calm;
+      if (!sparkle.mesh.visible) continue;
+      sparkle.mesh.position.addScaledVector(sparkle.dir, dt);
+      sparkle.dir.y -= dt * 1.6;
+      sparkle.mesh.rotation.y += dt * 6;
+      (sparkle.mesh.material as Material).opacity = 1 - age / 1.1;
+    }
+  }
+
+  private burst(from: Vector3) {
+    this.sparkles.forEach((sparkle, index) => {
+      sparkle.born = this.elapsed + (index % 3) * 0.05;
+      sparkle.mesh.position.copy(from);
+      const angle = (index / this.sparkles.length) * Math.PI * 2;
+      sparkle.dir.set(Math.cos(angle) * 1.6, 1.4 + (index % 4) * 0.4, Math.sin(angle) * 0.8);
+    });
+  }
+
+  private towerTop() {
+    const tower = this.frame?.tower;
+    const top = tower ? Math.max(...tower.heights, 1) : 1;
+    return new Vector3(TABLE.x, TABLE_TOP + top + 0.3, TABLE.z);
+  }
+
+  private irisWand() {
+    return this.wandStar.getWorldPosition(new Vector3());
+  }
+
+  private patchContext() {
+    return this.patchCanvas.getContext('2d')!;
+  }
+
+  override dispose() {
+    this.patchTexture.dispose();
+    this.cubeGeometry.dispose();
+    this.cubeEdges.dispose();
+    this.crystal.dispose();
+    this.crystalEdge.dispose();
+    super.dispose();
+  }
+}
+
+const SUNNY = new Color('#fff6c4');
+
+/** The width over height of the window for the glass on the bench. */
+function artRatio(art: GlassArt | null, frame: GlassFrame): number {
+  if (!art) return 1;
+  if (art.kind === 'grid') return Math.max(0.6, Math.min(2.2, art.grid.w / art.grid.h));
+  if (art.kind === 'pieces') {
+    const box = outlineBox(parseOutline(art.rows));
+    return Math.max(0.6, Math.min(2.2, (box.w + 1.2) / (box.h + 1.2)));
+  }
+  return frame.mode === 'tower' ? 1 : 1;
+}
+
+/** Eight corners of an upright box around a point, for framing the tower. */
+function boxCorners(x: number, z: number, r: number, y0: number, y1: number): Vector3[] {
+  const corners: Vector3[] = [];
+  for (const dx of [-r, r])
+    for (const dz of [-r, r])
+      for (const y of [y0, y1]) corners.push(new Vector3(x + dx, y, z + dz));
+  return corners;
+}
+
+/** A shaft of light between the window (four corners) and its patch on the floor. */
+function shaftGeometry(top: number[][], bottom: number[][]): BufferGeometry {
+  const positions: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = top[i];
+    const b = top[(i + 1) % 4];
+    const c = bottom[(i + 1) % 4];
+    const d = bottom[i];
+    positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  return geometry;
+}
+
+function plankTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const c = canvas.getContext('2d');
+  if (c) {
+    for (let i = 0; i < 8; i++) {
+      c.fillStyle = i % 2 ? '#b98a5b' : '#b2814f';
+      c.fillRect(0, i * 32, 256, 32);
+      c.fillStyle = '#8f6239';
+      c.fillRect(0, i * 32 + 30, 256, 2);
+      c.fillRect(((i * 97) % 200) + 20, i * 32, 2, 30);
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.repeat.set(10, 5);
+  return texture;
+}
+
+/** A little crystal tower drawn flat, for the gallery. */
+function paintTowerIcon(c: CanvasRenderingContext2D, tower: Tower) {
+  c.fillStyle = '#f4f1ea';
+  c.fillRect(0, 0, 128, 128);
+  const size = 84 / Math.max(tower.w + tower.d, 4);
+  const top = Math.max(...tower.heights, 1);
+  const ox = 64 + ((tower.d - tower.w) * size * 0.87) / 2;
+  const oy = 100 - (tower.w + tower.d) * size * 0.25 + top * size * 0.2;
+  const point = (x: number, y: number, z: number) =>
+    [ox + (x - z) * size * 0.87, oy + (x + z) * size * 0.5 - y * size] as const;
+  for (let z = 0; z < tower.d; z++)
+    for (let x = 0; x < tower.w; x++)
+      for (let y = 0; y < tower.heights[z * tower.w + x]; y++) {
+        const faces: [string, (readonly [number, number])[]][] = [
+          [
+            '#8ec8f5',
+            [
+              point(x, y, z + 1),
+              point(x + 1, y, z + 1),
+              point(x + 1, y + 1, z + 1),
+              point(x, y + 1, z + 1),
+            ],
+          ],
+          [
+            '#6aa6e6',
+            [
+              point(x + 1, y, z),
+              point(x + 1, y, z + 1),
+              point(x + 1, y + 1, z + 1),
+              point(x + 1, y + 1, z),
+            ],
+          ],
+          [
+            '#d8f0ff',
+            [
+              point(x, y + 1, z),
+              point(x + 1, y + 1, z),
+              point(x + 1, y + 1, z + 1),
+              point(x, y + 1, z + 1),
+            ],
+          ],
+        ];
+        for (const [fill, points] of faces) {
+          c.beginPath();
+          points.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+          c.closePath();
+          c.fillStyle = fill;
+          c.fill();
+          c.strokeStyle = '#2f4a8a';
+          c.lineWidth = 1.5;
+          c.stroke();
+        }
+      }
+}
+
+/** Builds Iris into `group` and returns her wand's star. */
+function buildIris(group: Group, wings: Group[], head: Group): Mesh {
+  const dress = new Mesh(
+    new ConeGeometry(0.3, 0.75, 18),
+    new MeshStandardMaterial({
+      color: '#9fd8ff',
+      roughness: 0.4,
+      emissive: '#3d9be0',
+      emissiveIntensity: 0.12,
+    }),
+  );
+  dress.position.y = -0.1;
+  const skin = new MeshStandardMaterial({ color: '#ffd9c2', roughness: 0.7 });
+  const face = new Mesh(new SphereGeometry(0.17, 18, 14), skin);
+  const hair = new Mesh(
+    new SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    new MeshStandardMaterial({ color: '#f2c14e', roughness: 0.6 }),
+  );
+  hair.position.set(0, 0.02, -0.02);
+  hair.rotation.x = -0.25;
+  const bun = new Mesh(new SphereGeometry(0.08, 10, 8), hair.material);
+  bun.position.set(0, 0.17, -0.1);
+  const eye = new MeshBasicMaterial({ color: '#2b2340' });
+  for (const x of [-0.06, 0.06]) {
+    const dot = new Mesh(new SphereGeometry(0.022, 8, 6), eye);
+    dot.position.set(x, 0.01, 0.16);
+    head.add(dot);
+  }
+  head.add(face, hair, bun);
+  head.position.y = 0.42;
+  const wingMaterial = new MeshStandardMaterial({
+    color: '#e6f7ff',
+    emissive: '#bde8ff',
+    emissiveIntensity: 0.4,
+    transparent: true,
+    opacity: 0.6,
+    side: DoubleSide,
+  });
+  for (const [x, y, sx, sy] of [
+    [-1, 0.28, 0.26, 0.36],
+    [1, 0.28, 0.26, 0.36],
+    [-1, 0.02, 0.18, 0.24],
+    [1, 0.02, 0.18, 0.24],
+  ]) {
+    const pivot = new Group();
+    const wing = new Mesh(new CircleGeometry(1, 20), wingMaterial);
+    wing.scale.set(sx, sy, 1);
+    wing.position.set(x * sx * 0.9, 0, 0);
+    pivot.add(wing);
+    pivot.position.set(0, y, -0.12);
+    group.add(pivot);
+    wings.push(pivot);
+  }
+  const wand = new Mesh(
+    new CylinderGeometry(0.015, 0.015, 0.45, 6),
+    new MeshStandardMaterial({ color: '#f5e6b8' }),
+  );
+  wand.position.set(0.3, 0.12, 0.1);
+  wand.rotation.z = -0.6;
+  const star = new Mesh(
+    new OctahedronGeometry(0.08),
+    new MeshStandardMaterial({ color: '#ffe680', emissive: '#ffd23f', emissiveIntensity: 0.6 }),
+  );
+  star.position.set(0.43, 0.32, 0.1);
+  group.add(dress, head, wand, star);
+  return star;
+}
+
+/** The customer at the counter, built from simple shapes. */
+function buildCustomer(kind: Customer): Group {
+  const group = new Group();
+  const gold = new MeshStandardMaterial({
+    color: '#f4b740',
+    emissive: '#c98a00',
+    emissiveIntensity: 0.25,
+    metalness: 0.3,
+  });
+  const white = new MeshStandardMaterial({ color: '#ffffff' });
+  const dark = new MeshBasicMaterial({ color: '#2b2340' });
+  const eyes = (y: number, z: number, spread: number, size: number, parent: Group = group) => {
+    for (const x of [-spread, spread]) {
+      const ball = new Mesh(new SphereGeometry(size, 12, 10), white);
+      ball.position.set(x, y, z);
+      const pupil = new Mesh(new SphereGeometry(size * 0.5, 8, 6), dark);
+      pupil.position.set(0, 0, size * 0.75);
+      ball.add(pupil);
+      parent.add(ball);
+    }
+  };
+  const crown = (y: number, r: number) => {
+    const band = new Mesh(new CylinderGeometry(r, r, r * 0.6, 14, 1, true), gold);
+    band.position.y = y;
+    group.add(band);
+    for (let i = 0; i < 5; i++) {
+      const point = new Mesh(new ConeGeometry(r * 0.25, r * 0.6, 6), gold);
+      const angle = (i / 5) * Math.PI * 2;
+      point.position.set(Math.sin(angle) * r, y + r * 0.55, Math.cos(angle) * r);
+      group.add(point);
+    }
+  };
+  if (kind === 'frog') {
+    const green = new MeshStandardMaterial({ color: '#5fbf6f', roughness: 0.6 });
+    const body = new Mesh(new SphereGeometry(0.55, 20, 16), green);
+    body.scale.set(1, 0.8, 0.9);
+    body.position.y = 0.45;
+    const belly = new Mesh(
+      new SphereGeometry(0.4, 16, 12),
+      new MeshStandardMaterial({ color: '#d6f1c4' }),
+    );
+    belly.scale.set(1, 0.8, 0.5);
+    belly.position.set(0, 0.38, 0.3);
+    group.add(body, belly);
+    for (const x of [-0.24, 0.24]) {
+      const bump = new Mesh(new SphereGeometry(0.17, 12, 10), green);
+      bump.position.set(x, 0.85, 0.12);
+      group.add(bump);
+    }
+    eyes(0.88, 0.25, 0.24, 0.1);
+    crown(1.06, 0.18);
+  } else if (kind === 'queen') {
+    const gown = new Mesh(
+      new ConeGeometry(0.5, 1.2, 20),
+      new MeshStandardMaterial({ color: '#9160d8', roughness: 0.5 }),
+    );
+    gown.position.y = 0.6;
+    const head = new Mesh(
+      new SphereGeometry(0.2, 16, 12),
+      new MeshStandardMaterial({ color: '#ffd9c2' }),
+    );
+    head.position.y = 1.35;
+    const hair = new Mesh(
+      new SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.6),
+      new MeshStandardMaterial({ color: '#7a4a2a' }),
+    );
+    hair.position.y = 1.37;
+    hair.rotation.x = -0.3;
+    group.add(gown, head, hair);
+    const eye = new MeshBasicMaterial({ color: '#2b2340' });
+    for (const x of [-0.07, 0.07]) {
+      const dot = new Mesh(new SphereGeometry(0.025, 8, 6), eye);
+      dot.position.set(x, 1.37, 0.19);
+      group.add(dot);
+    }
+    crown(1.58, 0.15);
+  } else if (kind === 'dragon') {
+    const scales = new MeshStandardMaterial({ color: '#3fae8f', roughness: 0.5 });
+    const body = new Mesh(new SphereGeometry(0.45, 18, 14), scales);
+    body.scale.set(1, 1.1, 0.95);
+    body.position.y = 0.5;
+    const head = new Mesh(new SphereGeometry(0.32, 18, 14), scales);
+    head.position.set(0, 1.1, 0.08);
+    const snout = new Mesh(
+      new SphereGeometry(0.18, 14, 10),
+      new MeshStandardMaterial({ color: '#7fd6b8' }),
+    );
+    snout.scale.set(1.2, 0.8, 1);
+    snout.position.set(0, 1.02, 0.34);
+    group.add(body, head, snout);
+    for (const x of [-0.16, 0.16]) {
+      const horn = new Mesh(
+        new ConeGeometry(0.06, 0.25, 8),
+        new MeshStandardMaterial({ color: '#f5e6b8' }),
+      );
+      horn.position.set(x, 1.4, 0);
+      horn.rotation.z = -x;
+      group.add(horn);
+      const wing = new Mesh(
+        new ConeGeometry(0.3, 0.6, 3),
+        new MeshStandardMaterial({ color: '#f2a227', side: DoubleSide }),
+      );
+      wing.scale.set(1, 1, 0.15);
+      wing.position.set(x * 3.4, 0.75, -0.15);
+      wing.rotation.z = x * 6;
+      group.add(wing);
+    }
+    eyes(1.16, 0.27, 0.13, 0.07);
+  } else {
+    const feathers = new MeshStandardMaterial({ color: '#9b6b43', roughness: 0.8 });
+    const body = new Mesh(new SphereGeometry(0.5, 18, 14), feathers);
+    body.scale.set(1, 1.15, 0.9);
+    body.position.y = 0.55;
+    const belly = new Mesh(
+      new SphereGeometry(0.36, 14, 10),
+      new MeshStandardMaterial({ color: '#efd6b0' }),
+    );
+    belly.scale.set(1, 1.1, 0.5);
+    belly.position.set(0, 0.45, 0.28);
+    const beak = new Mesh(
+      new ConeGeometry(0.06, 0.16, 8),
+      new MeshStandardMaterial({ color: '#f2a227' }),
+    );
+    beak.rotation.x = Math.PI / 2 + 0.4;
+    beak.position.set(0, 0.8, 0.44);
+    group.add(body, belly, beak);
+    for (const x of [-0.25, 0.25]) {
+      const tuft = new Mesh(new ConeGeometry(0.1, 0.25, 6), feathers);
+      tuft.position.set(x, 1.15, 0);
+      tuft.rotation.z = -x;
+      group.add(tuft);
+    }
+    eyes(0.92, 0.36, 0.17, 0.12);
+  }
+  group.rotation.y = -0.35;
+  group.scale.setScalar(0.78);
+  return group;
+}

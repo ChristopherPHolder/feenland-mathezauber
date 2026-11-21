@@ -9,6 +9,7 @@ import { drumLevels } from '../pages/drums/drum-patterns';
 import { starLevels } from '../pages/star-catcher/star-levels';
 import { fireworkCatalogLevels } from '../pages/fireworks/firework-levels';
 import { gondolaLevels } from '../pages/gondola/gondola-levels';
+import { glassLevels } from '../pages/glass/glass-levels';
 import { MessageKey } from './messages';
 export interface Level {
   readonly practice?: PracticeConfig;
@@ -153,6 +154,23 @@ export const worlds: readonly World[] = [
         description: 'gondolaChapterHelp',
         emblem: '🚡',
         levels: gondolaLevels,
+      },
+    ],
+  },
+  {
+    id: 'shapes',
+    title: 'shapes',
+    description: 'shapesPreview',
+    emblem: '💎',
+    color: '#5b4a8a',
+    ground: '#ece6f7',
+    chapters: [
+      {
+        id: 'glass-workshop',
+        title: 'glassChapter',
+        description: 'glassChapterHelp',
+        emblem: '🪟',
+        levels: glassLevels,
       },
     ],
   },

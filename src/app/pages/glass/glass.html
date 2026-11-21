@@ -1,0 +1,687 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="level-pill"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.position }}</a
+          >
+        }
+      </nav>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-glass-demo [topic]="stage().topic" [stage]="stage().stage" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="tip-card">
+            <h3>{{ t('tipTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <fieldset class="pace" aria-describedby="pace-help">
+        <legend>{{ t('paceTitle') }}</legend>
+        <p id="pace-help" class="sr-only">{{ t('paceHelp') }}</p>
+        <div class="pace-options">
+          @for (option of paces; track option.id) {
+            <label class="pace-choice" [class.selected]="pace() === option.id">
+              <input
+                type="radio"
+                name="glass-pace"
+                [value]="option.id"
+                [checked]="pace() === option.id"
+                (change)="selectPace(option.id)"
+              />
+              <svg class="pace-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path class="kiln" d="M5 29V14a11 11 0 0 1 22 0v15z" />
+                <path class="kiln-door" d="M11 29v-9a5 5 0 0 1 10 0v9z" />
+                @if (option.id !== 'off') {
+                  <path
+                    class="flame"
+                    [attr.d]="
+                      option.id === 'fast'
+                        ? 'M16 27c-3 0-4-2-3-5 1 1 2 1 2-1 0-2 2-3 2-5 2 2 4 5 3 8-1 2-2 3-4 3z'
+                        : option.id === 'normal'
+                          ? 'M16 27c-2.5 0-3.5-2-2.5-4 1 1 1.6 0 1.8-1.5 0-1.2 1.4-2 1.4-3 1.6 1.6 3 3.8 2.2 6-.7 1.6-1.4 2.5-2.9 2.5z'
+                          : 'M16 27c-2 0-3-1.6-2-3.2.7.7 1.3 0 1.4-1 .1-.9 1-1.5 1.1-2.3 1.3 1.3 2.4 3 1.7 4.7-.5 1.2-1.1 1.8-2.2 1.8z'
+                    "
+                  />
+                }
+              </svg>
+              <strong>{{ t(option.label) }}</strong>
+              <span>{{
+                option.id === 'off'
+                  ? t('paceUnlimited')
+                  : t('paceSeconds', { n: paceSeconds(option.id) })
+              }}</span>
+            </label>
+          }
+        </div>
+        <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
+      </fieldset>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      @if (scores.gallery().length) {
+        <section class="gallery" aria-labelledby="gallery-title">
+          <h3 id="gallery-title">{{ t('galleryTitle') }}</h3>
+          <ul>
+            @for (item of gallery(); track item.level) {
+              <li>
+                @if (item.grid; as grid) {
+                  <app-glass-pane class="gallery-art" [grid]="grid" />
+                } @else if (item.rows; as rows) {
+                  <app-glass-outline class="gallery-art" [rows]="rows" [pieces]="item.pieces" />
+                } @else if (item.tower; as tower) {
+                  <app-tower-sketch class="gallery-art" [tower]="tower" />
+                }
+                <span class="sr-only">{{ i.t(item.title) }}</span>
+              </li>
+            }
+          </ul>
+          <p class="gallery-count">{{ t('madeCount', { n: scores.made() }) }}</p>
+        </section>
+      }
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="note-card">
+        <p class="note-head">{{ t('noteHead', { name: customerName() }) }}</p>
+        @if (showpieceView(); as art) {
+          <div class="note-art">
+            @if (art.grid; as grid) {
+              <app-glass-pane [grid]="grid" />
+            } @else if (art.rows; as rows) {
+              <app-glass-outline [rows]="rows" [pieces]="art.pieces" />
+            } @else if (art.tower; as tower) {
+              <app-tower-sketch [tower]="tower" />
+            }
+          </div>
+        }
+        <p class="note-thanks">{{ t('noteThanks') }}</p>
+      </div>
+      <div class="outcome-copy">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ length() }}</strong
+            ><span>{{ t('tileMade') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ round().firstTries }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li [style.--i]="3">
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+        </ul>
+        @if (round().showpiece) {
+          <p class="gallery-line">{{ t('galleryAdded') }}</p>
+        }
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+            <button class="button secondary" type="button" (click)="celebrate()">
+              {{ t('celebrate') }}
+            </button>
+          } @else {
+            <button class="button primary" type="button" (click)="celebrate()">
+              {{ t('celebrate') }}<ui-icon kind="arrow" />
+            </button>
+          }
+          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="hud">
+      <ol class="slots" [attr.aria-label]="t('hud', { n: round().index, total: length() })">
+        @for (slot of slots(); track slot.index) {
+          <li
+            class="slot"
+            [class.done]="
+              slot.index < round().index || (slot.index === round().index && phase() === 'fired')
+            "
+            [class.current]="slot.index === round().index"
+            [class.showpiece]="slot.showpiece"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (slot.showpiece) {
+                <path
+                  class="slot-star"
+                  d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z"
+                />
+              } @else if (slot.tower) {
+                <path class="slot-cube" d="M12 4 19 8v8l-7 4-7-4V8zM5 8l7 4 7-4M12 12v8" />
+              } @else {
+                <path class="slot-window" d="M6 21V10a6 6 0 0 1 12 0v11zM12 4v17M6 13h12" />
+              }
+            </svg>
+          </li>
+        }
+      </ol>
+      <p class="points" [class.bump]="phase() === 'fired'">
+        <span>{{ t('points') }}</span>
+        <strong>{{ i.format(round().score) }}</strong>
+      </p>
+      @if (rainbow()) {
+        <p class="rainbow-chip">{{ t('rainbow') }}</p>
+      }
+      @if (timed() && kilnTotal() && phase() !== 'fired') {
+        <div
+          class="kiln-chip"
+          [class.urgent]="!round().cooled && secondsLeft() <= 5"
+          [class.cooled]="round().cooled"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().cooled ? 0 : kilnShare() * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('kiln') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            round().cooled ? '0' : t('secondsLeft', { n: secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+      <button
+        type="button"
+        class="help"
+        [attr.aria-label]="t('help')"
+        [title]="t('help')"
+        (click)="openCoach()"
+      >
+        ?
+      </button>
+    </div>
+
+    <div
+      class="play-area"
+      [attr.data-mode]="mode()"
+      [attr.data-task]="task().kind"
+      [attr.data-guide]="nextTap()"
+    >
+      <section class="stage" [attr.aria-label]="t('stageLabel')">
+        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+          <app-glass-scene
+            [mode]="mode()"
+            [tower]="tower()"
+            [turn]="turn()"
+            [fired]="phase() === 'fired'"
+            [kiln]="frame().kiln"
+          />
+        </app-three-stage>
+
+        <div
+          class="board"
+          [class.hum]="round().hums % 2 === 1"
+          [class.hum-b]="round().hums > 0 && round().hums % 2 === 0"
+          [class.fired]="phase() === 'fired'"
+          [class.rainbow]="rainbow()"
+        >
+          @if (mirrorTask(); as mt) {
+            <div
+              class="mirror-board"
+              role="group"
+              [attr.aria-label]="t('windowGroup', { w: mt.window.w, h: mt.window.h })"
+              [style.--w]="mt.window.w"
+              [style.--h]="mt.window.h"
+              [attr.data-line]="mt.window.line"
+              [class.glow-line]="round().lineGlow"
+            >
+              @for (cell of mirrorCells(); track cell.index) {
+                @if (cell.given) {
+                  <span
+                    class="cell given"
+                    [style.--glass]="glassColours[cell.colour]"
+                    [class.clear]="!cell.colour"
+                  ></span>
+                } @else {
+                  <button
+                    type="button"
+                    class="cell"
+                    [attr.data-index]="cell.index"
+                    [style.--glass]="glassColours[cell.colour]"
+                    [class.clear]="!cell.colour"
+                    [tabindex]="cellTabIndex(cell.index)"
+                    [attr.aria-label]="cellLabel(cell.index)"
+                    [disabled]="phase() !== 'work'"
+                    (click)="paint(cell.index)"
+                    (keydown)="cellKey($event, cell.index)"
+                  ></button>
+                }
+              }
+              <svg
+                class="mirror-line"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                @switch (mt.window.line) {
+                  @case ('vertical') {
+                    <line x1="50" y1="-2" x2="50" y2="102" />
+                  }
+                  @case ('horizontal') {
+                    <line x1="-2" y1="50" x2="102" y2="50" />
+                  }
+                  @default {
+                    <line x1="-1" y1="-1" x2="101" y2="101" />
+                  }
+                }
+              </svg>
+            </div>
+          } @else if (spotTask(); as st) {
+            <div class="spot-row" role="group" [attr.aria-label]="t('askSpot')">
+              @for (window of st.windows; track $index) {
+                <button
+                  type="button"
+                  class="choice spot-choice"
+                  [attr.aria-label]="spotLabel($index)"
+                  [disabled]="phase() !== 'work'"
+                  (click)="chooseWindow($index)"
+                >
+                  <app-glass-pane
+                    [grid]="window"
+                    [line]="st.line"
+                    [style.--ratio]="(window.w + 0.4) / (window.h + 0.4)"
+                  />
+                  <span class="choice-number" aria-hidden="true">{{ $index + 1 }}</span>
+                </button>
+              }
+            </div>
+          } @else if (lineTask(); as lt) {
+            <app-glass-pane
+              class="line-window"
+              [grid]="lt.window"
+              [style.--ratio]="(lt.window.w + 0.4) / (lt.window.h + 0.4)"
+            />
+          } @else if (piecesTask(); as pt) {
+            <app-glass-outline
+              class="outline-board"
+              [rows]="pt.outline.rows"
+              [pieces]="placedPieces()"
+              [held]="heldPiece()"
+              [dragging]="!!floating()"
+              [glow]="phase() === 'name' ? work().nameTarget : null"
+              [rainbow]="rainbow()"
+              [style.--ratio]="outlineRatio()"
+              (grab)="grabPlaced($event)"
+              (pointerdown)="outlineDown($event)"
+            />
+          }
+        </div>
+        @if (mode() === 'tower') {
+          <p class="front-tag" aria-hidden="true">{{ t('frontTag') }}</p>
+        }
+        @if (banner(); as banner) {
+          <p class="banner" aria-hidden="true">{{ t(banner) }}</p>
+        }
+        @if (reward(); as reward) {
+          <ui-reward-burst
+            [cheer]="reward.cheer"
+            [tags]="reward.tags"
+            [points]="reward.points"
+            [tone]="reward.tone"
+            [delay]="scene.ready() ? 0.5 : 0"
+          />
+        }
+      </section>
+
+      <div class="controls">
+        <p class="order-line">{{ orderLine() }}</p>
+        <p class="ask">{{ phase() === 'name' ? t('askShape') : taskPrompt() }}</p>
+        <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
+        @if (round().help; as help) {
+          <p class="hint" role="alert">
+            <strong>{{ t('hintLead') }}</strong> {{ t(help.key, help.values) }}
+          </p>
+        }
+
+        @if (phase() === 'fired') {
+          <div class="after-fire">
+            <button type="button" class="button primary next-button" (click)="next()">
+              {{ round().index + 1 < length() ? t('nextWindow') : t('seeNote')
+              }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else if (phase() === 'name') {
+          <div class="shape-row" role="group" [attr.aria-label]="t('askShape')">
+            @for (name of shapeChoices; track name) {
+              <button type="button" class="choice shape-choice" (click)="chooseShape(name)">
+                <svg viewBox="0 0 32 32" aria-hidden="true">
+                  @switch (name) {
+                    @case ('triangle') {
+                      <path d="M4 27h24L4 5z" />
+                    }
+                    @case ('square') {
+                      <path d="M6 6h20v20H6z" />
+                    }
+                    @case ('parallelogram') {
+                      <path d="M2 25h18l10-18H12z" />
+                    }
+                    @default {
+                      <path d="M2 10h28v12H2z" />
+                    }
+                  }
+                </svg>
+                {{ shapeName(name) }}
+              </button>
+            }
+          </div>
+        } @else {
+          @if (mirrorTask()) {
+            <div class="mirror-controls">
+              @if (palette().length > 1) {
+                <div class="palette" role="radiogroup" [attr.aria-label]="t('paletteLabel')">
+                  @for (colour of palette(); track colour) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="swatch"
+                      [style.--glass]="glassColours[colour]"
+                      [attr.aria-checked]="work().colour === colour"
+                      [attr.aria-label]="colourName(colour)"
+                      (click)="pickColour(colour)"
+                    ></button>
+                  }
+                </div>
+              }
+              <button type="button" class="button primary fire-button" (click)="fireMirror()">
+                {{ t('fireButton') }}
+              </button>
+            </div>
+          } @else if (lineTask(); as lt) {
+            <div class="line-row" role="group" [attr.aria-label]="t('askLine')">
+              @for (line of lt.options; track line) {
+                <button type="button" class="choice line-choice" (click)="chooseLine(line)">
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="4" y="4" width="24" height="24" rx="3" />
+                    @switch (line) {
+                      @case ('vertical') {
+                        <line x1="16" y1="1" x2="16" y2="31" />
+                      }
+                      @case ('horizontal') {
+                        <line x1="1" y1="16" x2="31" y2="16" />
+                      }
+                      @default {
+                        <line x1="2" y1="2" x2="30" y2="30" />
+                      }
+                    }
+                  </svg>
+                  {{ lineLabel(line) }}
+                </button>
+              }
+            </div>
+          } @else if (piecesTask()) {
+            <ul class="tray" [attr.aria-label]="t('trayLabel')">
+              @for (piece of work().pieces; track $index) {
+                <li>
+                  <button
+                    type="button"
+                    class="tray-piece"
+                    [class.set]="!!piece.at"
+                    [attr.aria-pressed]="work().held === $index"
+                    [attr.aria-label]="pieceLabel($index)"
+                    (pointerdown)="trayDown($index, $event)"
+                    (click)="trayClick($index, $event)"
+                  >
+                    <app-piece-icon
+                      [kind]="piece.kind"
+                      [pose]="piece.pose"
+                      [index]="$index"
+                      [rainbow]="rainbow()"
+                    />
+                  </button>
+                </li>
+              }
+            </ul>
+            <div class="piece-actions" [class.idle]="work().held === null">
+              <button
+                type="button"
+                class="tool turn-button"
+                [disabled]="work().held === null"
+                [attr.aria-label]="t('turnButton')"
+                [title]="t('turnButton')"
+                (click)="turnHeld()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="tool flip-button"
+                [disabled]="work().held === null"
+                [attr.aria-label]="t('flipButton')"
+                [title]="t('flipButton')"
+                (click)="flipHeld()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z" />
+                </svg>
+              </button>
+              <div class="dpad" role="group" [attr.aria-label]="t('moveLabel')">
+                <button
+                  type="button"
+                  class="tool"
+                  [disabled]="work().held === null"
+                  [attr.aria-label]="t('moveLeft')"
+                  (click)="moveHeld(-1, 0)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="tool"
+                  [disabled]="work().held === null"
+                  [attr.aria-label]="t('moveUp')"
+                  (click)="moveHeld(0, -1)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="tool"
+                  [disabled]="work().held === null"
+                  [attr.aria-label]="t('moveDown')"
+                  (click)="moveHeld(0, 1)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="tool"
+                  [disabled]="work().held === null"
+                  [attr.aria-label]="t('moveRight')"
+                  (click)="moveHeld(1, 0)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+                </button>
+              </div>
+              <button
+                type="button"
+                class="button primary place-button"
+                [disabled]="work().held === null"
+                (click)="placeHeld()"
+              >
+                {{ t('placeButton') }}
+              </button>
+            </div>
+          } @else if (countTask(); as ct) {
+            <ng-container *ngTemplateOutlet="turner" />
+            <div class="number-row" role="group" [attr.aria-label]="t('askCount')">
+              @for (n of ct.choices; track n) {
+                <button type="button" class="choice number-choice" (click)="chooseCount(n)">
+                  {{ n }}
+                </button>
+              }
+            </div>
+          } @else if (viewTask(); as vt) {
+            <ng-container *ngTemplateOutlet="turner" />
+            <div class="picture-row" role="group" [attr.aria-label]="taskPrompt()">
+              @for (picture of vt.choices; track $index) {
+                <button
+                  type="button"
+                  class="choice picture-choice"
+                  [attr.aria-label]="viewChoiceLabel($index)"
+                  (click)="chooseView($index)"
+                >
+                  <app-tower-picture [picture]="picture" />
+                </button>
+              }
+            </div>
+          } @else if (buildTask(); as bt) {
+            <div class="build-row">
+              <figure class="plan-card">
+                <app-tower-picture [plan]="bt.tower" />
+                <figcaption>{{ t('planCaption') }}</figcaption>
+              </figure>
+              <div
+                class="pad"
+                role="group"
+                [attr.aria-label]="t('padLabel')"
+                [style.--w]="bt.tower.w"
+              >
+                @for (cell of padCells(); track cell.index) {
+                  <div class="pad-cell">
+                    <button
+                      type="button"
+                      class="pad-add"
+                      [attr.aria-label]="padLabel(cell, true)"
+                      (click)="addCube(cell.index, 1)"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      class="pad-remove"
+                      [attr.aria-label]="padLabel(cell, false)"
+                      [disabled]="!cell.height"
+                      (click)="addCube(cell.index, -1)"
+                    >
+                      −
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="build-actions">
+              <ng-container *ngTemplateOutlet="turner" />
+              <button type="button" class="button primary fire-button" (click)="fireTower()">
+                {{ t('fireTower') }}
+              </button>
+            </div>
+          }
+        }
+        <ng-template #turner>
+          <div class="turner" role="group" [attr.aria-label]="t('turnTower')">
+            <button
+              type="button"
+              class="tool view-button"
+              [attr.aria-label]="t('turnLeft')"
+              (click)="turnView(-1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" />
+              </svg>
+            </button>
+            <span class="turn-tag">{{ t('turnTower') }}</span>
+            <button
+              type="button"
+              class="tool view-button"
+              [attr.aria-label]="t('turnRight')"
+              (click)="turnView(1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" />
+              </svg>
+            </button>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+    @if (floating(); as float) {
+      <svg
+        class="floating-piece"
+        aria-hidden="true"
+        [attr.viewBox]="float.view"
+        [style.left.px]="float.left"
+        [style.top.px]="float.top"
+        [style.width.px]="float.width"
+        [style.height.px]="float.height"
+      >
+        <path [attr.d]="float.d" [attr.fill]="float.fill" [attr.stroke]="float.fill" />
+      </svg>
+    }
+    @if (coachOpen()) {
+      <ui-coach-dialog [title]="t('demoTitle')" [go]="t('coachGo')" (done)="closeCoach()">
+        <app-glass-demo [topic]="stage().topic" [stage]="stage().stage" />
+      </ui-coach-dialog>
+    }
+  }
+</section>
