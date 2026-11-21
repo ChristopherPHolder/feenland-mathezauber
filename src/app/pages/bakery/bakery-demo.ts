@@ -146,7 +146,10 @@ export function demoSteps(kind: DemoKind, pieces: number): readonly Step[] {
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(steps()[step()].caption) }}</p>
+    <!-- A fresh caption per step: changing centred text in place reads as a layout shift. -->
+    @for (caption of [steps()[step()].caption]; track caption) {
+      <p class="caption" aria-hidden="true">{{ t(caption) }}</p>
+    }
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './bakery-demo.css',

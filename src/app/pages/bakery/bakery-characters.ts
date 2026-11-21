@@ -356,7 +356,8 @@ export class Bruno {
       browSkew = mix(browSkew, 1, puzzle);
       browLift = mix(browLift, 0.5, puzzle);
     }
-    if (cheer < 1.2) {
+    // A slip after a cheer cuts the cheer short: the newer moment is the one to read.
+    if (cheer < 1.2 && pose.cheerAt >= pose.shrugAt) {
       // Crouch, leap with his arms flung up, land squashed, settle.
       const jump = cheerJump(cheer);
       const arms = smooth(cheer / 0.2) * (1 - smooth((cheer - 0.9) / 0.3));
