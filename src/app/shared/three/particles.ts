@@ -167,7 +167,7 @@ export const ParticleShape = {
   Glow: 0,
   /** A four-pointed twinkle with a white-hot heart. */
   Sparkle: 1,
-  /** A soft puff, densest in the middle: flour, steam, snow dust. */
+  /** A soft dot with a narrow bright heart: flour, steam, snow dust, crisp little sparks. */
   Puff: 2,
   /** A crisp crumb or sprinkle, lit along its top edge. */
   Crumb: 3,
@@ -650,7 +650,7 @@ function boxDistance(x: number, y: number, cx: number, cy: number, hx: number, h
 
 /** The glow every round light uses: a hot middle and a long soft halo. */
 function glow(r: number): number {
-  return (1 - 0.48 * smoothstep(0.12, 0.42, r)) * (1 - smoothstep(0.3, 1, r));
+  return (1 - 0.4 * smoothstep(0.1, 0.45, r)) * (1 - smoothstep(0.35, 1, r));
 }
 
 /**
@@ -700,10 +700,10 @@ export function shapeTexel(shape: number, x: number, y: number, aa: number, out:
       break;
     }
     case ParticleShape.Star: {
-      const d = starDistance(x, 0.06 - y, 0.72, 0.42) - 0.05;
-      const body = fill(d, aa);
-      out.alpha = Math.max(body, 0.85 * (1 - smoothstep(0, 0.32, d)));
-      out.white = 0.25 * body;
+      // Rounded points, and a halo like a blurred shadow of the star: bright at its edge, soon gone.
+      const d = starDistance(x, 0.05 - y, 0.77, 0.43) - 0.07;
+      const halo = 0.9 / (1 + Math.exp((1.702 * d) / 0.125));
+      out.alpha = Math.max(fill(d, aa), 1 - (1 - halo) * (1 - halo));
       break;
     }
     case ParticleShape.Smoke: {

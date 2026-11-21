@@ -30,7 +30,7 @@ import {
   shake,
   smooth,
 } from '../../shared/three/motion';
-import { ParticleSystem } from '../../shared/three/particles';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import type { ConstellationId } from './star-constellations';
@@ -834,6 +834,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     drag = 0,
   ) {
     const spec = this.sparks.spec;
+    // The soft dot has the narrow bright heart that keeps sparks crisp rather than round.
+    spec.shape = ParticleShape.Puff;
     spec.life = life;
     spec.size = size;
     spec.color.copy(color);
