@@ -9,10 +9,10 @@ import { DragonFace, Emblem, Icon } from '@feenland/ui';
 import { levels as wallLevels } from '../number-wall/number-wall';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../hatchery/dragon-portraits';
-import { STAGES } from '../hatchery/dragons';
-import { EggIcon } from '../hatchery/egg-icon';
-import { HatcheryStore } from '../hatchery/hatchery-store';
-import { hatcheryText } from '../hatchery/hatchery-messages';
+import { STAGES } from '../../core/dragons/dragons';
+import { EggIcon } from '../../shared/egg-icon';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { hatcheryText } from '../../core/dragons/hatchery-messages';
 const playLabels: Readonly<Record<string, MessageKey>> = {
   'fairy-defense': 'fairyPlay',
   crocodile: 'crocodilePlay',

@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import type { Dragon } from './dragons';
+import type { Dragon } from '../core/dragons/dragons';
 
 let nextId = 0;
 

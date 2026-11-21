@@ -7,7 +7,7 @@ import {
   Spring,
   squashStretch,
 } from '../../shared/three/motion';
-import type { Dragon } from './dragons';
+import type { Dragon } from '../../core/dragons/dragons';
 import { buildBaby, buildGrand, buildYoung } from './dragon-forms';
 import { DragonRig, paint, paints } from './dragon-parts';
 import { mergeStatic } from './merge-static';
