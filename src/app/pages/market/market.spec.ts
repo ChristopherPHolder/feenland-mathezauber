@@ -176,6 +176,10 @@ describe('The Fairy Market', () => {
     const lines = [...root.querySelectorAll('.list li')].map((li) => li.textContent!);
     expect(lines).toHaveLength(2);
     expect(lines[0]).toContain(`2 × ${en.nameCookie}`);
+    const spoken = (
+      fixture.componentInstance as unknown as { spokenAsk: () => string }
+    ).spokenAsk();
+    expect(spoken).toContain(`2 × ${en.nameCookie}: €3.`);
     type(fixture, 13);
     payExactly(fixture);
     type(fixture, 7);

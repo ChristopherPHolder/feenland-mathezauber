@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vite-plus/test';
 import { NumberWallComponent } from './number-wall.component';
-import { GameAudio } from '../fairy-defense/game-audio';
+import { GameAudio } from '../../shared/game-audio';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { NumberWallStore } from './number-wall-store';

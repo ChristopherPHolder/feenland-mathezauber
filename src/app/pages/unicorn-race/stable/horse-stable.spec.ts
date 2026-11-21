@@ -116,6 +116,10 @@ describe('the Stable', () => {
       mane: 'ocean',
       marking: 'none',
       horn: 'gold',
+      hair: 'flowing',
+      eyes: 'dark',
+      hooves: 'natural',
+      wings: 'soft',
     });
   });
 
@@ -123,7 +127,7 @@ describe('the Stable', () => {
     const { store, tab, choose, find, element } = setup();
     tab('Markings');
     const names = [...element.querySelectorAll('.kind-name')].map((name) => name.textContent);
-    expect(names).toEqual(['None', 'Star', 'Blaze', 'Socks', 'Spots']);
+    expect(names).toEqual(['None', 'Star', 'Blaze', 'Socks', 'Spots', 'Patches']);
     choose('marking', 2);
     expect(store.save().horse.marking).toBe('blaze');
     expect(find('.flat app-racer .blaze')).toBeTruthy();
@@ -132,17 +136,57 @@ describe('the Stable', () => {
     expect(flat.style.getPropertyValue('--sock-near')).toMatch(/^url\(#racer-sock-\d+-near\)$/);
     expect(flat.querySelector('linearGradient')).toBeTruthy();
     tab('Horn & wings');
-    expect(find('.horns-title').textContent).toContain('Horn colour');
+    expect(find('.extra-title').textContent).toContain('Horn colour');
     choose('horn', 3);
     expect(store.save().horse.horn).toBe('crystal');
     expect(flat.style.getPropertyValue('--horn')).toBe('#c4f4ff');
     choose('kind', 3);
-    expect(find('.horns').classList).toContain('is-hidden');
+    expect(find('.extras').classList).toContain('is-hidden');
     expect(element.querySelector<HTMLInputElement>('input[name="horse-horn"]')!.disabled).toBe(
       true,
     );
     // The horn colour is kept for when the horn comes back.
     expect(store.save().horse.horn).toBe('crystal');
+  });
+
+  it('gives wings, hooves, hairstyles and eyes their own colours and styles', () => {
+    const { store, tab, choose, find, element } = setup();
+    tab('Horn & wings');
+    // A unicorn has no wings to colour; a winged unicorn colours its horn and wings in one row.
+    expect(element.querySelector('input[name="horse-wings"]')).toBeNull();
+    choose('kind', 2);
+    const titles = [...element.querySelectorAll('.extra-title')].map((title) => title.textContent);
+    expect(titles).toEqual(['Horn colour', 'Wing colour']);
+    choose('wings', 1);
+    expect(store.save().horse.wings).toBe('rainbow');
+    const flat = find<HTMLElement>('.flat app-racer');
+    expect(flat.style.getPropertyValue('--wing-fill')).toMatch(/^url\(#racer-sock-\d+-wing\)$/);
+    expect(flat.querySelectorAll('linearGradient stop')).toHaveLength(6);
+    // A pegasus has no horn, so only its wings are coloured.
+    choose('kind', 1);
+    expect(element.querySelector('input[name="horse-horn"]')).toBeNull();
+    expect(element.querySelector('input[name="horse-wings"]:checked')).toBeTruthy();
+    tab('Coat');
+    choose('hooves', 1);
+    expect(store.save().horse.hooves).toBe('gold');
+    expect(flat.style.getPropertyValue('--hoof')).toBe('#ffd54a');
+    tab('Mane');
+    const styles = [...element.querySelectorAll('input[name="horse-hair"]')].map((radio) =>
+      radio.closest('label')?.textContent?.trim(),
+    );
+    expect(styles).toEqual(['Flowing', 'Long', 'Short', 'Braided']);
+    choose('hair', 3);
+    expect(store.save().horse.hair).toBe('braids');
+    expect(flat.classList).toContain('is-braided');
+    expect(flat.querySelectorAll('.braid ellipse').length).toBeGreaterThan(5);
+    tab('Markings');
+    choose('marking', 5);
+    expect(store.save().horse.marking).toBe('pinto');
+    expect(flat.querySelectorAll('.spots path')).toHaveLength(3);
+    choose('eyes', 2);
+    expect(store.save().horse.eyes).toBe('green');
+    expect(flat.style.getPropertyValue('--eye')).toBe('#29ad6a');
+    expect(flat.querySelector('.pupil')).toBeTruthy();
   });
 
   it('dresses the horse in earned keepsakes and shows how to earn the rest', () => {
