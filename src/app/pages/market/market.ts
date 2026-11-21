@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   Component,
   computed,
@@ -35,6 +35,7 @@ import {
   GOLDEN_STREAK,
   GOOD_IDS,
   GoodId,
+  Item,
   isFewest,
   isFewestChange,
   isMastered,
@@ -59,6 +60,7 @@ import { Denomination, fewestCoins, formatMoney, isNote, total } from './market-
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
+import { MarketBasket, SHOPPING_PURSE } from './market-basket';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
 
@@ -119,6 +121,7 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
 @Component({
   selector: 'app-market',
   imports: [
+    NgOptimizedImage,
     RouterLink,
     Icon,
     NumberPad,
@@ -127,6 +130,7 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
     GameHeader,
     ThreeStage,
     MarketShop,
+    MarketBasket,
     MarketMoney,
     MarketDemo,
   ],
@@ -174,6 +178,15 @@ export class Market {
     this.stage();
     return false;
   });
+  protected readonly freeTrip = linkedSignal({ source: this.stage, computation: () => false });
+  private readonly freeStart = viewChild<ElementRef<HTMLButtonElement>>('freeStart');
+
+  protected leaveFreeTrip() {
+    this.started.set(false);
+    this.freeTrip.set(false);
+    requestAnimationFrame(() => this.freeStart()?.nativeElement.focus());
+  }
+
   protected readonly paces = MARKET_PACES;
   protected readonly pace = signal<MarketPace>(this.readPace());
   protected readonly timed = computed(() => this.pace() !== 'off');
@@ -204,8 +217,10 @@ export class Market {
       chosen: this.round().chosen.includes(index),
     })),
   );
-  protected readonly turnsTotal = computed(() => this.stage().turns);
-  protected readonly big = computed(() => this.round().index === this.turnsTotal() - 1);
+  protected readonly turnsTotal = computed(() => this.round().turns.length);
+  protected readonly big = computed(
+    () => this.turnsTotal() > 1 && this.round().index === this.turnsTotal() - 1,
+  );
   protected readonly step = computed<Step>(
     () => this.turn().steps[Math.min(this.round().step, this.turn().steps.length - 1)],
   );
@@ -268,7 +283,17 @@ export class Market {
   );
   /** Change and till turns have no purse to look at: the note in hand is all that matters. */
   protected readonly showPurse = computed(() => this.step() !== 'change' && this.step() !== 'give');
-  protected readonly film = computed(() => filmFor(this.stage().skill));
+  protected readonly film = computed(() =>
+    filmFor(
+      this.freeTrip()
+        ? this.step() === 'pay'
+          ? 'notes'
+          : this.step() === 'left'
+            ? 'left'
+            : 'twoTreats'
+        : this.stage().skill,
+    ),
+  );
   protected readonly filmAlternate = computed(
     () =>
       this.started() &&
@@ -280,10 +305,12 @@ export class Market {
   );
   protected readonly guideNow = computed(() => this.shopping() && (this.guided() || this.idle()));
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.turnsTotal()));
-  protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
+  private readonly scoreId = computed(() => (this.freeTrip() ? 'market-basket' : this.levelId()));
+  protected readonly best = computed(() => this.scores.best()[this.scoreId()] ?? 0);
   protected readonly turnSlots = computed(() =>
     Array.from({ length: this.turnsTotal() }, (_, index) => index),
   );
+  protected readonly purseTotalLeft = computed(() => purseTotal(this.turn()) - this.turn().price);
   protected readonly shelfSlots = GOOD_IDS;
   protected readonly spent = computed(() =>
     this.round().bought.reduce((sum, item) => sum + item.price, 0),
@@ -321,9 +348,6 @@ export class Market {
       cheers: round.cheers,
     };
   });
-  protected readonly introFrame = computed<MarketFrame>(() =>
-    stillFrame({ shelf: this.scores.shelf().length, good: 'honey' }),
-  );
   protected readonly outcomeFrame = computed<MarketFrame>(() =>
     stillFrame({
       phase: 'complete',
@@ -398,9 +422,31 @@ export class Market {
     }
   }
 
+  protected checkout(items: readonly Item[]) {
+    const price = items.reduce((sum, item) => sum + item.price, 0);
+    if (!items.length || price > total(SHOPPING_PURSE)) return;
+    this.startRound([
+      {
+        good: items[0].good,
+        items,
+        price,
+        purse: SHOPPING_PURSE,
+        steps: items.length > 1 ? ['total', 'pay', 'left'] : ['pay', 'left'],
+        look: 'tag',
+      },
+    ]);
+    requestAnimationFrame(() => this.questionHeading()?.nativeElement.focus());
+  }
+
+  private readonly questionHeading = viewChild<ElementRef<HTMLElement>>('questionHeading');
+
   protected play() {
+    this.startRound(this.stage().round(this.random));
+  }
+
+  private startRound(turns: readonly MarketTurn[]) {
     this.stopTimers();
-    this.round.set(this.fresh());
+    this.round.set(this.fresh(turns));
     this.started.set(true);
     this.saveFailed.set(false);
     this.newBest.set(false);
@@ -410,9 +456,9 @@ export class Market {
     this.beginTurn();
   }
 
-  private fresh(): Round {
+  private fresh(turns: readonly MarketTurn[] = this.stage().round(this.random)): Round {
     return {
-      turns: this.stage().round(this.random),
+      turns,
       index: 0,
       step: 0,
       phase: 'shop',
@@ -490,8 +536,21 @@ export class Market {
       return;
     }
     const result = checkPay(this.trayCoins(), turn.price);
-    if (result === 'ok') this.solve('bought', isFewest(turn, this.trayCoins()));
-    else this.slip(result);
+    if (result !== 'ok') return this.slip(result);
+    if (turn.steps[this.round().step + 1] === 'left') {
+      this.round.update((round) => ({
+        ...round,
+        step: round.step + 1,
+        tray: [],
+        typed: '',
+        ...this.purchase(round, 'bought'),
+      }));
+      this.status.set({ key: 'cheer2' });
+      this.sounds.play('till');
+      this.armIdle();
+      return;
+    }
+    this.solve('bought', isFewest(turn, this.trayCoins()));
   }
 
   protected judge(enough: boolean) {
@@ -578,7 +637,9 @@ export class Market {
     if (!this.shopping() || this.step() !== 'plan') return;
     const result = checkPlan(this.turn(), this.round().chosen);
     if (result !== 'ok')
-      return this.slip(result, result === 'overBudget' ? { budget: this.purseText() } : {});
+      return result === 'overBudget'
+        ? this.slip('planOverBudget', { budget: this.purseText() })
+        : this.slip(result);
     this.round.update((round) => ({ ...round, step: round.step + 1, typed: '' }));
     this.sounds.play('chime');
     this.status.set({ key: 'planRight' });
@@ -603,6 +664,22 @@ export class Market {
     this.status.set({ key, values });
     this.sounds.play('nope');
     this.armIdle();
+  }
+
+  /**
+   * What a finished turn does to the basket and the till. A wish-jar day only saves: nothing
+   * is bought and the till stays quiet.
+   */
+  private purchase(round: Round, outcome: 'bought' | 'putBack' | 'saved') {
+    if (outcome === 'saved')
+      return { outcome: 'none' as const, pays: round.pays, bought: round.bought };
+    const turn = round.turns[round.index];
+    const goods = turn.items ?? [{ good: turn.good, price: turn.price }];
+    return {
+      outcome,
+      pays: round.pays + 1,
+      bought: outcome === 'bought' ? [...round.bought, ...goods] : round.bought,
+    };
   }
 
   /**
@@ -644,12 +721,7 @@ export class Market {
       gain,
       badges,
       cheer,
-      // A shopping list goes into the basket, and onto the receipt, treat by treat.
-      bought:
-        outcome === 'bought'
-          ? [...round.bought, ...(turn.items ?? [{ good: turn.good, price: turn.price }])]
-          : round.bought,
-      pays: outcome === 'saved' ? round.pays : round.pays + 1,
+      ...(round.outcome === 'none' ? this.purchase(round, outcome) : {}),
     });
     this.status.set(
       outcome === 'saved'
@@ -665,7 +737,8 @@ export class Market {
     if (!round.golden && golden) this.status.set({ key: 'goldenStart' });
     this.hatchery.warm();
     if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
-    this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
+    if (round.outcome === 'none')
+      this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
     this.sounds.play('chime', streak * 2);
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
@@ -697,9 +770,9 @@ export class Market {
   private finish(round: Round) {
     this.stopTimers();
     this.round.set({ ...round, phase: 'complete', cheers: round.cheers + 1 });
-    this.saveFailed.set(!this.record());
+    this.saveFailed.set(!this.freeTrip() && !this.record());
     const result = this.scores.record(
-      this.levelId(),
+      this.scoreId(),
       round.score,
       round.bought.map((item) => item.good),
     );

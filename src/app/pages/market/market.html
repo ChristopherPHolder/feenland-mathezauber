@@ -5,13 +5,17 @@
 >
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [detail]="
+      freeTrip()
+        ? t('freeTrip')
+        : t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))
+    "
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
   />
 
-  @if (!started()) {
+  @if (!started() && !freeTrip()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
       <nav class="level-strip" [attr.aria-label]="t('allLevels')">
@@ -78,6 +82,9 @@
         <button class="button primary" type="button" (click)="play()">
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
+        <button #freeStart class="button secondary" type="button" (click)="freeTrip.set(true)">
+          {{ t('freeTrip') }}
+        </button>
       </div>
       <section class="shelf" aria-labelledby="shelf-title">
         <h3 id="shelf-title">
@@ -102,6 +109,8 @@
         </ol>
       </section>
     </section>
+  } @else if (!started()) {
+    <app-market-basket (checkout)="checkout($event)" (leave)="leaveFreeTrip()" />
   } @else if (round().phase === 'complete') {
     <section
       #outcome
@@ -115,13 +124,22 @@
           <app-market-shop [frame]="outcomeFrame()" />
         </app-three-stage>
         <section class="receipt" aria-labelledby="receipt-title">
-          <h3 id="receipt-title">{{ t('receipt') }}</h3>
+          <h2 id="receipt-title">{{ t('receipt') }}</h2>
           @if (round().bought.length) {
             <ul>
               @for (item of round().bought; track $index) {
                 <li>
-                  <span class="receipt-good"
-                    ><span aria-hidden="true">{{ emoji[item.good] }}</span>
+                  <span class="receipt-good">
+                    @if (freeTrip()) {
+                      <img
+                        [ngSrc]="'/images/market/' + item.good + '.webp'"
+                        width="32"
+                        height="32"
+                        alt=""
+                      />
+                    } @else {
+                      <span aria-hidden="true">{{ emoji[item.good] }}</span>
+                    }
                     {{ goodLabel(item.good) }}</span
                   >
                   <span class="receipt-price">{{ money(item.price) }}</span>
@@ -132,6 +150,9 @@
               <span>{{ t('receiptTotal') }}</span>
               <strong>{{ money(spent()) }}</strong>
             </p>
+            @if (freeTrip()) {
+              <p>{{ t('stillLeft', { amount: money(purseTotalLeft()) }) }}</p>
+            }
           } @else {
             <p>{{ t('receiptEmpty') }}</p>
           }
@@ -174,7 +195,14 @@
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
         <div class="outcome-actions">
-          @if (nextLink(); as next) {
+          @if (freeTrip()) {
+            <button class="button primary" type="button" (click)="started.set(false)">
+              {{ t('again') }}
+            </button>
+            <button class="button secondary" type="button" (click)="leaveFreeTrip()">
+              {{ t('backLevels') }}
+            </button>
+          } @else if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
@@ -186,74 +214,80 @@
               {{ t('celebrate') }}<ui-icon kind="arrow" />
             </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          @if (!freeTrip()) {
+            <button class="button secondary" type="button" (click)="play()">
+              {{ t('again') }}
+            </button>
+          }
         </div>
       </div>
     </section>
   } @else {
-    <div class="hud">
-      <ol
-        class="turn-strip"
-        [attr.aria-label]="t('turnsHud', { n: round().log.length, total: turnsTotal() })"
-      >
-        @for (slot of turnSlots(); track slot) {
-          <li
-            class="turn-slot"
-            [class.done]="slot < round().log.length"
-            [class.first]="round().log[slot]"
-            [class.current]="slot === round().index"
-            [class.big]="slot === turnsTotal() - 1"
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 24 24">
-              <path class="handle" d="M7 9a5 5 0 0 1 10 0" />
-              <path class="bag" d="M4 9h16l-2 12H6z" />
-              @if (round().log[slot]) {
-                <path
-                  class="slot-star"
-                  d="m12 11 1.4 2.8 3 .4-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.4z"
-                />
-              }
-            </svg>
-          </li>
-        }
-      </ol>
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openHelp()"
-      >
-        ?
-      </button>
-      <p class="points" [class.bump]="round().phase === 'solved'">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
-      @if (round().golden) {
-        <p class="golden-chip">{{ t('goldenChip') }}</p>
-      }
-      @if (timed()) {
-        <p class="sun-chip" [class.set]="sunset() >= 1" [style.--sunset]="sunset()">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="hill" d="M1 22q11-9 22 0z" />
-            <circle class="sun" cx="12" [attr.cy]="6 + sunset() * 12" r="5" />
-          </svg>
-          <span>{{ t('sun') }}: {{ t(sunset() >= 1 ? 'sunDown' : 'sunUp') }}</span>
-          <span class="sun-meter" aria-hidden="true"><span></span></span>
+    @if (started()) {
+      <div class="hud">
+        <ol
+          class="turn-strip"
+          [attr.aria-label]="t('turnsHud', { n: round().log.length, total: turnsTotal() })"
+        >
+          @for (slot of turnSlots(); track slot) {
+            <li
+              class="turn-slot"
+              [class.done]="slot < round().log.length"
+              [class.first]="round().log[slot]"
+              [class.current]="slot === round().index"
+              [class.big]="slot === turnsTotal() - 1"
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 24 24">
+                <path class="handle" d="M7 9a5 5 0 0 1 10 0" />
+                <path class="bag" d="M4 9h16l-2 12H6z" />
+                @if (round().log[slot]) {
+                  <path
+                    class="slot-star"
+                    d="m12 11 1.4 2.8 3 .4-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.4z"
+                  />
+                }
+              </svg>
+            </li>
+          }
+        </ol>
+        <button
+          type="button"
+          class="help"
+          [attr.aria-label]="t('help')"
+          [title]="t('help')"
+          (click)="openHelp()"
+        >
+          ?
+        </button>
+        <p class="points" [class.bump]="round().phase === 'solved'">
+          <span>{{ t('points') }}</span>
+          <strong>{{ i.format(round().score) }}</strong>
         </p>
-      }
-    </div>
+        @if (round().golden) {
+          <p class="golden-chip">{{ t('goldenChip') }}</p>
+        }
+        @if (timed()) {
+          <p class="sun-chip" [class.set]="sunset() >= 1" [style.--sunset]="sunset()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="hill" d="M1 22q11-9 22 0z" />
+              <circle class="sun" cx="12" [attr.cy]="6 + sunset() * 12" r="5" />
+            </svg>
+            <span>{{ t('sun') }}: {{ t(sunset() >= 1 ? 'sunDown' : 'sunUp') }}</span>
+            <span class="sun-meter" aria-hidden="true"><span></span></span>
+          </p>
+        }
+      </div>
+    }
     <div class="play-area">
       <section class="board" [class.big]="big()" [attr.aria-label]="t('boardLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-market-shop [frame]="frame()" />
         </app-three-stage>
-        @if (big() && round().phase === 'shop') {
+        @if (started() && big() && round().phase === 'shop') {
           <p class="big-banner" aria-hidden="true">{{ t('bigBanner') }}</p>
         }
-        @if (reward(); as reward) {
+        @if (started() && reward(); as reward) {
           <ui-reward-burst
             class="reward"
             [kind]="reward.kind"
@@ -265,17 +299,23 @@
         }
       </section>
       <div class="controls">
-        <div class="question">
-          <p class="turn-name">
-            {{
-              big()
-                ? t('bigTurn')
-                : t(turn().jar ? 'dayCount' : 'turnCount', {
-                    n: round().index + 1,
-                    total: turnsTotal(),
-                  })
-            }}
-          </p>
+        <div class="question" #questionHeading tabindex="-1">
+          @if (freeTrip()) {
+            <p class="counter-step">
+              {{ t(step() === 'total' ? 'addPrices' : step() === 'pay' ? 'payOlli' : 'countLeft') }}
+            </p>
+          } @else {
+            <p class="turn-name">
+              {{
+                big()
+                  ? t('bigTurn')
+                  : t(turn().jar ? 'dayCount' : 'turnCount', {
+                      n: round().index + 1,
+                      total: turnsTotal(),
+                    })
+              }}
+            </p>
+          }
           @if (step() === 'plan') {
             <p class="plan-label">{{ t('needLabel') }}</p>
           }
@@ -283,7 +323,16 @@
             <ul class="list" [attr.aria-label]="t('listLabel')">
               @for (item of listItems(); track $index) {
                 <li>
-                  <span class="good-emoji" aria-hidden="true">{{ emoji[item.good] }}</span>
+                  @if (freeTrip()) {
+                    <img
+                      [ngSrc]="'/images/market/' + item.good + '.webp'"
+                      width="36"
+                      height="36"
+                      alt=""
+                    />
+                  } @else {
+                    <span class="good-emoji" aria-hidden="true">{{ emoji[item.good] }}</span>
+                  }
                   <span class="list-name">{{ item.name }}</span>
                   <strong class="list-price">{{ item.priceText }}</strong>
                 </li>
@@ -415,7 +464,9 @@
                   <app-market-money [value]="value" [scale]="0.86" />
                 </button>
               } @empty {
-                <p class="tray-empty">{{ t(step() === 'give' ? 'trayEmptyTill' : 'trayEmpty') }}</p>
+                <p class="tray-empty">
+                  {{ t(step() === 'give' ? 'trayEmptyTill' : 'trayEmpty') }}
+                </p>
               }
             </div>
             <button
