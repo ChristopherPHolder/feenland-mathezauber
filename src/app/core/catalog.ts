@@ -10,6 +10,7 @@ import { starLevels } from '../pages/star-catcher/star-levels';
 import { fireworkCatalogLevels } from '../pages/fireworks/firework-levels';
 import { gondolaLevels } from '../pages/gondola/gondola-levels';
 import { picnicLevels } from '../pages/picnic/picnic-levels';
+import { glassLevels } from '../pages/glass/glass-levels';
 import { scalesLevels } from '../pages/scales/scales-levels';
 import { duelLevels } from '../pages/dragon-duel/duel';
 import { mineCatalog } from '../pages/mine/mine-math';
@@ -201,6 +202,23 @@ export const worlds: readonly World[] = [
         description: 'mineChapterHelp',
         emblem: '💎',
         levels: mineCatalog,
+      },
+    ],
+  },
+  {
+    id: 'shapes',
+    title: 'shapes',
+    description: 'shapesPreview',
+    emblem: '💎',
+    color: '#5b4a8a',
+    ground: '#ece6f7',
+    chapters: [
+      {
+        id: 'glass-workshop',
+        title: 'glassChapter',
+        description: 'glassChapterHelp',
+        emblem: '🪟',
+        levels: glassLevels,
       },
     ],
   },

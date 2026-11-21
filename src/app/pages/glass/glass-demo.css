@@ -1,0 +1,127 @@
+/* The film draws the workshop's own glass small: a window, a piece, a tower and its plan. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.film {
+  display: grid;
+  place-items: center;
+  width: min(100%, 320px);
+  aspect-ratio: 16 / 10;
+  padding: 10px;
+  border-radius: var(--radius-surface);
+  background: linear-gradient(#e8f3fb, #f6efe2);
+  box-shadow: inset 0 0 0 3px #d8cbe9;
+  transition: background 0.6s ease;
+}
+.film.sunny {
+  background: radial-gradient(circle at 50% 30%, #fff7c4, #ffe9a3 45%, #f6efe2 80%);
+}
+.mirror {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 44 / 34;
+}
+.demo-pane,
+.finger-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.finger-layer {
+  overflow: visible;
+}
+.finger {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 2px #17255540);
+  transition: transform 0.6s ease-in-out;
+}
+.demo-outline {
+  height: 100%;
+  aspect-ratio: 3.2 / 3.2;
+}
+.towers {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+}
+.demo-plan {
+  max-height: 100%;
+}
+.demo-tower {
+  height: 100%;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.steps li.on {
+  background: var(--violet);
+  color: var(--paper);
+}
+.steps li.done {
+  background: var(--success-ground);
+  color: var(--ink);
+}
+.replay {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--violet);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--violet);
+  cursor: pointer;
+}
+.replay svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.replay:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.caption {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+:host-context(.calm-motion) :is(.finger, .film) {
+  transition: none;
+}

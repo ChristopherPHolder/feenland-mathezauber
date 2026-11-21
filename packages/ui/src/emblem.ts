@@ -225,6 +225,23 @@ import { Component, input } from '@angular/core';
         <path d="M22 9q2-4 6-4M30 7q1-3 4-3" stroke="#3f7d2c" stroke-width="1.6" />
       </svg>
     }
+    @case ('glass-workshop') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M14 28a18 18 0 0 1 18-18v24H14z" fill="#e0445f" />
+        <path d="M32 10a18 18 0 0 1 18 18v6H32z" fill="#f2a227" />
+        <path d="M14 34h18v24H14z" fill="#3d9be0" />
+        <path d="M32 34h18v24H32z" fill="#47b25a" />
+        <path d="M14 58V28a18 18 0 0 1 36 0v30zM14 34h36M32 10v48" stroke-width="3" />
+        <path d="M8 58h48" />
+        <path d="m53 6 1.4 3.6L58 11l-3.6 1.4L53 16l-1.4-3.6L48 11l3.6-1.4z" class="gold" />
+      </svg>
+    }
+    @case ('shapes') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M20 12h24l12 14-24 28L8 26z" fill="#c6b5ff" />
+        <path d="M8 26h48M20 12l6 14 6 28 6-28 6-14M26 26l6-14 6 14" />
+      </svg>
+    }
     @case ('scales') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M24 58h16l-3-5H27z" fill="#c9a24a" />
