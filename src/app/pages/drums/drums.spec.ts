@@ -106,7 +106,7 @@ describe('the mushroom drums', () => {
         }
       }
     }
-    wait(fixture, 2500);
+    wait(fixture, 3600);
     const outcome = element(fixture).querySelector('app-drum-outcome')!;
     expect(outcome.querySelector('h2')!.textContent).toContain(en.perfect);
     expect(outcome.querySelectorAll('.star.earned').length).toBe(3);

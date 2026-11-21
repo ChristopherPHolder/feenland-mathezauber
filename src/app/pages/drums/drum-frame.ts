@@ -38,6 +38,13 @@ export interface DrumFrame {
   readonly ring: { readonly start: number; readonly end: number } | null;
   /** The beat grid, for pulsing: beats fall at `origin + k * period`. Null without a beat. */
   readonly beat: { readonly origin: number; readonly period: number } | null;
+  /**
+   * The song's beat grid while the music grooves, in free play too: the forest bounces and the
+   * band nods to it. Null while paused, while the beat holds and after the song.
+   */
+  readonly groove: { readonly origin: number; readonly period: number } | null;
+  /** How the last right answer landed, for its drum hit: see `HitGrade`. */
+  readonly grade: HitGrade;
   /** The game clock in seconds. */
   readonly now: () => number;
   /** The answer is late: Pom waits on the mushroom's edge with a drumroll. */
@@ -59,6 +66,12 @@ export interface DrumFrame {
   /** The game is paused: everything holds still. */
   readonly paused: boolean;
 }
+
+/**
+ * A right answer's drum hit: `perfect` on the beat (or first try in free play) gets the big golden
+ * burst, `good` (late, or after a miss) a smaller, softer one.
+ */
+export type HitGrade = 'perfect' | 'good';
 
 /** The band in the order its instruments join the song. */
 export const BAND = ['drums', 'bass', 'flute', 'bells', 'choir'] as const;

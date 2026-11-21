@@ -25,7 +25,7 @@ import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { DrumDemo } from './drum-demo';
 import { countGuidedAnswer, GUIDE_IDLE_MS, GUIDED_ANSWERS, guidedAnswers } from './drum-guide';
-import { BAND, DrumFrame, FrameMushroom, MAX_LAYERS, stepLabel } from './drum-frame';
+import { BAND, DrumFrame, FrameMushroom, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
 import { DrumIntro } from './drum-intro';
 import { drumText, DrumMessageKey } from './drum-messages';
 import { DrumOutcome, DrumResult } from './drum-outcome';
@@ -66,8 +66,10 @@ import { DrumSounds } from './drum-sounds';
 const TEMPO_KEY = 'feenland.drums-tempo.v1';
 /** How often the round is moved on; the clock, not this interval, decides every time. */
 const TICK_MS = 40;
-/** Pom drums his final roll this long before the finish card. */
-const FINALE_MS = 2200;
+/** Pom drums his final roll and the band celebrates this long before the finish card. */
+const FINALE_MS = 3400;
+/** With calm motion there is no celebration to watch, so the card comes sooner. */
+const CALM_FINALE_MS = 2200;
 const BAND_KEYS: readonly DrumMessageKey[] = [
   'bandDrums',
   'bandBass',
@@ -137,6 +139,8 @@ export class Drums {
   protected readonly wrongs = signal<readonly number[]>([]);
   /** The beat grid the song is on; pauses shift it. */
   private readonly origin = signal(0);
+  /** How the last right answer landed, for the scene's drum hit. */
+  private readonly grade = signal<HitGrade>('perfect');
 
   protected readonly mushrooms = computed(() => this.play()?.mushrooms ?? []);
   protected readonly ask = computed(() => {
@@ -309,6 +313,11 @@ export class Drums {
           : null,
       beat:
         play.timed && !paused && !play.held ? { origin: this.origin(), period: play.beat } : null,
+      groove:
+        !paused && !play.held && play.phase !== 'done'
+          ? { origin: this.origin(), period: play.beat }
+          : null,
+      grade: this.grade(),
       now: this.sounds.now,
       waiting: play.waiting,
       held: play.held,
@@ -451,6 +460,7 @@ export class Drums {
         case 'right': {
           const value = play.mushrooms[event.index].value;
           this.tapped.set({ index: event.index, value, right: true });
+          this.grade.set(event.onBeat || (!play.timed && event.firstTry) ? 'perfect' : 'good');
           this.answered.update((list) => [
             ...list,
             { index: event.index, firstTry: event.firstTry },
@@ -504,7 +514,7 @@ export class Drums {
     this.sounds.stopSong();
     this.sounds.play('win');
     this.status.set(this.t('done'));
-    this.finaleTimer = setTimeout(() => this.complete(), FINALE_MS);
+    this.finaleTimer = setTimeout(() => this.complete(), this.calm() ? CALM_FINALE_MS : FINALE_MS);
   }
 
   private complete() {
@@ -710,6 +720,15 @@ export class Drums {
     this.started.set(false);
   }
 
+  /** True while motion should be kept to what carries meaning, as in the 3D stage. */
+  private calm(): boolean {
+    const view = this.document.defaultView;
+    return (
+      !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      this.document.documentElement.classList.contains('calm-motion')
+    );
+  }
+
   private grace() {
     const calibrated = this.readCalibration();
     return GRACE_SECONDS + (calibrated ?? this.sounds.latency);
@@ -757,6 +776,8 @@ export class Drums {
       ask: null,
       ring: null,
       beat: null,
+      groove: null,
+      grade: 'perfect',
       now: this.sounds.now,
       waiting: false,
       held: false,
