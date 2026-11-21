@@ -1,5 +1,6 @@
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '../../core/practice';
+import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import { practiceBattle, practiceSpells, withCampaignMath } from './practice-battle';
@@ -77,6 +78,24 @@ export class FairyDefenseComponent {
     return topics;
   }, []);
   protected readonly chosenStage = signal('');
+  /** The school-book lesson being played, if this battle is one. */
+  private readonly lesson = computed(() => lessonById(this.practiceConfig()?.lesson));
+  /** Under the title: the stage and range, or the book pages of a school-book lesson. */
+  protected readonly trainingDetail = computed(() => {
+    const training = this.training();
+    const lesson = this.lesson();
+    if (lesson)
+      return `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`;
+    if (!training) return this.t('playtest');
+    return `${this.i.t('stage')} ${training.stage} / ${this.stages.length} · ${this.i.t('upTo')} ${training.max}`;
+  });
+  /** The chip on the battlefield: the stage on the castle's path, or the book pages. */
+  protected readonly stageLabel = computed(() => {
+    const training = this.training();
+    const lesson = this.lesson();
+    if (lesson) return this.i.t('bookPages', { pages: lesson.pages });
+    return training ? `${this.i.t('stage')} ${training.stage} / ${this.stages.length}` : '';
+  });
   protected readonly training = computed(
     () =>
       this.practiceConfig() ??

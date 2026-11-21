@@ -75,6 +75,7 @@ export const schoolbookLevels: readonly Level[] = playableLessons.map((lesson, i
     skill: 'mixed',
     max: lesson.max === 20 ? 20 : 100,
     example: lesson.example,
+    title: lesson.title,
     lesson: lesson.id,
   },
 }));
