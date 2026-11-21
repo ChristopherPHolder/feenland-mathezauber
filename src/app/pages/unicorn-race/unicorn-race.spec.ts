@@ -470,6 +470,10 @@ describe('Unicorn race game', () => {
       mane: 'rainbow',
       marking: 'none',
       horn: 'gold',
+      hair: 'flowing',
+      eyes: 'dark',
+      hooves: 'natural',
+      wings: 'soft',
     });
     expect(element.querySelector('.lineup .is-lumi .lineup-name')?.textContent?.trim()).toBe(
       'Lumi',
@@ -481,6 +485,10 @@ describe('Unicorn race game', () => {
       mane: 'night',
       marking: 'socks',
       horn: 'silver',
+      hair: 'short',
+      eyes: 'blue',
+      hooves: 'silver',
+      wings: 'gold',
     });
     const saved = JSON.parse(localStorage.getItem('feenland.unicorn-race.v1')!);
     expect(saved.version).toBe(2);
@@ -492,6 +500,10 @@ describe('Unicorn race game', () => {
       mane: 'night',
       marking: 'socks',
       horn: 'silver',
+      hair: 'short',
+      eyes: 'blue',
+      hooves: 'silver',
+      wings: 'gold',
     });
   });
   it('speaks German on the intro and during the race', () => {

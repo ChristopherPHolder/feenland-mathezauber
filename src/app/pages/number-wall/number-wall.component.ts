@@ -1,4 +1,4 @@
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   Component,
   computed,
@@ -16,8 +16,8 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
-import { GameAudio } from '../fairy-defense/game-audio';
-import { PlaytestStore } from '../fairy-defense/playtest-store';
+import { GameAudio } from '../../shared/game-audio';
+import { PlaytestStore } from '../../core/playtest-store';
 import {
   BrickId,
   DUST_EVERY,

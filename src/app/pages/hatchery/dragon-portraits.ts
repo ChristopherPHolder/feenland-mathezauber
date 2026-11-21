@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Service, signal, untracked } from '@angular/core';
-import { Dragon, DRAGONS } from './dragons';
-import { HatcheryStore } from './hatchery-store';
+import { Dragon, DRAGONS } from '../../core/dragons/dragons';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 
 /**
  * Pictures of every dragon at its current stage, rendered once in 3D and kept as images, so

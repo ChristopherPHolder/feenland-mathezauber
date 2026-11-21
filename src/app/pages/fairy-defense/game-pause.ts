@@ -1,6 +1,6 @@
 import { Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { LocaleService } from '../../core/locale';
-import { AudioSettings, PlaytestStore } from './playtest-store';
+import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
 import { gameText, GameMessageKey } from './game-messages';
 import { RouterLink } from '@angular/router';
 @Component({

@@ -20,7 +20,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MineColumn } from './mine-column';
 import { DemoKind, MineDemo } from './mine-demo';
 import { MineFrame, MineHelp, MinePhase, NO_HELP } from './mine-frame';

@@ -3,7 +3,7 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { Mine } from './mine';
 import { Order, Piles, RoundOrder, seeded } from './mine-math';
 import { mineTranslations } from './mine-messages';
