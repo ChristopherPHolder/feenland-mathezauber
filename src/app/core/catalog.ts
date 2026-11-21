@@ -13,6 +13,7 @@ import { picnicLevels } from '../pages/picnic/picnic-levels';
 import { glassLevels } from '../pages/glass/glass-levels';
 import { scalesLevels } from '../pages/scales/scales-levels';
 import { duelLevels } from '../pages/dragon-duel/duel';
+import { mineCatalog } from '../pages/mine/mine-math';
 import { marketLevels } from '../pages/market/market-levels';
 import { clockLevels } from '../pages/clock/clock-levels';
 import { MessageKey } from './messages';
@@ -194,6 +195,13 @@ export const worlds: readonly World[] = [
         description: 'duelChapterHelp',
         emblem: '🐉',
         levels: duelLevels,
+      },
+      {
+        id: 'gem-mine',
+        title: 'mineChapter',
+        description: 'mineChapterHelp',
+        emblem: '💎',
+        levels: mineCatalog,
       },
     ],
   },

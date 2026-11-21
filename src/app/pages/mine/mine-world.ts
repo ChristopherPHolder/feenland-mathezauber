@@ -1,0 +1,1004 @@
+import {
+  Color,
+  DoubleSide,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PlaneGeometry,
+  PointLight,
+  Quaternion,
+  Vector3,
+} from 'three';
+import { TextLabel } from '../../shared/three/labels';
+import { clamp01, easeOut, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { Stage } from '../../shared/three/stage';
+import type { StateWorld } from '../../shared/three/three-stage';
+import type { MineFrame } from './mine-frame';
+import type { Piles, Place, TreasureKind } from './mine-math';
+import { Cart, CART, MineKit, Moss, treasureModel } from './mine-models';
+
+const DEG = Math.PI / 180;
+const PITCH = 40;
+/** How far a sent cart rolls off to the right before the next one comes in. */
+const ROLL_OFF = 10;
+const PLACES: readonly Place[] = [0, 1, 2];
+
+/** A pile item on its way somewhere: an arc from one point to another, then it rests. */
+interface Flight {
+  readonly mesh: Object3D;
+  readonly from: Vector3;
+  readonly to: Vector3;
+  readonly start: number;
+  readonly duration: number;
+  /** How high the arc rises above the straight line. */
+  readonly arc: number;
+  readonly grow?: boolean;
+  /** The mesh shrinks away and is removed when it lands. */
+  readonly vanish?: boolean;
+  /** A little shake before it lands (a bar about to crack). */
+  readonly shake?: boolean;
+}
+
+interface Spark {
+  readonly mesh: Mesh;
+  readonly velocity: Vector3;
+  born: number;
+  life: number;
+}
+
+/** One pile's meshes, in order, and its own material so it can shimmer alone. */
+interface Pile {
+  readonly meshes: Object3D[];
+  readonly material: MeshStandardMaterial;
+}
+
+/** Where things stand for the cart layouts: Moss, the second cart and the main cart. */
+function layoutFor(places: 2 | 3, adding: boolean) {
+  if (adding)
+    return places === 3
+      ? { moss: -4.05, other: -1.75, main: 1.45, otherScale: 0.66 }
+      : { moss: -3.2, other: -1.35, main: 1.25, otherScale: 0.7 };
+  return places === 3
+    ? { moss: -2.75, other: -6, main: 0.55, otherScale: 0.7 }
+    : { moss: -2.2, other: -6, main: 0.5, otherScale: 0.7 };
+}
+
+/**
+ * The Gem Mine in 3D: a lantern-lit cave of low-poly rock with crystal veins, timber props and
+ * rails. The cart in front holds the order's piles (blocks, bars and gems, like digits); the
+ * three bins behind it are where built piles come from; a second cart pours in while adding;
+ * Moss the mole stands by with his sack for paying; shelves appear for rounding.
+ *
+ * Every move is the child's: the world only plays what the frame's counters say happened.
+ * Ten gems converge and snap into a bar with a burst on a fuse, a bar shakes and bursts into
+ * ten gems on a crack, paid gems fly into Moss's sack, and a sent cart rolls off while the
+ * order's treasure rises. Under calm motion every move lands at once and nothing idles.
+ */
+export class MineWorld extends Stage implements StateWorld<MineFrame> {
+  private readonly kit = new MineKit();
+  private readonly moss: Moss;
+  private readonly lantern = new Group();
+  private readonly lanternLight = new PointLight('#ffb35c', 14, 14, 1.4);
+  private readonly flame: Mesh;
+  private readonly crystals: Mesh[] = [];
+  private readonly crystalMaterials: MeshStandardMaterial[] = [];
+  private readonly bins = new Group();
+  private readonly binGroups: Group[] = [];
+  private readonly shelves = new Group();
+  private readonly shelfLabels: TextLabel[] = [];
+  private readonly shelfPlanks: Group[] = [];
+  private readonly roomShelf = new Group();
+  private roomItems?: InstancedMesh;
+  private readonly sack = new Group();
+  private main!: Cart;
+  private other!: Cart;
+  private mainPiles: Pile[] = [];
+  private otherPiles: Pile[] = [];
+  private readonly digitLabels: { label: TextLabel; mesh: Mesh }[] = [];
+  private readonly otherLabels: { label: TextLabel; mesh: Mesh }[] = [];
+  private readonly flights: Flight[] = [];
+  private readonly sparks: Spark[] = [];
+  private readonly sparkPool: Mesh[] = [];
+  private readonly treasures = new Map<TreasureKind, Group>();
+  private treasure?: Group;
+  private treasureAt = -1;
+  private frame?: MineFrame;
+  private spots = layoutFor(2, false);
+  /** The main cart's ride: in from the left at the start, off to the right when sent. */
+  private ride = { from: 0, to: 0, start: -1, duration: 1 };
+  private otherRide = { from: 0, to: 0, start: -1, duration: 1 };
+  private bumpAt = -10;
+  private slipAt = -10;
+  private cheerAt = -10;
+  private outAt = -10;
+  private burstAt = -10;
+  private lodeSparkle = 0;
+  private readonly probe = new Vector3();
+  private readonly counters = {
+    taps: new EventCounter(),
+    fuses: new EventCounter(),
+    cracks: new EventCounter(),
+    pours: new EventCounter(),
+    pays: new EventCounter(),
+    sends: new EventCounter(),
+    bumps: new EventCounter(),
+    slips: new EventCounter(),
+    outs: new EventCounter(),
+  };
+
+  constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
+    super(canvas, host, { fov: 36, background: '#231a31', shadows: true });
+    this.fill.color = new Color('#b9a6e8');
+    this.fill.intensity = 0.95;
+    this.sun.color = new Color('#d8d0ff');
+    this.sun.intensity = 1.5;
+    this.sun.position.set(-3, 9, 7);
+    this.sun.shadow.camera.left = -7;
+    this.sun.shadow.camera.right = 7;
+    this.sun.shadow.camera.top = 6;
+    this.sun.shadow.camera.bottom = -3;
+    this.buildCave();
+    this.moss = new Moss(this.kit);
+    this.moss.root.scale.setScalar(0.92);
+    this.moss.root.traverse((object) => (object.castShadow = true));
+    this.scene.add(this.moss.root);
+    this.buildSack();
+    this.flame = this.buildLantern();
+    this.buildBins();
+    this.buildShelves();
+    this.buildRoomShelf();
+    for (let i = 0; i < 70; i++) {
+      const mesh = new Mesh(
+        this.kit.sparkle,
+        new MeshBasicMaterial({ color: '#fff4c2', transparent: true }),
+      );
+      mesh.visible = false;
+      this.sparkPool.push(mesh);
+      this.scene.add(mesh);
+    }
+    this.makeCarts(2);
+  }
+
+  setState(frame: MineFrame) {
+    const prev = this.frame;
+    this.frame = frame;
+    const take = Object.fromEntries(
+      Object.entries(this.counters).map(([key, counter]) => [
+        key,
+        counter.take(frame[key as keyof typeof this.counters]),
+      ]),
+    ) as Record<keyof typeof this.counters, number>;
+    if (
+      !prev ||
+      frame.order !== prev.order ||
+      frame.places !== prev.places ||
+      frame.kind !== prev.kind ||
+      (prev.phase === 'complete') !== (frame.phase === 'complete')
+    ) {
+      this.startOrder(frame, !!prev && frame.phase !== 'complete');
+      // The finish shows the shift's last treasure over the cart, Moss waving beside it.
+      if (frame.phase === 'complete') this.showTreasure(frame.treasure, frame.royal, true);
+      this.syncDecor(frame);
+      return;
+    }
+    const t = this.elapsed;
+    if (take.fuses) this.playFuse(frame.lastPlace);
+    else if (take.cracks) this.playCrack(frame.lastPlace);
+    else if (take.pours) this.playPour(frame.lastPlace);
+    else if (take.pays) this.playPay(frame.lastPlace, frame.cart[frame.lastPlace]);
+    this.syncPiles(this.mainPiles, frame.cart, this.main, true);
+    if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
+    if (take.sends) this.playSend(frame);
+    if (take.bumps) this.bumpAt = t;
+    if (take.slips) this.slipAt = t;
+    if (take.outs) this.outAt = t;
+    this.syncDecor(frame);
+  }
+
+  // Building the cave
+
+  private buildCave() {
+    const kit = this.kit;
+    const rock = kit.mat('#4a3a55', { flatShading: true, roughness: 1 });
+    const rockDark = kit.mat('#352a40', { flatShading: true, roughness: 1 });
+    const floor = kit.mat('#5a4030', { roughness: 1 });
+    const ground = kit.block(floor, 40, 0.2, 14, 0, -0.1, -2);
+    ground.receiveShadow = true;
+    this.scene.add(ground);
+    // A wall of big low-poly boulders behind, and a lumpy ceiling above.
+    const stones: [number, number, number, number, boolean][] = [];
+    for (let i = -7; i <= 7; i++) {
+      stones.push([
+        i * 1.3,
+        0.6 + Math.abs(Math.sin(i * 1.7)) * 0.8,
+        -3.4 - (i % 2) * 0.3,
+        1.5 + (i % 3) * 0.25,
+        i % 2 === 0,
+      ]);
+      stones.push([
+        i * 1.3 + 0.6,
+        2.6 + Math.abs(Math.cos(i * 1.3)) * 0.6,
+        -3.6,
+        1.4 + (i % 2) * 0.3,
+        i % 2 !== 0,
+      ]);
+      stones.push([i * 1.3 + 0.2, 4.6, -2.6 - (i % 2) * 0.4, 1.5, true]);
+    }
+    for (const [x, y, z, s, dark] of stones) {
+      const stone = new Mesh(kit.rock, dark ? rockDark : rock);
+      stone.scale.set(s, s * 0.9, s * 0.8);
+      stone.position.set(x, y, z);
+      stone.rotation.set(x * 0.7, y * 1.3, 0.3);
+      stone.receiveShadow = true;
+      this.scene.add(stone);
+    }
+    // Stalactites.
+    for (const [x, z, h] of [
+      [-3.4, -1.6, 0.7],
+      [-1.2, -2.0, 0.5],
+      [0.9, -1.4, 0.8],
+      [2.6, -2.1, 0.55],
+      [4.1, -1.5, 0.65],
+    ]) {
+      const drip = new Mesh(kit.cone, rockDark);
+      drip.scale.set(0.16, h, 0.16);
+      drip.rotation.x = Math.PI;
+      drip.position.set(x, 3.75 - h / 2, z);
+      this.scene.add(drip);
+    }
+    // Crystal veins: clusters of glowing points on the walls.
+    const tints = ['#b18cff', '#4fd6dc', '#ff7fb0', '#b18cff', '#4fd6dc'];
+    const spots: [number, number, number, number][] = [
+      [-4.6, 1.4, -2.2, -0.4],
+      [-3.0, 2.7, -2.5, 0.3],
+      [-1.4, 3.1, -2.2, -0.2],
+      [0.4, 2.6, -2.6, 0.5],
+      [2.0, 3.2, -2.3, -0.5],
+      [3.4, 1.6, -2.4, 0.2],
+      [4.8, 2.6, -2.1, -0.3],
+      [5.6, 0.9, -1.8, 0.4],
+      [-5.8, 2.4, -1.8, 0.1],
+      [-2.2, 1.1, -2.6, 0.6],
+    ];
+    spots.forEach(([x, y, z, tilt], index) => {
+      const tint = tints[index % tints.length];
+      const material = new MeshStandardMaterial({
+        color: tint,
+        emissive: tint,
+        emissiveIntensity: 0.7,
+        roughness: 0.2,
+        flatShading: true,
+        transparent: true,
+        opacity: 0.92,
+      });
+      this.crystalMaterials.push(material);
+      const cluster = new Group();
+      for (const [dx, dy, s, lean] of [
+        [0, 0, 1, 0],
+        [0.14, -0.05, 0.7, 0.5],
+        [-0.13, -0.06, 0.6, -0.5],
+      ]) {
+        const shard = new Mesh(kit.sparkle, material);
+        shard.scale.set(0.09 * s, 0.28 * s, 0.09 * s);
+        shard.position.set(dx, dy + 0.1 * s, 0);
+        shard.rotation.z = lean;
+        cluster.add(shard);
+        this.crystals.push(shard);
+      }
+      cluster.position.set(x, y, z);
+      cluster.rotation.z = tilt;
+      this.scene.add(cluster);
+    });
+    // Timber props of the mine gallery.
+    const timber = kit.mat('#7a4e2c', { roughness: 0.9 });
+    for (const x of [-5.4, 5.6]) {
+      const post = kit.block(timber, 0.26, 3.8, 0.26, x, 1.9, -1.4);
+      post.castShadow = true;
+      this.scene.add(post);
+    }
+    this.scene.add(kit.block(timber, 11.6, 0.26, 0.3, 0.1, 3.7, -1.4));
+    // Rails and ties.
+    const steel = kit.mat('#9aa3ad', { metalness: 0.7, roughness: 0.35 });
+    const tie = kit.mat('#5e3b22', { roughness: 0.95 });
+    for (const z of [CART.depth / 2 + 0.02, -CART.depth / 2 - 0.02]) {
+      const rail = kit.block(steel, 40, 0.06, 0.07, 0, 0.03, z);
+      rail.receiveShadow = true;
+      this.scene.add(rail);
+    }
+    const ties = new InstancedMesh(kit.box, tie, 40);
+    const matrix = new Matrix4();
+    for (let i = 0; i < 40; i++) {
+      matrix.makeScale(0.22, 0.05, CART.depth + 0.5).setPosition(-20 + i, 0.0, 0);
+      ties.setMatrixAt(i, matrix);
+    }
+    ties.receiveShadow = true;
+    this.scene.add(ties);
+  }
+
+  private buildSack() {
+    const sack = this.kit.mat('#c79a5c', { roughness: 1 });
+    const string = this.kit.mat('#7a4e2c');
+    this.sack.add(
+      this.kit.blob(sack, 0.32, 0.3, 0.3, 0, 0.3, 0),
+      this.kit.blob(sack, 0.14, 0.12, 0.14, 0, 0.62, 0),
+      this.kit.blob(string, 0.12, 0.03, 0.12, 0, 0.56, 0),
+    );
+    this.sack.traverse((object) => (object.castShadow = true));
+    this.scene.add(this.sack);
+  }
+
+  private buildLantern(): Mesh {
+    const kit = this.kit;
+    const iron = kit.mat('#3b3f48', { metalness: 0.6, roughness: 0.4 });
+    const brass = kit.mat('#c9a24a', { metalness: 0.7, roughness: 0.35 });
+    const glass = kit.mat('#fff4c2', { transparent: true, opacity: 0.35, roughness: 0.1 });
+    const flame = new Mesh(
+      kit.ball,
+      new MeshStandardMaterial({ color: '#ffb43d', emissive: '#ff9a2e', emissiveIntensity: 2 }),
+    );
+    flame.scale.set(0.07, 0.13, 0.07);
+    flame.position.y = -0.02;
+    this.lantern.add(
+      kit.rod(iron, new Vector3(0, 0.3, 0), new Vector3(0, 1.4, 0), 0.015),
+      kit.block(brass, 0.32, 0.05, 0.32, 0, 0.22, 0),
+      kit.block(brass, 0.32, 0.05, 0.32, 0, -0.22, 0),
+      kit.blob(glass, 0.15, 0.2, 0.15),
+      flame,
+    );
+    for (const [x, z] of [
+      [0.14, 0.14],
+      [-0.14, 0.14],
+      [0.14, -0.14],
+      [-0.14, -0.14],
+    ])
+      this.lantern.add(kit.block(iron, 0.025, 0.44, 0.025, x, 0, z));
+    this.lanternLight.castShadow = false;
+    this.lantern.add(this.lanternLight);
+    this.scene.add(this.lantern);
+    return flame;
+  }
+
+  /** The three bins behind the cart, heaped with gems, bars and blocks. */
+  private buildBins() {
+    const kit = this.kit;
+    const wood = kit.mat('#7a4e2c', { roughness: 0.9 });
+    const dark = kit.mat('#5e3b22', { roughness: 0.95 });
+    const ledge = kit.block(dark, 1, 0.12, 1.1, 0, 0.62, 0);
+    ledge.name = 'ledge';
+    this.bins.add(ledge);
+    for (const place of PLACES) {
+      const bin = new Group();
+      bin.add(
+        kit.block(wood, 0.86, 0.08, 0.66, 0, 0.04, 0),
+        kit.block(wood, 0.9, 0.4, 0.06, 0, 0.2, 0.32),
+        kit.block(wood, 0.9, 0.48, 0.06, 0, 0.24, -0.32),
+        kit.block(wood, 0.06, 0.44, 0.66, 0.43, 0.22, 0),
+        kit.block(wood, 0.06, 0.44, 0.66, -0.43, 0.22, 0),
+      );
+      const material = this.kit.pileMaterial(place);
+      const geometry = this.kit.itemGeometry(place);
+      const count = place === 2 ? 4 : 12;
+      const heap = new InstancedMesh(geometry, material, count);
+      const matrix = new Matrix4();
+      const rotation = new Quaternion();
+      for (let i = 0; i < count; i++) {
+        const x = place === 2 ? (i - 1.5) * 0.14 : ((i % 6) - 2.5) * (place === 0 ? 0.12 : 0.13);
+        const y = place === 2 ? 0.24 : 0.16 + Math.floor(i / 6) * 0.1;
+        const z = place === 2 ? 0 : (Math.floor(i / 6) - 0.5) * 0.18;
+        rotation.setFromAxisAngle(new Vector3(0, 0, 1), place === 2 ? (i - 1.5) * 0.12 : 0);
+        matrix.compose(new Vector3(x, y, z), rotation, new Vector3(1, place === 2 ? 0.9 : 1, 0.75));
+        heap.setMatrixAt(i, matrix);
+      }
+      bin.add(heap);
+      bin.position.y = 0.68;
+      this.binGroups.push(bin);
+      this.bins.add(bin);
+    }
+    this.bins.position.z = -1.55;
+    this.bins.traverse((object) => (object.castShadow = true));
+    this.scene.add(this.bins);
+  }
+
+  private buildShelves() {
+    const kit = this.kit;
+    const wood = kit.mat('#8a5a32', { roughness: 0.9 });
+    for (let i = 0; i < 2; i++) {
+      const shelf = new Group();
+      shelf.add(
+        kit.block(wood, 1.3, 0.1, 0.4, 0, 0, 0),
+        kit.block(wood, 0.08, 0.3, 0.08, -0.5, -0.18, -0.12),
+        kit.block(wood, 0.08, 0.3, 0.08, 0.5, -0.18, -0.12),
+      );
+      const label = new TextLabel('', {
+        fill: '#fff4dc',
+        border: '#8a5a32',
+        width: 256,
+        height: 128,
+        radius: 0.3,
+      });
+      const sign = new Mesh(
+        new PlaneGeometry(0.9, 0.45),
+        new MeshBasicMaterial({ map: label.texture, transparent: true }),
+      );
+      sign.position.set(0, 0.36, 0.05);
+      shelf.add(sign);
+      this.shelfLabels.push(label);
+      this.shelfPlanks.push(shelf);
+      this.shelves.add(shelf);
+    }
+    this.shelves.visible = false;
+    this.scene.add(this.shelves);
+  }
+
+  /** Moss's treasure room: a shelf on the cave wall that holds one gold piece per treasure. */
+  private buildRoomShelf() {
+    const kit = this.kit;
+    const wood = kit.mat('#8a5a32', { roughness: 0.9 });
+    this.roomShelf.add(kit.block(wood, 1.6, 0.08, 0.36, 0, 0, 0));
+    this.roomShelf.add(kit.block(wood, 1.6, 0.08, 0.36, 0, 0.5, 0));
+    const gold = kit.mat('#ffcf40', { metalness: 0.7, roughness: 0.3, emissive: '#5a3c00' });
+    this.roomItems = new InstancedMesh(kit.sparkle, gold, 24);
+    this.roomItems.count = 0;
+    this.roomShelf.add(this.roomItems);
+    this.scene.add(this.roomShelf);
+  }
+
+  private makeCarts(places: 2 | 3) {
+    for (const cart of [this.main, this.other]) if (cart) this.scene.remove(cart.root);
+    this.main = new Cart(this.kit, places);
+    this.other = new Cart(this.kit, places);
+    for (const cart of [this.main, this.other]) {
+      cart.root.traverse((object) => (object.castShadow = true));
+      this.scene.add(cart.root);
+    }
+    this.mainPiles = PLACES.map((place) => ({
+      meshes: [],
+      material: this.kit.pileMaterial(place),
+    }));
+    this.otherPiles = PLACES.map((place) => ({
+      meshes: [],
+      material: this.kit.pileMaterial(place),
+    }));
+    for (const labels of [this.digitLabels, this.otherLabels]) {
+      for (const { mesh } of labels) mesh.removeFromParent();
+      labels.length = 0;
+    }
+    for (const [cart, labels] of [
+      [this.main, this.digitLabels],
+      [this.other, this.otherLabels],
+    ] as const) {
+      for (const place of PLACES.slice(0, places)) {
+        const label = new TextLabel('0', { ink: '#fff4c2', width: 256, height: 256 });
+        const mesh = new Mesh(
+          new PlaneGeometry(0.8, 0.8),
+          new MeshBasicMaterial({ map: label.texture, transparent: true, side: DoubleSide }),
+        );
+        mesh.position.set(cart.columnX(place), CART.height + 0.42, 0.1);
+        mesh.visible = false;
+        cart.body.add(mesh);
+        labels.push({ label, mesh });
+      }
+    }
+  }
+
+  // Orders
+
+  private startOrder(frame: MineFrame, animate: boolean) {
+    this.flights.length = 0;
+    if (this.main.places !== frame.places) this.makeCarts(frame.places);
+    for (const piles of [this.mainPiles, this.otherPiles])
+      for (const pile of piles) {
+        for (const mesh of pile.meshes) mesh.removeFromParent();
+        pile.meshes.length = 0;
+      }
+    this.spots = layoutFor(frame.places, frame.kind === 'add');
+    this.syncPiles(this.mainPiles, frame.cart, this.main, false);
+    if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
+    this.other.root.visible = frame.kind === 'add';
+    this.other.root.scale.setScalar(this.spots.otherScale);
+    const t = this.elapsed;
+    const roll = animate && !this.calm;
+    this.ride = {
+      from: roll ? this.spots.main - ROLL_OFF : this.spots.main,
+      to: this.spots.main,
+      start: t,
+      duration: 1,
+    };
+    this.otherRide = {
+      from: roll ? this.spots.other - ROLL_OFF : this.spots.other,
+      to: this.spots.other,
+      start: t + 0.15,
+      duration: 1,
+    };
+    if (this.treasure) this.treasure.visible = false;
+    this.treasureAt = -1;
+    const right = this.spots.main + this.main.width / 2;
+    this.lantern.position.set(right - 0.1, frame.kind === 'round' ? 2.45 : 2.05, -1.0);
+    this.bins.position.x = this.spots.main;
+    this.binGroups.forEach((bin, place) => {
+      bin.visible = place < frame.places;
+      bin.position.x = this.main.columnX(place as Place);
+    });
+    const ledge = this.bins.getObjectByName('ledge');
+    if (ledge) ledge.scale.x = this.main.width + 0.3;
+    this.bins.visible = frame.kind === 'build' || frame.kind === 'step';
+    this.roomShelf.position.set(this.spots.moss + 0.1, 1.9, -2.0);
+    this.frameCamera();
+  }
+
+  /** Adds or removes pile items until each pile holds its count; new ones come from the bin. */
+  private syncPiles(piles: Pile[], counts: Piles, cart: Cart, animate: boolean) {
+    const t = this.elapsed;
+    for (const place of PLACES) {
+      const pile = piles[place];
+      const want = place < cart.places ? counts[place] : 0;
+      while (pile.meshes.length < want) {
+        const mesh = new Mesh(this.kit.itemGeometry(place), pile.material);
+        mesh.castShadow = true;
+        const index = pile.meshes.length;
+        const to = cart.slot(place, index);
+        mesh.rotation.y = place === 0 ? index * 0.7 : 0;
+        cart.items.add(mesh);
+        pile.meshes.push(mesh);
+        if (animate && !this.calm) {
+          const from = this.binPoint(place, cart);
+          this.fly({ mesh, from, to, start: t + (index % 3) * 0.02, duration: 0.42, arc: 0.6 });
+        } else mesh.position.copy(to);
+      }
+      while (pile.meshes.length > want) {
+        const mesh = pile.meshes.pop()!;
+        if (animate && !this.calm) {
+          const from = mesh.position.clone();
+          this.fly({
+            mesh,
+            from,
+            to: this.binPoint(place, cart),
+            start: t,
+            duration: 0.38,
+            arc: 0.5,
+            vanish: true,
+          });
+        } else mesh.removeFromParent();
+      }
+    }
+  }
+
+  /** The bin above a pile's compartment, in the cart's item space. */
+  private binPoint(place: Place, cart: Cart) {
+    return new Vector3(cart.columnX(place), 1.3, -1.4);
+  }
+
+  private fly(flight: Flight) {
+    flight.mesh.position.copy(flight.from);
+    if (flight.grow) flight.mesh.scale.setScalar(0.001);
+    this.flights.push(flight);
+  }
+
+  /** Ten of a pile converge, burst, and one of the next place snaps out of the light. */
+  private playFuse(place: Place) {
+    const up = (place + 1) as Place;
+    const pile = this.mainPiles[place];
+    const t = this.elapsed;
+    const point = new Vector3(this.main.columnX(up), CART.height + 0.55, 0.1);
+    const ten = pile.meshes.splice(pile.meshes.length - 10, 10);
+    ten.forEach((mesh, index) =>
+      this.fly({
+        mesh,
+        from: mesh.position.clone(),
+        to: point,
+        start: t + index * 0.025,
+        duration: 0.45,
+        arc: 0.3,
+        vanish: true,
+      }),
+    );
+    const born = this.spawnItem(this.mainPiles[up], up);
+    this.fly({
+      mesh: born,
+      from: point,
+      to: this.main.slot(up, this.mainPiles[up].meshes.length - 1),
+      start: t + 0.7,
+      duration: 0.4,
+      arc: 0.15,
+      grow: true,
+    });
+    this.burst(point, this.main, t + 0.62, place === 0 ? '#ff9ec0' : '#9fd0ff', 18);
+  }
+
+  /** A bar (or block) rises, shakes and bursts into ten of the place below. */
+  private playCrack(place: Place) {
+    const down = (place - 1) as Place;
+    const pile = this.mainPiles[place];
+    const t = this.elapsed;
+    const point = new Vector3(this.main.columnX(down), CART.height + 0.55, 0.1);
+    const mesh = pile.meshes.pop();
+    if (mesh)
+      this.fly({
+        mesh,
+        from: mesh.position.clone(),
+        to: point,
+        start: t,
+        duration: 0.5,
+        arc: 0.2,
+        vanish: true,
+        shake: true,
+      });
+    const target = this.mainPiles[down];
+    for (let i = 0; i < 10; i++) {
+      const piece = this.spawnItem(target, down);
+      this.fly({
+        mesh: piece,
+        from: point,
+        to: this.main.slot(down, target.meshes.length - 1),
+        start: t + 0.55 + i * 0.03,
+        duration: 0.45,
+        arc: 0.35,
+        grow: true,
+      });
+    }
+    this.burst(point, this.main, t + 0.5, place === 1 ? '#9fd0ff' : '#d6c2ff', 16);
+  }
+
+  /** The second cart's pile tips over into the main cart, piece by piece. */
+  private playPour(place: Place) {
+    const from = this.otherPiles[place];
+    const to = this.mainPiles[place];
+    const t = this.elapsed;
+    from.meshes.forEach((mesh, index) => {
+      this.main.items.attach(mesh);
+      mesh.scale.setScalar(1);
+      (mesh as Mesh).material = to.material;
+      to.meshes.push(mesh);
+      this.fly({
+        mesh,
+        from: mesh.position.clone(),
+        to: this.main.slot(place, to.meshes.length - 1),
+        start: t + index * 0.05,
+        duration: 0.55,
+        arc: 0.9,
+      });
+    });
+    from.meshes.length = 0;
+  }
+
+  /** Paid items fly out of the cart into Moss's sack. */
+  private playPay(place: Place, left: number) {
+    const pile = this.mainPiles[place];
+    const t = this.elapsed;
+    const sack = this.sack.position.clone().add(new Vector3(0, 0.55, 0));
+    const paid = pile.meshes.splice(left);
+    paid.forEach((mesh, index) => {
+      this.scene.attach(mesh);
+      this.fly({
+        mesh,
+        from: mesh.position.clone(),
+        to: sack,
+        start: t + index * 0.05,
+        duration: 0.6,
+        arc: 1,
+        vanish: true,
+      });
+    });
+    this.cheerAt = t;
+  }
+
+  private spawnItem(pile: Pile, place: Place): Mesh {
+    const mesh = new Mesh(this.kit.itemGeometry(place), pile.material);
+    mesh.castShadow = true;
+    mesh.rotation.y = place === 0 ? pile.meshes.length * 0.7 : 0;
+    this.main.items.add(mesh);
+    pile.meshes.push(mesh);
+    return mesh;
+  }
+
+  private playSend(frame: MineFrame) {
+    const t = this.elapsed;
+    this.cheerAt = t;
+    const toShelf = frame.shelves && frame.shelf !== null;
+    const shift = toShelf ? (frame.shelf === frame.shelves![0] ? -1.25 : 1.25) : ROLL_OFF;
+    if (!this.calm)
+      this.ride = {
+        from: this.spots.main,
+        to: this.spots.main + shift,
+        start: t + 0.2,
+        duration: toShelf ? 0.7 : 1.4,
+      };
+    this.showTreasure(frame.treasure, frame.royal, false);
+  }
+
+  /** The order's treasure rises over the cart's spot with a burst of sparkles. */
+  private showTreasure(kind: TreasureKind, royal: boolean, now: boolean) {
+    const t = this.elapsed;
+    let treasure = this.treasures.get(kind);
+    if (!treasure) {
+      treasure = treasureModel(this.kit, kind);
+      treasure.traverse((object) => (object.castShadow = true));
+      this.treasures.set(kind, treasure);
+      this.scene.add(treasure);
+    }
+    for (const other of this.treasures.values()) other.visible = false;
+    this.treasure = treasure;
+    treasure.visible = true;
+    treasure.scale.setScalar(0.001);
+    this.treasureAt = now || this.calm ? t : t + 0.5;
+    const at = new Vector3(this.spots.main, CART.height + 1.3, 0.3);
+    treasure.position.copy(at);
+    if (!now) this.burst(at, null, t + 0.5, royal ? '#ffd23f' : '#fff4c2', royal ? 30 : 20);
+  }
+
+  private burst(at: Vector3, cart: Cart | null, start: number, color: string, count: number) {
+    if (this.calm) return;
+    const world = cart ? cart.items.localToWorld(at.clone()) : at.clone();
+    this.burstAt = start;
+    let made = 0;
+    for (const mesh of this.sparkPool) {
+      if (made >= count) break;
+      if (mesh.visible) continue;
+      const spark: Spark = {
+        mesh,
+        velocity: new Vector3(
+          (Math.random() - 0.5) * 3,
+          Math.random() * 2.4 + 0.6,
+          (Math.random() - 0.5) * 2,
+        ),
+        born: start,
+        life: 0.7 + Math.random() * 0.4,
+      };
+      mesh.position.copy(world);
+      mesh.scale.setScalar(0.001);
+      (mesh.material as MeshBasicMaterial).color.set(color);
+      mesh.visible = true;
+      this.sparks.push(spark);
+      made++;
+    }
+  }
+
+  /** Lantern, shelves, labels and the treasure room follow the frame. */
+  private syncDecor(frame: MineFrame) {
+    const digits = frame.digits;
+    this.main.items.visible = !digits;
+    this.other.items.visible = !digits;
+    this.digitLabels.forEach(({ label, mesh }, place) => {
+      mesh.visible = digits;
+      label.update(String(frame.cart[place]));
+    });
+    this.otherLabels.forEach(({ label, mesh }, place) => {
+      mesh.visible = digits && !!frame.other && frame.other[place] > 0;
+      label.update(String(frame.other?.[place] ?? 0));
+    });
+    const working = frame.phase === 'work';
+    this.main.frames.forEach((ring, column) => {
+      const place = (this.main.places - 1 - column) as Place;
+      ring.visible =
+        working &&
+        (frame.column === place || (frame.help.kind === 'shimmer' && frame.help.place === place));
+    });
+    this.shelves.visible = !!frame.shelves;
+    if (frame.shelves) {
+      frame.shelves.forEach((value, index) => {
+        this.shelfLabels[index].update(String(value));
+        this.shelfPlanks[index].position.set(this.spots.main + (index ? 1.2 : -1.2), 1.45, -1.5);
+      });
+    }
+    const room = Math.min(24, frame.room);
+    if (this.roomItems && this.roomItems.count !== room) {
+      const matrix = new Matrix4();
+      for (let i = 0; i < room; i++) {
+        const shelf = Math.floor(i / 12);
+        matrix
+          .makeScale(0.07, 0.11, 0.07)
+          .setPosition(-0.7 + (i % 12) * 0.127, 0.15 + shelf * 0.5, 0);
+        this.roomItems.setMatrixAt(i, matrix);
+      }
+      this.roomItems.count = room;
+      this.roomItems.instanceMatrix.needsUpdate = true;
+    }
+    this.draw();
+  }
+
+  // Framing
+
+  protected override layout(aspect: number) {
+    super.layout(aspect);
+    this.frameCamera();
+  }
+
+  /** Frames Moss, both carts, the bins and the lantern, as big as the board allows. */
+  private frameCamera() {
+    if (!this.main) return;
+    const camera = this.camera;
+    camera.clearViewOffset();
+    // A narrow board (an upright phone) frames the carts only: Moss steps behind them.
+    const narrow = this.width / this.height < 1.6;
+    const carts =
+      this.frame?.kind === 'add'
+        ? this.spots.other - (this.main.width * this.spots.otherScale) / 2
+        : this.spots.main - this.main.width / 2;
+    if (narrow) {
+      this.moss.root.position.set(carts - 0.15, 0, -0.95);
+      this.moss.root.rotation.y = 0.2;
+      this.sack.position.set(carts - 0.55, 0, -0.35);
+    } else {
+      this.moss.root.position.set(this.spots.moss, 0, 0.25);
+      this.moss.root.rotation.y = 0.45;
+      this.sack.position.set(this.spots.moss + 0.75, 0, 0.75);
+    }
+    const left = narrow ? carts - 0.8 : this.spots.moss - 0.75;
+    const right = this.spots.main + this.main.width / 2 + 0.45;
+    const centre = (left + right) / 2;
+    const points = [
+      new Vector3(left, 0, 1.0),
+      new Vector3(right, 0, 1.0),
+      new Vector3(left + 0.4, 1.75, narrow ? -1.0 : 0.2),
+      new Vector3(right, 1.7, -0.8),
+      new Vector3(centre, 1.9, -1.5),
+    ];
+    let distance = 6;
+    const box = { left: 0, right: 0, top: 0, bottom: 0 };
+    const fit = () => {
+      camera.position.set(
+        centre,
+        1.15 + Math.sin(PITCH * DEG) * distance,
+        Math.cos(PITCH * DEG) * distance + 0.3,
+      );
+      camera.lookAt(centre, 1.0, 0);
+      camera.updateMatrixWorld();
+      box.left = box.bottom = Infinity;
+      box.right = box.top = -Infinity;
+      for (const point of points) {
+        const { x, y } = this.probe.copy(point).project(camera);
+        box.left = Math.min(box.left, x);
+        box.right = Math.max(box.right, x);
+        box.top = Math.max(box.top, y);
+        box.bottom = Math.min(box.bottom, y);
+      }
+      return Math.max((box.right - box.left) / 1.88, (box.top - box.bottom) / 1.8);
+    };
+    for (let i = 0; i < 80 && fit() > 1; i++) distance *= 1.04;
+    for (let i = 0; i < 80 && fit() < 0.92 && distance > 4; i++) distance /= 1.03;
+    fit();
+    // Centre the scene's box in the board, so a tall board has no empty strip of floor.
+    const { width, height } = this;
+    const dx = ((box.left + box.right) / 2) * (width / 2);
+    // Spare height goes above the scene (crystals and rock), not to an empty strip of floor.
+    const spare = Math.max(0, 1.8 - (box.top - box.bottom));
+    const bottom = -0.9 + spare * 0.12;
+    const dy = -(box.bottom - bottom) * (height / 2);
+    camera.setViewOffset(width, height, dx, dy, width, height);
+  }
+
+  // The loop
+
+  protected update(dt: number, t: number) {
+    const calm = this.calm;
+    // The cart rides in and off.
+    const ride = this.ride;
+    const p = ride.start < 0 ? 1 : calm ? 1 : clamp01((t - ride.start) / ride.duration);
+    const x =
+      ride.from +
+      (ride.to - ride.from) * (ride.to > ride.from && ride.to - ride.from > 2 ? p * p : easeOut(p));
+    const bump = calm ? 0 : Math.max(0, 1 - (t - this.bumpAt) / 0.5);
+    const jolt = bump > 0 ? -Math.sin((1 - bump) * Math.PI * 3) * 0.18 * bump : 0;
+    this.main.root.position.set(x + jolt, 0, 0);
+    this.main.spin((x - this.spots.main) / CART.wheel);
+    const op =
+      this.otherRide.start < 0 || calm
+        ? 1
+        : clamp01((t - this.otherRide.start) / this.otherRide.duration);
+    const ox = this.otherRide.from + (this.otherRide.to - this.otherRide.from) * easeOut(op);
+    this.other.root.position.set(ox, 0, 0);
+    this.other.spin((ox - this.spots.other) / CART.wheel);
+    // Help: the shimmering pile glows; a wrong pile's bin wobbles.
+    const frame = this.frame;
+    const pulse = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 6);
+    this.mainPiles.forEach((pile, place) => {
+      const shimmer =
+        frame?.help.kind === 'shimmer' && frame.help.place === place && frame.phase === 'work';
+      pile.material.emissiveIntensity = shimmer ? 0.4 + 0.9 * pulse : 0.28;
+    });
+    this.binGroups.forEach((bin, place) => {
+      const wobble =
+        frame?.help.kind === 'wobble' && frame.help.place === place && frame.phase === 'work';
+      bin.rotation.z =
+        wobble && !calm ? Math.sin(t * 14) * 0.08 * Math.max(0, 1 - (t - this.slipAt) / 1.6) : 0;
+    });
+    // Flights.
+    for (let i = this.flights.length - 1; i >= 0; i--) {
+      const flight = this.flights[i];
+      const k = calm ? 1 : clamp01((t - flight.start) / flight.duration);
+      if (t < flight.start && !calm) {
+        if (flight.grow) flight.mesh.scale.setScalar(0.001);
+        continue;
+      }
+      const e = smooth(k);
+      flight.mesh.position.lerpVectors(flight.from, flight.to, e);
+      flight.mesh.position.y += Math.sin(Math.PI * k) * flight.arc;
+      if (flight.shake && k > 0.5) flight.mesh.position.x += Math.sin(t * 60) * 0.03;
+      if (flight.grow)
+        flight.mesh.scale.setScalar(Math.max(0.001, easeOutBack(Math.min(1, k * 1.6))));
+      if (flight.vanish) flight.mesh.scale.setScalar(Math.max(0.001, 1 - smooth((k - 0.6) / 0.4)));
+      if (k >= 1) {
+        if (flight.vanish) {
+          flight.mesh.removeFromParent();
+          flight.mesh.scale.setScalar(1);
+        } else flight.mesh.scale.setScalar(1);
+        this.flights.splice(i, 1);
+      }
+    }
+    // Sparks.
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const spark = this.sparks[i];
+      const age = t - spark.born;
+      if (age < 0) continue;
+      if (age > spark.life) {
+        spark.mesh.visible = false;
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      spark.velocity.y -= 4 * dt;
+      spark.mesh.position.addScaledVector(spark.velocity, dt);
+      const size = 0.06 * (1 - age / spark.life);
+      spark.mesh.scale.setScalar(Math.max(0.001, size));
+      spark.mesh.rotation.y += dt * 6;
+    }
+    // The mother lode: the crystals blaze and sparkle.
+    const lode = !!frame?.lode;
+    this.crystalMaterials.forEach((material, index) => {
+      const glow = lode
+        ? 1.4 + (calm ? 0 : Math.sin(t * 4 + index) * 0.6)
+        : 0.6 + (calm ? 0 : Math.sin(t * 0.8 + index * 1.3) * 0.15);
+      material.emissiveIntensity = glow;
+    });
+    if (lode && !calm && t - this.lodeSparkle > 0.35) {
+      this.lodeSparkle = t;
+      const crystal = this.crystals[Math.floor(Math.random() * this.crystals.length)];
+      crystal.getWorldPosition(this.probe);
+      this.burst(this.probe.clone(), null, t, '#ffe27a', 3);
+    }
+    // The lantern: its light follows the oil; out, it is dark until Moss lights a new one.
+    const oil = frame?.lantern === 'lit' ? frame.oil : 1;
+    const out = frame?.lantern === 'lit' && frame.oil <= 0;
+    const flicker = calm ? 1 : 0.92 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.04;
+    this.lanternLight.intensity = out ? 0.4 : (5 + 11 * oil) * flicker;
+    this.flame.visible = !out;
+    this.flame.scale.set(0.07, (0.08 + 0.06 * oil) * flicker, 0.07);
+    this.lantern.rotation.z = calm ? 0 : Math.sin(t * 1.3) * 0.04;
+    // Moss: breathes, cheers on a send or a payment, shakes his head after a slip.
+    const moss = this.moss;
+    const cheer = calm ? 0 : Math.max(0, 1 - (t - this.cheerAt) / 0.9);
+    const slip = calm ? 0 : Math.max(0, 1 - (t - this.slipAt) / 0.8);
+    const complete = frame?.phase === 'complete';
+    moss.body.position.y = (calm ? 0 : Math.sin(t * 2.2) * 0.02) + Math.sin(cheer * Math.PI) * 0.25;
+    moss.head.rotation.y = slip
+      ? Math.sin(t * 18) * 0.3 * slip
+      : calm
+        ? 0
+        : Math.sin(t * 0.7) * 0.15;
+    moss.head.rotation.z = slip * 0.15;
+    const wave = complete && !calm ? Math.sin(t * 6) * 0.4 : 0;
+    moss.paws[0].rotation.z = -0.5 - cheer * 1.8 - (complete ? 2 : 0) + wave;
+    moss.paws[1].rotation.z = 0.5 + cheer * 1.8;
+    // The treasure rises above the cart and turns.
+    if (this.treasure && this.treasureAt >= 0) {
+      const k = calm ? 1 : clamp01((t - this.treasureAt) / 0.6);
+      this.treasure.scale.setScalar(Math.max(0.001, easeOutBack(k) * 1.4));
+      this.treasure.rotation.y = calm ? 0.4 : t * 1.4;
+    }
+  }
+
+  override dispose() {
+    for (const label of [
+      ...this.shelfLabels,
+      ...this.digitLabels.map((d) => d.label),
+      ...this.otherLabels.map((d) => d.label),
+    ])
+      label.texture.dispose();
+    for (const pile of [...this.mainPiles, ...this.otherPiles]) pile.material.dispose();
+    super.dispose();
+    this.kit.dispose();
+  }
+}
