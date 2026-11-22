@@ -12,7 +12,7 @@ import {
   Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RAINBOW } from './dragon-parts';
+import { RAINBOW } from '../../shared/three/dragons/dragon-parts';
 import type { Dragon } from '../../core/dragons/dragons';
 
 // Three.js only: the hatchery world and the hatchery's loading scene both build from here.
