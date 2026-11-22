@@ -150,12 +150,21 @@ export function formatAmount(
         ? `${n(amount / 1000)}${NBSP}kg`
         : `${n(amount)}${NBSP}g`;
     case 'l':
-      return `${n(amount / 1000)}${NBSP}l`;
+      return `${litres(amount, n)}${NBSP}l`;
     case 'ml':
       return amount > 0 && amount % 1000 === 0
         ? `${n(amount / 1000)}${NBSP}l`
         : `${n(amount)}${NBSP}ml`;
   }
+}
+
+/**
+ * Litres as children write them: whole litres as numbers, halves with ½ (½ l, 1½ l), and
+ * anything else as a decimal.
+ */
+function litres(ml: number, n: (value: number) => string): string {
+  if (ml % 1000 === 500) return ml < 1000 ? '½' : `${n(Math.floor(ml / 1000))}½`;
+  return n(ml / 1000);
 }
 
 /** The unit word that sits after the answer box for the amounts a child types. */

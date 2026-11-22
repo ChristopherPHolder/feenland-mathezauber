@@ -192,7 +192,7 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <div class="hud" [class.timed]="timed()">
       <ol
         class="slots"
         [attr.aria-label]="t('hud', { n: round().results.length, total: lineSlots.length })"
@@ -278,9 +278,17 @@
             </p>
           }
           @if (equation(); as sum) {
-            <p class="equation" [class.solved]="line().done">
-              <span class="sr-only">{{ t('recipe') }}:</span>{{ sum }}
-            </p>
+            <div class="equation" [class.solved]="line().done">
+              <p>
+                <span class="sr-only">{{ t('recipe') }}:</span>{{ sum }}
+              </p>
+              @if (equationTotals(); as total) {
+                <p class="totals">
+                  <span class="sr-only">{{ t('bothSides') }}: {{ total }}</span>
+                  <span aria-hidden="true">{{ total }} = {{ total }}</span>
+                </p>
+              }
+            </div>
           }
           @if (banner(); as banner) {
             <p class="banner" [class.gold]="banner === 'heartyBanner'" aria-hidden="true">

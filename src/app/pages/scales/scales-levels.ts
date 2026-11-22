@@ -358,11 +358,12 @@ const KG_DIALS: readonly Dial[] = [
   { max: 20, step: 1, label: 5 },
   { max: 20, step: 2, label: 10 },
 ];
+/** Easiest first: 100 g steps numbered two ways, then 50 g steps, then quarters of a kilo. */
 const GRAM_DIALS: readonly Dial[] = [
   { max: 1000, step: 100, label: 500 },
+  { max: 1000, step: 100, label: 200 },
   { max: 500, step: 50, label: 100 },
   { max: 1000, step: 50, label: 250 },
-  { max: 1000, step: 100, label: 200 },
 ];
 
 /** A needle on a mark, and never on a written number, so the child counts marks. */
@@ -389,7 +390,7 @@ function gramDial(random: Random, index: number): DialTask {
   const dial =
     index === LINES
       ? { max: 2000, step: 100, label: 500 }
-      : GRAM_DIALS[Math.min(3, Math.floor(index / 2) + (index % 2))];
+      : GRAM_DIALS[Math.min(3, Math.floor((index + 1) / 2))];
   return {
     kind: 'dial',
     unit: 'g',

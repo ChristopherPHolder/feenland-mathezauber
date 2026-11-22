@@ -42,7 +42,7 @@ const en = {
   tip7: 'Level means both sides weigh the same: 7 + 2 = 4 + 5.',
   tip8: 'The scale is level, so the box weighs what the other side has left over.',
   tip9: 'Three sacks of 4 kg is 3 × 4. Then make the other side the same.',
-  tip10: 'A big jug holds 1 l. The small jug holds half a litre: 0.5 l.',
+  tip10: 'A big jug holds 1 l. The small jug holds half a litre: ½ l.',
   tip11: '1 l is 1000 ml. 500 ml is half a litre, 250 ml is a quarter.',
   tip12: 'Weighing, reading and pouring, all mixed. Three stars to master it!',
   start: 'Start cooking',
@@ -124,6 +124,16 @@ const en = {
   helpLighter: 'The lighter side goes up.',
   helpLabelled: 'Look at the numbers: more kilograms is heavier.',
   helpClaim: 'The heavier side goes down. Big things are not always heavy!',
+  helpSameAs:
+    'Level means “the same as”: everything on one side together must weigh as much as everything on the other side.',
+  helpSameAsPan:
+    'The weight already on your pan counts too. Level means both sides weigh the same.',
+  helpSameAsBoxes:
+    'Every box weighs the same. All the boxes together must weigh as much as the other side.',
+  helpEachMark:
+    'Here one mark is worth more than 1. Look at two numbers and count the marks between them.',
+  helpNearMark: 'Count the marks again, one at a time, right up to the needle.',
+  bothSides: 'Both sides weigh the same',
   bubbled: 'The soup bubbled over! Keep going, it still tastes good.',
   scaleLevel: 'The scale is level.',
   scaleLeft: 'The left pan is lower.',
@@ -252,7 +262,7 @@ const de: Messages = {
   tip7: 'Gerade heißt: Beide Seiten wiegen gleich viel. 7 + 2 = 4 + 5.',
   tip8: 'Die Waage steht gerade. Die Kiste wiegt also so viel, wie auf der anderen Seite übrig ist.',
   tip9: 'Drei Säcke mit 4 kg sind 3 × 4. Dann mach die andere Seite gleich schwer.',
-  tip10: 'Ein großer Krug fasst 1 l. Der kleine Krug fasst einen halben Liter: 0,5 l.',
+  tip10: 'Ein großer Krug fasst 1 l. Der kleine Krug fasst einen halben Liter: ½ l.',
   tip11: '1 l sind 1000 ml. 500 ml sind ein halber Liter, 250 ml ein Viertelliter.',
   tip12: 'Wiegen, Ablesen und Gießen, alles gemischt. Drei Sterne zum Meistern!',
   start: 'Los geht’s mit Kochen',
@@ -336,6 +346,16 @@ const de: Messages = {
   helpLighter: 'Die leichtere Seite geht nach oben.',
   helpLabelled: 'Schau auf die Zahlen: Mehr Kilogramm ist schwerer.',
   helpClaim: 'Die schwerere Seite geht nach unten. Große Dinge sind nicht immer schwer!',
+  helpSameAs:
+    'Gerade heißt „gleich viel“: Alles auf der einen Seite zusammen wiegt so viel wie alles auf der anderen Seite.',
+  helpSameAsPan:
+    'Das Gewicht, das schon auf deiner Schale liegt, zählt mit. Gerade heißt: Beide Seiten wiegen gleich viel.',
+  helpSameAsBoxes:
+    'Jede Kiste wiegt gleich viel. Alle Kisten zusammen wiegen so viel wie die andere Seite.',
+  helpEachMark:
+    'Hier ist ein Strich mehr als 1 wert. Schau dir zwei Zahlen an und zähle die Striche dazwischen.',
+  helpNearMark: 'Zähle die Striche noch einmal, einen nach dem anderen, bis zum Zeiger.',
+  bothSides: 'Beide Seiten wiegen gleich viel',
   bubbled: 'Die Suppe ist übergekocht! Mach weiter, sie schmeckt trotzdem.',
   scaleLevel: 'Die Waage steht gerade.',
   scaleLeft: 'Die linke Schale ist tiefer.',
@@ -461,7 +481,7 @@ const es: Messages = {
   tip7: 'Recta significa que los dos lados pesan lo mismo: 7 + 2 = 4 + 5.',
   tip8: 'La balanza está recta, así que la caja pesa lo que sobra del otro lado.',
   tip9: 'Tres sacos de 4 kg son 3 × 4. Luego haz que el otro lado pese lo mismo.',
-  tip10: 'Una jarra grande tiene 1 l. La jarra pequeña tiene medio litro: 0,5 l.',
+  tip10: 'Una jarra grande tiene 1 l. La jarra pequeña tiene medio litro: ½ l.',
   tip11: '1 l son 1000 ml. 500 ml son medio litro y 250 ml, un cuarto.',
   tip12: 'Pesar, leer y verter, todo mezclado. ¡Tres estrellas para dominarlo!',
   start: 'A cocinar',
@@ -544,6 +564,16 @@ const es: Messages = {
   helpLighter: 'El lado más ligero sube.',
   helpLabelled: 'Mira los números: más kilogramos pesa más.',
   helpClaim: 'El lado más pesado baja. ¡Lo grande no siempre pesa mucho!',
+  helpSameAs:
+    'Equilibrada quiere decir «lo mismo»: todo lo de un lado junto pesa lo mismo que todo lo del otro lado.',
+  helpSameAsPan:
+    'La pesa que ya está en tu plato también cuenta. Equilibrada quiere decir que los dos lados pesan lo mismo.',
+  helpSameAsBoxes:
+    'Todas las cajas pesan lo mismo. Todas juntas tienen que pesar lo mismo que el otro lado.',
+  helpEachMark:
+    'Aquí una raya vale más de 1. Mira dos números y cuenta las rayas que hay entre ellos.',
+  helpNearMark: 'Cuenta otra vez las rayas, una a una, hasta la aguja.',
+  bothSides: 'Los dos lados pesan lo mismo',
   bubbled: '¡La sopa se ha desbordado! Sigue, todavía está rica.',
   scaleLevel: 'La balanza está recta.',
   scaleLeft: 'El platillo izquierdo está más bajo.',
@@ -669,7 +699,7 @@ const fr: Messages = {
   tip7: 'Droite veut dire que les deux côtés pèsent pareil : 7 + 2 = 4 + 5.',
   tip8: 'La balance est droite : la boîte pèse donc ce qui reste de l’autre côté.',
   tip9: 'Trois sacs de 4 kg, c’est 3 × 4. Puis rends l’autre côté aussi lourd.',
-  tip10: 'Un grand pichet contient 1 l. Le petit contient un demi-litre : 0,5 l.',
+  tip10: 'Un grand pichet contient 1 l. Le petit contient un demi-litre : ½ l.',
   tip11: '1 l, c’est 1000 ml. 500 ml, c’est un demi-litre, 250 ml un quart.',
   tip12: 'Peser, lire et verser, tout mélangé. Trois étoiles pour le maîtriser !',
   start: 'En cuisine',
@@ -752,6 +782,16 @@ const fr: Messages = {
   helpLighter: 'Le côté le plus léger monte.',
   helpLabelled: 'Regarde les nombres : plus de kilogrammes, c’est plus lourd.',
   helpClaim: 'Le côté le plus lourd descend. Ce qui est gros n’est pas toujours lourd !',
+  helpSameAs:
+    'À l’équilibre veut dire « pareil » : tout ce qui est d’un côté pèse autant que tout ce qui est de l’autre côté.',
+  helpSameAsPan:
+    'Le poids déjà posé sur ton plateau compte aussi. À l’équilibre, les deux côtés pèsent pareil.',
+  helpSameAsBoxes:
+    'Toutes les boîtes pèsent pareil. Ensemble, elles pèsent autant que l’autre côté.',
+  helpEachMark:
+    'Ici, un trait vaut plus que 1. Regarde deux nombres et compte les traits entre eux.',
+  helpNearMark: 'Recompte les traits, un par un, jusqu’à l’aiguille.',
+  bothSides: 'Les deux côtés pèsent pareil',
   bubbled: 'La soupe a débordé ! Continue, elle est toujours bonne.',
   scaleLevel: 'La balance est droite.',
   scaleLeft: 'Le plateau de gauche est plus bas.',
