@@ -20,7 +20,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { piecePaths, foodBox } from './food-geometry';
 import { equalSizes, frac, Fraction, fractionOfSet, TICKS } from './fractions';
 import { PicnicCutter } from './picnic-cutter';
@@ -77,6 +77,7 @@ import {
   TaskState,
   toggleCut,
 } from './picnic-task';
+import { saved } from '../../core/saved';
 
 type Values = Record<string, string | number>;
 type Note = {
@@ -218,7 +219,7 @@ export class Picnic {
     return false;
   });
   protected readonly paces = PICNIC_PACES;
-  protected readonly pace = signal<PicnicPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parsePicnicPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** Milliseconds left before the ants reach the blanket, and the whole walk. */
   protected readonly antLeft = signal(0);
@@ -610,11 +611,6 @@ export class Picnic {
 
   protected selectPace(pace: PicnicPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
     if (this.started() && pace === 'off') {
       this.stopAnts();
       this.antTotal.set(0);
@@ -976,14 +972,6 @@ export class Picnic {
     if (this.completion.result()?.levelId === this.levelId() || this.record())
       void this.router.navigate(['/complete', this.levelId()]);
     else this.saveFailed.set(true);
-  }
-
-  private readPace(): PicnicPace {
-    try {
-      return parsePicnicPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private fresh(): Round {

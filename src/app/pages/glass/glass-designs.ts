@@ -229,6 +229,24 @@ export const BUILD_TOWERS: readonly Tower[] = [
   ['312', '201', '100'],
 ].map(parseTower);
 
+/**
+ * Towers to build from a front and a side picture, smallest first: from one row, where the front
+ * picture is the whole plan, to plates where the two pictures must be read together and more
+ * than one tower is right.
+ */
+export const FACE_TOWERS: readonly Tower[] = [
+  ['12'],
+  ['2', '1'],
+  ['21', '10'],
+  ['12', '01'],
+  ['31', '20'],
+  ['13', '21'],
+  ['123', '001'],
+  ['31', '21', '11'],
+  ['302', '121'],
+  ['202', '131', '010'],
+].map(parseTower);
+
 /** Towers to see from above, the front and the side: they look different from each side. */
 export const VIEW_TOWERS: readonly Tower[] = [
   ['21', '01'],

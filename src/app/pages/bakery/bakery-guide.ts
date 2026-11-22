@@ -7,22 +7,3 @@ export const GUIDE_KEY = 'feenland.bakery-guided.v1';
 export const GUIDED_BAKES = 3;
 /** How long a child may wait before the next control hops again. */
 export const IDLE_GUIDE = 6000;
-let thisVisit = 0;
-
-export function guidedBakes(): number {
-  try {
-    return Number(localStorage.getItem(GUIDE_KEY)) || 0;
-  } catch {
-    return thisVisit;
-  }
-}
-
-export function countGuidedBake(): number {
-  const bakes = guidedBakes() + 1;
-  try {
-    localStorage.setItem(GUIDE_KEY, String(bakes));
-  } catch {
-    thisVisit = bakes;
-  }
-  return bakes;
-}

@@ -5,22 +5,3 @@
 export const GUIDE_KEY = 'feenland.potion-guided.v1';
 /** Potions brewed before the "tap here next" bounce only comes back when the child waits. */
 export const GUIDED_BREWS = 3;
-let thisVisit = 0;
-
-export function guidedBrews(): number {
-  try {
-    return Number(localStorage.getItem(GUIDE_KEY)) || 0;
-  } catch {
-    return thisVisit;
-  }
-}
-
-export function countGuidedBrew(): number {
-  const brews = guidedBrews() + 1;
-  try {
-    localStorage.setItem(GUIDE_KEY, String(brews));
-  } catch {
-    thisVisit = brews;
-  }
-  return brews;
-}

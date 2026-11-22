@@ -1,0 +1,192 @@
+/*
+ * Crystal towers: the plate pad is the plan itself, one tile per square of the plate with its
+ * number, a + and a −, and the gold front gem under it as on the turntable. Building gives the
+ * controls as much room as the turntable, and the tiles grow to fill whatever the panel has.
+ */
+.play-area[data-task='build'] {
+  grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.build-zone {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pad-zone {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.pad {
+  --gap: 8px;
+  --tile: clamp(
+    44px,
+    min(
+      (100cqw - 16px - (var(--w) - 1) * var(--gap)) / var(--w),
+      (100cqh - 40px - (var(--d) - 1) * var(--gap)) / var(--d)
+    ),
+    132px
+  );
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--w), var(--tile));
+  grid-auto-rows: var(--tile);
+  gap: var(--gap);
+  padding: 8px 8px 32px;
+  border-radius: var(--radius-surface);
+  background: #d9cdb4;
+  box-shadow: inset 0 -3px 0 #c4b597;
+}
+.pad-cell {
+  position: relative;
+}
+.pad-add {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 3px solid #3b5aa3;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #ffffffaa, transparent 55%), #d8f0ff;
+  color: #1e3a7a;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 3px 0 #3b5aa3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pad-add:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #3b5aa3;
+}
+.pad-plus {
+  font-size: calc(var(--tile) * 0.42);
+}
+/* On a plan, the number is the square; a small + says "tap to add". */
+.pad-plan {
+  font-size: calc(var(--tile) * 0.46);
+  color: #2d3566;
+}
+.has-plan .pad-plus {
+  position: absolute;
+  left: 6%;
+  bottom: 6%;
+  display: grid;
+  place-items: center;
+  width: max(18px, calc(var(--tile) * 0.28));
+  height: max(18px, calc(var(--tile) * 0.28));
+  border-radius: 50%;
+  background: #3b5aa3;
+  color: #fff;
+  font-size: max(15px, calc(var(--tile) * 0.22));
+}
+.pad-remove {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: clamp(30px, calc(var(--tile) * 0.4), 46px);
+  height: clamp(30px, calc(var(--tile) * 0.4), 46px);
+  padding: 0;
+  border: 2px solid #9aa9cf;
+  border-radius: 50%;
+  background: var(--paper);
+  color: #1e3a7a;
+  font: 600 clamp(18px, calc(var(--tile) * 0.26), 28px) / 1 var(--font-sans);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.pad-remove:disabled {
+  visibility: hidden;
+}
+.pad-front {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
+  fill: var(--sun);
+  stroke: var(--gold-deep);
+  stroke-width: 1.5;
+  transform: translateX(-50%);
+}
+
+/* Building from the views: the front and side pictures above the plate. */
+.view-cards {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.view-card {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 10px 4px;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.view-card app-tower-picture {
+  width: clamp(72px, 13vh, 150px);
+  height: clamp(54px, 10vh, 112px);
+}
+.view-card figcaption {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@media (max-width: 520px) {
+  .play-area[data-task='build'] {
+    grid-template-rows: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+  /* The slots in the HUD already say which tower this is. */
+  .play-area[data-task='build'] .order-line {
+    display: none;
+  }
+  .view-card {
+    padding: 4px 8px 2px;
+  }
+  .view-card app-tower-picture {
+    width: 76px;
+    height: 54px;
+  }
+  .view-card figcaption {
+    font-size: 13px;
+  }
+}
+@media (min-width: 700px) {
+  .picture-choice {
+    height: 128px;
+  }
+  .number-choice {
+    min-height: 72px;
+    font-size: 32px;
+  }
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .play-area[data-task='build'] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .play-area[data-task='count'] .controls,
+  .play-area[data-task='view'] .controls {
+    justify-content: center;
+  }
+  .picture-choice {
+    height: min(150px, 19vh);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .view-card app-tower-picture {
+    width: 64px;
+    height: 44px;
+  }
+}

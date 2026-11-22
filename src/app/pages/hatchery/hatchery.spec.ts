@@ -4,11 +4,11 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { CrocodileGame } from '../crocodile/crocodile-game';
 import { evaluate } from '../crocodile/comparison.fixture';
-import { DRAGONS } from './dragons';
-import { EggChip } from './egg-chip';
+import { DRAGONS } from '../../core/dragons/dragons';
+import { EggChip } from '../../shared/egg-chip';
 import { Hatchery } from './hatchery';
-import { HatcheryStore } from './hatchery-store';
-import { hatcheryTranslations } from './hatchery-messages';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { hatcheryTranslations } from '../../core/dragons/hatchery-messages';
 import { COACH_KEY } from '../crocodile/coach-memory';
 
 describe('the dragon hatchery', () => {

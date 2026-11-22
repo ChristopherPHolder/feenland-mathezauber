@@ -13,13 +13,14 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { StarBridge } from './star-bridge';
 import { CONSTELLATIONS } from './star-constellations';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
@@ -47,7 +48,7 @@ import {
 } from './star-levels';
 import { starText, StarMessageKey } from './star-messages';
 import { StarDemo } from './star-demo';
-import { countGuidedCatch, GUIDED_CATCHES, guidedCatches, IDLE_GUIDE } from './star-guide';
+import { GUIDE_KEY, GUIDED_CATCHES, IDLE_GUIDE } from './star-guide';
 import { StarPicture } from './star-picture';
 import { StarReward } from './star-reward';
 import { StarScores } from './star-scores';
@@ -163,7 +164,8 @@ export class StarCatcher {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   /** The first few catches on a device, and any wait of 6 s, show what to tap next. */
-  private readonly learning = signal(guidedCatches() < GUIDED_CATCHES);
+  private readonly guidedCatches = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guidedCatches.count() < GUIDED_CATCHES);
   private readonly idle = signal(false);
   /** The "how to play" film is open in its dialog: the star holds still. */
   protected readonly howToOpen = signal(false);
@@ -514,7 +516,7 @@ export class StarCatcher {
       cue: null,
     });
     this.hatchery.warm();
-    if (this.learning()) this.learning.set(countGuidedCatch() < GUIDED_CATCHES);
+    if (this.learning()) this.learning.set(this.guidedCatches.add() < GUIDED_CATCHES);
     this.idle.set(false);
     clearTimeout(this.idleTimer);
     const extras: StarMessageKey[] = [];
