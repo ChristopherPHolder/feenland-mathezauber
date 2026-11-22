@@ -321,6 +321,40 @@ describe('the star catcher', () => {
     expect(status(fixture)).toContain('Yes! 61 lives further along.');
   });
 
+  it('stops hopping the answer buttons after a slip, so the one left is never pointed at', () => {
+    const fixture = setup('star-catcher-9');
+    start(fixture);
+    const line = internals(fixture).item().line;
+    internals(fixture).round.update((round) => ({
+      ...round,
+      items: [
+        { kind: 'compare', line, pair: [61, 59], finale: false },
+        { kind: 'landed', line, target: 40, options: [10, 40, 80], finale: false },
+        ...round.items.slice(2),
+      ],
+    }));
+    fixture.detectChanges();
+    const hopping = () => element(fixture).querySelectorAll('.option.is-hop').length;
+    const options = () => [...element(fixture).querySelectorAll<HTMLButtonElement>('.option')];
+    expect(hopping()).toBe(2);
+    // The wrong star of the pair leaves only the right one open: no halo on it.
+    options()[1].click();
+    fixture.detectChanges();
+    expect(hopping()).toBe(0);
+    vi.advanceTimersByTime(6000);
+    fixture.detectChanges();
+    expect(hopping()).toBe(0);
+    options()[0].click();
+    fixture.detectChanges();
+    vi.advanceTimersByTime(1600);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.ask')!.textContent).toContain(en.askLanded);
+    expect(hopping()).toBe(3);
+    options()[2].click();
+    fixture.detectChanges();
+    expect(hopping()).toBe(0);
+  });
+
   it('shows a mystery bridge with its step, and a "?" for the far end', () => {
     const fixture = setup('star-catcher-12');
     start(fixture);

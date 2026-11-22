@@ -14,7 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { CompletionService } from '../../core/completion';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -138,6 +138,10 @@ export class Drums {
   private readonly guidedAnswers = guideCounter(GUIDE_KEY);
   /** Wrong buttons tapped on this question: they grey out. */
   protected readonly wrongs = signal<readonly number[]>([]);
+  /** The hop stops after a slip: the buttons still open could be the answer alone. */
+  protected readonly guideAnswers = computed(
+    () => this.guide() && guideMayRingChoices(this.wrongs()),
+  );
   /** The beat grid the song is on; pauses shift it. */
   private readonly origin = signal(0);
   /** How the last right answer landed, for the scene's drum hit. */
