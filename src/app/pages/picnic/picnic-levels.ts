@@ -543,6 +543,80 @@ export function createRound(stage: PicnicStage, random: Random = Math.random): T
   return stage.make(random);
 }
 
+// ---- Second helpings: a missed share comes back ------------------------------------------------
+
+const otherFood = (food: Food, random: Random): Food =>
+  food === 'pie' ? 'bar' : food === 'bar' ? 'pie' : pick(random, foods);
+
+/**
+ * A share like `task` with fresh numbers or a fresh look, for a child who slipped on it: the same
+ * number of friends to cut for, the same fraction to name, pick or deal, the same kind of
+ * comparison. Never word for word, so remembering the last tap does not help.
+ */
+export function echo(task: Task, random: Random = Math.random): Task {
+  switch (task.kind) {
+    case 'cut':
+      return cutTask(otherFood(task.food, random), task.parts, task.preset.length > 0);
+    case 'fair':
+      return fairTask(random, otherFood(task.food, random), task.sizes.length, random() < 0.5);
+    case 'name':
+      return nameTask(random, otherFood(task.food, random), task.share);
+    case 'pick':
+      return pickTask(random, task.plates[0].food, task.share);
+    case 'compare': {
+      const units = task.left.n === 1 && task.right.n === 1;
+      const food = otherFood(task.food, random);
+      if (units) {
+        const hard = [task.left.d, task.right.d].some((d) => d === 5 || d === 10);
+        let pair = unitPair(random, hard);
+        // A different pair, so it is not the same tap again.
+        for (let tries = 0; tries < 6 && sameUnitPair(pair, task); tries++)
+          pair = unitPair(random, hard);
+        return compareTask(food, pair[0], pair[1], task.covered, task.same);
+      }
+      const [left, right] = samePair(random, bigger(task) === 'same');
+      return compareTask(food, left, right, task.covered, task.same);
+    }
+    case 'deal': {
+      const step = task.share.d;
+      // Up to 60 berries, which is all the basket and the plates can hold.
+      const options = [-2, -1, 1, 2]
+        .map((k) => task.total + k * step)
+        .filter((total) => total >= step * 2 && total <= 60);
+      return dealTask(
+        random,
+        task.share,
+        options.length ? pick(random, options) : task.total,
+        task.handfuls,
+      );
+    }
+  }
+}
+
+const sameUnitPair = (pair: [Fraction, Fraction], task: CompareTask) =>
+  new Set([pair[0].d, pair[1].d, task.left.d, task.right.d]).size === 2;
+
+/**
+ * After a slip on share `index`, a share like it comes back two shares later (or the next one,
+ * near the end), in place of what was planned there. The big cake and shares that are already a
+ * second helping stay. Returns the new round and where the second helping went, if anywhere.
+ */
+export function revisit(
+  tasks: readonly Task[],
+  index: number,
+  echoes: readonly number[],
+  random: Random = Math.random,
+): { tasks: Task[]; at: number | null } {
+  const last = SHARES - 1;
+  const at = [index + 2, index + 1].find(
+    (spot) => spot > index && spot <= last && !echoes.includes(spot),
+  );
+  if (at === undefined || index >= SHARES) return { tasks: [...tasks], at: null };
+  const next = [...tasks];
+  next[at] = echo(tasks[index], random);
+  return { tasks: next, at };
+}
+
 /** The right answer of a comparison: which side gets more, or "same". */
 export function bigger(task: Pick<CompareTask, 'left' | 'right'>): 'left' | 'right' | 'same' {
   const order = compareFractions(task.left, task.right);

@@ -37,6 +37,16 @@ const MAX_BERRIES = 64;
 const SERVE_TIME = 0.8;
 const ANT_COUNT = 6;
 const ANT_START = new Vector3(7.5, 0, 2.6);
+/** Where the two pies of a comparison sit, left and right of the middle. */
+const SIDE_X = 1.85;
+const FOOD_Z = 0.45;
+/** Friends round a pie of a comparison: how far out they sit and their plates lie. */
+const RING_SEAT = 1.5;
+const RING_PLATE = 1.08;
+/** The widest arc of friends round one pie, in radians (about 115°). */
+const RING_ARC = 2;
+/** A round blanket under each pie of a comparison. */
+const MAT_RADIUS = 1.75;
 const ANT_END = new Vector3(3.35, 0, 1.2);
 
 /** A flat wedge from `start` to `end` (shares of a turn, clockwise from the far side). */
@@ -76,8 +86,15 @@ function checkerTexture(a: string, b: string, squares: number) {
 interface Piece {
   readonly mesh: Object3D;
   readonly home: Vector3;
+  /** From the piece's origin to its middle: a wedge's origin is the tip at the pie's centre. */
+  readonly middle: Vector3;
   readonly plate: Vector3 | null;
+  /** The turn a wedge makes on its way so its crust faces the friend whose plate it lands on. */
+  readonly turn: number;
 }
+
+/** How small a piece is once it sits on a plate. */
+const ON_PLATE = 0.65;
 
 interface Heart {
   readonly mesh: Mesh;
@@ -105,7 +122,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private critters: Critter[] = [];
   private readonly plates = new Group();
   private plateSpots: Vector3[] = [];
+  /** On a comparison: the plates round the left pie and round the right one. */
+  private sideSpots: Vector3[][] = [];
   private readonly joined = new Group();
+  /** Two round blankets, one under each group of a comparison. */
+  private readonly mats = new Group();
   private joinedCritters: Critter[] = [];
   private readonly basket = new Group();
   private readonly basketBerries: InstancedMesh;
@@ -172,6 +193,20 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     back.position.set(BACK.x, 0.01, BACK.z);
     back.receiveShadow = true;
     this.scene.add(blanket, back, this.foods, this.covers, this.guests, this.plates, this.joined);
+    // Two round blankets for "Who gets more?", in their own colours so each group reads as one.
+    (['#f2b632', '#5ea7e0'] as const).forEach((colour, side) => {
+      const mat = new Mesh(
+        new CircleGeometry(MAT_RADIUS, 40),
+        new MeshStandardMaterial({ map: checkerTexture(colour, '#fffaf0', 8), roughness: 1 }),
+      );
+      (mat.material.map as CanvasTexture).repeat.set(1.6, 1.6);
+      mat.rotation.x = -Math.PI / 2;
+      mat.position.set(side ? SIDE_X : -SIDE_X, 0.02, FOOD_Z - 0.2);
+      mat.receiveShadow = true;
+      this.mats.add(mat);
+    });
+    this.mats.visible = false;
+    this.scene.add(this.mats);
 
     // The berry basket and the berries, instanced.
     const weave = paint('#d9a35b', { roughness: 0.9 });
@@ -254,10 +289,14 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       this.servedAt = -10;
       this.crumbAt = -10;
     }
-    const guestKey = frame.guests.join(',');
+    const guestKey = JSON.stringify(frame.sides ?? frame.guests);
     if (guestKey !== this.guestKey) {
       this.guestKey = guestKey;
-      this.buildGuests(frame.guests);
+      if (frame.sides) this.buildSides(frame.sides);
+      else this.buildGuests(frame.guests);
+      this.mats.visible = !!frame.sides;
+      // New plates: the food is laid again so its pieces know where to go.
+      this.foodKey = '';
     }
     const joinedKey = frame.joined.join(',');
     if (joinedKey !== this.joinedKey) {
@@ -348,6 +387,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.clear(this.plates);
     this.critters = [];
     this.plateSpots = [];
+    this.sideSpots = [];
     const count = kinds.length;
     const span = Math.min(BLANKET.width - 0.6, 0.95 * Math.max(1, count - 1));
     const scale = count > 8 ? 0.72 : count > 6 ? 0.85 : 1;
@@ -373,6 +413,54 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     });
   }
 
+  /**
+   * "Who gets more?": each pie's friends sit in an arc round its far side, each with a plate, so
+   * three friends round one pie and eight round the other can be seen without counting. The more
+   * friends, the smaller they sit and the smaller their plates.
+   */
+  private buildSides(sides: readonly (readonly FriendKind[])[]) {
+    this.clear(this.guests, true);
+    this.clear(this.plates);
+    this.critters = [];
+    this.plateSpots = [];
+    this.sideSpots = sides.map((kinds, side) => {
+      const centreX = side ? SIDE_X : -SIDE_X;
+      const count = kinds.length;
+      // The inner ends stop short of the middle so the two groups stay apart.
+      const step = count > 1 ? Math.min(0.7, RING_ARC / (count - 1)) : 0;
+      const gap = RING_SEAT * step;
+      const scale = count > 1 ? Math.min(0.78, Math.max(0.42, gap / 0.86)) : 0.78;
+      const plateRadius = count > 1 ? Math.min(0.3, Math.max(0.12, gap * 0.42)) : 0.3;
+      return kinds.map((kind, index) => {
+        const angle = (index - (count - 1) / 2) * step;
+        const critter = new Critter(kind, index + side * 10);
+        critter.root.position.set(
+          centreX + Math.sin(angle) * RING_SEAT,
+          0,
+          FOOD_Z - Math.cos(angle) * RING_SEAT,
+        );
+        // Facing their pie.
+        critter.root.rotation.y = -angle;
+        critter.root.scale.setScalar(scale);
+        this.critters.push(critter);
+        this.guests.add(critter.root);
+        const spot = new Vector3(
+          centreX + Math.sin(angle) * RING_PLATE,
+          0.03,
+          FOOD_Z - Math.cos(angle) * RING_PLATE,
+        );
+        const plate = new Mesh(
+          new CylinderGeometry(plateRadius + 0.03, plateRadius * 0.85, 0.05, 20),
+          this.plateMaterial,
+        );
+        plate.position.copy(spot);
+        plate.receiveShadow = true;
+        this.plates.add(plate);
+        return spot;
+      });
+    });
+  }
+
   private buildJoined(kinds: readonly FriendKind[]) {
     this.clear(this.joined, true);
     this.joinedCritters = kinds.map((kind, index) => {
@@ -389,9 +477,9 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.clear(this.foods);
     this.clear(this.covers);
     this.pieces = [];
-    const spread = foods.length > 1 ? 1.65 : 0;
+    const spread = foods.length > 1 ? SIDE_X : 0;
     foods.forEach((food, foodIndex) => {
-      const centre = new Vector3(foods.length > 1 ? (foodIndex ? spread : -spread) : 0, 0, 0.45);
+      const centre = new Vector3(foods.length > 1 ? (foodIndex ? spread : -spread) : 0, 0, FOOD_Z);
       if (food.covered) {
         const dome = ball(this.cloth, 0.95, centre.x, 0, centre.z, [1, 0.75, 1], 24);
         this.covers.add(dome);
@@ -401,17 +489,40 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         food.food === 'pie' || food.food === 'cake'
           ? this.roundPieces(food, centre, foods.length > 1 ? 0.85 : 1.15)
           : this.stripPieces(food, centre, foods.length > 1 ? 2.5 : 4.2);
-      for (const piece of made) {
+      // On a comparison with friends round each pie, every friend gets a slice of their own pie.
+      const spots = this.sideSpots[foodIndex];
+      made.forEach((piece, index) => {
         this.foods.add(piece.mesh);
-        this.pieces.push(piece);
-      }
+        this.pieces.push(spots ? this.onPlate(piece, spots[index], centre) : piece);
+      });
+      // Pieces go to the plates in order once served (a comparison stays on its blankets).
+      if (foods.length === 1)
+        this.pieces = this.pieces.map((piece, index) =>
+          this.onPlate(piece, this.plateSpots[index], centre),
+        );
     });
-    // Pieces go to the plates in order once served (a comparison stays on its blankets).
-    if (foods.length === 1)
-      this.pieces = this.pieces.map((piece, index) => ({
-        ...piece,
-        plate: this.plateSpots[index] ?? null,
-      }));
+  }
+
+  /**
+   * Sends a piece to a plate. A wedge turns on the way so it points from the food toward the
+   * plate, crust out, and its middle (not its tip) lands on the plate.
+   */
+  private onPlate(piece: Piece, spot: Vector3 | undefined, centre: Vector3): Piece {
+    if (!spot) return piece;
+    const out = piece.middle.length();
+    if (!out) {
+      const plate = spot.clone();
+      plate.y = piece.home.y;
+      return { ...piece, plate };
+    }
+    const facing = Math.atan2(spot.x - centre.x, -(spot.z - centre.z));
+    const middle = Math.atan2(piece.middle.x, -piece.middle.z);
+    const plate = new Vector3(
+      spot.x - Math.sin(facing) * out * ON_PLATE,
+      piece.home.y,
+      spot.z + Math.cos(facing) * out * ON_PLATE,
+    );
+    return { ...piece, plate, turn: middle - facing };
   }
 
   private roundPieces(food: FoodOnBlanket, centre: Vector3, radius: number): Piece[] {
@@ -463,7 +574,10 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       );
       group.position.copy(home);
       start += share;
-      return { mesh: group, home, plate: null };
+      // A thin wedge's middle sits about halfway out; a half pie's a little nearer the tip.
+      const out = cut ? radius * (share > 0.3 ? 0.42 : 0.55) : 0;
+      const middleAt = new Vector3(Math.sin(middle) * out, 0, -Math.cos(middle) * out);
+      return { mesh: group, home, middle: middleAt, plate: null, turn: 0 };
     });
   }
 
@@ -493,7 +607,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       const home = new Vector3(x + width / 2, 0.05 + height / 2, centre.z);
       mesh.position.copy(home);
       x += width + gap;
-      return { mesh, home, plate: null };
+      return { mesh, home, middle: new Vector3(), plate: null, turn: 0 };
     });
   }
 
@@ -633,8 +747,9 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         from.y + (target.y - from.y) * s + lift + cutPop,
         from.z + (target.z - from.z) * s,
       );
-      const shrink = piece.plate ? 1 - s * 0.35 : 1;
+      const shrink = piece.plate ? 1 - s * (1 - ON_PLATE) : 1;
       piece.mesh.scale.setScalar(shrink);
+      piece.mesh.rotation.y = piece.turn * s;
       // A slip makes the pieces wobble.
       const frown = t - this.frownAt;
       piece.mesh.rotation.z =
