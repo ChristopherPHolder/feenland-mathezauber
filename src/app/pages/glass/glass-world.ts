@@ -89,7 +89,18 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly plate: Mesh;
   private readonly frontGem: Mesh;
   private readonly cubes = new Group();
+  /** Cubes just taken away, lifting off the stack before they go. */
+  private readonly leaving = new Group();
+  /** Faint squares on the plate, one per square of the plan. */
+  private readonly footprints = new Group();
+  private footprintKey = '';
+  private readonly footprint = new MeshBasicMaterial({ color: '#f3ecdc' });
+  private readonly footprintGeometry = new PlaneGeometry(0.84, 0.84);
+  /** Light through a finished tower, spread on the table round the plate. */
+  private readonly tableGlow: Mesh;
+  private readonly tableGlowMaterial: MeshBasicMaterial;
   private cubeKey = '';
+  private cubeTask = -1;
   private readonly cubeGeometry = new BoxGeometry(CUBE, CUBE, CUBE);
   private readonly cubeEdges = new EdgesGeometry(this.cubeGeometry);
   private readonly crystal = new MeshStandardMaterial({
@@ -251,7 +262,22 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       new MeshStandardMaterial({ color: '#f4b740', emissive: '#c98a00', emissiveIntensity: 0.5 }),
     );
     this.cubes.position.y = 0.14;
-    this.turntable.add(this.plate, this.frontGem, this.cubes);
+    this.leaving.position.y = 0.14;
+    this.footprints.position.y = 0.142;
+    this.turntable.add(this.plate, this.footprints, this.frontGem, this.cubes, this.leaving);
+    const glowTexture = new CanvasTexture(prismCanvas());
+    glowTexture.colorSpace = SRGBColorSpace;
+    this.tableGlowMaterial = new MeshBasicMaterial({
+      map: glowTexture,
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    this.tableGlow = new Mesh(new CircleGeometry(1, 40), this.tableGlowMaterial);
+    this.tableGlow.rotation.x = -Math.PI / 2;
+    this.tableGlow.position.y = TABLE_TOP + 0.004;
+    this.table.add(this.tableGlow);
     this.turntable.position.y = TABLE_TOP;
     this.table.add(this.turntable);
     this.table.position.copy(TABLE);
@@ -276,7 +302,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     if (frame.customer !== this.customerKind) this.buildCustomer(frame.customer);
     this.buildGallery(frame.gallery);
     if (frame.mode === 'window') this.sizeWindow(frame);
-    if (frame.tower) this.buildTower(frame.tower);
+    if (frame.tower) this.buildTower(frame.tower, frame.task);
     if (previous?.task !== frame.task) {
       this.sunlight = 0;
       this.turnAngle = this.turnTarget = 0;
@@ -409,24 +435,59 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     });
   }
 
-  private buildTower(tower: Tower) {
+  /**
+   * Stacks the cubes. While a child builds, a new cube drops onto its stack and a cube taken
+   * away lifts off; a new task's tower simply stands there.
+   */
+  private buildTower(tower: Tower, task: number) {
     const key = `${tower.w}x${tower.d}:${tower.heights.join('')}`;
-    if (key === this.cubeKey) return;
-    const before = new Set(this.cubes.children.map((cube) => cube.name));
+    if (key === this.cubeKey && task === this.cubeTask) return;
+    const building = task === this.cubeTask;
+    const before = new Map(this.cubes.children.map((cube) => [cube.name, cube]));
     this.cubeKey = key;
-    for (const child of [...this.cubes.children]) this.cubes.remove(child);
+    this.cubeTask = task;
+    for (const child of [...this.leaving.children]) this.leaving.remove(child);
     this.plate.scale.set(tower.w + 0.4, 1, tower.d + 0.4);
     this.frontGem.position.set(0, 0.16, tower.d / 2 + 0.32);
+    this.placeFootprints(tower);
+    const r = Math.hypot(tower.w, tower.d) / 2 + 0.9;
+    this.tableGlow.scale.set(r, r, 1);
+    const names = new Set<string>();
     for (let z = 0; z < tower.d; z++)
       for (let x = 0; x < tower.w; x++)
         for (let y = 0; y < tower.heights[z * tower.w + x]; y++) {
+          const name = `${x},${y},${z}`;
+          names.add(name);
+          if (building && before.has(name)) continue;
           const cube = new Mesh(this.cubeGeometry, this.crystal);
           cube.add(new LineSegments(this.cubeEdges, this.crystalEdge));
-          cube.name = `${x},${y},${z}`;
+          cube.name = name;
           cube.position.set(x - (tower.w - 1) / 2, y + CUBE / 2, z - (tower.d - 1) / 2);
-          cube.userData['born'] = before.has(cube.name) || !before.size ? -10 : this.elapsed;
+          cube.userData['y'] = cube.position.y;
+          cube.userData['born'] = building ? this.elapsed : -10;
           this.cubes.add(cube);
         }
+    for (const [name, cube] of before) {
+      if (building && names.has(name)) continue;
+      this.cubes.remove(cube);
+      if (!building) continue;
+      cube.userData['left'] = this.elapsed;
+      this.leaving.add(cube);
+    }
+  }
+
+  private placeFootprints(tower: Tower) {
+    const key = `${tower.w}x${tower.d}`;
+    if (key === this.footprintKey) return;
+    this.footprintKey = key;
+    for (const child of [...this.footprints.children]) this.footprints.remove(child);
+    for (let z = 0; z < tower.d; z++)
+      for (let x = 0; x < tower.w; x++) {
+        const square = new Mesh(this.footprintGeometry, this.footprint);
+        square.rotation.x = -Math.PI / 2;
+        square.position.set(x - (tower.w - 1) / 2, 0, z - (tower.d - 1) / 2);
+        this.footprints.add(square);
+      }
   }
 
   // ---- Camera -----------------------------------------------------------------------------
@@ -435,8 +496,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     if (this.width < 2 || this.height < 2) return;
     const tower = frame.mode === 'tower' && frame.tower;
     const { w, h } = this.windowSize;
+    // Frame the tallest the tower will get, so the view holds still while it is built.
+    const top = tower ? Math.max(frame.reach, ...tower.heights, 1) : 1;
     const target = tower
-      ? new Vector3(TABLE.x, TABLE_TOP + Math.max(...tower.heights, 1) * 0.45, TABLE.z)
+      ? new Vector3(TABLE.x, TABLE_TOP + top * 0.45, TABLE.z)
       : new Vector3(0, WINDOW_Y, 0);
     const pitch = (tower ? 30 : 13) * DEG;
     const corners: Vector3[] = tower
@@ -445,7 +508,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
           TABLE.z,
           Math.hypot(tower.w, tower.d) / 2 + 0.3,
           TABLE_TOP,
-          TABLE_TOP + Math.max(...tower.heights, 1) + 0.2,
+          TABLE_TOP + top + 0.2,
         )
       : [
           new Vector3(-w / 2 - 0.25, WINDOW_Y - h / 2 - 0.3, 0),
@@ -595,15 +658,27 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.customerGroup.position.y = hop;
     this.customerGroup.rotation.z = calm ? 0 : Math.sin(t * 1.6) * 0.03;
 
-    // The turntable turns a quarter at a time; new cubes pop onto it.
+    // The turntable turns a quarter at a time; new cubes drop onto it and bounce.
     this.turnAngle = calm ? this.turnTarget : approach(this.turnAngle, this.turnTarget, 6, dt);
     this.turntable.rotation.y = this.turnAngle;
     const towerGlow = frame.fired && tower ? clamp01(fired * 2) : 0;
     this.crystal.emissiveIntensity = 0.12 + towerGlow * 0.5;
+    this.tableGlowMaterial.opacity = towerGlow * (calm ? 0.55 : 0.5 + Math.sin(t * 3) * 0.08);
+    this.tableGlow.rotation.z = calm ? 0 : t * 0.2;
     for (const cube of this.cubes.children) {
-      const born = cube.userData['born'] as number;
-      const pop = calm ? 1 : easeOutBack(clamp01((t - born) / 0.35));
-      cube.scale.setScalar(Math.max(0.001, pop));
+      const drop = calm ? DROP_TIME : t - (cube.userData['born'] as number);
+      const fall = dropFall(drop);
+      cube.position.y = (cube.userData['y'] as number) + fall.y;
+      cube.scale.set(fall.wide, fall.tall, fall.wide);
+    }
+    for (const cube of [...this.leaving.children]) {
+      const age = (t - (cube.userData['left'] as number)) / LIFT_TIME;
+      if (calm || age >= 1) {
+        this.leaving.remove(cube);
+        continue;
+      }
+      cube.position.y = (cube.userData['y'] as number) + easeOut(age) * 1.1;
+      cube.scale.setScalar(Math.max(0.001, 1 - age * age));
     }
 
     // Sparkles fly out and fade.
@@ -645,6 +720,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.patchTexture.dispose();
     this.cubeGeometry.dispose();
     this.cubeEdges.dispose();
+    this.footprint.dispose();
+    this.footprintGeometry.dispose();
+    this.tableGlowMaterial.map?.dispose();
+    this.tableGlowMaterial.dispose();
     this.crystal.dispose();
     this.crystalEdge.dispose();
     super.dispose();
@@ -652,6 +731,58 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
 }
 
 const SUNNY = new Color('#fff6c4');
+/** A cube falls this high onto its stack, lands at FALL_TIME and has settled by DROP_TIME. */
+const DROP_HEIGHT = 1.6;
+const FALL_TIME = 0.2;
+const DROP_TIME = 0.5;
+const LIFT_TIME = 0.32;
+
+const easeOut = (x: number) => 1 - (1 - x) * (1 - x);
+
+/** Where a dropped cube is `age` seconds after the tap: falling, squashing, a small bounce. */
+export function dropFall(age: number): { y: number; tall: number; wide: number } {
+  if (age >= DROP_TIME) return { y: 0, tall: 1, wide: 1 };
+  if (age < FALL_TIME) {
+    const f = Math.max(0, age) / FALL_TIME;
+    return { y: DROP_HEIGHT * (1 - f * f), tall: 1.04, wide: 0.97 };
+  }
+  const b = (age - FALL_TIME) / (DROP_TIME - FALL_TIME);
+  const squash = Math.max(0, 1 - b * 3) * 0.14;
+  return {
+    y: Math.sin(Math.min(1, b * 1.6) * Math.PI) * 0.12 * (1 - b),
+    tall: 1 - squash,
+    wide: 1 + squash * 0.5,
+  };
+}
+
+/** Rainbow light fading out from the middle, for a finished tower's glow on the table. */
+function prismCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d');
+  if (!c) return canvas;
+  RAINBOW.forEach((colour, index) => {
+    c.fillStyle = colour;
+    c.beginPath();
+    c.moveTo(64, 64);
+    c.arc(
+      64,
+      64,
+      64,
+      (index / RAINBOW.length) * Math.PI * 2,
+      ((index + 1) / RAINBOW.length) * Math.PI * 2,
+    );
+    c.fill();
+  });
+  const fade = c.createRadialGradient(64, 64, 10, 64, 64, 64);
+  fade.addColorStop(0, '#ffffffff');
+  fade.addColorStop(0.55, '#ffffff99');
+  fade.addColorStop(1, '#ffffff00');
+  c.globalCompositeOperation = 'destination-in';
+  c.fillStyle = fade;
+  c.fillRect(0, 0, 128, 128);
+  return canvas;
+}
 
 /** The width over height of the window for the glass on the bench. */
 function artRatio(art: GlassArt | null, frame: GlassFrame): number {

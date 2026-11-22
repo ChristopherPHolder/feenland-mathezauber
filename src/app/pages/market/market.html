@@ -134,7 +134,7 @@
           <h2 id="receipt-title">{{ t('receipt') }}</h2>
           @if (round().bought.length) {
             <ul>
-              @for (item of round().bought; track $index) {
+              @for (item of receiptLines(); track $index) {
                 <li>
                   <span class="receipt-good">
                     @if (freeTrip()) {
@@ -147,9 +147,9 @@
                     } @else {
                       <span aria-hidden="true">{{ emoji[item.good] }}</span>
                     }
-                    {{ goodLabel(item.good) }}</span
+                    {{ item.count > 1 ? item.count + ' × ' : '' }}{{ goodLabel(item.good) }}</span
                   >
-                  <span class="receipt-price">{{ money(item.price) }}</span>
+                  <span class="receipt-price">{{ money(item.price * item.count) }}</span>
                 </li>
               }
             </ul>
@@ -167,6 +167,12 @@
       </div>
       <div class="outcome-copy">
         <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        @if (freeTrip() && errand(); as errand) {
+          <p class="treats-line errand-thanks">
+            <span aria-hidden="true">{{ friendEmoji[errand.friend] }}</span>
+            {{ t('errandThanks', { friend: errand.name }) }}
+          </p>
+        }
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
           @for (star of [1, 2, 3]; track star) {
             <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
@@ -370,7 +376,9 @@
                   } @else {
                     <span class="good-emoji" aria-hidden="true">{{ emoji[item.good] }}</span>
                   }
-                  <span class="list-name">{{ item.name }}</span>
+                  <span class="list-name"
+                    >{{ item.count > 1 ? item.count + ' × ' : '' }}{{ item.name }}</span
+                  >
                   <strong class="list-price">{{ item.priceText }}</strong>
                 </li>
               }

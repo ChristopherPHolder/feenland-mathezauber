@@ -63,7 +63,8 @@ import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
 import { RoomMessageKey, roomText } from './market-room-messages';
 import { RoomStore } from './market-room-store';
-import { MarketBasket, SHOPPING_PURSE } from './market-basket';
+import { MarketBasket, ShoppingTrip } from './market-basket';
+import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
 import { MarketPiggy } from './market-piggy';
@@ -71,6 +72,7 @@ import { MarketPiggyPocket } from './market-piggy-pocket';
 import { PiggyStore, pocketFor } from './piggy-store';
 import { MarketVoice } from './market-voice';
 import { VoiceMessageKey, voiceText } from './market-voice-messages';
+import { saved } from '../../core/saved';
 
 interface Bought {
   readonly good: GoodId;
@@ -117,7 +119,7 @@ interface Status {
 const PACE_KEY = 'feenland.market-pace.v1';
 /** Turns finished on a device before the "tap here next" halo only comes back when idle. */
 const GUIDED_TURNS = 3;
-const guide = guideCounter('feenland.market-guided.v1');
+const GUIDE_KEY = 'feenland.market-guided.v1';
 /** The 3D till rings and the treat flies to the basket before the reward card. */
 const REWARD_WAIT_3D = 1;
 /** How long the reward shows before the next treat comes. */
@@ -127,6 +129,17 @@ const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
 /** Olli's spoken cheers; "Ka-ching!" stays a sound. */
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
 const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
+
+/** Equal treats at an equal price as one line with a count, in first-seen order. */
+function countSame(items: readonly Item[]): (Item & { readonly count: number })[] {
+  const lines: (Item & { count: number })[] = [];
+  for (const item of items) {
+    const line = lines.find((entry) => entry.good === item.good && entry.price === item.price);
+    if (line) line.count++;
+    else lines.push({ ...item, count: 1 });
+  }
+  return lines;
+}
 
 @Component({
   selector: 'app-market',
@@ -198,6 +211,10 @@ export class Market {
   });
   protected readonly freeTrip = linkedSignal({ source: this.stage, computation: () => false });
   private readonly freeStart = viewChild<ElementRef<HTMLButtonElement>>('freeStart');
+  /** The friend whose errand this free trip is, if any. */
+  protected readonly errand = signal<Errand | null>(null);
+  protected readonly friendEmoji = FRIEND_EMOJI;
+  private readonly errandStickers = inject(ErrandStickers);
 
   protected leaveFreeTrip() {
     this.started.set(false);
@@ -206,7 +223,7 @@ export class Market {
   }
 
   protected readonly paces = MARKET_PACES;
-  protected readonly pace = signal<MarketPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseMarketPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the sun has gone down this round, 0 to 1. */
   protected readonly sunset = signal(0);
@@ -216,7 +233,8 @@ export class Market {
   protected readonly newTreats = signal(0);
   /** Treats this trip added to Lumi's room. */
   protected readonly roomAdded = signal(0);
-  protected readonly guided = signal(guide.count() < GUIDED_TURNS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_TURNS);
   protected readonly idle = signal(false);
   /** The "how to shop" film is open over the game; the sun waits. */
   protected readonly coaching = signal(false);
@@ -271,14 +289,16 @@ export class Market {
   protected readonly question = computed(() =>
     this.t('costs', { good: capitalise(this.goodName()), price: this.priceText() }),
   );
-  /** The shopping list of a multi-treat turn, with each price written out. */
+  /** The shopping list of a multi-treat turn, the same treats as one line with how many. */
   protected readonly listItems = computed(() =>
-    (this.turn().items ?? []).map((item) => ({
+    countSame(this.turn().items ?? []).map((item) => ({
       ...item,
       name: this.goodLabel(item.good),
       priceText: this.money(item.price),
     })),
   );
+  /** The receipt: each treat once, with how many and what they cost together. */
+  protected readonly receiptLines = computed(() => countSame(this.round().bought));
   /** What to do now. After a list is added up, the total is said, since the child found it. */
   protected readonly askText = computed(() => {
     const step = this.step();
@@ -303,7 +323,12 @@ export class Market {
     const list = this.listItems();
     const parts = [
       list.length
-        ? list.map((item) => `${item.name}: ${item.priceText}.`).join(' ')
+        ? list
+            .map(
+              (item) =>
+                `${item.count > 1 ? `${item.count} × ` : ''}${item.name}: ${item.priceText}.`,
+            )
+            .join(' ')
         : this.question(),
     ];
     if ((step === 'left' || step === 'enough' || step === 'need') && !this.showCoins())
@@ -472,22 +497,18 @@ export class Market {
 
   protected selectPace(pace: MarketPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice lasts for this visit. */
-    }
   }
 
-  protected checkout(items: readonly Item[]) {
+  protected checkout({ items, purse, errand }: ShoppingTrip) {
     const price = items.reduce((sum, item) => sum + item.price, 0);
-    if (!items.length || price > total(SHOPPING_PURSE)) return;
+    if (!items.length || price > total(purse)) return;
+    this.errand.set(errand ? errandById(errand) : null);
     this.startRound([
       {
         good: items[0].good,
         items,
         price,
-        purse: SHOPPING_PURSE,
+        purse,
         steps: items.length > 1 ? ['total', 'pay', 'left'] : ['pay', 'left'],
         look: 'tag',
       },
@@ -808,7 +829,7 @@ export class Market {
         : this.v(VOICE_CHEERS[round.index % VOICE_CHEERS.length]),
     );
     this.hatchery.warm();
-    if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
+    if (this.guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
     this.sounds.play('chime', streak * 2);
@@ -845,6 +866,8 @@ export class Market {
     this.saveFailed.set(!this.freeTrip() && !this.record());
     // The room counts the copies first, while the shelf still shows what Lumi had before.
     this.roomAdded.set(this.room.collect(round.bought.map((item) => item.good)));
+    const errand = this.errand();
+    if (this.freeTrip() && errand) this.errandStickers.mark(errand.id);
     const result = this.scores.record(
       this.scoreId(),
       round.score,
@@ -972,14 +995,6 @@ export class Market {
     } else if (event.key === 'Enter' && !target?.closest('button')) {
       event.preventDefault();
       this.submitTyped();
-    }
-  }
-
-  private readPace(): MarketPace {
-    try {
-      return parseMarketPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
     }
   }
 }

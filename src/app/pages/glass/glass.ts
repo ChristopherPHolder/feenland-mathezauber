@@ -41,6 +41,8 @@ import {
   RAINBOW_STREAK,
   Task,
   TOTAL_STAGES,
+  towerDone,
+  viewMismatches,
 } from './glass-levels';
 import { glassText, GlassMessageKey } from './glass-messages';
 import { BoardPiece, GlassOutline, OUTLINE_MARGIN } from './glass-outline';
@@ -70,12 +72,14 @@ import {
   shapeSize,
   ShapeName,
   snap,
+  towerView,
   turnPose,
   windowColours,
 } from './glass-shapes';
 import { PieceIcon } from './piece-icon';
 import { TowerPicture } from './tower-picture';
 import { TowerSketch } from './tower-sketch';
+import { saved } from '../../core/saved';
 
 type Note = { readonly key: GlassMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'work' | 'name' | 'fired';
@@ -161,7 +165,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
   ],
   providers: [GlassSounds],
   templateUrl: './glass.html',
-  styleUrls: ['./glass.css', './glass-play.css', './glass-board.css'],
+  styleUrls: ['./glass.css', './glass-play.css', './glass-board.css', './glass-tower.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -209,7 +213,7 @@ export class Glass {
     return false;
   });
   protected readonly paces = GLASS_PACES;
-  protected readonly pace = signal<GlassPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseGlassPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly kilnTotal = signal(0);
@@ -221,6 +225,11 @@ export class Glass {
   protected readonly coachOpen = signal(false);
   private readonly learning = signal(this.guide.count() < GUIDED);
   private readonly idle = signal(false);
+  /** The last turn or flip of the piece in hand, so it swings into its new pose. */
+  protected readonly handMotion = signal<{ kind: 'turn' | 'flip' | null; n: number }>({
+    kind: null,
+    n: 0,
+  });
   /** The mirror cell that holds the keyboard focus in the window. */
   protected readonly focusCell = signal(-1);
   /** A piece being dragged: where the floating copy is on screen. */
@@ -360,11 +369,34 @@ export class Glass {
     const task = this.task();
     if (task.kind !== 'build') return [];
     const { w, d } = task.tower;
-    return this.work().heights.map((height, index) => ({
-      index,
-      height,
-      name: this.squareName(index % w, Math.floor(index / w), w, d),
-    }));
+    return this.work().heights.map((height, index) => {
+      const square = this.squareName(index % w, Math.floor(index / w), w, d);
+      const plan = task.from === 'plan' ? task.tower.heights[index] : null;
+      return {
+        index,
+        height,
+        plan,
+        name: plan === null ? square : this.t('squarePlan', { square, plan }),
+        short: square,
+      };
+    });
+  });
+  /** The two pictures a tower is built from on the views level. */
+  protected readonly views = computed(() => {
+    const task = this.task();
+    if (task.kind !== 'build' || task.from !== 'views') return null;
+    const front = towerView(task.tower, 'front');
+    const side = towerView(task.tower, 'side');
+    const stacks = (picture: typeof front) =>
+      Array.from(
+        { length: picture.w },
+        (_, x) => picture.cells.filter((cell, i) => cell && i % picture.w === x).length,
+      ).join(', ');
+    return {
+      front,
+      side,
+      summary: this.t('viewsSummary', { front: stacks(front), side: stacks(side) }),
+    };
   });
 
   // ---- The scene ------------------------------------------------------------------------------
@@ -391,6 +423,12 @@ export class Glass {
     return tower ? { kind: 'tower', tower } : null;
   });
 
+  /** The tallest the tower will get, so the camera frames it once and holds still. */
+  private readonly reach = computed(() => {
+    const task = this.task();
+    return task.kind === 'build' ? Math.max(...task.tower.heights) : 0;
+  });
+
   protected readonly frame = computed<GlassFrame>(() => {
     const round = this.round();
     const timer = this.timed() && this.kilnTotal() ? this.kilnShare() : null;
@@ -402,6 +440,7 @@ export class Glass {
       rainbow: this.rainbow(),
       lineGlow: round.lineGlow,
       tower: this.tower(),
+      reach: this.reach(),
       turn: this.turn(),
       kiln: round.phase === 'fired' || round.cooled ? (round.cooled ? 0 : null) : timer,
       customer: this.customer(),
@@ -497,11 +536,6 @@ export class Glass {
 
   protected selectPace(pace: GlassPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
     if (this.started() && pace === 'off') {
       this.stopKiln();
       this.kilnTotal.set(0);
@@ -652,19 +686,26 @@ export class Glass {
       work: { ...this.work(), heights },
       clinks: this.round().clinks + (step > 0 ? 1 : 0),
       note: {
-        key: 'noteCubes',
-        values: { square: this.padCells()[index].name, n: next },
+        key: next === 1 ? 'noteCube' : 'noteCubes',
+        values: { square: this.padCells()[index].short, n: next },
       },
     });
-    this.sounds.play(step > 0 ? 'cube' : 'pick');
+    this.sounds.play(step > 0 ? 'cube' : 'lift', next);
   }
 
   protected fireTower() {
     const task = this.task();
     if (task.kind !== 'build' || this.phase() !== 'work') return;
-    const done = task.tower.heights.every((h, i) => h === this.work().heights[i]);
-    if (done) return this.fire();
-    this.slip({ key: 'hintBuild' }, 'view');
+    if (towerDone(task, this.work().heights)) return this.fire();
+    if (task.from === 'plan') return this.slip({ key: 'hintBuild' }, 'view');
+    const wrong = viewMismatches(task.tower, this.work().heights);
+    const key =
+      wrong.length > 1
+        ? 'hintViewsBoth'
+        : wrong[0] === 'front'
+          ? 'hintViewsFront'
+          : 'hintViewsSide';
+    this.slip({ key }, 'view');
   }
 
   // ---- Glass pieces -------------------------------------------------------------------------
@@ -691,25 +732,27 @@ export class Glass {
       help: null,
       hop: null,
     });
+    this.handMotion.update((motion) => ({ kind: null, n: motion.n + 1 }));
     this.sounds.play('pick');
   }
 
   protected turnHeld() {
-    this.changePose(turnPose, 'noteTurned');
+    this.changePose(turnPose, 'noteTurned', 'turn');
   }
 
   protected flipHeld() {
-    this.changePose(flipPose, 'noteFlipped');
+    this.changePose(flipPose, 'noteFlipped', 'flip');
   }
 
-  private changePose(change: (pose: Pose) => Pose, key: GlassMessageKey) {
+  private changePose(change: (pose: Pose) => Pose, key: GlassMessageKey, kind: 'turn' | 'flip') {
     const work = this.work();
     if (work.held === null || this.phase() !== 'work') return;
     const pieces = work.pieces.map((p, i) =>
       i === work.held ? { ...p, pose: change(p.pose) } : p,
     );
     this.patch({ work: { ...work, pieces }, note: { key }, hop: null });
-    this.sounds.play('turn');
+    this.handMotion.update((motion) => ({ kind, n: motion.n + 1 }));
+    this.sounds.play(kind);
   }
 
   /** Moves the piece in hand by whole cells, staying near the window. */
@@ -1114,7 +1157,7 @@ export class Glass {
       case 'count':
         return this.t('askCount');
       case 'build':
-        return this.t('askBuild');
+        return this.t(task.from === 'views' ? 'askBuildViews' : 'askBuild');
       case 'view':
         return this.t(`askView_${task.side}` as GlassMessageKey);
     }
@@ -1181,7 +1224,8 @@ export class Glass {
   }
 
   protected padLabel(cell: { name: string; height: number }, add: boolean) {
-    return this.t(add ? 'padAdd' : 'padRemove', { square: cell.name, n: cell.height });
+    const key = add ? (cell.height === 1 ? 'padAddOne' : 'padAdd') : 'padRemove';
+    return this.t(key, { square: cell.name, n: cell.height });
   }
 
   protected towerSummary() {
@@ -1321,14 +1365,6 @@ export class Glass {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): GlassPace {
-    try {
-      return parseGlassPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private startWork(task: Task): Work {
