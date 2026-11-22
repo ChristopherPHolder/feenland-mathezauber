@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import type { GlassTopic } from './glass-levels';
 import { glassText, GlassMessageKey } from './glass-messages';
 import { BoardPiece, GlassOutline } from './glass-outline';
@@ -144,9 +137,6 @@ export class GlassDemo {
   /** The level, so the pieces film flips on the flipping level. */
   readonly stage = input(1);
   protected readonly tower = DEMO_TOWER;
-  protected readonly step = signal(0);
-  protected readonly playing = signal(false);
-  private timer?: ReturnType<typeof setTimeout>;
 
   /** The master level shows the first film; each topic shows its own. */
   protected readonly film = computed<'mirror' | 'pieces' | 'towers'>(() => {
@@ -155,6 +145,9 @@ export class GlassDemo {
   });
   private readonly flip = computed(() => this.stage() === 7);
   protected readonly steps = computed(() => demoSteps(this.film(), this.flip()));
+  private readonly player = demoFilm(() => this.steps().map((s) => s.ms));
+  protected readonly step = this.player.step;
+  protected readonly playing = this.player.playing;
   protected readonly numbers = computed(() =>
     this.steps()
       .map((_, index) => index)
@@ -209,38 +202,11 @@ export class GlassDemo {
   });
   protected readonly looked = computed(() => this.name() === 'demoLook');
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
-
   protected t(key: GlassMessageKey) {
     return glassText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  private play() {
-    clearTimeout(this.timer);
-    const last = this.steps().length - 1;
-    if (this.step() === last) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === last) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set(step + 1);
-        next();
-      }, this.steps()[step].ms);
-    };
-    next();
+    this.player.toggle();
   }
 }
