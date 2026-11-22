@@ -19,6 +19,7 @@ import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { outlineSolution } from './glass-designs';
@@ -148,6 +149,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 @Component({
   selector: 'app-glass',
   imports: [
+    LevelWinnings,
     RouterLink,
     NgTemplateOutlet,
     Icon,
@@ -1344,10 +1346,6 @@ export class Glass {
     clearTimeout(this.bannerTimer);
     this.banner.set(key);
     this.bannerTimer = setTimeout(() => this.banner.set(null), BANNER_TIME);
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   private focus(selector: string) {

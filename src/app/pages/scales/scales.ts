@@ -19,6 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ScalesItem } from './scales-art';
@@ -130,6 +131,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
 @Component({
   selector: 'app-scales',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     RewardBurst,
@@ -982,10 +984,6 @@ export class Scales {
   private focusAfterSlip(line: LineState) {
     const kind = line.task.kind;
     if (kind === 'dial' || kind === 'missing') this.focus('.pad-key');
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   private focus(selector: string) {

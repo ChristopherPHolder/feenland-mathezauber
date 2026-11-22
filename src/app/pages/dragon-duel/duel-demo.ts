@@ -1,14 +1,7 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input, Signal } from '@angular/core';
 import { DragonFace } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { DAY_DRAGONS } from '../../core/dragons/dragons';
 import { SPRITE_LOOKS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
@@ -18,7 +11,6 @@ import { duelText, DuelMessageKey } from './duel-messages';
  * it zaps a heart, one more attack, and the sprite pops.
  */
 type DemoStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-const LAST: DemoStep = 6;
 const STEP_MS = [700, 1300, 1500, 1900, 1400, 1300, 2200] as const;
 const CAPTIONS: Record<DemoStep, DuelMessageKey> = {
   0: 'demoTap',
@@ -119,48 +111,21 @@ export class DuelDemo {
   protected readonly ember = DAY_DRAGONS[0];
   protected readonly look = SPRITE_LOOKS.pebble;
   protected readonly film = computed(() => FILMS[this.alternate() ? 1 : 0]);
-  protected readonly step = signal<DemoStep>(0);
-  protected readonly playing = signal(false);
+  private readonly player = demoFilm(() => STEP_MS);
+  protected readonly step = this.player.step as Signal<DemoStep>;
+  protected readonly playing = this.player.playing;
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   /** 1 while answering and attacking, 2 while the sprite charges and zaps, 3 for the win. */
   protected readonly stepNumber = computed(() => {
     const step = this.step();
     return step <= 2 ? 1 : step <= 4 ? 2 : 3;
   });
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: DuelMessageKey) {
     return duelText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on the won duel. */
-  private play() {
-    clearTimeout(this.timer);
-    if (this.step() === LAST) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === LAST) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set((step + 1) as DemoStep);
-        next();
-      }, STEP_MS[step]);
-    };
-    next();
+    this.player.toggle();
   }
 }

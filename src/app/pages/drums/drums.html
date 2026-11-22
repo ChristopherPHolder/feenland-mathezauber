@@ -32,9 +32,9 @@
     <app-drum-outcome
       [result]="result"
       [rows]="rows()"
+      [levelId]="levelId()"
       [next]="nextLink()"
       (again)="begin()"
-      (celebrate)="celebrate()"
     />
   } @else {
     <div class="hud">
@@ -142,7 +142,7 @@
         </div>
         <div
           class="answers"
-          [class.is-guide]="guide()"
+          [class.is-guide]="guideAnswers()"
           role="group"
           [attr.aria-label]="t('answersLabel')"
         >

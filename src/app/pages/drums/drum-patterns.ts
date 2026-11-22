@@ -278,6 +278,7 @@ export const TOTAL_STAGES = drumStages.length;
 
 export const drumLevels: readonly Level[] = drumStages.map((stage) => ({
   id: `drums-${stage.stage}`,
+  example: stage.example,
   title: `drums${stage.stage}` as MessageKey,
   description: `drums${stage.stage}Help` as MessageKey,
   skills: ['skip-counting', stage.stage >= 7 && stage.stage <= 9 ? 'counting-back' : 'counting-on'],

@@ -565,7 +565,9 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.frame = next;
     if (!previous) return this.sync(next);
     if (next.boss !== previous.boss) this.layout(this.camera.aspect);
-    if (next.boss !== previous.boss || next.encounters !== previous.encounters) this.sync(next);
+    // Shield rings follow the creature count; a fact coming back mid-round only walks in.
+    if (next.boss !== previous.boss || (next.boss && next.encounters !== previous.encounters))
+      this.sync(next);
     const turnChanged = next.turn !== previous.turn;
     const newWave =
       next.turn.split(':')[0] !== previous.turn.split(':')[0] ||

@@ -1,6 +1,10 @@
 import {
   allBricks,
+  canWorkOut,
+  deduce,
   fillOrder,
+  firstBrick,
+  nextBrick,
   generateWall,
   gemsFor,
   generateWorld,
@@ -128,6 +132,30 @@ describe('number wall generator', () => {
     ).toEqual(rows);
   });
 
+  it('makes the top levels need take-aways, and the giant wall a climb down row by row', () => {
+    for (const level of [8, 10, 11] as const)
+      for (const wall of samples(level))
+        expect(deduce(wall)!.subtractions, `level ${level}`).toBeGreaterThanOrEqual(2);
+    for (const wall of samples(11)) expect(deduce(wall)!.bottomDepth).toBeGreaterThanOrEqual(2);
+    // Easier levels keep their quick one-step walls.
+    expect(samples(4).some((wall) => deduce(wall)!.subtractions === 1)).toBe(true);
+  });
+
+  it('counts the steps a child needs to work a wall out', () => {
+    // 3 4 5 → 7 9 → 16, with the left bottom brick and the brick above it hidden: 7 comes from
+    // 16 − 9, then 3 from 7 − 4, two take-aways one row after the other.
+    const deep: Wall = {
+      level: 4,
+      rows: [[3, 4, 5], [7, 9], [16]],
+      missing: [
+        { row: 0, col: 0 },
+        { row: 1, col: 0 },
+      ],
+    };
+    expect(deduce(deep)).toEqual({ subtractions: 2, bottomDepth: 2 });
+    expect(deduce({ ...deep, missing: [...deep.missing, { row: 2, col: 0 }] })).toBeUndefined();
+  });
+
   it('creates a world of distinct consecutive walls', () => {
     const world = generateWorld(2, seededRandom(7));
     expect(world).toHaveLength(wallsFor(2));
@@ -176,6 +204,37 @@ describe('number wall hints', () => {
       left: 7,
       right: 9,
     });
+  });
+
+  it('never lights up a brick that cannot be worked out yet', () => {
+    const chained: Wall = {
+      level: 4,
+      rows: [[3, 4, 5], [7, 9], [16]],
+      missing: [
+        { row: 0, col: 0 },
+        { row: 1, col: 0 },
+      ],
+    };
+    expect(canWorkOut(chained, { row: 0, col: 0 }, [])).toBe(false);
+    expect(canWorkOut(chained, { row: 1, col: 0 }, [])).toBe(true);
+    expect(nextBrick(chained, [])).toEqual({ row: 1, col: 0 });
+    expect(nextBrick(chained, [{ row: 1, col: 0 }])).toEqual({ row: 0, col: 0 });
+    // Finding where to start is part of the puzzle on the levels that hide bricks above and below.
+    expect(firstBrick(chained)).toBeUndefined();
+    expect(firstBrick({ ...chained, level: 3, missing: [{ row: 0, col: 1 }] })).toEqual({
+      row: 0,
+      col: 1,
+    });
+    for (const level of levels)
+      for (let seed = 1; seed <= 40; seed++) {
+        const wall = generateWall(level, seededRandom(seed));
+        let filled: { row: number; col: number }[] = [];
+        for (let brick = nextBrick(wall, filled); brick; brick = nextBrick(wall, filled)) {
+          expect(canWorkOut(wall, brick, filled)).toBe(true);
+          filled = [...filled, brick];
+        }
+        expect(filled).toHaveLength(wall.missing.length);
+      }
   });
 
   it('fills bottom bricks before the bricks that depend on them', () => {

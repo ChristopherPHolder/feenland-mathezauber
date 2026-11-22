@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input, Signal } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { DrumFrame } from './drum-frame';
 import { drumText, DrumMessageKey } from './drum-messages';
 import { DrumPath } from './drum-path';
@@ -188,8 +181,9 @@ export class DrumDemo {
   protected readonly i = inject(LocaleService);
   readonly stage = input.required<DrumStage>();
 
-  protected readonly step = signal<DemoStep>(0);
-  protected readonly playing = signal(false);
+  private readonly film = demoFilm(() => STEP_MS);
+  protected readonly step = this.film.step as Signal<DemoStep>;
+  protected readonly playing = this.film.playing;
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   /** A fixed run of the level's own pattern: same step, made-up numbers. */
   private readonly run = computed(() => buildVerse(this.stage(), 0, seeded(4242)).slice(0, 5));
@@ -233,40 +227,12 @@ export class DrumDemo {
       paused: false,
     };
   });
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: DrumMessageKey) {
     return drumText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on Pom's landing. */
-  private play() {
-    clearTimeout(this.timer);
-    if (this.step() === 5) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === 5) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set((step + 1) as DemoStep);
-        next();
-      }, STEP_MS[step]);
-    };
-    next();
+    this.film.toggle();
   }
 }

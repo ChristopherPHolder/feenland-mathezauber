@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { guideCounter } from './guide-counter';
+import { guideCounter, guideMayRingChoices } from './guide-counter';
 
 const counter = (key: string) => TestBed.runInInjectionContext(() => guideCounter(key));
 
@@ -28,5 +28,13 @@ describe('guideCounter', () => {
     expect(guide.add()).toBe(1);
     expect(guide.add()).toBe(2);
     expect(guide.count()).toBe(2);
+  });
+});
+
+describe('guideMayRingChoices', () => {
+  it('lets the halo ring the choices only until one has been tried', () => {
+    expect(guideMayRingChoices([])).toBe(true);
+    expect(guideMayRingChoices([3])).toBe(false);
+    expect(guideMayRingChoices(['left', 'right'])).toBe(false);
   });
 });

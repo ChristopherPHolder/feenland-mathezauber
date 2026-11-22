@@ -258,6 +258,7 @@
                 <p class="save-failed">{{ t('saveFailed') }}</p>
               }
             </div>
+            <app-level-winnings [levelId]="levelId()" />
             <div class="summary-actions">
               @if (nextHeat(); as upcoming) {
                 <button type="button" class="button primary" (click)="goOn()">
@@ -267,12 +268,14 @@
                 <button type="button" class="button primary" (click)="goTo(upcoming)">
                   {{ t('nextRace') }} · {{ i.t(levelTitle(upcoming)) }}<ui-icon kind="arrow" />
                 </button>
-              } @else if (!saveFailed()) {
-                <button type="button" class="button primary" (click)="celebrate()">
-                  <ui-icon kind="star" />{{ t('celebrate') }}
-                </button>
               }
-              <button type="button" class="button secondary" (click)="playAgain()">
+              <button
+                type="button"
+                class="button"
+                [class.primary]="!nextHeat() && !nextLevel()"
+                [class.secondary]="!!(nextHeat() || nextLevel())"
+                (click)="playAgain()"
+              >
                 {{ t('playAgain') }}
               </button>
             </div>
@@ -280,11 +283,6 @@
               <button type="button" class="link" (click)="chooseRace()">
                 {{ t('chooseRace') }}
               </button>
-              @if ((nextHeat() || nextLevel()) && !saveFailed()) {
-                <button type="button" class="link" (click)="celebrate()">
-                  <ui-icon kind="star" />{{ t('celebrate') }}
-                </button>
-              }
               <a class="link" routerLink="/games" [fragment]="levelId()"
                 ><ui-icon kind="grid" />{{ i.t('allGames') }}</a
               >

@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type FireworkSound =
   | 'start'
@@ -22,40 +22,12 @@ const PEAK = 0.06;
  * so leaving the game releases the audio context. Shares the effects switch with every game.
  */
 @Injectable()
-export class FireworkSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly voices = new Set<AudioScheduledSourceNode>();
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
-
+export class FireworkSounds extends SoundEffects {
   play(kind: FireworkSound) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind).catch(() => undefined);
+    this.schedule((c, now) => this.cue(c, now, kind));
   }
 
-  private async schedule(kind: FireworkSound) {
-    this.context ??= new AudioContext();
-    const c = this.context;
-    if (c.state !== 'running') await c.resume();
-    if (this.destroyed || !this.enabled || c.state !== 'running') return;
-    const now = c.currentTime + 0.02;
+  private cue(c: AudioContext, now: number, kind: FireworkSound) {
     switch (kind) {
       case 'start':
         this.notes(c, [523, 659, 784], now, 0.1, 0.22);
@@ -96,15 +68,9 @@ export class FireworkSounds {
     }
   }
 
-  private silence() {
-    for (const voice of this.voices) voice.stop();
-    this.voices.clear();
-  }
-
-  private track(node: AudioScheduledSourceNode, gain: GainNode, filter?: BiquadFilterNode) {
-    this.voices.add(node);
+  private release(node: AudioScheduledSourceNode, gain: GainNode, filter?: BiquadFilterNode) {
+    this.track(node);
     node.onended = () => {
-      this.voices.delete(node);
       node.disconnect();
       filter?.disconnect();
       gain.disconnect();
@@ -130,7 +96,7 @@ export class FireworkSounds {
       gain.gain.linearRampToValueAtTime(PEAK * level, time + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, time + length);
       oscillator.connect(gain).connect(c.destination);
-      this.track(oscillator, gain);
+      this.release(oscillator, gain);
       oscillator.start(time);
       oscillator.stop(time + length);
     });
@@ -161,7 +127,7 @@ export class FireworkSounds {
     gain.gain.linearRampToValueAtTime(PEAK * level, time + Math.min(0.05, length / 3));
     gain.gain.exponentialRampToValueAtTime(0.001, time + length);
     source.connect(filter).connect(gain).connect(c.destination);
-    this.track(source, gain, filter);
+    this.release(source, gain, filter);
     source.start(time);
     source.stop(time + length);
   }
