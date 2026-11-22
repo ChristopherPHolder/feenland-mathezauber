@@ -156,7 +156,6 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
   private readonly fairyHome = new Vector3(-2.05, 3.05, 0.9);
   private readonly fairyTo = new Vector3(-0.95, 3.25, 0.95);
   private readonly at = new Vector3();
-  private readonly tan = Math.tan((FOV * Math.PI) / 360);
   private loopIndex = -1;
   private shoneLoop = -1;
   private sparkleClock = 0;
@@ -205,7 +204,7 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     this.fairy = new Sprite(new SpriteMaterial({ map: texture, transparent: true }));
     this.fairy.scale.set(1.8, 1.2, 1);
     this.fairy.renderOrder = 5;
-    this.wall.add(this.fairy, this.fx.points);
+    this.wall.add(this.fairy, this.fx);
     this.scene.add(this.wall);
   }
 
@@ -219,8 +218,6 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
   }
 
   protected update(dt: number, elapsed: number) {
-    // The stage lowers the pixel ratio on slow frames, so the sparkles' size follows it.
-    this.fx.setScale((this.height * this.renderer.getPixelRatio()) / (2 * this.tan));
     if (this.calm) {
       this.still();
       return;
