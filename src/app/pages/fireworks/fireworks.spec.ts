@@ -266,7 +266,9 @@ describe('the firework show', () => {
       tick(fixture, internals(fixture).frame().look + FADE_OUT + 0.1);
       tick(fixture, 6.1);
       expect(element(fixture).querySelector('.pad')!.classList).toContain('is-guided');
-      expect(element(fixture).querySelectorAll('.pad .is-guided, .pad .key[class*="guide"]')).toHaveLength(0);
+      expect(
+        element(fixture).querySelectorAll('.pad .is-guided, .pad .key[class*="guide"]'),
+      ).toHaveLength(0);
       // Every key stays a choice; none is singled out or taken away.
       expect(element(fixture).querySelectorAll('.pad .key:not([disabled])')).toHaveLength(10);
     }
@@ -383,7 +385,9 @@ describe('the firework show', () => {
     });
     expect(TestBed.inject(FireworkScores).book()).toContain('clover');
     // The new shape bursts open across the finish card.
-    expect(outcome.querySelectorAll('app-firework-reward .bloom .spark').length).toBeGreaterThan(20);
+    expect(outcome.querySelectorAll('app-firework-reward .bloom .spark').length).toBeGreaterThan(
+      20,
+    );
     expect(TestBed.inject(FireworkScores).best()['fireworks-6']).toBeGreaterThan(0);
     expect(outcome.querySelectorAll('ui-winnings-dialog .win-star.earned')).toHaveLength(3);
   });
