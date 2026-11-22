@@ -228,10 +228,9 @@ describe('unicorn race engine', () => {
     const shadow = racer(run(par, par.shadowMs!), 'shadow');
     expect(shadow.position).toBeCloseTo(par.length, 3);
     expect(shadow.finishedAt).toBe(par.shadowMs);
-    // The shadow ignores the pace setting and the rubber band: it is a recording.
-    expect(
-      racer(run(createRace('fast', 5, undefined, 3), par.shadowMs! / 2), 'shadow').position,
-    ).toBeCloseTo(par.length / 2, 0);
+    // The shadow runs steadily and ignores the rubber band: it is a recording.
+    const fast = createRace('fast', 5, undefined, 3);
+    expect(racer(run(fast, fast.shadowMs! / 2), 'shadow').position).toBeCloseTo(par.length / 2, 0);
     const best = createRace('normal', 5, 60000, 3);
     expect(best.shadowMs).toBe(60000);
     const slower = createRace('normal', 5, 120000, 3);
@@ -253,5 +252,12 @@ describe('unicorn race engine', () => {
     const far = sprint(time * 0.5);
     expect(playerPlace(far)).toBe(2);
     expect(raceStars(far)).toBe(1);
+  });
+  it('gives the shadow a par that suits the pace, but never changes a best time', () => {
+    const par = createRace('normal', 13, undefined, 3).shadowMs!;
+    expect(createRace('relaxed', 13, undefined, 3).shadowMs).toBe(Math.round(par * 1.3));
+    expect(createRace('fast', 13, undefined, 3).shadowMs).toBe(Math.round(par * 0.7));
+    expect(createRace('relaxed', 13, 50000, 3).shadowMs).toBe(50000);
+    expect(createRace('fast', 13, 30000, 3).shadowMs).toBe(30000);
   });
 });

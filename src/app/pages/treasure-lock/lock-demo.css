@@ -1,0 +1,163 @@
+/* The film draws the game's own dial small, with the spell buttons (and scroll) under it. */
+:host {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.film {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(100%, 300px);
+  padding: 10px;
+  border-radius: var(--radius-surface);
+  background: radial-gradient(ellipse at 50% 35%, #3d2f70, #1a1230 80%);
+  box-shadow: inset 0 0 0 3px #d8cbe9;
+}
+.demo-dial {
+  display: block;
+  width: var(--demo-dial, 190px);
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.demo-spells,
+.demo-scroll {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-spell,
+.demo-scroll li {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--violet);
+  color: var(--paper);
+  font-weight: 600;
+  font-size: 18px;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.demo-scroll li {
+  min-width: 40px;
+  background: #fff4d6;
+  border: 2px dashed var(--gold-deep);
+  color: var(--ink);
+}
+.demo-scroll li[data-op] {
+  border-style: solid;
+}
+[data-op='−'] {
+  background: var(--lagoon);
+}
+.demo-spell[data-op='×'],
+.demo-scroll li[data-op='×'] {
+  background: var(--pink);
+  color: var(--paper);
+}
+.demo-scroll li[data-op='+'] {
+  background: var(--violet);
+  color: var(--paper);
+}
+.demo-scroll .demo-cast {
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  background: var(--pink-deep);
+  color: var(--paper);
+  font-size: 15px;
+}
+.demo-cast.on,
+.demo-spell.tap {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* A short card (a phone) tucks the play button into the film's corner. */
+.controls {
+  position: var(--demo-controls-position, static);
+  top: 8px;
+  right: max(8px, calc(50% - 142px));
+}
+.steps {
+  display: var(--demo-steps, flex);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.steps li.on {
+  background: var(--violet);
+  color: var(--paper);
+}
+.steps li.done {
+  background: var(--success-ground);
+  color: var(--ink);
+}
+.replay {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--violet);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--violet);
+  cursor: pointer;
+}
+.replay svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.replay:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.caption {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:host-context(.calm-motion) .demo-spell,
+:host-context(.calm-motion) .demo-scroll li {
+  transition: none;
+}

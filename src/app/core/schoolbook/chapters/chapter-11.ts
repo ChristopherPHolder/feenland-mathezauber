@@ -1,4 +1,4 @@
-import { format, int, LessonPlan, pick, q, Random } from '../formats';
+import { factor, format, int, LessonPlan, pick, q, Random } from '../formats';
 import { product, share } from './chapter-10';
 
 /**
@@ -20,10 +20,10 @@ const minus = format((r) => {
   return b % 10 === 0 && a % 10 === 0 ? null : q(`${a} − ${b} = □`, a - b);
 });
 
-/** Times facts with the 1 too, as on the pages: 9 × 1, 1 × 6, 8 × 8. */
+/** Times facts with the 1 now and then, as on the pages: 9 × 1, 1 × 6, 8 × 8. */
 const timesWithOne = format((r) => {
-  const a = int(r, 1, 10);
-  const b = int(r, 1, 10);
+  const a = factor(r, 1);
+  const b = factor(r, 1);
   return a === 1 && b === 1 ? null : q(`${a} × ${b} = □`, a * b);
 });
 
@@ -153,11 +153,15 @@ const fillings = format((r) => {
   return q(`${n * can} l ÷ ${can} l = □`, n);
 }, 'medium');
 
-/** Weighing in dag and kg: 84 dag + □ dag = 1 kg, 1 kg − 40 dag = □ dag, the weights. */
-const WEIGHTS = [50, 20, 10, 5, 2, 1, 1] as const;
-function weights(r: Random): number[] {
-  const count = int(r, 3, 5);
-  return Array.from({ length: count }, () => pick(r, WEIGHTS)).sort((a, b) => b - a);
+/**
+ * Weighing in dag and kg: 84 dag + □ dag = 1 kg, 1 kg − 40 dag = □ dag, the weights. The weights
+ * come from one set, as on the scales of page 203 (50, 20, 1, 1 and 1 dag for the tin): never
+ * four 20-dag weights.
+ */
+const WEIGHTS = [50, 20, 20, 10, 5, 2, 1, 1, 1] as const;
+function weights(r: Random): number[] | null {
+  const set = WEIGHTS.filter(() => r() < 0.45);
+  return set.length < 3 || set.length > 5 ? null : set;
 }
 const weighing = format((r) => {
   const kind = int(r, 0, 2);
@@ -170,6 +174,7 @@ const weighing = format((r) => {
     return q(`1 kg − ${take} dag = □ dag`, 100 - take);
   }
   const set = weights(r);
+  if (!set) return null;
   const total = set.reduce((sum, w) => sum + w, 0);
   return total > 100 ? null : q(`${set.map((w) => `${w} dag`).join(' + ')} = □ dag`, total);
 }, 'medium');
@@ -186,7 +191,17 @@ const writeNumbers = format((r) => {
 
 const fit3: LessonPlan = {
   distinct: 1300,
-  formats: [plus, minus, timesWithOne, share, riddles, fillings, weighing, writeNumbers],
+  formats: [
+    plus,
+    minus,
+    timesWithOne,
+    share,
+    riddles,
+    fillings,
+    weighing,
+    writeNumbers,
+    missingStart,
+  ],
 };
 
 export const chapter11: Readonly<Record<string, LessonPlan>> = {

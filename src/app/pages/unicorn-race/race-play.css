@@ -341,13 +341,18 @@
   font-weight: 600;
   color: var(--race-violet-ink);
 }
-.new-best {
+.new-best,
+.mastered {
   white-space: nowrap;
   padding: 2px 10px;
   border-radius: 999px;
   background: var(--warm-ground);
   color: var(--amber-ink);
   font-size: 14px;
+}
+.mastered {
+  background: var(--race-lilac);
+  color: var(--race-violet-ink);
 }
 .save-failed {
   color: var(--amber-ink);

@@ -24,6 +24,9 @@ import {
   wallsFor,
   levelAfter,
   levelPosition,
+  fixUpWall,
+  slipFor,
+  wallToFixUp,
 } from './number-wall';
 
 describe('number wall generator', () => {
@@ -275,5 +278,65 @@ describe('number wall pacing and rewards', () => {
     expect(ratingFor(8, false)).toBe(3);
     expect(ratingFor(5, false)).toBe(2);
     expect(ratingFor(4, false)).toBe(1);
+  });
+});
+
+describe('fix-up walls', () => {
+  it('keeps the missed wall’s gaps and gives it new numbers that still need the same steps', () => {
+    const random = seededRandom(408);
+    for (const level of levels) {
+      for (let sample = 0; sample < 40; sample++) {
+        const missed = generateWall(level, random);
+        const fixUp = fixUpWall(missed, random);
+        expect(fixUp.missing).toEqual(missed.missing);
+        expect(fixUp.rows[0]!.join()).not.toBe(missed.rows[0]!.join());
+        expect(isSolvable(fixUp)).toBe(true);
+        expect(deduce(fixUp)).toEqual(deduce(missed));
+        expect(fixUp.rows.at(-1)![0]!).toBeLessThanOrEqual(rulesFor(level).maxTop);
+      }
+    }
+  });
+
+  it('brings back the wall missed most often, the earlier one on a tie, and none after a clean run', () => {
+    const walls = generateWorld(4, seededRandom(7));
+    expect(wallToFixUp(walls, [])).toBeUndefined();
+    expect(wallToFixUp(walls, [0, 0, 0])).toBeUndefined();
+    expect(wallToFixUp(walls, [0, 2, 0, 3])).toBe(walls[3]);
+    expect(wallToFixUp(walls, [1, 0, 1])).toBe(walls[0]);
+  });
+});
+
+describe('slips', () => {
+  const takeAway: Wall = { level: 2, rows: [[12, 10], [22]], missing: [{ row: 0, col: 1 }] };
+  const add: Wall = { level: 1, rows: [[9, 4], [13]], missing: [{ row: 1, col: 0 }] };
+
+  it('spots adding where the wall takes away, and taking away where it adds', () => {
+    expect(slipFor(takeAway, { row: 0, col: 1 }, [], 34)).toEqual({
+      kind: 'addedInstead',
+      known: 12,
+      target: 22,
+    });
+    expect(slipFor(add, { row: 1, col: 0 }, [], 5)).toEqual({
+      kind: 'tookAway',
+      left: 9,
+      right: 4,
+    });
+  });
+
+  it('reads nothing into other wrong numbers or a brick that cannot be worked out yet', () => {
+    expect(slipFor(takeAway, { row: 0, col: 1 }, [], 11)).toBeUndefined();
+    expect(slipFor(add, { row: 1, col: 0 }, [], 12)).toBeUndefined();
+    // 0 + 7: taking away gives the answer itself, so it is no slip.
+    const zero: Wall = { level: 1, rows: [[0, 7], [7]], missing: [{ row: 1, col: 0 }] };
+    expect(slipFor(zero, { row: 1, col: 0 }, [], 7)).toBeUndefined();
+    const stuck: Wall = {
+      level: 4,
+      rows: [[3, 4, 5], [7, 9], [16]],
+      missing: [
+        { row: 0, col: 0 },
+        { row: 1, col: 0 },
+      ],
+    };
+    expect(slipFor(stuck, { row: 0, col: 0 }, [], 23)).toBeUndefined();
   });
 });

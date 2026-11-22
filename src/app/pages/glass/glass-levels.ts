@@ -385,12 +385,12 @@ export const glassStages: readonly GlassStage[] = [
     topic: 'pieces',
     group: 'glassPiecesTopic',
     example: '◺ ↻ ◸',
-    length: 6,
+    length: 5,
     masteryStars: 2,
     plan: (random) => {
       const pool = shuffle(random, TURN_OUTLINES);
       const big = pool.find((outline) => outline.kinds.length === 5)!;
-      const rest = pool.filter((outline) => outline !== big).slice(0, 5);
+      const rest = pool.filter((outline) => outline !== big).slice(0, 4);
       return [...rest, big].map((outline) => piecesTask(outline, 'turn', random));
     },
   },
@@ -404,7 +404,7 @@ export const glassStages: readonly GlassStage[] = [
     plan: (random) => {
       const pool = shuffle(random, FLIP_OUTLINES);
       const big = pool.find((outline) => outline.kinds.length === 5)!;
-      const rest = pool.filter((outline) => outline !== big);
+      const rest = pool.filter((outline) => outline !== big).slice(0, 4);
       return [...rest, big].map((outline) => piecesTask(outline, 'flip', random, true));
     },
   },
@@ -413,11 +413,13 @@ export const glassStages: readonly GlassStage[] = [
     topic: 'pieces',
     group: 'glassPiecesTopic',
     example: '7 ◺ ▱ □',
-    length: 4,
+    // Two windows and a showpiece: a seven-piece window takes a child about a minute and a half
+    // (see glass-balance.spec.ts), so four ran well past four minutes.
+    length: 3,
     masteryStars: 2,
     plan: (random) =>
       shuffle(random, SEVEN_OUTLINES)
-        .slice(0, 4)
+        .slice(0, 3)
         .map((outline, index) => piecesTask(outline, index === 0 ? 'turn' : 'any', random)),
   },
   {
@@ -585,6 +587,31 @@ export function firingPoints(firing: Firing): number {
  */
 export function cleanTask(task: Task, slips: number): boolean {
   return slips <= (task.kind === 'pieces' ? 1 : 0);
+}
+
+/** Towers a child got wrong that come back once, before the showpiece, at most this many. */
+export const MAX_ENCORES = 2;
+
+/**
+ * A missed tower to build comes back once before the showpiece, so the child builds it again
+ * after the hint instead of only being told. Choices are left out: a second go at the same
+ * picture would test memory, not seeing. Returns the new task list and encore marks, or null
+ * when nothing comes back. `again[i]` says task `i` is itself an encore.
+ */
+export function withEncore(
+  tasks: readonly Task[],
+  again: readonly boolean[],
+  index: number,
+  firstTry: boolean,
+): { tasks: Task[]; again: boolean[] } | null {
+  const task = tasks[index];
+  const last = tasks.length - 1;
+  if (firstTry || task.kind !== 'build' || index >= last || again[index]) return null;
+  if (again.filter(Boolean).length >= MAX_ENCORES) return null;
+  return {
+    tasks: [...tasks.slice(0, last), task, tasks[last]],
+    again: [...again.slice(0, last), true, again[last] ?? false],
+  };
 }
 
 /** Three stars with at most one window that needed another go; two for half of them. */

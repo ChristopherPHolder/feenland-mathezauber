@@ -81,6 +81,10 @@ text {
 .sparkle {
   fill: #fff4b8;
 }
+.sparkle.faded {
+  fill: #b7aed0;
+  opacity: 0.6;
+}
 .shelf {
   stroke: #8b5a2b;
   stroke-width: 8;

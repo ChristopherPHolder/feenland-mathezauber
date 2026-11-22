@@ -176,7 +176,7 @@ export const en = {
   potion2: 'Three bottles',
   potion2Help: 'Mix three bottles with + and −, up to 20.',
   potion3: 'Friends of ten',
-  potion3Help: 'Find two bottles that make ten, then add the tens, up to 60.',
+  potion3Help: 'Make a full ten from two bottles, then add or take away the tens, up to 100.',
   potion4: 'Times potions',
   potion4Help: 'Multiply two bottles, then mix in the last one.',
   potion5: 'Four bottles',
@@ -185,6 +185,8 @@ export const en = {
   potion6Help: 'Share a bottle with ÷, then mix in the rest.',
   potion7: 'Potion master',
   potion7Help: 'Four bottles and all four spells: +, −, × and ÷.',
+  potion8: 'Five bottles',
+  potion8Help: 'Five bottles and all four spells: work backwards from the cauldron, up to 100.',
   drumsChapter: 'The Mushroom Drums',
   drumsChapterHelp:
     'Bounce with Pom the hedgehog from drum to drum and count in steps: in tens, fives and twos, from any number, forwards and backwards.',
@@ -272,7 +274,7 @@ export const en = {
   race10: 'Lantern lane',
   race10Help: 'Find the missing number, like 7 + ? = 12.',
   race11: 'Dragon tower',
-  race11Help: 'Times tables up to 30 without the easy rows, like 7 × 3.',
+  race11Help: 'The hard times tables up to 9 × 9 without the easy rows, like 7 × 8 or 6 × ? = 54.',
   race12: 'Castle cup',
   race12Help:
     'Everything mixed: times tables, missing numbers and sums up to 100. Only first place wins the cup.',
@@ -316,6 +318,22 @@ export const en = {
   wallHintOther: 'Fill the other glowing brick first.',
   wallStuck:
     'Not this one yet: it needs two numbers around it. Find a glowing brick you can work out now.',
+  wallHintAddedInstead: 'The brick above is bigger. What do you add to {a} to make {t}?',
+  wallHintTookAway: 'The brick on top is bigger than both: put {a} and {b} together.',
+  wallFixUpNext: 'One more: a tricky wall again',
+  wallFixUpTag: 'Fix-up wall',
+  wallFixUpBuilt: 'Fixed! You beat the tricky wall.',
+  wallDemoTitle: 'Where do I start?',
+  wallDemoGo: 'Let’s build!',
+  wallDemoOpen: 'Show me where to start',
+  wallDemoNotYet: 'Not this one yet',
+  wallDemoThisOne: 'This one: both bricks are there',
+  wallDemoFound: 'Found it!',
+  wallDemoNow: 'Now the other one works',
+  wallDemoReplay: 'Play the film again',
+  wallDemoPause: 'Pause the film',
+  wallDemoSummary:
+    'A short film: the first gap shakes its head because a brick next to it is missing. The finger taps the gap whose brick above and neighbour are both there, fills it, and then the first gap can be found too.',
   wallFindStart: 'Which brick can you work out first? Tap it.',
   wallBuilt: 'Wall built!',
   wallPerfect: 'Every brick on the first try. Magical!',
@@ -540,7 +558,8 @@ export const translations: Record<Locale, Messages> = {
     potion2: 'Drei Flaschen',
     potion2Help: 'Mische drei Flaschen mit + und −, bis 20.',
     potion3: 'Zehnerfreunde',
-    potion3Help: 'Finde zwei Flaschen, die zehn ergeben, dann die Zehner dazu, bis 60.',
+    potion3Help:
+      'Mach aus zwei Flaschen einen vollen Zehner, dann die Zehner dazu oder weg, bis 100.',
     potion4: 'Mal-Tränke',
     potion4Help: 'Nimm zwei Flaschen mal, dann misch die letzte dazu.',
     potion5: 'Vier Flaschen',
@@ -549,6 +568,8 @@ export const translations: Record<Locale, Messages> = {
     potion6Help: 'Teile eine Flasche mit :, dann misch den Rest dazu.',
     potion7: 'Trankmeister',
     potion7Help: 'Vier Flaschen und alle vier Zauber: +, −, × und :.',
+    potion8: 'Fünf Flaschen',
+    potion8Help: 'Fünf Flaschen und alle vier Zauber: Rechne vom Kessel rückwärts, bis 100.',
     drumsChapter: 'Die Pilztrommeln',
     drumsChapterHelp:
       'Hüpf mit Igel Pom von Trommel zu Trommel und zähl in Schritten: in Zehnern, Fünfern und Zweiern, von jeder Zahl aus, vorwärts und rückwärts.',
@@ -636,7 +657,8 @@ export const translations: Record<Locale, Messages> = {
     race10: 'Laternengasse',
     race10Help: 'Finde die fehlende Zahl, wie 7 + ? = 12.',
     race11: 'Drachenturm',
-    race11Help: 'Einmaleins bis 30 ohne die leichten Reihen, wie 7 × 3.',
+    race11Help:
+      'Das schwere Einmaleins bis 9 × 9 ohne die leichten Reihen, wie 7 × 8 oder 6 × ? = 54.',
     race12: 'Schloss-Pokal',
     race12Help:
       'Alles gemischt: Einmaleins, fehlende Zahlen und Rechnen bis 100. Nur der erste Platz gewinnt den Pokal.',
@@ -682,6 +704,23 @@ export const translations: Record<Locale, Messages> = {
     wallHintOther: 'Fülle zuerst den anderen leuchtenden Stein.',
     wallStuck:
       'Dieser Stein geht noch nicht: Ihm fehlen zwei Zahlen drumherum. Such einen leuchtenden Stein, den du jetzt ausrechnen kannst.',
+    wallHintAddedInstead:
+      'Der Stein oben ist größer. Was musst du zu {a} dazutun, damit es {t} wird?',
+    wallHintTookAway: 'Der Stein oben ist größer als beide: Rechne {a} und {b} zusammen.',
+    wallFixUpNext: 'Noch eine: die knifflige Mauer',
+    wallFixUpTag: 'Flick-Mauer',
+    wallFixUpBuilt: 'Geflickt! Die knifflige Mauer hast du geschafft.',
+    wallDemoTitle: 'Wo fange ich an?',
+    wallDemoGo: 'Los geht’s!',
+    wallDemoOpen: 'Zeig mir, wo ich anfange',
+    wallDemoNotYet: 'Der hier noch nicht',
+    wallDemoThisOne: 'Der hier: Beide Steine sind da',
+    wallDemoFound: 'Gefunden!',
+    wallDemoNow: 'Jetzt klappt auch der andere',
+    wallDemoReplay: 'Film noch einmal abspielen',
+    wallDemoPause: 'Film anhalten',
+    wallDemoSummary:
+      'Ein kurzer Film: Die erste Lücke schüttelt den Kopf, weil ein Stein neben ihr fehlt. Der Finger tippt die Lücke an, deren Stein darüber und Nachbar beide da sind, füllt sie, und dann lässt sich auch die erste Lücke finden.',
     wallFindStart: 'Welchen Stein kannst du zuerst ausrechnen? Tippe ihn an.',
     wallBuilt: 'Mauer gebaut!',
     wallPerfect: 'Jeder Stein beim ersten Versuch. Zauberhaft!',
@@ -898,7 +937,8 @@ export const translations: Record<Locale, Messages> = {
     potion2: 'Tres botellas',
     potion2Help: 'Mezcla tres botellas con + y −, hasta 20.',
     potion3: 'Amigos del diez',
-    potion3Help: 'Busca dos botellas que sumen diez y luego suma las decenas, hasta 60.',
+    potion3Help:
+      'Junta dos botellas en una decena exacta y luego suma o resta las decenas, hasta 100.',
     potion4: 'Pociones de multiplicar',
     potion4Help: 'Multiplica dos botellas y luego mezcla la última.',
     potion5: 'Cuatro botellas',
@@ -907,6 +947,9 @@ export const translations: Record<Locale, Messages> = {
     potion6Help: 'Reparte una botella con ÷ y luego mezcla el resto.',
     potion7: 'Maestra de pociones',
     potion7Help: 'Cuatro botellas y los cuatro hechizos: +, −, × y ÷.',
+    potion8: 'Cinco botellas',
+    potion8Help:
+      'Cinco botellas y los cuatro hechizos: piensa hacia atrás desde el caldero, hasta 100.',
     drumsChapter: 'Los tambores de setas',
     drumsChapterHelp:
       'Salta con Pom, el erizo, de tambor en tambor y cuenta a saltos: de diez en diez, de cinco en cinco y de dos en dos, desde cualquier número, hacia delante y hacia atrás.',
@@ -994,7 +1037,7 @@ export const translations: Record<Locale, Messages> = {
     race10: 'Callejón de farolillos',
     race10Help: 'Encuentra el número que falta, como 7 + ? = 12.',
     race11: 'Torre del dragón',
-    race11Help: 'Tablas hasta 30 sin las filas fáciles, como 7 × 3.',
+    race11Help: 'Las tablas difíciles hasta 9 × 9 sin las filas fáciles, como 7 × 8 o 6 × ? = 54.',
     race12: 'Copa del castillo',
     race12Help:
       'Todo mezclado: tablas, números que faltan y sumas hasta 100. Solo el primer puesto gana la copa.',
@@ -1040,6 +1083,23 @@ export const translations: Record<Locale, Messages> = {
     wallHintOther: 'Rellena primero el otro ladrillo que brilla.',
     wallStuck:
       'Este todavía no: le faltan dos números alrededor. Busca un ladrillo que brille y que puedas calcular ya.',
+    wallHintAddedInstead:
+      'El ladrillo de arriba es más grande. ¿Cuánto sumas a {a} para llegar a {t}?',
+    wallHintTookAway: 'El ladrillo de arriba es más grande que los dos: junta {a} y {b}.',
+    wallFixUpNext: 'Uno más: el muro difícil otra vez',
+    wallFixUpTag: 'Muro de repaso',
+    wallFixUpBuilt: '¡Arreglado! Has vencido el muro difícil.',
+    wallDemoTitle: '¿Por dónde empiezo?',
+    wallDemoGo: '¡A construir!',
+    wallDemoOpen: 'Enséñame por dónde empezar',
+    wallDemoNotYet: 'Este todavía no',
+    wallDemoThisOne: 'Este: los dos ladrillos están',
+    wallDemoFound: '¡Encontrado!',
+    wallDemoNow: 'Ahora el otro también sale',
+    wallDemoReplay: 'Ver la película otra vez',
+    wallDemoPause: 'Pausar la película',
+    wallDemoSummary:
+      'Una película corta: el primer hueco niega con la cabeza porque le falta un ladrillo al lado. El dedo toca el hueco que tiene encima y al lado ladrillos conocidos, lo rellena, y entonces también se puede encontrar el primer hueco.',
     wallFindStart: '¿Qué ladrillo puedes calcular primero? Tócalo.',
     wallBuilt: '¡Muro construido!',
     wallPerfect: 'Todos los ladrillos a la primera. ¡Mágico!',
@@ -1258,7 +1318,8 @@ export const translations: Record<Locale, Messages> = {
     potion2: 'Trois fioles',
     potion2Help: 'Mélange trois fioles avec + et −, jusqu’à 20.',
     potion3: 'Les amis de dix',
-    potion3Help: 'Trouve deux fioles qui font dix, puis ajoute les dizaines, jusqu’à 60.',
+    potion3Help:
+      'Fais une dizaine pile avec deux fioles, puis ajoute ou enlève les dizaines, jusqu’à 100.',
     potion4: 'Potions de multiplication',
     potion4Help: 'Multiplie deux fioles, puis mélange la dernière.',
     potion5: 'Quatre fioles',
@@ -1267,6 +1328,8 @@ export const translations: Record<Locale, Messages> = {
     potion6Help: 'Partage une fiole avec :, puis mélange le reste.',
     potion7: 'Maître des potions',
     potion7Help: 'Quatre fioles et les quatre sorts : +, −, × et :.',
+    potion8: 'Cinq fioles',
+    potion8Help: 'Cinq fioles et les quatre sorts : remonte depuis le chaudron, jusqu’à 100.',
     drumsChapter: 'Les tambours-champignons',
     drumsChapterHelp:
       'Saute avec Pom le hérisson de tambour en tambour et compte par bonds : de 10 en 10, de 5 en 5 et de 2 en 2, depuis n’importe quel nombre, en avant et en arrière.',
@@ -1354,7 +1417,8 @@ export const translations: Record<Locale, Messages> = {
     race10: 'Allée des lanternes',
     race10Help: 'Trouve le nombre manquant, comme 7 + ? = 12.',
     race11: 'Tour du dragon',
-    race11Help: 'Tables jusqu’à 30 sans les rangées faciles, comme 7 × 3.',
+    race11Help:
+      'Les tables difficiles jusqu’à 9 × 9 sans les rangées faciles, comme 7 × 8 ou 6 × ? = 54.',
     race12: 'Coupe du château',
     race12Help:
       'Tout mélangé : tables, nombres manquants et calculs jusqu’à 100. Seule la première place gagne la coupe.',
@@ -1400,6 +1464,23 @@ export const translations: Record<Locale, Messages> = {
     wallHintOther: 'Remplis d’abord l’autre brique qui brille.',
     wallStuck:
       'Pas encore celle-ci : il lui manque deux nombres autour. Cherche une brique qui brille que tu peux trouver maintenant.',
+    wallHintAddedInstead:
+      'La brique du dessus est plus grande. Combien ajoutes-tu à {a} pour arriver à {t} ?',
+    wallHintTookAway: 'La brique du dessus est plus grande que les deux : additionne {a} et {b}.',
+    wallFixUpNext: 'Encore un : le mur difficile',
+    wallFixUpTag: 'Mur de rattrapage',
+    wallFixUpBuilt: 'Réparé ! Tu as vaincu le mur difficile.',
+    wallDemoTitle: 'Par où commencer ?',
+    wallDemoGo: 'On construit !',
+    wallDemoOpen: 'Montre-moi par où commencer',
+    wallDemoNotYet: 'Pas encore celle-ci',
+    wallDemoThisOne: 'Celle-ci : les deux briques sont là',
+    wallDemoFound: 'Trouvé !',
+    wallDemoNow: 'Maintenant l’autre marche aussi',
+    wallDemoReplay: 'Revoir le film',
+    wallDemoPause: 'Mettre le film en pause',
+    wallDemoSummary:
+      'Un petit film : le premier trou secoue la tête, car une brique à côté manque. Le doigt touche le trou dont la brique du dessus et la voisine sont là, le remplit, puis le premier trou se trouve aussi.',
     wallFindStart: 'Quelle brique peux-tu trouver en premier ? Touche-la.',
     wallBuilt: 'Mur construit !',
     wallPerfect: 'Toutes les briques du premier coup. Magique !',

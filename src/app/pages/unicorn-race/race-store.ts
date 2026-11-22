@@ -99,6 +99,11 @@ export class RaceStore {
     this.persist();
     return newBest;
   }
+  /** Sparkles from a race that keeps no record here, like a school-book lesson. */
+  earnSparkles(sparkles: number) {
+    this.state.update((save) => ({ ...save, sparkles: save.sparkles + Math.max(0, sparkles) }));
+    this.persist();
+  }
   setPace(pace: Pace) {
     this.state.update((save) => ({ ...save, pace }));
     this.persist();
