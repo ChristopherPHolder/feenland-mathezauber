@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -48,7 +49,6 @@ import {
   Move,
   parseGondolaPace,
   quickSplit,
-  Random,
   roundStars,
   RuleCard,
   ruleCard,

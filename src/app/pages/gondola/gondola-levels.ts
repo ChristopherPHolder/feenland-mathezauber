@@ -1,5 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Mountain Gondola: every cabin holds exactly ten. A sum is solved by filling the cabin to
@@ -10,7 +13,6 @@ import type { MessageKey } from '../../core/messages';
  * check, answer feedback, scoring and stars. The page and the scenes only draw what it says.
  */
 
-export type Random = () => number;
 /** Up the mountain adds; down the mountain takes away. */
 export type GondolaKind = 'add' | 'sub';
 /** How concrete the cabins look: bunnies, full tens as "10" cabins, or numbers only. */
@@ -287,29 +289,7 @@ export function gondolaPosition(stage: GondolaStage): number {
   return gondolaStages.indexOf(stage) + 1;
 }
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
 const same = (x: GondolaItem, y: GondolaItem) => x.kind === y.kind && x.a === y.a && x.b === y.b;
-
-/** A seeded random source for tests and replays (mulberry32). */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * A round of items, easiest-first order not needed: every item crosses a ten, none repeats,

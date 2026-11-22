@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -7,7 +8,7 @@ import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { en as app } from '../../core/messages';
 import { Gondola } from './gondola';
-import { GondolaItem, seeded, shapeOf } from './gondola-levels';
+import { GondolaItem, shapeOf } from './gondola-levels';
 import { gondolaTranslations } from './gondola-messages';
 import { GondolaScores } from './gondola-scores';
 

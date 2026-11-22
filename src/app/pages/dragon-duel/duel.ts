@@ -1,7 +1,8 @@
+import { type Random } from '../../core/random';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import type { DragonElement } from '../../core/dragons/dragons';
-import { duelQuestion, DuelQuestion, DuelSkill, Random } from './duel-questions';
+import { duelQuestion, DuelQuestion, DuelSkill } from './duel-questions';
 
 /**
  * Dragon Duels: a turn-based battle where every right answer is the dragon's attack. Pure rules

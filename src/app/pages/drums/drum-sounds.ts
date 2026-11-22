@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { PlaytestStore } from '../../core/playtest-store';
+import { seeded } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded } from '../../core/random';
 
 export type DrumEffect =
   | 'start'
@@ -45,18 +48,6 @@ export interface DrumTune {
   readonly bass: readonly number[];
   /** MIDI note or a rest per eighth step over the whole loop. */
   readonly melody: readonly (number | null)[];
-}
-
-/** A small seeded PRNG (mulberry32), so a level's tune is the same on every visit. */
-export function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const isMinor = (degree: number) => degree === 2 || degree === 4 || degree === 9;

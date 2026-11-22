@@ -1,7 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-
-export type Random = () => number;
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { type Random } from '../../core/random';
 
 /** An order: a tray of `rows` rows with `cols` cookies in each row. */
 export interface Fact {
@@ -283,17 +284,6 @@ export const sameFact = (a: Fact, b: Fact) =>
   (a.rows === b.rows && a.cols === b.cols) || (a.rows === b.cols && a.cols === b.rows);
 export const product = (fact: Fact) => fact.rows * fact.cols;
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
-
 /**
  * Six orders and the party cake. Facts the child missed before come back first if they fit the
  * level ("incremental rehearsal": a missed fact between known ones), no fact comes twice, and
@@ -329,7 +319,7 @@ export function createRound(
   );
   while (orders.length < ORDERS) orders.push(fresh[orders.length % Math.max(1, fresh.length)]);
   if (stage.trick === 'ghost') {
-    const four = { rows: 4, cols: [3, 5, 6, 7, 8, 10][int(random, 0, 5)] };
+    const four = { rows: 4, cols: [3, 5, 6, 7, 8, 10][randomInt(random, 0, 5)] };
     orders.splice(3, 1, four);
   }
   const turned = (fact: Fact) =>

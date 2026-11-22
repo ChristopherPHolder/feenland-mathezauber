@@ -1,12 +1,5 @@
-import {
-  Customer,
-  CUSTOMERS,
-  GoodId,
-  GOODS,
-  MarketPace,
-  MARKET_PACES,
-  Random,
-} from './market-levels';
+import { Customer, CUSTOMERS, GoodId, GOODS, MarketPace, MARKET_PACES } from './market-levels';
+import { type Random } from '../../core/random';
 import {
   canPayExactly,
   Denomination,

@@ -1,4 +1,5 @@
-import { BakeryStage, CutDir, Fact, product, Random } from './bakery-levels';
+import { type Random } from '../../core/random';
+import { BakeryStage, CutDir, Fact, product } from './bakery-levels';
 import { cutPieces, Piece } from './tray-geometry';
 
 /**

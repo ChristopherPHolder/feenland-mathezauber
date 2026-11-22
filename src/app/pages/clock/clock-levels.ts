@@ -13,6 +13,9 @@ import {
   sameOnDial,
   wrapDial,
 } from './clock-time';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Clock Tower: Pip the owl keeps Feenland's big clock, and the whole village runs on it.
@@ -22,8 +25,6 @@ import {
  * Everything here is pure: events, levels, the round generator, answer choices, the checks,
  * scoring and stars. The page and the scenes only draw what it says.
  */
-
-export type Random = () => number;
 
 /**
  * What the child does on a turn:
@@ -281,29 +282,6 @@ export function clockPosition(stage: ClockStage): number {
   return clockStages.indexOf(stage) + 1;
 }
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
-
-/** A seeded random source for tests and replays (mulberry32). */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** The minute marks each rule may use. Half past and the quarters lean on the new mark. */
 export function minuteChoices(rule: MinuteRule): readonly number[] {
   switch (rule) {
@@ -324,14 +302,17 @@ export function minuteChoices(rule: MinuteRule): readonly number[] {
 
 function eventTime(event: ClockEvent, rule: MinuteRule, random: Random): number {
   const minutes = minuteChoices(rule);
-  return at(int(random, event.from, event.to), minutes[int(random, 0, minutes.length - 1)]);
+  return at(
+    randomInt(random, event.from, event.to),
+    minutes[randomInt(random, 0, minutes.length - 1)],
+  );
 }
 
 /** Durations for "how long": they cross the hour, in fives, from 15 minutes to about two hours. */
 function untilItem(event: ClockEvent, random: Random): Pick<ClockItem, 'start' | 'time'> {
-  const end = at(int(random, event.from, event.to), 5 * int(random, 1, 5));
+  const end = at(randomInt(random, event.from, event.to), 5 * randomInt(random, 1, 5));
   // The start lies before the hour, so the hops go to the full hour first.
-  const before = 5 * int(random, 2, 6);
+  const before = 5 * randomInt(random, 2, 6);
   const extra = random() < 0.35 ? 60 : 0;
   const start = addMinutes(end, -(minuteOf(end) + before + extra));
   return { start, time: end };
@@ -342,7 +323,7 @@ function laterItem(
   rule: MinuteRule,
   random: Random,
 ): Pick<ClockItem, 'start' | 'time' | 'hours'> {
-  const hours = int(random, 1, 4);
+  const hours = randomInt(random, 1, 4);
   const end = eventTime(event, rule, random);
   return { start: addMinutes(end, -60 * hours), time: end, hours };
 }
