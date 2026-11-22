@@ -67,7 +67,7 @@
   background: var(--paper);
   box-shadow: var(--shadow-rest);
 }
-.coins span {
+.coins-label {
   color: var(--muted);
   font-size: 14px;
 }
@@ -77,13 +77,40 @@
   color: var(--amber-ink);
   font-variant-numeric: tabular-nums;
 }
-.fever-chip {
-  margin: 0;
-  padding: 6px 14px;
+.coins {
+  position: relative;
+}
+/* Rainbow fever: the coins wear a rainbow ring and a ×2 badge, so the HUD row never grows. */
+.coins.fever {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 6px var(--pink);
+}
+.double {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  padding: 1px 7px;
   border-radius: var(--radius-pill);
   background: var(--pink);
   color: var(--paper);
+  font-size: 14px;
   font-weight: 600;
+}
+/* An encore: a missed potion back with the same bottles, before the big cauldron. */
+.cauldron-slot.encore {
+  border-style: dashed;
+}
+.pot-icon .again {
+  fill: none;
+}
+.encore-badge {
+  border: 2px dashed var(--violet);
+  background: var(--paper);
+}
+.cauldron-slot.mended {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 4px var(--sun);
 }
 
 /* Hourglass */

@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -53,7 +54,6 @@ import {
   pilesOf,
   Piles,
   Place,
-  Random,
   RoundOrder,
   roundStars,
   ROYAL,

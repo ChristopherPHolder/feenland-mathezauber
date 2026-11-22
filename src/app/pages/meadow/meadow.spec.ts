@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -6,7 +7,7 @@ import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
 import { Meadow } from './meadow';
 import type { CountState } from './meadow-count';
-import { Question, seeded, Sheet } from './meadow-levels';
+import { Question, Sheet } from './meadow-levels';
 import { meadowTranslations } from './meadow-messages';
 import { MeadowScores } from './meadow-scores';
 

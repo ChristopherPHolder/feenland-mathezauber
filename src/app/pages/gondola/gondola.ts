@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -47,8 +48,9 @@ import {
   isMastered,
   Move,
   parseGondolaPace,
+  POINTS,
+  queueEncore,
   quickSplit,
-  Random,
   roundStars,
   RuleCard,
   ruleCard,
@@ -69,6 +71,8 @@ import { saved } from '../../core/saved';
 
 interface Round {
   readonly items: readonly GondolaItem[];
+  /** Per item: is it a missed sum coming back for another ride? */
+  readonly encore: readonly boolean[];
   readonly index: number;
   /** This turn's sum; swapped when the child put the other group in the cabin. */
   readonly item: GondolaItem;
@@ -84,6 +88,8 @@ interface Round {
   readonly typed: string;
   readonly choices: readonly number[];
   readonly showBunnies: boolean;
+  /** A head sum still unsplit: the answer comes first and the cabins are only help. */
+  readonly head: boolean;
   /** The tarp is due on this turn (three quick first tries in a row) and is it down yet. */
   readonly tarpDue: boolean;
   readonly tarpDown: boolean;
@@ -97,10 +103,13 @@ interface Round {
   readonly golden: boolean;
   /** Quick first tries in a row: three bring the snow tarp. */
   readonly quick: number;
+  /** Clean turns of the level's own sums (encores left out): they give the stars. */
   readonly firstTries: number;
+  /** Turns solved in the head on the mountain master. */
+  readonly heads: number;
   readonly cleverCount: number;
   readonly delivered: number;
-  /** One entry per delivered cabin: was its split right on the first try? */
+  /** One entry per delivered cabin: was it right on the first try, split and answer? */
   readonly log: readonly boolean[];
   readonly score: number;
   readonly gain: number;
@@ -198,6 +207,8 @@ export class Gondola {
   });
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = computed(() => (this.drift.total() ? 1 - this.drift.share() : 0));
+  /** What warm cocoa is worth, shown on the chip so the stakes read at a glance. */
+  protected readonly cocoaPoints = POINTS.cocoa;
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newBuilding = signal<number | null>(null);
@@ -215,7 +226,10 @@ export class Gondola {
     () => this.answering() && !this.coaching() && (this.guided() || this.idle()),
   );
 
-  protected readonly turns = computed(() => this.stage().turns);
+  /** Cabins in this round: the level's own sums, plus missed sums that came back. */
+  protected readonly turns = computed(() => this.round().items.length);
+  /** This cabin carries a sum that was missed earlier in the round. */
+  protected readonly encoreTurn = computed(() => !!this.round().encore[this.round().index]);
   protected readonly item = computed(() => this.round().item);
   protected readonly shape = computed(() => shapeOf(this.item()));
   /** The film's usual sum is 9 + 4; on that very turn it shows 8 + 5 instead. */
@@ -227,6 +241,8 @@ export class Gondola {
   protected readonly sum = computed(() => sumText(this.item()));
   protected readonly splitting = computed(() => this.started() && this.round().phase === 'split');
   protected readonly answering = computed(() => this.started() && this.round().phase === 'answer');
+  /** A head sum waits for its answer before any split. */
+  protected readonly heading = computed(() => this.answering() && this.round().head);
   /** Numbers-only levels hide the bunnies until "Show the bunnies" is tapped. */
   protected readonly representation = computed(() => {
     const stage = this.stage().representation;
@@ -250,7 +266,9 @@ export class Gondola {
   protected readonly cabinSlots = computed(() =>
     Array.from({ length: this.turns() }, (_, index) => index),
   );
-  protected readonly stars = computed(() => roundStars(this.round().firstTries, this.turns()));
+  protected readonly stars = computed(() =>
+    roundStars(this.round().firstTries, this.stage().turns),
+  );
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
@@ -259,6 +277,14 @@ export class Gondola {
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly villageSlots = Array.from({ length: TOTAL_STAGES }, (_, index) => index);
+  /** Best stars per building, in the order they went up: three stars raise a flag on the roof. */
+  protected readonly villageStars = computed(() => {
+    const stars = this.p.progress().stars ?? {};
+    return this.scores.built().map((id) => stars[id] ?? 0);
+  });
+  protected readonly villageStarTotal = computed(() =>
+    this.villageStars().reduce((sum, n) => sum + n, 0),
+  );
 
   protected readonly frame = computed<GondolaFrame>(() => {
     const round = this.round();
@@ -322,10 +348,13 @@ export class Gondola {
         : round.splitSlips === 0
           ? 'first'
           : 'ride';
+    const head = round.badges.includes('badgeHead');
+    // A missed sum that came back and is now right first time gets its own cheer.
+    const again = !!round.encore[round.index] && round.log.at(-1) === true;
     const cheers = {
       big: 'rewardBig',
       golden: 'rewardGolden',
-      first: 'rewardFirst',
+      first: head ? 'rewardHead' : again ? 'rewardAgain' : 'rewardFirst',
       ride: round.item.kind === 'add' ? 'rewardRide' : 'rewardDown',
     } as const;
     return {
@@ -428,7 +457,8 @@ export class Gondola {
   private beginTurn() {
     const round = this.round();
     this.splitStarted = Date.now();
-    this.announceScene();
+    if (round.head) this.status.set({ key: 'headAsk' });
+    else this.announceScene();
     this.startCloud();
     clearTimeout(this.tarpTimer);
     if (round.tarpDue) {
@@ -438,6 +468,17 @@ export class Gondola {
       );
     }
     if (round.golden && round.index > 0) this.sounds.play('whistle');
+    this.armIdle();
+    if (round.head) this.focusAnswer();
+    else this.focusSplit();
+  }
+
+  /** A head sum: the child asks for the cabins and splits as usual (no head bonus then). */
+  protected useCabins() {
+    if (!this.heading()) return;
+    this.round.update((round) => ({ ...round, head: false, phase: 'split', typed: '' }));
+    this.splitStarted = Date.now();
+    this.announceScene();
     this.armIdle();
     this.focusSplit();
   }
@@ -642,6 +683,25 @@ export class Gondola {
       this.solve(round);
       return;
     }
+    if (round.head) {
+      // A head sum missed: no answer shown, the cabins come in and the split comes first.
+      this.round.set({
+        ...round,
+        head: false,
+        phase: 'split',
+        answerSlips: round.answerSlips + 1,
+        typed: '',
+        streak: 0,
+        golden: false,
+        slips: round.slips + 1,
+      });
+      this.status.set({ key: 'headWrong' });
+      this.sounds.play('slip');
+      this.splitStarted = Date.now();
+      this.armIdle();
+      this.focusSplit();
+      return;
+    }
     const answerSlips = round.answerSlips + 1;
     this.round.set({
       ...round,
@@ -680,8 +740,12 @@ export class Gondola {
     this.stopIdle();
     this.guided.set(this.guide.add() < GUIDED_CABINS);
     clearTimeout(this.tarpTimer);
+    const head = round.head;
     const firstTry = round.splitSlips === 0;
-    const oneMove = firstTry && round.moves <= 1 && !round.showBunnies;
+    // Stars and the golden streak need the whole turn right first time: split, answer and, on
+    // the mountain master, no cabins needed. Anything less brings the sum back later.
+    const clean = firstTry && round.answerSlips === 0 && (head || !this.stage().head);
+    const oneMove = firstTry && !head && round.moves <= 1 && !round.showBunnies;
     const cocoa = round.cocoa === 'warm';
     const vip = round.vipTurn === round.index;
     const gain = turnPoints({
@@ -692,11 +756,15 @@ export class Gondola {
       vip,
       golden: round.golden,
       big: this.big(),
+      head,
     });
-    const streak = firstTry && round.answerSlips === 0 ? round.streak + 1 : 0;
+    const streak = clean ? round.streak + 1 : 0;
+    const encore = round.encore[round.index];
+    const queued = clean ? null : queueEncore(round, round.index);
     const badges = (
       [
         [firstTry, 'badgeFirst'],
+        [head, 'badgeHead'],
         [oneMove, 'badgeOneMove'],
         [round.clever, 'badgeClever'],
         [cocoa, 'badgeCocoa'],
@@ -707,16 +775,21 @@ export class Gondola {
       .map(([, key]) => key);
     this.round.set({
       ...round,
+      ...queued,
       phase: 'solved',
+      // A head sum rides as a filled cabin, so the scene still shows the trick.
+      move: round.move ?? 'fill',
+      head: false,
       help: 'none',
       card: null,
       typed: '',
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
-      firstTries: round.firstTries + (firstTry ? 1 : 0),
+      firstTries: round.firstTries + (clean && !encore ? 1 : 0),
+      heads: round.heads + (head ? 1 : 0),
       cleverCount: round.cleverCount + (round.clever ? 1 : 0),
       delivered: round.delivered + 1,
-      log: [...round.log, firstTry],
+      log: [...round.log, clean],
       score: round.score + gain,
       gain,
       badges,
@@ -724,10 +797,12 @@ export class Gondola {
     });
     this.hatchery.warm();
     const extras: GondolaMessageKey[] = [];
-    if (firstTry) extras.push('firstTryBonus');
+    if (head) extras.push('headBonus');
+    else if (firstTry) extras.push('firstTryBonus');
     if (cocoa) extras.push('cocoaBonus');
     if (vip) extras.push('vipBonus');
     if (streak === GOLDEN_STREAK) extras.push('goldenStart');
+    if (queued) extras.push('encoreLater');
     this.status.set({
       key: 'right',
       values: { sum: this.sum(), answer: this.shape().answer },
@@ -870,12 +945,15 @@ export class Gondola {
 
   /** The per-turn part of the state reset for turn `index`; the round's tallies carry on. */
   private turnState(round: Round, index: number): Round {
+    const head = !!this.stage().head;
+    const item = round.items[index];
     return {
       ...round,
       index,
-      item: round.items[index],
+      item,
       swapped: false,
-      phase: 'split',
+      phase: head ? 'answer' : 'split',
+      head,
       split: 0,
       moves: 0,
       splitSlips: 0,
@@ -883,7 +961,7 @@ export class Gondola {
       move: null,
       clever: false,
       typed: '',
-      choices: [],
+      choices: head && this.stage().choices ? answerChoices(item, this.random) : [],
       showBunnies: false,
       tarpDue: false,
       tarpDown: false,
@@ -901,10 +979,12 @@ export class Gondola {
     const items = createRound(stage, this.random);
     const base: Round = {
       items,
+      encore: items.map(() => false),
       index: 0,
       item: items[0],
       swapped: false,
       phase: 'split',
+      head: false,
       split: 0,
       moves: 0,
       splitSlips: 0,
@@ -925,6 +1005,7 @@ export class Gondola {
       golden: false,
       quick: 0,
       firstTries: 0,
+      heads: 0,
       cleverCount: 0,
       delivered: 0,
       log: [],

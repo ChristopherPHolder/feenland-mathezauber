@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { PlaytestStore } from '../../core/playtest-store';
+import { seeded } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded } from '../../core/random';
 
 export type DrumEffect =
   | 'start'
@@ -45,18 +48,6 @@ export interface DrumTune {
   readonly bass: readonly number[];
   /** MIDI note or a rest per eighth step over the whole loop. */
   readonly melody: readonly (number | null)[];
-}
-
-/** A small seeded PRNG (mulberry32), so a level's tune is the same on every visit. */
-export function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const isMinor = (degree: number) => degree === 2 || degree === 4 || degree === 9;
@@ -195,6 +186,8 @@ export class DrumSounds {
   private nextStep = 0;
   private bars = 0;
   private layers = 1;
+  /** Band extras who joined as levels were finished; each adds its own part to every song. */
+  private extras = 0;
   private held = false;
   private heldVoices: { gain: GainNode; sources: AudioScheduledSourceNode[] } | null = null;
   private rolling = false;
@@ -293,6 +286,10 @@ export class DrumSounds {
 
   setLayers(layers: number) {
     this.layers = Math.max(1, Math.min(5, Math.round(layers)));
+  }
+
+  setExtras(extras: number) {
+    this.extras = Math.max(0, Math.min(6, Math.round(extras)));
   }
 
   hold(on: boolean) {
@@ -467,6 +464,60 @@ export class DrumSounds {
     }
     // Layer 5, a choir-like pad holding the bar's chord.
     if (this.layers >= 5 && beat === 0) this.pad(chord, time, half * STEPS);
+    if (this.extras > 0) this.extraParts(tune, chord, bar, beat, time, half);
+  }
+
+  /**
+   * The band extras, quiet and in the gaps the core band leaves: the cricket's fiddle chirps on
+   * the off-beats of 2 and 4, the snail's triangle rings in bars 1 and 3, the woodpecker drums a
+   * fill at the end of every other bar, the squirrel shakes its maracas, the fireflies chime as
+   * the loop comes round, and the owl hoots it home.
+   */
+  private extraParts(
+    tune: DrumTune,
+    chord: readonly number[],
+    bar: number,
+    beat: number,
+    time: number,
+    half: number,
+  ) {
+    const extras = this.extras;
+    if (extras >= 1 && (beat === 3 || beat === 7)) {
+      const hz = midiToHz(chord[2] + 12);
+      this.tone('music', 'triangle', hz, time, 0.06, 0.018, 0.004);
+      this.tone('music', 'triangle', hz * 1.12, time + half * 0.22, 0.06, 0.014, 0.004);
+    }
+    if (extras >= 2 && beat === 0 && bar % 2 === 0) {
+      this.tone('music', 'sine', 2637, time, 1.1, 0.012, 0.002);
+      this.tone('music', 'sine', 2637 * 2.4, time, 0.5, 0.004, 0.002);
+    }
+    if (extras >= 3 && beat === 7 && bar % 2 === 1)
+      for (let k = 0; k < 4; k++)
+        this.tone('music', 'sine', 980 - k * 40, time + (k * half) / 4, 0.04, 0.03, 0.001, 520);
+    if (extras >= 4 && beat % 2 === 1)
+      this.noise('music', time, 0.06, beat === 7 ? 0.018 : 0.011, 'bandpass', 5200);
+    if (extras >= 5 && bar === 0 && beat === 0)
+      [0, 4, 7, 12].forEach((step, index) =>
+        this.tone(
+          'music',
+          'sine',
+          midiToHz(tune.root + 36 + step),
+          time + index * 0.07,
+          0.5,
+          0.008,
+          0.003,
+        ),
+      );
+    if (extras >= 6 && bar === LOOP_BARS - 1 && (beat === 4 || beat === 6))
+      this.tone(
+        'music',
+        'sine',
+        midiToHz(tune.root - 5 + (beat === 4 ? 12 : 9)),
+        time,
+        half * 1.6,
+        0.03,
+        0.06,
+      );
   }
 
   /** The sustained chord of a held beat, until `release`. */

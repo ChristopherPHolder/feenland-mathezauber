@@ -86,6 +86,10 @@ describe('the mushroom drums', () => {
     expect(element(fixture).querySelector('app-drum-demo')!.textContent).toContain('How to play');
     const free = element(fixture).querySelector<HTMLInputElement>('input[value="free"]')!;
     expect(free.checked).toBe(true);
+    // Nobody has joined the forest band yet; the first finished level brings the cricket.
+    const band = element(fixture).querySelector('.band-collection')!;
+    expect(band.textContent).toContain(en.bandTitle);
+    expect(band.textContent).toContain(en.bandNextOne);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     start(fixture);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
@@ -110,6 +114,8 @@ describe('the mushroom drums', () => {
     const outcome = element(fixture).querySelector('app-drum-outcome')!;
     expect(outcome.querySelector('h2')!.textContent).toContain(en.perfect);
     expect(outcome.querySelectorAll('.star.earned').length).toBe(3);
+    expect(outcome.querySelector('.joined-title')!.textContent).toContain(en.joinedTitle);
+    expect(outcome.querySelector('.joined')!.textContent).toContain(en.extraCricket);
     expect(warm).toHaveBeenCalledTimes(answers);
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['drums-4']).toBe(3);

@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -5,7 +6,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { Mine } from './mine';
-import { Order, Piles, RoundOrder, seeded } from './mine-math';
+import { Order, Piles, RoundOrder } from './mine-math';
 import { mineTranslations } from './mine-messages';
 import { MineScores } from './mine-scores';
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
   bestPath,
+  canReach,
   cast,
   chestCoins,
   createRound,
+  encoreSlot,
   hopDistances,
   hourglassSeconds,
   isMastered,
@@ -191,5 +193,34 @@ describe('treasure lock puzzles', () => {
     expect(lockPosition(lockStage('treasure-lock-7')!)).toBe(8);
     expect(lockPosition(lockStage('treasure-lock-9')!)).toBe(9);
     expect(new Set(lockStages.map((stage) => stage.stage)).size).toBe(lockStages.length);
+  });
+
+  it('knows when Pip has hopped where no spell reaches the keyhole', () => {
+    const tens = { target: 23, max: 50, spells: lockStage('treasure-lock-3')!.spells, thorns: [] };
+    expect(canReach(tens, 20)).toBe(true);
+    expect(canReach(tens, 23)).toBe(true);
+    // Past the keyhole with only + spells.
+    expect(canReach(tens, 30)).toBe(false);
+    const threes = {
+      target: 13,
+      max: 20,
+      spells: lockStage('treasure-lock-2')!.spells,
+      thorns: [],
+    };
+    // 3, 6, 9, 12 leaves 1, and the smallest hop is +2.
+    expect(canReach(threes, 12)).toBe(false);
+    expect(canReach(threes, 9)).toBe(true);
+    // A thorn on the only way in blocks it.
+    expect(canReach({ ...tens, thorns: [23 - 1] }, 21)).toBe(false);
+    // Levels with a step back can always get there.
+    const fives = { target: 9, max: 20, spells: lockStage('treasure-lock-1')!.spells, thorns: [] };
+    expect(canReach(fives, 20)).toBe(true);
+  });
+
+  it('brings back the lock that won the fewest keys, the later one on a tie', () => {
+    expect(encoreSlot([3, 3, 3, 3, 3])).toBeNull();
+    expect(encoreSlot([3, 1, 3, 2, 3])).toBe(1);
+    expect(encoreSlot([2, 3, 2, 3, 3])).toBe(2);
+    expect(encoreSlot([])).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   candleRange,
@@ -12,7 +13,6 @@ import {
   isMastered,
   parseClockPace,
   roundStars,
-  seeded,
   shownTime,
   skyTime,
   startDial,

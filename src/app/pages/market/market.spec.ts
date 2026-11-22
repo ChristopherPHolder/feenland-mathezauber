@@ -1,10 +1,11 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Market } from './market';
-import { affordable, leftAfter, MarketTurn, seeded } from './market-levels';
+import { affordable, leftAfter, MarketTurn } from './market-levels';
 import { marketTranslations } from './market-messages';
 import { MarketScores } from './market-scores';
 import { RoomStore } from './market-room-store';

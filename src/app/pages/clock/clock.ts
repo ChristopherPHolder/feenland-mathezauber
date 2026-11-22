@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -43,7 +44,6 @@ import {
   GOLDEN_STREAK,
   isMastered,
   parseClockPace,
-  Random,
   roundStars,
   SetResult,
   shownTime,

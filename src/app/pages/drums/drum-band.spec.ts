@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { BAND_EXTRAS, extrasJoined, finishedLevels, newlyJoined, nextExtra } from './drum-band';
+
+describe('the forest band extras', () => {
+  it('counts each finished drums level once and ignores other games', () => {
+    expect(finishedLevels(undefined)).toBe(0);
+    expect(finishedLevels(['drums-1', 'drums-1', 'drums-12', 'potions-3', 'drums-13'])).toBe(2);
+  });
+
+  it('lets extras join in order as levels are finished, the last after every level', () => {
+    expect(extrasJoined(0)).toBe(0);
+    expect(extrasJoined(1)).toBe(1);
+    expect(extrasJoined(2)).toBe(1);
+    expect(extrasJoined(3)).toBe(2);
+    expect(extrasJoined(12)).toBe(BAND_EXTRAS.length);
+    expect(BAND_EXTRAS.at(-1)?.levels).toBe(12);
+  });
+
+  it('says who joins next and how many more levels that needs', () => {
+    expect(nextExtra(0)).toEqual({ id: 'cricket', more: 1 });
+    expect(nextExtra(3)).toEqual({ id: 'woodpecker', more: 2 });
+    expect(nextExtra(12)).toBeNull();
+  });
+
+  it('names who joined with a finish', () => {
+    expect(newlyJoined(0, 1)).toEqual(['cricket']);
+    expect(newlyJoined(1, 2)).toEqual([]);
+    expect(newlyJoined(2, 3)).toEqual(['snail']);
+    expect(newlyJoined(3, 3)).toEqual([]);
+  });
+});
