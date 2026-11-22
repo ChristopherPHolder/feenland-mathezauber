@@ -22,8 +22,10 @@ export interface ArenaFrame {
   readonly big: boolean;
   /** The last hit, for its damage number and how hard it lands. */
   readonly hit: Hit | null;
-  /** The boss's storm: a darker sky and a fiercer sprite. */
+  /** The storm (the boss's, or any sprite's in a rematch): a darker sky and a fiercer sprite. */
   readonly storm: boolean;
+  /** A rematch: the sprite is back, a little bigger. */
+  readonly rematch?: boolean;
 }
 
 export function skyFor(stage: number): DuelSky {

@@ -167,14 +167,34 @@ const PACE_SECONDS: Readonly<Record<DuelPace, number | null>> = {
 /** In its storm the boss charges this much faster. */
 const STORM_PACE = 0.75;
 
+/**
+ * A rematch, open once all eight sprites are beaten: the sprite comes back with more energy,
+ * starts a step higher, charges faster, and every sprite (not only the boss) storms at half
+ * energy.
+ */
+export const REMATCH_ENERGY = 1.2;
+export const REMATCH_PACE = 1;
+
 export function parseDuelPace(value: unknown): DuelPace {
   return DUEL_PACES.find((pace) => pace === value) ?? DEFAULT_PACE;
 }
 
 /** Seconds a full charge takes against this sprite, or null when the sprite never charges. */
-export function chargeSeconds(pace: DuelPace, sprite: Sprite, storm = false): number | null {
+export function chargeSeconds(
+  pace: DuelPace,
+  sprite: Sprite,
+  storm = false,
+  rematch = false,
+): number | null {
   const seconds = PACE_SECONDS[pace];
-  return seconds === null ? null : Math.round(seconds * sprite.slow * (storm ? STORM_PACE : 1));
+  return seconds === null
+    ? null
+    : Math.round(seconds * sprite.slow * (storm ? STORM_PACE : 1) * (rematch ? REMATCH_PACE : 1));
+}
+
+/** Energy the sprite starts a duel with. */
+export function fullEnergy(sprite: Sprite, rematch = false): number {
+  return rematch ? Math.round(sprite.energy * REMATCH_ENERGY) : sprite.energy;
 }
 
 /** A first-try answer within this many seconds (times the sprite's `slow`) is a critical hit. */
@@ -196,6 +216,8 @@ const RECENT = 6;
 export const EGG_BONUS = 5;
 
 export type DuelPhase = 'fighting' | 'won' | 'napping';
+
+const step = (tier: Tier, by: number): Tier => Math.max(0, Math.min(TOP_TIER, tier + by)) as Tier;
 
 export interface Hit {
   readonly damage: number;
@@ -219,6 +241,10 @@ interface Comeback {
 export interface Duel {
   readonly sprite: Sprite;
   readonly element: DragonElement;
+  /** The sprite is back for a rematch, tougher. */
+  readonly rematch: boolean;
+  /** Energy the sprite started with. */
+  readonly full: number;
   readonly question: DuelQuestion;
   /** Choices already tried and wrong on this sum. */
   readonly struck: readonly number[];
@@ -241,7 +267,7 @@ export interface Duel {
   /** Keys of the last sums asked. */
   readonly recent: readonly string[];
   readonly comebacks: readonly Comeback[];
-  /** The boss's storm, from half energy on. */
+  /** The storm from half energy on: the boss's, and every sprite's in a rematch. */
   readonly storm: boolean;
   /** Counters the scene plays an effect for once each. */
   readonly hits: number;
@@ -255,21 +281,26 @@ export function startDuel(
   sprite: Sprite,
   element: DragonElement,
   random: Random = Math.random,
+  rematch = false,
 ): Duel {
-  const question = duelQuestion(sprite.skill, sprite.tier, random);
+  const tier = rematch ? step(sprite.tier, 1) : sprite.tier;
+  const question = duelQuestion(sprite.skill, tier, random);
+  const full = fullEnergy(sprite, rematch);
   return {
     sprite,
     element,
+    rematch,
+    full,
     question,
     struck: [],
-    energy: sprite.energy,
+    energy: full,
     hearts: HEARTS,
     charge: 0,
     mistakes: 0,
     answered: 0,
     criticals: 0,
     phase: 'fighting',
-    tier: sprite.tier,
+    tier,
     climb: 0,
     streak: 0,
     recent: [question.key],
@@ -301,8 +332,6 @@ export function damageFor(
     power: powered,
   };
 }
-
-const step = (tier: Tier, by: number): Tier => Math.max(0, Math.min(TOP_TIER, tier + by)) as Tier;
 
 /**
  * The next sum: a missed one that has waited long enough, else a fresh one at the duel's step
@@ -338,7 +367,7 @@ export function answer(
   if (value !== state.question.answer) {
     // A slip eases the sums off, breaks the streak and brings this sum back later. Without a
     // charge the sprite only giggles; otherwise a wrong pick feeds its charge.
-    const charges = chargeSeconds(pace, state.sprite) !== null;
+    const charges = chargeSeconds(pace, state.sprite, state.storm, state.rematch) !== null;
     const charge = charges ? Math.min(1, state.charge + WRONG_CHARGE) : 0;
     const missed: Duel = {
       ...state,
@@ -366,8 +395,8 @@ export function answer(
   // Two quick first tries in a row step the sums up.
   const climbing = firstTry && quick ? state.climb + 1 : firstTry ? state.climb : 0;
   let tier = climbing >= CLIMB ? step(state.tier, 1) : state.tier;
-  const storm = state.storm || (!!state.sprite.boss && energy <= state.sprite.energy / 2);
-  // The boss's storm starts with harder sums.
+  const storm = state.storm || ((!!state.sprite.boss || state.rematch) && energy <= state.full / 2);
+  // A storm starts with harder sums.
   if (storm && !state.storm) tier = step(tier, 1);
   const moved: Duel = {
     ...state,
@@ -387,9 +416,9 @@ export function answer(
   return won ? moved : { ...moved, ...nextQuestion(moved, random) };
 }
 
-/** The sprite charges while the child thinks; faster in the boss's storm. */
+/** The sprite charges while the child thinks; faster in a storm and in a rematch. */
 export function charge(state: Duel, seconds: number, pace: DuelPace): Duel {
-  const full = chargeSeconds(pace, state.sprite, state.storm);
+  const full = chargeSeconds(pace, state.sprite, state.storm, state.rematch);
   if (state.phase !== 'fighting' || full === null || seconds <= 0) return state;
   const next = Math.min(1, state.charge + seconds / full);
   return next >= 1 ? zap(state) : { ...state, charge: next };
@@ -406,7 +435,7 @@ export function zap(state: Duel): Duel {
     ...state,
     hearts,
     charge: 0,
-    energy: Math.min(state.sprite.energy, state.energy + ZAP_HEAL),
+    energy: Math.min(state.full, state.energy + ZAP_HEAL),
     tier: step(state.tier, -1),
     climb: 0,
     streak: 0,
@@ -423,4 +452,21 @@ export function duelStars(state: Duel): number {
   if (lost === 0 && state.mistakes <= 1) return 3;
   if (lost <= 1 && state.mistakes <= 3) return 2;
   return 1;
+}
+
+/** Points a won duel scores: a win, every critical hit and, when the sprite zaps, each heart kept. */
+export const POINTS = { win: 100, critical: 10, heart: 25, rematch: 50 } as const;
+
+/**
+ * A won duel's points, for the best duel per level on the hub and the intro. Hearts only count
+ * when the sprite could zap them; a rematch adds a bonus. A lost duel scores nothing.
+ */
+export function duelPoints(state: Duel, timed: boolean): number {
+  if (state.phase !== 'won') return 0;
+  return (
+    POINTS.win +
+    POINTS.critical * state.criticals +
+    (timed ? POINTS.heart * state.hearts : 0) +
+    (state.rematch ? POINTS.rematch : 0)
+  );
 }

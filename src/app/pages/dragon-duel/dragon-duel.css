@@ -21,33 +21,6 @@
 }
 
 /* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--pink-deep);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink-deep);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(260px, 320px) 1fr;
@@ -62,7 +35,7 @@
 }
 .intro-copy {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .intro p {
   margin: 0;
@@ -109,6 +82,51 @@
 .foe-help {
   flex-basis: 100%;
   font-size: 15px;
+}
+.best-line,
+.rematch-help {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.rematch-help {
+  color: var(--muted);
+}
+.rematch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 14px 4px 8px;
+  border: 2px solid #6a4fc4;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rematch-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--sun);
+  stroke: var(--amber-ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.rematch-toggle .is-narrow {
+  display: none;
+}
+.rematch-toggle[aria-pressed='true'] {
+  background: #6a4fc4;
+  color: var(--paper);
+}
+.rematch-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.foe-card.is-rematch {
+  border-color: #6a4fc4;
+  background: #efe9ff;
 }
 fieldset {
   margin: 0;
@@ -278,7 +296,7 @@ legend {
   }
   .intro-grid {
     grid-template-columns: 1fr;
-    gap: 7px;
+    gap: 6px;
   }
   .intro-copy {
     display: contents;
@@ -298,10 +316,34 @@ legend {
   }
   .foe-card {
     order: 3;
-    padding: 8px 12px;
+    padding: 6px 12px;
   }
-  .foe-help {
+  .foe-help,
+  .rematch-help {
     display: none;
+  }
+  /* The best points and the rematch switch share one line. */
+  .best-line {
+    order: 1;
+    flex-basis: auto;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .best-more {
+    display: none;
+  }
+  .rematch-toggle {
+    order: 2;
+    min-height: 32px;
+    margin-inline-start: auto;
+    padding-block: 2px;
+    font-size: 14px;
+  }
+  .rematch-toggle .is-wide {
+    display: none;
+  }
+  .rematch-toggle .is-narrow {
+    display: inline;
   }
   .team {
     order: 4;
@@ -349,22 +391,9 @@ legend {
   }
   .start-dock {
     margin-top: 0;
-    padding-top: 12px;
-  }
-  .level-strip {
-    flex-wrap: nowrap;
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
-    min-height: 38px;
-    padding: 0;
-    font-size: 17px;
+    padding-top: 8px;
   }
   .panel {
-    padding: 14px 16px;
+    padding: 10px 16px 14px;
   }
 }

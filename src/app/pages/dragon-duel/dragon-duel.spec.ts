@@ -9,6 +9,22 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { Duel } from './duel';
 import { DragonDuel } from './dragon-duel';
 import { duelTranslations } from './duel-messages';
+import { DuelScores } from './duel-scores';
+
+/** A progress save where these duels are already won. */
+function beaten(stars: Record<string, number>) {
+  localStorage.setItem(
+    'feenland.progress',
+    JSON.stringify({
+      version: 1,
+      mastered: [],
+      chapters: [],
+      explored: [],
+      completed: Object.keys(stars),
+      stars,
+    }),
+  );
+}
 
 const en = duelTranslations.en;
 
@@ -71,8 +87,12 @@ describe('Dragon Duels', () => {
     expect(text).toContain('Puddle Pixie');
     expect(text).toContain('Weak spot: leaf');
     expect(text).toContain(en.guest.replace('{name}', 'Ember'));
-    expect(el(fixture).querySelectorAll('.level-pill')).toHaveLength(8);
-    expect(el(fixture).querySelector('[aria-current="page"]')!.textContent!.trim()).toBe('2');
+    const book = el(fixture).querySelectorAll('app-duel-book a');
+    expect(book).toHaveLength(8);
+    const current = el(fixture).querySelector('app-duel-book [aria-current="page"]')!;
+    expect(current.getAttribute('aria-label')).toBe('Duel 2 of 8 · Puddle Pixie · not beaten yet');
+    expect(el(fixture).querySelector('.rematch-toggle')).toBeNull();
+    expect(text).toContain(en.rematchLocked);
     expect(el(fixture).querySelectorAll('input[name="duel-pace"]')).toHaveLength(4);
     expect(el(fixture).querySelector('app-duel-demo')).not.toBeNull();
   });
@@ -228,6 +248,68 @@ describe('Dragon Duels', () => {
     expect(el(fixture).querySelector('.outcome a.button')!.getAttribute('href')).toBe(
       '/adventure/dragon-duel-2',
     );
+    // The best duel is kept: points on the finish card, then on the intro.
+    const points = TestBed.inject(DuelScores).duels()['dragon-duel-1']!;
+    expect(points.points).toBeGreaterThan(100);
+    expect(el(fixture).querySelector('.outcome-points')!.textContent).toContain(
+      `${points.points} points`,
+    );
+    expect(el(fixture).querySelector('.new-best')).not.toBeNull();
+    el(fixture).querySelector<HTMLButtonElement>('.outcome .button.secondary')!.click();
+    fixture.detectChanges();
+    expect(duel(fixture)().phase).toBe('fighting');
+  });
+
+  it('collects beaten sprites in the book with their stars and a crown for three', () => {
+    beaten({ 'dragon-duel-1': 3, 'dragon-duel-2': 1 });
+    localStorage.setItem(
+      'feenland.duel-scores.v1',
+      JSON.stringify({
+        version: 1,
+        best: { 'dragon-duel-1': { points: 230, hearts: 3, criticals: 5 } },
+        rematch: { 'dragon-duel-1': 2 },
+      }),
+    );
+    const fixture = setup('dragon-duel-1');
+    const cards = [...el(fixture).querySelectorAll('app-duel-book a')];
+    expect(cards[0]!.getAttribute('aria-label')).toBe(
+      'Duel 1 of 8 · Pebble Pixie · 3 of 3 stars · crowned · rematch won',
+    );
+    expect(cards[0]!.querySelector('.crown')).not.toBeNull();
+    expect(cards[0]!.querySelector('.medal')).not.toBeNull();
+    expect(cards[1]!.querySelector('.medal')).toBeNull();
+    expect(cards[1]!.classList).toContain('is-beaten');
+    expect(cards[1]!.querySelectorAll('.stars .is-on')).toHaveLength(1);
+    expect(cards[2]!.classList).not.toContain('is-beaten');
+    expect(el(fixture).querySelector('.best-line')!.textContent).toContain('230 points');
+    expect(el(fixture).querySelector('.best-line')!.textContent).toContain('5 critical hits');
+  });
+
+  it('opens rematches once all eight are beaten: a tougher sprite whose win is kept', () => {
+    beaten(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`dragon-duel-${i + 1}`, 2])));
+    const fixture = setup('dragon-duel-4');
+    const toggle = el(fixture).querySelector<HTMLButtonElement>('.rematch-toggle')!;
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    start(fixture);
+    const sprite = duel(fixture)().sprite;
+    expect(duel(fixture)()).toMatchObject({ rematch: true, tier: sprite.tier + 1 });
+    expect(duel(fixture)().full).toBeGreaterThan(sprite.energy);
+    expect(el(fixture).querySelector('.rematch-tag')!.textContent).toContain(en.rematch);
+    for (let turn = 0; turn < 60 && duel(fixture)().phase === 'fighting'; turn++) {
+      tap(fixture, true);
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+    }
+    vi.advanceTimersByTime(5000);
+    fixture.detectChanges();
+    expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain(en.rematchTitle);
+    expect(TestBed.inject(DuelScores).rematches()).toEqual({ 'dragon-duel-4': 3 });
+    el(fixture).querySelector<HTMLButtonElement>('.outcome .button.secondary')!.click();
+    fixture.detectChanges();
+    expect(duel(fixture)().rematch).toBe(true);
   });
 
   it('pauses the charge while the how-to-duel film is open', () => {

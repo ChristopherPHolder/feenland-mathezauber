@@ -9,31 +9,57 @@
 
   @if (phase() === 'intro') {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
-        @for (link of levelLinks; track link.stage) {
-          <a
-            class="level-pill"
-            [routerLink]="link.route"
-            [attr.aria-current]="link.stage === sprite().stage ? 'page' : null"
-            [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + spriteName(link.stage)
-            "
-            >{{ link.stage }}</a
-          >
-        }
-      </nav>
+      <app-duel-book
+        [pages]="book()"
+        [current]="sprite().stage"
+        [label]="t('spriteBook')"
+        [pictures]="spritePictures.pictures()"
+      />
       <div class="intro-grid">
         <div class="intro-demo"><app-duel-demo /></div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ spriteName() }}</h2>
           <p class="goal-short">{{ t('goalShort') }}</p>
-          <div class="foe-card">
+          <div class="foe-card" [class.is-rematch]="rematch()">
             <strong class="example">{{ sprite().example }}</strong>
             <span class="weak-chip" [style.--element]="elementColor(sprite().weakTo)">
               <span class="weak-dot" aria-hidden="true"></span>
               {{ t('weakSpot', { element: elementWord(sprite().weakTo) }) }}
             </span>
+            @if (rematchOpen()) {
+              <button
+                type="button"
+                class="rematch-toggle"
+                [attr.aria-pressed]="rematch()"
+                aria-describedby="rematch-help"
+                (click)="toggleRematch()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13 2 5 13h6l-2 9 9-12h-6z" />
+                </svg>
+                <span class="is-wide">{{ t('rematchOn') }}</span>
+                <span class="is-narrow">{{ t('rematch') }}</span>
+              </button>
+            }
             <span class="foe-help">{{ spriteHelp() }}</span>
+            @if (bestDuel(); as best) {
+              <span class="best-line">
+                <strong>{{ t('bestDuel', { n: best.points }) }}</strong>
+                <span class="best-more">
+                  @if (best.hearts) {
+                    · {{ t('bestHearts', { n: best.hearts }) }}
+                  }
+                  @if (best.criticals) {
+                    · {{ t('bestCriticals', { n: best.criticals }) }}
+                  }
+                </span>
+              </span>
+            }
+            @if (rematchOpen()) {
+              <span id="rematch-help" class="rematch-help">{{ t('rematchHelp') }}</span>
+            } @else {
+              <span class="rematch-help">{{ t('rematchLocked') }}</span>
+            }
           </div>
           <fieldset class="team">
             <legend>{{ t('chooseDragon') }}</legend>
@@ -134,10 +160,15 @@
             class="hud-side is-sprite"
             role="img"
             [attr.aria-label]="
-              t('energy', { name: spriteName(), n: duel().energy, total: sprite().energy })
+              t('energy', { name: spriteName(), n: duel().energy, total: duel().full })
             "
           >
-            <span class="hud-name">{{ spriteName() }}</span>
+            <span class="hud-name">
+              @if (duel().rematch) {
+                <span class="rematch-tag">{{ t('rematch') }}</span>
+              }
+              {{ spriteName() }}
+            </span>
             <span class="bar energy" [class.is-low]="energyShare() <= 0.3">
               <span class="bar-fill" [style.inline-size.%]="energyShare() * 100"></span>
             </span>
@@ -237,8 +268,20 @@
         } @else {
           <section #outcome class="outcome" tabindex="-1" aria-labelledby="outcome-title">
             @if (duel().phase === 'won') {
-              <h2 id="outcome-title">{{ t(stars() === 3 ? 'perfectTitle' : 'wonTitle') }}</h2>
+              <h2 id="outcome-title">
+                {{
+                  t(duel().rematch ? 'rematchTitle' : stars() === 3 ? 'perfectTitle' : 'wonTitle')
+                }}
+              </h2>
               <ui-star-rating [stars]="stars()" [label]="t('starsLabel', { n: stars() })" />
+              @if (points(); as points) {
+                <p class="outcome-points">
+                  {{ t('points', { n: points.n }) }}
+                  @if (points.best) {
+                    <strong class="new-best">{{ t('newBest') }}</strong>
+                  }
+                </p>
+              }
               <p>{{ t('wonText', { sprite: spriteName() }) }}</p>
               <p class="outcome-help">
                 {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}

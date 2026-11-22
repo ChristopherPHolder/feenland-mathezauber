@@ -17,6 +17,10 @@ const WIGGLE = 0.95;
 const STRETCH = 1.05;
 /** A blink: eyes shut fast and open a little slower. */
 const BLINK = 0.17;
+/** Curled up: how far the tail wraps round in all, and how the head tucks towards it. */
+const CURL_TAIL = 3.2;
+const CURL_HEAD_YAW = -0.7;
+const CURL_HEAD_PITCH = 0.42;
 
 const pose = new Object3D();
 
@@ -40,6 +44,11 @@ export class DragonModel {
   readonly root = new Group();
   /** A sleeping dragon keeps its eyes shut, for a nap after a lost duel. */
   sleeping = false;
+  /**
+   * 0 standing, 1 curled up: the body settles low, the head tucks down and round towards the
+   * tail, the tail wraps round to the front and the wings fold. Ease it in from the outside.
+   */
+  curl = 0;
   private readonly rig: DragonRig;
   private readonly specks?: InstancedMesh;
   private readonly spots: readonly (readonly [number, number, number])[] = [];
@@ -176,8 +185,10 @@ export class DragonModel {
     const breathRate = this.sleeping ? 1.1 : 2.1;
     const breath = this.sleeping ? Math.sin(t * breathRate) : Math.sin(t * breathRate) * idle;
     stretch *= 1 + breath * (this.sleeping ? 0.03 : 0.016);
+    const curl = clamp01(this.curl);
+    stretch *= 1 - 0.16 * curl;
     squashStretch(stretch, body.scale);
-    body.position.y = lift;
+    body.position.y = lift - 0.04 * curl;
     body.rotation.z = shimmy * 0.13;
     body.rotation.y = shimmy * 0.08;
 
@@ -200,8 +211,9 @@ export class DragonModel {
     }
     const yaw = this.yaw.step(dt, this.lookYaw);
     const pitch = this.pitch.step(dt, this.lookPitch - reach * 0.38);
-    head.rotation.y = this.headRest.y + yaw;
-    head.rotation.x = this.headRest.x + pitch + Math.sin(t * 0.7) * 0.03 * idle;
+    head.rotation.y = this.headRest.y + yaw + CURL_HEAD_YAW * curl;
+    head.rotation.x =
+      this.headRest.x + pitch + Math.sin(t * 0.7) * 0.03 * idle + CURL_HEAD_PITCH * curl;
     // A curious tilt while looking aside, and a bob that trails the breath.
     head.rotation.z =
       this.headRest.z - yaw * 0.25 + Math.sin(t * 0.9) * 0.04 * idle + shimmy * -0.16;
@@ -216,7 +228,7 @@ export class DragonModel {
     for (const [index, hinge] of wings.entries()) {
       const side = index ? 1 : -1;
       const spring = this.wingSprings[index] ?? this.wingSprings[0]!;
-      const target = beat + crouched + reach * 0.75;
+      const target = beat + crouched + reach * 0.75 - 0.3 * curl;
       if (first) spring.snap(target);
       const angle = spring.step(dt, target);
       if (flap === 'y') {
@@ -236,10 +248,15 @@ export class DragonModel {
     }
     const wags = this.wagChain.step(dt, wag);
     const lifts = this.liftChain.step(dt, rise);
+    // Curled up, the tail sweeps round to the front a little more at every link.
+    const wrap = (CURL_TAIL * curl) / Math.max(1, tail.length);
     for (const [index, segment] of tail.entries()) {
-      segment.rotation.y = (index ? 0 : wag) + (wags[index] ?? 0) * 1.6 + (index ? wag * 0.12 : 0);
+      segment.rotation.y =
+        (index ? 0 : wag) + (wags[index] ?? 0) * 1.6 + (index ? wag * 0.12 : 0) + wrap;
       segment.rotation.x =
-        (this.tailRest[index] ?? 0) + (index ? 0 : rise * 0.4) + (lifts[index] ?? 0) * 1.4;
+        (this.tailRest[index] ?? 0) * (1 - 0.6 * curl) +
+        (index ? 0 : rise * 0.4) +
+        (lifts[index] ?? 0) * 1.4;
     }
 
     // Blinks: shut fast, open slower; happy squints in a hop or a wiggle; shut in a stretch.
