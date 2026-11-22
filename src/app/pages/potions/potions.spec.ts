@@ -212,6 +212,65 @@ describe('the potion cauldron', () => {
     expect(bottle(fixture, 5).title).toBe('Not enough in 3 to take 5 away.');
   });
 
+  it('rings no bottle once a spell greys bottles out, so the halo never points at the answer', () => {
+    const fixture = setup('potion-6');
+    start(fixture);
+    usePotion(fixture, [12, 5, 3], 9);
+    bottle(fixture, 12).click();
+    fixture.detectChanges();
+    spell(fixture, '+').click();
+    fixture.detectChanges();
+    expect(guide(fixture)).toBe('second');
+    spell(fixture, '÷').click();
+    fixture.detectChanges();
+    // 12 ÷ 5 greys out: a halo on the 3 alone would be the next step of the recipe.
+    expect(bottle(fixture, 5).disabled).toBe(true);
+    expect(guide(fixture)).toBeNull();
+    expect(element(fixture).querySelector('.slot.b')!.classList).toContain('next');
+  });
+
+  it('brings a fizzled potion back before the big cauldron, and a clean brew wins a star back', () => {
+    const fixture = setup('potion-1');
+    start(fixture);
+    usePotion(fixture, [9, 4], 5);
+    pour(fixture, 9, '+', 4);
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    pour(fixture, 9, '−', 4);
+    expect(status(fixture)).toContain(en.encoreComing);
+    const slots = () => [...element(fixture).querySelectorAll('.cauldron-slot')];
+    expect(slots().length).toBe(7);
+    expect(slots()[5].classList).toContain('encore');
+    expect(slots()[6].classList).toContain('big');
+    expect(slots()[0].querySelectorAll('.mini-star.won').length).toBe(2);
+    const next = () => {
+      element(fixture).querySelector<HTMLButtonElement>('.potion-actions .primary')!.click();
+      fixture.detectChanges();
+    };
+    for (let potion = 1; potion < 5; potion++) {
+      next();
+      brew(fixture);
+    }
+    next();
+    expect(element(fixture).querySelector('.encore-badge')!.textContent).toContain(en.encoreBadge);
+    expect(element(fixture).querySelector('.target-chip')!.textContent!.trim()).toBe('13');
+    expect(
+      bottles(fixture)
+        .map((b) => Number(b.textContent!.trim()))
+        .sort((a, b) => a - b),
+    ).toEqual([4, 9]);
+    brew(fixture);
+    expect(status(fixture)).toContain(en.starBack);
+    expect(slots()[0].querySelectorAll('.mini-star.won').length).toBe(3);
+    expect(slots()[0].classList).toContain('mended');
+    next();
+    expect(element(fixture).querySelector('.big-badge')!.textContent).toContain(en.bigPotion);
+    brew(fixture);
+    next();
+    expect(element(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
+    expect(element(fixture).textContent).toContain('18 potion stars');
+  });
+
   it('fizzes a wrong potion, pours it back, and whispers the trick after two fizzes', () => {
     const fixture = setup('potion-1');
     start(fixture);

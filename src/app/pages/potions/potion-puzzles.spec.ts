@@ -3,9 +3,11 @@ import {
   blockReason,
   createPotion,
   createRound,
+  encorePotion,
   hourglassSeconds,
   isMastered,
   localOps,
+  mendedStars,
   mix,
   potionCoins,
   potionLevels,
@@ -99,6 +101,32 @@ describe('potion puzzles', () => {
       const ones = potion.values.filter((value) => value < 10);
       expect(ones.some((a, i) => ones.some((b, j) => i !== j && a + b === 10))).toBe(true);
     }
+  });
+
+  it('brings a missed potion back with the same bottles and a new number', () => {
+    const random = seeded(41);
+    for (const stage of potionStages) {
+      const missed = createPotion(stage, {}, random);
+      const again = encorePotion(stage, missed, [missed.target], random);
+      expect(solve(again.values, again.target, again.ops, again.max)).not.toBeNull();
+      expect(again.target).not.toBe(missed.target);
+      expect(again.values).not.toContain(again.target);
+      const [low, high] = stage.targets;
+      expect(again.target).toBeGreaterThanOrEqual(low);
+      expect(again.target).toBeLessThanOrEqual(high);
+    }
+    // 9 and 4 only make 13 or 5: the encore of a 5 potion is the 13 one.
+    const first = potionStages[0];
+    const encore = encorePotion(first, { values: [9, 4], target: 5, ops: first.ops, max: 20 });
+    expect([...encore.values].sort((a, b) => a - b)).toEqual([4, 9]);
+    expect(encore.target).toBe(13);
+  });
+
+  it('wins one star back for an encore brewed without a fizzle', () => {
+    expect(mendedStars(1, 3)).toBe(2);
+    expect(mendedStars(2, 3)).toBe(3);
+    expect(mendedStars(3, 3)).toBe(3);
+    expect(mendedStars(1, 2)).toBe(1);
   });
 
   it('pays stars and coins for careful brewing', () => {

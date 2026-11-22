@@ -124,6 +124,8 @@ Every lock is checked by the solver in `lock-puzzles.ts`, which picks targets wh
 
 A potion is built by mixing random bottles with random spells, so it always brews, and the solver in `potion-puzzles.ts` then checks it: the potion never equals one of its bottles, and a level's `needs` spells (− for three bottles, × for the times levels, ÷ for sharing, × or ÷ for the master) must be part of every recipe. The built recipe keeps to table facts (no ×1, nothing past 10 × 10, sharing only within the tables), though a child may brew a potion any way that works. A bottle never goes empty or below zero, never holds more than the level's limit, and only shares evenly; a bottle the chosen spell cannot pour in is greyed out with a line saying why.
 
+A potion brewed after a fizzle comes back before the big cauldron with the same bottles and a new number (`encorePotion`), at most twice a round. Brewing it without a fizzle wins one star back for the potion it came back for; encores add no stars of their own, so a round still counts six potions.
+
 ### The Fairy Bakery: 12 levels (`pages/bakery/bakery-levels.ts`)
 
 | Topic             | Levels, easiest first                                                                         |
