@@ -117,7 +117,7 @@ describe('Games hub', () => {
       ),
     ).toBeTruthy();
   });
-  it('shows the games that practise a school-book chapter after its lessons', async () => {
+  it('mixes a school-book chapter with the other games levels in book order', async () => {
     localStorage.setItem(
       'feenland.progress',
       JSON.stringify({ ...emptyProgress, completed: ['clock-2'], stars: { 'clock-2': 2 } }),
@@ -125,7 +125,7 @@ describe('Games hub', () => {
     const h = await openRoute('/games#zr2-link-clock-2');
     const page = h.routeNativeElement!;
     const i = TestBed.inject(LocaleService);
-    // The link opened chapter 6, where the clock tower's half hours follow the lessons.
+    // The link opened chapter 6, where the clock tower's half hours sit among the lessons.
     const panel = page.querySelector('#zahlenreise-2 [role="tabpanel"]:not([hidden])')!;
     expect(panel.getAttribute('aria-labelledby')).toBe('zahlenreise-2-zrChapter6-tab');
     const card = panel.querySelector<HTMLAnchorElement>('#zr2-link-clock-2')!;
@@ -136,16 +136,13 @@ describe('Games hub', () => {
     // Its stars are the clock level's own, and it never takes the recommendation.
     expect(card.querySelector('.stars')?.getAttribute('aria-label')).toBe(i.t('starsOf', { n: 2 }));
     expect(card.classList.contains('recommended')).toBe(false);
-    const list = card.closest('ol')!;
-    expect(page.querySelector(`#${list.getAttribute('aria-labelledby')}`)?.textContent).toBe(
-      i.t('bookOtherGames'),
-    );
-    // The lessons come first, and the tab still counts only the lessons.
-    expect(panel.querySelector('ol a')?.id).toBe('zr2-117');
+    // One list, no split: lessons and linked levels follow the book's pages.
+    expect(panel.querySelectorAll('ol')).toHaveLength(1);
+    const ids = [...panel.querySelectorAll('ol a')].map((link) => link.id);
+    expect(ids.indexOf('zr2-link-clock-1')).toBeLessThan(ids.indexOf('zr2-129'));
+    expect(ids.indexOf('zr2-129')).toBeLessThan(ids.indexOf('zr2-link-clock-2'));
     const tab = page.querySelector('#zahlenreise-2-zrChapter6-tab .topic-meta')!;
-    expect(tab.textContent).toContain(
-      i.t('topicLevels', { n: panel.querySelectorAll('ol:first-of-type a').length }),
-    );
+    expect(tab.textContent).toContain(i.t('topicLevels', { n: ids.length }));
     // A wall level links into the walls with its level.
     expect(page.querySelector('#zr2-link-number-wall-5')?.getAttribute('href')).toBe(
       '/adventure/number-wall?level=5',
