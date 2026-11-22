@@ -86,7 +86,9 @@ export const schoolbookEn = {
   zr186: 'Ways to calculate',
   zr191: 'Numbers to 1000',
   zr197: 'Maths check 10',
-  zr198: 'Ready for Year 3',
+  zr198: 'Ready for Year 3 · part 1',
+  zr200: 'Ready for Year 3 · part 2',
+  zr202: 'Ready for Year 3 · part 3',
 };
 export type SchoolbookKey = keyof typeof schoolbookEn;
 type SchoolbookMessages = { readonly [K in SchoolbookKey]: string };
@@ -178,7 +180,9 @@ export const schoolbookDe: SchoolbookMessages = {
   zr186: 'Rechenwege',
   zr191: 'Zahlenraum bis 1000',
   zr197: 'Mathe-Check 10',
-  zr198: 'Fit für die 3. Klasse',
+  zr198: 'Fit für die 3. Klasse · Teil 1',
+  zr200: 'Fit für die 3. Klasse · Teil 2',
+  zr202: 'Fit für die 3. Klasse · Teil 3',
 };
 
 export const schoolbookEs: SchoolbookMessages = {
@@ -268,7 +272,9 @@ export const schoolbookEs: SchoolbookMessages = {
   zr186: 'Formas de calcular',
   zr191: 'Números hasta 1000',
   zr197: 'Repaso de mates 10',
-  zr198: 'Listos para tercero',
+  zr198: 'Listos para tercero · parte 1',
+  zr200: 'Listos para tercero · parte 2',
+  zr202: 'Listos para tercero · parte 3',
 };
 
 export const schoolbookFr: SchoolbookMessages = {
@@ -358,5 +364,7 @@ export const schoolbookFr: SchoolbookMessages = {
   zr186: 'Façons de calculer',
   zr191: 'Les nombres jusqu’à 1000',
   zr197: 'Bilan de maths 10',
-  zr198: 'Prêts pour la suite',
+  zr198: 'Prêts pour la suite · partie 1',
+  zr200: 'Prêts pour la suite · partie 2',
+  zr202: 'Prêts pour la suite · partie 3',
 };

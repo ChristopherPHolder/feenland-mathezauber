@@ -135,6 +135,14 @@ describe('dials', () => {
       }
   });
 
+  it('start level 6 on 100 g steps and only then count 50 g marks', () => {
+    for (const round of rounds(6, 10)) {
+      const steps = ofKind(round, 'dial').map((task) => task.dial.step);
+      expect(steps.slice(0, 3)).toEqual([100, 100, 100]);
+      expect(steps.slice(3, 6)).toEqual([50, 50, 50]);
+    }
+  });
+
   it('read kilograms on level 4 and grams on level 6', () => {
     expect(ofKind(rounds(4, 10).flat(), 'dial').every((task) => task.unit === 'kg')).toBe(true);
     expect(ofKind(rounds(6, 10).flat(), 'dial').every((task) => task.unit === 'g')).toBe(true);
@@ -142,7 +150,7 @@ describe('dials', () => {
 });
 
 describe('pouring', () => {
-  it('fills half litres from 1 l and 0.5 l jugs on level 10', () => {
+  it('fills half litres from 1 l and ½ l jugs on level 10', () => {
     for (const task of ofKind(rounds(10).flat(), 'pour')) {
       expect(task.target % 500).toBe(0);
       expect(task.jugs).toEqual([1000, 500]);

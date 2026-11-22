@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -20,9 +21,12 @@ import {
   Vector3,
 } from 'three';
 import { approach, clamp01, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { DISHES, PanThing, ScalesFrame, stackPan } from './scales-frame';
+import { Bramble, Face } from './scales-giant';
+import { DISHES, ITEM_LOOKS, PanThing, ScalesFrame, stackPan } from './scales-frame';
+import type { ItemId } from './scales-levels';
 import { dialAngle, dialMarks, swing } from './scales-math';
 import { Kit, makeItem, makeJug, makeThing } from './scales-models';
 
@@ -30,68 +34,98 @@ import { Kit, makeItem, makeJug, makeThing } from './scales-models';
 const PIVOT_Y = 3.5;
 const ARM = 2.2;
 const HANG = 1.45;
+/** The balance stands left of centre, so the soup cauldron fits beside it, not under it. */
+const BALANCE_X = -0.55;
 /** A pan is 100 layout units wide; this many world units each. */
 const PAN_UNIT = 0.023;
-/** Where the soup cauldron stands for each view: in front of the balance, beside the others. */
+/** Where the soup cauldron stands for each view: beside the balance, the counter or the pot. */
 const CAULDRONS: Record<ScalesFrame['mode'], Vector3> = {
-  balance: new Vector3(0, 0, 2.5),
-  dial: new Vector3(2.3, 0, 1.3),
-  pour: new Vector3(2.55, 0, 1.1),
+  balance: new Vector3(3.35, 0, 1.25),
+  dial: new Vector3(2.75, 0, 1.2),
+  pour: new Vector3(2.75, 0, 1.1),
 };
-const CAULDRON_SCALE = 0.7;
-const GIANT = new Vector3(0.9, 0, -4.8);
+const CAULDRON_SCALE = 0.78;
+/** The cauldron's rim, in its own units. */
+const RIM = 1.22;
+const GIANT = new Vector3(0.35, 0, -4.2);
+/** The top of Bramble's head, under the puff of his toque: every view keeps it in frame. */
+const HEAD_TOP = new Vector3(GIANT.x, 8.5, GIANT.z + 0.4);
+/** Just above his eyes: views that need every pixel for a dial keep at least his face. */
+const FACE = new Vector3(GIANT.x, 6.95, GIANT.z + 1.3);
 const POT_X = 0.2;
 const POT_HEIGHT = 2.3;
 const POT_RADIUS = 0.95;
+/** The kitchen scale stands on a wooden counter, a bit smaller than life. */
+const COUNTER_TOP = 1.05;
+const SCALE_SIZE = 0.78;
 const DIAL_Y = 1.75;
 const DIAL_R = 1.15;
+/** A weight drops from Bramble's hand this long after the tap, as his hand reaches the pan. */
+const PLACE_SECONDS = 0.75;
+const LAND = 0.32;
+/** The food flies this long before it lands in the soup. */
+const FLIGHT = 0.9;
+/** The soup before anything goes in: a pale broth. */
+const BROTH = '#ecd9a6';
 
-/** Points each view must keep in frame: tall boxes, wide boxes. */
-const VIEWS: Record<ScalesFrame['mode'], { tall: Vector3[]; wide: Vector3[] }> = {
+const at = (x: number, y: number, z: number) => new Vector3(x, y, z);
+
+/** Points each view keeps in frame (tall boxes, wide boxes) and how steeply it looks down. */
+const VIEWS: Record<
+  ScalesFrame['mode'],
+  {
+    tall: Vector3[];
+    wide: Vector3[];
+    /** For a small board (a phone): what must stay big enough to read comes first. */
+    close?: Vector3[];
+    pitch: number;
+    tallPitch: number;
+  }
+> = {
   balance: {
     tall: [
-      new Vector3(-3.2, 0.5, 0.9),
-      new Vector3(3.2, 0.5, 0.9),
-      new Vector3(0, 0, 3.1),
-      new Vector3(-3.2, 4.6, 0),
-      new Vector3(3.2, 4.6, 0),
-      new Vector3(GIANT.x, 7.6, GIANT.z),
+      at(BALANCE_X - 3.2, 0.6, 0.9),
+      at(CAULDRONS.balance.x + 0.75, 0, CAULDRONS.balance.z + 0.6),
+      at(BALANCE_X - 3.1, 4.3, 0),
+      at(CAULDRONS.balance.x + 0.4, 4.3, 0),
+      HEAD_TOP,
     ],
     wide: [
-      new Vector3(-3.3, 0.5, 0.9),
-      new Vector3(3.3, 0.5, 0.9),
-      new Vector3(0, 0, 3.1),
-      new Vector3(-3.3, 4.8, 0),
-      new Vector3(3.3, 4.8, 0),
+      at(BALANCE_X - 3.3, 0.5, 0.9),
+      at(CAULDRONS.balance.x + 0.8, 0, CAULDRONS.balance.z + 0.6),
+      at(BALANCE_X - 3.3, 4.6, 0),
+      at(CAULDRONS.balance.x + 0.6, 4.6, 0),
+      at(0.4, 0, 2.2),
+      HEAD_TOP,
     ],
+    pitch: 0.2,
+    tallPitch: 0.16,
   },
   dial: {
     tall: [
-      new Vector3(-2.0, 0.2, 0.8),
-      new Vector3(2.0, 0.2, 0.8),
-      new Vector3(-2.0, 5.0, 0),
-      new Vector3(2.0, 5.0, 0),
+      at(-1.7, 0, 1.0),
+      at(CAULDRONS.dial.x + 0.3, 0.6, CAULDRONS.dial.z),
+      at(0, 4.2, 0),
+      HEAD_TOP,
     ],
+    // On a phone the dial comes first, big enough to count its marks, with Bramble's face (not
+    // his whole hat) above it.
+    close: [at(-1.1, 1.45, 0.9), at(1.1, 1.45, 0.9), at(0, 3.9, 0.3), FACE],
     wide: [
-      new Vector3(-2.6, 0, 1.6),
-      new Vector3(3.2, 0, 1.6),
-      new Vector3(-2.6, 5.0, 0),
-      new Vector3(3.2, 5.0, 0),
+      at(-2.1, 0, 1.0),
+      at(CAULDRONS.dial.x + 0.8, 0, CAULDRONS.dial.z),
+      at(-2.1, 4.2, 0),
+      at(CAULDRONS.dial.x + 0.8, 4.2, 0),
+      HEAD_TOP,
     ],
+    pitch: 0.12,
+    tallPitch: 0.05,
   },
   pour: {
-    tall: [
-      new Vector3(-3.2, 0, 1),
-      new Vector3(3.2, 0, 1),
-      new Vector3(-3.2, 3.2, 0),
-      new Vector3(3.2, 3.2, 0),
-    ],
-    wide: [
-      new Vector3(-3.3, 0, 1.2),
-      new Vector3(3.3, 0, 1.2),
-      new Vector3(-3.3, 3.4, 0),
-      new Vector3(3.3, 3.4, 0),
-    ],
+    tall: [at(-3.2, 0, 1), at(3.3, 0, 1.1), at(-3.2, 3.0, 0), at(3.3, 3.0, 0), HEAD_TOP],
+    wide: [at(-3.3, 0, 1.2), at(3.5, 0, 1.2), at(-3.3, 3.4, 0), at(3.5, 3.4, 0), HEAD_TOP],
+    pitch: 0.16,
+    tallPitch: 0.1,
   },
 };
 
@@ -103,27 +137,34 @@ interface Flier {
 
 /**
  * Bramble's open-air kitchen in 3D: the giant brass balance whose beam swings past level and
- * settles like a real one, the kitchen scale with its needle, the glass pot and jugs, the giant
- * himself steadying the beam, the soup cauldron that fills and glows, and the feast table. It
- * only draws the frame the game gives it; every control stays in the DOM.
+ * settles like a real one, the kitchen scale on its counter, the glass pot and jugs, the soup
+ * cauldron that steams and bubbles faster as the soup timer runs down, the feast table whose
+ * bowls fill line by line, and Bramble himself, who places each weight, steadies the beam,
+ * worries while it swings and grins when it sits level. It only draws the frame the game gives
+ * it; every control stays in the DOM.
  */
 export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private readonly kit = new Kit();
   private frame?: ScalesFrame;
   private readonly temp = new Vector3();
   private readonly look = new Vector3();
+  private readonly gaze = new Vector3();
   private readonly probe = new Vector3();
 
   // The balance
   private readonly balance = new Group();
   private readonly beam = new Group();
+  private readonly crown = new Vector3(BALANCE_X, PIVOT_Y + 0.55, 0.05);
   private readonly pans: Group[] = [];
   private readonly loads: Group[] = [new Group(), new Group()];
   private panKeys = ['', ''];
   private angle = 0;
   private speed = 0;
+  private kickAt = -10;
+  private kick = 0;
 
-  // The kitchen scale
+  // The kitchen scale on its counter
+  private readonly counter = new Group();
   private readonly kitchenScale = new Group();
   private readonly needle = new Group();
   private readonly dialCanvas = document.createElement('canvas');
@@ -144,32 +185,55 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   private waterLevel = 0;
   private pourStart = -10;
 
-  // Bramble, the cauldron and the feast table
-  private readonly giant = new Group();
-  private readonly head = new Group();
-  private readonly brows: Mesh[] = [];
-  private readonly smile: Mesh;
-  private readonly oops: Mesh;
-  private readonly hand = new Group();
-  private readonly arm: Mesh;
-  private readonly shoulder = new Vector3(GIANT.x - 1.75, 4.5, GIANT.z);
-  private readonly handAt = new Vector3(GIANT.x - 1.3, 2.6, GIANT.z + 1.9);
+  // Bramble
+  private readonly bramble: Bramble;
+  private readonly hands: [Vector3, Vector3] = [new Vector3(), new Vector3()];
+  private readonly rest: [Vector3, Vector3] = [new Vector3(), new Vector3()];
+  private readonly grips: [number, number] = [0, 0];
+  private placeSide = 1;
+  private addAt = -10;
+
+  // The cauldron
+  private cauldron!: Group;
   private readonly soup: Mesh;
   private readonly soupMaterial: MeshStandardMaterial;
+  private readonly fire: Mesh;
   private readonly bubbles: Mesh[] = [];
+  private readonly bubblePhase: number[] = [];
   private readonly foam: Mesh[] = [];
   private readonly glow: PointLight;
+  private readonly steam = new ParticleBurst({
+    capacity: 72,
+    size: 0.55,
+    gravity: 1.1,
+    drag: 1.4,
+  });
+  private readonly drops = new ParticleBurst({ capacity: 64, size: 0.16, gravity: -9, drag: 0.4 });
+  private readonly base = new Color(BROTH);
+  private readonly swirlColor = new Color();
+  private readonly mixed = new Color();
+  private swirl = 0;
   private soupLevel = 0;
-  private cauldron!: Group;
-  private readonly dishes: Group[] = [];
-  private readonly fliers: Flier[] = [];
-  private readonly splashes: { mesh: Mesh; v: Vector3; start: number }[] = [];
+  private steamDue = 0;
+  private heat = 0.3;
+  private wasBubbling = false;
+  private overAt = -10;
+  private landedAt = -10;
 
+  // The feast table: twelve level plates at the back, this round's seven bowls in front
+  private readonly dishes: Group[] = [];
+  private readonly bowls: Group[] = [];
+  private readonly bowlFood: Mesh[] = [];
+  private bowlKey = '';
+  private readonly bowlBorn: number[] = [];
+
+  private readonly fliers: Flier[] = [];
   private readonly cooks = new EventCounter();
   private readonly slips = new EventCounter();
   private readonly adds = new EventCounter();
   private readonly pours = new EventCounter();
   private slipAt = -10;
+  private cookAt = -10;
   private mode: ScalesFrame['mode'] = 'balance';
   private readonly camTarget = new Vector3();
   private readonly camPosition = new Vector3();
@@ -180,24 +244,32 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     super(canvas, host, { fov: 36, shadows: true });
     this.fill.intensity = 1.5;
     this.sun.position.set(-4, 11, 8);
-    this.sun.shadow.camera.left = -8;
-    this.sun.shadow.camera.right = 8;
-    this.sun.shadow.camera.top = 8;
-    this.sun.shadow.camera.bottom = -8;
+    this.sun.shadow.camera.left = -9;
+    this.sun.shadow.camera.right = 9;
+    this.sun.shadow.camera.top = 9;
+    this.sun.shadow.camera.bottom = -9;
     this.buildGround();
     this.buildBalance();
     this.dialTexture = new CanvasTexture(this.dialCanvas);
     this.dialTexture.colorSpace = SRGBColorSpace;
-    this.buildKitchenScale();
+    this.buildCounter();
     ({
       water: this.water,
       material: this.waterMaterial,
       ring: this.targetRing,
       tag: this.lineTag,
     } = this.buildPot());
-    ({ smile: this.smile, oops: this.oops, arm: this.arm } = this.buildGiant());
-    ({ soup: this.soup, material: this.soupMaterial, glow: this.glow } = this.buildCauldron());
+    this.bramble = new Bramble(this.kit, this.scene, GIANT);
+    this.bramble.restFor(-1, this.rest[0]);
+    this.bramble.restFor(1, this.rest[1]);
+    ({
+      soup: this.soup,
+      material: this.soupMaterial,
+      glow: this.glow,
+      fire: this.fire,
+    } = this.buildCauldron());
     this.buildTable();
+    this.scene.add(this.steam, this.drops);
   }
 
   // ---- Building ----------------------------------------------------------------------------
@@ -210,7 +282,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     grass.rotation.x = -Math.PI / 2;
     grass.receiveShadow = true;
     const patio = new Mesh(
-      new CircleGeometry(5.6, 40),
+      new CircleGeometry(6.2, 40),
       new MeshStandardMaterial({ color: '#e9d6b0' }),
     );
     patio.rotation.x = -Math.PI / 2;
@@ -295,19 +367,40 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       this.pans.push(pan);
     });
     this.balance.add(this.beam);
+    this.balance.position.x = BALANCE_X;
     this.scene.add(this.balance);
   }
 
-  private buildKitchenScale() {
+  /** A wooden kitchen counter with the pink scale on it. */
+  private buildCounter() {
+    const wood = this.kit.paint('#b07a45', { rough: 0.8 });
+    const top = new Mesh(
+      new BoxGeometry(3.1, 0.16, 1.7),
+      this.kit.paint('#c98f55', { rough: 0.7 }),
+    );
+    top.position.y = COUNTER_TOP - 0.08;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    const front = new Mesh(new BoxGeometry(2.9, COUNTER_TOP - 0.16, 1.5), wood);
+    front.position.y = (COUNTER_TOP - 0.16) / 2;
+    front.castShadow = true;
+    const door = new BoxGeometry(1.25, COUNTER_TOP - 0.42, 0.04);
+    for (const x of [-0.7, 0.7]) {
+      const panel = new Mesh(door, this.kit.paint('#9a6535', { rough: 0.8 }));
+      panel.position.set(x, (COUNTER_TOP - 0.16) / 2, 0.77);
+      this.counter.add(panel);
+    }
+    this.counter.add(top, front);
+
     const pink = this.kit.paint('#e2467c', { rough: 0.5 });
     const body = new Mesh(new BoxGeometry(2.9, 3.2, 1.1), pink);
     body.position.y = 1.6;
     body.castShadow = true;
-    const top = new Mesh(
+    const plate = new Mesh(
       new CylinderGeometry(1.2, 1.1, 0.12, 32),
       this.kit.paint('#d8ac45', { metal: 0.6, rough: 0.3 }),
     );
-    top.position.y = 3.27;
+    plate.position.y = 3.27;
     const rim = new Mesh(new TorusGeometry(DIAL_R + 0.06, 0.07, 10, 48), this.kit.paint('#8c1f49'));
     rim.position.set(0, DIAL_Y, 0.57);
     const face = new Mesh(
@@ -316,15 +409,18 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     );
     face.position.set(0, DIAL_Y, 0.56);
     this.needle.position.set(0, DIAL_Y, 0.6);
-    const hand = new Mesh(new BoxGeometry(0.05, DIAL_R * 0.86, 0.02), this.kit.paint('#d8343b'));
+    const hand = new Mesh(new BoxGeometry(0.06, DIAL_R * 0.86, 0.02), this.kit.paint('#d8343b'));
     hand.position.y = DIAL_R * 0.4;
     const hub = new Mesh(new CylinderGeometry(0.08, 0.08, 0.06, 16), this.kit.paint('#3a2418'));
     hub.rotation.x = Math.PI / 2;
     this.needle.add(hand, hub);
     this.platformLoad.position.y = 3.33;
-    this.kitchenScale.add(body, top, rim, face, this.needle, this.platformLoad);
-    this.kitchenScale.visible = false;
-    this.scene.add(this.kitchenScale);
+    this.kitchenScale.add(body, plate, rim, face, this.needle, this.platformLoad);
+    this.kitchenScale.scale.setScalar(SCALE_SIZE);
+    this.kitchenScale.position.set(0, COUNTER_TOP, 0.05);
+    this.counter.add(this.kitchenScale);
+    this.counter.visible = false;
+    this.scene.add(this.counter);
   }
 
   private buildPot() {
@@ -375,97 +471,6 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     return { water, material, ring, tag };
   }
 
-  private buildGiant() {
-    const skin = this.kit.paint('#e9b48a', { rough: 0.7 });
-    const shirt = this.kit.paint('#5d8a5a', { rough: 0.85 });
-    // A round giant: big belly, broad shoulders, a short neck.
-    const body = new Mesh(
-      new LatheGeometry(
-        [
-          [0.01, 0],
-          [1.7, 0.05],
-          [2.15, 1.4],
-          [2.2, 2.6],
-          [1.95, 4.1],
-          [1.3, 4.9],
-          [0.6, 5.2],
-          [0.01, 5.25],
-        ].map(([x, y]) => new Vector2(x, y)),
-        32,
-      ),
-      shirt,
-    );
-    const apron = new Mesh(
-      new LatheGeometry(
-        [
-          [1.74, 0.1],
-          [2.18, 1.4],
-          [2.23, 2.6],
-          [2.05, 3.5],
-        ].map(([x, y]) => new Vector2(x, y)),
-        24,
-        -0.75,
-        1.5,
-      ),
-      this.kit.paint('#f3efe2'),
-    );
-    this.head.position.y = 6.35;
-    const face = new Mesh(new SphereGeometry(1.25, 28, 20), skin);
-    const nose = new Mesh(new SphereGeometry(0.3, 16, 12), this.kit.paint('#d98e6a'));
-    nose.position.set(0, 0, 1.22);
-    const beard = new Mesh(
-      new SphereGeometry(1.15, 24, 16),
-      this.kit.paint('#8a5a36', { rough: 0.95 }),
-    );
-    beard.position.set(0, -1.15, 0.35);
-    beard.scale.set(1.05, 0.7, 0.75);
-    const hat = new Mesh(new CylinderGeometry(1.0, 1.15, 0.9, 24), this.kit.paint('#5a3f8c'));
-    hat.position.y = 1.15;
-    const brim = new Mesh(new CylinderGeometry(1.45, 1.45, 0.12, 28), this.kit.paint('#7c5bb5'));
-    brim.position.y = 0.75;
-    const eye = new SphereGeometry(0.14, 12, 10);
-    const ink = this.kit.paint('#2b1a10');
-    const brow = new BoxGeometry(0.42, 0.09, 0.08);
-    for (const side of [-1, 1]) {
-      const pupil = new Mesh(eye, ink);
-      pupil.position.set(side * 0.42, 0.28, 1.12);
-      const cheek = new Mesh(eye, this.kit.paint('#f19a8a'));
-      cheek.scale.set(1.8, 1, 0.6);
-      cheek.position.set(side * 0.72, -0.12, 1.0);
-      const line = new Mesh(brow, this.kit.paint('#6b4226'));
-      line.position.set(side * 0.42, 0.58, 1.1);
-      this.brows.push(line);
-      this.head.add(pupil, cheek, line);
-    }
-    const smile = new Mesh(new TorusGeometry(0.3, 0.06, 8, 20, Math.PI), ink);
-    smile.rotation.z = Math.PI;
-    smile.position.set(0, -0.32, 1.2);
-    const oops = new Mesh(new TorusGeometry(0.13, 0.06, 8, 20), ink);
-    oops.position.set(0, -0.42, 1.2);
-    oops.visible = false;
-    this.head.add(face, nose, beard, hat, brim, smile, oops);
-    // His left arm rests on his belly; the right one reaches for the beam.
-    const sleeve = new CylinderGeometry(0.42, 0.5, 1, 16);
-    const rest = new Mesh(sleeve, shirt);
-    const from = new Vector3(1.75, 4.5, 0);
-    const to = new Vector3(1.1, 2.6, 1.9);
-    rest.position.copy(from).add(to).multiplyScalar(0.5);
-    rest.scale.y = from.distanceTo(to);
-    rest.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), to.clone().sub(from).normalize());
-    const restHand = new Mesh(new SphereGeometry(0.55, 18, 14), skin);
-    restHand.position.copy(to);
-    this.giant.add(body, apron, this.head, rest, restHand);
-    this.giant.position.set(GIANT.x, 0, GIANT.z);
-    const palm = new Mesh(new SphereGeometry(0.55, 18, 14), skin);
-    palm.scale.set(1.1, 0.7, 0.9);
-    const thumb = new Mesh(new SphereGeometry(0.22, 12, 8), skin);
-    thumb.position.set(0.42, 0.05, 0.3);
-    this.hand.add(palm, thumb);
-    const arm = new Mesh(sleeve, shirt);
-    this.scene.add(this.giant, this.hand, arm);
-    return { smile, oops, arm };
-  }
-
   private buildCauldron() {
     const iron = this.kit.paint('#3b3b46', { metal: 0.4, rough: 0.6 });
     const pot = new Mesh(
@@ -476,8 +481,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
           [0.95, 0.45],
           [1.0, 0.85],
           [0.9, 1.15],
-          [0.98, 1.22],
-          [0.86, 1.22],
+          [0.98, RIM],
+          [0.86, RIM],
           [0.8, 1.12],
           [0.01, 1.1],
         ].map(([x, y]) => new Vector2(x, y)),
@@ -495,26 +500,41 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       leg.position.set(Math.cos(a) * 0.6, 0.17, Math.sin(a) * 0.6);
       group.add(leg);
     }
+    // Two handles, so it reads as a cooking pot.
+    for (const side of [-1, 1]) {
+      const handle = new Mesh(new TorusGeometry(0.18, 0.05, 6, 14), iron);
+      handle.position.set(side * 1.02, 1.25, 0);
+      handle.rotation.y = Math.PI / 2;
+      group.add(handle);
+    }
     const fire = new Mesh(
-      new ConeGeometry(0.45, 0.4, 8),
+      new ConeGeometry(0.45, 0.5, 8),
       this.kit.paint('#ff9a1f', { emissive: '#ff6a00' }),
     );
     fire.position.y = 0.2;
-    const material = new MeshStandardMaterial({ color: DISHES[0].color, roughness: 0.4 });
+    const logs = new CylinderGeometry(0.07, 0.07, 0.9, 8);
+    for (const turn of [0.6, -0.6]) {
+      const log = new Mesh(logs, this.kit.paint('#6b4226'));
+      log.rotation.set(Math.PI / 2, turn, 0);
+      log.position.y = 0.06;
+      group.add(log);
+    }
+    const material = new MeshStandardMaterial({ color: BROTH, roughness: 0.35 });
     const soup = new Mesh(new CircleGeometry(0.86, 32), material);
     soup.rotation.x = -Math.PI / 2;
     soup.position.y = 0.9;
     const bubble = new SphereGeometry(0.08, 10, 8);
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 8; k++) {
       const b = new Mesh(bubble, material);
       this.bubbles.push(b);
+      this.bubblePhase.push(k / 8);
       group.add(b);
     }
     const foamMaterial = this.kit.paint('#fff7e6', { rough: 0.9 });
     const puff = new SphereGeometry(0.28, 12, 8);
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 8; k++) {
       const f = new Mesh(puff, foamMaterial);
-      const a = (k / 7) * Math.PI * 2;
+      const a = (k / 8) * Math.PI * 2;
       f.position.set(Math.cos(a) * 0.85, 1.42, Math.sin(a) * 0.85);
       f.visible = false;
       this.foam.push(f);
@@ -527,48 +547,81 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     group.scale.setScalar(CAULDRON_SCALE);
     this.cauldron = group;
     this.scene.add(group);
-    return { soup, material, glow };
+    return { soup, material, glow, fire };
   }
 
   private buildTable() {
     const wood = this.kit.paint('#a0703c', { rough: 0.85 });
     const table = new Group();
-    const top = new Mesh(new BoxGeometry(4.4, 0.16, 1.5), wood);
+    const top = new Mesh(new BoxGeometry(5, 0.16, 2.1), wood);
     top.position.y = 1.15;
     top.castShadow = true;
+    top.receiveShadow = true;
     table.add(top);
     const leg = new BoxGeometry(0.14, 1.1, 0.14);
     for (const [x, z] of [
-      [-2, -0.6],
-      [2, -0.6],
-      [-2, 0.6],
-      [2, 0.6],
+      [-2.3, -0.85],
+      [2.3, -0.85],
+      [-2.3, 0.85],
+      [2.3, 0.85],
     ]) {
       const part = new Mesh(leg, wood);
       part.position.set(x, 0.55, z);
       table.add(part);
     }
-    const plate = new CylinderGeometry(0.28, 0.24, 0.05, 20);
-    const dome = new SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     const china = this.kit.paint('#f7f3ea', { rough: 0.3 });
+    // At the back: a plate per level, with its dish once that level is finished.
+    const plate = new CylinderGeometry(0.25, 0.21, 0.05, 20);
+    const dome = new SphereGeometry(0.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     for (let index = 0; index < 12; index++) {
-      const x = -1.75 + (index % 6) * 0.7;
-      const z = index < 6 ? -0.35 : 0.35;
+      const x = -2.0 + (index % 6) * 0.8;
+      const z = index < 6 ? -0.7 : -0.2;
       const dish = new Mesh(plate, china);
       dish.position.set(x, 1.26, z);
       const food = new Group();
       const heap = new Mesh(dome, this.kit.paint(DISHES[index].color, { rough: 0.6 }));
       const cream = new Mesh(dome, this.kit.paint(DISHES[index].top, { rough: 0.6 }));
       cream.scale.set(0.55, 0.5, 0.55);
-      cream.position.y = 0.16;
+      cream.position.y = 0.15;
       food.add(heap, cream);
       food.position.set(x, 1.28, z);
       food.visible = false;
       this.dishes.push(food);
       table.add(dish, food);
     }
-    table.position.set(-3.6, 0, -3.6);
-    table.rotation.y = 0.18;
+    // In front: this round's six bowls and the feast platter, filled as each line is cooked.
+    const bowl = new LatheGeometry(
+      [
+        [0.01, 0],
+        [0.16, 0.01],
+        [0.27, 0.12],
+        [0.3, 0.24],
+        [0.27, 0.24],
+        [0.24, 0.13],
+        [0.01, 0.05],
+      ].map(([x, y]) => new Vector2(x, y)),
+      20,
+    );
+    const filling = new SphereGeometry(0.25, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    for (let index = 0; index < 7; index++) {
+      const feast = index === 6;
+      const group = new Group();
+      const cup = new Mesh(bowl, feast ? this.kit.paint('#f1c94a', { metal: 0.4 }) : china);
+      cup.castShadow = true;
+      const food = new Mesh(filling, this.kit.paint(BROTH, { rough: 0.5 }));
+      food.position.y = 0.1;
+      food.scale.set(1, 0.55, 1);
+      food.visible = false;
+      group.add(cup, food);
+      group.position.set(-2.05 + index * 0.68, 1.23, 0.62);
+      group.scale.setScalar(feast ? 1.35 : 1);
+      this.bowls.push(group);
+      this.bowlFood.push(food);
+      this.bowlBorn.push(-10);
+      table.add(group);
+    }
+    table.position.set(-4.9, 0, -3.0);
+    table.rotation.y = 0.22;
     this.scene.add(table);
   }
 
@@ -583,7 +636,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       this.layoutCamera();
     }
     this.balance.visible = frame.mode === 'balance';
-    this.kitchenScale.visible = frame.mode === 'dial';
+    this.counter.visible = frame.mode === 'dial';
     this.potRig.visible = frame.mode === 'pour';
     this.fillPan(0, frame.left, newLine || first);
     this.fillPan(1, frame.right, newLine || first);
@@ -595,18 +648,28 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       this.waterLevel = 0;
       this.needleAngle = -135;
       this.needleSpeed = 0;
+      this.addAt = -10;
     }
     frame.dishes.forEach((cooked, index) => {
       if (this.dishes[index]) this.dishes[index].visible = cooked;
     });
-    this.soupMaterial.color.set(frame.soupColor);
+    this.fillBowls(frame, first);
     if (this.cooks.take(frame.cooks)) this.launch(frame);
     if (this.slips.take(frame.slips)) this.slipAt = this.elapsed;
-    if (this.adds.take(frame.adds)) this.speed += this.calm ? 0 : -0.25;
+    if (this.adds.take(frame.adds)) this.placed(frame);
     if (this.pours.take(frame.pours)) this.pourStart = this.elapsed;
-    this.smile.visible = frame.mood !== 'oops';
-    this.oops.visible = frame.mood === 'oops';
+    if (frame.bubbling && !this.wasBubbling) this.overAt = this.elapsed;
+    this.wasBubbling = frame.bubbling;
     if (first || this.calm) this.draw();
+  }
+
+  /** A weight went on: Bramble's nearer hand carries it to the child's pan. */
+  private placed(frame: ScalesFrame) {
+    this.placeSide = frame.left.some((thing) => thing.added) ? 0 : 1;
+    this.addAt = this.elapsed;
+    this.kickAt = this.elapsed + LAND;
+    // Weight landing on a pan pushes that side down a little before the beam is let go.
+    this.kick = this.placeSide === 0 ? 0.3 : -0.3;
   }
 
   /** Puts the things on one pan, dropping in only the ones the child just added. */
@@ -628,6 +691,21 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       object.userData['rest'] = object.position.y;
       object.userData['born'] = thing.added && at >= before && !fresh ? this.elapsed : -10;
       load.add(object);
+    });
+  }
+
+  /** This round's bowls: a bowl fills, with a pop, once its food has landed in the pot. */
+  private fillBowls(frame: ScalesFrame, first: boolean) {
+    const key = frame.bowls.join(',');
+    if (key === this.bowlKey) return;
+    const before = first ? frame.bowls.length : this.bowlKey ? this.bowlKey.split(',').length : 0;
+    this.bowlKey = key;
+    this.bowlFood.forEach((food, index) => {
+      const item = frame.bowls[index];
+      food.visible = !!item;
+      if (!item) return;
+      food.material = this.kit.paint(soupOf(item), { rough: 0.5 });
+      this.bowlBorn[index] = index >= before ? this.elapsed + FLIGHT : -10;
     });
   }
 
@@ -656,21 +734,21 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       let label = 0;
       for (const mark of dialMarks(view.dial)) {
         const rad = (mark.angle * Math.PI) / 180;
-        const outer = 238;
-        const inner = mark.labelled ? 196 : mark.half ? 208 : 218;
-        c.lineWidth = mark.labelled ? 9 : 5;
+        const outer = 240;
+        const inner = mark.labelled ? 190 : mark.half ? 204 : 214;
+        c.lineWidth = mark.labelled ? 11 : 7;
         c.beginPath();
         c.moveTo(mid + Math.sin(rad) * inner, mid - Math.cos(rad) * inner);
         c.lineTo(mid + Math.sin(rad) * outer, mid - Math.cos(rad) * outer);
         c.stroke();
         if (mark.labelled) {
           const text = view.labels[label++] ?? '';
-          c.font = `600 ${text.length > 3 ? 40 : 48}px Fredoka, system-ui, sans-serif`;
-          c.fillText(text, mid + Math.sin(rad) * 152, mid - Math.cos(rad) * 152);
+          c.font = `700 ${text.length > 3 ? 46 : 56}px Fredoka, system-ui, sans-serif`;
+          c.fillText(text, mid + Math.sin(rad) * 142, mid - Math.cos(rad) * 142);
         }
       }
       c.fillStyle = '#8c1f49';
-      c.font = '600 54px Fredoka, system-ui, sans-serif';
+      c.font = '700 60px Fredoka, system-ui, sans-serif';
       c.fillText(view.unit, mid, mid + 110);
       this.dialTexture.needsUpdate = true;
     };
@@ -717,15 +795,17 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
 
   /** The cooked food flies from the scale into the cauldron with a splash. */
   private launch(frame: ScalesFrame) {
+    this.cookAt = this.elapsed;
     const from = new Vector3();
     if (frame.mode === 'balance') this.loads[0].getWorldPosition(from);
     else if (frame.mode === 'dial') this.platformLoad.getWorldPosition(from);
     else from.set(POT_X, POT_HEIGHT, 0);
     const blob = new Mesh(
       this.kit.geometry('blob', () => new SphereGeometry(0.28, 14, 10)),
-      this.kit.paint(frame.soupColor),
+      this.kit.paint(soupOf(frame.dish)),
     );
     blob.position.copy(from);
+    blob.userData['item'] = frame.dish;
     this.scene.add(blob);
     this.fliers.push({ mesh: blob, from, start: this.elapsed });
   }
@@ -749,13 +829,15 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
   /** Pulls the camera back until the view's points fit, then centres them on screen. */
   private fit(mode: ScalesFrame['mode']) {
     const aspect = this.width / this.height;
-    const points = aspect < 1.25 ? VIEWS[mode].tall : VIEWS[mode].wide;
+    const tall = aspect < 1.25;
+    const view = VIEWS[mode];
+    const points = tall ? (this.height < 560 && view.close) || view.tall : view.wide;
+    const pitch = tall ? view.tallPitch : view.pitch;
     const target = new Vector3();
     for (const point of points) target.add(point);
     target.multiplyScalar(1 / points.length);
     target.z = 0;
     const camera = this.camera.clone();
-    const pitch = 0.22;
     let distance = 6;
     const bounds = () => {
       camera.position.set(
@@ -813,20 +895,27 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     );
     this.camera.lookAt(this.look);
 
-    // The beam: a damped spring past level and back, like real brass.
-    if (calm) {
-      this.angle = frame.tilt;
-      this.speed = 0;
-    } else
-      ({ angle: this.angle, speed: this.speed } = swing(this.angle, this.speed, frame.tilt, dt));
+    // The beam: a damped spring past level and back, like real brass. A weight landing on a
+    // held beam nudges it.
+    if (t >= this.kickAt && this.kickAt > 0) {
+      if (!calm) this.speed += this.kick;
+      this.kickAt = -10;
+    }
+    // Under calm motion it still tips, because the tip is the answer, but settles without
+    // swinging past.
+    ({ angle: this.angle, speed: this.speed } = calm
+      ? swing(this.angle, this.speed, frame.tilt, dt, 20, 9)
+      : swing(this.angle, this.speed, frame.tilt, dt));
     this.beam.rotation.z = this.angle;
     for (const pan of this.pans) pan.rotation.z = -this.angle;
     for (const load of this.loads)
       for (const thing of load.children) {
         const born = thing.userData['born'] as number;
         const rest = thing.userData['rest'] as number;
-        const age = t - born;
-        thing.position.y = calm || age > 0.5 ? rest : rest + (1 - easeOutBack(age / 0.5)) * 1.2;
+        const age = t - born - LAND;
+        // A new weight rides in Bramble's hand, then drops onto the pan with a bounce.
+        thing.visible = calm || age > -0.04;
+        thing.position.y = calm || age > 0.4 ? rest : rest + (1 - easeOutBack(age / 0.4)) * 0.6;
       }
 
     // The needle swings to its mark with a little overshoot.
@@ -866,32 +955,7 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       }
     }
 
-    // Bramble: a slow breath, brows up or knitted, and a hand on the beam while he holds it.
-    const breath = calm ? 0 : Math.sin(t * 1.3) * 0.05;
-    this.head.position.y = 6.35 + breath;
-    const knit = frame.mood === 'oops' ? 0.25 : frame.mood === 'happy' ? -0.12 : 0;
-    this.brows.forEach((brow, index) => {
-      brow.rotation.z = approach(brow.rotation.z, (index ? -1 : 1) * knit, 8, dt);
-    });
-    const shake = !calm && t - this.slipAt < 0.6 ? Math.sin((t - this.slipAt) * 40) * 0.06 : 0;
-    this.head.rotation.z = shake;
-    const holding = frame.held && frame.mode === 'balance';
-    const goal = holding
-      ? this.temp.set(0, PIVOT_Y + 1.0, 0.1)
-      : this.probe.set(GIANT.x - 1.3, 2.6, GIANT.z + 1.9);
-    const handRate = calm ? 1e6 : 6;
-    this.handAt.set(
-      approach(this.handAt.x, goal.x, handRate, dt),
-      approach(this.handAt.y, goal.y, handRate, dt),
-      approach(this.handAt.z, goal.z, handRate, dt),
-    );
-    this.hand.position.copy(this.handAt);
-    const along = this.probe.copy(this.handAt).sub(this.shoulder);
-    this.arm.position.copy(this.shoulder).addScaledVector(along, 0.5);
-    this.arm.scale.y = along.length();
-    this.arm.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), along.normalize());
-
-    // The cauldron moves aside for the dial and the pot.
+    // The cauldron moves aside for the counter and the pot.
     const spot = CAULDRONS[frame.mode];
     this.cauldron.position.set(
       approach(this.cauldron.position.x, spot.x, rate, dt),
@@ -899,64 +963,147 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
       approach(this.cauldron.position.z, spot.z, rate, dt),
     );
 
-    // The cauldron: it fills a share per line, bubbles, glows gold on a streak, foams over.
-    this.soupLevel = calm ? frame.soup : approach(this.soupLevel, frame.soup, 2, dt);
-    this.soup.position.y = 0.55 + this.soupLevel * 0.75;
-    this.bubbles.forEach((bubble, index) => {
-      const phase = (t * 0.8 + index * 0.37) % 1;
-      const a = index * 2.1;
-      bubble.position.set(
-        Math.cos(a) * 0.45,
-        this.soup.position.y + (calm ? 0.02 : smooth(phase) * 0.12),
-        Math.sin(a) * 0.45,
-      );
-      bubble.scale.setScalar(calm ? 0.6 : 0.4 + phase * 0.8);
-    });
-    for (const [index, puff] of this.foam.entries()) {
-      puff.visible = frame.bubbling;
-      puff.scale.setScalar(calm ? 1 : 0.8 + Math.sin(t * 4 + index) * 0.2);
-    }
-    this.glow.intensity = approach(this.glow.intensity, frame.golden ? 6 : 0, 3, dt);
+    this.updateBramble(frame, dt, t, calm);
+    this.updateCauldron(frame, dt, t, calm);
+    this.updateTable(t, calm);
 
     // Food flying into the pot, and the splash.
     for (let index = this.fliers.length - 1; index >= 0; index--) {
       const flier = this.fliers[index];
-      const k = clamp01((t - flier.start) / (calm ? 0.01 : 0.9));
-      const to = this.probe.copy(this.cauldron.position).setY(1.2 * CAULDRON_SCALE);
+      const k = clamp01((t - flier.start) / (calm ? 0.01 : FLIGHT));
+      const to = this.probe.copy(this.cauldron.position).setY(RIM * CAULDRON_SCALE);
       flier.mesh.position.lerpVectors(flier.from, to, k);
       flier.mesh.position.y += Math.sin(k * Math.PI) * 2.2;
       if (k >= 1) {
         this.scene.remove(flier.mesh);
         this.fliers.splice(index, 1);
-        if (!calm) this.splash();
+        this.landed(flier.mesh.userData['item'] as ItemId, calm);
       }
     }
-    for (let index = this.splashes.length - 1; index >= 0; index--) {
-      const drop = this.splashes[index];
-      const age = t - drop.start;
-      drop.mesh.position.addScaledVector(drop.v, dt);
-      drop.v.y -= 9 * dt;
-      if (age > 0.8) {
-        this.scene.remove(drop.mesh);
-        this.splashes.splice(index, 1);
+    this.steam.update(dt);
+    this.drops.update(dt);
+  }
+
+  /** What Bramble does: carries weights, steadies the beam, watches, worries, grins, sniffs. */
+  private updateBramble(frame: ScalesFrame, dt: number, t: number, calm: boolean) {
+    const place = this.placeSide;
+    const steady = 1 - place;
+    this.hands[0].copy(this.rest[0]);
+    this.hands[1].copy(this.rest[1]);
+    this.grips[0] = this.grips[1] = 0;
+    const addAge = t - this.addAt;
+    if (frame.mode === 'balance') {
+      if (frame.held) {
+        this.hands[steady].copy(this.crown);
+        this.grips[steady] = 1;
       }
+      if (addAge < PLACE_SECONDS && !calm) {
+        // Out to the pan, set the weight down, and back.
+        this.pans[place].getWorldPosition(this.temp);
+        this.temp.y += -HANG + 0.95;
+        this.temp.z -= 0.35;
+        const reach = Math.sin((addAge / PLACE_SECONDS) * Math.PI);
+        this.hands[place].lerp(this.temp, reach);
+        this.grips[place] = addAge < LAND ? 0.7 : 0.1;
+      }
+    }
+    // A slip makes him jump a little; a level beam or a cooked line earns a grin.
+    const swinging = frame.mode === 'balance' && !frame.held && Math.abs(this.speed) > 0.35;
+    const face: Face =
+      frame.mood === 'happy'
+        ? 'happy'
+        : frame.mood === 'oops'
+          ? 'oops'
+          : swinging || frame.bubbling
+            ? 'worried'
+            : 'wait';
+    // He watches the pan he is filling, the food going into the pot, or the scale.
+    const sniff = !calm && t - this.landedAt < 1.3;
+    if (addAge < PLACE_SECONDS + 0.4) this.pans[place].getWorldPosition(this.gaze);
+    else if (t - this.cookAt < FLIGHT + 1.4 || sniff) this.gaze.copy(this.cauldron.position);
+    else if (frame.mode === 'dial') this.gaze.set(0, COUNTER_TOP + DIAL_Y * SCALE_SIZE, 1);
+    else if (frame.mode === 'pour') this.gaze.set(POT_X, POT_HEIGHT, 1);
+    else this.gaze.set(BALANCE_X, PIVOT_Y - 0.6, 1);
+    const jump = !calm && t - this.slipAt < 0.5 ? Math.sin(((t - this.slipAt) / 0.5) * Math.PI) : 0;
+    this.bramble.body.position.y = GIANT.y + jump * 0.25;
+    this.bramble.update(
+      dt,
+      t,
+      { hands: this.hands, grips: this.grips, face, look: this.gaze, sniff },
+      calm,
+    );
+  }
+
+  /** The soup: it fills a share per line, takes on each ingredient's colour, steams and bubbles
+   * faster as the soup timer runs down, glows gold on a streak and bubbles over at the end. */
+  private updateCauldron(frame: ScalesFrame, dt: number, t: number, calm: boolean) {
+    const heat = frame.bubbling ? 1 : frame.timer === null ? 0.3 : 0.3 + 0.7 * (1 - frame.timer);
+    this.heat = calm ? heat : approach(this.heat, heat, 2, dt);
+    this.soupLevel = calm ? frame.soup : approach(this.soupLevel, frame.soup, 2, dt);
+    this.soup.position.y = 0.55 + this.soupLevel * 0.75;
+    // The broth turns toward the dish's colour line by line; each ingredient swirls in briefly.
+    this.base.set(BROTH).lerp(this.mixed.set(frame.soupColor), Math.min(1, this.soupLevel * 1.15));
+    this.swirl = calm ? 0 : approach(this.swirl, 0, 1.1, dt);
+    this.soupMaterial.color.copy(this.base).lerp(this.swirlColor, this.swirl * 0.75);
+    this.bubbles.forEach((bubble, index) => {
+      this.bubblePhase[index] = (this.bubblePhase[index] + dt * (0.4 + 1.6 * this.heat)) % 1;
+      const phase = this.bubblePhase[index];
+      const a = index * 2.4;
+      const r = 0.2 + (index % 3) * 0.2;
+      bubble.position.set(
+        Math.cos(a) * r,
+        this.soup.position.y + (calm ? 0.02 : smooth(phase) * 0.12),
+        Math.sin(a) * r,
+      );
+      bubble.scale.setScalar(calm ? 0.6 : (0.3 + phase * 0.9) * (0.6 + this.heat * 0.8));
+    });
+    // Foam swells over the rim when the timer runs out.
+    const over = clamp01((t - this.overAt) / 0.5);
+    for (const [index, puff] of this.foam.entries()) {
+      puff.visible = frame.bubbling;
+      const grow = calm ? 1 : easeOutBack(over);
+      puff.scale.setScalar(grow * (calm ? 1 : 0.85 + Math.sin(t * 4 + index) * 0.2));
+    }
+    if (!calm && frame.bubbling && t - this.overAt < dt * 1.5) this.splash(30, 3.4);
+    this.fire.scale.set(1, calm ? 1 : 0.85 + this.heat * 0.5 + Math.sin(t * 17) * 0.08, 1);
+    this.glow.intensity = approach(this.glow.intensity, frame.golden ? 6 : 0, 3, dt);
+    // Steam puffs: more and faster as the soup heats up. None under calm motion.
+    if (calm) this.steam.stop();
+    else if (t >= this.steamDue) {
+      this.steamDue = t + 0.5 - 0.32 * this.heat;
+      this.temp.copy(this.cauldron.position);
+      this.temp.y = (RIM + 0.15) * CAULDRON_SCALE;
+      this.temp.x += Math.sin(t * 3.1) * 0.25;
+      this.steam.burst(this.temp, '#ffffff', 1 + Math.round(this.heat * 2), {
+        speed: 0.5 + this.heat * 0.6,
+        life: 1.5,
+        spread: 0.2,
+      });
     }
   }
 
-  private splash() {
-    const geometry = this.kit.geometry('drop', () => new SphereGeometry(0.07, 8, 6));
-    const material = this.soupMaterial;
-    for (let k = 0; k < 9; k++) {
-      const drop = new Mesh(geometry, material);
-      drop.position.copy(this.cauldron.position).setY(1.2 * CAULDRON_SCALE);
-      const a = (k / 9) * Math.PI * 2;
-      this.scene.add(drop);
-      this.splashes.push({
-        mesh: drop,
-        v: new Vector3(Math.cos(a) * 1.2, 2.6 + (k % 3) * 0.5, Math.sin(a) * 1.2),
-        start: this.elapsed,
-      });
-    }
+  /** Bowls pop up full once their food is in the pot. */
+  private updateTable(t: number, calm: boolean) {
+    this.bowlFood.forEach((food, index) => {
+      if (!food.visible) return;
+      const age = t - this.bowlBorn[index];
+      const grow = calm ? 1 : age < 0 ? 0 : easeOutBack(clamp01(age / 0.45));
+      food.scale.set(grow, 0.55 * grow, grow);
+    });
+  }
+
+  /** The food lands in the soup: a splash, a swirl of its colour, and Bramble sniffs. */
+  private landed(item: ItemId, calm: boolean) {
+    this.swirlColor.set(soupOf(item));
+    this.swirl = 1;
+    this.landedAt = this.elapsed;
+    if (!calm) this.splash(16, 2.6);
+  }
+
+  private splash(count: number, speed: number) {
+    this.temp.copy(this.cauldron.position);
+    this.temp.y = RIM * CAULDRON_SCALE;
+    this.drops.burst(this.temp, this.soupMaterial.color, count, { speed, life: 0.8, spread: 0.45 });
   }
 
   override dispose() {
@@ -964,4 +1111,9 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     this.kit.dispose();
     this.dialTexture.dispose();
   }
+}
+
+/** The colour an ingredient turns the soup: its own colour, a little cooked. */
+function soupOf(item: ItemId): string {
+  return ITEM_LOOKS[item].color;
 }

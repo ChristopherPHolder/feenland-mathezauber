@@ -1,11 +1,12 @@
 /* The work area: the question, the thing to cut, pick or deal, and the answers. It is a size
-   container so the food can grow to whatever room the screen leaves. */
+   container so the food can grow to whatever room the screen leaves. The question starts at the
+   top; the food sits in the middle of the room left, and the answers below it. */
 .work {
   container-type: size;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  justify-content: safe center;
+  justify-content: flex-start;
   min-height: 0;
   padding: 12px 14px;
   border-radius: var(--radius-panel);
@@ -13,11 +14,29 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
 }
+.cutter,
+.work > .work-food,
+.name-row,
+.choices.plates,
+.choices.blankets {
+  margin-block: auto;
+}
 .share-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin: 0;
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+.second-helping {
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  background: #fff3c4;
+  border: 2px solid var(--sun);
+  color: var(--amber-ink);
 }
 .ask {
   margin: 0;
@@ -49,6 +68,16 @@
 }
 .has-help .work-food {
   width: min(40%, 26cqh, 200px);
+}
+/* With help showing, the blankets shrink so the hint and its buttons fit without scrolling. */
+.has-help .blanket-food {
+  width: min(70%, 18cqh, 150px);
+}
+.has-help .cloth {
+  width: min(60%, 16cqh, 120px);
+}
+.has-help .blanket-fraction {
+  font-size: 24px;
 }
 .cut-row {
   display: flex;
@@ -264,8 +293,8 @@
   margin-top: 6px;
 }
 .side-by-side svg {
-  width: 64px;
-  height: 64px;
+  width: clamp(48px, 11cqh, 104px);
+  height: clamp(48px, 11cqh, 104px);
   overflow: visible;
 }
 .side-by-side svg.strip {
@@ -368,7 +397,11 @@
     filter: drop-shadow(0 0 8px var(--sun));
   }
 }
-:host-context(.calm-motion) [data-guide] :is(.choice, .handful, .button, .cutter) {
+/* Spelled out: a descendant combinator before :is() loses its scoping in this build. */
+:host-context(.calm-motion) [data-guide] .choice,
+:host-context(.calm-motion) [data-guide] .handful,
+:host-context(.calm-motion) [data-guide] .button,
+:host-context(.calm-motion) [data-guide] .cutter {
   animation: none;
 }
 
@@ -386,9 +419,24 @@
   }
 }
 @media (max-width: 520px) {
-  .side-by-side svg {
-    width: 48px;
-    height: 48px;
+  /* The hint takes the place of the share count and the status line, which say nothing new
+     on screen; the status stays in the accessibility tree so the piece counts are still read. */
+  .has-help .share-count:not(:has(.second-helping)) {
+    display: none;
+  }
+  .has-help .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .has-help .ask {
+    font-size: 16px;
+  }
+  .hint {
+    padding: 8px 12px;
   }
   .work {
     padding: 10px 12px;
@@ -429,6 +477,44 @@
   }
   .has-help .cutter {
     --cut-size: min(30cqh, 100cqw);
+  }
+  /* With help, the hint sits in one row beside its pieces or buttons, and the status steps
+     aside, so nothing scrolls (still read out, so the piece counts are heard). */
+  .has-help .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+  }
+  .hint p {
+    flex: 1;
+    font-size: 15px;
+  }
+  .side-by-side,
+  .finish-thought {
+    margin-top: 0;
+    gap: 8px;
+  }
+  .side-by-side svg {
+    width: 40px;
+    height: 40px;
+  }
+  .finish-thought .button {
+    min-height: 44px;
+  }
+  .has-help .blanket-food {
+    width: min(50%, 14cqh);
+  }
+  .has-help .blanket-fraction {
+    font-size: 20px;
   }
   .cut-row .button,
   .handful {
