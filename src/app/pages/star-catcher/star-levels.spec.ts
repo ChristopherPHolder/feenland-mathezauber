@@ -4,10 +4,13 @@ import {
   catchPoints,
   catchWindow,
   createRound,
+  ENCORE_GAP,
+  encoreItem,
   FINALE_LENGTH,
   fallSeconds,
   landmarkHint,
   lineFor,
+  neighbour,
   parseStarPace,
   roundLength,
   roundStars,
@@ -21,6 +24,7 @@ import {
   sumValue,
   tryCatch,
   whereabouts,
+  withEncore,
 } from './star-levels';
 import { parseStarRecords } from './star-scores';
 
@@ -214,9 +218,29 @@ describe('catching a star', () => {
     expect(tryCatch(four, line, 70, 0.62, 0)).toMatchObject({ caught: true });
   });
 
-  it('only tells the direction on a miss', () => {
-    expect(tryCatch(four, line, 70, 0.5, 0)).toEqual({ caught: false, direction: 'further' });
-    expect(tryCatch(four, line, 70, 0.9, 0)).toEqual({ caught: false, direction: 'back' });
+  it('tells the direction on a miss, and whether it was nearly or far off', () => {
+    expect(tryCatch(four, line, 70, 0.5, 0)).toEqual({
+      caught: false,
+      direction: 'further',
+      far: true,
+    });
+    expect(tryCatch(four, line, 70, 0.9, 0)).toEqual({
+      caught: false,
+      direction: 'back',
+      far: true,
+    });
+    // Within two catch windows (0.16 here) of the spot is a near miss.
+    expect(tryCatch(four, line, 70, 0.6, 0)).toEqual({
+      caught: false,
+      direction: 'further',
+      far: false,
+    });
+    expect(tryCatch(four, line, 70, 0.86, 0)).toEqual({
+      caught: false,
+      direction: 'back',
+      far: false,
+    });
+    expect(tryCatch(four, line, 70, 0.87, 0)).toMatchObject({ far: true });
   });
 
   it('widens the window a little from the third miss on, for that star only', () => {
@@ -338,5 +362,73 @@ describe('star records', () => {
   it('places a number on the bridge as a share of it', () => {
     expect(share(lineFor(stage(5)), 25)).toBe(0.25);
     expect(share(lineFor(stage(11)), 250)).toBe(0.25);
+  });
+});
+
+describe('stars that come back', () => {
+  it('picks a close neighbour in the level’s own range and steps, never the same number', () => {
+    for (const level of starStages) {
+      for (let seed = 1; seed < 40; seed++) {
+        const random = seeded(seed);
+        const items = placed(createRound(level, random)).filter((item) => !item.between);
+        for (const item of items) {
+          const value = neighbour(level, item.line, item.target, random);
+          expect(value).not.toBe(item.target);
+          expect(Math.abs(value - item.target)).toBeLessThanOrEqual(
+            Math.max(item.line.max * 0.06, item.line.mystery ? item.line.unit : 20) + 1e-9,
+          );
+          expect(value).toBeGreaterThan(0);
+          expect(value).toBeLessThan(item.line.max);
+          if (level.trick === 'tens') expect(value % 10).toBe(0);
+          if (level.max === 1000) expect(Math.abs(value - item.target) % 10).toBe(0);
+          if (item.line.mystery) expect(value % (item.line.unit / 2)).toBe(0);
+          if (level.trick === 'teens' && item.target > 10) expect(value).toBeGreaterThan(10);
+        }
+      }
+    }
+  });
+
+  it('brings back a star of the same kind on the same bridge', () => {
+    const random = seeded(7);
+    const ten = stage(10);
+    const line = lineFor(ten);
+    const sum = encoreItem(
+      ten,
+      { kind: 'place', line, target: 63, label: '38 + 25', finale: false },
+      random,
+    );
+    expect(sum).toMatchObject({ kind: 'place', encore: true, finale: false, line });
+    if (sum.kind !== 'place') throw new Error('not a place star');
+    expect(sum.label).toMatch(/^\d+ [+−] \d+$/);
+    expect(sumValue(sum.label)).toBe(sum.target);
+    expect(sum.target).not.toBe(63);
+
+    const landed = encoreItem(
+      ten,
+      { kind: 'landed', line, target: 40, options: [10, 40, 80], finale: false },
+      random,
+    );
+    expect(landed).toMatchObject({ kind: 'landed', encore: true });
+    if (landed.kind !== 'landed') throw new Error('not a landed star');
+    expect(landed.options).toContain(landed.target);
+
+    const compare = encoreItem(
+      ten,
+      { kind: 'compare', line, pair: [61, 59], finale: false },
+      random,
+    );
+    expect(compare).toMatchObject({ kind: 'compare', encore: true });
+  });
+
+  it('slots the star back in a couple of stars later, and never into the finale', () => {
+    const round = createRound(stage(4), seeded(3));
+    const encore = encoreItem(stage(4), round[1], seeded(4));
+    const early = withEncore(round, 1, encore);
+    expect(early).toHaveLength(round.length + 1);
+    expect(early.indexOf(encore)).toBe(1 + 1 + ENCORE_GAP);
+    const late = withEncore(round, 9, encore);
+    expect(late.indexOf(encore)).toBe(10);
+    expect(late.slice(11).every((item) => item.finale)).toBe(true);
+    expect(late.filter((item) => item.finale)).toHaveLength(FINALE_LENGTH);
   });
 });

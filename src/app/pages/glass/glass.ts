@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -17,6 +17,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
@@ -170,7 +171,6 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
   styleUrls: ['./glass.css', './glass-play.css', './glass-board.css', './glass-tower.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
     '(document:pointermove)': 'dragMove($event)',
     '(document:pointerup)': 'dragEnd($event)',
     '(document:pointercancel)': 'dragCancel()',
@@ -180,7 +180,6 @@ export class Glass {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GlassSounds);
   protected readonly scores = inject(GlassScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
@@ -215,8 +214,12 @@ export class Glass {
   protected readonly paces = GLASS_PACES;
   protected readonly pace = saved(PACE_KEY, parseGlassPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  protected readonly secondsLeft = signal(0);
-  protected readonly kilnTotal = signal(0);
+  private readonly kiln = countdown(() => {
+    this.patch({ cooled: true, note: this.round().help ? this.round().note : { key: 'cooled' } });
+    this.sounds.play('cool');
+  });
+  protected readonly secondsLeft = this.kiln.secondsLeft;
+  protected readonly kilnTotal = this.kiln.total;
   /** Quarter turns of the tower, so a child can look from another side. */
   protected readonly turn = signal(0);
   protected readonly banner = signal<GlassMessageKey | null>(null);
@@ -282,9 +285,7 @@ export class Glass {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  protected readonly kilnShare = computed(() =>
-    this.kilnTotal() ? Math.min(1, this.secondsLeft() / this.kilnTotal()) : 0,
-  );
+  protected readonly kilnShare = this.kiln.share;
 
   // ---- Mirror ---------------------------------------------------------------------------------
 
@@ -509,9 +510,6 @@ export class Glass {
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private kilnDue = 0;
-  private kilnRemaining = 0;
 
   constructor() {
     effect(() => {
@@ -521,7 +519,6 @@ export class Glass {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
     });
   }
 
@@ -540,15 +537,12 @@ export class Glass {
 
   protected selectPace(pace: GlassPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') {
-      this.stopKiln();
-      this.kilnTotal.set(0);
-    }
+    if (this.started() && pace === 'off') this.kiln.clear();
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopKiln();
+    this.kiln.stop();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
     this.newBest.set(false);
@@ -987,7 +981,7 @@ export class Glass {
   // ---- Firing, slips and the next window ------------------------------------------------------
 
   private fire() {
-    this.stopKiln();
+    this.kiln.stop();
     const round = this.round();
     const task = this.task();
     const firstTry = cleanTask(task, round.slips);
@@ -1243,7 +1237,7 @@ export class Glass {
   private beginTask() {
     this.turn.set(0);
     this.focusCell.set(-1);
-    this.startKiln();
+    this.kiln.start(kilnSeconds(this.pace(), this.task()));
     const kind = this.task().kind;
     this.focus(
       kind === 'mirror'
@@ -1254,53 +1248,6 @@ export class Glass {
             ? '.pad-add'
             : '.choice',
     );
-  }
-
-  private startKiln() {
-    this.stopKiln();
-    const seconds = kilnSeconds(this.pace(), this.task());
-    this.kilnTotal.set(seconds);
-    if (!seconds) return;
-    this.kilnRemaining = seconds * 1000;
-    this.armKiln();
-  }
-
-  private armKiln() {
-    clearInterval(this.tick);
-    this.kilnDue = Date.now() + this.kilnRemaining;
-    const count = () => {
-      const left = Math.max(0, this.kilnDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
-      if (left > 0) return;
-      this.stopKiln();
-      this.patch({ cooled: true, note: this.round().help ? this.round().note : { key: 'cooled' } });
-      this.sounds.play('cool');
-    };
-    count();
-    this.tick = setInterval(count, 250);
-  }
-
-  private stopKiln() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (
-      !this.started() ||
-      this.coachOpen() ||
-      round.complete ||
-      round.cooled ||
-      round.phase === 'fired'
-    )
-      return;
-    if (this.document.hidden && this.tick) {
-      this.kilnRemaining = Math.max(0, this.kilnDue - Date.now());
-      this.stopKiln();
-    } else if (!this.document.hidden && !this.tick && this.kilnTotal()) {
-      this.armKiln();
-    }
   }
 
   // ---- Helpers --------------------------------------------------------------------------------
@@ -1325,19 +1272,14 @@ export class Glass {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.kilnRemaining = Math.max(0, this.kilnDue - Date.now());
-      this.stopKiln();
-    }
+    this.kiln.hold('coach');
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
-    const round = this.round();
-    if (this.kilnTotal() && !round.cooled && round.phase !== 'fired' && !this.document.hidden)
-      this.armKiln();
+    this.kiln.release('coach');
     this.armIdle();
     this.focus('.help');
   }
