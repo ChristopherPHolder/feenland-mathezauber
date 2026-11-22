@@ -56,6 +56,11 @@
   @if (tempo() !== 'free') {
     <app-drum-calibration />
   }
+  <section class="band-collection" aria-labelledby="drum-band-title">
+    <h3 id="drum-band-title">{{ t('bandTitle') }}</h3>
+    <p>{{ t('bandHelp') }}</p>
+    <app-drum-band-strip [joined]="joined()" [finished]="finished()" />
+  </section>
   @if (gallery().length) {
     <section class="gallery" aria-labelledby="drum-gallery-title">
       <h3 id="drum-gallery-title">{{ t('gallery') }}</h3>

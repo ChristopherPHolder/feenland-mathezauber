@@ -1,28 +1,44 @@
 import { DestroyRef, inject } from '@angular/core';
+import { AudioEngine } from '../core/audio/audio-engine';
+import type { Synth } from '../core/audio/synth';
 import { PlaytestStore } from '../core/playtest-store';
+import { GameMusic } from './game-music';
 
-/** Draws one sound on a running audio context, starting at `at` (seconds on its clock). */
-export type Cue = (context: AudioContext, at: number) => void;
+/** Where a game's cue plays: the shared synth, and the game's own channel into the effects bus. */
+export interface SoundOut {
+  readonly context: BaseAudioContext;
+  readonly synth: Synth;
+  /** The game's channel. Connect every node here, never to the context's destination. */
+  readonly out: AudioNode;
+  /** The tonic of the game's tune (a midi note near middle C), so effects play in its key. */
+  readonly tonic: number;
+  /** Whether the game's tune is in a minor key. */
+  readonly minor: boolean;
+}
+
+/** Draws one sound, starting at `at` (seconds on the audio clock). */
+export type Cue = (sound: SoundOut, at: number) => void;
 
 /**
- * The base of every game's synthesised sound effects. It owns the parts that are the same in
- * every game, so a game's sound class only says what each cue sounds like:
+ * The base of every game's sound effects. It owns what is the same in every game, so a game's
+ * sound class only says what each cue sounds like:
  *
- * - one `AudioContext`, created on the first cue (browsers only allow it after a tap) and
- *   closed when the game's component is destroyed;
- * - the shared sound-effects switch (`enabled`, `toggle()`), which silences sounds when it
- *   turns off;
- * - `schedule(cue)`, which never throws and quietly skips the cue when sound is off, the game
- *   is gone, the browser has no Web Audio, or the context will not start;
- * - `silence()`, which stops every `track`ed sound and drops cues still waiting for the
- *   context to start, so stale feedback never plays over a new answer.
+ * - the app's one audio context (`AudioEngine`), which a cue waits for: browsers only start it
+ *   after a tap;
+ * - a channel of the game's own into the effects bus, faded out when the game's component is
+ *   destroyed or `silence()` cuts stale feedback short; the shared context stays open;
+ * - the header's sound button: `enabled` is lit while music or effects play, `toggle()` switches
+ *   both, and cues only play while the effects switch is on;
+ * - `schedule(cue, delay)`, which never throws and quietly skips the cue when sound is off, the
+ *   game is gone, the browser has no Web Audio, or the context will not start.
  *
- * Subclasses are component-scoped `@Injectable()`s, so leaving the game frees the audio.
+ * Subclasses are component-scoped `@Injectable()`s provided next to `GameMusic`.
  */
 export abstract class SoundEffects {
   private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly playing = new Set<AudioScheduledSourceNode>();
+  private readonly engine = inject(AudioEngine);
+  private readonly music = inject(GameMusic, { optional: true });
+  private channel?: { node: GainNode; context: BaseAudioContext };
   private generation = 0;
   private destroyed = false;
 
@@ -30,59 +46,69 @@ export abstract class SoundEffects {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.silence();
-      void this.context?.close().catch(() => undefined);
     });
   }
 
+  /** The header's sound button: lit while music or effects play. */
   get enabled(): boolean {
-    return this.settings.audio().effects;
+    const { music, effects } = this.settings.audio();
+    return music || effects;
   }
 
+  /** The header's sound button: music and effects off together, or both on. */
   toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
+    this.settings.toggleSound();
+    if (!this.settings.audio().effects) this.silence();
+  }
+
+  /** Starts the shared context inside a tap, so cues that come later without one may sound. */
+  unlock() {
+    const buses = this.engine.get();
+    if (buses && buses.context.state !== 'running') {
+      void buses.context.resume().catch(() => undefined);
+    }
   }
 
   /**
-   * Plays `cue` as soon as the audio context runs, `lead` seconds ahead so its first note is
-   * never clipped.
+   * Plays `cue` as soon as the audio context runs, `delay` seconds from now (plus a few
+   * milliseconds so its first note is never clipped).
    */
-  protected schedule(cue: Cue, lead = 0.02) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
+  protected schedule(cue: Cue, delay = 0) {
+    if (this.destroyed || !this.settings.audio().effects) return;
     const generation = this.generation;
-    void this.running()
-      .then((context) => {
-        if (context && generation === this.generation) cue(context, context.currentTime + lead);
+    void this.engine
+      .ready()
+      .then((buses) => {
+        if (!buses || this.destroyed || generation !== this.generation) return;
+        if (!this.settings.audio().effects) return;
+        if (!this.channel || this.channel.context !== buses.context) {
+          const node = buses.context.createGain();
+          node.connect(buses.effects);
+          this.channel = { node, context: buses.context };
+        }
+        const sound: SoundOut = {
+          context: buses.context,
+          synth: buses.synth,
+          out: this.channel.node,
+          tonic: this.music?.tonic ?? 60,
+          minor: this.music?.minor ?? false,
+        };
+        cue(sound, buses.context.currentTime + 0.02 + Math.max(0, delay));
       })
       .catch(() => undefined);
   }
 
-  /** Stops every tracked sound and drops cues that have not started yet. */
+  /** Fades out everything this game still has ringing and drops cues that have not started. */
   protected silence() {
     this.generation++;
-    for (const node of this.playing) {
-      try {
-        node.stop();
-      } catch {
-        /* It had not started yet, or already stopped. */
-      }
-    }
-    this.playing.clear();
-  }
-
-  /** Registers a source node so `silence()` can cut it short. Returns the node. */
-  protected track<T extends AudioScheduledSourceNode>(node: T): T {
-    this.playing.add(node);
-    node.addEventListener('ended', () => this.playing.delete(node), { once: true });
-    return node;
-  }
-
-  /** The running context, or undefined once sound is off, the game is gone or it will not start. */
-  private async running(): Promise<AudioContext | undefined> {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return undefined;
-    return context;
+    const channel = this.channel;
+    this.channel = undefined;
+    if (!channel) return;
+    const { node, context } = channel;
+    const now = context.currentTime;
+    node.gain.cancelScheduledValues(now);
+    node.gain.setValueAtTime(node.gain.value, now);
+    node.gain.linearRampToValueAtTime(0, now + 0.08);
+    setTimeout(() => node.disconnect(), 150);
   }
 }

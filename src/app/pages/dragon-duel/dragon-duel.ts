@@ -3,10 +3,12 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +19,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -63,6 +66,8 @@ const REWARD_MS = 1500;
 /** The reward shows for a while before the result panel. */
 const WIN_MS = 4400;
 const NAP_MS = 1800;
+/** The band hurries once the sprite's zap is this far charged. */
+const HURRY_CHARGE = 0.75;
 /** How long a callout stays over the arena. */
 const CALLOUT_MS = 1500;
 /** Waiting this long without a tap makes the answers show they want a tap again. */
@@ -122,7 +127,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
     DuelArena,
     DuelDemo,
   ],
-  providers: [DuelSounds],
+  providers: [DuelSounds, GameMusic],
   templateUrl: './dragon-duel.html',
   styleUrls: ['./dragon-duel.css', './dragon-duel-play.css', './dragon-duel-fx.css'],
   host: {
@@ -135,6 +140,7 @@ export class DragonDuel {
   protected readonly hatchery = inject(HatcheryStore);
   protected readonly portraits = inject(DragonPortraits);
   protected readonly sounds = inject(DuelSounds);
+  private readonly music = inject(GameMusic);
   private readonly p = inject(ProgressService);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -267,9 +273,16 @@ export class DragonDuel {
   private tick?: ReturnType<typeof setInterval>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private timers: ReturnType<typeof setTimeout>[] = [];
+  /** Hits in a row since the last slip, for the climbing chime and the band. */
+  private streak = 0;
 
   constructor() {
     this.portraits.load();
+    // The intro plays the battle tune calmly; the drums join when the duel starts.
+    effect(() => {
+      this.sprite();
+      untracked(() => this.music.play('duel', 0));
+    });
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
@@ -333,6 +346,9 @@ export class DragonDuel {
     this.rewardShown.set(false);
     this.shownAt = Date.now();
     this.p.explore('tens');
+    this.streak = 0;
+    this.music.hurry(false);
+    this.music.play('duel', 1);
     this.sounds.play('start');
     this.tick = setInterval(() => this.onTick(), TICK_MS);
     this.armIdle();
@@ -352,6 +368,8 @@ export class DragonDuel {
       return;
     }
     this.tries.update((n) => n + 1);
+    this.streak = 0;
+    this.followCharge();
     if (next.zaps > before.zaps) this.zapped(next);
     else {
       this.say('giggle', this.t('giggle'));
@@ -371,9 +389,11 @@ export class DragonDuel {
     if (hit.ko) words.push(this.t('knockOut'));
     const impact = impactOf(hit);
     this.say(impact === 'plain' ? 'hit' : impact === 'big' ? 'big' : impact, words.join(' '));
+    this.streak++;
     this.sounds.hum(0);
-    this.sounds.attack(this.dragon().element, impact);
+    this.sounds.attack(this.dragon().element, impact, this.streak - 1);
     if (impact !== 'plain') this.flashLater(impact);
+    this.followCharge();
     this.answered.set({ question: before.question, value });
     this.tries.set(0);
     if (next.storm && !before.storm) {
@@ -402,6 +422,7 @@ export class DragonDuel {
     if (next === before) return;
     this.duel.set(next);
     this.sounds.hum(next.charge);
+    this.followCharge();
     if (next.zaps > before.zaps) this.zapped(next);
   }
 
@@ -425,11 +446,14 @@ export class DragonDuel {
 
   private zapped(next: Duel) {
     this.say('zap', this.t('zapped', { name: this.dragonName() }));
+    this.streak = 0;
     this.sounds.hum(0);
     this.flashLater('zap', 0);
     this.sounds.play(next.phase === 'napping' ? 'nap' : 'zap');
     if (next.phase === 'napping') {
       this.stopClock();
+      // The duel is lost: once the dragon has yawned, the (comic) sad trombone.
+      this.later(() => this.music.lose(), NAP_MS - 300);
       this.later(() => this.finish(), NAP_MS);
     }
   }
@@ -439,6 +463,9 @@ export class DragonDuel {
     this.stars.set(duelStars(this.duel()));
     this.hatchery.warm(EGG_BONUS);
     this.levelCompletion.record();
+    // The knock-out lands, the sprite goes poof, then the winner's fanfare.
+    this.later(() => this.sounds.play('poof'), IMPACT_SECONDS * 1000 + 350);
+    this.later(() => this.music.win(this.stars()), IMPACT_SECONDS * 1000 + 600);
     this.later(() => this.rewardShown.set(true), REWARD_MS);
     this.later(() => this.finish(), WIN_MS);
   }
@@ -451,6 +478,7 @@ export class DragonDuel {
 
   protected backToIntro() {
     this.stop();
+    this.music.play('duel', 0);
     this.phase.set('intro');
   }
 
@@ -460,6 +488,8 @@ export class DragonDuel {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.coachOpen.set(true);
+    // The charge holds while the coach talks, so the band stops hurrying.
+    this.music.hurry(false);
   }
 
   protected closeCoach() {
@@ -484,6 +514,17 @@ export class DragonDuel {
     this.later(() => {
       if (this.callout()?.id === id) this.callout.set({ id, kind: 'gone', text });
     }, CALLOUT_MS);
+  }
+
+  /**
+   * The band follows the fight: everything plays on a hot streak or when the sprite is nearly
+   * out of puff, and it hurries while the sprite's zap is nearly charged.
+   */
+  private followCharge() {
+    const duel = this.duel();
+    const fighting = duel.phase === 'fighting';
+    this.music.hurry(fighting && this.timed() && duel.charge >= HURRY_CHARGE);
+    if (fighting) this.music.intensity(this.streak >= 3 || this.energyShare() <= 1 / 3 ? 2 : 1);
   }
 
   private armIdle() {
@@ -518,6 +559,7 @@ export class DragonDuel {
     this.tick = undefined;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
+    this.music.hurry(false);
   }
 
   private stop() {

@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -19,6 +20,7 @@ import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -143,6 +145,8 @@ const BANNER_TIME = 2600;
 const GUIDED = 3;
 /** How long a child may wait before the next controls hop again. */
 const IDLE_GUIDE = 6000;
+/** The kiln's last seconds: the workshop tune hurries. */
+const HURRY_MS = 5000;
 /** Pixels a finger may wobble on a tray piece and still count as a tap, not a drag. */
 const TAP_SLOP = 8;
 const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogram', 'rectangle'];
@@ -166,7 +170,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     TowerPicture,
     TowerSketch,
   ],
-  providers: [GlassSounds],
+  providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',
   styleUrls: ['./glass.css', './glass-play.css', './glass-board.css', './glass-tower.css'],
   host: {
@@ -181,6 +185,7 @@ export class Glass {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(GlassSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(GlassScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -512,8 +517,12 @@ export class Glass {
   private bannerTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    // The kiln's last seconds: the tune hurries.
+    this.music.follow(this.kiln, { hurry: () => HURRY_MS / 1000 });
     effect(() => {
       if (this.started()) this.p.explore('shapes');
+      // The level picker: the workshop tune, calm.
+      else untracked(() => this.music.play('glass', 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -547,6 +556,7 @@ export class Glass {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('glass', 1);
     this.sounds.play('start');
     this.beginTask();
     this.armIdle();
@@ -1029,6 +1039,7 @@ export class Glass {
       this.sounds.play('rainbow');
       this.showBanner('rainbowBanner');
     }
+    this.mood();
     this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
     this.focus('.next-button');
   }
@@ -1045,6 +1056,7 @@ export class Glass {
       lineGlow: lineGlow || round.lineGlow,
       note: null,
     });
+    this.mood();
   }
 
   protected next() {
@@ -1065,7 +1077,11 @@ export class Glass {
         lineGlow: false,
         hop: null,
       });
-      if (index === round.tasks.length - 1) this.showBanner('showpieceBanner');
+      if (index === round.tasks.length - 1) {
+        this.showBanner('showpieceBanner');
+        this.sounds.play('showpiece');
+      }
+      this.mood();
       this.beginTask();
       return;
     }
@@ -1073,7 +1089,8 @@ export class Glass {
     this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score, round.showpiece);
     this.newBest.set(result.best);
-    this.sounds.play('jingle');
+    const fanfare = this.music.win(this.stars());
+    if (result.best) this.sounds.play('best', 0, fanfare / 1000 + 0.2);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -1250,6 +1267,13 @@ export class Glass {
     );
   }
 
+  /** The band plays everything on a hot streak and for the showpiece. */
+  private mood() {
+    const round = this.round();
+    if (round.complete) return;
+    this.music.intensity(this.showpiece() || round.streak >= RAINBOW_STREAK ? 2 : 1);
+  }
+
   // ---- Helpers --------------------------------------------------------------------------------
 
   private patch(change: Partial<Round>) {
@@ -1273,12 +1297,14 @@ export class Glass {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.kiln.hold('coach');
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     this.kiln.release('coach');
     this.armIdle();
     this.focus('.help');

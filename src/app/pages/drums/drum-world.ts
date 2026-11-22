@@ -24,6 +24,7 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { CAP_COLORS, capColor, DrumFrame, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
+import { BandExtras, buildExtras } from './drum-extras';
 import { DrumForest } from './drum-forest';
 import {
   beatCount,
@@ -64,6 +65,8 @@ const RING_LATE = new Color('#ff7ab8');
 const PARTY_SECONDS = 3.4;
 /** How hard a drum hit squashes its mushroom, by grade. */
 const HIT_STRENGTH: Record<HitGrade | 'land', number> = { perfect: 0.34, good: 0.2, land: 0.12 };
+/** How far the band stands up off the bottom edge, in band units, to show the front row. */
+const EXTRAS_LIFT = 0.28;
 /** Rings of light spreading over a drum skin, reused in turn. */
 const RINGS = 5;
 const NOTE_COLORS = ['#ffe27a', '#ff9ad0', '#8ff5e4', '#c9b2ff'];
@@ -173,6 +176,8 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
   private readonly views = new Map<number, View>();
   private readonly pom: Pom;
   private readonly band: Band;
+  /** Friends who joined the band as levels were finished; they stand with it on the log. */
+  private readonly extras: BandExtras;
   private readonly bandHome = new Vector3();
   private bandScale = 1;
   private readonly dizzy = new Group();
@@ -303,6 +308,8 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     // The band rides with the camera, standing in the lower left corner of the view.
     this.band = buildBand();
     this.band.group.rotation.x = 0.22;
+    this.extras = buildExtras();
+    this.band.group.add(this.extras.group);
     this.camera.add(this.band.group);
     this.scene.add(this.camera);
   }
@@ -334,9 +341,10 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     const scale = Math.min((share * viewWidth) / BAND_WIDTH, (0.24 * viewHeight) / BAND_HEIGHT);
     this.bandScale = scale;
     this.band.group.scale.setScalar(scale);
+    // Lifted a little, so the extras on the moss in front of the log stay inside the board.
     this.bandHome.set(
       -viewWidth / 2 + (BAND_WIDTH * scale) / 2 + viewWidth * 0.03,
-      -viewHeight / 2 + viewHeight * 0.03,
+      -viewHeight / 2 + viewHeight * 0.03 + EXTRAS_LIFT * scale,
       -depth,
     );
     this.band.group.position.copy(this.bandHome);
@@ -532,6 +540,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     g.calm = calm;
     g.party = partying ? party : -1;
     this.band.update(g, frame.layers);
+    this.extras.update(g, frame.extras);
     // For the finale the band steps up toward the middle and a little bigger.
     const forward =
       partying && !calm ? Math.min(1, party * 2) * Math.min(1, (PARTY_SECONDS - party) * 2) : 0;

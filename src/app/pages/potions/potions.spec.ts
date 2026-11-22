@@ -5,10 +5,20 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { potionTranslations } from './potion-messages';
-import { PotionOp, PotionPuzzle, potionStages, solve } from './potion-puzzles';
+import { hourglassSeconds, PotionOp, PotionPuzzle, potionStages, solve } from './potion-puzzles';
 import { PotionScores } from './potion-scores';
+import { PotionSounds } from './potion-sounds';
 import { Potions } from './potions';
+
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
 
 const en = potionTranslations.en;
 
@@ -212,6 +222,65 @@ describe('the potion cauldron', () => {
     expect(bottle(fixture, 5).title).toBe('Not enough in 3 to take 5 away.');
   });
 
+  it('rings no bottle once a spell greys bottles out, so the halo never points at the answer', () => {
+    const fixture = setup('potion-6');
+    start(fixture);
+    usePotion(fixture, [12, 5, 3], 9);
+    bottle(fixture, 12).click();
+    fixture.detectChanges();
+    spell(fixture, '+').click();
+    fixture.detectChanges();
+    expect(guide(fixture)).toBe('second');
+    spell(fixture, '÷').click();
+    fixture.detectChanges();
+    // 12 ÷ 5 greys out: a halo on the 3 alone would be the next step of the recipe.
+    expect(bottle(fixture, 5).disabled).toBe(true);
+    expect(guide(fixture)).toBeNull();
+    expect(element(fixture).querySelector('.slot.b')!.classList).toContain('next');
+  });
+
+  it('brings a fizzled potion back before the big cauldron, and a clean brew wins a star back', () => {
+    const fixture = setup('potion-1');
+    start(fixture);
+    usePotion(fixture, [9, 4], 5);
+    pour(fixture, 9, '+', 4);
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    pour(fixture, 9, '−', 4);
+    expect(status(fixture)).toContain(en.encoreComing);
+    const slots = () => [...element(fixture).querySelectorAll('.cauldron-slot')];
+    expect(slots().length).toBe(7);
+    expect(slots()[5].classList).toContain('encore');
+    expect(slots()[6].classList).toContain('big');
+    expect(slots()[0].querySelectorAll('.mini-star.won').length).toBe(2);
+    const next = () => {
+      element(fixture).querySelector<HTMLButtonElement>('.potion-actions .primary')!.click();
+      fixture.detectChanges();
+    };
+    for (let potion = 1; potion < 5; potion++) {
+      next();
+      brew(fixture);
+    }
+    next();
+    expect(element(fixture).querySelector('.encore-badge')!.textContent).toContain(en.encoreBadge);
+    expect(element(fixture).querySelector('.target-chip')!.textContent!.trim()).toBe('13');
+    expect(
+      bottles(fixture)
+        .map((b) => Number(b.textContent!.trim()))
+        .sort((a, b) => a - b),
+    ).toEqual([4, 9]);
+    brew(fixture);
+    expect(status(fixture)).toContain(en.starBack);
+    expect(slots()[0].querySelectorAll('.mini-star.won').length).toBe(3);
+    expect(slots()[0].classList).toContain('mended');
+    next();
+    expect(element(fixture).querySelector('.big-badge')!.textContent).toContain(en.bigPotion);
+    brew(fixture);
+    next();
+    expect(element(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
+    expect(element(fixture).textContent).toContain('18 potion stars');
+  });
+
   it('fizzes a wrong potion, pours it back, and whispers the trick after two fizzes', () => {
     const fixture = setup('potion-1');
     start(fixture);
@@ -319,6 +388,60 @@ describe('the potion cauldron', () => {
     brew(fixture);
     expect(element(fixture).querySelector('.potion-actions .primary')).not.toBeNull();
     expect(element(fixture).querySelector('.coins strong')!.textContent).toBe('40');
+  });
+
+  it('plays the brew tune, a chord and star pings per potion, and the fanfare at the end', () => {
+    const fixture = setup('potion-1');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const play = vi.spyOn(music, 'play');
+    const intensity = vi.spyOn(music, 'intensity');
+    const win = vi.spyOn(music, 'win');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(PotionSounds), 'play');
+    start(fixture);
+    expect(play).toHaveBeenLastCalledWith('potions', 1);
+    brew(fixture);
+    expect(sounds).toHaveBeenCalledWith('perfect', { pour: 0, stars: 3 });
+    expect(sounds).toHaveBeenCalledWith('moon', { delay: 0.25 });
+    for (let potion = 1; potion < 6; potion++) {
+      element(fixture).querySelector<HTMLButtonElement>('.potion-actions .primary')!.click();
+      fixture.detectChanges();
+      brew(fixture);
+    }
+    // The third perfect potion in a row starts the fever; the last potion keeps the band up.
+    expect(sounds).toHaveBeenCalledWith('fever', { pour: 0, stars: 3 });
+    expect(intensity).toHaveBeenLastCalledWith(2);
+    element(fixture).querySelector<HTMLButtonElement>('.potion-actions .primary')!.click();
+    fixture.detectChanges();
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
+    expect(sounds).toHaveBeenCalledWith('best', { delay: expect.any(Number) });
+  });
+
+  it('fizzes kindly, never with the fanfare', () => {
+    const fixture = setup('potion-1');
+    const win = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'win');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(PotionSounds), 'play');
+    start(fixture);
+    usePotion(fixture, [9, 4], 5);
+    pour(fixture, 9, '+', 4);
+    expect(sounds).toHaveBeenCalledWith('fizzle', { pour: 0 });
+    expect(win).not.toHaveBeenCalled();
+  });
+
+  it('hurries the band and ticks as the hourglass runs out', () => {
+    localStorage.setItem('feenland.potion-pace.v1', 'fast');
+    const fixture = setup('potion-1');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const hurry = vi.spyOn(music, 'hurry');
+    const tick = vi.spyOn(music, 'tick');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(PotionSounds), 'play');
+    start(fixture);
+    const seconds = hourglassSeconds('fast', internals(fixture).potion().values.length);
+    step(fixture, (seconds - 2) * 1000);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    expect(tick).toHaveBeenCalled();
+    step(fixture, 60_000);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(sounds).toHaveBeenCalledWith('sand');
   });
 
   it('shows how to brew on the level card with made-up numbers', () => {

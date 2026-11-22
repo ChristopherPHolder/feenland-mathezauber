@@ -62,8 +62,8 @@ export const FRIEND_EMOJI: Readonly<Record<Customer, string>> = {
   squirrel: '🐿️',
 };
 
-/** The birthday friend Moss buys a present for. */
-export const PRESENT_FOR = 'Fern';
+/** The birthday friend Basil buys a present for. */
+export const PRESENT_FOR = 'Holly';
 
 const TWENTY: readonly Denomination[] = [1000, 500, 200, 200, 100];
 const TEN: readonly Denomination[] = [500, 200, 200, 100];
@@ -71,7 +71,7 @@ const TEN: readonly Denomination[] = [500, 200, 200, 100];
 export const ERRANDS: readonly Errand[] = [
   {
     id: 'bruno',
-    name: 'Bruno',
+    name: 'Hazel',
     friend: 'hedgehog',
     purse: TWENTY,
     lines: [
@@ -81,7 +81,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'pip',
-    name: 'Pip',
+    name: 'Conker',
     friend: 'squirrel',
     purse: TWENTY,
     lines: [
@@ -91,7 +91,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'rosa',
-    name: 'Rosa',
+    name: 'Ivy',
     friend: 'fox',
     purse: TEN,
     lines: [
@@ -101,7 +101,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'moss',
-    name: 'Moss',
+    name: 'Basil',
     friend: 'rabbit',
     purse: TWENTY,
     lines: [{ kind: 'good', good: 'cupcake', count: 2 }, { kind: 'present' }],

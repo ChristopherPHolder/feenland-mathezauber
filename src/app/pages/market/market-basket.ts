@@ -169,7 +169,7 @@ export class MarketBasket {
     if (this.countOf(id) >= MOST_OF_ONE) return;
     this.selected.update((ids) => [...ids, id]);
     const count = this.countOf(id);
-    this.sounds.play('coin');
+    this.sounds.play('basket', count);
     this.announcement.set(
       count > 1
         ? this.t('errandAdded', { good: this.name(id), n: count })
@@ -190,7 +190,7 @@ export class MarketBasket {
       return at < 0 ? ids : [...ids.slice(0, at), ...ids.slice(at + 1)];
     });
     const count = this.countOf(id);
-    this.sounds.play('putBack');
+    this.sounds.play('basketOut');
     const back = this.t('putBack', { good: this.name(id) });
     this.announcement.set(count ? `${back} ${this.t('errandInBasket', { n: count })}` : back);
   }

@@ -1,5 +1,7 @@
 import { Group, MeshStandardMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vite-plus/test';
+import { LUMI } from './horse';
+import type { HairChain } from './race-hair';
 import { FORELEG, HIND_LEG, HorseLeg, LegAngles, TOE } from './race-legs';
 import { Pony } from './race-pony';
 
@@ -101,5 +103,38 @@ describe('Pony gait', () => {
       // touches down may it settle by a centimetre or two.
       expect(slide).toBeLessThan(speed * 0.05);
       expect(worst).toBeLessThan(speed * 0.5);
+    });
+});
+
+describe('Pony mane', () => {
+  for (const hair of ['flowing', 'long'] as const)
+    it(`keeps a ${hair} mane on the neck at a full gallop`, () => {
+      const pony = new Pony('player', null, { ...LUMI, hair });
+      // The mane's locks follow the three forelock chains.
+      const { locks } = pony as unknown as { locks: HairChain[] };
+      const mane = locks.slice(3);
+      const dt = 1 / 60;
+      const along = new Vector3();
+      let steepest = -1;
+      for (let frame = 0; frame < 360; frame++) {
+        pony.root.position.z -= 6.6 * dt;
+        pony.update({
+          now: frame * dt,
+          dt,
+          speed: 6.6,
+          moving: true,
+          waiting: false,
+          celebrating: false,
+          cheering: false,
+        });
+        if (frame < 120) continue;
+        for (const lock of mane) {
+          along.subVectors(lock.point(lock.segments), lock.point(0)).normalize();
+          steepest = Math.max(steepest, along.y);
+        }
+      }
+      // Locks stream back and lift a little (under about 30 degrees), but never stand up off
+      // the crest; before the poll's locks were held, they reached 55 to 65 degrees.
+      expect(steepest).toBeLessThan(0.55);
     });
 });

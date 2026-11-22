@@ -1,5 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Mountain Gondola: every cabin holds exactly ten. A sum is solved by filling the cabin to
@@ -10,7 +13,6 @@ import type { MessageKey } from '../../core/messages';
  * check, answer feedback, scoring and stars. The page and the scenes only draw what it says.
  */
 
-export type Random = () => number;
 /** Up the mountain adds; down the mountain takes away. */
 export type GondolaKind = 'add' | 'sub';
 /** How concrete the cabins look: bunnies, full tens as "10" cabins, or numbers only. */
@@ -293,29 +295,7 @@ export function gondolaPosition(stage: GondolaStage): number {
   return gondolaStages.indexOf(stage) + 1;
 }
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
 const same = (x: GondolaItem, y: GondolaItem) => x.kind === y.kind && x.a === y.a && x.b === y.b;
-
-/** A seeded random source for tests and replays (mulberry32). */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * A round of items, easiest-first order not needed: every item crosses a ten, none repeats,
@@ -466,13 +446,13 @@ export function answerChoices(item: GondolaItem, random: Random = Math.random): 
   const below = side(-1);
   const above = side(1);
   const places = [0, 1, 2, 3].filter((place) => place <= below.length && 3 - place <= above.length);
-  const place = places[int(random, 0, places.length - 1)];
+  const place = places[randomInt(random, 0, places.length - 1)];
   const picked = [...below.slice(0, place), ...above.slice(0, 3 - place)];
   // Half the time one round ten replaces the slip next to the answer on a side that has slips.
   const sides = [place > 0 && fits(rounds[0]) ? 0 : -1, place < 3 && fits(rounds[1]) ? 1 : -1];
   const open = sides.filter((s) => s >= 0);
   if (open.length && random() < 0.5) {
-    const s = open[int(random, 0, open.length - 1)];
+    const s = open[randomInt(random, 0, open.length - 1)];
     picked[s === 0 ? 0 : place] = rounds[s];
   }
   return [answer, ...picked].sort((x, y) => x - y);

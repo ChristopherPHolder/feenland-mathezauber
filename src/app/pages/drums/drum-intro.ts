@@ -2,7 +2,10 @@ import { Component, computed, inject, input, model, output } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
+import { ProgressService } from '../../core/progress';
 import { Icon } from '@feenland/ui';
+import { extrasJoined, finishedLevels } from './drum-band';
+import { DrumBandStrip } from './drum-band-strip';
 import { DrumCalibration } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { drumText, DrumMessageKey } from './drum-messages';
@@ -33,12 +36,12 @@ export function patternName(
 
 /**
  * The drums' start screen: the level strip, the story and today's pattern, the tempo cards
- * (free play first and the default), an optional tap-along to set the timing, and the pattern
- * gallery of hundred charts the child has lit so far.
+ * (free play first and the default), an optional tap-along to set the timing, the forest band's
+ * extras the finished levels brought, and the pattern gallery of hundred charts lit so far.
  */
 @Component({
   selector: 'app-drum-intro',
-  imports: [RouterLink, Icon, DrumDemo, DrumChart, DrumCalibration],
+  imports: [RouterLink, Icon, DrumDemo, DrumChart, DrumCalibration, DrumBandStrip],
   templateUrl: './drum-intro.html',
   styleUrl: './drum-intro.css',
 })
@@ -48,6 +51,10 @@ export class DrumIntro {
   readonly start = output();
   protected readonly i = inject(LocaleService);
   protected readonly scores = inject(DrumScores);
+  private readonly p = inject(ProgressService);
+  /** Drums levels finished so far, and the band extras they brought. */
+  protected readonly finished = computed(() => finishedLevels(this.p.progress().completed));
+  protected readonly joined = computed(() => extrasJoined(this.finished()));
   protected readonly total = drumStages.length;
   protected readonly tempos = DRUM_TEMPOS;
   protected readonly levelLinks = drumStages.map((stage, index) => ({
