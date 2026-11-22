@@ -17,6 +17,8 @@ import { CoachDialog, DragonFace, Icon, RewardBurst, StarRating } from '@feenlan
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
+import { localQuestion, questionWords } from '../../core/practice';
+import { lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
@@ -46,6 +48,7 @@ import {
 } from './duel';
 import { DuelArena } from './duel-arena';
 import { DuelDemo } from './duel-demo';
+import { lessonAsker, lessonSprite, nextLesson, playableLesson } from './duel-lesson';
 import { ArenaFrame, IMPACT_SECONDS, skyFor } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
@@ -146,8 +149,26 @@ export class DragonDuel {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
-  protected readonly sprite = computed(() => duelSprite(this.params()?.get('id')) ?? SPRITES[0]);
-  protected readonly levelId = computed(() => `dragon-duel-${this.sprite().stage}`);
+  /** The Zahlenreise 2 lesson this duel plays, when the route is one (`/lesson/zr2-31/duel`). */
+  protected readonly lesson = computed(() => playableLesson(this.params()?.get('id')));
+  protected readonly sprite = computed(() => {
+    const lesson = this.lesson();
+    return lesson ? lessonSprite(lesson) : (duelSprite(this.params()?.get('id')) ?? SPRITES[0]);
+  });
+  /** The lesson's own id, so its card shows the stars whichever game played it. */
+  protected readonly levelId = computed(
+    () => this.lesson()?.id ?? `dragon-duel-${this.sprite().stage}`,
+  );
+  protected readonly headerTitle = computed(() => {
+    const lesson = this.lesson();
+    return lesson ? this.i.t(lesson.title) : this.t('title');
+  });
+  protected readonly headerDetail = computed(() => {
+    const lesson = this.lesson();
+    return lesson
+      ? `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`
+      : `${this.t('level', { n: this.sprite().stage, total: TOTAL_DUELS })} · ${this.spriteName()}`;
+  });
   protected readonly total = TOTAL_DUELS;
   protected readonly heartSlots = Array.from({ length: HEARTS }, (_, index) => index + 1);
   protected readonly streakSlots = Array.from({ length: POWER_STREAK }, (_, index) => index + 1);
@@ -157,6 +178,11 @@ export class DragonDuel {
     route: ['/adventure', `dragon-duel-${sprite.stage}`],
   }));
   protected readonly nextLink = computed(() => {
+    const lesson = this.lesson();
+    if (lesson) {
+      const next = nextLesson(lesson.id);
+      return next ? lessonGameLink(next.id, suggestedGame(next.id)) : null;
+    }
     const stage = this.sprite().stage;
     return stage < TOTAL_DUELS ? ['/adventure', `dragon-duel-${stage + 1}`] : null;
   });
@@ -214,7 +240,11 @@ export class DragonDuel {
     () => this.phase() === 'fighting' && this.duel().phase === 'fighting',
   );
   protected readonly question = computed(() => this.answered()?.question ?? this.duel().question);
-  protected readonly sum = computed(() => shownSum(this.question().text));
+  protected readonly sum = computed(() => this.shown(shownSum(this.question().text)));
+  /** A long book question (`45 c + □ c = 1 €`) gets a smaller line that may wrap. */
+  protected readonly longSum = computed(() => this.sum().length > 13);
+  /** Four sums with their units, like a book's weights: smaller again. */
+  protected readonly longerSum = computed(() => this.sum().length > 26);
   protected readonly showTip = computed(() => this.fighting() && this.tries() >= TIP_AFTER);
   /**
    * The answers hop to say "tap one of these": always while learning, else after a wait. Not
@@ -317,11 +347,28 @@ export class DragonDuel {
     return this.t('streakLabel', { n: this.duel().streak, total: POWER_STREAK });
   }
   protected tip() {
+    if (this.lesson()) return this.t('tipLesson');
     return this.t(`tip${this.sprite().stage}` as DuelMessageKey);
   }
   /** The sum for screen readers, with the hidden number read as a pause. */
   protected spoken() {
-    return this.t('question', { q: this.question().text.replace('?', '…') });
+    return this.t('question', { q: this.shown(this.question().text).replace(/[?□]/g, '…') });
+  }
+  /** Under the sprite on the intro: what it asks, or the lesson's book pages. */
+  protected foeHelp() {
+    const lesson = this.lesson();
+    return lesson ? this.t('lessonHelp', { pages: lesson.pages }) : this.spriteHelp();
+  }
+  /**
+   * A lesson's question as the child's school writes it (`7 · 2`, `35 : 5`, `4 Z 7 E`), each
+   * number kept on one line with its unit or place. The duel's own sums show as they are.
+   */
+  protected shown(text: string): string {
+    if (!this.lesson()) return text;
+    return localQuestion(
+      text,
+      questionWords((key) => this.i.t(key)),
+    ).replace(/([\d□]) (?=[^\s\d□+−×÷·:=<>≈(),?])/gu, '$1\u00a0');
   }
 
   protected pick(dragon: Dragon) {
@@ -334,7 +381,15 @@ export class DragonDuel {
 
   protected start() {
     this.stop();
-    this.duel.set(startDuel(this.sprite(), this.dragon().element));
+    const lesson = this.lesson();
+    this.duel.set(
+      startDuel(
+        this.sprite(),
+        this.dragon().element,
+        Math.random,
+        lesson ? lessonAsker(lesson.id) : undefined,
+      ),
+    );
     this.phase.set('fighting');
     this.answered.set(null);
     this.callout.set(null);

@@ -207,6 +207,15 @@
   text-align: center;
   line-height: 1.1;
 }
+/* A long book question wraps between its parts, never inside "45 c"; a sideways phone keeps it
+   to a line or two so the answers stay in view. */
+.sum.is-long {
+  font-size: clamp(24px, min(5vw, 7vh), 36px);
+  text-wrap: balance;
+}
+.sum.is-longer {
+  font-size: clamp(20px, min(4.2vw, 6vh), 32px);
+}
 .sum.is-done {
   color: var(--success-strong);
 }

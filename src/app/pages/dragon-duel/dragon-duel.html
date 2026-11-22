@@ -1,7 +1,7 @@
 <section class="game" [class.playing]="phase() !== 'intro'" aria-labelledby="game-title">
   <app-game-header
-    [title]="t('title')"
-    [detail]="t('level', { n: sprite().stage, total: total }) + ' · ' + spriteName()"
+    [title]="headerTitle()"
+    [detail]="headerDetail()"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -9,31 +9,33 @@
 
   @if (phase() === 'intro') {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
-        @for (link of levelLinks; track link.stage) {
-          <a
-            class="level-pill"
-            [routerLink]="link.route"
-            [attr.aria-current]="link.stage === sprite().stage ? 'page' : null"
-            [attr.aria-label]="
-              t('level', { n: link.stage, total: total }) + ' · ' + spriteName(link.stage)
-            "
-            >{{ link.stage }}</a
-          >
-        }
-      </nav>
+      @if (!lesson()) {
+        <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+          @for (link of levelLinks; track link.stage) {
+            <a
+              class="level-pill"
+              [routerLink]="link.route"
+              [attr.aria-current]="link.stage === sprite().stage ? 'page' : null"
+              [attr.aria-label]="
+                t('level', { n: link.stage, total: total }) + ' · ' + spriteName(link.stage)
+              "
+              >{{ link.stage }}</a
+            >
+          }
+        </nav>
+      }
       <div class="intro-grid">
         <div class="intro-demo"><app-duel-demo /></div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ spriteName() }}</h2>
           <p class="goal-short">{{ t('goalShort') }}</p>
           <div class="foe-card">
-            <strong class="example">{{ sprite().example }}</strong>
+            <strong class="example">{{ shown(sprite().example) }}</strong>
             <span class="weak-chip" [style.--element]="elementColor(sprite().weakTo)">
               <span class="weak-dot" aria-hidden="true"></span>
               {{ t('weakSpot', { element: elementWord(sprite().weakTo) }) }}
             </span>
-            <span class="foe-help">{{ spriteHelp() }}</span>
+            <span class="foe-help">{{ foeHelp() }}</span>
           </div>
           <fieldset class="team">
             <legend>{{ t('chooseDragon') }}</legend>
@@ -180,7 +182,12 @@
       <div class="controls" [class.guide]="guideOn()">
         @if (phase() === 'fighting') {
           <div class="question-row">
-            <p class="sum" [class.is-done]="!!answered()">
+            <p
+              class="sum"
+              [class.is-done]="!!answered()"
+              [class.is-long]="longSum()"
+              [class.is-longer]="longerSum()"
+            >
               <span class="sr-only">{{ spoken() }}</span>
               <span aria-hidden="true">{{ sum() }}</span>
             </p>
@@ -250,7 +257,7 @@
               <div class="outcome-actions">
                 @if (nextLink(); as next) {
                   <a class="button primary" [routerLink]="next"
-                    >{{ t('nextDuel') }}<ui-icon kind="arrow"
+                    >{{ t(lesson() ? 'nextLesson' : 'nextDuel') }}<ui-icon kind="arrow"
                   /></a>
                 }
                 <button

@@ -197,6 +197,17 @@ export const EGG_BONUS = 5;
 
 export type DuelPhase = 'fighting' | 'won' | 'napping';
 
+/**
+ * Where a duel's sums come from: a sum at `tier` that is not among `avoid` (by key). The
+ * sprite's own skill by default; a school-book lesson brings its own.
+ */
+export type Asker = (tier: Tier, random: Random, avoid: readonly string[]) => DuelQuestion;
+
+/** The sprite's own sums. */
+export function skillAsker(skill: DuelSkill): Asker {
+  return (tier, random, avoid) => duelQuestion(skill, tier, random, avoid);
+}
+
 export interface Hit {
   readonly damage: number;
   /** A quick first try. */
@@ -249,14 +260,17 @@ export interface Duel {
   readonly giggles: number;
   /** What the last hit was, for the callout, the damage number and a bigger blast. */
   readonly lastHit: Hit | null;
+  /** Where the sums come from, when not the sprite's own skill. */
+  readonly ask?: Asker;
 }
 
 export function startDuel(
   sprite: Sprite,
   element: DragonElement,
   random: Random = Math.random,
+  ask?: Asker,
 ): Duel {
-  const question = duelQuestion(sprite.skill, sprite.tier, random);
+  const question = (ask ?? skillAsker(sprite.skill))(sprite.tier, random, []);
   return {
     sprite,
     element,
@@ -279,6 +293,7 @@ export function startDuel(
     zaps: 0,
     giggles: 0,
     lastHit: null,
+    ...(ask ? { ask } : {}),
   };
 }
 
@@ -317,7 +332,7 @@ function nextQuestion(
   const question =
     due >= 0
       ? reshuffled(waiting[due].question, random)
-      : duelQuestion(state.sprite.skill, state.tier, random, state.recent);
+      : (state.ask ?? skillAsker(state.sprite.skill))(state.tier, random, state.recent);
   return {
     question,
     recent: [...state.recent, question.key].slice(-RECENT),

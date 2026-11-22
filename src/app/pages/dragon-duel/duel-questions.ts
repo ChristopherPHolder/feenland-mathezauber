@@ -302,7 +302,10 @@ export function reshuffled(question: DuelQuestion, random: Random = Math.random)
   return { ...question, choices };
 }
 
-/** The sum with its question mark: "7 + 5 = ?", or as it is when a number is hidden. */
+/**
+ * The sum with its question mark: "7 + 5 = ?", or as it is when a number is hidden (a duel's
+ * "?" or a school-book lesson's "□").
+ */
 export function shownSum(text: string): string {
-  return text.includes('?') ? text : `${text} = ?`;
+  return text.includes('?') || text.includes('□') ? text : `${text} = ?`;
 }
