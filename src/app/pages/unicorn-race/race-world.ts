@@ -21,6 +21,7 @@ import {
 import { approach, shake } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import { MAX_SPEED, RacerId, RacerState } from './race';
+import { liftOver, MIN_LIFT } from './race-camera';
 import { Particles } from './race-particles';
 import type { RaceCup, Sky } from './race-questions';
 import type { Outfit } from './race-store';
@@ -75,8 +76,6 @@ const TRAIL_STEPS = 16;
 const FLARE_SECONDS = 0.9;
 /** How far round the camera tries to swing when a pony is in the way, from all to none. */
 const SWINGS = [1, 0.65, 0.35, 0];
-/** How far the camera rises to look over a pony standing between it and Lumi, in metres. */
-const LIFT = 1.2;
 /** How far along its way round the camera looks ahead for a pony in the way. */
 const LOOK_AHEAD = 0.4;
 /** Spots along a pony, chest to rump, that may stand between the camera and Lumi. */
@@ -216,7 +215,7 @@ export class RaceWorld extends Stage {
   private orbit = 0;
   private reach = 6;
   private rise = 3;
-  /** From 0 to 1 as the camera rises over a pony in the way. */
+  /** How far the camera has risen to look over a pony in the way, in metres. */
   private lift = 0;
   private lookZ = -5;
   /** Where the camera follows along the track; it lags a little when Lumi bursts ahead. */
@@ -602,18 +601,25 @@ export class RaceWorld extends Stage {
     this.followZ = Math.max(playerZ - MAX_LAG, Math.min(playerZ + MAX_LAG, this.followZ));
     if (finished) this.followZ = playerZ;
     const span = this.reach * this.stepBack;
-    // The shot it heads for may be clear while the camera on its way there, or lagging behind a
-    // burst of speed, still looks at Lumi past a rival: rise over the rival as soon as the view,
-    // now or a moment ahead, is blocked, and come down once it is clear.
-    const hidden =
-      running &&
-      !finished &&
-      (this.blocked(this.orbit, span, playerZ, this.followZ) ||
-        this.blocked(this.orbit + (orbit - this.orbit) * LOOK_AHEAD, span, playerZ, this.followZ));
-    this.lift = approach(this.lift, hidden || crowd ? 1 : 0, hidden ? 7 : 1.7, dt);
+    // The shot it heads for may be clear while the camera on its way there, or dropping back as
+    // a burst of speed pulls Lumi ahead, still looks at Lumi past a rival: rise over the rival as
+    // soon as the view, now or a moment ahead, is blocked, and come down once it is clear. At
+    // the finish only the ponies still galloping in count; the line-up itself is framed clear.
+    const lagZ =
+      now - this.surgeAt < 0.6 ? Math.max(this.followZ, playerZ + MAX_LAG) : this.followZ;
+    const ahead = this.orbit + (orbit - this.orbit) * LOOK_AHEAD;
+    const hit =
+      running || finished
+        ? Math.max(
+            this.blocked(this.orbit, span, playerZ, this.followZ, finished),
+            this.blocked(ahead, span, playerZ, lagZ, finished),
+          )
+        : 0;
+    const lift = Math.max(liftOver(hit, this.rise), crowd ? MIN_LIFT : 0);
+    this.lift = approach(this.lift, lift, hit ? 7 : 1.7, dt);
     this.camera.position.set(
       CAMERA_X - Math.sin(this.orbit) * span,
-      this.rise + this.lift * LIFT,
+      this.rise + this.lift,
       this.followZ + Math.cos(this.orbit) * span,
     );
     if (!calm) {
@@ -640,26 +646,35 @@ export class RaceWorld extends Stage {
   }
   /**
    * Whether a rival would stand in the way of Lumi for a camera at `orbit` and `span` round the
-   * point `centreZ` along the track (where the camera follows, Lumi herself by default).
+   * point `centreZ` along the track (where the camera follows, Lumi herself by default): how far
+   * along the sight line the one nearest Lumi stands (0 to 1), or 0 when the view is clear. With
+   * `arriving`, only ponies still galloping in to the finish line count.
    */
-  private blocked(orbit: number, span: number, playerZ: number, centreZ = playerZ): boolean {
+  private blocked(
+    orbit: number,
+    span: number,
+    playerZ: number,
+    centreZ = playerZ,
+    arriving = false,
+  ): number {
     const eyeX = CAMERA_X - Math.sin(orbit) * span;
     const eyeZ = centreZ + Math.cos(orbit) * span;
     const toX = LANE_X.player - eyeX;
     const toZ = playerZ - eyeZ;
     const reach = toX * toX + toZ * toZ;
+    let share = 0;
     for (const runner of this.runners) {
-      if (runner.id === 'player') continue;
+      if (runner.id === 'player' || (arriving && (!runner.runIn || runner.turn > 0))) continue;
       // A pony is about two metres long: test its chest, middle and rump.
       for (const along of BODY_SPOTS) {
         const x = runner.pony.root.position.x - eyeX;
         const z = runner.shownZ + along - eyeZ;
         const t = (x * toX + z * toZ) / reach;
         if (t < 0.08 || t > 0.92) continue;
-        if (Math.hypot(x - toX * t, z - toZ * t) < 0.9) return true;
+        if (Math.hypot(x - toX * t, z - toZ * t) < 0.9) share = Math.max(share, t);
       }
     }
-    return false;
+    return share;
   }
   /** Fireworks over the castle while the winner is on the line, and confetti on every rear. */
   private celebrate(now: number) {
