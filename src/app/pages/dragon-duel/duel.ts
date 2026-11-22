@@ -1,8 +1,15 @@
-import { type Random } from '../../core/random';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import type { DragonElement } from '../../core/dragons/dragons';
-import { duelQuestion, DuelQuestion, DuelSkill } from './duel-questions';
+import {
+  duelQuestion,
+  DuelQuestion,
+  DuelSkill,
+  Random,
+  reshuffled,
+  Tier,
+  TOP_TIER,
+} from './duel-questions';
 
 /**
  * Dragon Duels: a turn-based battle where every right answer is the dragon's attack. Pure rules
@@ -32,6 +39,9 @@ export interface Sprite {
   /** Harder sums give the child more time: the charge and the quick window stretch by this. */
   readonly slow: number;
   readonly group: MessageKey;
+  /** The step its sums start at; the duel then climbs or eases off from there. */
+  readonly tier: Tier;
+  /** The boss gets a storm phase at half energy: faster charge, harder sums. */
   readonly boss?: boolean;
 }
 
@@ -41,80 +51,88 @@ export const SPRITES: readonly Sprite[] = [
     stage: 1,
     skill: 'add10',
     example: '3 + 4',
-    energy: 20,
+    energy: 46,
     weakTo: 'water',
     slow: 1,
     group: 'duelMeadow',
+    tier: 0,
   },
   {
     id: 'puddle',
     stage: 2,
     skill: 'take10',
     example: '9 − 4',
-    energy: 20,
+    energy: 44,
     weakTo: 'leaf',
     slow: 1,
     group: 'duelMeadow',
+    tier: 0,
   },
   {
     id: 'bramble',
     stage: 3,
     skill: 'plusMinus20',
     example: '15 − 7',
-    energy: 22,
+    energy: 42,
     weakTo: 'fire',
     slow: 1.2,
     group: 'duelMeadow',
+    tier: 0,
   },
   {
     id: 'gusty',
     stage: 4,
     skill: 'doubles',
     example: '7 + 8',
-    energy: 22,
+    energy: 40,
     weakTo: 'star',
     slow: 1.2,
     group: 'duelSky',
+    tier: 0,
   },
   {
     id: 'cinder',
     stage: 5,
     skill: 'tens100',
     example: '34 + 20',
-    energy: 24,
+    energy: 40,
     weakTo: 'cloud',
     slow: 1.4,
     group: 'duelSky',
+    tier: 0,
   },
   {
     id: 'moth',
     stage: 6,
     skill: 'times',
     example: '5 × 4',
-    energy: 24,
+    energy: 38,
     weakTo: 'rainbow',
     slow: 1.4,
     group: 'duelSky',
+    tier: 0,
   },
   {
     id: 'frost',
     stage: 7,
     skill: 'missing',
     example: '7 + ? = 12',
-    energy: 24,
+    energy: 34,
     weakTo: 'fire',
     slow: 1.4,
     group: 'duelNight',
+    tier: 1,
   },
   {
     id: 'grumble',
     stage: 8,
     skill: 'mixed',
     example: '6 × 5',
-    energy: 30,
+    energy: 50,
     weakTo: 'star',
     slow: 1.4,
     group: 'duelNight',
+    tier: 1,
     boss: true,
   },
 ];
@@ -138,21 +156,25 @@ export function duelSprite(id: string | null | undefined): Sprite | undefined {
 /** How fast the sprite charges its zap. `off` never charges: the child takes all the time. */
 export type DuelPace = 'off' | 'relaxed' | 'normal' | 'fast';
 export const DUEL_PACES: readonly DuelPace[] = ['off', 'relaxed', 'normal', 'fast'];
+/** A new player meets a sprite that fights back; No zaps stays one tap away. */
+export const DEFAULT_PACE: DuelPace = 'relaxed';
 const PACE_SECONDS: Readonly<Record<DuelPace, number | null>> = {
   off: null,
   relaxed: 24,
   normal: 15,
-  fast: 9,
+  fast: 10,
 };
+/** In its storm the boss charges this much faster. */
+const STORM_PACE = 0.75;
 
 export function parseDuelPace(value: unknown): DuelPace {
-  return DUEL_PACES.find((pace) => pace === value) ?? 'off';
+  return DUEL_PACES.find((pace) => pace === value) ?? DEFAULT_PACE;
 }
 
 /** Seconds a full charge takes against this sprite, or null when the sprite never charges. */
-export function chargeSeconds(pace: DuelPace, sprite: Sprite): number | null {
+export function chargeSeconds(pace: DuelPace, sprite: Sprite, storm = false): number | null {
   const seconds = PACE_SECONDS[pace];
-  return seconds === null ? null : Math.round(seconds * sprite.slow);
+  return seconds === null ? null : Math.round(seconds * sprite.slow * (storm ? STORM_PACE : 1));
 }
 
 /** A first-try answer within this many seconds (times the sprite's `slow`) is a critical hit. */
@@ -160,6 +182,16 @@ export const QUICK_SECONDS = 6;
 export const HEARTS = 3;
 /** A wrong answer feeds the sprite's charge by this share, when it charges at all. */
 export const WRONG_CHARGE = 0.34;
+/** A zap lets the sprite win back this much energy. */
+export const ZAP_HEAL = 3;
+/** First tries in a row that make the next hit a power hit. */
+export const POWER_STREAK = 3;
+/** Quick first tries in a row that step the sums up. */
+export const CLIMB = 2;
+/** Sums asked before a missed one comes back. */
+export const COMEBACK_AFTER = 2;
+/** Sums remembered so that none comes back too soon. */
+const RECENT = 6;
 /** Warmth a won duel adds to the egg on top of each right answer. */
 export const EGG_BONUS = 5;
 
@@ -171,6 +203,17 @@ export interface Hit {
   readonly critical: boolean;
   /** The dragon's element is the sprite's weak spot. */
   readonly weakSpot: boolean;
+  /** The third first try in a row. */
+  readonly power: boolean;
+  /** The hit that knocked the sprite out. */
+  readonly ko: boolean;
+}
+
+/** A missed sum waiting to come back. */
+interface Comeback {
+  readonly question: DuelQuestion;
+  /** Fresh sums still to go before it is asked again. */
+  readonly wait: number;
 }
 
 export interface Duel {
@@ -189,11 +232,22 @@ export interface Duel {
   readonly answered: number;
   readonly criticals: number;
   readonly phase: DuelPhase;
+  /** The step the sums are at now. */
+  readonly tier: Tier;
+  /** Quick first tries in a row at this step; `CLIMB` of them step up. */
+  readonly climb: number;
+  /** First tries in a row towards a power hit. */
+  readonly streak: number;
+  /** Keys of the last sums asked. */
+  readonly recent: readonly string[];
+  readonly comebacks: readonly Comeback[];
+  /** The boss's storm, from half energy on. */
+  readonly storm: boolean;
   /** Counters the scene plays an effect for once each. */
   readonly hits: number;
   readonly zaps: number;
   readonly giggles: number;
-  /** What the last hit was, for the callout and a bigger blast. */
+  /** What the last hit was, for the callout, the damage number and a bigger blast. */
   readonly lastHit: Hit | null;
 }
 
@@ -202,10 +256,11 @@ export function startDuel(
   element: DragonElement,
   random: Random = Math.random,
 ): Duel {
+  const question = duelQuestion(sprite.skill, sprite.tier, random);
   return {
     sprite,
     element,
-    question: duelQuestion(sprite.skill, random),
+    question,
     struck: [],
     energy: sprite.energy,
     hearts: HEARTS,
@@ -214,6 +269,12 @@ export function startDuel(
     answered: 0,
     criticals: 0,
     phase: 'fighting',
+    tier: sprite.tier,
+    climb: 0,
+    streak: 0,
+    recent: [question.key],
+    comebacks: [],
+    storm: false,
     hits: 0,
     zaps: 0,
     giggles: 0,
@@ -223,14 +284,44 @@ export function startDuel(
 
 /**
  * Damage for a right answer: 2 on the first try, 1 after a miss; a quick first try is a
- * critical hit (+1) and the sprite's weak spot takes +1 more.
+ * critical hit (+1), the sprite's weak spot takes +1 and a power hit +1 more.
  */
-export function damageFor(firstTry: boolean, quick: boolean, weakSpot: boolean): Hit {
+export function damageFor(
+  firstTry: boolean,
+  quick: boolean,
+  weakSpot: boolean,
+  power = false,
+): Omit<Hit, 'ko'> {
   const critical = firstTry && quick;
+  const powered = firstTry && power;
   return {
-    damage: (firstTry ? 2 : 1) + (critical ? 1 : 0) + (weakSpot ? 1 : 0),
+    damage: (firstTry ? 2 : 1) + (critical ? 1 : 0) + (weakSpot ? 1 : 0) + (powered ? 1 : 0),
     critical,
     weakSpot,
+    power: powered,
+  };
+}
+
+const step = (tier: Tier, by: number): Tier => Math.max(0, Math.min(TOP_TIER, tier + by)) as Tier;
+
+/**
+ * The next sum: a missed one that has waited long enough, else a fresh one at the duel's step
+ * that is not among the last few.
+ */
+function nextQuestion(
+  state: Duel,
+  random: Random,
+): Pick<Duel, 'question' | 'recent' | 'comebacks'> {
+  const waiting = state.comebacks.map((comeback) => ({ ...comeback, wait: comeback.wait - 1 }));
+  const due = waiting.findIndex((comeback) => comeback.wait < 0);
+  const question =
+    due >= 0
+      ? reshuffled(waiting[due].question, random)
+      : duelQuestion(state.sprite.skill, state.tier, random, state.recent);
+  return {
+    question,
+    recent: [...state.recent, question.key].slice(-RECENT),
+    comebacks: due >= 0 ? waiting.filter((_, index) => index !== due) : waiting,
   };
 }
 
@@ -243,50 +334,71 @@ export function answer(
   random: Random = Math.random,
 ): Duel {
   if (state.phase !== 'fighting' || state.struck.includes(value)) return state;
+  const firstTry = state.struck.length === 0;
   if (value !== state.question.answer) {
-    // Without a charge the sprite only giggles; otherwise a wrong pick feeds its charge.
+    // A slip eases the sums off, breaks the streak and brings this sum back later. Without a
+    // charge the sprite only giggles; otherwise a wrong pick feeds its charge.
     const charges = chargeSeconds(pace, state.sprite) !== null;
     const charge = charges ? Math.min(1, state.charge + WRONG_CHARGE) : 0;
     const missed: Duel = {
       ...state,
       struck: [...state.struck, value],
-      mistakes: state.mistakes + (state.struck.length === 0 ? 1 : 0),
+      mistakes: state.mistakes + (firstTry ? 1 : 0),
+      tier: firstTry ? step(state.tier, -1) : state.tier,
+      climb: 0,
+      streak: 0,
+      comebacks:
+        firstTry && !state.comebacks.some((c) => c.question.key === state.question.key)
+          ? [...state.comebacks, { question: state.question, wait: COMEBACK_AFTER }]
+          : state.comebacks,
       charge,
       giggles: state.giggles + 1,
       lastHit: null,
     };
     return charge >= 1 ? zap(missed) : missed;
   }
-  const hit = damageFor(
-    state.struck.length === 0,
-    seconds <= QUICK_SECONDS * state.sprite.slow,
-    state.sprite.weakTo === state.element,
-  );
+  const quick = seconds <= QUICK_SECONDS * state.sprite.slow;
+  const streak = firstTry ? state.streak + 1 : 0;
+  const power = streak >= POWER_STREAK;
+  const hit = damageFor(firstTry, quick, state.sprite.weakTo === state.element, power);
   const energy = Math.max(0, state.energy - hit.damage);
   const won = energy === 0;
-  return {
+  // Two quick first tries in a row step the sums up.
+  const climbing = firstTry && quick ? state.climb + 1 : firstTry ? state.climb : 0;
+  let tier = climbing >= CLIMB ? step(state.tier, 1) : state.tier;
+  const storm = state.storm || (!!state.sprite.boss && energy <= state.sprite.energy / 2);
+  // The boss's storm starts with harder sums.
+  if (storm && !state.storm) tier = step(tier, 1);
+  const moved: Duel = {
     ...state,
     energy,
     answered: state.answered + 1,
     criticals: state.criticals + (hit.critical ? 1 : 0),
     struck: [],
     charge: 0,
+    tier,
+    climb: climbing >= CLIMB ? 0 : climbing,
+    streak: power ? 0 : streak,
+    storm,
     hits: state.hits + 1,
-    lastHit: hit,
+    lastHit: { ...hit, ko: won },
     phase: won ? 'won' : 'fighting',
-    question: won ? state.question : duelQuestion(state.sprite.skill, random, state.question.text),
   };
+  return won ? moved : { ...moved, ...nextQuestion(moved, random) };
 }
 
-/** The sprite charges while the child thinks. */
+/** The sprite charges while the child thinks; faster in the boss's storm. */
 export function charge(state: Duel, seconds: number, pace: DuelPace): Duel {
-  const full = chargeSeconds(pace, state.sprite);
+  const full = chargeSeconds(pace, state.sprite, state.storm);
   if (state.phase !== 'fighting' || full === null || seconds <= 0) return state;
   const next = Math.min(1, state.charge + seconds / full);
   return next >= 1 ? zap(state) : { ...state, charge: next };
 }
 
-/** A full charge zaps the dragon: one heart gone, the same sum stays for another try. */
+/**
+ * A full charge zaps the dragon: one heart gone, the sprite wins back a little energy, the
+ * sums ease off and the same sum stays for another try.
+ */
 export function zap(state: Duel): Duel {
   if (state.phase !== 'fighting') return state;
   const hearts = state.hearts - 1;
@@ -294,7 +406,12 @@ export function zap(state: Duel): Duel {
     ...state,
     hearts,
     charge: 0,
+    energy: Math.min(state.sprite.energy, state.energy + ZAP_HEAL),
+    tier: step(state.tier, -1),
+    climb: 0,
+    streak: 0,
     zaps: state.zaps + 1,
+    lastHit: null,
     phase: hearts <= 0 ? 'napping' : 'fighting',
   };
 }

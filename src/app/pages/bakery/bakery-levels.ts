@@ -39,6 +39,11 @@ export interface BakeryStage {
   readonly ghost: boolean;
   /** "Can you cut it another way?" after a baked tray. */
   readonly anotherWay: boolean;
+  /**
+   * Orders start on the number pad: say the fact from memory, and cut only when it does not
+   * come. The master baker's level, where the tricks have to turn into known facts.
+   */
+  readonly recall: boolean;
   /** Stars the round needs to count as mastered. */
   readonly masteryStars: 2 | 3;
   /** Every order the level may ask for, as it lands on the counter. */
@@ -86,6 +91,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 0,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => range(2, 5).flatMap((rows) => table(rows, [2, 5, 10])),
   },
@@ -100,6 +106,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 0,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     // Rows of the hard number: turned round, every row is a friendly 2, 5 or 10.
     pool: () =>
@@ -121,6 +128,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => table(3, range(2, 10)),
   },
@@ -135,6 +143,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => table(6, range(2, 10)),
   },
@@ -149,6 +158,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => table(4, range(2, 10)),
   },
@@ -163,6 +173,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 3,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => table(8, range(2, 10)),
   },
@@ -177,6 +188,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: false,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => table(6, range(3, 10)),
   },
@@ -191,6 +203,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: true,
     anotherWay: false,
+    recall: false,
     masteryStars: 2,
     pool: () => table(9, range(2, 10)),
   },
@@ -205,6 +218,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: false,
     anotherWay: true,
+    recall: false,
     masteryStars: 2,
     pool: () => table(7, range(3, 9)),
   },
@@ -219,6 +233,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: true,
     anotherWay: true,
+    recall: false,
     masteryStars: 2,
     pool: () =>
       [3, 4, 6, 7, 8, 9].flatMap((rows) =>
@@ -239,6 +254,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: true,
     anotherWay: true,
+    recall: false,
     masteryStars: 2,
     pool: () => range(3, 10).flatMap((rows) => table(rows, range(3, 10))),
   },
@@ -253,6 +269,7 @@ export const bakeryStages: readonly BakeryStage[] = [
     maxCuts: 1,
     ghost: true,
     anotherWay: true,
+    recall: true,
     masteryStars: 3,
     pool: () => HARD_FACTS,
   },
@@ -337,7 +354,10 @@ export function rehearse(orders: readonly Fact[], index: number, fact: Fact): Fa
   return orders.map((item, at) => (at === slot ? fact : item));
 }
 
-/** Seconds on the oven timer for one tray: more for a bigger tray, less without a cut. */
+/**
+ * Seconds on the oven timer for one tray: more for a bigger tray, less without a cut, and least
+ * when the tray is meant to come from memory.
+ */
 export const BAKERY_PACES = [
   { id: 'off', label: 'paceOff', base: 0 },
   { id: 'relaxed', label: 'paceRelaxed', base: 60 },
@@ -347,11 +367,11 @@ export const BAKERY_PACES = [
 
 export type BakeryPace = (typeof BAKERY_PACES)[number]['id'];
 
-export function ovenSeconds(pace: BakeryPace, fact: Fact, cut: boolean): number {
+export function ovenSeconds(pace: BakeryPace, fact: Fact, cut: boolean, recall = false): number {
   const base = BAKERY_PACES.find((item) => item.id === pace)?.base ?? 0;
   if (!base) return 0;
   const size = 0.7 + 0.6 * Math.min(1, product(fact) / 60);
-  return Math.round(base * size * (cut ? 1 : 0.6));
+  return Math.round(base * size * (recall ? 0.45 : cut ? 1 : 0.6));
 }
 
 export function parseBakeryPace(value: unknown): BakeryPace {
@@ -362,24 +382,39 @@ export function parseBakeryPace(value: unknown): BakeryPace {
 export interface Bake {
   readonly firstTry: boolean;
   readonly trick: boolean;
+  /** Said straight from memory, without cutting the tray. */
+  readonly memory?: boolean;
   /** Baked before the oven timer ran out. */
   readonly perfect: boolean;
   readonly golden: boolean;
   readonly cake: boolean;
 }
 
-export const POINTS = { order: 10, firstTry: 10, trick: 10, perfect: 15, secondWay: 15 } as const;
+export const POINTS = {
+  order: 10,
+  firstTry: 10,
+  trick: 10,
+  memory: 20,
+  perfect: 15,
+  secondWay: 15,
+} as const;
 
 /** Points for a tray: the cake and the golden oven double the tray, not the timer bonus. */
 export function bakePoints(bake: Bake): number {
   const tray =
-    (POINTS.order + (bake.firstTry ? POINTS.firstTry : 0) + (bake.trick ? POINTS.trick : 0)) *
+    (POINTS.order +
+      (bake.firstTry ? POINTS.firstTry : 0) +
+      (bake.trick ? POINTS.trick : 0) +
+      (bake.memory ? POINTS.memory : 0)) *
     (bake.cake ? 2 : 1) *
     (bake.golden ? 2 : 1);
   return tray + (bake.perfect ? POINTS.perfect : 0);
 }
 
-/** Three stars when every tray but one was right first time, two for four of seven. */
+/**
+ * Three stars when every tray but one was right first time, two for four of seven. On a recall
+ * level only trays said from memory count: cutting still sells, but it is not mastery yet.
+ */
 export function roundStars(firstTries: number): 1 | 2 | 3 {
   return firstTries >= ROUND_LENGTH - 1 ? 3 : firstTries >= 4 ? 2 : 1;
 }
