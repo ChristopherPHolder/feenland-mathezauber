@@ -447,9 +447,10 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+/* 1–7 on top; 8, 9, 0, erase and a wide Check below, so "Comprobar" fits too. */
 .pad {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 .pad-key {
@@ -468,6 +469,7 @@
   height: 22px;
 }
 .pad-key.check {
+  grid-column: span 3;
   background: var(--pink);
   color: var(--paper);
   font-size: 17px;
@@ -511,6 +513,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* Scroll the card rather than squash its rows into each other. */
+  .controls > * {
+    flex-shrink: 0;
+  }
 }
 /* A phone on its side: everything compact. */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -536,6 +542,9 @@
   }
   .pad-key {
     min-height: 40px;
+  }
+  .pan-chip {
+    min-height: 34px;
   }
   .slot {
     height: 30px;
