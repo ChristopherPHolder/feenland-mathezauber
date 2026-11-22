@@ -503,7 +503,10 @@ export interface Band {
 export const BAND_WIDTH = 4.2;
 export const BAND_HEIGHT = 1.4;
 
-const mat = (color: string, extra: Partial<{ emissive: string; e: number; r: number }> = {}) =>
+export const mat = (
+  color: string,
+  extra: Partial<{ emissive: string; e: number; r: number }> = {},
+) =>
   new MeshStandardMaterial({
     color,
     roughness: extra.r ?? 0.7,
@@ -511,12 +514,12 @@ const mat = (color: string, extra: Partial<{ emissive: string; e: number; r: num
     emissiveIntensity: extra.e ?? 1,
   });
 
-function sphere(radius: number, material: MeshStandardMaterial, segments = 16) {
+export function sphere(radius: number, material: MeshStandardMaterial, segments = 16) {
   return new Mesh(new SphereGeometry(radius, segments, Math.round(segments * 0.7)), material);
 }
 
 /** A pivot at `y` that a body part hangs from, so it nods or squashes about that point. */
-function pivot(parent: Group, x: number, y: number, z: number) {
+export function pivot(parent: Group, x: number, y: number, z: number) {
   const joint = new Group();
   joint.position.set(x, y, z);
   parent.add(joint);
@@ -524,7 +527,7 @@ function pivot(parent: Group, x: number, y: number, z: number) {
 }
 
 /** A hop for the finale: musicians leap one after another in a wave along the log. */
-function partyHop(groove: Groove, index: number) {
+export function partyHop(groove: Groove, index: number) {
   if (groove.party < 0 || groove.calm) return 0;
   const x = groove.party * 2.4 - index * 0.2;
   return x < 0 ? 0 : Math.max(0, Math.sin(x * Math.PI)) * 0.22;
@@ -534,7 +537,7 @@ function partyHop(groove: Groove, index: number) {
  * The shared groove of every musician: the body squashes and stretches from its feet on the beat,
  * the head nods, and a musician whose layer is not playing dozes with its head down.
  */
-function groove(body: Group, head: Group, g: Groove, playing: boolean, tilt = 0) {
+export function groove(body: Group, head: Group, g: Groove, playing: boolean, tilt = 0) {
   const live = playing ? g.level : 0;
   squashStretch(1 + bounceSquash(g.phase) * 0.07 * live, body.scale);
   const doze = playing || g.calm ? 0 : Math.sin(g.t * 1.3) * 0.03;

@@ -10,8 +10,9 @@ import {
   TICKS,
   unevenSizes,
 } from './fractions';
-
-export type Random = () => number;
+import { pick, randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { shuffle, type Random } from '../../core/random';
 
 /** What is shared: round foods are cut from the middle, strips from end to end. */
 export type Food = 'pie' | 'bar' | 'ribbon' | 'cake';
@@ -98,18 +99,6 @@ export const ROUND_LENGTH = SHARES + 1;
 /** Three first-try shares in a row bring out the golden spoon: points double until a slip. */
 export const GOLDEN_STREAK = 3;
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
-export function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
-
 // ---- Task makers ------------------------------------------------------------------------------
 
 const cutTask = (food: Food, parts: number, halved = false): CutTask => ({
@@ -127,7 +116,7 @@ function fairTask(random: Random, food: Food, parts: number, fair: boolean): Fai
     fair,
     sizes: fair
       ? equalSizes(parts)
-      : unevenSizes(parts, int(random, 0, parts - 1), 0.4 + random() * 0.2),
+      : unevenSizes(parts, randomInt(random, 0, parts - 1), 0.4 + random() * 0.2),
   };
 }
 
@@ -177,7 +166,7 @@ const drawing = (food: Food, sizes: readonly number[], jam: number): Drawing => 
 export function pickTask(random: Random, food: Food, share: Fraction): PickTask {
   const { n, d } = share;
   const right = drawing(food, equalSizes(d), n);
-  const uneven = drawing(food, unevenSizes(d, int(random, 0, d - 1), 0.5), n);
+  const uneven = drawing(food, unevenSizes(d, randomInt(random, 0, d - 1), 0.5), n);
   const otherD =
     [d + 1, d - 1, d * 2, d + 2].find((x) => x > n && x > 1 && !equivalent(frac(n, x), share)) ??
     d + 1;

@@ -1,0 +1,157 @@
+/* The duel's extras: the power-streak and sum-level meters, the flash of a big hit, the
+   charge bar's warning, and their motion (keyframes live with the rules that use them). */
+.duel-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+}
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.meter-name {
+  margin-right: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pip {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e9e4f2;
+  box-shadow: inset 0 0 0 2px #8f84b8;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.pip.is-on {
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #ff8a3d 70%);
+  box-shadow: inset 0 0 0 2px #b4501f;
+  transform: scale(1.15);
+}
+.tier-star {
+  width: 20px;
+  height: 20px;
+  fill: #e9e4f2;
+  stroke: #8f84b8;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.tier-star.is-on {
+  fill: var(--sun);
+  stroke: var(--amber-ink);
+}
+/* The dragon's element and the sprite's weak spot fill the roomy iPad landscape panel. */
+.info-chip {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .duel-info {
+    order: 3;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+  }
+  .info-chip {
+    display: inline-flex;
+  }
+  .meter-name {
+    font-size: 16px;
+  }
+  .pip {
+    width: 22px;
+    height: 22px;
+  }
+  .tier-star {
+    width: 26px;
+    height: 26px;
+  }
+}
+.callout[data-kind='power'] {
+  background: #8a5cf6;
+  color: var(--paper);
+}
+.callout[data-kind='ko'] {
+  background: var(--gold);
+  font-size: clamp(24px, 5vw, 36px);
+}
+.callout[data-kind='storm'] {
+  background: #2a2148;
+  color: var(--sun);
+}
+.charge.is-high .bar-fill {
+  background: linear-gradient(90deg, #ff8a3d, #ff3b6b);
+}
+/* A soft flash over the arena when a big hit lands or a zap strikes. */
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 70% 50%, #fffefc, #ffe27a88 45%, transparent 75%);
+}
+.flash[data-kind='power'] {
+  background: radial-gradient(circle at 70% 50%, #fffefc, #c9a8ffaa 45%, transparent 75%);
+}
+.flash[data-kind='zap'] {
+  background: radial-gradient(circle at 25% 55%, #fffefc, #ffe27a99 40%, transparent 75%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flash {
+    animation: flash 0.4s ease-out both;
+  }
+  .flash[data-kind='ko'] {
+    animation-duration: 0.9s;
+  }
+  .charge.is-high {
+    animation: charge-warn 0.5s ease-in-out infinite;
+  }
+  .pip.is-on {
+    animation: pip-pop 0.3s ease-out both;
+  }
+}
+@keyframes flash {
+  0% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes charge-warn {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px #2a214822,
+      0 0 0 4px #ff3b6b55;
+  }
+}
+@keyframes pip-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1.15);
+  }
+}
+:host-context(.calm-motion) .flash,
+:host-context(.calm-motion) .charge.is-high,
+:host-context(.calm-motion) .pip.is-on {
+  animation: none;
+}

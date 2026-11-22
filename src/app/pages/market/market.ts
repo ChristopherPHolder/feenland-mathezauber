@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   Component,
@@ -50,7 +51,6 @@ import {
   MarketTurn,
   parseMarketPace,
   purseTotal,
-  Random,
   replayMissed,
   roundStars,
   Step,

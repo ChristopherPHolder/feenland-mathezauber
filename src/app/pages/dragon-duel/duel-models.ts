@@ -55,6 +55,8 @@ export class SpriteModel {
   readonly root = new Group();
   /** Squashes, tilts and swells; the root carries position and turn. */
   readonly body = new Group();
+  /** Inside the body: each sprite's own idle (a rock, a wobble, a spin, a flutter). */
+  private readonly idle = new Group();
   /** Glows white on a hit and gold while charging. */
   readonly skin: MeshStandardMaterial;
   /** Parts that sway or flap in `update`. */
@@ -77,13 +79,14 @@ export class SpriteModel {
     const belly = paint(look.belly);
     const trim = paint(look.trim);
     this.root.add(this.body);
+    this.body.add(this.idle);
     this.buildBody(id, belly, trim);
     this.buildFace(id);
     this.root.scale.setScalar(spriteScale(id));
   }
 
   private add(...objects: Object3D[]) {
-    this.body.add(...objects);
+    this.idle.add(...objects);
   }
 
   private buildBody(id: SpriteId, belly: MeshStandardMaterial, trim: MeshStandardMaterial) {
@@ -341,15 +344,65 @@ export class SpriteModel {
     for (const eye of this.eyes) eye.scale.y = closed ? 0.15 : 1;
   }
 
-  /** Idle motion: wings flap, flames flicker, swirls turn. `calm` holds it still. */
-  update(t: number, calm: boolean) {
+  /**
+   * Idle motion: wings flap, flames flicker, swirls turn, and each sprite has its own habit:
+   * Pebble rocks and hops, Puddle wobbles like jelly, Bramble sways, Gusty twirls, Cinder
+   * flickers, the moth flutters on the spot, Frost turns slowly and Grumble rumbles. `fierce`
+   * (a wind-up or the boss's storm) makes it all quicker. `calm` holds it still.
+   */
+  update(t: number, calm: boolean, fierce = 0) {
     const idle = calm ? 0 : 1;
+    const pose = this.idle;
+    const quick = 1 + fierce;
+    pose.position.set(0, 0, 0);
+    pose.rotation.set(0, 0, 0);
+    pose.scale.set(1, 1, 1);
+    if (!calm) {
+      switch (this.id) {
+        case 'pebble': {
+          pose.rotation.z = Math.sin(t * 2.2 * quick) * 0.08;
+          const hop = (t * 0.45) % 1;
+          pose.position.y = hop < 0.12 ? Math.sin((hop / 0.12) * Math.PI) * 0.12 : 0;
+          break;
+        }
+        case 'puddle': {
+          const wobble = Math.sin(t * 5 * quick) * 0.05;
+          pose.scale.set(1 - wobble * 0.6, 1 + wobble, 1 - wobble * 0.6);
+          break;
+        }
+        case 'bramble':
+          pose.rotation.z = Math.sin(t * 1.4 * quick) * 0.07;
+          break;
+        case 'gusty':
+          pose.rotation.y = Math.sin(t * 1.3 * quick) * 0.6;
+          pose.rotation.z = Math.sin(t * 2.6) * 0.06;
+          break;
+        case 'cinder':
+          pose.scale.y = 1 + Math.sin(t * 11 * quick) * 0.02 + Math.sin(t * 17) * 0.015;
+          break;
+        case 'moth':
+          pose.position.y = Math.sin(t * 6 * quick) * 0.05;
+          pose.rotation.z = Math.sin(t * 3) * 0.05;
+          break;
+        case 'frost':
+          pose.rotation.y = Math.sin(t * 0.8) * 0.35;
+          break;
+        case 'grumble':
+          pose.position.x = Math.sin(t * 31) * 0.008 * quick;
+          pose.rotation.z = Math.sin(t * 1.1) * 0.05;
+          break;
+      }
+    }
     this.wings.forEach((part, index) => {
       const side = index % 2 ? 1 : -1;
       if (this.id === 'moth') part.rotation.y = side * (0.3 + Math.sin(t * 7) * 0.45 * idle);
       else if (this.id === 'cinder') part.scale.y = 1 + Math.sin(t * 9 + index) * 0.14 * idle;
-      else part.rotation.x = Math.sin(t * 3 + index) * 0.2 * idle;
+      else if (this.id === 'grumble') {
+        // The bolt flickers, wildly in a storm.
+        part.visible = calm || Math.sin(t * (7 + fierce * 20)) > -0.85;
+        part.rotation.z = Math.sin(t * 4 * quick) * 0.15 * idle;
+      } else part.rotation.x = Math.sin(t * 3 * quick + index) * 0.2 * idle;
     });
-    for (const part of this.spin) part.rotation.y = t * 1.6 * idle;
+    for (const part of this.spin) part.rotation.y = t * 1.6 * quick * idle;
   }
 }

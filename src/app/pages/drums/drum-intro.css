@@ -174,14 +174,17 @@ h2 {
   color: var(--muted);
   font-size: 15px;
 }
-.gallery {
+.gallery,
+.band-collection {
   margin-top: 18px;
 }
-.gallery h3 {
+.gallery h3,
+.band-collection h3 {
   margin: 0;
   font-size: 18px;
 }
-.gallery p {
+.gallery p,
+.band-collection > p {
   margin: 4px 0 10px;
   color: var(--muted);
 }

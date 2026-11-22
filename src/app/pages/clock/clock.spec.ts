@@ -1,10 +1,11 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Clock } from './clock';
-import { ClockItem, seeded, startDial, timeChoices } from './clock-levels';
+import { ClockItem, startDial, timeChoices } from './clock-levels';
 import { clockTranslations } from './clock-messages';
 import { ClockScores } from './clock-scores';
 import { at, digital, minuteOf, wrapDial } from './clock-time';

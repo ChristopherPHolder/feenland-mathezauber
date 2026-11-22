@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { GOODS, seeded } from './market-levels';
+import { GOODS } from './market-levels';
+import { seeded } from '../../core/random';
 import { EURO } from './market-money';
 import {
   checkCounter,

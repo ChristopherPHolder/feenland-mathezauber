@@ -1,4 +1,5 @@
-import { BakeryStage, CutDir, Fact, product, Random } from './bakery-levels';
+import { type Random } from '../../core/random';
+import { BakeryStage, CutDir, Fact, product } from './bakery-levels';
 import { cutPieces, Piece } from './tray-geometry';
 
 /**
@@ -26,9 +27,22 @@ export interface OrderState {
   readonly totalSlips: number;
   /** The first way, while the child tries to cut a baked tray another way. */
   readonly firstWay: string | null;
+  /** The first way's sum, to show next to the second way once both are done. */
+  readonly firstSum: WaySum | null;
   readonly secondWay: boolean;
   /** The level's trick was used on the first way. */
   readonly trick: boolean;
+  /** Answering straight from memory: the total, with no cut. A slip hands the knife back. */
+  readonly memory: boolean;
+}
+
+/**
+ * How a cut tray adds up: its pieces (35 + 7), or the full ghost tray less the nibbled line
+ * (48 − 6). Only shown once the tray is baked, so it never gives an answer away.
+ */
+export interface WaySum {
+  readonly parts: readonly number[];
+  readonly ghost: boolean;
 }
 
 export type HelpKey =
@@ -47,7 +61,8 @@ export type HelpKey =
   | 'ownPieces'
   | 'ownTwins'
   | 'ownGhost'
-  | 'lookCard';
+  | 'lookCard'
+  | 'memoryMiss';
 
 /** Help after a wrong answer: it points at the tray's structure, never at the answer. */
 export interface Help {
@@ -86,15 +101,43 @@ export function startOrder(stage: BakeryStage, fact: Fact): OrderState {
     slips: 0,
     totalSlips: 0,
     firstWay: null,
+    firstSum: null,
     secondWay: false,
     trick: false,
+    memory: stage.recall,
+    ...(stage.recall ? { phase: 'total' as const } : {}),
   };
+}
+
+/** "I know it!": skip the knife and say the total from memory, before any cut. */
+export function canRecall(stage: BakeryStage, state: OrderState): boolean {
+  // Not after a slip: a memory guess gone wrong is worked out with the knife, not guessed again.
+  return (
+    stage.cut &&
+    state.phase === 'cut' &&
+    !state.cuts.length &&
+    !state.ghost &&
+    !state.firstWay &&
+    state.slips === 0
+  );
+}
+
+export function recall(stage: BakeryStage, state: OrderState): OrderState {
+  return canRecall(stage, state) ? { ...state, phase: 'total', memory: true } : state;
+}
+
+/** Back to the knife from the memory pad: cutting is always allowed, it just pays less. */
+export function useKnife(state: OrderState): OrderState {
+  return state.phase === 'total' && state.memory
+    ? { ...state, phase: 'cut', memory: false }
+    : state;
 }
 
 /** Turning is allowed before the first cut: same cookies, rows and columns swap. */
 export function canTurn(state: OrderState): boolean {
   return (
-    (state.phase === 'cut' || (state.phase === 'total' && !state.cuts.length && !state.ghost)) &&
+    (state.phase === 'cut' ||
+      (state.phase === 'total' && !state.memory && !state.cuts.length && !state.ghost)) &&
     !state.cuts.length &&
     !state.ghost &&
     state.fact.rows !== state.fact.cols
@@ -228,8 +271,19 @@ export interface Answer {
 export function answerGhost(state: OrderState, value: number): Answer {
   const full = ghostFact(state);
   if (state.phase !== 'ghost' || !full) return { state, right: false };
-  if (value === product(full))
-    return { state: { ...state, ghostValue: value, phase: 'total' }, right: true };
+  if (value === product(full)) {
+    // On the second way the total is already known: naming the full tray finishes it.
+    const second = !!state.firstWay;
+    return {
+      state: {
+        ...state,
+        ghostValue: value,
+        phase: second ? 'baked' : 'total',
+        secondWay: second || state.secondWay,
+      },
+      right: true,
+    };
+  }
   return {
     state: { ...state, slips: state.slips + 1 },
     right: false,
@@ -295,6 +349,25 @@ export function answerTotal(state: OrderState, value: number): Answer {
   if (state.phase !== 'total') return { state, right: false };
   const shown = shownFact(state);
   if (value === product(shown)) return { state: { ...state, phase: 'baked' }, right: true };
+  if (state.memory) {
+    // Not from memory this time: the knife comes back, so the trick can work it out.
+    const added =
+      shown.rows > 1 &&
+      shown.cols > 1 &&
+      value === shown.rows + shown.cols &&
+      value !== product(shown);
+    return {
+      state: { ...state, slips: state.slips + 1, phase: 'cut', memory: false },
+      right: false,
+      help: added
+        ? {
+            key: 'addedFactors',
+            values: { sum: value, a: shown.rows, b: shown.cols },
+            pulse: 'row',
+          }
+        : { key: 'memoryMiss' },
+    };
+  }
   const help = totalHelp(state, value);
   // Only slips the game cannot explain move the help on to the recipe card.
   const known = ['addedFactors', 'ghostFull', 'onePiece', 'oneTwin'].includes(help.key);
@@ -355,6 +428,7 @@ export function tryAnotherWay(state: OrderState): OrderState {
   return {
     ...state,
     firstWay: cutSignature(state),
+    firstSum: waySum(state),
     phase: 'cut',
     dir: null,
     cuts: [],
@@ -362,6 +436,17 @@ export function tryAnotherWay(state: OrderState): OrderState {
     values: [],
     active: 0,
   };
+}
+
+/** The sum a cut tray was worked out with, or null before every piece is named. */
+export function waySum(state: OrderState): WaySum | null {
+  if (state.ghost) {
+    return state.ghostValue === null
+      ? null
+      : { parts: [state.ghostValue, ghostLine(state)], ghost: true };
+  }
+  if (!state.cuts.length || state.values.some((value) => value === null)) return null;
+  return { parts: state.values as number[], ghost: false };
 }
 
 /** Whether the cut made is the level's trick. */
@@ -417,34 +502,51 @@ export function guideGaps(
   return open.length ? { dir, gaps: open } : null;
 }
 
-/** Four big choices for a piece: the product, a row too many or few, and the added factors. */
+/**
+ * Four big choices for a piece: the product, the added factors, and near misses (a row too
+ * many or too few, one off, ten off). The near misses are drawn so that the answer can be the
+ * smallest, the biggest or anywhere between: with "a row more" and "a row less" every time, the
+ * answer was always the middle one and could be picked without working anything out.
+ */
 export function pieceChoices(piece: Fact, random: Random = Math.random): number[] {
   const { rows, cols } = piece;
   const answer = rows * cols;
-  const near = [
-    rows > 1 && cols > 1 ? rows + cols : 0,
-    answer + cols,
-    answer - cols,
-    answer + rows,
-    answer - rows,
-    answer + 1,
-    answer - 1,
-    answer + 10,
-    answer * 2,
-  ];
-  const picked: number[] = [];
-  for (const value of near) {
-    if (picked.length === 3) break;
-    if (value > 0 && value !== answer && !picked.includes(value) && value <= 120)
-      picked.push(value);
+  const usable = (value: number, taken: readonly number[]) =>
+    value > 0 && value <= 120 && value !== answer && !taken.includes(value);
+  const sum = rows > 1 && cols > 1 && usable(rows + cols, []) ? [rows + cols] : [];
+  const steps = [...new Set([cols, rows, 1, 10, 2 * cols])];
+  const above = shuffled(
+    random,
+    steps.map((step) => answer + step),
+  );
+  const below = shuffled(
+    random,
+    steps.map((step) => answer - step),
+  );
+  // How many near misses sit under the answer: any number, as far as small answers allow.
+  const misses = 3 - sum.length;
+  const target = Math.floor(random() * (misses + 1));
+  const near: number[] = [];
+  while (near.length < misses) {
+    const taken = [...sum, ...near];
+    const under = near.filter((value) => value < answer).length;
+    const [side, other] = under < target ? [below, above] : [above, below];
+    const value =
+      side.find((item) => usable(item, taken)) ?? other.find((item) => usable(item, taken));
+    if (value === undefined) break;
+    near.push(value);
   }
-  // Keep the added factors and one near miss, and shuffle where the answer sits.
-  const choices = [answer, ...picked];
-  for (let index = choices.length - 1; index > 0; index--) {
+  const picked = [...sum, ...near];
+  return shuffled(random, [answer, ...picked]);
+}
+
+function shuffled<T>(random: Random, items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
     const other = Math.floor(random() * (index + 1));
-    [choices[index], choices[other]] = [choices[other], choices[index]];
+    [copy[index], copy[other]] = [copy[other], copy[index]];
   }
-  return choices;
+  return copy;
 }
 
 /** The picture card: the level's trick worked through with other numbers than the order's. */

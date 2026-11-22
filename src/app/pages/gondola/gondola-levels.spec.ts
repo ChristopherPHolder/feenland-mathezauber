@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import { GondolaFrame, layoutTotal, sceneLayout } from './gondola-frame';
 import {
@@ -17,9 +18,10 @@ import {
   gondolaStages,
   isMastered,
   Move,
+  MAX_ENCORES,
+  queueEncore,
   roundStars,
   ruleCard,
-  seeded,
   shapeOf,
   swapped,
   turnPoints,
@@ -201,15 +203,35 @@ describe('answers and help', () => {
     expect(classifyAnswer(add(8, 5), 'fill', 12)).toBe('other');
   });
 
-  it('offers four answers in counting order, the stop-at-ten slip among them', () => {
-    for (let seed = 1; seed < 30; seed++) {
+  it('offers four answers in counting order, the stop-at-ten slip among them sometimes', () => {
+    let tens = 0;
+    for (let seed = 1; seed < 60; seed++) {
       const choices = answerChoices(add(8, 5), seeded(seed));
       expect(choices).toHaveLength(4);
       expect(new Set(choices).size).toBe(4);
       expect(choices).toContain(13);
-      expect(choices).toContain(10);
       expect([...choices].sort((x, y) => x - y)).toEqual(choices);
-      expect(choices.every((n) => n >= 1)).toBe(true);
+      expect(choices.every((n) => n >= 1 && n <= 99)).toBe(true);
+      if (choices.includes(10)) tens++;
+    }
+    expect(tens).toBeGreaterThan(5);
+  });
+
+  it('puts the answer in every place equally often, so its place gives nothing away', () => {
+    const random = seeded(11);
+    for (const level of gondolaStages.filter((stage) => stage.choices)) {
+      const places = [0, 0, 0, 0];
+      let asked = 0;
+      for (let round = 0; round < 40; round++) {
+        for (const item of createRound(level, random)) {
+          places[answerChoices(item, random).indexOf(shapeOf(item).answer)]++;
+          asked++;
+        }
+      }
+      for (const count of places) {
+        expect(count / asked).toBeGreaterThan(0.17);
+        expect(count / asked).toBeLessThan(0.33);
+      }
     }
   });
 
@@ -280,5 +302,33 @@ describe('scoring', () => {
         built: ['gondola-2', 'gondola-2', 7, 'gondola-5'],
       }),
     ).toEqual({ best: { 'gondola-2': 120 }, built: ['gondola-2', 'gondola-5'] });
+  });
+});
+
+describe('missed sums', () => {
+  const queue = (n: number) => ({
+    items: Array.from({ length: n }, (_, index) => add(10 + index, 9)),
+    encore: Array.from({ length: n }, () => false),
+  });
+
+  it('come back two cabins later, and the summit cabin stays last', () => {
+    const later = queueEncore(queue(8), 1)!;
+    expect(later.items).toHaveLength(9);
+    expect(later.items[4]).toEqual(add(11, 9));
+    expect(later.encore[4]).toBe(true);
+    expect(later.items[8]).toEqual(add(17, 9));
+    const late = queueEncore(queue(8), 6)!;
+    expect(late.items[7]).toEqual(add(16, 9));
+    expect(late.items[8]).toEqual(add(17, 9));
+  });
+
+  it('never repeat the summit cabin or a sum that already came back, and stay few', () => {
+    expect(queueEncore(queue(8), 7)).toBeNull();
+    let round = queueEncore(queue(8), 0)!;
+    expect(queueEncore(round, 3)).toBeNull();
+    for (let index = 1; round.encore.filter(Boolean).length < MAX_ENCORES; index++) {
+      round = queueEncore(round, index) ?? round;
+    }
+    expect(queueEncore(round, 4)).toBeNull();
   });
 });

@@ -209,6 +209,22 @@
   }
 }
 
+/* A phone held upright with help showing: the board and the answers give up a little height so
+   Pom's drum card stays on screen, above the home bar. */
+@container play (max-width: 599px) {
+  .play-area.with-help .answer {
+    min-height: clamp(52px, 7dvh, 112px);
+  }
+}
+@media (orientation: portrait) and (max-width: 599px) {
+  .play-area.with-help {
+    grid-template-rows: minmax(150px, 1fr) auto;
+  }
+  .play-area.with-help .board {
+    min-height: 150px;
+  }
+}
+
 /* Sideways: the board fills the height on the left, the controls take the right. */
 @media (orientation: landscape) {
   .play-area {
@@ -232,6 +248,10 @@
     display: grid;
     align-self: stretch;
     width: min(100%, 34dvh, 340px);
+  }
+  /* With the hint and the drum card under the answers, a smaller chart keeps it all on screen. */
+  .play-area.with-help .chart-side {
+    width: min(100%, 24dvh, 340px);
   }
   .play-area .chart-inset {
     display: none;

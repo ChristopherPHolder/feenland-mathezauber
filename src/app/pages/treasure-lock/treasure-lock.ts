@@ -26,8 +26,10 @@ import { LockFrame } from './lock-frame';
 import { lockText, LockMessageKey } from './lock-messages';
 import { LockReward, RewardKind } from './lock-reward';
 import {
+  canReach,
   cast,
   chestCoins,
+  encoreSlot,
   createRound,
   FEVER_STREAK,
   hourglassSeconds,
@@ -53,14 +55,23 @@ import { saved } from '../../core/saved';
 
 interface Round {
   readonly locks: readonly LockPuzzle[];
+  /** The chest being opened, which is also its slot in the HUD. */
   readonly index: number;
+  /** Locks played so far, a replayed one included: the 3D dial resets on every new turn. */
+  readonly turn: number;
+  /** This lock was opened with missing keys before and is back for a second try. */
+  readonly encore: boolean;
+  /** A round brings back at most one lock. */
+  readonly encoreUsed: boolean;
   readonly value: number;
   /** Every hop cast on this lock, thorns included: this is what the keys count. */
   readonly hops: readonly Spell[];
   /** The hops since the start number, as the trail under the dial shows them. */
   readonly trail: readonly Spell[];
-  /** Golden keys won per opened lock. */
+  /** Golden keys won per chest, in chest order; a second try keeps the better count. */
   readonly keys: readonly number[];
+  /** Keys the last opened lock won, for the reward card. */
+  readonly won: number;
   readonly score: number;
   /** Coins the last opened chest paid, for the reward card. */
   readonly gain: number;
@@ -73,7 +84,7 @@ interface Round {
   readonly hopCount: number;
 }
 
-type Status = 'ready' | 'thorn' | 'gem' | 'sand' | 'fever' | 'opened';
+type Status = 'ready' | 'thorn' | 'gem' | 'sand' | 'fever' | 'opened' | 'encore';
 
 const PACE_KEY = 'feenland.treasure-lock-pace.v1';
 const BOUNCE_DELAY = 480;
@@ -139,7 +150,7 @@ export class TreasureLock {
 
   protected readonly lock = computed(() => {
     const round = this.round();
-    return round.locks[Math.min(round.index, ROUND_LENGTH - 1)];
+    return round.locks[Math.min(round.index, round.locks.length - 1)];
   });
   protected readonly big = computed(() => this.round().index === ROUND_LENGTH - 1);
   /** How much sand is left in the hourglass, from 1 down to 0. */
@@ -159,16 +170,25 @@ export class TreasureLock {
     const halving = this.lock().spells.find((spell) => unsplittable(round.value, spell));
     return halving && round.phase === 'ready' ? this.t('cannotHalve', { n: round.value }) : '';
   });
+  /**
+   * Pip has hopped where no spell gets it to the keyhole any more: past it with only + spells,
+   * or 1 short with +2 as the smallest hop. Only "Back to the start" helps then, and the child
+   * is told so, without being told which hops would have worked.
+   */
+  protected readonly stuck = computed(() => {
+    const round = this.round();
+    return round.phase === 'ready' && !canReach(this.lock(), round.value);
+  });
   /** After a few extra hops Pip reminds the child of the level's trick, never of the answer. */
   protected readonly showHint = computed(() => {
     const round = this.round();
-    return round.phase === 'ready' && round.hops.length >= this.lock().par + 2;
+    return round.phase === 'ready' && !this.stuck() && round.hops.length >= this.lock().par + 2;
   });
   /** What the reward card over the dial shows while a chest stands open. */
   protected readonly reward = computed(() => {
     const round = this.round();
     if (round.phase !== 'opened') return null;
-    const keys = round.keys.at(-1) ?? 1;
+    const keys = round.won;
     const kind: RewardKind = this.big()
       ? 'big'
       : this.status() === 'fever'
@@ -196,7 +216,7 @@ export class TreasureLock {
     const round = this.round();
     const lock = this.lock();
     return {
-      lock: round.index,
+      lock: round.turn,
       max: lock.max,
       start: lock.start,
       target: lock.target,
@@ -323,6 +343,10 @@ export class TreasureLock {
     const lock = this.lock();
     const stars = lockStars(round.hops.length, lock.par);
     const streak = stars === 3 ? round.streak + 1 : 0;
+    // A second try keeps whichever count of keys is better for that chest.
+    const keys = round.encore
+      ? round.keys.map((won, slot) => (slot === round.index ? Math.max(won, stars) : won))
+      : [...round.keys, stars];
     const crystal = round.crystal === 'shining';
     const coins = chestCoins({
       stars,
@@ -334,7 +358,8 @@ export class TreasureLock {
     this.round.set({
       ...round,
       phase: 'opened',
-      keys: [...round.keys, stars],
+      keys,
+      won: stars,
       streak,
       score: round.score + coins,
       gain: coins,
@@ -350,11 +375,17 @@ export class TreasureLock {
     clearTimeout(this.timer);
     const round = this.round();
     if (round.phase !== 'opened') return;
-    if (round.index + 1 < ROUND_LENGTH) {
-      const index = round.index + 1;
+    // Before the big chest, the lock that cost the most keys comes back once.
+    const again =
+      !round.encoreUsed && round.keys.length === ROUND_LENGTH - 1 ? encoreSlot(round.keys) : null;
+    const index = again ?? round.keys.length;
+    if (index < ROUND_LENGTH) {
       this.round.set({
         ...round,
         index,
+        turn: round.turn + 1,
+        encore: again !== null,
+        encoreUsed: round.encoreUsed || again !== null,
         value: round.locks[index].start,
         hops: [],
         trail: [],
@@ -362,7 +393,7 @@ export class TreasureLock {
         crystal: 'none',
         phase: 'ready',
       });
-      this.status.set('ready');
+      this.status.set(again === null ? 'ready' : 'encore');
       this.startSand();
       this.focusSpells();
       return;
@@ -406,6 +437,8 @@ export class TreasureLock {
         return this.t('gem');
       case 'sand':
         return this.t('sandOut');
+      case 'encore':
+        return this.t('encore');
       case 'fever':
       case 'opened': {
         const hops = round.hops.length;
@@ -413,7 +446,10 @@ export class TreasureLock {
           hops <= lock.par
             ? this.t('perfect', { n: hops })
             : this.t('opened', { n: hops, par: lock.par });
-        return this.status() === 'fever' ? `${text} ${this.t('fever')}` : text;
+        const better = round.encore
+          ? ` ${this.t('encoreKeys', { n: round.keys[round.index] })}`
+          : '';
+        return this.status() === 'fever' ? `${text} ${this.t('fever')}${better}` : text + better;
       }
       default:
         return this.t('ready');
@@ -433,10 +469,14 @@ export class TreasureLock {
     return {
       locks,
       index: 0,
+      turn: 0,
+      encore: false,
+      encoreUsed: false,
       value: locks[0].start,
       hops: [],
       trail: [],
       keys: [],
+      won: 0,
       score: 0,
       gain: 0,
       streak: 0,
