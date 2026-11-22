@@ -6,7 +6,7 @@ import { routes } from '../../app.routes';
 import { emptyProgress } from '../../core/catalog';
 import { ProgressService } from '../../core/progress';
 import { LocaleService } from '../../core/locale';
-import { Locale } from '../../core/messages';
+import { en as app, Locale } from '../../core/messages';
 import { BUBBLE_PACE_KEY } from './bubble-pace';
 import { COACH_KEY } from './coach-memory';
 import { CrocodileGame } from './crocodile-game';
@@ -117,9 +117,10 @@ describe('the hungry crocodile game', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.mastered).toContain('crocodile-1');
     expect(progress.stars?.['crocodile-1']).toBe(3);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    element.querySelector<HTMLButtonElement>('button.button.secondary')!.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'crocodile-1']);
+    // The winnings open over the card by themselves: three stars and the mastery award.
+    const winnings = element.querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
+    expect(winnings.textContent).toContain(app.masteryEarned);
   });
   it('shows help after a wrong pick, counts one mistake per snack and still offers the next level', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
@@ -127,9 +128,28 @@ describe('the hungry crocodile game', () => {
     const element = fixture.nativeElement as HTMLElement;
     element.querySelector<HTMLButtonElement>('.intro button')!.click();
     fixture.detectChanges();
-    for (let n = 0; n < SNACKS; n++) {
+    const missed: ReturnType<typeof current>[] = [];
+    // The three missed snacks swim back, so the round grows by three.
+    for (let n = 0; n < SNACKS + 3; n++) {
       const question = current(element);
+      expect(element.querySelector('.snack-count')!.textContent).toContain(
+        `${n} of ${SNACKS + Math.min(n, 3)} snacks`,
+      );
+      if (n >= 3 && n < 6) {
+        // Each comes back two snacks later with its sides swapped, marked in the snack bar.
+        const before = missed[n - 3]!;
+        expect([question.left, question.right]).toEqual([before.right, before.left]);
+        expect(element.querySelector('.banner')?.textContent).toContain('swims back');
+        expect(element.querySelector('.snacks li.current')!.classList).toContain('back');
+        pick(element, question.answer);
+        fixture.detectChanges();
+        // A first try earns praise, unless the third in a row calls out the combo instead.
+        expect(element.querySelector('.banner')?.textContent).toContain(
+          n < 5 ? 'got it this time' : 'Three in a row',
+        );
+      }
       if (n < 3) {
+        missed.push(question);
         const wrong = (['<', '=', '>'] as const).filter((sign) => sign !== question.answer);
         pick(element, wrong[0]);
         fixture.detectChanges();
@@ -153,6 +173,12 @@ describe('the hungry crocodile game', () => {
         // A second wrong pick offers a different way to compare, still without numbers.
         expect(instruction()).toContain(crocodileTranslations.en.ruleCountUp);
         expect(instruction()).not.toMatch(/\d{2}|[02-9]/);
+        // Tapping the last choice straight away is ignored while Kiki shakes her head.
+        pick(element, question.answer);
+        fixture.detectChanges();
+        expect(element.querySelector('.slot-sign')).toBeNull();
+        vi.advanceTimersByTime(900);
+        fixture.detectChanges();
       }
       pick(element, question.answer);
       fixture.detectChanges();
@@ -161,6 +187,7 @@ describe('the hungry crocodile game', () => {
     }
     expect(element.textContent).toContain('Mistakes: 3');
     expect(element.textContent).toContain(crocodileTranslations.en.done);
+    expect(element.textContent).toContain(`You fed the crocodile ${SNACKS + 3} snacks.`);
     expect(element.querySelector('.hat-unlocked')).toBeNull();
     expect(element.querySelectorAll('.hat-slot.owned').length).toBe(0);
     expect(element.querySelector('.confetti')).toBeNull();
@@ -285,7 +312,8 @@ describe('the hungry crocodile game', () => {
       expect(element.querySelector('.side.snatched')).not.toBeNull();
     vi.advanceTimersByTime(1400);
     fixture.detectChanges();
-    expect(element.querySelector('.snack-count')!.textContent).toContain(`1 of ${SNACKS}`);
+    // The snatched snack swims back later, so the round is one snack longer.
+    expect(element.querySelector('.snack-count')!.textContent).toContain(`1 of ${SNACKS + 1}`);
     // The child never tapped that snack, so the coach shows the trick again while the heron waits.
     expect(element.querySelector('app-crocodile-coach')?.textContent).toContain(
       'Psst! Here is how to feed Kiki.',
@@ -305,7 +333,7 @@ describe('the hungry crocodile game', () => {
     expect(element.querySelector('app-heron.shooed')).not.toBeNull();
     vi.advanceTimersByTime(1400);
     fixture.detectChanges();
-    for (let n = 2; n < SNACKS; n++) {
+    for (let n = 2; n < SNACKS + 1; n++) {
       pick(element, current(element).answer);
       fixture.detectChanges();
       vi.advanceTimersByTime(1400);
@@ -352,7 +380,7 @@ describe('the hungry crocodile game', () => {
     expect(element.querySelector('app-heron')).toBeNull();
     vi.advanceTimersByTime(60000);
     fixture.detectChanges();
-    expect(element.querySelector('.snack-count')!.textContent).toContain(`1 of ${SNACKS}`);
+    expect(element.querySelector('.snack-count')!.textContent).toContain(`1 of ${SNACKS + 1}`);
     fixture.destroy();
     expect(() => vi.advanceTimersByTime(60000)).not.toThrow();
     // Sums get the longer maths time of the same pace.

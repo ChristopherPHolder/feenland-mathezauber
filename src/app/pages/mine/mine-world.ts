@@ -14,7 +14,17 @@ import {
   Vector3,
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
-import { clamp01, easeOut, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import {
+  clamp01,
+  easeOut,
+  easeOutBack,
+  EventCounter,
+  impactSquash,
+  shake,
+  smooth,
+  squashStretch,
+} from '../../shared/three/motion';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { MineFrame } from './mine-frame';
@@ -22,7 +32,8 @@ import type { Piles, Place, TreasureKind } from './mine-math';
 import { Cart, CART, MineKit, Moss, treasureModel } from './mine-models';
 
 const DEG = Math.PI / 180;
-const PITCH = 40;
+/** Height of the treasure that rises over a sent cart. */
+const TREASURE_Y = CART.height + 1.0;
 /** How far a sent cart rolls off to the right before the next one comes in. */
 const ROLL_OFF = 10;
 const PLACES: readonly Place[] = [0, 1, 2];
@@ -39,8 +50,10 @@ interface Flight {
   readonly grow?: boolean;
   /** The mesh shrinks away and is removed when it lands. */
   readonly vanish?: boolean;
-  /** A little shake before it lands (a bar about to crack). */
-  readonly shake?: boolean;
+  /** A shake that grows before it lands (a bar about to crack), in units. */
+  readonly shake?: number;
+  /** It lands with a squash and a bounce. */
+  readonly land?: boolean;
 }
 
 interface Spark {
@@ -56,15 +69,29 @@ interface Pile {
   readonly material: MeshStandardMaterial;
 }
 
-/** Where things stand for the cart layouts: Moss, the second cart and the main cart. */
-function layoutFor(places: 2 | 3, adding: boolean) {
-  if (adding)
+/** The second cart's track while adding on a narrow board: right behind the main cart. */
+const BACK_Z = -1.75;
+const BACK_SCALE = 0.8;
+
+/**
+ * Where things stand for the cart layouts: Moss, the second cart and the main cart. A wide
+ * board puts the second cart beside the main one; a narrow board (an upright phone, an iPad)
+ * puts it on a track behind, like the second line of a written sum, so the main cart can
+ * fill the width.
+ */
+function layoutFor(places: 2 | 3, adding: boolean, narrow: boolean) {
+  if (adding && !narrow)
     return places === 3
-      ? { moss: -4.05, other: -1.75, main: 1.45, otherScale: 0.66 }
-      : { moss: -3.2, other: -1.35, main: 1.25, otherScale: 0.7 };
-  return places === 3
-    ? { moss: -2.75, other: -6, main: 0.55, otherScale: 0.7 }
-    : { moss: -2.2, other: -6, main: 0.5, otherScale: 0.7 };
+      ? { moss: -4.05, other: -1.75, otherZ: 0, main: 1.45, otherScale: 0.66 }
+      : { moss: -3.2, other: -1.35, otherZ: 0, main: 1.25, otherScale: 0.7 };
+  const main = places === 3 ? 0.55 : 0.5;
+  return {
+    moss: places === 3 ? -2.75 : -2.2,
+    other: adding ? main : -6,
+    otherZ: adding ? BACK_Z : 0,
+    main,
+    otherScale: adding ? BACK_SCALE : 0.7,
+  };
 }
 
 /**
@@ -103,12 +130,24 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
   private readonly flights: Flight[] = [];
   private readonly sparks: Spark[] = [];
   private readonly sparkPool: Mesh[] = [];
+  private readonly landings: { mesh: Object3D; at: number }[] = [];
+  /** Glow bursts waiting for their moment (the snap of a fuse, the split of a crack). */
+  private readonly glowBursts: { at: number; world: Vector3; color: string; count: number }[] = [];
+  /** The light that flashes where ten fuse or a bar cracks. */
+  private readonly flashLight = new PointLight('#ffffff', 0, 4, 1.5);
+  private flash = { at: -10, power: 1 };
+  private readonly glow = new ParticleBurst({ glow: true, size: 0.16, gravity: -1.5, drag: 2 });
+  /** The camera's lean toward a regroup, and the jolt of a crack. */
+  private lean = { at: -10, target: new Vector3(), amount: 0, shake: 0 };
   private readonly treasures = new Map<TreasureKind, Group>();
   private treasure?: Group;
   private treasureAt = -1;
   private frame?: MineFrame;
-  private spots = layoutFor(2, false);
-  /** The main cart's ride: in from the left at the start, off to the right when sent. */
+  private spots = layoutFor(2, false, false);
+  /**
+   * The main cart's ride, as an offset from its spot: in from the left at the start, off to
+   * the right when sent. The second cart rides in on its own.
+   */
   private ride = { from: 0, to: 0, start: -1, duration: 1 };
   private otherRide = { from: 0, to: 0, start: -1, duration: 1 };
   private bumpAt = -10;
@@ -118,6 +157,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
   private burstAt = -10;
   private lodeSparkle = 0;
   private readonly probe = new Vector3();
+  private readonly cameraBase = new Vector3();
   private readonly counters = {
     taps: new EventCounter(),
     fuses: new EventCounter(),
@@ -160,6 +200,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       this.sparkPool.push(mesh);
       this.scene.add(mesh);
     }
+    this.scene.add(this.flashLight, this.glow);
     this.makeCarts(2);
   }
 
@@ -304,15 +345,24 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     // Rails and ties.
     const steel = kit.mat('#9aa3ad', { metalness: 0.7, roughness: 0.35 });
     const tie = kit.mat('#5e3b22', { roughness: 0.95 });
-    for (const z of [CART.depth / 2 + 0.02, -CART.depth / 2 - 0.02]) {
-      const rail = kit.block(steel, 40, 0.06, 0.07, 0, 0.03, z);
-      rail.receiveShadow = true;
-      this.scene.add(rail);
-    }
-    const ties = new InstancedMesh(kit.box, tie, 40);
+    // The front track, and the back track the second cart rides on while adding.
+    const tracks = [
+      { z: 0, half: CART.depth / 2 + 0.02 },
+      { z: BACK_Z, half: (CART.depth * BACK_SCALE) / 2 + 0.02 },
+    ];
+    for (const track of tracks)
+      for (const z of [track.z + track.half, track.z - track.half]) {
+        const rail = kit.block(steel, 40, 0.06, 0.07, 0, 0.03, z);
+        rail.receiveShadow = true;
+        this.scene.add(rail);
+      }
+    const ties = new InstancedMesh(kit.box, tie, 80);
     const matrix = new Matrix4();
-    for (let i = 0; i < 40; i++) {
-      matrix.makeScale(0.22, 0.05, CART.depth + 0.5).setPosition(-20 + i, 0.0, 0);
+    for (let i = 0; i < 80; i++) {
+      const track = tracks[i % 2];
+      matrix
+        .makeScale(0.22, 0.05, track.half * 2 + 0.46)
+        .setPosition(-20 + Math.floor(i / 2), 0.0, track.z);
       ties.setMatrixAt(i, matrix);
     }
     ties.receiveShadow = true;
@@ -489,36 +539,24 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
 
   private startOrder(frame: MineFrame, animate: boolean) {
     this.flights.length = 0;
+    this.glowBursts.length = 0;
+    for (const landing of this.landings) landing.mesh.scale.setScalar(1);
+    this.landings.length = 0;
     if (this.main.places !== frame.places) this.makeCarts(frame.places);
     for (const piles of [this.mainPiles, this.otherPiles])
       for (const pile of piles) {
         for (const mesh of pile.meshes) mesh.removeFromParent();
         pile.meshes.length = 0;
       }
-    this.spots = layoutFor(frame.places, frame.kind === 'add');
     this.syncPiles(this.mainPiles, frame.cart, this.main, false);
     if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
     this.other.root.visible = frame.kind === 'add';
-    this.other.root.scale.setScalar(this.spots.otherScale);
     const t = this.elapsed;
     const roll = animate && !this.calm;
-    this.ride = {
-      from: roll ? this.spots.main - ROLL_OFF : this.spots.main,
-      to: this.spots.main,
-      start: t,
-      duration: 1,
-    };
-    this.otherRide = {
-      from: roll ? this.spots.other - ROLL_OFF : this.spots.other,
-      to: this.spots.other,
-      start: t + 0.15,
-      duration: 1,
-    };
+    this.ride = { from: roll ? -ROLL_OFF : 0, to: 0, start: t, duration: 1 };
+    this.otherRide = { from: roll ? -ROLL_OFF : 0, to: 0, start: t + 0.15, duration: 1 };
     if (this.treasure) this.treasure.visible = false;
     this.treasureAt = -1;
-    const right = this.spots.main + this.main.width / 2;
-    this.lantern.position.set(right - 0.1, frame.kind === 'round' ? 2.45 : 2.05, -1.0);
-    this.bins.position.x = this.spots.main;
     this.binGroups.forEach((bin, place) => {
       bin.visible = place < frame.places;
       bin.position.x = this.main.columnX(place as Place);
@@ -526,8 +564,18 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const ledge = this.bins.getObjectByName('ledge');
     if (ledge) ledge.scale.x = this.main.width + 0.3;
     this.bins.visible = frame.kind === 'build' || frame.kind === 'step';
-    this.roomShelf.position.set(this.spots.moss + 0.1, 1.9, -2.0);
     this.frameCamera();
+  }
+
+  /** Puts the carts' spots, the lantern, the bins and the shelves where the layout says. */
+  private placeSet(narrow: boolean) {
+    const kind = this.frame?.kind;
+    this.spots = layoutFor(this.main.places, kind === 'add', narrow);
+    this.other.root.scale.setScalar(this.spots.otherScale);
+    const right = this.spots.main + this.main.width / 2;
+    this.lantern.position.set(right - 0.1, kind === 'round' ? 2.45 : 2.05, -1.0);
+    this.bins.position.x = this.spots.main;
+    this.roomShelf.position.set(this.spots.moss + 0.1, 1.9, -2.0);
   }
 
   /** Adds or removes pile items until each pile holds its count; new ones come from the bin. */
@@ -578,43 +626,80 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.flights.push(flight);
   }
 
-  /** Ten of a pile converge, burst, and one of the next place snaps out of the light. */
+  /**
+   * The fuse, about a second long: the ten gems (or bars) lift into a ring over their pile and
+   * hold there for a beat, so the ten can be seen, then pull together into one point; a flash,
+   * a glow burst and a nudge of the camera, and the bar (or block) drops into its own pile with
+   * a squash. The child tapped Fuse; the world only plays it.
+   */
   private playFuse(place: Place) {
     const up = (place + 1) as Place;
     const pile = this.mainPiles[place];
     const t = this.elapsed;
-    const point = new Vector3(this.main.columnX(up), CART.height + 0.55, 0.1);
+    const centre = new Vector3(
+      (this.main.columnX(place) + this.main.columnX(up)) / 2,
+      CART.height + 0.75,
+      0.1,
+    );
     const ten = pile.meshes.splice(pile.meshes.length - 10, 10);
-    ten.forEach((mesh, index) =>
+    const radius = place === 0 ? 0.42 : 0.5;
+    ten.forEach((mesh, index) => {
+      const angle = (index / 10) * Math.PI * 2 + Math.PI / 2;
+      const spot = centre
+        .clone()
+        .add(new Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius * 0.6, 0));
+      // Up into the ring, one after another like counting, then all pull in together.
       this.fly({
         mesh,
         from: mesh.position.clone(),
-        to: point,
-        start: t + index * 0.025,
-        duration: 0.45,
-        arc: 0.3,
+        to: spot,
+        start: t + index * 0.03,
+        duration: 0.3,
+        arc: 0.15,
+      });
+      this.fly({
+        mesh,
+        from: spot,
+        to: centre,
+        start: t + 0.62,
+        duration: 0.22,
+        arc: 0,
         vanish: true,
-      }),
-    );
+      });
+    });
+    const snap = t + 0.84;
     const born = this.spawnItem(this.mainPiles[up], up);
     this.fly({
       mesh: born,
-      from: point,
+      from: centre,
       to: this.main.slot(up, this.mainPiles[up].meshes.length - 1),
-      start: t + 0.7,
-      duration: 0.4,
-      arc: 0.15,
+      start: snap,
+      duration: 0.36,
+      arc: 0.25,
       grow: true,
+      land: true,
     });
-    this.burst(point, this.main, t + 0.62, place === 0 ? '#ff9ec0' : '#9fd0ff', 18);
+    const color = place === 0 ? '#ff9ec0' : '#9fd0ff';
+    this.flashAt(centre, this.main, snap, color, place === 0 ? 1 : 1.4);
+    this.burst(centre, this.main, snap, color, place === 0 ? 18 : 26);
+    this.nudge(centre, this.main, snap, place === 0 ? 0.35 : 0.5, 0);
   }
 
-  /** A bar (or block) rises, shakes and bursts into ten of the place below. */
+  /**
+   * The crack: the bar (or block) lifts out of its pile and shakes, harder and harder, then
+   * splits with a flash and a jolt of the camera (a block's crack is bigger), and its ten gems
+   * (or bars) tumble one after another into a ten-frame in the pile below.
+   */
   private playCrack(place: Place) {
     const down = (place - 1) as Place;
     const pile = this.mainPiles[place];
     const t = this.elapsed;
-    const point = new Vector3(this.main.columnX(down), CART.height + 0.55, 0.1);
+    const point = new Vector3(
+      (this.main.columnX(place) + this.main.columnX(down)) / 2,
+      CART.height + 0.7,
+      0.1,
+    );
+    const block = place === 2;
     const mesh = pile.meshes.pop();
     if (mesh)
       this.fly({
@@ -622,11 +707,12 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         from: mesh.position.clone(),
         to: point,
         start: t,
-        duration: 0.5,
-        arc: 0.2,
+        duration: 0.6,
+        arc: 0.25,
         vanish: true,
-        shake: true,
+        shake: block ? 0.07 : 0.045,
       });
+    const split = t + 0.55;
     const target = this.mainPiles[down];
     for (let i = 0; i < 10; i++) {
       const piece = this.spawnItem(target, down);
@@ -634,13 +720,17 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         mesh: piece,
         from: point,
         to: this.main.slot(down, target.meshes.length - 1),
-        start: t + 0.55 + i * 0.03,
-        duration: 0.45,
-        arc: 0.35,
+        start: split + 0.05 + i * 0.045,
+        duration: 0.42,
+        arc: 0.45,
         grow: true,
+        land: i === 9,
       });
     }
-    this.burst(point, this.main, t + 0.5, place === 1 ? '#9fd0ff' : '#d6c2ff', 16);
+    const color = block ? '#d6c2ff' : '#9fd0ff';
+    this.flashAt(point, this.main, split, color, block ? 1.6 : 1.1);
+    this.burst(point, this.main, split, color, block ? 30 : 18);
+    this.nudge(point, this.main, split, 0.2, block ? 0.1 : 0.06);
   }
 
   /** The second cart's pile tips over into the main cart, piece by piece. */
@@ -702,8 +792,8 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const shift = toShelf ? (frame.shelf === frame.shelves![0] ? -1.25 : 1.25) : ROLL_OFF;
     if (!this.calm)
       this.ride = {
-        from: this.spots.main,
-        to: this.spots.main + shift,
+        from: 0,
+        to: shift,
         start: t + 0.2,
         duration: toShelf ? 0.7 : 1.4,
       };
@@ -725,9 +815,26 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     treasure.visible = true;
     treasure.scale.setScalar(0.001);
     this.treasureAt = now || this.calm ? t : t + 0.5;
-    const at = new Vector3(this.spots.main, CART.height + 1.3, 0.3);
+    const at = new Vector3(this.spots.main, TREASURE_Y, 0.3);
     treasure.position.copy(at);
     if (!now) this.burst(at, null, t + 0.5, royal ? '#ffd23f' : '#fff4c2', royal ? 30 : 20);
+  }
+
+  /** A flash of light and a burst of glowing sparks at a point in the cart. */
+  private flashAt(at: Vector3, cart: Cart, start: number, color: string, power: number) {
+    if (this.calm) return;
+    const world = cart.items.localToWorld(at.clone());
+    this.flashLight.position.copy(world);
+    this.flashLight.color.set(color);
+    this.flash = { at: start, power };
+    this.glowBursts.push({ at: start, world, color, count: Math.round(14 * power) });
+  }
+
+  /** The camera leans toward a point in the cart and back, with an optional jolt. */
+  private nudge(at: Vector3, cart: Cart, start: number, amount: number, jolt: number) {
+    if (this.calm) return;
+    const world = cart.items.localToWorld(at.clone());
+    this.lean = { at: start - 0.3, target: world, amount, shake: jolt };
   }
 
   private burst(at: Vector3, cart: Cart | null, start: number, color: string, count: number) {
@@ -807,45 +914,81 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.frameCamera();
   }
 
-  /** Frames Moss, both carts, the bins and the lantern, as big as the board allows. */
+  /**
+   * Frames the carts as big as the board allows, with what the order needs around them (the
+   * bins to build, the shelves to round, Moss on a wide board) and the treasure's rise above.
+   * The taller the board, the steeper the camera looks down into the carts, so an upright
+   * phone fills its frame with gems and floor instead of cave ceiling.
+   */
   private frameCamera() {
     if (!this.main) return;
     const camera = this.camera;
     camera.clearViewOffset();
+    const aspect = this.width / this.height;
     // A narrow board (an upright phone) frames the carts only: Moss steps behind them.
-    const narrow = this.width / this.height < 1.6;
-    const carts =
-      this.frame?.kind === 'add'
-        ? this.spots.other - (this.main.width * this.spots.otherScale) / 2
-        : this.spots.main - this.main.width / 2;
+    const narrow = aspect < 1.6;
+    this.placeSet(narrow);
+    const kind = this.frame?.kind;
+    const beside = kind === 'add' && !narrow;
+    const carts = beside
+      ? this.spots.other - (this.main.width * this.spots.otherScale) / 2
+      : this.spots.main - this.main.width / 2;
+    // On a narrow board Moss and the lantern stand back, left and right of the carts, so the
+    // close camera keeps them small and out of the piles' way (the cave wall starts at -2.2).
+    const mossBack = { x: carts - 0.35, z: -2.0 };
     if (narrow) {
-      this.moss.root.position.set(carts - 0.15, 0, -0.95);
-      this.moss.root.rotation.y = 0.2;
-      this.sack.position.set(carts - 0.55, 0, -0.35);
+      this.moss.root.position.set(mossBack.x, 0, mossBack.z);
+      this.moss.root.rotation.y = 0.35;
+      this.sack.position.set(mossBack.x + 0.3, 0, mossBack.z + 0.75);
+      this.lantern.position.set(this.spots.main + this.main.width / 2 - 0.2, 1.8, -2.0);
     } else {
       this.moss.root.position.set(this.spots.moss, 0, 0.25);
       this.moss.root.rotation.y = 0.45;
       this.sack.position.set(this.spots.moss + 0.75, 0, 0.75);
     }
-    const left = narrow ? carts - 0.8 : this.spots.moss - 0.75;
-    const right = this.spots.main + this.main.width / 2 + 0.45;
-    const centre = (left + right) / 2;
+    const main = this.spots.main;
+    const right = main + this.main.width / 2 + 0.15;
+    const left = narrow ? carts - 0.45 : this.spots.moss - 0.6;
+    const back = -CART.depth / 2 - 0.1;
     const points = [
-      new Vector3(left, 0, 1.0),
-      new Vector3(right, 0, 1.0),
-      new Vector3(left + 0.4, 1.75, narrow ? -1.0 : 0.2),
-      new Vector3(right, 1.7, -0.8),
-      new Vector3(centre, 1.9, -1.5),
+      new Vector3(left, 0, CART.depth / 2 + 0.25),
+      new Vector3(right, 0, CART.depth / 2 + 0.25),
+      new Vector3(left + (narrow ? 0.3 : 0), 0.75, back),
+      new Vector3(right, 0.75, back),
+      // The treasure rising over the cart once it is sent.
+      new Vector3(main, TREASURE_Y + 0.45, 0.3),
     ];
+    if (narrow) {
+      // Moss's helmet and the lantern's cage stay in the frame.
+      points.push(
+        new Vector3(mossBack.x - 0.45, 1.95, mossBack.z),
+        new Vector3(this.lantern.position.x + 0.2, this.lantern.position.y + 0.3, -2.0),
+      );
+    } else points.push(new Vector3(this.spots.moss, 1.75, 0.25));
+    if (kind === 'add' && narrow) {
+      const half = (this.main.width * BACK_SCALE) / 2;
+      const far = BACK_Z - (CART.depth * BACK_SCALE) / 2;
+      points.push(new Vector3(main - half, 0.6, far), new Vector3(main + half, 0.6, far));
+    }
+    if (kind === 'build' || kind === 'step')
+      points.push(
+        new Vector3(main - this.main.width / 2, 1.25, -1.9),
+        new Vector3(main + this.main.width / 2, 1.25, -1.9),
+      );
+    if (kind === 'round')
+      points.push(new Vector3(main - 1.9, 2.05, -1.5), new Vector3(main + 1.9, 2.05, -1.5));
+    const centre = (Math.min(left, ...points.map((p) => p.x)) + right) / 2;
+    // 40° on a wide board, steeper as it gets taller: about 52° on a phone, 62° when square.
+    const pitch = (40 + 22 * clamp01((1.8 - aspect) / 0.6)) * DEG;
     let distance = 6;
     const box = { left: 0, right: 0, top: 0, bottom: 0 };
     const fit = () => {
       camera.position.set(
         centre,
-        1.15 + Math.sin(PITCH * DEG) * distance,
-        Math.cos(PITCH * DEG) * distance + 0.3,
+        0.5 + Math.sin(pitch) * distance,
+        Math.cos(pitch) * distance + 0.1,
       );
-      camera.lookAt(centre, 1.0, 0);
+      camera.lookAt(centre, 0.5, 0.1);
       camera.updateMatrixWorld();
       box.left = box.bottom = Infinity;
       box.right = box.top = -Infinity;
@@ -856,19 +999,19 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         box.top = Math.max(box.top, y);
         box.bottom = Math.min(box.bottom, y);
       }
-      return Math.max((box.right - box.left) / 1.88, (box.top - box.bottom) / 1.8);
+      return Math.max((box.right - box.left) / 1.9, (box.top - box.bottom) / 1.84);
     };
     for (let i = 0; i < 80 && fit() > 1; i++) distance *= 1.04;
-    for (let i = 0; i < 80 && fit() < 0.92 && distance > 4; i++) distance /= 1.03;
+    for (let i = 0; i < 80 && fit() < 0.94 && distance > 3; i++) distance /= 1.03;
     fit();
-    // Centre the scene's box in the board, so a tall board has no empty strip of floor.
+    // Centre the framed box in the board; spare height goes mostly above (a strip of rock).
     const { width, height } = this;
     const dx = ((box.left + box.right) / 2) * (width / 2);
-    // Spare height goes above the scene (crystals and rock), not to an empty strip of floor.
-    const spare = Math.max(0, 1.8 - (box.top - box.bottom));
-    const bottom = -0.9 + spare * 0.12;
+    const spare = Math.max(0, 1.84 - (box.top - box.bottom));
+    const bottom = -0.95 + spare * 0.3;
     const dy = -(box.bottom - bottom) * (height / 2);
     camera.setViewOffset(width, height, dx, dy, width, height);
+    this.cameraBase.copy(camera.position);
   }
 
   // The loop
@@ -879,6 +1022,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const ride = this.ride;
     const p = ride.start < 0 ? 1 : calm ? 1 : clamp01((t - ride.start) / ride.duration);
     const x =
+      this.spots.main +
       ride.from +
       (ride.to - ride.from) * (ride.to > ride.from && ride.to - ride.from > 2 ? p * p : easeOut(p));
     const bump = calm ? 0 : Math.max(0, 1 - (t - this.bumpAt) / 0.5);
@@ -889,8 +1033,11 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       this.otherRide.start < 0 || calm
         ? 1
         : clamp01((t - this.otherRide.start) / this.otherRide.duration);
-    const ox = this.otherRide.from + (this.otherRide.to - this.otherRide.from) * easeOut(op);
-    this.other.root.position.set(ox, 0, 0);
+    const ox =
+      this.spots.other +
+      this.otherRide.from +
+      (this.otherRide.to - this.otherRide.from) * easeOut(op);
+    this.other.root.position.set(ox, 0, this.spots.otherZ);
     this.other.spin((ox - this.spots.other) / CART.wheel);
     // Help: the shimmering pile glows; a wrong pile's bin wobbles.
     const frame = this.frame;
@@ -917,18 +1064,51 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       const e = smooth(k);
       flight.mesh.position.lerpVectors(flight.from, flight.to, e);
       flight.mesh.position.y += Math.sin(Math.PI * k) * flight.arc;
-      if (flight.shake && k > 0.5) flight.mesh.position.x += Math.sin(t * 60) * 0.03;
+      if (flight.shake && k > 0.4) {
+        const grow = (k - 0.4) / 0.6;
+        flight.mesh.position.x += Math.sin(t * 70) * flight.shake * grow;
+        flight.mesh.rotation.z = Math.sin(t * 53) * 0.12 * grow;
+      }
       if (flight.grow)
         flight.mesh.scale.setScalar(Math.max(0.001, easeOutBack(Math.min(1, k * 1.6))));
       if (flight.vanish) flight.mesh.scale.setScalar(Math.max(0.001, 1 - smooth((k - 0.6) / 0.4)));
       if (k >= 1) {
         if (flight.vanish) {
           flight.mesh.removeFromParent();
-          flight.mesh.scale.setScalar(1);
-        } else flight.mesh.scale.setScalar(1);
+          flight.mesh.rotation.z = 0;
+        } else if (flight.land && !calm) this.landings.push({ mesh: flight.mesh, at: t });
+        flight.mesh.scale.setScalar(1);
         this.flights.splice(i, 1);
       }
     }
+    // Landings: a squash that springs back.
+    for (let i = this.landings.length - 1; i >= 0; i--) {
+      const landing = this.landings[i];
+      const stretch = impactSquash(t, landing.at, 0.35, 0.45);
+      squashStretch(stretch, landing.mesh.scale);
+      if (t - landing.at >= 0.45) {
+        landing.mesh.scale.setScalar(1);
+        this.landings.splice(i, 1);
+      }
+    }
+    // The flash of a fuse or crack, and the glow sparks.
+    const flash = calm ? 0 : Math.max(0, 1 - (t - this.flash.at) / 0.35);
+    this.flashLight.intensity = t >= this.flash.at ? flash * flash * 18 * this.flash.power : 0;
+    for (let i = this.glowBursts.length - 1; i >= 0; i--) {
+      const pending = this.glowBursts[i];
+      if (t < pending.at) continue;
+      this.glow.burst(pending.world, pending.color, pending.count, { speed: 2.2, life: 0.6 });
+      this.glowBursts.splice(i, 1);
+    }
+    this.glow.update(dt);
+    // The camera leans toward a fuse or crack for a moment, and jolts on a crack.
+    const lean = calm ? 0 : Math.sin(Math.PI * clamp01((t - this.lean.at) / 0.7));
+    const kick = calm ? 0 : shake(t, this.lean.at + 0.3, 0.35, this.lean.shake);
+    if (this.cameraBase.lengthSq() > 0)
+      this.camera.position
+        .copy(this.cameraBase)
+        .lerp(this.lean.target, lean * this.lean.amount * 0.25)
+        .add(this.probe.set(kick, kick * 0.6, 0));
     // Sparks.
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const spark = this.sparks[i];

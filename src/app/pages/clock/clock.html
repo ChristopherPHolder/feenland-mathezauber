@@ -186,20 +186,22 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
       </div>
     </section>
@@ -244,12 +246,15 @@
         <p
           class="candle-chip"
           [class.out]="round().candle === 'out'"
+          [class.low]="candleLow()"
           [style.--burn]="round().candle === 'lit' ? burn() : round().candle === 'out' ? 1 : 0"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect class="wax" x="8" y="9" width="8" height="13" rx="1.5" />
             @if (round().candle !== 'out') {
-              <path class="flame" d="M12 1q4 4 0 7q-4-3 0-7z" />
+              <g class="flame-spot"><path class="flame" d="M12 1q4 4 0 7q-4-3 0-7z" /></g>
+            } @else {
+              <path class="smoke" d="M12 20q-3-3 0-6t0-6" />
             }
           </svg>
           <span
@@ -259,7 +264,11 @@
         </p>
       }
     </div>
-    <div class="play-area" [class.is-reading]="task() !== 'set'">
+    <div
+      class="play-area"
+      [class.is-reading]="task() !== 'set'"
+      [class.is-pad]="task() === 'type' || task() === 'until'"
+    >
       <section class="board" [class.midnight]="midnight()" [attr.aria-label]="t('boardLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-clock-scene [frame]="frame()" />
@@ -274,6 +283,14 @@
             [minuteLabel]="t('minuteSlider')"
             [valueText]="handsText()"
             (dialChange)="setDial($event)"
+          />
+        }
+        @if (task() === 'until' && round().timeline && round().phase === 'play') {
+          <app-clock-timeline
+            class="board-timeline"
+            [stops]="timeline().stops"
+            [labels]="timeline().labels"
+            [label]="t('timeline')"
           />
         }
         @if (midnight() && round().phase === 'play') {
@@ -308,7 +325,7 @@
               }}
             </p>
             <p class="event-name">{{ eventName(item().event) }}</p>
-            <p class="event-time" [class.is-ask]="task() === 'pick' || task() === 'type'">
+            <p class="event-time" [class.is-ask]="task() !== 'set'">
               {{ cardTime() }}
             </p>
           </div>
@@ -455,13 +472,6 @@
               </div>
             }
             @default {
-              @if (task() === 'until' && round().timeline) {
-                <app-clock-timeline
-                  [stops]="timeline().stops"
-                  [labels]="timeline().labels"
-                  [label]="t('timeline')"
-                />
-              }
               <div class="readout" aria-hidden="true">
                 @if (task() === 'type') {
                   <span class="field" [class.active]="round().field === 'hours'">{{

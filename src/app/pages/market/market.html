@@ -107,7 +107,14 @@
             </li>
           }
         </ol>
+        <a
+          class="button secondary room-link"
+          routerLink="/adventure/market-room"
+          [queryParams]="{ from: levelId() }"
+          >{{ roomT('roomOpen') }}<ui-icon kind="home"
+        /></a>
       </section>
+      <app-market-piggy class="piggy" />
     </section>
   } @else if (!started()) {
     <app-market-basket (checkout)="checkout($event)" (leave)="leaveFreeTrip()" />
@@ -127,7 +134,7 @@
           <h2 id="receipt-title">{{ t('receipt') }}</h2>
           @if (round().bought.length) {
             <ul>
-              @for (item of round().bought; track $index) {
+              @for (item of receiptLines(); track $index) {
                 <li>
                   <span class="receipt-good">
                     @if (freeTrip()) {
@@ -140,9 +147,9 @@
                     } @else {
                       <span aria-hidden="true">{{ emoji[item.good] }}</span>
                     }
-                    {{ goodLabel(item.good) }}</span
+                    {{ item.count > 1 ? item.count + ' × ' : '' }}{{ goodLabel(item.good) }}</span
                   >
-                  <span class="receipt-price">{{ money(item.price) }}</span>
+                  <span class="receipt-price">{{ money(item.price * item.count) }}</span>
                 </li>
               }
             </ul>
@@ -160,6 +167,12 @@
       </div>
       <div class="outcome-copy">
         <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        @if (freeTrip() && errand(); as errand) {
+          <p class="treats-line errand-thanks">
+            <span aria-hidden="true">{{ friendEmoji[errand.friend] }}</span>
+            {{ t('errandThanks', { friend: errand.name }) }}
+          </p>
+        }
         <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
           @for (star of [1, 2, 3]; track star) {
             <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
@@ -185,14 +198,28 @@
             <dd>{{ i.format(round().bestStreak) }}</dd>
           </div>
         </dl>
+        @if (pocket()) {
+          <app-market-piggy-pocket [earned]="pocket()" />
+        }
         @if (newTreats()) {
           <p class="treats-line">{{ t('newTreats', { n: newTreats() }) }}</p>
+        }
+        @if (roomAdded()) {
+          <a
+            class="button secondary room-link"
+            routerLink="/adventure/market-room"
+            [queryParams]="{ from: levelId() }"
+            >{{ roomT('roomPutAway') }}<ui-icon kind="home"
+          /></a>
         }
         <p class="outcome-help">
           {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
         </p>
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        @if (!freeTrip()) {
+          <app-level-winnings [levelId]="levelId()" />
         }
         <div class="outcome-actions">
           @if (freeTrip()) {
@@ -206,16 +233,15 @@
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
           @if (!freeTrip()) {
-            <button class="button secondary" type="button" (click)="play()">
+            <button
+              class="button"
+              [class.primary]="!nextLink()"
+              [class.secondary]="!!nextLink()"
+              type="button"
+              (click)="play()"
+            >
               {{ t('again') }}
             </button>
           }
@@ -352,7 +378,9 @@
                   } @else {
                     <span class="good-emoji" aria-hidden="true">{{ emoji[item.good] }}</span>
                   }
-                  <span class="list-name">{{ item.name }}</span>
+                  <span class="list-name"
+                    >{{ item.count > 1 ? item.count + ' × ' : '' }}{{ item.name }}</span
+                  >
                   <strong class="list-price">{{ item.priceText }}</strong>
                 </li>
               }

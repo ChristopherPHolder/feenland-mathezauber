@@ -77,7 +77,10 @@
                           <circle r="5" cx="-6" cy="-1" />
                           <circle class="heart" r="4" />
                         </svg>
-                        <span class="bubble" aria-hidden="true">{{ row.value }}</span>
+                        <!-- On an axis in 2s or 5s the child reads the height off the numbers. -->
+                        @if (scale() === 1) {
+                          <span class="bubble" aria-hidden="true">{{ row.value }}</span>
+                        }
                       </span>
                     </div>
                   } @else {

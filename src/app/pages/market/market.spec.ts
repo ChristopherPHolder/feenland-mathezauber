@@ -7,6 +7,7 @@ import { Market } from './market';
 import { affordable, leftAfter, MarketTurn, seeded } from './market-levels';
 import { marketTranslations } from './market-messages';
 import { MarketScores } from './market-scores';
+import { RoomStore } from './market-room-store';
 import { Denomination } from './market-money';
 
 const en = marketTranslations.en;
@@ -108,6 +109,7 @@ describe('The Fairy Market', () => {
     const fixture = setup('market-1');
     const root = element(fixture);
     click(fixture, '.start-dock .secondary');
+    click(fixture, '#errand-own');
     const checkout = root.querySelector<HTMLButtonElement>('app-market-basket .primary')!;
     expect(checkout.disabled).toBe(true);
     click(fixture, '.shelf-switch button:nth-child(3)');
@@ -128,7 +130,7 @@ describe('The Fairy Market', () => {
     expect(status(fixture)).toBe(en.totalOff);
     type(fixture, 50);
     payExactly(fixture);
-    expect(current(fixture).items?.map((item) => item.good)).toEqual(['book', 'kite', 'dragon']);
+    expect(current(fixture).items?.map((item) => item.good)).toEqual(['kite', 'dragon', 'book']);
     expect(status(fixture)).toBe(en.cheer2);
     expect(root.querySelector('.ask')?.textContent).toContain('€50');
     type(fixture, 0);
@@ -143,6 +145,60 @@ describe('The Fairy Market', () => {
     click(fixture, 'app-market-basket .secondary');
     start(fixture);
     expect(root.querySelector('.hud')).toBeTruthy();
+  });
+
+  it('runs Bruno’s errand: counts on the list, a receipt with quantities and a sticker', () => {
+    const fixture = setup('market-1');
+    const root = element(fixture);
+    click(fixture, '.start-dock .secondary');
+    expect(root.querySelectorAll('.errand-card')).toHaveLength(5);
+    expect(root.querySelector('.sticker')).toBeNull();
+    click(fixture, '#errand-bruno');
+    const pay = () => root.querySelector<HTMLButtonElement>('app-market-basket .pay')!;
+    const list = root.querySelector('.shopping-list')!;
+    expect(list.textContent).not.toContain('€');
+    expect(pay().disabled).toBe(true);
+    click(fixture, '#basket-cookie');
+    click(fixture, '#basket-honey');
+    expect(list.querySelectorAll('.chip.done')).toHaveLength(1);
+    expect(root.querySelector('#basket-cookie .count')?.textContent).toContain('×1');
+    click(fixture, '#basket-cookie');
+    expect(root.querySelector('#basket-cookie .count')?.textContent).toContain('×2');
+    expect(list.querySelectorAll('.chip.done')).toHaveLength(2);
+    expect(pay().disabled).toBe(false);
+    click(fixture, '#basket-apple');
+    expect(pay().disabled).toBe(true);
+    expect(root.querySelector('app-market-basket [role=status]')?.textContent).toContain(
+      en.errandNotOnList.replace('{good}', en.nameApple).replace('{friend}', 'Bruno'),
+    );
+    click(fixture, '.return:last-child');
+    expect(root.querySelector('.return .many')?.textContent).toBe('2');
+    click(fixture, 'app-market-basket .pay');
+    const lines = [...root.querySelectorAll('.list li')].map((li) => li.textContent!);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain(`2 × ${en.nameCookie}`);
+    const spoken = (
+      fixture.componentInstance as unknown as { spokenAsk: () => string }
+    ).spokenAsk();
+    expect(spoken).toContain(`2 × ${en.nameCookie}: €3.`);
+    type(fixture, 13);
+    payExactly(fixture);
+    type(fixture, 7);
+    next(fixture);
+    const receipt = [...root.querySelectorAll('.receipt li')].map((li) => li.textContent!);
+    expect(receipt[0]).toContain(`2 × ${en.nameCookie}`);
+    expect(receipt[0]).toContain('€6');
+    expect(root.querySelector('.errand-thanks')?.textContent).toContain(
+      en.errandThanks.replace('{friend}', 'Bruno'),
+    );
+    expect(localStorage.getItem('feenland.market-errands.v1')).toContain('bruno');
+    // Both cookies come into Lumi's room as their own copies.
+    expect(TestBed.inject(RoomStore).owned()).toEqual(
+      expect.arrayContaining(['cookie-1', 'cookie-2']),
+    );
+    expect(root.querySelector('.outcome .room-link')).toBeTruthy();
+    click(fixture, '.outcome-actions .primary');
+    expect(root.querySelector('#errand-bruno .sticker')).toBeTruthy();
   });
 
   it('shows the level card with the tip, the timer choice and Lumi’s empty shelf', () => {
@@ -208,6 +264,9 @@ describe('The Fairy Market', () => {
     expect(element(fixture).querySelectorAll('.receipt li')).toHaveLength(7);
     expect(TestBed.inject(MarketScores).shelf().length).toBeGreaterThan(0);
     expect(text).toContain('New on Lumi’s shelf');
+    expect(element(fixture).querySelector('.outcome .room-link')?.getAttribute('href')).toBe(
+      '/adventure/market-room?from=market-1',
+    );
   });
 
   it('asks "enough?" on level 3 and puts the treat back when it is not', () => {

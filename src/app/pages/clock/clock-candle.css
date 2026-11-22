@@ -1,0 +1,104 @@
+/* The HUD candle: the wax burns down with the time left, the flame flickers, and the last
+   quarter glows red so the stakes read at a glance. Its keyframes live here with the rules that
+   use them (Angular scopes keyframe names per file). */
+.candle-chip svg {
+  overflow: visible;
+}
+.candle-chip .wax {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  scale: 1 calc(1 - var(--burn, 0) * 0.8);
+  transition: scale 0.3s linear;
+}
+.candle-chip .flame-spot {
+  translate: 0 calc(var(--burn, 0) * 10.4px);
+  transition: translate 0.3s linear;
+}
+.candle-chip .flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.candle-chip .smoke {
+  fill: none;
+  stroke: #9c97ab;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.candle-chip.low {
+  background: #ffe9df;
+  box-shadow:
+    0 0 0 3px #ff7a45,
+    var(--shadow-rest);
+}
+.candle-chip.low .flame {
+  fill: #ff5a36;
+}
+.candle-chip.low .burn-meter span {
+  background: #e0461c;
+}
+.candle-chip.out {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .candle-chip .flame {
+    animation: flicker 0.9s ease-in-out infinite alternate;
+  }
+  .candle-chip.low .flame {
+    animation-duration: 0.3s;
+  }
+  .candle-chip.low {
+    animation: warn 0.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes flicker {
+  to {
+    scale: 0.85 1.12;
+  }
+}
+@keyframes warn {
+  to {
+    box-shadow:
+      0 0 0 5px #ff7a4588,
+      var(--shadow-rest);
+  }
+}
+:host-context(.calm-motion) .candle-chip .flame,
+:host-context(.calm-motion) .candle-chip.low {
+  animation: none;
+}
+
+/* After a wrong "how long?", the empty time line lies over the foot of the tower, under the
+   face, so the number pad keeps its place on a phone. */
+.board-timeline {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 2;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 4px 14px 2px;
+  border-radius: var(--radius-surface);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: var(--shadow-rest);
+}
+/* A typing or "how long?" turn on an upright phone: the pad, the readout and the hint need the room, so
+   the tower may get shorter (the time line then covers its foot). */
+@media (orientation: portrait) and (max-width: 520px) {
+  .play-area.is-pad {
+    grid-template-rows: minmax(170px, 1fr) auto;
+  }
+  .play-area.is-pad .board {
+    min-height: 170px;
+  }
+  .play-area.is-pad .controls {
+    gap: 6px;
+  }
+  .play-area.is-pad .status {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .play-area.is-pad .readout {
+    font-size: 24px;
+  }
+}

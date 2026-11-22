@@ -11,12 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -48,6 +49,7 @@ import {
 } from './lock-puzzles';
 import { LockScores } from './lock-scores';
 import { LockSounds } from './lock-sounds';
+import { saved } from '../../core/saved';
 
 interface Round {
   readonly locks: readonly LockPuzzle[];
@@ -79,7 +81,7 @@ const OPEN_DELAY = 2600;
 
 @Component({
   selector: 'app-treasure-lock',
-  imports: [RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
+  imports: [LevelWinnings, RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
   providers: [LockSounds],
   templateUrl: './treasure-lock.html',
   styleUrls: ['./treasure-lock.css', './treasure-lock-play.css'],
@@ -92,8 +94,6 @@ export class TreasureLock {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(LockSounds);
   protected readonly scores = inject(LockScores);
@@ -123,11 +123,15 @@ export class TreasureLock {
     return false;
   });
   protected readonly paces = LOCK_PACES;
-  protected readonly pace = signal<LockPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseLockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly status = signal<Status>('ready');
-  protected readonly saveFailed = signal(false);
+  private readonly levelCompletion = levelCompletion(this.levelId, () => {
+    const keys = this.round().keys;
+    return { stars: roundStars(keys), mastered: isMastered(keys) };
+  });
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly newBest = signal(false);
 
   protected readonly lock = computed(() => {
@@ -247,11 +251,6 @@ export class TreasureLock {
 
   protected selectPace(pace: LockPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopSand();
@@ -264,7 +263,7 @@ export class TreasureLock {
     this.stopSand();
     this.round.set(this.fresh());
     this.status.set('ready');
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
     this.sounds.play('start');
@@ -372,7 +371,7 @@ export class TreasureLock {
       return;
     }
     this.round.set({ ...round, phase: 'complete' });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.sounds.play('win');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
@@ -415,22 +414,6 @@ export class TreasureLock {
     } else if (!this.document.hidden && !this.tick && this.round().phase !== 'opened') {
       this.armSand();
     }
-  }
-
-  private record() {
-    const keys = this.round().keys;
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(keys),
-      stars: roundStars(keys),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   /** Number keys 1–4 cast the spells in order; 0 sends Pip back to the start. */
@@ -478,14 +461,6 @@ export class TreasureLock {
         preventScroll: true,
       }),
     );
-  }
-
-  private readPace(): LockPace {
-    try {
-      return parseLockPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private fresh(): Round {

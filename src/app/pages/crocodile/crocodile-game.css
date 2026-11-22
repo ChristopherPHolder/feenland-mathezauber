@@ -84,6 +84,15 @@ app-game-header {
   background: var(--sky);
   border-color: var(--sky-deep);
 }
+/* A missed snack that swam back: a pink pip, so the child sees it is a second go. */
+.snacks li.back {
+  border-color: var(--pink-deep);
+  background: var(--pink-tint);
+}
+.snacks li.back.eaten {
+  background: var(--pink);
+  border-color: var(--pink-deep);
+}
 .snack-count {
   flex: none;
   margin: 0;

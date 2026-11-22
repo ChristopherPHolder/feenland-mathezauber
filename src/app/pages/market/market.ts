@@ -11,15 +11,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
@@ -61,11 +62,18 @@ import { Denomination, fewestCoins, formatMoney, isNote, total } from './market-
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
-import { MarketBasket, SHOPPING_PURSE } from './market-basket';
+import { RoomMessageKey, roomText } from './market-room-messages';
+import { RoomStore } from './market-room-store';
+import { MarketBasket, ShoppingTrip } from './market-basket';
+import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
 import { MarketSounds } from './market-sounds';
+import { MarketPiggy } from './market-piggy';
+import { MarketPiggyPocket } from './market-piggy-pocket';
+import { PiggyStore, pocketFor } from './piggy-store';
 import { MarketVoice } from './market-voice';
 import { VoiceMessageKey, voiceText } from './market-voice-messages';
+import { saved } from '../../core/saved';
 
 interface Bought {
   readonly good: GoodId;
@@ -112,7 +120,7 @@ interface Status {
 const PACE_KEY = 'feenland.market-pace.v1';
 /** Turns finished on a device before the "tap here next" halo only comes back when idle. */
 const GUIDED_TURNS = 3;
-const guide = guideCounter('feenland.market-guided.v1');
+const GUIDE_KEY = 'feenland.market-guided.v1';
 /** The 3D till rings and the treat flies to the basket before the reward card. */
 const REWARD_WAIT_3D = 1;
 /** How long the reward shows before the next treat comes. */
@@ -123,9 +131,21 @@ const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
 const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
 
+/** Equal treats at an equal price as one line with a count, in first-seen order. */
+function countSame(items: readonly Item[]): (Item & { readonly count: number })[] {
+  const lines: (Item & { count: number })[] = [];
+  for (const item of items) {
+    const line = lines.find((entry) => entry.good === item.good && entry.price === item.price);
+    if (line) line.count++;
+    else lines.push({ ...item, count: 1 });
+  }
+  return lines;
+}
+
 @Component({
   selector: 'app-market',
   imports: [
+    LevelWinnings,
     NgOptimizedImage,
     RouterLink,
     Icon,
@@ -138,6 +158,8 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
     MarketBasket,
     MarketMoney,
     MarketDemo,
+    MarketPiggy,
+    MarketPiggyPocket,
     DragToZone,
   ],
   providers: [MarketSounds, MarketVoice],
@@ -152,12 +174,14 @@ export class Market {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
   protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
+  private readonly room = inject(RoomStore);
+  private readonly piggy = inject(PiggyStore);
+  /** Pocket money the last finished round put into Lumi's piggy bank, in cents. */
+  protected readonly pocket = signal(0);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
   random: Random = Math.random;
@@ -187,6 +211,10 @@ export class Market {
   });
   protected readonly freeTrip = linkedSignal({ source: this.stage, computation: () => false });
   private readonly freeStart = viewChild<ElementRef<HTMLButtonElement>>('freeStart');
+  /** The friend whose errand this free trip is, if any. */
+  protected readonly errand = signal<Errand | null>(null);
+  protected readonly friendEmoji = FRIEND_EMOJI;
+  private readonly errandStickers = inject(ErrandStickers);
 
   protected leaveFreeTrip() {
     this.started.set(false);
@@ -195,15 +223,17 @@ export class Market {
   }
 
   protected readonly paces = MARKET_PACES;
-  protected readonly pace = signal<MarketPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseMarketPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the sun has gone down this round, 0 to 1. */
   protected readonly sunset = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
-  protected readonly guided = signal(guide.count() < GUIDED_TURNS);
+  /** Treats this trip added to Lumi's room. */
+  protected readonly roomAdded = signal(0);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_TURNS);
   protected readonly idle = signal(false);
   /** The "how to shop" film is open over the game; the sun waits. */
   protected readonly coaching = signal(false);
@@ -258,14 +288,16 @@ export class Market {
   protected readonly question = computed(() =>
     this.t('costs', { good: capitalise(this.goodName()), price: this.priceText() }),
   );
-  /** The shopping list of a multi-treat turn, with each price written out. */
+  /** The shopping list of a multi-treat turn, the same treats as one line with how many. */
   protected readonly listItems = computed(() =>
-    (this.turn().items ?? []).map((item) => ({
+    countSame(this.turn().items ?? []).map((item) => ({
       ...item,
       name: this.goodLabel(item.good),
       priceText: this.money(item.price),
     })),
   );
+  /** The receipt: each treat once, with how many and what they cost together. */
+  protected readonly receiptLines = computed(() => countSame(this.round().bought));
   /** What to do now. After a list is added up, the total is said, since the child found it. */
   protected readonly askText = computed(() => {
     const step = this.step();
@@ -290,7 +322,12 @@ export class Market {
     const list = this.listItems();
     const parts = [
       list.length
-        ? list.map((item) => `${item.name}: ${item.priceText}.`).join(' ')
+        ? list
+            .map(
+              (item) =>
+                `${item.count > 1 ? `${item.count} × ` : ''}${item.name}: ${item.priceText}.`,
+            )
+            .join(' ')
         : this.question(),
     ];
     if ((step === 'left' || step === 'enough' || step === 'need') && !this.showCoins())
@@ -337,6 +374,11 @@ export class Market {
   );
   protected readonly guideNow = computed(() => this.shopping() && (this.guided() || this.idle()));
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.turnsTotal()));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   private readonly scoreId = computed(() => (this.freeTrip() ? 'market-basket' : this.levelId()));
   protected readonly best = computed(() => this.scores.best()[this.scoreId()] ?? 0);
   protected readonly turnSlots = computed(() =>
@@ -429,6 +471,11 @@ export class Market {
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     return marketText(this.i.locale(), key, values);
   }
+
+  /** Lumi's room's words, for the ways into her room. */
+  protected roomT(key: RoomMessageKey) {
+    return roomText(this.i.locale(), key);
+  }
   protected v(key: VoiceMessageKey) {
     return voiceText(this.i.locale(), key);
   }
@@ -454,22 +501,18 @@ export class Market {
 
   protected selectPace(pace: MarketPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice lasts for this visit. */
-    }
   }
 
-  protected checkout(items: readonly Item[]) {
+  protected checkout({ items, purse, errand }: ShoppingTrip) {
     const price = items.reduce((sum, item) => sum + item.price, 0);
-    if (!items.length || price > total(SHOPPING_PURSE)) return;
+    if (!items.length || price > total(purse)) return;
+    this.errand.set(errand ? errandById(errand) : null);
     this.startRound([
       {
         good: items[0].good,
         items,
         price,
-        purse: SHOPPING_PURSE,
+        purse,
         steps: items.length > 1 ? ['total', 'pay', 'left'] : ['pay', 'left'],
         look: 'tag',
       },
@@ -487,7 +530,7 @@ export class Market {
     this.stopTimers();
     this.round.set(this.fresh(turns));
     this.started.set(true);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newTreats.set(0);
     this.sounds.play('start');
@@ -790,7 +833,7 @@ export class Market {
         : this.v(VOICE_CHEERS[round.index % VOICE_CHEERS.length]),
     );
     this.hatchery.warm();
-    if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
+    if (this.guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
     this.sounds.play('chime', streak * 2);
@@ -824,33 +867,23 @@ export class Market {
   private finish(round: Round) {
     this.stopTimers();
     this.round.set({ ...round, phase: 'complete', cheers: round.cheers + 1 });
-    this.saveFailed.set(!this.freeTrip() && !this.record());
+    if (this.freeTrip()) this.levelCompletion.reset();
+    else this.levelCompletion.record();
+    // The room counts the copies first, while the shelf still shows what Lumi had before.
+    this.roomAdded.set(this.room.collect(round.bought.map((item) => item.good)));
+    const errand = this.errand();
+    if (this.freeTrip() && errand) this.errandStickers.mark(errand.id);
     const result = this.scores.record(
       this.scoreId(),
       round.score,
       round.bought.map((item) => item.good),
     );
     this.newBest.set(result.best);
+    this.pocket.set(this.freeTrip() ? 0 : this.piggy.earn(pocketFor(this.stars())));
     this.newTreats.set(result.fresh);
     this.sounds.play('win');
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   protected rewardWait() {
@@ -951,14 +984,6 @@ export class Market {
     } else if (event.key === 'Enter' && !target?.closest('button')) {
       event.preventDefault();
       this.submitTyped();
-    }
-  }
-
-  private readPace(): MarketPace {
-    try {
-      return parseMarketPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
     }
   }
 }

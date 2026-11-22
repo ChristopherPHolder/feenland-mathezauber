@@ -59,6 +59,7 @@ const en = {
   boardLabel: 'The meadow',
   countTitle: 'Count!',
   readTitle: 'Fern’s notebook',
+  encore: 'Fern has one more like that!',
   readIntro: 'Fern counted these herself. Read her chart!',
   statusCount: 'Tap a creature’s button as it crosses the path.',
   statusCountWait: 'Who is in front of Fern? Tap its button.',
@@ -100,6 +101,13 @@ const en = {
   helpMore: 'Look at the gap between the two. Count up from the smaller one.',
   helpMoreAdded:
     'That is both together. How many more means the gap: count up from the smaller one.',
+  helpMoreBigger:
+    'That is just the bigger number on its own. How many more means the gap between the two: count up from the smaller one.',
+  helpPictureKey:
+    'You counted the pictures. Look at the key: each picture stands for {n} creatures.',
+  helpHalfPicture: 'The half picture counts too: it is half of a whole one.',
+  helpBarScale:
+    'The numbers on the side go up in {n}s. Read the number at the top of the bar, don’t count the lines.',
   helpPair: 'Find both numbers, then add them.',
   helpTotal: 'Add the numbers one creature at a time.',
   answerLabel: 'Your answer',
@@ -132,7 +140,6 @@ const en = {
   oneStar: 'The count is done! Play again to answer more first time.',
   save: 'Your stars could not be saved on this device, but this game counts for now.',
   nextLevel: 'Next level',
-  celebrate: 'Celebrate',
   again: 'Count again',
   chartTally: 'Tally',
   chartPicture: 'Picture chart',
@@ -222,6 +229,7 @@ const de: Messages = {
   boardLabel: 'Die Wiese',
   countTitle: 'Zählen!',
   readTitle: 'Ferns Notizbuch',
+  encore: 'Fern hat noch so eine Frage!',
   readIntro: 'Diese hat Fern selbst gezählt. Lies ihr Diagramm!',
   statusCount: 'Tippe auf den Knopf eines Tieres, wenn es über den Weg läuft.',
   statusCountWait: 'Wer steht vor Fern? Tippe auf seinen Knopf.',
@@ -263,6 +271,13 @@ const de: Messages = {
   helpMore: 'Schau auf die Lücke zwischen den beiden. Zähle von der kleineren aus weiter.',
   helpMoreAdded:
     'Das sind beide zusammen. Wie viele mehr heißt der Unterschied: Zähle von der kleineren aus weiter.',
+  helpMoreBigger:
+    'Das ist nur die größere Zahl allein. Wie viele mehr heißt der Unterschied zwischen beiden: Zähle von der kleineren aus weiter.',
+  helpPictureKey:
+    'Du hast die Bilder gezählt. Schau auf den Schlüssel: Jedes Bild steht für {n} Tiere.',
+  helpHalfPicture: 'Das halbe Bild zählt auch: Es ist die Hälfte von einem ganzen.',
+  helpBarScale:
+    'Die Zahlen an der Seite gehen in {n}er-Schritten. Lies die Zahl oben an der Säule ab, statt die Linien zu zählen.',
   helpPair: 'Finde beide Zahlen und rechne sie zusammen.',
   helpTotal: 'Rechne die Zahlen Tier für Tier zusammen.',
   answerLabel: 'Deine Antwort',
@@ -295,7 +310,6 @@ const de: Messages = {
   oneStar: 'Die Zählung ist fertig! Spiel noch einmal, um mehr beim ersten Mal zu schaffen.',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden, aber das Spiel zählt für jetzt.',
   nextLevel: 'Nächstes Level',
-  celebrate: 'Feiern',
   again: 'Noch einmal zählen',
   chartTally: 'Strichliste',
   chartPicture: 'Bilddiagramm',
@@ -382,6 +396,7 @@ const es: Messages = {
   boardLabel: 'El prado',
   countTitle: '¡A contar!',
   readTitle: 'El cuaderno de Fern',
+  encore: '¡Fern tiene otra pregunta parecida!',
   readIntro: 'Fern los contó ella misma. ¡Lee su gráfica!',
   statusCount: 'Toca el botón de un animal cuando cruce el camino.',
   statusCountWait: '¿Quién está delante de Fern? Toca su botón.',
@@ -423,6 +438,12 @@ const es: Messages = {
   helpMore: 'Mira el hueco entre los dos. Cuenta desde el más pequeño.',
   helpMoreAdded:
     'Esos son los dos juntos. «Cuántos más» es la diferencia: cuenta desde el más pequeño.',
+  helpMoreBigger:
+    'Ese es solo el número más grande. «Cuántos más» es la diferencia entre los dos: cuenta desde el más pequeño.',
+  helpPictureKey: 'Contaste los dibujos. Mira la clave: cada dibujo vale {n} animales.',
+  helpHalfPicture: 'El medio dibujo también cuenta: vale la mitad de uno entero.',
+  helpBarScale:
+    'Los números del lado van de {n} en {n}. Lee el número a la altura de la barra, no cuentes las líneas.',
   helpPair: 'Busca los dos números y súmalos.',
   helpTotal: 'Suma los números animal por animal.',
   answerLabel: 'Tu respuesta',
@@ -455,7 +476,6 @@ const es: Messages = {
   oneStar: '¡El censo está hecho! Juega otra vez para acertar más a la primera.',
   save: 'Tus estrellas no se pudieron guardar en este dispositivo, pero la partida cuenta por ahora.',
   nextLevel: 'Siguiente nivel',
-  celebrate: 'Celebrar',
   again: 'Contar otra vez',
   chartTally: 'Conteo',
   chartPicture: 'Pictograma',
@@ -543,6 +563,7 @@ const fr: Messages = {
   boardLabel: 'La prairie',
   countTitle: 'Compte !',
   readTitle: 'Le carnet de Fern',
+  encore: 'Fern a encore une question du même genre !',
   readIntro: 'Fern les a comptés elle-même. Lis son diagramme !',
   statusCount: 'Touche le bouton d’un animal quand il traverse le chemin.',
   statusCountWait: 'Qui est devant Fern ? Touche son bouton.',
@@ -584,6 +605,12 @@ const fr: Messages = {
   helpMore: 'Regarde l’écart entre les deux. Compte à partir du plus petit.',
   helpMoreAdded:
     'Ça, ce sont les deux ensemble. « Combien de plus », c’est l’écart : compte à partir du plus petit.',
+  helpMoreBigger:
+    'Ça, c’est seulement le plus grand nombre. « Combien de plus », c’est l’écart entre les deux : compte à partir du plus petit.',
+  helpPictureKey: 'Tu as compté les dessins. Regarde la légende : chaque dessin vaut {n} animaux.',
+  helpHalfPicture: 'Le demi-dessin compte aussi : il vaut la moitié d’un dessin entier.',
+  helpBarScale:
+    'Les nombres sur le côté vont de {n} en {n}. Lis le nombre en haut de la barre, ne compte pas les lignes.',
   helpPair: 'Trouve les deux nombres, puis additionne-les.',
   helpTotal: 'Additionne les nombres animal par animal.',
   answerLabel: 'Ta réponse',
@@ -616,7 +643,6 @@ const fr: Messages = {
   oneStar: 'Le recensement est fini ! Rejoue pour trouver plus de réponses du premier coup.',
   save: 'Tes étoiles n’ont pas pu être enregistrées sur cet appareil, mais la partie compte pour l’instant.',
   nextLevel: 'Niveau suivant',
-  celebrate: 'Fêter ça',
   again: 'Compter encore',
   chartTally: 'Relevé',
   chartPicture: 'Pictogramme',

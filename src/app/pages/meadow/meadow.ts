@@ -11,14 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ChartChange, MeadowChart } from './meadow-chart';
@@ -43,6 +44,7 @@ import {
   axisTop,
   chartMistakes,
   createRound,
+  encoreQuestion,
   FIREFLY_STREAK,
   Help,
   isMastered,
@@ -65,6 +67,7 @@ import { meadowText, MeadowMessageKey } from './meadow-messages';
 import { MeadowScene } from './meadow-scene';
 import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
+import { saved } from '../../core/saved';
 
 type Note = { readonly key: MeadowMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'count' | 'chart' | 'ask' | 'page';
@@ -88,6 +91,10 @@ interface Round {
   readonly drawn: readonly number[];
   readonly questions: readonly Question[];
   readonly question: number;
+  /** The first question missed on this page: one more like it comes at the end of the page. */
+  readonly missed: Question | null;
+  /** This page already had its extra question. */
+  readonly encored: boolean;
   readonly entry: string;
   /** Slips on the current chart or question. */
   readonly slips: number;
@@ -120,7 +127,7 @@ interface MadeChart {
 }
 
 const PACE_KEY = 'feenland.meadow-pace.v1';
-const guide = guideCounter('feenland.meadow-guided.v1');
+const GUIDE_KEY = 'feenland.meadow-guided.v1';
 /** Answers on a device before the "tap here next" hop only comes back when the child waits. */
 const GUIDED_ANSWERS = 4;
 const IDLE_GUIDE = 6000;
@@ -140,6 +147,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
 @Component({
   selector: 'app-meadow',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -154,7 +162,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
   ],
   providers: [MeadowSounds],
   templateUrl: './meadow.html',
-  styleUrls: ['./meadow.css', './meadow-play.css'],
+  styleUrls: ['./meadow.css', './meadow-play.css', './meadow-fit.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -164,8 +172,6 @@ export class Meadow {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sounds = inject(MeadowSounds);
@@ -198,15 +204,15 @@ export class Meadow {
     return false;
   });
   protected readonly paces = MEADOW_PACES;
-  protected readonly pace = signal<MeadowPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseMeadowPace, { format: 'text' });
   /** The game clock in seconds, moved on by the ticker while a count runs. */
   protected readonly now = signal(0);
   protected readonly coachOpen = signal(false);
   protected readonly banner = signal<MeadowMessageKey | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   /** The first answers on a device always show what to tap next. */
-  private readonly learning = signal(guide.count() < GUIDED_ANSWERS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guide.count() < GUIDED_ANSWERS);
   private readonly idle = signal(false);
 
   protected readonly sheet = computed(() => this.round().sheets[this.round().index]);
@@ -231,6 +237,11 @@ export class Meadow {
   protected readonly stars = computed(() =>
     roundStars(this.round().firstTries, this.round().tries),
   );
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly tipKey = computed(() => `tip${this.stage().stage}` as MeadowMessageKey);
   /** The chart in the controls: the one being drawn, the one being read, or the tally. */
@@ -337,17 +348,12 @@ export class Meadow {
 
   protected selectPace(pace: MeadowPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
   }
 
   protected play() {
     this.stopTimers();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
     this.sounds.play('start');
@@ -370,6 +376,8 @@ export class Meadow {
         drawn: sheet.kinds.map(() => 0),
         questions: [],
         question: 0,
+        missed: null,
+        encored: false,
         entry: '',
         slips: 0,
         help: null,
@@ -388,6 +396,8 @@ export class Meadow {
         drawn: sheet.values,
         questions: makeQuestions(sheet.plan.questions, sheet.values, this.random),
         question: 0,
+        missed: null,
+        encored: false,
         entry: '',
         slips: 0,
         help: null,
@@ -606,7 +616,8 @@ export class Meadow {
         slips: round.slips + 1,
         streak: 0,
         entry: '',
-        help: questionHelp(question, this.chartKind(), given, round.values),
+        help: questionHelp(question, this.chartKind(), given, round.values, this.plan().scale),
+        missed: round.missed ?? (round.encored ? null : question),
         counters: { ...round.counters, slips: round.counters.slips + 1 },
         note: null,
       });
@@ -642,7 +653,7 @@ export class Meadow {
       counters: { ...round.counters, rights: round.counters.rights + 1 },
       note: { key: chart ? 'chartRight' : firstTry ? 'right' : 'rightAgain' },
     });
-    if (guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
+    if (this.guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
     this.sounds.play('right', streak);
     if (lit) {
       this.sounds.play('fireflies');
@@ -662,6 +673,22 @@ export class Meadow {
         help: null,
         reward: null,
         note: null,
+      });
+      this.focusAnswer();
+      return;
+    }
+    // A missed question comes back once, as a new one of the same kind, right after the hint.
+    if (round.missed && !round.encored) {
+      this.patch({
+        questions: [...round.questions, encoreQuestion(round.missed, round.values, this.random)],
+        question: round.question + 1,
+        missed: null,
+        encored: true,
+        entry: '',
+        slips: 0,
+        help: null,
+        reward: null,
+        note: { key: 'encore' },
       });
       this.focusAnswer();
       return;
@@ -690,7 +717,7 @@ export class Meadow {
       return;
     }
     this.patch({ complete: true, reward: null });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.finish(this.levelId(), this.round().score));
     this.sounds.play('jingle');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
@@ -759,7 +786,7 @@ export class Meadow {
     const question = this.question();
     if (!help || !question) return '';
     const a = this.kinds()[question.a];
-    return this.t(help.key, { pa: a ? this.plural(a) : '' });
+    return this.t(help.key, { pa: a ? this.plural(a) : '', n: this.plan().scale });
   }
 
   protected tallyLabel(index: number) {
@@ -868,22 +895,6 @@ export class Meadow {
     this.ticking.set(false);
   }
 
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
-  }
-
   private focusAnswer() {
     this.focus(this.picking() ? '.choice' : 'ui-number-pad .key');
   }
@@ -894,14 +905,6 @@ export class Meadow {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): MeadowPace {
-    try {
-      return parseMeadowPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   protected crossing() {
@@ -919,6 +922,8 @@ export class Meadow {
       drawn: [],
       questions: [],
       question: 0,
+      missed: null,
+      encored: false,
       entry: '',
       slips: 0,
       help: null,

@@ -181,7 +181,7 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
       this.scenery.group,
       this.wallGroup,
       this.troll.root,
-      this.fx.points,
+      this.fx,
     );
     this.troll.root.scale.setScalar(0.92);
 
@@ -376,8 +376,6 @@ export class WallWorld extends Stage implements StateWorld<WallFrame> {
 
   protected override layout(aspect: number) {
     this.aspect = aspect;
-    const pixels = this.height * this.renderer.getPixelRatio();
-    this.fx.setScale(pixels / (2 * Math.tan((FOV * Math.PI) / 360)));
     this.frameCamera();
   }
 

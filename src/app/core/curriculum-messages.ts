@@ -88,7 +88,7 @@ export const curriculumEn = {
   wallLevel10: 'Four rows, three gaps',
   wallLevel10Help: 'Three bricks are missing. Find one you can work out first.',
   wallLevel11: 'The giant wall',
-  wallLevel11Help: 'Four rows with numbers up to 100 and three missing bricks.',
+  wallLevel11Help: 'Four rows up to 100. A bottom brick hides deep: work down one row at a time.',
 
   // Race cups as topics, and the new tracks
   raceGroupMeadow: 'Meadow Cup · up to 20',
@@ -327,6 +327,8 @@ export const curriculumEn = {
   glass11Help: 'Match a tower to its picture from above, from the front or from the side.',
   glass12: 'Master glazier',
   glass12Help: 'Mirrors, pieces and towers mixed. Three stars to master it.',
+  glass13: 'Build from the views',
+  glass13Help: 'Build a tower that looks like both pictures: from the front and from the side.',
   // The Giant's Scales
   scalesChapter: 'The Giant’s Scales',
   scalesChapterHelp:
@@ -570,7 +572,8 @@ export const curriculumDe: CurriculumMessages = {
   wallLevel10: 'Vier Reihen, drei Lücken',
   wallLevel10Help: 'Drei Steine fehlen. Such dir einen, den du zuerst ausrechnen kannst.',
   wallLevel11: 'Die Riesenmauer',
-  wallLevel11Help: 'Vier Reihen mit Zahlen bis 100 und drei fehlenden Steinen.',
+  wallLevel11Help:
+    'Vier Reihen bis 100. Ein unterer Stein steckt tief: Arbeite dich Reihe für Reihe nach unten.',
 
   raceGroupMeadow: 'Wiesenpokal · bis 20',
   raceGroupSky: 'Himmelspokal · bis 100',
@@ -811,6 +814,8 @@ export const curriculumDe: CurriculumMessages = {
   glass11Help: 'Ordne einen Turm seinem Bild von oben, von vorne oder von der Seite zu.',
   glass12: 'Meisterglaserin',
   glass12Help: 'Spiegel, Teile und Türme gemischt. Drei Sterne zum Meistern.',
+  glass13: 'Nach Ansichten bauen',
+  glass13Help: 'Bau einen Turm, der von vorne und von der Seite wie die Bilder aussieht.',
   // Die Riesenwaage
   scalesChapter: 'Die Riesenwaage',
   scalesChapterHelp:
@@ -1053,7 +1058,8 @@ export const curriculumEs: CurriculumMessages = {
   wallLevel10: 'Cuatro filas, tres huecos',
   wallLevel10Help: 'Faltan tres ladrillos. Busca uno que puedas calcular primero.',
   wallLevel11: 'El muro gigante',
-  wallLevel11Help: 'Cuatro filas con números hasta 100 y tres ladrillos que faltan.',
+  wallLevel11Help:
+    'Cuatro filas hasta 100. Un ladrillo de abajo está bien escondido: baja fila por fila.',
 
   raceGroupMeadow: 'Copa del Prado · hasta 20',
   raceGroupSky: 'Copa del Cielo · hasta 100',
@@ -1295,6 +1301,8 @@ export const curriculumEs: CurriculumMessages = {
   glass11Help: 'Relaciona una torre con su dibujo desde arriba, de frente o de lado.',
   glass12: 'Maestra cristalera',
   glass12Help: 'Espejos, piezas y torres mezclados. Tres estrellas para dominarlo.',
+  glass13: 'Construye según las vistas',
+  glass13Help: 'Construye una torre que se vea como los dos dibujos: de frente y de lado.',
   // La balanza del gigante
   scalesChapter: 'La balanza del gigante',
   scalesChapterHelp:
@@ -1535,7 +1543,8 @@ export const curriculumFr: CurriculumMessages = {
   wallLevel10: 'Quatre rangées, trois trous',
   wallLevel10Help: 'Trois briques manquent. Cherche celle que tu peux calculer d’abord.',
   wallLevel11: 'Le mur géant',
-  wallLevel11Help: 'Quatre rangées avec des nombres jusqu’à 100 et trois briques manquantes.',
+  wallLevel11Help:
+    'Quatre rangées jusqu’à 100. Une brique du bas est bien cachée : descends rangée par rangée.',
 
   raceGroupMeadow: 'Coupe de la Prairie · jusqu’à 20',
   raceGroupSky: 'Coupe du Ciel · jusqu’à 100',
@@ -1780,6 +1789,8 @@ export const curriculumFr: CurriculumMessages = {
   glass11Help: 'Associe une tour à son image vue d’en haut, de face ou de côté.',
   glass12: 'Maître verrier',
   glass12Help: 'Miroirs, pièces et tours mélangés. Trois étoiles pour le maîtriser.',
+  glass13: 'Construis d’après les vues',
+  glass13Help: 'Construis une tour qui ressemble aux deux images : de face et de côté.',
   // La balance du géant
   scalesChapter: 'La balance du géant',
   scalesChapterHelp:

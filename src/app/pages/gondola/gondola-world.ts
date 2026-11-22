@@ -17,7 +17,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  NormalBlending,
   PlaneGeometry,
   Points,
   PointsMaterial,
@@ -39,17 +38,20 @@ import {
   shake,
   smooth,
 } from '../../shared/three/motion';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { CABIN_COLORS, GondolaFrame, sceneLayout, SceneLayout } from './gondola-frame';
 import { Bunny, bunnyLook, Cabin, CABIN, disposeFigure, Goat, Kit } from './gondola-models';
-import { ConfettiPool, SparkPool } from './gondola-particles';
+import { ConfettiPool } from './gondola-particles';
 import { Birds, buildRanges, createWind, DriftingClouds, swayingMaterial } from './gondola-scenery';
 
 // ---------------------------------------------------------------------------------------------
 // Where things are. x runs right, y up, z toward the camera; the platform deck is at y = 0.
 
 /** The grip of the boarding cabin at the station. */
+/** A particle's `cover` that paints over the sky instead of adding light. */
+const COVER = 1;
 const STATION = new Vector3(-1.7, 3.2, -0.1);
 /** Where the cable leaves the station and where it reaches the summit. */
 const CABLE_BEND = new Vector3(0.9, 3.5, -1.6);
@@ -307,11 +309,11 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
   private readonly snowSpeed: Float32Array;
   private readonly glow = glowTexture();
   private readonly flake = flakeTexture();
-  /** Every spark, glint and firework in one draw call; dust puffs and confetti in one each. */
-  private readonly sparks = new SparkPool(this.flake, 320);
-  private readonly dust = new SparkPool(this.flake, 48, NormalBlending);
-  /** Fireworks keep their colour against the bright sky with plain blending. */
-  private readonly bursts = new SparkPool(this.flake, 240, NormalBlending);
+  /**
+   * Every spark, glint, dust puff and firework in one draw call, confetti in another. Sparks
+   * add light; dust and fireworks cover the bright sky, so they keep their colour.
+   */
+  private readonly sparks = new ParticleSystem({ capacity: 608, renderOrder: 19 });
   private readonly confettiPool = new ConfettiPool(160);
   private readonly wind = createWind();
   private readonly clouds = new DriftingClouds();
@@ -363,12 +365,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     this.snow = points;
     this.snowSpeed = speeds;
     this.glintSpots = this.findGlintSpots();
-    this.scene.add(
-      this.sparks.points,
-      this.dust.points,
-      this.bursts.points,
-      this.confettiPool.mesh,
-    );
+    this.scene.add(this.sparks, this.confettiPool.mesh);
     this.scene.add(this.clouds.mesh, this.birds.mesh);
   }
 
@@ -1099,13 +1096,47 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
   // -------------------------------------------------------------------------------------------
   // Effects
 
+  /**
+   * Starts a particle at (x, y, z) flying at (vx, vy, vz) for `life` seconds. It grows by
+   * `grow` times its size over its life, falls with `fall` and slows with `drag`; a `cover` of
+   * 0 adds light, 1 paints over the sky.
+   */
+  private spark(
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    life: number,
+    size: number,
+    color: Color,
+    alpha = 1,
+    grow = -0.6,
+    fall = 0,
+    drag = 0,
+    cover = 0,
+    shape: number = ParticleShape.Glow,
+  ) {
+    const spec = this.sparks.spec;
+    spec.life = life;
+    spec.size = size;
+    spec.color.copy(color);
+    spec.alpha = alpha;
+    spec.grow = grow;
+    spec.fall = fall;
+    spec.drag = drag;
+    spec.cover = cover;
+    spec.shape = shape;
+    this.sparks.emit(x, y, z, vx, vy, vz);
+  }
+
   private sparkle(at: Vector3, color: string) {
     const tint = this.sparkColor.set(color);
     for (let index = 0; index < 14; index++) {
       const angle = (index / 14) * Math.PI * 2;
       const speed = 1.4 + (index % 3) * 0.4;
-      this.sparks.spawn(
-        this.elapsed,
+      this.spark(
         at.x,
         at.y,
         at.z,
@@ -1128,8 +1159,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     const white = this.sparkColor.set('#ffffff');
     for (let index = 0; index < 10; index++) {
       const angle = (index / 10) * Math.PI * 2;
-      this.dust.spawn(
-        this.elapsed,
+      this.spark(
         at.x + Math.cos(angle) * 0.2,
         at.y + 0.3,
         at.z + Math.sin(angle) * 0.2,
@@ -1143,6 +1173,8 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
         1.6,
         -0.5,
         1.2,
+        COVER,
+        ParticleShape.Puff,
       );
     }
   }
@@ -1167,22 +1199,19 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
 
   /** A firework over the summit: a rising spark, then a ring of colour that droops and fades. */
   private firework(index: number) {
-    const t = this.elapsed;
     const x = SUMMIT.x - 3.5 + ((index * 3.7) % 7);
     const y = SUMMIT.y + 2.6 + ((index * 1.3) % 1.6);
     const z = SUMMIT.z - 2.5 + ((index * 1.9) % 2);
     const color = this.sparkColor.set(FIREWORK[index % FIREWORK.length]);
     const rise = 0.55;
-    this.bursts.spawn(t, x, y - 3.5, z, 0, 3.5 / rise + 1.1, 0, rise, 0.3, color, 1, -0.4, 4);
+    this.spark(x, y - 3.5, z, 0, 3.5 / rise + 1.1, 0, rise, 0.3, color, 1, -0.4, 4, 0, COVER);
     this.later(rise, () => {
       const burst = this.sparkColor.set(FIREWORK[index % FIREWORK.length]);
-      const now = this.elapsed;
       for (let spark = 0; spark < 36; spark++) {
         const angle = (spark / 36) * Math.PI * 2;
         const tilt = ((spark * 7) % 36) / 36 - 0.5;
         const speed = 2.4 + (spark % 3) * 0.4;
-        this.bursts.spawn(
-          now,
+        this.spark(
           x,
           y,
           z,
@@ -1196,10 +1225,11 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
           -0.6,
           2.4,
           1.6,
+          COVER,
         );
       }
       // A white flash at the heart of the burst.
-      this.sparks.spawn(now, x, y, z, 0, 0, 0, 0.3, 0.9, this.sparkColor.set('#fff6d8'), 0.8, 0.5);
+      this.spark(x, y, z, 0, 0, 0, 0.3, 0.9, this.sparkColor.set('#fff6d8'), 0.8, 0.5);
     });
   }
 
@@ -1207,8 +1237,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
   private glint(t: number) {
     const spots = this.glintSpots;
     const index = Math.floor(((t * 7.31) % 1) * (spots.length / 3)) * 3;
-    this.sparks.spawn(
-      t,
+    this.spark(
       spots[index],
       spots[index + 1],
       spots[index + 2],
@@ -1307,11 +1336,6 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     const dx = (box.left + box.right) / 2 - width / 2;
     const dy = (box.top + box.bottom) / 2 - height / 2;
     this.camera.setViewOffset(width, height, dx, dy, width, height);
-    // Particles are sized in world units: device pixels per unit at one unit away.
-    const scale =
-      (height * this.renderer.getPixelRatio()) /
-      (2 * Math.tan(MathUtils.degToRad(this.camera.fov) / 2));
-    for (const pool of [this.sparks, this.dust, this.bursts]) pool.setScale(scale);
   }
 
   /** Puts the camera `distance` from the station and returns the framed points' box in pixels. */
@@ -1366,9 +1390,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     this.moveCabins(dt, t, calm);
     this.moveRiders(dt, t, calm);
     this.moveGoat(t, calm, frame);
-    this.sparks.update(t, dt);
-    this.dust.update(t, dt);
-    this.bursts.update(t, dt);
+    this.sparks.update(dt);
     this.confettiPool.update(t, dt);
     this.moveWeather(dt, t, calm, frame);
     this.moveScenery(dt, t, calm);
@@ -2263,15 +2285,7 @@ export class GondolaWorld extends Stage implements StateWorld<GondolaFrame> {
     for (const rider of [...this.riders]) this.dropRider(rider);
     for (const entity of [...this.cabins]) this.dropCabin(entity);
     for (const sign of this.signs) this.dropSign(sign);
-    for (const pool of [
-      this.sparks,
-      this.dust,
-      this.bursts,
-      this.confettiPool,
-      this.clouds,
-      this.birds,
-    ])
-      pool.dispose();
+    for (const pool of [this.sparks, this.confettiPool, this.clouds, this.birds]) pool.dispose();
     this.snow.removeFromParent();
     this.snow.geometry.dispose();
     (this.snow.material as PointsMaterial).dispose();

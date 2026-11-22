@@ -787,6 +787,7 @@ export const TOTAL_LEVELS = fireworkLevels.length;
 
 export const fireworkCatalogLevels: readonly Level[] = fireworkLevels.map((level) => ({
   id: `fireworks-${level.level}`,
+  example: level.example,
   title: `fireworks${level.level}` as MessageKey,
   description: `fireworks${level.level}Help` as MessageKey,
   skills: ['subitizing', ...level.kinds],

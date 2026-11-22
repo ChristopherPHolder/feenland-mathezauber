@@ -92,6 +92,8 @@ export interface ClockItem {
   readonly hours?: number;
   /** Steps for the minute buttons: 5, or 1 on the to-the-minute level. */
   readonly step: 1 | 5;
+  /** The minute marks this turn's level teaches; wrong choices keep to them. */
+  readonly rule?: MinuteRule;
 }
 
 /** One kind of turn a level asks: what to do and how the time is shown. */
@@ -261,6 +263,7 @@ export const TOTAL_STAGES = clockStages.length;
 
 export const clockLevels: readonly Level[] = clockStages.map((stage) => ({
   id: `clock-${stage.stage}`,
+  example: stage.example,
   title: `clock${stage.stage}` as MessageKey,
   description: `clock${stage.stage}Help` as MessageKey,
   skills: ['telling-time', stage.trick],
@@ -348,13 +351,21 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
   const rule = mode.minutes ?? stage.minutes;
   const step = rule === 'one' ? 1 : 5;
   if (mode.task === 'until')
-    return { event: event.id, task: 'until', show: mode.show, step, ...untilItem(event, random) };
+    return {
+      event: event.id,
+      task: 'until',
+      show: mode.show,
+      step,
+      rule,
+      ...untilItem(event, random),
+    };
   if (mode.later)
     return {
       event: event.id,
       task: 'set',
       show: mode.show,
       step,
+      rule,
       ...laterItem(event, rule, random),
     };
   return {
@@ -362,12 +373,17 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
     task: mode.task,
     show: mode.show,
     step,
+    rule,
     time: eventTime(event, rule, random),
   };
 }
 
-/** Two turns that would look the same on the clock. */
-const clash = (a: ClockItem, b: ClockItem) => sameOnDial(a.time, b.time) && a.task === b.task;
+/**
+ * Two turns that clash: the same kind of turn showing the same clock picture, or two events at
+ * the very same time of day (Pip's planner can't have tea and the bath both at 17:30).
+ */
+const clash = (a: ClockItem, b: ClockItem) =>
+  a.task === b.task ? sameOnDial(a.time, b.time) : a.time === b.time;
 
 /**
  * A round: eight events in a shuffled order, each once, and the midnight bell last. The level's
@@ -395,10 +411,29 @@ export function formatOf(item: Pick<ClockItem, 'show'>): ClockFormat {
 }
 
 /**
+ * The minutes a wrong choice may show on a level, so a child who only knows o'clock never has to
+ * read "twenty to one". Levels from five minutes on may show any time.
+ */
+function choiceMinutes(rule: MinuteRule | undefined): readonly number[] | null {
+  switch (rule) {
+    case 'hour':
+      return [0];
+    case 'half':
+      return [0, 30];
+    case 'quarter':
+    case 'quarters':
+      return [0, 15, 30, 45];
+    default:
+      return null;
+  }
+}
+
+/**
  * Three times to pick from: the right one and two mix-ups children really make. The hour one
  * off (half past three read as half past four, or the German "halb" read as the hour named),
- * the hands swapped, the quarter the wrong way round, or (on the 24-hour clock) the other half
- * of the day.
+ * the hands swapped (at o'clock: the long hand on the 12 read as the hour), the quarter the
+ * wrong way round, or (on the 24-hour clock) the other half of the day. Wrong choices keep to
+ * the minute words the level teaches.
  */
 export function timeChoices(item: ClockItem, random: Random = Math.random): number[] {
   const time = item.time;
@@ -409,6 +444,8 @@ export function timeChoices(item: ClockItem, random: Random = Math.random): numb
     candidates.push(addMinutes(time, item.task === 'pick' ? HALF_DAY : 120));
     candidates.push(addMinutes(time, -120), addMinutes(time, 60), addMinutes(time, -60));
   } else {
+    // At o'clock the long hand stands on the 12: read as the hour, it says twelve o'clock.
+    if (m === 0) candidates.push(at(12), addMinutes(time, random() < 0.5 ? 60 : -60));
     if (m === 30 || m === 45 || m >= 35) candidates.push(addMinutes(time, 60));
     if (m === 30 || m <= 25) candidates.push(addMinutes(time, -60));
     if (m !== 0 && m !== 30) candidates.push(at(h, 60 - m));
@@ -418,12 +455,15 @@ export function timeChoices(item: ClockItem, random: Random = Math.random): numb
     candidates.push(swapped);
     if (m === 0) candidates.push(at(h, 30), addMinutes(time, 60), addMinutes(time, -60));
     candidates.push(addMinutes(time, item.step === 1 ? 10 : 15), addMinutes(time, 60));
+    candidates.push(addMinutes(time, -60));
   }
+  const allowed = item.show === 'digital24' ? null : choiceMinutes(item.rule);
   const unique: number[] = [];
   for (const candidate of candidates) {
     const label = choiceLabel(candidate, item);
     if (
       label !== choiceLabel(time, item) &&
+      (!allowed || allowed.includes(minuteOf(candidate))) &&
       !unique.some((other) => choiceLabel(other, item) === label)
     )
       unique.push(candidate);
