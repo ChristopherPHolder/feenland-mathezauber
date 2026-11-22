@@ -245,6 +245,11 @@
   font-weight: 600;
   line-height: 1.3;
 }
+.ask,
+.status,
+.hint {
+  flex-shrink: 0;
+}
 .status {
   min-height: 1.4em;
   color: var(--violet);
@@ -309,8 +314,9 @@
     padding: 10px 12px;
     gap: 6px;
   }
+  /* The slots in the HUD already say which window this is; the customer stands in the shop. */
   .order-line {
-    font-size: 14px;
+    display: none;
   }
   .ask {
     font-size: 17px;
@@ -324,6 +330,22 @@
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 20px);
     min-height: 0;
+    gap: 6px;
+  }
+  /* A phone held sideways: the controls get half the width and drop the order line. */
+  .play-area {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 8px;
+  }
+  .controls {
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .order-line {
+    display: none;
+  }
+  .ask {
+    font-size: 16px;
   }
   :host {
     padding-top: 8px;

@@ -14,37 +14,52 @@ function noCrossPlus(random: Random, max: number): [number, number] {
   }
 }
 
-/** a + b to 20 that crosses ten: 8 + 5, 6 + 9. */
+/** Every a + b of two ones that crosses ten, both orders: 2 + 9 … 9 + 9. */
+const CROSSING = [2, 3, 4, 5, 6, 7, 8, 9].flatMap((a) =>
+  [2, 3, 4, 5, 6, 7, 8, 9].filter((b) => a + b > 10).map((b) => [a, b] as [number, number]),
+);
+
+/** a + b to 20 that crosses ten: 8 + 5, 6 + 9, each pair as likely as the others. */
 function crossPlus(random: Random): [number, number] {
-  const a = int(random, 2, 9);
-  const b = int(random, 11 - a, 9);
-  return [a, b];
+  return pick(random, CROSSING);
+}
+
+/** A number from 1 to `max`, seldom 1: + 1 and − 1 alone make dull rounds. */
+function fewOnes(random: Random, max: number): number {
+  return max >= 2 && random() < 0.85 ? int(random, 2, max) : int(random, 1, max);
+}
+
+/** A partner from 0 to `max`, seldom 0 or 1: + 0 and + 1 alone make dull rounds. */
+function partner(random: Random, max: number): number {
+  return random() < 0.15 ? Math.min(max, int(random, 0, 1)) : fewOnes(random, max);
 }
 
 /** Within 10: sums, differences and the Zahlenhaus partner (6 = 4 + □). */
 const toTen: LessonPlan = {
   distinct: 150,
   formats: [
+    // Tabellen: +3 to 4, 1, 5, 2, 7.
     format((r) => {
-      const a = int(r, 0, 10);
-      const b = int(r, a === 0 ? 1 : 0, 10 - a);
-      return q(`${a} + ${b} = □`, a + b);
+      const a = int(r, 1, 9);
+      const b = partner(r, 10 - a);
+      return r() < 0.8 ? q(`${a} + ${b} = □`, a + b) : q(`${b} + ${a} = □`, a + b);
     }),
+    // Tabellen: −4 from 10, 5, 6, 8, 7.
     format((r) => {
-      const a = int(r, 1, 10);
-      const b = int(r, 0, a);
+      const a = int(r, 2, 10);
+      const b = partner(r, a);
       return q(`${a} − ${b} = □`, a - b);
     }),
-    // Rechenhaus: the roof number and one partner.
+    // Rechenhaus: the roof number and one partner (now and then the 0 on a floor).
     format((r) => {
       const roof = int(r, 3, 10);
-      const a = int(r, 0, roof);
+      const a = roof - partner(r, roof);
       return r() < 0.5 ? q(`${a} + □ = ${roof}`, roof - a) : q(`□ + ${a} = ${roof}`, roof - a);
     }),
     // Rechenmauer with a bottom brick missing, written as a take-away.
     format((r) => {
       const top = int(r, 3, 10);
-      const a = int(r, 1, top);
+      const a = int(r, 1, top - 1);
       return q(`${top} − □ = ${a}`, top - a);
     }, 'medium'),
     // Rechenpäckchen: a chain of three.
@@ -54,6 +69,13 @@ const toTen: LessonPlan = {
       const c = int(r, 1, 10 - a - b);
       return q(`${a} + ${b} + ${c} = □`, a + b + c);
     }, 'hard'),
+    // Up and down in one row: 6 + 3 − 5.
+    format((r) => {
+      const a = int(r, 2, 8);
+      const b = int(r, 1, 10 - a);
+      const c = int(r, 1, a + b - 1);
+      return q(`${a} + ${b} − ${c} = □`, a + b - c);
+    }, 'hard'),
   ],
 };
 
@@ -62,8 +84,8 @@ const toTwenty: LessonPlan = {
   distinct: 200,
   formats: [
     format((r) => {
-      const a = int(r, 10, 19);
-      const b = int(r, 1, Math.max(1, 9 - (a % 10)));
+      const a = int(r, 10, 18);
+      const b = fewOnes(r, Math.max(1, 9 - (a % 10)));
       return a + b > 20
         ? null
         : r() < 0.7
@@ -71,8 +93,8 @@ const toTwenty: LessonPlan = {
           : q(`${b} + ${a} = □`, a + b);
     }),
     format((r) => {
-      const a = int(r, 11, 20);
-      const b = a === 20 ? 10 : int(r, 1, a % 10);
+      const a = int(r, 12, 20);
+      const b = a === 20 ? 10 : fewOnes(r, a % 10);
       return q(`${a} − ${b} = □`, a - b);
     }),
     // Ergänzen: fill up to a number.
@@ -87,9 +109,9 @@ const toTwenty: LessonPlan = {
       // 20 − □ = 13 would cross ten; 20 − □ = 10 does not.
       return a === 20 && rest !== 10 ? null : q(`${a} − □ = ${rest}`, a - rest);
     }, 'medium'),
-    // Zahlenreihen: find the rule and go on.
+    // Zahlenreihen: find the rule and go on (the book's +2 and −3; ±1 is just counting).
     format((r) => {
-      const step = pick(r, [1, 2, 3, -1, -2, -3]);
+      const step = pick(r, [2, 2, 3, 3, 4, -2, -2, -3, -3, -4]);
       const first = step > 0 ? int(r, 0, 20 - 4 * step) : int(r, -4 * step, 20);
       const row = [0, 1, 2, 3, 4].map((i) => first + i * step);
       const gap = pick(r, [4, 4, 3]);
@@ -105,8 +127,11 @@ const toTwenty: LessonPlan = {
   ],
 };
 
-/** Sums with kg, m, l, € and h to 20, and doubling and halving (the Hälfte of 18 m). */
-const UNITS = ['kg', 'm', 'l', '€', 'h'] as const;
+/**
+ * Sums with kg, m, l and € to 20, and doubling and halving (the Hälfte of 18 m). The page has
+ * hours only as "eine Stunde später" on a clock, so h is left out of the sums.
+ */
+const UNITS = ['kg', 'm', 'l', '€'] as const;
 const withUnits: LessonPlan = {
   distinct: 200,
   formats: [
@@ -134,6 +159,12 @@ const withUnits: LessonPlan = {
       const whole = pick(r, [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
       return q(`Half of ${whole} ${unit} = □ ${unit}`, whole / 2);
     }, 'medium'),
+    // The other way, as in "Die Hälfte davon sind 5 kg": which picture was it?
+    format((r) => {
+      const unit = pick(r, UNITS);
+      const half = int(r, 2, 10);
+      return q(`Half of □ ${unit} = ${half} ${unit}`, half * 2);
+    }, 'hard'),
     // What was there before: □ kg − 5 kg = 10 kg.
     format((r) => {
       const unit = pick(r, UNITS);
@@ -168,6 +199,22 @@ const acrossTen: LessonPlan = {
       const [a, b] = crossPlus(r);
       const whole = a + b;
       return q(`${whole} − ${whole - 10} − ${10 - a} = □`, a);
+    }, 'medium'),
+    // Denke ans Verdoppeln (p. 14) and back (p. 15): 7 + 7, then 7 + 8; 16 − 8.
+    format((r) => {
+      const n = int(r, 6, 9);
+      switch (int(r, 0, 2)) {
+        case 0:
+          return q(`${n} + ${n} = □`, 2 * n);
+        case 1: {
+          const m = n - 1;
+          return r() < 0.5
+            ? q(`${m} + ${m + 1} = □`, 2 * m + 1)
+            : q(`${m + 1} + ${m} = □`, 2 * m + 1);
+        }
+        default:
+          return q(`${2 * n} − ${n} = □`, n);
+      }
     }, 'medium'),
     // Ergänzen across ten: 8 + □ = 13.
     format((r) => {
@@ -276,11 +323,20 @@ const check: LessonPlan = {
       const price = int(r, 11, 19);
       return q(`20 € − ${price} € = □ €`, 20 - price);
     }, 'medium'),
-    // Tables: +4 and −5.
+    // Tabellen: +4 to 13, 11, 16 and −5 from 20, 18, 15.
     format((r) => {
-      const step = pick(r, [4, 5, 6]);
-      const a = int(r, 10, 20 - step);
-      return q(`${a} + ${step} = □`, a + step);
+      if (r() < 0.5) {
+        const a = int(r, 10, 16);
+        return q(`${a} + 4 = □`, a + 4);
+      }
+      const a = int(r, 11, 20);
+      return q(`${a} − 5 = □`, a - 5);
+    }),
+    // Rechenhäuser with the roof 10, Rechenmauern with a brick missing: 2 + □ = 10, □ + 4 = 7.
+    format((r) => {
+      const roof = r() < 0.6 ? 10 : int(r, 5, 9);
+      const a = int(r, 1, roof - 1);
+      return r() < 0.5 ? q(`${a} + □ = ${roof}`, roof - a) : q(`□ + ${a} = ${roof}`, roof - a);
     }),
     tensAndOnes.formats[0]!,
   ],

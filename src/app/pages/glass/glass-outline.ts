@@ -50,6 +50,7 @@ export interface BoardPiece {
       <path
         class="piece"
         [class.glow]="glow() === piece.index"
+        [class.is-settling]="settle()?.index === piece.index"
         [attr.d]="piece.d"
         [attr.fill]="piece.fill"
         [attr.stroke]="piece.fill"
@@ -59,6 +60,12 @@ export interface BoardPiece {
     <path class="edge" [attr.d]="edge()" />
     @for (piece of placed(); track piece.index) {
       <path class="piece-lead" [attr.d]="piece.lead" />
+    }
+    <!-- The cells a piece just snapped into flash in its colour; keyed so each snap plays. -->
+    @if (flash(); as flash) {
+      @for (snap of [flash]; track snap.n) {
+        <path class="settle-flash" [attr.d]="snap.d" [attr.fill]="snap.fill" />
+      }
     }
     @if (heldDraw(); as hand) {
       <!-- Keyed on the last move, so the swing or flip plays again each time. -->
@@ -129,7 +136,21 @@ export interface BoardPiece {
     .hand.dragging {
       opacity: 0;
     }
+    .settle-flash {
+      pointer-events: none;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
     @media (prefers-reduced-motion: no-preference) {
+      .piece.is-settling {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: settle 0.42s cubic-bezier(0.3, 1.6, 0.5, 1);
+      }
+      .settle-flash {
+        animation: cell-flash 0.7s ease-out;
+      }
       .hand.is-turning {
         animation: swing 0.32s cubic-bezier(0.3, 1.5, 0.6, 1);
       }
@@ -137,8 +158,32 @@ export interface BoardPiece {
         animation: flip-over 0.36s ease-in-out;
       }
     }
-    :host-context(.calm-motion) .hand {
+    :host-context(.calm-motion) .hand,
+    :host-context(.calm-motion) .piece,
+    :host-context(.calm-motion) .settle-flash {
       animation: none;
+    }
+    @keyframes settle {
+      from {
+        transform: translateY(-7%) scale(1.08);
+      }
+      55% {
+        transform: translateY(2%) scale(0.97);
+      }
+    }
+    @keyframes cell-flash {
+      from {
+        opacity: 0.95;
+        filter: brightness(1.6) drop-shadow(0 0 6px #fff7c2);
+      }
+      40% {
+        opacity: 0.7;
+        transform: scale(1.12);
+      }
+      to {
+        opacity: 0;
+        transform: scale(1.2);
+      }
     }
     @keyframes swing {
       from {
@@ -170,6 +215,8 @@ export class GlassOutline {
   /** The piece to glow, for "which shape is this?". */
   readonly glow = input<number | null>(null);
   readonly rainbow = input(false);
+  /** The piece that just snapped in; a new `n` flashes its cells and settles it with a bounce. */
+  readonly settle = input<{ readonly index: number; readonly n: number } | null>(null);
   readonly grab = output<{ index: number; event: PointerEvent }>();
 
   protected readonly S = 40;
@@ -187,6 +234,11 @@ export class GlassOutline {
   protected readonly edge = computed(() => edgePath(this.cover(), this.S));
 
   protected readonly placed = computed(() => this.pieces().map((piece) => this.draw(piece)));
+  protected readonly flash = computed(() => {
+    const settle = this.settle();
+    const piece = settle && this.placed().find((placed) => placed.index === settle.index);
+    return piece ? { ...piece, n: settle.n } : null;
+  });
   protected readonly heldDraw = computed(() => {
     const piece = this.held();
     return piece ? this.draw(piece) : null;
