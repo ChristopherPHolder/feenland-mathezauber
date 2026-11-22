@@ -49,6 +49,8 @@ export class HatcheryStore {
   readonly ready = computed(() =>
     this.growing() ? canEvolve(this.state()) : isReady(this.state()),
   );
+  /** Right answers given while something waits in the hatchery, saved for the next egg or form. */
+  readonly spare = computed(() => (this.ready() ? this.state().spare : 0));
   readonly egg = computed(() => dragonById(this.state().egg)!);
   readonly favorite = computed(() => dragonById(this.state().favorite));
   readonly raising = computed(() => dragonById(this.state().raising));

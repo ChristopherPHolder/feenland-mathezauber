@@ -6,7 +6,9 @@ import { CrocodileGame } from '../crocodile/crocodile-game';
 import { evaluate } from '../crocodile/comparison.fixture';
 import { DRAGONS } from '../../core/dragons/dragons';
 import { EggChip } from '../../shared/egg-chip';
-import { Hatchery } from './hatchery';
+import { BUBBLE_MS } from '../../shared/egg-chip';
+import { TOTAL_DUELS } from '../dragon-duel/duel';
+import { DUEL_LEVELS, Hatchery } from './hatchery';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { hatcheryTranslations } from '../../core/dragons/hatchery-messages';
 import { COACH_KEY } from '../crocodile/coach-memory';
@@ -105,6 +107,70 @@ describe('the dragon hatchery', () => {
     expect(JSON.parse(localStorage.getItem('feenland.hatchery')!).favorite).toBe('fern');
   });
 
+  it('keeps answers given while the egg waited and starts the next egg with them', () => {
+    const store = TestBed.inject(HatcheryStore);
+    store.warm(20);
+    store.warm(9);
+    const fixture = TestBed.createComponent(Hatchery);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.panel')!.textContent).toContain(
+      '9 more right answers are already saved for your next egg!',
+    );
+    for (let tap = 0; tap < 3; tap++) {
+      element.querySelector<HTMLButtonElement>('.egg-tap')!.click();
+      fixture.detectChanges();
+    }
+    [...element.querySelectorAll<HTMLButtonElement>('.panel button')].at(-1)!.click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('9 of 30 warm');
+    expect(store.hatchery().spare).toBe(0);
+  });
+
+  it('lets the child pet a dragon, and takes the favourite to Dragon Duels', () => {
+    localStorage.setItem(
+      'feenland.hatchery',
+      JSON.stringify({ version: 1, egg: 'puff', warmth: 3, hatched: ['ember'], hatches: 1 }),
+    );
+    const fixture = TestBed.createComponent(Hatchery);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.is-pet')).toBeNull();
+    element.querySelector<HTMLButtonElement>('button.dragon-card')!.click();
+    fixture.detectChanges();
+    const pet = element.querySelector<HTMLButtonElement>('.is-pet')!;
+    expect(pet.getAttribute('aria-label')).toBe('Pet Ember');
+    expect(pet.textContent).toContain('Tap Ember to pet');
+    expect(element.querySelector('.pet-hearts')).toBeNull();
+    pet.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.pet-hearts')).not.toBeNull();
+    expect(pet.textContent).not.toContain('Tap Ember to pet');
+    expect(element.querySelector('[role="status"]')!.textContent).toContain('Ember loves that!');
+    const duel = element.querySelector<HTMLAnchorElement>('.panel a[href^="/adventure"]')!;
+    expect(duel.textContent).toContain('Take Ember to Dragon Duels');
+    expect(duel.getAttribute('href')).toBe('/adventure/dragon-duel-1');
+    expect(DUEL_LEVELS).toBe(TOTAL_DUELS);
+  });
+
+  it('pops a bubble by the egg in a game when it becomes ready', () => {
+    const store = TestBed.inject(HatcheryStore);
+    store.warm(19);
+    const fixture = TestBed.createComponent(EggChip);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.bubble')).toBeNull();
+    store.warm();
+    fixture.detectChanges();
+    expect(element.querySelector('.bubble')!.textContent).toContain('Ready to hatch!');
+    vi.advanceTimersByTime(BUBBLE_MS);
+    fixture.detectChanges();
+    expect(element.querySelector('.bubble')).toBeNull();
+    // Answers given while it waits still count: they are saved for the next egg.
+    store.warm(3);
+    expect(store.hatchery().spare).toBe(3);
+  });
+
   it('warms the egg with every right answer in a game', () => {
     localStorage.setItem(COACH_KEY, '1');
     const store = TestBed.inject(HatcheryStore);
@@ -175,7 +241,7 @@ describe('the dragon hatchery', () => {
       expect(element.querySelector('.panel .stage-line')!.textContent).toContain('Baby form');
       const meter = element.querySelector('[role="progressbar"]')!;
       expect(meter.getAttribute('aria-valuetext')).toBe('0 of 30 to evolve');
-      expect(element.querySelector('.egg-tap')).toBeNull();
+      expect(element.querySelector('.egg-tap:not(.is-pet)')).toBeNull();
 
       store.warm(30);
       fixture.detectChanges();

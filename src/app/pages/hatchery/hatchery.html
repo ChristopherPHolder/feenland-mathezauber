@@ -28,6 +28,26 @@
         <button class="egg-tap" type="button" [attr.aria-label]="tapLabel()" (click)="tap()">
           <span class="tap-hint" aria-hidden="true">{{ tapHint() }}</span>
         </button>
+      } @else if (petting() && frame().dragon; as dragon) {
+        <button
+          class="egg-tap is-pet"
+          type="button"
+          [attr.aria-label]="t('pet', { name: name(dragon) })"
+          (click)="pet()"
+        >
+          @for (pet of [pets()]; track pet) {
+            @if (pet) {
+              <span class="pet-hearts" aria-hidden="true"
+                ><span>💖</span><span>💗</span><span>💖</span></span
+              >
+            }
+          }
+          @if (!pets() && (view() === 'home' || view() === 'dragon')) {
+            <span class="tap-hint" aria-hidden="true">{{
+              t('petHint', { name: name(dragon) })
+            }}</span>
+          }
+        </button>
       }
     </div>
 
@@ -39,6 +59,11 @@
               <h2>{{ t('growReadyTitle', { name: name(dragon) }) }}</h2>
               <p>{{ tapHint() }}</p>
               <ng-container *ngTemplateOutlet="pips" />
+              @if (store.spare()) {
+                <p class="note">
+                  <span aria-hidden="true">✨</span>{{ t('spareGrow', { n: n(store.spare()) }) }}
+                </p>
+              }
             } @else if (store.raising()) {
               <h2>{{ t('growTitle', { name: name(dragon) }) }}</h2>
               <ng-container *ngTemplateOutlet="stageLine; context: { $implicit: dragon }" />
@@ -77,6 +102,11 @@
           <h2>{{ t('readyTitle') }}</h2>
           <p>{{ tapHint() }}</p>
           <ng-container *ngTemplateOutlet="pips" />
+          @if (store.spare()) {
+            <p class="note">
+              <span aria-hidden="true">✨</span>{{ t('spareEgg', { n: n(store.spare()) }) }}
+            </p>
+          }
         } @else {
           <h2>{{ t('homeTitle') }}</h2>
           <div
@@ -144,6 +174,11 @@
             <p class="favorite-note">
               <span aria-hidden="true">💖</span>{{ t('isFavorite', { name: name(dragon) }) }}
             </p>
+            @if (view() === 'dragon') {
+              <a class="button secondary" [routerLink]="duelLink()"
+                ><span aria-hidden="true">⚔️</span>{{ t('duel', { name: name(dragon) }) }}</a
+              >
+            }
           } @else {
             <button class="button secondary" type="button" (click)="favorite(dragon)">
               <span aria-hidden="true">💖</span>{{ t('makeFavorite', { name: name(dragon) }) }}
