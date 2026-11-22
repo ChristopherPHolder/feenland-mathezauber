@@ -129,19 +129,35 @@
             campaign.finished() ? i.t('playAgain') : i.t('continueWave', { n: campaign.nextWave() })
           }}</span>
         } @else {
-          <span class="level-number">
-            @if (card.game) {
-              {{ i.t(card.game.title) }} ·
-            }
-            {{ i.t('levelLabel', { n: card.number }) }}</span
-          >
+          @if (card.game; as game) {
+            <!-- School-book lessons: the book pages and the game they are played in. -->
+            <span class="level-number"
+              ><span class="level-game"><ui-emblem [id]="game.chapter" /></span
+              >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
+            >
+            <span class="sr-only">{{ i.t(game.title) }}</span>
+          } @else if (card.otherGame; as other) {
+            <!-- Links to another game's level: the book pages and that game. -->
+            <span class="level-number"
+              ><span class="level-game"
+                ><ui-emblem [id]="other.id" [fallback]="other.emblem" /></span
+              >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
+            >
+          } @else {
+            <span class="level-number">{{ i.t('levelLabel', { n: card.number }) }}</span>
+          }
           @if (card.example) {
             <span class="level-example">{{ card.example }}</span>
           }
           <span class="level-name">{{ i.t(card.title) }}</span>
         }
         <span class="level-help">
-          @if (card.pages) {
+          @if (card.game) {
+            {{ i.t(card.game.title) }}
+          } @else if (card.otherGame) {
+            {{ i.t(card.otherGame.title) }} ·
+            {{ i.t('levelLabel', { n: card.number }) }}
+          } @else if (card.pages) {
             {{ i.t('bookPages', { pages: card.pages }) }}
           } @else if (card.upTo) {
             {{ i.t('upTo') }} {{ i.format(card.upTo) }}

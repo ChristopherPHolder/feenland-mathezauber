@@ -152,11 +152,13 @@ export const bookLinks: readonly BookLink[] = [
   link(7, '147', 'scales-9'),
 
   // Chapter 8, pages 151–165: doubling and halving, ×6, ×8.
-  // Doubling as ×2 to 40.
-  link(8, '151', 'treasure-lock-6'),
+  // Doubling as ×2 to 40: 2 × 17 crosses a ten, which the book doubles from page 157 on
+  // (9 × 6 as double 27); page 152 only doubles 41, 22, 34.
+  link(8, '151–152, 157', 'treasure-lock-6'),
   // Halving whole tens and two-digit numbers.
   link(8, '154–156', 'treasure-lock-8'),
-  link(8, '151–156', 'treasure-lock-9'),
+  // Doubling and halving to 100 on one dial.
+  link(8, '151–157', 'treasure-lock-9'),
   link(8, '154–156', 'unicorn-race-20'),
   link(8, '154–156', 'crocodile-15'),
   // "Trage am Zahlenstrahl ungefähr die Hälfte ein": an unmarked 0–100 line, halfway stars.

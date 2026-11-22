@@ -15,6 +15,12 @@ import { BookLink, chapterLinks, wallLevelOf } from '../../core/schoolbook/book-
 import { LocaleService } from '../../core/locale';
 import { bestFor, LEVEL_BESTS } from '../../core/level-bests';
 import { ProgressService } from '../../core/progress';
+import {
+  lessonGameInfo,
+  lessonGameLink,
+  LessonGameInfo,
+  suggestedGame,
+} from '../../core/schoolbook/lesson-games';
 import { Emblem, Icon, StarRating } from '@feenland/ui';
 import { CampaignStore } from '../fairy-defense/campaign';
 import { TOTAL_WAVES } from '../fairy-defense/waves';
@@ -42,6 +48,8 @@ export interface LevelCard {
   readonly upTo?: number;
   /** School-book lessons show their book pages instead. */
   readonly pages?: string;
+  /** School-book lessons: the game the card plays, shown as its emblem. */
+  readonly game?: LessonGameInfo;
   readonly stars: number;
   readonly best: number;
   readonly state: 'mastered' | 'completed' | null;
@@ -49,7 +57,7 @@ export interface LevelCard {
   /** The castle's wave campaign, shown as a wide card of its own. */
   readonly hero: boolean;
   /** A school-book chapter's link to another game's level: that game, named on the card. */
-  readonly game?: Chapter;
+  readonly otherGame?: Chapter;
 }
 /** A topic inside a game, like "Adding" or "Times tables", with its levels in order. */
 export interface Topic {
@@ -229,7 +237,10 @@ export class Games {
     return {
       id: level.id,
       level,
-      link: ['/adventure', level.id],
+      link: level.pages
+        ? lessonGameLink(level.id, suggestedGame(level.id))
+        : ['/adventure', level.id],
+      ...(level.pages ? { game: lessonGameInfo(suggestedGame(level.id)) } : {}),
       query: null,
       number: level.practice?.stage ?? index + 1,
       example: this.example(level),
@@ -275,7 +286,7 @@ export class Games {
         pages: link.pages,
         recommended: false,
         hero: false,
-        game: found.chapter,
+        otherGame: found.chapter,
       }
     );
   }

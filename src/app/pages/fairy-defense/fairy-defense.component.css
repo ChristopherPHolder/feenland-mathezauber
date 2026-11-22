@@ -231,6 +231,8 @@
   /* The sum is the one thing the child must read: it scales with the screen. */
   font-size: clamp(2rem, 1.2rem + 3.5vmin, 3.5rem);
   line-height: 1.1;
+  /* Long school-book sums (50 dag + 20 dag + …) break into even lines. */
+  text-wrap: balance;
   font-weight: 600;
   margin: 0;
   text-align: center;

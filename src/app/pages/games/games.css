@@ -275,6 +275,13 @@
   text-transform: uppercase;
   color: var(--pink);
 }
+/* A school-book lesson's game emblem, before its book pages. */
+.level-game {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 22px;
+  vertical-align: middle;
+}
 .level-example {
   font-size: 26px;
   font-weight: 600;
