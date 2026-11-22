@@ -1,4 +1,12 @@
-import { advance, Battle, cast, freshBattle, resolveSpell, timeOut } from './battle';
+import {
+  advance,
+  Battle,
+  cast,
+  freshBattle,
+  resolveSpell,
+  struckLightning,
+  timeOut,
+} from './battle';
 import { applyResult } from '../../core/results';
 import { emptyProgress } from '../../core/catalog';
 import { worlds } from '../../game-catalog';
@@ -42,6 +50,7 @@ describe('Wave 1 battle rules', () => {
       damaged: false,
       gems: 0,
       streak: 0,
+      lightning: 0,
     });
   });
   it('fills the gem pouch: two gems for a first try, one after a slip, and counts the streak', () => {
@@ -62,6 +71,24 @@ describe('Wave 1 battle rules', () => {
     state = answer(state, 2);
     expect(state.streak).toBe(2);
     expect(state.gems).toBe(4);
+  });
+  it('strikes lightning for a quick first try, without changing the gems', () => {
+    // Wave 1 is 9 then 8: the first creature needs 1, the second 2.
+    const quick = resolveSpell(cast(freshBattle(), 1, true));
+    expect(struckLightning(quick)).toBe(true);
+    expect(quick.lightning).toBe(1);
+    expect(quick.gems).toBe(resolveSpell(cast(freshBattle(), 1)).gems);
+    const slow = resolveSpell(cast(advance(quick), 2));
+    expect(struckLightning(slow)).toBe(false);
+    expect(slow.lightning).toBe(1);
+    // A quick second try after a slip, or a quick wrong spell, is no lightning.
+    const slipped = advance(resolveSpell(cast(freshBattle(), 5, true)));
+    expect(slipped.lightning).toBe(0);
+    const second = resolveSpell(cast(slipped, 1, true));
+    expect(struckLightning(second)).toBe(false);
+    expect(second.lightning).toBe(0);
+    const late = resolveSpell(cast(advance(timeOut(freshBattle())), 1, true));
+    expect(late.lightning).toBe(0);
   });
   it('turns a run-out timer into exactly one monster step, never more', () => {
     const first = timeOut(freshBattle());

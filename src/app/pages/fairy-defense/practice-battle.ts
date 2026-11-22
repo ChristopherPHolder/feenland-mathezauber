@@ -59,6 +59,7 @@ export function practiceBattle(
     damaged: false,
     gems: 0,
     streak: 0,
+    lightning: 0,
   };
 }
 

@@ -40,4 +40,21 @@ describe('castle frame for the 3D battlefield', () => {
     expect(frame.hearts).toBe(2);
     expect(frame.approach).toBe(0);
   });
+
+  it('marks a creature coming back, in front or waiting, and counts lightning spells', () => {
+    const base = freshBattle(1);
+    const [first, second] = base.wave.encounters;
+    const battle = {
+      ...base,
+      wave: { ...base.wave, encounters: [first!, { ...second!, encore: true }] },
+    };
+    const before = castleFrame(battle, options);
+    expect(before).toMatchObject({ encore: false, waitingEncore: true, lightning: 0 });
+    const quick = resolveSpell(cast(battle, 10 - first!.energy, true));
+    expect(castleFrame(quick, options).lightning).toBe(1);
+    expect(castleFrame(advance(quick), options)).toMatchObject({
+      encore: true,
+      waitingEncore: false,
+    });
+  });
 });

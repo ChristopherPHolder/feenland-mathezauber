@@ -227,3 +227,36 @@
     transform: scale(1.3);
   }
 }
+
+/* An encore creature's plaster: two crossed strips on its head, bobbing with it. */
+.plaster {
+  position: absolute;
+  top: 30%;
+  right: 22%;
+  width: 22%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  animation: plaster-bob 2.8s ease-in-out infinite;
+}
+.plaster span {
+  position: absolute;
+  inset: 34% -6%;
+  border: 2px solid #c58f5a;
+  border-radius: 6px;
+  background: radial-gradient(circle, #c58f5a 1.2px, transparent 1.6px) center / 6px 6px #f6d7b0;
+  box-shadow: 0 2px 3px #5a3a1a44;
+  rotate: 40deg;
+}
+.plaster span + span {
+  rotate: -40deg;
+}
+@keyframes plaster-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaster {
+    animation: none;
+  }
+}

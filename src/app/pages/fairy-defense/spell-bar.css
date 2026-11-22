@@ -96,11 +96,16 @@
   line-height: 38px;
   box-shadow: 0 3px 8px #624d2522;
 }
+/* The counting dots sit in rows of five, like a ten-frame, so 8, 9 and 10 stay under their
+   own gem on a narrow phone instead of spilling into the next one. */
 .spell-quantity {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
-  justify-content: center;
-  margin-top: 8px;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: calc(5 * 5px + 4 * 3px);
+  margin: 8px auto 0;
 }
 .spell-quantity span {
   width: 5px;
@@ -167,11 +172,6 @@
   flex: 0 1 70px;
 }
 
-.expanded .spell-quantity {
-  max-width: 42px;
-  flex-wrap: wrap;
-  margin-inline: auto;
-}
 .expanded .gem-art {
   max-width: 46px;
 }
