@@ -41,7 +41,6 @@ import {
   checkTakings,
   heartsLeft,
   isFewestStallChange,
-  nextNeeded,
   orderUnits,
   patienceSeconds,
   stallChange,
@@ -195,9 +194,6 @@ export class MarketStall {
       name: this.goodLabel(good),
       priceText: this.price(good),
     })),
-  );
-  protected readonly needed = computed(() =>
-    this.counterCheck() === 'missing' ? nextNeeded(this.order(), this.state().counter) : null,
   );
   protected readonly trayCoins = computed(() =>
     this.state().tray.map((index) => STALL_TILL[index]),

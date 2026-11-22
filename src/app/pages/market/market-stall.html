@@ -222,12 +222,16 @@
 
       @switch (phase()) {
         @case ('pick') {
-          <div class="shelves" role="group" [attr.aria-label]="t('stallShelves')">
+          <div
+            class="shelves"
+            role="group"
+            [attr.aria-label]="t('stallShelves')"
+            [class.is-guided]="guideNow() && counterCheck() !== 'ok'"
+          >
             @for (good of goods; track good) {
               <button
                 type="button"
                 class="ware"
-                [class.is-guided]="guideNow() && needed() === good"
                 [attr.aria-label]="t('stallAdd', { good: goodLabel(good), price: price(good) })"
                 (click)="addGood(good)"
               >

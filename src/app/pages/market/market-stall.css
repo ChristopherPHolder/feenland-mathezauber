@@ -446,6 +446,7 @@ h3 {
   box-shadow: 0 0 0 4px var(--gold);
 }
 ui-number-pad.is-guided,
+.shelves.is-guided,
 .coin-row.is-guided {
   border-radius: var(--radius-tile);
 }
