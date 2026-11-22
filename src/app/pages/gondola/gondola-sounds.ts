@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type GondolaSound =
   | 'start'
@@ -46,51 +46,16 @@ const voices: Record<GondolaSound, Voice> = {
  * switch and unlocks on the first tap (the start button).
  */
 @Injectable()
-export class GondolaSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly playing = new Set<OscillatorNode>();
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
-
+export class GondolaSounds extends SoundEffects {
   /** `lift` raises the pitch by semitones, so the summit chime climbs with the streak. */
   play(kind: GondolaSound, lift = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, lift).catch(() => undefined);
-  }
-
-  private async schedule(kind: GondolaSound, lift: number) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return;
-    const voice = voices[kind];
-    const shift = 2 ** (Math.min(lift, 12) / 12);
-    const start = context.currentTime + 0.02;
-    voice.notes.forEach((frequency, index) =>
-      this.tone(context, voice, frequency * shift, start + index * voice.step),
-    );
-  }
-
-  private silence() {
-    for (const voice of this.playing) voice.stop();
-    this.playing.clear();
+    this.schedule((context, start) => {
+      const voice = voices[kind];
+      const shift = 2 ** (Math.min(lift, 12) / 12);
+      voice.notes.forEach((frequency, index) =>
+        this.tone(context, voice, frequency * shift, start + index * voice.step),
+      );
+    });
   }
 
   private tone(context: AudioContext, voice: Voice, frequency: number, time: number) {
@@ -109,9 +74,8 @@ export class GondolaSounds {
     gain.gain.exponentialRampToValueAtTime(0.001, time + voice.length);
     oscillator.connect(gain);
     gain.connect(context.destination);
-    this.playing.add(oscillator);
+    this.track(oscillator);
     oscillator.onended = () => {
-      this.playing.delete(oscillator);
       oscillator.disconnect();
       gain.disconnect();
     };

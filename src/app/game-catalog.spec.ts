@@ -9,9 +9,9 @@ import {
   parseProgress,
   World,
   WORLD_CATALOG,
-  worlds,
-} from './catalog';
-import { detectLocale } from './locale';
+} from './core/catalog';
+import { worlds } from './game-catalog';
+import { detectLocale } from './core/locale';
 const everyLevel = worlds.flatMap((world) => world.chapters).flatMap((chapter) => chapter.levels);
 describe('expanding-world foundations', () => {
   it('recommends the first available level for a new player', () => {

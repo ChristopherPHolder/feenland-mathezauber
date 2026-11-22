@@ -303,7 +303,7 @@
                 <button
                   type="button"
                   class="option"
-                  [class.is-hop]="guide() === 'options' && !round().wrong.includes(value)"
+                  [class.is-hop]="guide() === 'options'"
                   [disabled]="round().wrong.includes(value) || !falling()"
                   (click)="pickLanded(value)"
                 >
@@ -318,7 +318,7 @@
                 <button
                   type="button"
                   class="option star-option"
-                  [class.is-hop]="guide() === 'options' && !round().wrong.includes($index)"
+                  [class.is-hop]="guide() === 'options'"
                   [disabled]="round().wrong.includes($index) || !falling()"
                   (click)="pickPair($index)"
                 >

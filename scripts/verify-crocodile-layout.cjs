@@ -63,7 +63,10 @@ function stable(before, after, context) {
             await page.clock.fastForward(400);
             stable(before, await geometry(page), context + ' wrong answer');
             assert.equal(await page.locator('app-rule-hint').count(), 1);
-            for (let snack = 0; snack < 15; snack++) {
+            // Kiki shakes her head for a moment before the next tap counts.
+            await page.clock.fastForward(600);
+            // The missed first snack swims back later, so the round has one snack more.
+            for (let snack = 0; snack < 16; snack++) {
               const values = await page.locator('.side-text').allTextContents();
               const side =
                 +values[0] > +values[1] ? 'left' : +values[0] === +values[1] ? null : 'right';
@@ -77,13 +80,13 @@ function stable(before, after, context) {
               );
               stable(before, await geometry(page), context + ` snack ${snack} feedback`);
               await page.clock.fastForward(1400);
-              if (snack < 14) {
+              if (snack < 15) {
                 await page.locator('.choice[aria-disabled="false"]').first().waitFor();
                 stable(before, await geometry(page), context + ` snack ${snack} advance`);
               }
             }
             await page.locator('.outcome').waitFor({ timeout: 3000 });
-            console.log(`Stable: ${context}, wrong answer and all 15 snacks`);
+            console.log(`Stable: ${context}, wrong answer and all 16 snacks`);
           } finally {
             await page.close();
           }

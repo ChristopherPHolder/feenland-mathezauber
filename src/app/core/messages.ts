@@ -313,6 +313,9 @@ export const en = {
   wallHintAdd: 'Trick: {a} + {b} = ? Add the two bricks below.',
   wallHintComplete: 'Trick: {a} + ? = {t}. Count up from {a} to {t}.',
   wallHintOther: 'Fill the other glowing brick first.',
+  wallStuck:
+    'Not this one yet: it needs two numbers around it. Find a glowing brick you can work out now.',
+  wallFindStart: 'Which brick can you work out first? Tap it.',
   wallBuilt: 'Wall built!',
   wallPerfect: 'Every brick on the first try. Magical!',
   wallNext: 'Next wall',
@@ -674,6 +677,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Trick: {a} + {b} = ? Rechne die zwei Steine darunter zusammen.',
     wallHintComplete: 'Trick: {a} + ? = {t}. Zähle von {a} bis {t} weiter.',
     wallHintOther: 'Fülle zuerst den anderen leuchtenden Stein.',
+    wallStuck:
+      'Dieser Stein geht noch nicht: Ihm fehlen zwei Zahlen drumherum. Such einen leuchtenden Stein, den du jetzt ausrechnen kannst.',
+    wallFindStart: 'Welchen Stein kannst du zuerst ausrechnen? Tippe ihn an.',
     wallBuilt: 'Mauer gebaut!',
     wallPerfect: 'Jeder Stein beim ersten Versuch. Zauberhaft!',
     wallNext: 'Nächste Mauer',
@@ -1027,6 +1033,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Truco: {a} + {b} = ? Suma los dos ladrillos de abajo.',
     wallHintComplete: 'Truco: {a} + ? = {t}. Cuenta desde {a} hasta {t}.',
     wallHintOther: 'Rellena primero el otro ladrillo que brilla.',
+    wallStuck:
+      'Este todavía no: le faltan dos números alrededor. Busca un ladrillo que brille y que puedas calcular ya.',
+    wallFindStart: '¿Qué ladrillo puedes calcular primero? Tócalo.',
     wallBuilt: '¡Muro construido!',
     wallPerfect: 'Todos los ladrillos a la primera. ¡Mágico!',
     wallNext: 'Siguiente muro',
@@ -1382,6 +1391,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Astuce : {a} + {b} = ? Additionne les deux briques en dessous.',
     wallHintComplete: 'Astuce : {a} + ? = {t}. Compte de {a} jusqu’à {t}.',
     wallHintOther: 'Remplis d’abord l’autre brique qui brille.',
+    wallStuck:
+      'Pas encore celle-ci : il lui manque deux nombres autour. Cherche une brique qui brille que tu peux trouver maintenant.',
+    wallFindStart: 'Quelle brique peux-tu trouver en premier ? Touche-la.',
     wallBuilt: 'Mur construit !',
     wallPerfect: 'Toutes les briques du premier coup. Magique !',
     wallNext: 'Mur suivant',

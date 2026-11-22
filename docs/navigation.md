@@ -51,7 +51,7 @@ Switching levels never requires leaving the game:
 - **The Mountain Gondola** has twelve level routes (`/adventure/gondola-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, and the finish offers the next level.
 - **The Fairy Picnic** has twelve level routes (`/adventure/picnic-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, and the finish offers the next level.
 - **The Giant’s Scales** has twelve level routes (`/adventure/scales-1` … `-12`); its intro has a level strip 1–12 in two rows of six on a phone with the current level marked `aria-current="page"`, and the finish offers the next level.
-- **The Fairy Market** has twelve level routes (`/adventure/market-1` … `-12`); its intro has a level strip 1–12 and a how-to film with the current level marked `aria-current="page"`, Lumi's shelf of bought treats and a piggy-bank chip that opens Lumi's piggy bank as a modal dialog (wish list, jar, "how much more?", sticker and wish books, unwrapping), and the finish shows a receipt, the round's pocket money with save or spend, and offers the next level.
+- **The Fairy Market** has twelve level routes (`/adventure/market-1` … `-12`); its intro has a level strip 1–12 and a how-to film with the current level marked `aria-current="page"`, Lumi's shelf of bought treats with a "Lumi's room" button, a piggy-bank chip that opens Lumi's piggy bank as a modal dialog (wish list, jar, "how much more?", sticker and wish books, unwrapping), and the finish shows a receipt, the round's pocket money with save or spend, and offers the next level (and "Put it in your room" when the trip added treats to her room). **Lumi's room** (`/adventure/market-room?from=market-N`) is Lumi's treehouse room, decorated with what she bought; its bar has the usual way back to the games hub plus "To the market", which returns to level N (level 1 without `from`).
 - **The Meadow Count** has ten level routes (`/adventure/meadow-1` … `-10`); its intro has a level strip 1–10 with the current level marked `aria-current="page"` and Fern's field guide of stickers, and the finish shows Fern's notebook page with the child's chart and offers the next level.
 - **Dragon Duels** has eight level routes (`/adventure/dragon-duel-1` … `-8`), one per sprite; its intro has a level strip 1–8 with the current duel marked `aria-current="page"`, the child's hatched dragons to pick from, and the finish offers the next duel.
 - **The Clock Tower** has twelve level routes (`/adventure/clock-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, the tower balcony of woken friends, and the finish shows Pip's day planner and offers the next level.
@@ -68,7 +68,7 @@ Games handle keys on `document`. A handler that cancels Enter or Space must let 
 
 ## Where the data comes from
 
-`core/catalog.ts` is the single source: World → Chapter → Level. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
+`game-catalog.ts` (in `src/app`) is the single source: World → Chapter → Level, typed by `core/catalog.ts`. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
 
 - `levelState(level, progress)` is `open` or `completed`; there is no locked state.
 - `levelStars(level, progress)` is the best star count recorded, `0` until played.
@@ -80,7 +80,7 @@ Game-specific extras on the hub cards come from the games' own stores: the castl
 
 ## Adding a game
 
-1. Add a chapter (id, title, description, emblem) with its levels to `core/catalog.ts`, and message keys for its titles in all four languages.
+1. Add a chapter (id, title, description, emblem) with its levels to `src/app/game-catalog.ts`, and message keys for its titles in all four languages.
 2. Add the game's route under `/adventure/...` with `data: { focusedGame: true }`.
 3. Put `<app-game-header>` at the top of the game with its title and the chapter id (or level id) as `anchor`.
 4. If the hub should show something beyond stars, add a `@case` for the level format in `pages/games/games.html`; the default card already shows the level number, title, example, description and stars.

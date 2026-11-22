@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type ClockSound =
   | 'start'
@@ -69,54 +69,25 @@ const voices: Record<Exclude<ClockSound, 'bell' | keyof typeof NOISES | 'hoot'>,
  * audio context; it follows the effects switch and unlocks on the first tap (the start button).
  */
 @Injectable()
-export class ClockSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly playing = new Set<AudioScheduledSourceNode>();
+export class ClockSounds extends SoundEffects {
   private noise?: AudioBuffer;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
 
   /**
    * `lift` raises the pitch by semitones, so the chime climbs with the streak; `delay` waits
    * that many seconds first (Pip hoots once the bell has struck).
    */
   play(kind: ClockSound, lift = 0, delay = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, lift, delay).catch(() => undefined);
-  }
-
-  private async schedule(kind: ClockSound, lift: number, delay: number) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return;
-    const start = context.currentTime + 0.02 + delay;
-    if (kind === 'bell') return this.bell(context, start);
-    if (kind === 'hoot') return this.hoot(context, start);
-    if (kind === 'tick' || kind === 'tock' || kind === 'puff')
-      return this.hiss(context, NOISES[kind], start);
-    const voice = voices[kind];
-    const shift = 2 ** (Math.min(lift, 12) / 12);
-    voice.notes.forEach((frequency, index) =>
-      this.tone(context, voice, frequency * shift, start + index * voice.step),
-    );
+    this.schedule((context, start) => {
+      if (kind === 'bell') return this.bell(context, start);
+      if (kind === 'hoot') return this.hoot(context, start);
+      if (kind === 'tick' || kind === 'tock' || kind === 'puff')
+        return this.hiss(context, NOISES[kind], start);
+      const voice = voices[kind];
+      const shift = 2 ** (Math.min(lift, 12) / 12);
+      voice.notes.forEach((frequency, index) =>
+        this.tone(context, voice, frequency * shift, start + index * voice.step),
+      );
+    }, 0.02 + delay);
   }
 
   /** The strike: every partial at once, each fading at its own pace, and a short clang. */
@@ -188,19 +159,13 @@ export class ClockSounds {
     stop: number,
     nodes: readonly AudioNode[],
   ) {
-    this.playing.add(source);
+    this.track(source);
     source.onended = () => {
-      this.playing.delete(source);
       source.disconnect();
       for (const node of nodes) node.disconnect();
     };
     source.start(start);
     source.stop(stop);
-  }
-
-  private silence() {
-    for (const voice of this.playing) voice.stop();
-    this.playing.clear();
   }
 
   private tone(context: AudioContext, voice: Voice, frequency: number, time: number) {

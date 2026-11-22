@@ -1,0 +1,73 @@
+import { computed, inject, Service } from '@angular/core';
+import { saved } from '../../core/saved';
+import { GoodId } from './market-levels';
+import {
+  countBought,
+  ItemKey,
+  keepOwned,
+  ownedItems,
+  parseRoomSave,
+  placeItem,
+  putBack,
+  RoomSave,
+  toyBox,
+} from './market-room-arrange';
+import { RoomSpotId } from './market-room-layout';
+import { MarketScores } from './market-scores';
+
+const KEY = 'feenland.market-room.v1';
+
+/**
+ * Lumi's treehouse room: how many of each treat she owns and where the child put them. The
+ * treats themselves come from the market's shelf (`MarketScores`); this store only adds the
+ * copies and the arrangement, and keeps both on the device.
+ */
+@Service()
+export class RoomStore {
+  private readonly scores = inject(MarketScores);
+  /** Stored as `{ version: 1, counts, placed, seen }`. */
+  private readonly save = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseRoomSave(stored),
+  }));
+
+  /** Every item Lumi owns, in the order she first bought each treat. */
+  readonly owned = computed(() => ownedItems(this.scores.shelf(), this.save().counts));
+  /** What stands on each spot. */
+  readonly placed = computed(() => keepOwned(this.save().placed, this.owned()));
+  /** The items still in the toy box, grouped by treat. */
+  readonly toyBox = computed(() => toyBox(this.owned(), this.placed()));
+  /** Items never put into the room yet: they wear a "new" sparkle. */
+  readonly fresh = computed(() => {
+    const seen = new Set(this.save().seen);
+    return this.owned().filter((item) => !seen.has(item));
+  });
+
+  /**
+   * Counts the treats of a finished shopping trip into the room. Call it before
+   * `MarketScores.record`. Returns how many items came into the toy box.
+   */
+  collect(bought: readonly GoodId[]): number {
+    const { counts, added } = countBought(this.save().counts, this.scores.shelf(), bought);
+    if (added) this.commit({ ...this.save(), counts });
+    return added;
+  }
+
+  place(item: ItemKey, spot: RoomSpotId) {
+    const save = this.save();
+    this.commit({
+      ...save,
+      placed: placeItem(this.placed(), item, spot),
+      seen: save.seen.includes(item) ? save.seen : [...save.seen, item],
+    });
+  }
+
+  putBack(item: ItemKey) {
+    this.commit({ ...this.save(), placed: putBack(this.placed(), item) });
+  }
+
+  private commit(save: RoomSave) {
+    // When storage is blocked the room still stays as it is for this visit.
+    this.save.set({ version: 1, ...save });
+  }
+}

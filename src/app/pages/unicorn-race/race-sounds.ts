@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 export type RaceSound =
   | 'count'
   | 'go'
@@ -13,39 +13,14 @@ export type RaceSound =
   | 'buy';
 /** Component-scoped so leaving the race releases the audio context. Shares the effects preference. */
 @Injectable()
-export class RaceSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly voices = new Set<OscillatorNode>();
+export class RaceSounds extends SoundEffects {
   private nextStart = 0;
-  private generation = 0;
-  private destroyed = false;
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
   /** Creates or resumes the context inside a user gesture so later cues are allowed to play. */
   unlock() {
-    if (!this.enabled || this.destroyed) return;
-    try {
-      this.context ??= new AudioContext();
-      void this.context.resume().catch(() => undefined);
-    } catch {
-      /* The race is fully playable without audio. */
-    }
+    // An empty cue: scheduling creates and resumes the context while still inside the gesture.
+    this.schedule(() => undefined);
   }
   play(kind: RaceSound) {
-    if (!this.enabled || this.destroyed) return;
     // A new answer cue replaces stale feedback; fanfares queue after the cue.
     if (
       kind === 'gallop' ||
@@ -55,19 +30,9 @@ export class RaceSounds {
       kind === 'pick'
     )
       this.silence();
-    void this.schedule(kind, this.generation).catch(() => undefined);
+    this.schedule((context, at) => this.cue(context, kind, at));
   }
-  private async schedule(kind: RaceSound, generation: number) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (
-      this.destroyed ||
-      !this.enabled ||
-      generation !== this.generation ||
-      context.state !== 'running'
-    )
-      return;
+  private cue(context: AudioContext, kind: RaceSound, at: number) {
     const notes: Record<RaceSound, readonly number[]> = {
       count: [440],
       go: [660, 880],
@@ -84,16 +49,14 @@ export class RaceSounds {
     const answer = kind === 'gallop' || kind === 'stumble' || kind === 'pick';
     const step = answer ? 0.12 : kind === 'count' || kind === 'go' ? 0.2 : 0.14;
     const length = answer ? 0.13 : kind === 'count' ? 0.18 : 0.3;
-    const start = Math.max(context.currentTime + 0.02, this.nextStart);
+    const start = Math.max(at, this.nextStart);
     notes[kind].forEach((frequency, index) =>
       this.tone(context, frequency, length, start + index * step, kind === 'stumble'),
     );
     this.nextStart = start + (notes[kind].length - 1) * step + length + 0.06;
   }
-  private silence() {
-    this.generation++;
-    for (const voice of this.voices) voice.stop();
-    this.voices.clear();
+  protected override silence() {
+    super.silence();
     this.nextStart = 0;
   }
   private tone(
@@ -112,9 +75,8 @@ export class RaceSounds {
     gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
     oscillator.connect(gain);
     gain.connect(context.destination);
-    this.voices.add(oscillator);
+    this.track(oscillator);
     oscillator.onended = () => {
-      this.voices.delete(oscillator);
       oscillator.disconnect();
       gain.disconnect();
     };

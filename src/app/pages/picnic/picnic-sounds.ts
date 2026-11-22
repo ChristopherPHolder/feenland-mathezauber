@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type PicnicSound =
   | 'start'
@@ -22,87 +22,66 @@ export type PicnicSound =
  * with the other games.
  */
 @Injectable()
-export class PicnicSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
+export class PicnicSounds extends SoundEffects {
   private noise?: AudioBuffer;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-  }
 
   /** `level` lifts the heart bell with the streak; for deal it is the handful. */
   play(kind: PicnicSound, level = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, level).catch(() => undefined);
+    this.schedule((c, t) => this.cue(c, t, kind, level));
   }
 
-  private async schedule(kind: PicnicSound, level: number) {
-    this.context ??= new AudioContext();
-    const c = this.context;
-    if (c.state !== 'running') await c.resume();
-    if (this.destroyed || !this.enabled || c.state !== 'running') return;
-    const t = c.currentTime + 0.02;
+  private cue(c: AudioContext, t: number, kind: PicnicSound, level: number) {
     switch (kind) {
       case 'start':
-        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, t + i * 0.09, 0.2, 'triangle', 0.06));
+        [523, 659, 784, 1046].forEach((f, i) =>
+          this.tone(c, f, t + i * 0.09, 0.2, 'triangle', 0.06),
+        );
         break;
       case 'snip':
-        this.hiss(t, 0.05, 3400, 0.16);
-        this.hiss(t + 0.07, 0.05, 3000, 0.12);
+        this.hiss(c, t, 0.05, 3400, 0.16);
+        this.hiss(c, t + 0.07, 0.05, 3000, 0.12);
         break;
       case 'unsnip':
-        this.tone(520, t, 0.1, 'sine', 0.05, 390);
+        this.tone(c, 520, t, 0.1, 'sine', 0.05, 390);
         break;
       case 'share':
-        this.hiss(t, 0.3, 700, 0.06, 2000);
-        [659, 784].forEach((f, i) => this.tone(f, t + 0.1 + i * 0.08, 0.14, 'sine', 0.06));
+        this.hiss(c, t, 0.3, 700, 0.06, 2000);
+        [659, 784].forEach((f, i) => this.tone(c, f, t + 0.1 + i * 0.08, 0.14, 'sine', 0.06));
         break;
       case 'munch':
-        for (let i = 0; i < 3; i++) this.hiss(t + i * 0.12, 0.06, 900 + i * 200, 0.14);
+        for (let i = 0; i < 3; i++) this.hiss(c, t + i * 0.12, 0.06, 900 + i * 200, 0.14);
         break;
       case 'heart': {
         const lift = 2 ** (Math.min(level, 6) / 12);
-        this.bell(880 * lift, t);
-        this.bell(1318 * lift, t + 0.12);
+        this.bell(c, 880 * lift, t);
+        this.bell(c, 1318 * lift, t + 0.12);
         break;
       }
       case 'oops':
-        this.tone(330, t, 0.14, 'triangle', 0.06, 290);
-        this.tone(300, t + 0.15, 0.2, 'triangle', 0.06, 240);
+        this.tone(c, 330, t, 0.14, 'triangle', 0.06, 290);
+        this.tone(c, 300, t + 0.15, 0.2, 'triangle', 0.06, 240);
         break;
       case 'deal':
         for (let i = 0; i < Math.min(4, Math.max(1, level)); i++)
-          this.tone(1200 + i * 140, t + i * 0.05, 0.08, 'sine', 0.05);
+          this.tone(c, 1200 + i * 140, t + i * 0.05, 0.08, 'sine', 0.05);
         break;
       case 'ants':
         for (let i = 0; i < 6; i++)
-          this.tone(i % 2 ? 1500 : 1700, t + i * 0.07, 0.03, 'square', 0.015);
+          this.tone(c, i % 2 ? 1500 : 1700, t + i * 0.07, 0.03, 'square', 0.015);
         break;
       case 'trumpet':
         [523, 659, 784, 1046].forEach((f, i) =>
-          this.tone(f, t + i * 0.11, i === 3 ? 0.5 : 0.14, 'sawtooth', 0.035),
+          this.tone(c, f, t + i * 0.11, i === 3 ? 0.5 : 0.14, 'sawtooth', 0.035),
         );
         break;
       case 'jingle':
-        [784, 988, 1175, 1568, 1318, 1568].forEach((f, i) => this.bell(f, t + i * 0.12));
+        [784, 988, 1175, 1568, 1318, 1568].forEach((f, i) => this.bell(c, f, t + i * 0.12));
         break;
     }
   }
 
   private tone(
+    c: AudioContext,
     frequency: number,
     time: number,
     duration: number,
@@ -110,7 +89,6 @@ export class PicnicSounds {
     volume = 0.07,
     slideTo?: number,
   ) {
-    const c = this.context!;
     const oscillator = c.createOscillator();
     const gain = c.createGain();
     oscillator.type = type;
@@ -129,14 +107,20 @@ export class PicnicSounds {
   }
 
   /** A bell: a pure tone with a soft overtone and a long ring. */
-  private bell(frequency: number, time: number) {
-    this.tone(frequency, time, 0.6, 'sine', 0.06);
-    this.tone(frequency * 2.76, time, 0.25, 'sine', 0.015);
+  private bell(c: AudioContext, frequency: number, time: number) {
+    this.tone(c, frequency, time, 0.6, 'sine', 0.06);
+    this.tone(c, frequency * 2.76, time, 0.25, 'sine', 0.015);
   }
 
   /** Filtered noise: snips, munching and sliding plates. */
-  private hiss(time: number, duration: number, frequency: number, volume: number, to?: number) {
-    const c = this.context!;
+  private hiss(
+    c: AudioContext,
+    time: number,
+    duration: number,
+    frequency: number,
+    volume: number,
+    to?: number,
+  ) {
     this.noise ??= (() => {
       const buffer = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
       const data = buffer.getChannelData(0);

@@ -80,6 +80,8 @@ On a halving side the screen shows a ½ tile, the word "of" in the child's langu
 
 The seven original levels keep their hats; the new ones add rounds, not hats.
 
+A snack the child needed help with, or lost to the heron, swims back two snacks later with its sides swapped (`snack-return.ts`, at most three per round, never after the big fish), so a round only ends once each comparison has been seen through on a first try or the cap is reached. While Kiki shakes her head after a wrong pick, further taps are ignored, so tapping all three answers in a row does not get through a snack.
+
 ### Magic walls: 11 levels (`pages/number-wall/number-wall.ts`)
 
 | Topic           | Levels, easiest first                                                                                       |

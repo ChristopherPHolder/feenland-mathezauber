@@ -208,6 +208,14 @@
                 [trollProgress]="trollProgress()"
                 (select)="select($event)"
               />
+              @if (trollProgress() !== undefined) {
+                <app-wall-troll-track
+                  [progress]="trollProgress() ?? 0"
+                  [asleep]="trollAsleep()"
+                  [bump]="trollBump()"
+                  [built]="built()"
+                />
+              }
             }
           </div>
           <div class="dock">
@@ -216,7 +224,8 @@
               role="status"
               [class.happy]="feedback().kind === 'correct' || built()"
               [class.alert]="feedback().kind === 'troll' || crumbled()"
-              [class.hint]="hinting()"
+              [class.hint]="hinting() || feedback().kind === 'stuck'"
+              [class.nudge]="nudge()"
             >
               @if (hinting() && hintKind() !== 'fillOther') {
                 @let below = hintKind() === 'complete';

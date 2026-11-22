@@ -4,6 +4,10 @@ export interface Encounter {
   readonly energy: number;
   readonly question?: import('../../core/practice').Question;
   readonly appearance: string;
+  /** The gems for a question, answer among them; without one the wave's spells are offered. */
+  readonly choices?: readonly number[];
+  /** A fact missed earlier in the round, back for another go. */
+  readonly encore?: boolean;
 }
 export interface Wave {
   readonly number: number;
@@ -11,6 +15,10 @@ export interface Wave {
   readonly assistance: Assistance;
   readonly spells: readonly number[];
   readonly encounters: readonly Encounter[];
+  /** Missed facts come back later in the round: practice stages only. */
+  readonly encores?: boolean;
+  /** The top of the numbers the wave's questions use, for the gems of a fact that comes back. */
+  readonly range?: number;
 }
 const energies: readonly (readonly number[])[] = [
   [9, 8],

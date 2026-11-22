@@ -12,7 +12,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, DragonFace, Icon, RewardBurst, StarRating } from '@feenland/ui';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -193,10 +193,17 @@ export class DragonDuel {
   protected readonly question = computed(() => this.answered()?.question ?? this.duel().question);
   protected readonly sum = computed(() => shownSum(this.question().text));
   protected readonly showTip = computed(() => this.fighting() && this.tries() >= TIP_AFTER);
-  /** The answers hop to say "tap one of these": always while learning, else after a wait. */
+  /**
+   * The answers hop to say "tap one of these": always while learning, else after a wait. Not
+   * once one is struck, or the halo would ring only the answers left, down to the right one.
+   */
   protected readonly guideOn = computed(
     () =>
-      this.fighting() && !this.answered() && !this.coachOpen() && (this.learning() || this.idle()),
+      this.fighting() &&
+      !this.answered() &&
+      !this.coachOpen() &&
+      guideMayRingChoices(this.duel().struck) &&
+      (this.learning() || this.idle()),
   );
   protected readonly energyShare = computed(() => this.duel().energy / this.sprite().energy);
   protected readonly reward = computed(() => {
