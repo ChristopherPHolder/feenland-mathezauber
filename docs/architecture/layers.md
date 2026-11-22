@@ -50,6 +50,8 @@ Reach for these before writing the same thing again in a game folder:
   `silence()`; the game only draws each cue with the shared synth, in its tune's key.
 - **`shared/game-music.ts`**: `GameMusic` plays the game's tune and its winner's fanfare, sad
   trombone and other shared moments. See [Game audio](audio.md).
+- **`shared/demo-film.ts`**: `demoFilm(durations)` plays a game's wordless demo film: it starts
+  once rendered, steps through its shots, rests on the last and replays from the start.
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.

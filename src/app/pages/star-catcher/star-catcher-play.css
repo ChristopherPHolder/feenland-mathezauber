@@ -30,7 +30,8 @@
   min-width: 0;
   font-weight: 600;
 }
-.count.is-finale {
+.count.is-finale,
+.count.is-encore {
   background: #ffe3f3;
   color: #7d0e3b;
 }
@@ -200,9 +201,10 @@
   );
   opacity: 0.9;
 }
+/* Below the bridge: the falling star hangs over Nova, so a bubble above her would hide it. */
 .cue {
   position: absolute;
-  top: calc((var(--by) - 46) * 1%);
+  bottom: 2.5%;
   translate: -50% 0;
   white-space: nowrap;
   margin: 0;
@@ -225,6 +227,37 @@
 }
 .cue.is-back::before {
   content: '← ';
+}
+.cue.is-far::after {
+  content: ' →→';
+}
+.cue.is-far.is-back::after {
+  content: '';
+}
+.cue.is-far.is-back::before {
+  content: '←← ';
+}
+/* Where a missed catch landed: the star lives the way its arrow points. */
+.try {
+  position: absolute;
+  top: calc(100% * 30 / (130 - var(--by)));
+  width: 28px;
+  height: 28px;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #fff4c2aa;
+  border-radius: 50%;
+  background: #0b144099;
+  color: #fff4c2;
+  font: 600 16px/1 var(--font-sans);
+  pointer-events: none;
+}
+.try::after {
+  content: '→';
+}
+.try.is-back::after {
+  content: '←';
 }
 
 /* Controls: the question, the Catch button, the answer buttons, news and help */
@@ -325,6 +358,11 @@
 .next {
   min-height: 52px;
 }
+.next.is-swap {
+  min-height: 64px;
+  font-size: 22px;
+}
+
 /* Tonight's picture fills the side column: it grows a point with every star. */
 .picture-card {
   display: none;
@@ -378,7 +416,8 @@
   .ask {
     font-size: 18px;
   }
-  .catch {
+  .catch,
+  .next.is-swap {
     min-height: 56px;
     font-size: 21px;
   }
@@ -415,8 +454,16 @@
     color: var(--gold-deep);
     font-size: 20px;
   }
-  .stardust-label {
-    display: none;
+  /* The count, points and help share the first row; a timed pace gives the stardust its own. */
+  .comet-chip,
+  .stardust {
+    order: 1;
+  }
+  .stardust {
+    flex: 1 1 200px;
+  }
+  .stardust-bar {
+    flex: 1;
   }
   .controls {
     padding: 14px;
@@ -430,10 +477,20 @@
   .cue {
     animation: cue-in 0.25s ease-out;
   }
+  .try {
+    animation: try-in 0.3s ease-out;
+  }
 }
 :host-context(.calm-motion) .points.bump strong,
-:host-context(.calm-motion) .cue {
+:host-context(.calm-motion) .cue,
+:host-context(.calm-motion) .try {
   animation: none;
+}
+@keyframes try-in {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
 }
 @keyframes bump {
   40% {

@@ -230,10 +230,6 @@
     max-width: 58%;
     font-size: 14px;
   }
-  /* On a narrow board the tip says more than the cue, and both would overlap. */
-  .board:has(.tip) .cue {
-    display: none;
-  }
 }
 
 /* The collection is one strip of small pictures on every screen. */
