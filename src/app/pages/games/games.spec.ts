@@ -5,6 +5,7 @@ import { emptyProgress, WORLD_CATALOG } from '../../core/catalog';
 import { worlds } from '../../game-catalog';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
+import { lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
 import { navigate, openRoute } from '../../testing/route-harness';
 const everyLevel = worlds.flatMap((world) => world.chapters).flatMap((chapter) => chapter.levels);
 describe('Games hub', () => {
@@ -24,17 +25,22 @@ describe('Games hub', () => {
     const page = h.routeNativeElement!;
     for (const chapter of worlds.flatMap((world) => world.chapters))
       expect(page.querySelector(`section#${chapter.id}`), chapter.id).toBeTruthy();
-    for (const level of everyLevel)
-      expect(
-        page.querySelector(`a#${level.id}[href^="/adventure/${level.id}"]`),
-        level.id,
-      ).toBeTruthy();
+    // School-book lessons open in the game their card suggests.
+    for (const level of everyLevel) {
+      const href = level.pages
+        ? lessonGameLink(level.id, suggestedGame(level.id)).join('/')
+        : `/adventure/${level.id}`;
+      expect(page.querySelector(`a#${level.id}[href^="${href}"]`), level.id).toBeTruthy();
+    }
     // Eleven magic-wall levels link straight into the wall game.
-    expect(page.querySelectorAll('a[href^="/adventure/number-wall?level="]').length).toBe(11);
+    expect(
+      page.querySelectorAll('#number-walls a[href^="/adventure/number-wall?level="]').length,
+    ).toBe(11);
     expect(page.querySelector('[aria-label*="unlock" i], .locked')).toBeNull();
     expect(page.querySelector('.recommended')?.id).toBe('defend-fairy-castle');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
-  });
+    // The first visit loads the hub cold and checks every level, which takes a while on CI.
+  }, 20_000);
   it('sorts every game into topics, one tab each, opening the topic a child is on', async () => {
     const h = await openRoute('/games');
     const page = h.routeNativeElement!;
@@ -109,6 +115,45 @@ describe('Games hub', () => {
       h.routeNativeElement!.querySelector(
         '#number-walls [role="tabpanel"]:not([hidden]) #number-wall-9',
       ),
+    ).toBeTruthy();
+  });
+  it('shows the games that practise a school-book chapter after its lessons', async () => {
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({ ...emptyProgress, completed: ['clock-2'], stars: { 'clock-2': 2 } }),
+    );
+    const h = await openRoute('/games#zr2-link-clock-2');
+    const page = h.routeNativeElement!;
+    const i = TestBed.inject(LocaleService);
+    // The link opened chapter 6, where the clock tower's half hours follow the lessons.
+    const panel = page.querySelector('#zahlenreise-2 [role="tabpanel"]:not([hidden])')!;
+    expect(panel.getAttribute('aria-labelledby')).toBe('zahlenreise-2-zrChapter6-tab');
+    const card = panel.querySelector<HTMLAnchorElement>('#zr2-link-clock-2')!;
+    expect(card.getAttribute('href')).toBe('/adventure/clock-2');
+    expect(card.textContent).toContain(i.t('clockChapter'));
+    expect(card.textContent).toContain(i.t('clock2'));
+    expect(card.textContent).toContain(i.t('bookPages', { pages: '130' }));
+    // Its stars are the clock level's own, and it never takes the recommendation.
+    expect(card.querySelector('.stars')?.getAttribute('aria-label')).toBe(i.t('starsOf', { n: 2 }));
+    expect(card.classList.contains('recommended')).toBe(false);
+    const list = card.closest('ol')!;
+    expect(page.querySelector(`#${list.getAttribute('aria-labelledby')}`)?.textContent).toBe(
+      i.t('bookOtherGames'),
+    );
+    // The lessons come first, and the tab still counts only the lessons.
+    expect(panel.querySelector('ol a')?.id).toBe('zr2-117');
+    const tab = page.querySelector('#zahlenreise-2-zrChapter6-tab .topic-meta')!;
+    expect(tab.textContent).toContain(
+      i.t('topicLevels', { n: panel.querySelectorAll('ol:first-of-type a').length }),
+    );
+    // A wall level links into the walls with its level.
+    expect(page.querySelector('#zr2-link-number-wall-5')?.getAttribute('href')).toBe(
+      '/adventure/number-wall?level=5',
+    );
+    // The game's own card keeps its id, so old links still land in the clock tower.
+    await navigate(h, '/games#clock-2');
+    expect(
+      page.querySelector('#clock-tower [role="tabpanel"]:not([hidden]) #clock-2'),
     ).toBeTruthy();
   });
   it('offers a chip per game that jumps to its section', async () => {

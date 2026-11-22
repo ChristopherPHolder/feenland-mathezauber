@@ -7,10 +7,11 @@ The class works through **Zahlenreise 2** (Veritas, Austria, 2nd grade): Erarbei
 - **Chapters** are the book's own division: each one ends with a Mathe-Check (pages 21, 41, 68, 84, 116, 134, 150, 165, 180, 197), and chapter 11 is "Fit für die 3. Klasse" (198–203). On the hub each chapter is a topic tab of the _Zahlenreise 2_ game.
 - **Lessons** follow the table of contents. A lesson covers one topic, sometimes two or three pages that belong together, and its card shows the book pages. Ids are `zr2-<first page>` and never change (progress uses them).
 - A lesson plays as a castle battle of ten questions, drawn fresh from the lesson's plan every time.
+- In the Unicorn Rainbow Race (`/lesson/<id>/race`) a lesson is one plain race against the three friends: about twelve sums, drawn round after round from the lesson (Relaxed asks its easy round, Fast its hard one). The rivals run at the star cup's pace in every scenery and the track is 210 units, so the race balance simulation gives about 80 s and a near coin flip at Normal (`race-lesson.ts`). Sparkles go to the Stable; the stars count on the lesson's card.
 
 ## What a lesson may ask
 
-`core/schoolbook/knowledge.ts` records, page by page, what the book has taught: the number range, which kinds of plus and minus (crossing a ten or not, with whole tens, two-digit numbers, …), which times tables and which divisors, halving and doubling. A lesson may only ask what is taught on or before its first page. A child on the 2 times table (pages 31–32) never sees 3 × 5, and sums to 100 do not cross a ten before page 140.
+`core/schoolbook/knowledge.ts` records, page by page, what the book has taught: the number range, which kinds of plus and minus (crossing a ten or not, with whole tens, two-digit numbers, …), which times tables and which divisors, halving and doubling, and from page 47 one step in the Hunderterfeld (± 1, ± 10, even across a ten, as in 40 − 1 or 69 + 1). A lesson may only ask what is taught on or before its first page. A child on the 2 times table (pages 31–32) never sees 3 × 5, and sums to 100 do not cross a ten before page 140.
 
 A lesson plan can narrow this further, or widen it where the book does (pages 26–30 multiply small pictures before any table, so that lesson allows products to 20).
 
@@ -51,4 +52,27 @@ Rules for plans:
 | 10 · p. 181–197            | Einmaleins-Strategien, Mal und Teilen (182–185) · Rechenwege (186–190) · Zahlenraum bis 1000 (191–195) · Mathe-Check 10 (196–197)                                                                                                  |
 | 11 · Fit für die 3. Klasse | the whole year mixed: Teil 1 (198–199) · Teil 2 (200–201) · Teil 3 (202–203)                                                                                                                                                       |
 
-Pages without sums to work out are practised in other games: shapes and solids (17, 51–59, 172–173) in the Glass Workshop, charts and tally lists (7, 38, 77–78, 138) in the Meadow Count, clock times (128–131) in the Clock Tower, money (117–119) in the Fairy Market, weights in the Giant's Scales, and Rechenmauern (8, 179) in Magic Walls.
+## The book's pages in the other games
+
+Many pages are not sums to work out (clock times, money, weights, charts, shapes, number walls, place value), and the times tables are best drilled by derivation. Each chapter tab ends with **"Diese Seiten in anderen Spielen"**: existing game levels that fit the chapter's pages. A card names the game, the level and the book pages, opens that level directly, and shows the level's own stars and best score.
+
+- The links live in `core/schoolbook/book-links.ts` as `{ chapter, pages, levelId }`, one comment each on why it fits. A magic-walls level is `number-wall-<n>` and opens `/adventure/number-wall?level=n`.
+- A linked card's element id is `zr2-link-<levelId>`, so `/games#clock-1` still lands on the clock tower's own card. Links never carry the recommendation, and a chapter tab's level count and stars count only its lessons.
+- A level is linked in one chapter only, and only when everything it asks is taught by the **last** page it names. `book-links.spec.ts` plays 40 rounds of every linked level and reads each sum with the lesson checker (`beyond` against `knowledgeAt`): plus and minus kinds, times tables and sharing rows, halving, number range. It adds what is not a sum: the clock's minute marks by page (o'clock from 128, half past from 130, quarters from 131, nothing finer, no "how long" or "hours later"), whole euros before page 117, kg only on the scales (the book has no g, ml or dials), and no diagonal mirror lines, parallelograms or tower plans and views in the Glass Workshop.
+- Left out on purpose: the castle's own path stages (the lessons are castle battles already), fractions (Fairy Picnic), and levels that would only repeat a lesson's sums in another game.
+
+The pages without a fitting level yet are listed in #471, with follow-ups for dag (#461), lengths and the ruler (#462), the calendar (#463), word problems (#464), Knobelvierecke (#465), Logicals (#466), cents (#467), the hundred square (#468) and solids (#469).
+
+| Chapter tab | Linked levels                                                                                                                                                                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1           | `meadow-1` (7) · `number-wall-5` (8) · `gondola-4` (14) · `gondola-5` (15) · `glass-1`, `meadow-2` (17) · `star-catcher-4` (18) · `mine-1`, `market-1` (19)                                                                   |
+| 2           | `dragon-duel-7` (22) · `crocodile-1` (23–25) · `crocodile-3`, `crocodile-4` (25) · `meadow-3`, `meadow-4` (38) · `market-2`, `market-6`, `market-8`, `market-9` (39)                                                          |
+| 3           | `crocodile-2`, `star-catcher-5` (46) · `glass-5`, `glass-6` (53) · `glass-9` (58) · `bakery-1`, `dragon-duel-6`, `unicorn-race-7`, `crocodile-13` (60)                                                                        |
+| 4           | `drums-4`, `dragon-duel-5`, `crocodile-6` (75–76) · `drums-7` (76) · `meadow-5`, `meadow-6`, `meadow-8` (77) · `unicorn-race-21`, `crocodile-16` (81–82)                                                                      |
+| 5           | `bakery-2` (94) · `bakery-5` (95–96)                                                                                                                                                                                          |
+| 6           | `market-3`, `market-5` (119) · `bakery-3`, `unicorn-race-8` (120–121) · `clock-1` (128) · `clock-2` (130) · `clock-3`, `clock-4` (131) · `clock-8`, `clock-9` (128, 131)                                                      |
+| 7           | `mine-5` (140) · `gondola-7` (140–141) · `star-catcher-9` (141) · `treasure-lock-4` (143) · `scales-1` (144) · `scales-3` (144–145) · `scales-7` (146) · `scales-8`, `scales-9` (147)                                         |
+| 8           | `treasure-lock-6` (151–152, 157) · `treasure-lock-8`, `unicorn-race-20`, `crocodile-15` (154–156) · `treasure-lock-9` (151–157) · `star-catcher-7` (46, 156) · `bakery-4` (157) · `bakery-7` (157–158) · `bakery-6` (159–160) |
+| 9           | `gondola-8` (166) · `gondola-11` (167, 169) · `mine-6` (168) · `mine-9` (169) · `star-catcher-10` (168–169) · `bakery-8` (174–175) · `bakery-9` (176) · `number-wall-4`, `number-wall-10` (179)                               |
+| 10          | `glass-2` (181) · `bakery-10`, `bakery-11`, `unicorn-race-22`, `crocodile-17` (182–185) · `drums-10`, `drums-11` (184) · `mine-2` (192–193) · `mine-3` (194–195)                                                              |
+| 11          | `unicorn-race-19`, `unicorn-race-15`, `dragon-duel-8`, `bakery-12` (198–203)                                                                                                                                                  |

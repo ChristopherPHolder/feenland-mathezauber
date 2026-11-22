@@ -28,8 +28,9 @@ const stibitz: LessonPlan = {
   formats: [
     // Without crossing ten, like the book's 13 − □ = 10 and 19 − □ = 15.
     format((r) => {
+      // The book's dogs and thieves take 2 to 5: 8 − □ = 5, 19 − □ = 15.
       const whole = int(r, 5, 20);
-      const taken = int(r, 1, Math.min(6, whole - 1));
+      const taken = int(r, 2, Math.min(6, whole - 1));
       if (whole > 10 && whole < 20 && taken > whole % 10) return null;
       if (whole === 20 && taken !== 10 && taken > 5) return null;
       return q(`${whole} − □ = ${whole - taken}`, taken);
@@ -44,7 +45,7 @@ const stibitz: LessonPlan = {
     format((r) => {
       const unit = pick(r, UNITS_22);
       const whole = int(r, 6, 20);
-      const taken = int(r, 1, Math.min(5, whole - 1));
+      const taken = int(r, 2, Math.min(5, whole - 1));
       return q(`${whole} ${unit} − □ ${unit} = ${whole - taken} ${unit}`, taken);
     }),
     // Which sign? 14 ○ □ = 17 goes up, so it is a plus.
@@ -83,18 +84,18 @@ const comparing: LessonPlan = {
   formats: [
     // kleiner als: 12 < □ < 14.
     format((r) => {
-      const n = int(r, 1, 19);
+      const n = int(r, 3, 19);
       return q(`${n - 1} < □ < ${n + 1}`, n);
     }),
     // größer als: 9 > □ > 7.
     format((r) => {
-      const n = int(r, 1, 19);
+      const n = int(r, 3, 19);
       return q(`${n + 1} > □ > ${n - 1}`, n);
     }),
     // With things, like "4 kg sind leichter als 10 kg": 4 kg < □ kg < 6 kg.
     format((r) => {
       const unit = pick(r, UNITS_23);
-      const n = int(r, 1, 15);
+      const n = int(r, 3, 15);
       return r() < 0.5
         ? q(`${n - 1} ${unit} < □ ${unit} < ${n + 1} ${unit}`, n)
         : q(`${n + 1} ${unit} > □ ${unit} > ${n - 1} ${unit}`, n);
@@ -246,7 +247,7 @@ const tableOfTwo: LessonPlan = {
     }, 'hard'),
     // Probiert! □ × 2 + 1 = 19.
     format((r) => {
-      const n = int(r, 1, 9);
+      const n = int(r, 3, 9);
       const extra = int(r, 1, Math.min(3, 20 - n * 2));
       return q(`□ × 2 + ${extra} = ${n * 2 + extra}`, n);
     }, 'hard'),

@@ -101,7 +101,7 @@ const RHYTHM: Readonly<Record<RacerId, { hz: number; phase: number }>> = {
  * simulated child who needs about 4 s a sum and gets 85% right: about half the big races at
  * Normal in every later cup, a little less in the rainbow cup.
  */
-const CUP_EASE: Readonly<Record<RaceStage['cup'], number>> = {
+export const CUP_EASE: Readonly<Record<RaceStage['cup'], number>> = {
   meadow: 1,
   sky: 0.86,
   star: 0.79,

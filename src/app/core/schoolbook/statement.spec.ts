@@ -111,6 +111,14 @@ describe('what the class knows', () => {
     expect(beyond('72 − 28 = □', 44, knowledgeAt(169))).toEqual([]);
   });
 
+  it('moves one step in the Hunderterfeld from page 47, and only one step', () => {
+    expect(beyond('40 − 1 = □', 39, knowledgeAt(46))).not.toEqual([]);
+    expect(beyond('40 − 1 = □', 39, knowledgeAt(47))).toEqual([]);
+    expect(beyond('32 + 1 + 1 + 10 = □', 44, knowledgeAt(47))).toEqual([]);
+    expect(beyond('32 + 5 = □', 37, knowledgeAt(47))).not.toEqual([]);
+    expect(beyond('47 − 20 = □', 27, knowledgeAt(47))).not.toEqual([]);
+  });
+
   it('completes an hour from page 129, before two-digit sums cross a ten', () => {
     expect(beyond('35 min + □ min = 1 h', 25, knowledgeAt(128))).not.toEqual([]);
     expect(beyond('35 min + □ min = 1 h', 25, knowledgeAt(129))).toEqual([]);
