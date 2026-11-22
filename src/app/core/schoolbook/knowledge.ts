@@ -122,8 +122,11 @@ const timeline: readonly (readonly [number, Change])[] = [
   [155, (known) => ({ ...known, halving: 'tens' })],
   [156, (known) => ({ ...known, halving: 'all' })],
   [157, add('tables', 6)],
+  // "18 : 6 = 3" and the beetles' legs back to beetles, page 158.
+  [158, add('divisors', 6)],
   [159, add('tables', 8)],
-  [161, add('divisors', 6, 8)],
+  // "56 : 8 = 7" and the spiders' legs back to spiders, page 160.
+  [160, add('divisors', 8)],
   [166, add('minus', 'mixed−ones borrow')],
   [168, add('plus', 'mixed+mixed carry')],
   [169, add('minus', 'mixed−mixed borrow')],
