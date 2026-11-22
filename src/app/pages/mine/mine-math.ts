@@ -1,12 +1,12 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import { randomInt, shuffle, type Random } from '../../core/random';
+import { randomInt, seeded, shuffle, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { seeded, type Random } from '../../core/random';
 
 /**
- * The Gem Mine: place value to 1000. A single gem is a one, ten gems fuse into a bar (a ten)
- * and ten bars fuse into a crystal block (a hundred). Adding pours two carts together and the
+ * The Gem Mine: place value to 1000. A single gem is a one, ten gems fuse into a bar (a ten),
+ * ten bars fuse into a crystal block (a hundred) and ten blocks into a giant crystal (a thousand). Adding pours two carts together and the
  * child fuses every pile of ten; taking away pays out of the cart and the child cracks a bar
  * or a block when a pile runs short. The game never regroups on its own.
  *
@@ -15,40 +15,43 @@ export { seeded, type Random } from '../../core/random';
  * none), answer choices, scoring and stars. The page and the scenes only draw what it says.
  */
 
-/** A place in a number, smallest first: 0 ones (gems), 1 tens (bars), 2 hundreds (blocks). */
-export type Place = 0 | 1 | 2;
-export const PLACES: readonly Place[] = [0, 1, 2];
+/**
+ * A place in a number, smallest first: 0 ones (gems), 1 tens (bars), 2 hundreds (blocks),
+ * 3 thousands (the giant crystal, only on the thousand level).
+ */
+export type Place = 0 | 1 | 2 | 3;
+export const PLACES: readonly Place[] = [0, 1, 2, 3];
 
 /**
- * A cart's piles, ones first: gems, bars, blocks. A pile may hold ten or more until the child
- * fuses it, and a cracked pile can hold up to nineteen.
+ * A cart's piles, ones first: gems, bars, blocks, giant crystals. A pile may hold ten or more
+ * until the child fuses it, and a cracked pile can hold up to nineteen.
  */
-export type Piles = readonly [number, number, number];
+export type Piles = readonly [number, number, number, number];
 
-export const EMPTY: Piles = [0, 0, 0];
+export const EMPTY: Piles = [0, 0, 0, 0];
 
 /** The piles a number is built from, with no pile over nine. */
 export function pilesOf(n: number): Piles {
-  return [n % 10, Math.floor(n / 10) % 10, Math.floor(n / 100) % 10];
+  return [n % 10, Math.floor(n / 10) % 10, Math.floor(n / 100) % 10, Math.floor(n / 1000) % 10];
 }
 
 export function valueOf(piles: Piles): number {
-  return piles[0] + 10 * piles[1] + 100 * piles[2];
+  return piles[0] + 10 * piles[1] + 100 * piles[2] + 1000 * piles[3];
 }
 
 export function samePiles(a: Piles, b: Piles) {
-  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  return PLACES.every((place) => a[place] === b[place]);
 }
 
 function withPile(piles: Piles, place: Place, count: number): Piles {
-  const next = [...piles] as [number, number, number];
+  const next = [...piles] as [number, number, number, number];
   next[place] = count;
   return next;
 }
 
-/** Ten gems (or bars) can fuse into one of the next place up; blocks never fuse. */
+/** Ten of a pile can fuse into one of the next place up; giant crystals never fuse. */
 export function canFuse(piles: Piles, place: Place) {
-  return place < 2 && piles[place] >= 10;
+  return place < 3 && piles[place] >= 10;
 }
 
 /** Ten of one pile snap into one of the next. Returns the piles unchanged when it cannot. */
@@ -58,7 +61,7 @@ export function fuse(piles: Piles, place: Place): Piles {
   return withPile(withPile(piles, place, piles[place] - 10), up, piles[up] + 1);
 }
 
-/** A bar or a block can crack into ten of the place below; gems never crack. */
+/** A bar, a block or a giant crystal can crack into ten of the place below; gems never crack. */
 export function canCrack(piles: Piles, place: Place) {
   return place > 0 && piles[place] >= 1;
 }
@@ -162,10 +165,30 @@ export function roundTo(n: number, to: number) {
   return Math.floor(n / to + 0.5) * to;
 }
 
-/** The two shelves a rounding order offers: the ten or hundred below and the one above. */
-export function shelvesFor(order: Order): readonly [number, number] {
-  const low = Math.floor(order.a / order.b) * order.b;
-  return [low, low + order.b];
+/** How many shelves a rounding order offers. */
+export const SHELVES = 4;
+
+/**
+ * The shelves a rounding order offers: four tens (or hundreds) in a row on the cave wall, the
+ * number somewhere between two of them. The child first finds the two shelves it sits between,
+ * then the nearer one, so a guess is right only one time in four. Where the pair sits in the
+ * row comes from the number itself, so the answer is not always in the same spot, and the row
+ * never leaves 0 to 100 (or 0 to 1000).
+ */
+export function shelvesFor(order: Order): readonly number[] {
+  const step = order.b;
+  const low = Math.floor(order.a / step) * step;
+  const top = order.a < 100 ? 100 : 1000;
+  const most = Math.min(SHELVES - 2, low / step);
+  const least = Math.max(0, SHELVES - 1 - (top - low) / step);
+  const spread = most - least + 1;
+  const below = least + ((Math.floor(order.a / step) * 7 + (order.a % step)) % spread);
+  return Array.from({ length: SHELVES }, (_, index) => low + (index - below) * step);
+}
+
+/** A shelf that is not one of the two the number sits between. */
+export function farShelf(order: Order, shelf: number) {
+  return Math.abs(shelf - order.a) > order.b;
 }
 
 /** The cart an order starts with: empty to build, the start number to step or take from. */
@@ -201,6 +224,7 @@ export type MineSkill =
   | 'crackBar'
   | 'payOrder'
   | 'crackBlock'
+  | 'thousand'
   | 'shelves'
   | 'master';
 
@@ -210,8 +234,8 @@ export interface MineLevel {
   readonly skill: MineSkill;
   /** The worked example on the level card. */
   readonly example: string;
-  /** How many piles the cart uses: 2 (bars and gems) or 3 (blocks too). */
-  readonly places: 2 | 3;
+  /** How many piles the cart uses: 2 (bars and gems), 3 (blocks too) or 4 (a giant crystal). */
+  readonly places: 2 | 3 | 4;
   /** How the answer is given after adding or taking away. */
   readonly answer: 'choices' | 'pad';
   /** The gems fade to digits: the cart shows each pile as a number. */
@@ -302,6 +326,22 @@ const crackBlock = (random: Random, throughZero: boolean) =>
       );
     },
   );
+/**
+ * The thousand: every order fuses ten blocks into a giant crystal or cracks it. Adding makes
+ * exactly 1000 (999 + 1, 970 + 30, 456 + 544) and taking away starts from it (1000 − 1,
+ * 1000 − 40, 1000 − 358), with one, ten or three-digit second numbers by position.
+ */
+const thousand = (random: Random, index: number): Order => {
+  const size = index === ROYAL ? 2 : Math.floor(index / 2);
+  const b =
+    size === 0
+      ? randomInt(random, 1, 9)
+      : size === 1
+        ? 10 * randomInt(random, 1, 9)
+        : randomInt(random, 101, 899);
+  // The royal order adds two three-digit numbers that make a thousand.
+  return index % 2 === 0 || index === ROYAL ? add(1000 - b, b) : sub(1000, b);
+};
 /** A number to round, never already on a shelf. */
 const roundOrder = (random: Random, to: 10 | 100, max: number): Order =>
   draw(
@@ -432,6 +472,15 @@ export const mineLevels: readonly MineLevel[] = [
     answer: 'pad',
     // Through a zero every other order; the royal order always goes through a zero.
     make: (random, index) => crackBlock(random, index % 2 === 0),
+  },
+  {
+    stage: 13,
+    group: 'mineThousand',
+    skill: 'thousand',
+    example: '999 + 1',
+    places: 4,
+    answer: 'pad',
+    make: thousand,
   },
   {
     stage: 11,
@@ -593,14 +642,14 @@ export function writtenColumns(order: Order, fused: Piles, cracked: Piles): Writ
   return PLACES.slice(0, width).map((place) => {
     const changed =
       order.kind === 'sub' &&
-      (cracked[place] > 0 || (place < 2 && cracked[(place + 1) as Place] > 0));
+      (cracked[place] > 0 || (place < 3 && cracked[(place + 1) as Place] > 0));
     return {
       place,
       top: place < digitCount(order.a) ? top[place] : null,
       bottom: place < digitCount(order.b) ? bottom[place] : null,
       carry: order.kind === 'add' && place > 0 ? fused[(place - 1) as Place] : 0,
       rewritten: changed
-        ? top[place] - cracked[place] + (place < 2 ? 10 * cracked[(place + 1) as Place] : 0)
+        ? top[place] - cracked[place] + (place < 3 ? 10 * cracked[(place + 1) as Place] : 0)
         : null,
     };
   });
@@ -613,13 +662,13 @@ const digitCount = (n: number) => String(Math.max(0, n)).length;
 /** Where a built cart is wrong: the biggest pile that does not match, or null when it fits. */
 export function wrongPile(cart: Piles, want: number): Place | null {
   const goal = pilesOf(want);
-  for (const place of [2, 1, 0] as const) if (cart[place] !== goal[place]) return place;
+  for (const place of [3, 2, 1, 0] as const) if (cart[place] !== goal[place]) return place;
   return null;
 }
 
 /** A pile of ten or more below `before`: the child must fuse it before moving on. */
-export function unfused(cart: Piles, before: number = 3): Place | null {
-  return PLACES.find((place) => place < before && place < 2 && cart[place] >= 10) ?? null;
+export function unfused(cart: Piles, before: number = PLACES.length): Place | null {
+  return PLACES.find((place) => place < before && canFuse(cart, place)) ?? null;
 }
 
 /** The next pile the second cart still has to pour, ones first; null once it is empty. */
@@ -654,11 +703,11 @@ export function slipsFor(order: Order): { noRegroup: number[] } {
   const a = pilesOf(order.a);
   const b = pilesOf(order.b);
   if (order.kind === 'add') {
-    const dropped = valueOf([(a[0] + b[0]) % 10, (a[1] + b[1]) % 10, (a[2] + b[2]) % 10]);
+    const dropped = valueOf(PLACES.map((place) => (a[place] + b[place]) % 10) as never);
     return { noRegroup: [dropped] };
   }
   if (order.kind === 'sub') {
-    const flipped = valueOf([Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])]);
+    const flipped = valueOf(PLACES.map((place) => Math.abs(a[place] - b[place])) as never);
     return { noRegroup: [flipped] };
   }
   return { noRegroup: [] };
@@ -675,7 +724,7 @@ export function classifyAnswer(order: Order, value: number): AnswerSlip {
  */
 export function answerChoices(order: Order, random: Random = Math.random): number[] {
   const answer = target(order);
-  const max = answer >= 100 || order.a >= 100 ? 999 : 99;
+  const max = answer >= 1000 || order.a >= 1000 ? 1000 : answer >= 100 || order.a >= 100 ? 999 : 99;
   const slips = [
     ...slipsFor(order).noRegroup,
     answer + 10,
@@ -723,20 +772,105 @@ export function isMastered(level: MineLevel, stars: number) {
   return stars >= (level.strict ? 3 : 2);
 }
 
-/** How long the lantern's oil lasts per order. */
+/**
+ * How long the lantern's oil lasts, as a share of the time a typical eight-year-old needs for
+ * the order (`orderEffort`) plus a few seconds. Tuned with the child-model simulation in
+ * `mine-pace.spec.ts`: on Normal about four children in five finish each kind of order with a
+ * few seconds to spare, Relaxed lets nearly everyone finish and Fast is a real race.
+ */
 export const MINE_PACES = [
-  { id: 'off', label: 'paceOff', seconds: 0 },
-  { id: 'relaxed', label: 'paceRelaxed', seconds: 45 },
-  { id: 'normal', label: 'paceNormal', seconds: 28 },
-  { id: 'fast', label: 'paceFast', seconds: 16 },
+  { id: 'off', label: 'paceOff', share: 0, spare: 0 },
+  { id: 'relaxed', label: 'paceRelaxed', share: 1.8, spare: 4 },
+  { id: 'normal', label: 'paceNormal', share: 1.25, spare: 3 },
+  { id: 'fast', label: 'paceFast', share: 0.95, spare: 1 },
 ] as const;
 
 export type MinePace = (typeof MINE_PACES)[number]['id'];
 
-/** Adding and taking away take more taps than building, so their lantern burns longer. */
-export function oilSeconds(pace: MinePace, kind: OrderKind): number {
-  const base = MINE_PACES.find((item) => item.id === pace)!.seconds;
-  return kind === 'add' || kind === 'sub' ? Math.round(base * 1.6) : base;
+/**
+ * A typical eight-year-old's seconds per move, from watching children play tap games: reading
+ * the order, a tap, deciding what a pile needs, noticing a pile of ten (or a short pile) and
+ * regrouping it, counting one pile of the cart, typing a digit and picking from choices.
+ */
+export const CHILD = {
+  read: 4,
+  tap: 0.9,
+  think: 1.6,
+  regroup: 3.2,
+  count: 2.2,
+  digit: 1,
+  choose: 2.6,
+} as const;
+
+export type ChildSpeed = { readonly [K in keyof typeof CHILD]: number };
+
+/** The moves an order takes when played right, by kind of move. */
+export function orderMoves(order: Order, places: number, answer: MineLevel['answer']) {
+  const moves = { read: 1, tap: 0, think: 0, regroup: 0, count: 0, digit: 0, choose: 0 };
+  const result = target(order);
+  const digits = String(result).length;
+  const answerMoves = () => {
+    moves.count += places;
+    if (answer === 'pad') {
+      moves.digit += digits;
+      moves.tap += 1;
+    } else moves.choose += 1;
+  };
+  switch (order.kind) {
+    case 'build': {
+      const piles = pilesOf(order.a);
+      moves.think += places;
+      moves.tap += piles.reduce((sum, count) => sum + count, 0) + 1;
+      break;
+    }
+    case 'step':
+      moves.think += 2;
+      moves.tap += 2;
+      break;
+    case 'add':
+      moves.tap += pilesOf(order.b).filter((count) => count > 0).length + 1;
+      moves.regroup += fusesFor(order.a, order.b).length;
+      answerMoves();
+      break;
+    case 'sub':
+      moves.tap += pilesOf(order.b).filter((count) => count > 0).length;
+      moves.regroup += cracksFor(order.a, order.b).length;
+      answerMoves();
+      break;
+    case 'round':
+      moves.think += 3;
+      moves.tap += 1;
+      break;
+  }
+  return moves;
+}
+
+/** Seconds a child at `speed` needs for an order played right. */
+export function orderEffort(
+  order: Order,
+  places: number,
+  answer: MineLevel['answer'],
+  speed: ChildSpeed = CHILD,
+): number {
+  const moves = orderMoves(order, places, answer);
+  return (Object.keys(moves) as (keyof typeof moves)[]).reduce(
+    (sum, move) => sum + moves[move] * speed[move],
+    0,
+  );
+}
+
+/** The lantern's seconds for an order at a pace: 0 with no lantern. */
+export function oilSeconds(pace: MinePace, order: Order, level: MineLevel): number {
+  const { share, spare } = MINE_PACES.find((item) => item.id === pace)!;
+  if (!share) return 0;
+  return Math.round(share * orderEffort(order, level.places, level.answer) + spare);
+}
+
+/** The lantern's usual seconds per order on a level, for the level card: a round's average. */
+export function typicalOil(pace: MinePace, level: MineLevel): number {
+  const orders = createRound(level, seeded(level.stage));
+  const total = orders.reduce((sum, order) => sum + oilSeconds(pace, order, level), 0);
+  return Math.round(total / orders.length);
 }
 
 export function parseMinePace(value: unknown): MinePace {

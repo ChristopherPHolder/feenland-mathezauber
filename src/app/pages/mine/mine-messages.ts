@@ -228,6 +228,23 @@ const en = {
   room_key: 'Golden key',
   room_compass: 'Compass',
   room_shield: 'Shield',
+  trick_thousand:
+    'Ten blocks fuse into a giant crystal: a thousand! 999 + 1 fuses the gems, the bars and then the blocks.',
+  nameCrystals: 'Giant crystal',
+  unitCrystals: 'thousand',
+  fuseBlocks: 'Fuse 10 blocks',
+  crackCrystals: 'Crack the crystal',
+  cartLine4: 'In the cart: {crystals} giant crystal, {blocks} blocks, {bars} bars and {gems} gems.',
+  forgotFuseBlocks: 'Ten blocks in one pile? They want to become a giant crystal.',
+  notTenBlocks: 'A giant crystal needs ten blocks. Count the pile again.',
+  fusedBlocks: 'Snap! Ten blocks fused into a giant crystal: a thousand!',
+  shortBlocksUp: 'Not enough blocks here. Can the giant crystal help?',
+  crackEmptyBlocksUp: 'No blocks here to crack. Can the giant crystal help?',
+  crackEmptyCrystals: 'No giant crystal here to crack.',
+  crackedCrystals: 'Crack! The giant crystal broke into ten blocks.',
+  askCount4: 'Now count the cart: giant crystal, blocks, bars, then gems.',
+  countAgain4: 'Count the cart again: giant crystal, blocks, bars, then gems.',
+  roundFar: 'That shelf is far away. Which two shelves does the number sit between?',
 };
 
 export type MineMessageKey = keyof typeof en;
@@ -466,6 +483,24 @@ const de: Messages = {
   room_key: 'Goldener Schlüssel',
   room_compass: 'Kompass',
   room_shield: 'Schild',
+  trick_thousand:
+    'Zehn Blöcke verschmelzen zu einem Riesenkristall: tausend! Bei 999 + 1 verschmelzen erst die Steine, dann die Stangen und dann die Blöcke.',
+  nameCrystals: 'Riesenkristall',
+  unitCrystals: 'Tausender',
+  fuseBlocks: '10 Blöcke verschmelzen',
+  crackCrystals: 'Kristall aufbrechen',
+  cartLine4:
+    'Im Wagen: {crystals} Riesenkristall, {blocks} Blöcke, {bars} Stangen und {gems} Steine.',
+  forgotFuseBlocks: 'Zehn Blöcke auf einem Haufen? Die wollen ein Riesenkristall werden.',
+  notTenBlocks: 'Ein Riesenkristall braucht zehn Blöcke. Zähl den Haufen noch einmal.',
+  fusedBlocks: 'Klick! Zehn Blöcke sind zu einem Riesenkristall verschmolzen: tausend!',
+  shortBlocksUp: 'Hier sind nicht genug Blöcke. Kann der Riesenkristall helfen?',
+  crackEmptyBlocksUp: 'Hier ist kein Block zum Aufbrechen. Kann der Riesenkristall helfen?',
+  crackEmptyCrystals: 'Hier ist kein Riesenkristall zum Aufbrechen.',
+  crackedCrystals: 'Krach! Der Riesenkristall ist in zehn Blöcke zerbrochen.',
+  askCount4: 'Jetzt zähl den Wagen: Riesenkristall, Blöcke, Stangen, dann Steine.',
+  countAgain4: 'Zähl den Wagen noch einmal: Riesenkristall, Blöcke, Stangen, dann Steine.',
+  roundFar: 'Dieses Regal ist weit weg. Zwischen welchen zwei Regalen liegt die Zahl?',
 };
 
 const es: Messages = {
@@ -698,6 +733,24 @@ const es: Messages = {
   room_key: 'Llave de oro',
   room_compass: 'Brújula',
   room_shield: 'Escudo',
+  trick_thousand:
+    'Diez bloques se funden en un cristal gigante: ¡mil! En 999 + 1 se funden las gemas, luego las barras y luego los bloques.',
+  nameCrystals: 'Cristal gigante',
+  unitCrystals: 'millar',
+  fuseBlocks: 'Fundir 10 bloques',
+  crackCrystals: 'Romper el cristal',
+  cartLine4:
+    'En la vagoneta: {crystals} cristal gigante, {blocks} bloques, {bars} barras y {gems} gemas.',
+  forgotFuseBlocks: '¿Diez bloques en un montón? Quieren ser un cristal gigante.',
+  notTenBlocks: 'Un cristal gigante necesita diez bloques. Cuenta el montón otra vez.',
+  fusedBlocks: '¡Clic! Diez bloques se fundieron en un cristal gigante: ¡mil!',
+  shortBlocksUp: 'Aquí no hay bloques suficientes. ¿Puede ayudar el cristal gigante?',
+  crackEmptyBlocksUp: 'Aquí no hay bloques para romper. ¿Puede ayudar el cristal gigante?',
+  crackEmptyCrystals: 'Aquí no hay ningún cristal gigante para romper.',
+  crackedCrystals: '¡Crac! El cristal gigante se rompió en diez bloques.',
+  askCount4: 'Ahora cuenta la vagoneta: cristal gigante, bloques, barras y gemas.',
+  countAgain4: 'Cuenta la vagoneta otra vez: cristal gigante, bloques, barras y gemas.',
+  roundFar: 'Ese estante está lejos. ¿Entre qué dos estantes está el número?',
 };
 
 const fr: Messages = {
@@ -933,6 +986,24 @@ const fr: Messages = {
   room_key: 'Clé d’or',
   room_compass: 'Boussole',
   room_shield: 'Bouclier',
+  trick_thousand:
+    'Dix blocs fusionnent en un cristal géant : mille ! Pour 999 + 1, les gemmes fusionnent, puis les barres, puis les blocs.',
+  nameCrystals: 'Cristal géant',
+  unitCrystals: 'milliers',
+  fuseBlocks: 'Fusionner 10 blocs',
+  crackCrystals: 'Casser le cristal',
+  cartLine4:
+    'Dans le wagonnet : {crystals} cristal géant, {blocks} blocs, {bars} barres et {gems} gemmes.',
+  forgotFuseBlocks: 'Dix blocs dans un tas ? Ils veulent devenir un cristal géant.',
+  notTenBlocks: 'Un cristal géant demande dix blocs. Recompte le tas.',
+  fusedBlocks: 'Clac ! Dix blocs ont fusionné en un cristal géant : mille !',
+  shortBlocksUp: 'Pas assez de blocs ici. Le cristal géant peut-il aider ?',
+  crackEmptyBlocksUp: 'Pas de bloc à casser ici. Le cristal géant peut-il aider ?',
+  crackEmptyCrystals: 'Pas de cristal géant à casser ici.',
+  crackedCrystals: 'Crac ! Le cristal géant s’est cassé en dix blocs.',
+  askCount4: 'Maintenant, compte le wagonnet : cristal géant, blocs, barres, puis gemmes.',
+  countAgain4: 'Recompte le wagonnet : cristal géant, blocs, barres, puis gemmes.',
+  roundFar: 'Cette étagère est loin. Entre quelles deux étagères se trouve le nombre ?',
 };
 
 export const mineTranslations: Record<Locale, Messages> = { en, de, es, fr };

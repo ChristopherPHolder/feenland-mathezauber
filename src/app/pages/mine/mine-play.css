@@ -344,6 +344,12 @@ ui-number-pad.is-guided {
   line-height: 1.15;
   color: var(--paper);
 }
+/* Long words (Riesenkristall) break inside a narrow pad instead of spilling out. */
+.regroup,
+.pile-name {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
 .regroup.fuse {
   background: #1d62ad;
   box-shadow: 0 4px 0 #16467a;
@@ -373,11 +379,13 @@ ui-number-pad.is-guided {
 }
 .shelves {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  gap: 8px;
 }
 .shelf-button {
+  padding: 0 4px;
   background: #8a5a32;
+  font-size: 24px;
   box-shadow: 0 5px 0 #4a2e18;
 }
 .stepper:focus-visible,
@@ -531,7 +539,7 @@ ui-number-pad.is-guided {
     gap: 6px;
   }
   .status {
-    min-height: 2.6em;
+    min-height: 2.9em;
     font-size: 15px;
   }
   .step {
@@ -551,8 +559,10 @@ ui-number-pad.is-guided {
   .choice {
     font-size: 24px;
   }
+  /* Tall enough for the step, a two-line hint and two-line pads, so a hint that appears
+     mid-order never shrinks the cave. */
   .zone {
-    --zone: 228px;
+    --zone: 240px;
     gap: 6px;
   }
   /* The scroll shows the order (and the diamonds which one): its sentence is for screen
