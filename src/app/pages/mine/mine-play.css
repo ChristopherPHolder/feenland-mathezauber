@@ -238,9 +238,24 @@
   border: 3px solid var(--success);
   background: var(--success-ground);
 }
+.written {
+  --digit: clamp(24px, 7cqi, 34px);
+  margin-top: 2px;
+}
 .step {
   font-weight: 600;
   color: var(--pink-deep);
+}
+/* The work, answer and next rows share one slot as tall as the tallest, so the cave above
+   keeps its size (and the carts their scale) while the child counts. */
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: var(--zone, 270px);
+}
+.zone > * {
+  flex: none;
 }
 .status {
   min-height: 2.9em;
@@ -418,6 +433,9 @@ ui-number-pad.is-guided {
   .board {
     min-height: 0;
   }
+  .zone {
+    --zone: 0;
+  }
   .controls {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -460,6 +478,9 @@ ui-number-pad.is-guided {
   }
   .sum {
     font-size: 26px;
+  }
+  .written {
+    --digit: 17px;
   }
   .status {
     min-height: 0;
@@ -529,5 +550,23 @@ ui-number-pad.is-guided {
   }
   .choice {
     font-size: 24px;
+  }
+  .zone {
+    --zone: 228px;
+    gap: 6px;
+  }
+  /* The scroll shows the order (and the diamonds which one): its sentence is for screen
+     readers, and the written column takes the turn line's room. */
+  .status.is-order,
+  .has-column .turn-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .written {
+    --digit: 25px;
   }
 }
