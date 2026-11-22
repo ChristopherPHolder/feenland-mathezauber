@@ -396,6 +396,36 @@ export function buildSolo(stage: DrumStage, random: Random): readonly Mushroom[]
   throw new Error(`No room for the drum solo on drums level ${stage.stage}`);
 }
 
+/**
+ * A drum solo that runs through a step the child missed, so it comes back a few beats later:
+ * missed 28 → 30 in twos, the solo goes 24, 26, 28, 30, 32. The missed drum lands third if it
+ * fits the level's range, else wherever it fits; null when it fits nowhere.
+ */
+export function encoreSolo(
+  stage: DrumStage,
+  previous: number,
+  answer: number,
+  seed: number,
+): readonly Mushroom[] | null {
+  const step = answer - previous;
+  if (step === 0) return null;
+  for (const at of [3, 2, 4, 1]) {
+    const start = previous - (at - 1) * step;
+    const values = run(start, step, SOLO_LENGTH + 1, stage.min, stage.max);
+    if (!values) continue;
+    const random = seeded(seed);
+    return values.map((value, index) => ({
+      value,
+      given: index === 0,
+      fresh: index === 0,
+      step: index === 0 ? 0 : step,
+      verse: VERSES,
+      seed: Math.floor(random() * 1e9),
+    }));
+  }
+  return null;
+}
+
 /** The whole round: three verses and the drum solo, in the order Pom meets them. */
 export function buildRound(stage: DrumStage, random: Random = Math.random): readonly Mushroom[] {
   return [

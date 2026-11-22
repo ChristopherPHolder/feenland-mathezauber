@@ -146,7 +146,7 @@
           role="group"
           [attr.aria-label]="t('answersLabel')"
         >
-          @for (choice of choices(); track choice) {
+          @for (choice of choices(); track $index) {
             <button
               type="button"
               class="answer"

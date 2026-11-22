@@ -225,6 +225,7 @@ export class DrumDemo {
       held: false,
       stepHint: null,
       layers: 1,
+      extras: 0,
       hits: 0,
       bonks: 0,
       solo: false,
