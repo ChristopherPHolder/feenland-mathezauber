@@ -31,7 +31,7 @@ the router, a store) and hands plain values to dumb ones. `shared/game-header.ts
 pattern: it reads the locale, links to the games hub and shows the dragon egg, and leaves the
 layout to `ui-game-bar` and `ui-sound-toggle`.
 
-## Building blocks in core
+## Building blocks in core and shared
 
 Reach for these before writing the same thing again in a game folder:
 
@@ -41,6 +41,9 @@ Reach for these before writing the same thing again in a game folder:
   anything malformed into an empty save. Keep the version inside the stored value.
 - **`core/guide-counter.ts`**: counts finished turns so the "tap here next" hop stops after the
   first few.
+- **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
+  opens the reward screen and reports a failed save. A game only supplies how its stars and
+  mastery are worked out.
 
 ## Where things still cross the lines
 

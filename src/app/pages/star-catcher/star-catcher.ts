@@ -11,13 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -121,8 +121,6 @@ export class StarCatcher {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(StarSounds);
   protected readonly scores = inject(StarScores);
@@ -161,7 +159,6 @@ export class StarCatcher {
   protected readonly pace = signal<StarPace>(this.scores.pace());
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   /** The first few catches on a device, and any wait of 6 s, show what to tap next. */
   private readonly guidedCatches = guideCounter(GUIDE_KEY);
@@ -194,6 +191,11 @@ export class StarCatcher {
   protected readonly stars = computed(() =>
     roundStars(this.round().firstTries, this.round().items.length),
   );
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly collection = computed(() => this.scores.constellations());
@@ -369,7 +371,7 @@ export class StarCatcher {
     this.stopFall();
     this.round.set(this.fresh());
     this.status.set(null);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.finished.set(false);
     this.started.set(true);
@@ -590,7 +592,7 @@ export class StarCatcher {
       values: { name: this.t(this.stage().constellation) },
     });
     this.sounds.play('constellation');
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.scores.draw(this.stage().constellation);
     this.timer = setTimeout(() => this.finish(), COMPLETE_DELAY);
@@ -668,20 +670,8 @@ export class StarCatcher {
   /* Finishing                                                                                  */
   /* ---------------------------------------------------------------------------------------- */
 
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(stars),
-      stars,
-    });
-  }
-
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
 
   protected statusText() {
