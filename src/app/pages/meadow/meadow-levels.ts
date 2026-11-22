@@ -436,7 +436,7 @@ export function makeQuestions(
       case 'fewer': {
         const triples = twoStepTriples(values);
         if (!triples.length) return howMany();
-        const [a, b, c] = triples[int(random, 0, triples.length - 1)];
+        const [a, b, c] = triples[randomInt(random, 0, triples.length - 1)];
         [a, b, c].forEach((i) => asked.add(i));
         return { kind, a, b, c, answer: values[a] + values[b] - values[c] };
       }
@@ -598,7 +598,7 @@ export function encoreQuestion(
         ([a, b, c]) => !(a === missed.a && b === missed.b && c === missed.c),
       );
       if (!triples.length) return encoreQuestion({ ...missed, kind: 'howMany' }, values, random);
-      const [a, b, c] = triples[int(random, 0, triples.length - 1)];
+      const [a, b, c] = triples[randomInt(random, 0, triples.length - 1)];
       return { kind: missed.kind, a, b, c, answer: values[a] + values[b] - values[c] };
     }
     default: {
@@ -694,7 +694,7 @@ export function mixUp(
       .filter((wrong) => wrong >= 0 && wrong <= top)
       .map((wrong) => [index, wrong] as const),
   );
-  const [index, wrong] = options[int(random, 0, options.length - 1)];
+  const [index, wrong] = options[randomInt(random, 0, options.length - 1)];
   return values.map((value, i) => (i === index ? wrong : value));
 }
 
