@@ -104,7 +104,12 @@
     </section>
   } @else {
     <div class="play-area">
-      <section class="board" [attr.data-sky]="frame().sky" [attr.aria-label]="t('arenaLabel')">
+      <section
+        class="board"
+        [class.has-tip]="showTip()"
+        [attr.data-sky]="frame().sky"
+        [attr.aria-label]="t('arenaLabel')"
+      >
         <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
           <app-duel-arena [frame]="frame()" [picture]="portraits.pictures()[dragon().id]" />
         </app-three-stage>

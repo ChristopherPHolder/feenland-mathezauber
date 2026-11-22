@@ -144,13 +144,16 @@
   stroke-width: 1.5;
 }
 
-/* What just happened, in big friendly words over the arena, above the fighters' heads.
-   Screen readers hear the status. */
+/* What just happened, in big friendly words on the grass under the fighters' feet: above
+   their heads it would cover the sprite and its flying damage number. While the tip card holds
+   the grass, the words go up under the HUD. Screen readers hear the status. */
 .callout {
   position: absolute;
-  top: 74px;
+  bottom: 14px;
   z-index: 1;
   left: 50%;
+  /* From left: 50% the box would shrink to half the arena and wrap every word. */
+  width: max-content;
   max-width: 90%;
   margin: 0;
   padding: 6px 18px;
@@ -162,6 +165,10 @@
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
+}
+.board.has-tip .callout {
+  top: 74px;
+  bottom: auto;
 }
 .callout[data-kind='big'] {
   background: var(--gold);
@@ -362,8 +369,14 @@
     font-size: 13px;
   }
   .callout {
-    top: 66px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
     padding: 4px 14px;
+    font-size: 18px;
+    text-wrap: balance;
+  }
+  .board.has-tip .callout {
+    top: 66px;
   }
   /* The reward card waits below the hearts and the energy bar. */
   ui-reward-burst {
