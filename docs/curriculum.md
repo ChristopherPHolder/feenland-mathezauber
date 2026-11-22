@@ -100,7 +100,7 @@ Every wall is checked to have exactly one solution. Missing-brick patterns are `
 | Sky · up to 100          | doubles · halves (half of 18) · across ten 8 + 5, 13 − 6 · plus and minus to 100 · two-digit, no carrying           |
 | Starlight · times tables | ×2 ×5 ×10 · ×3 ×4 · share by 2, 5, 10 (35 ÷ 5) · missing factor · ×6 ×7 ×8 ×9                                       |
 | Castle · missing numbers | missing numbers · hard tables to 30 · two-digit across a ten 37 + 25 · sharing to 100 (42 ÷ 6) · castle cup (mixed) |
-| Rainbow · everything     | rainbow run · dream ride · grand prix                                                                               |
+| Rainbow · everything     | every table to 10 × 10 · carrying, filling up to a ten 46 + ? = 80 and halves · grand prix (all of it, 63 ÷ 9)      |
 
 A cup's keepsake needs three of its tracks finished, so the keepsakes children already earned stay theirs now that cups have four or five tracks. Maths that is slower than the rest of its cup gets an `ease` on its track (sharing to 100 has 0.9 and a shorter length), so the rivals stay a fair race.
 
