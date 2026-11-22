@@ -184,6 +184,14 @@ export class DrumBandIcon {
     .member {
       min-width: 0;
     }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     .member.fresh app-drum-band-icon {
       outline: 3px solid var(--pink-deep);
       outline-offset: 2px;

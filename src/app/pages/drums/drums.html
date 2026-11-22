@@ -80,7 +80,7 @@
       </p>
     </div>
 
-    <div class="play-area">
+    <div class="play-area" [class.with-help]="!!help()">
       <section
         class="board"
         [class.full-band]="layers() === 5"
