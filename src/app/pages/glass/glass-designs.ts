@@ -104,7 +104,14 @@ export type OutlineName =
   | 'car'
   | 'cottage'
   | 'fir'
-  | 'ship';
+  | 'ship'
+  | 'tent'
+  | 'pencil'
+  | 'crown'
+  | 'kite'
+  | 'plane'
+  | 'bench'
+  | 'flag';
 
 /** A window frame to fill with glass pieces, drawn as text (see `parseOutline`). */
 export interface Outline {
@@ -163,6 +170,18 @@ export const TURN_OUTLINES: readonly Outline[] = [
   { name: 'cat', rows: ['LJ', '##', '##'], kinds: ['small', 'small', 'big', 'big'] },
   { name: 'fish', rows: ['JLJ', '7F7'], kinds: ['medium', 'medium', 'small', 'small'] },
   { name: 'mushroom', rows: ['.JL.', 'J##L', '.##.'], kinds: ['big', 'big', 'rect'] },
+  { name: 'tent', rows: ['.JL.', 'J##L'], kinds: ['medium', 'small', 'small', 'rect'] },
+  {
+    name: 'pencil',
+    rows: ['JL', '##', '##', '##'],
+    kinds: ['medium', 'rect', 'rect', 'square', 'square'],
+  },
+  { name: 'crown', rows: ['JLJL', '####'], kinds: ['medium', 'medium', 'rect', 'rect'] },
+  {
+    name: 'kite',
+    rows: ['.JL.', 'J##L', '.7F.'],
+    kinds: ['medium', 'small', 'rect', 'small', 'medium'],
+  },
 ];
 
 /** Windows with parallelograms, which only fit the right way up after flipping over. */
@@ -176,6 +195,9 @@ export const FLIP_OUTLINES: readonly Outline[] = [
   },
   { name: 'car', rows: ['.J#F', '####'], kinds: ['para', 'small', 'small', 'rect', 'rect'] },
   { name: 'hut', rows: ['J#', '##'], kinds: ['para', 'small', 'square', 'square'] },
+  { name: 'plane', rows: ['JF..', '####', '7L..'], kinds: ['para', 'para', 'rect', 'rect'] },
+  { name: 'bench', rows: ['####', '7L7L'], kinds: ['rect', 'rect', 'para', 'para'] },
+  { name: 'flag', rows: ['#JF', '#7L', '#..'], kinds: ['rect', 'square', 'para', 'para'] },
 ];
 
 /** Windows for the whole seven-piece set. */
