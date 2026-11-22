@@ -70,7 +70,7 @@ export const lessons: readonly Lesson[] = [
   lesson(68, '67–68', 3, '9 × 10 = □'),
   // Chapter 4, pages 69–84: ×1 and ×0, plus and minus to 100 without crossing, sharing.
   lesson(69, '69', 4, '7 × 1 = □'),
-  lesson(71, '71', 4, '0 × 6 = □'),
+  lesson(71, '71', 4, '8 × 0 = □'),
   lesson(72, '72–73', 4, '25 + 4 = □'),
   lesson(74, '74', 4, '46 + □ = 49'),
   lesson(75, '75–76', 4, '34 + 20 = □'),
