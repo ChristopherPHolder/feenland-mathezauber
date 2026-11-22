@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type DuelSound = 'start' | 'attack' | 'critical' | 'giggle' | 'zap' | 'win' | 'nap';
 
@@ -15,42 +15,14 @@ const NOTES: Readonly<Record<DuelSound, readonly number[]>> = {
 
 /** Little synth jingles for the duel. Component-scoped; shares the sound-effects switch. */
 @Injectable()
-export class DuelSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly voices = new Set<OscillatorNode>();
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
-
+export class DuelSounds extends SoundEffects {
   play(kind: DuelSound) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind).catch(() => undefined);
+    this.schedule((context, start) => this.cue(context, kind, start));
   }
 
-  private async schedule(kind: DuelSound) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return;
+  private cue(context: AudioContext, kind: DuelSound, start: number) {
     const quick = kind === 'giggle' || kind === 'attack';
     const step = quick ? 0.08 : 0.11;
-    const start = context.currentTime + 0.02;
     NOTES[kind].forEach((frequency, index) => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
@@ -62,19 +34,13 @@ export class DuelSounds {
       gain.gain.exponentialRampToValueAtTime(0.001, at + 0.24);
       oscillator.connect(gain);
       gain.connect(context.destination);
-      this.voices.add(oscillator);
+      this.track(oscillator);
       oscillator.onended = () => {
-        this.voices.delete(oscillator);
         oscillator.disconnect();
         gain.disconnect();
       };
       oscillator.start(at);
       oscillator.stop(at + 0.26);
     });
-  }
-
-  private silence() {
-    for (const voice of this.voices) voice.stop();
-    this.voices.clear();
   }
 }
