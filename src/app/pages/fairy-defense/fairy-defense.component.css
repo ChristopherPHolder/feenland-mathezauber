@@ -210,6 +210,8 @@
   font-weight: 600;
   margin: 0;
   text-align: center;
+  /* A long sum wraps into two even lines, not one full line and a stub. */
+  text-wrap: balance;
 }
 .math-prompt span {
   color: #ae1652;

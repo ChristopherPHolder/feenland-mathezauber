@@ -53,12 +53,11 @@ const timesOne: LessonPlan = {
       const n = int(r, 2, 10);
       return r() < 0.5 ? q(`1 × ${n} = □`, n) : q(`□ = ${n} × 1`, n);
     }),
-    // 4 Plus to times: 1 + 1 + 1 + 1 = 4 · 1.
+    // 6 Which facts are in the 1 table: the 1, 2, 5 and 10 tables mixed.
     format((r) => {
-      const times = int(r, 2, 6);
-      return r() < 0.5
-        ? q(`${repeat(1, times)} = □ × 1`, times)
-        : q(`${repeat(1, times)} = □`, times);
+      const table = pick(r, [1, 2, 5, 10]);
+      const n = int(r, 2, 10);
+      return q(`${n} × ${table} = □`, n * table);
     }),
     // 2/3 Times or plus: 3 · 1 is not 3 + 1.
     format((r) => {
@@ -79,11 +78,12 @@ const timesOne: LessonPlan = {
       const times = int(r, 2, 5);
       return q(`${repeat(step, times)} = □ × ${step}`, times);
     }, 'medium'),
-    // 6 Which facts are in the 1 table: the 1, 2, 5 and 10 tables mixed.
+    // 4 Plus to times: 1 + 1 + 1 + 1 = 4 · 1.
     format((r) => {
-      const table = pick(r, [1, 2, 5, 10]);
-      const n = int(r, 1, 10);
-      return table === 1 || n === 1 ? null : q(`${n} × ${table} = □`, n * table);
+      const times = int(r, 3, 6);
+      return r() < 0.5
+        ? q(`${repeat(1, times)} = □ × 1`, times)
+        : q(`${repeat(1, times)} = □`, times);
     }, 'medium'),
     // Same amount: 6 · 1 = 3 · 2, 10 · 1 = 2 · 5.
     format((r) => {
@@ -113,19 +113,21 @@ const timesZero: LessonPlan = {
     }),
     // 3 Plates: 3 empty plates, 5 plates with 2 cherries, 1 plate with 1 slice.
     format((r) => {
-      const table = pick(r, [0, 0, 1, 2, 5, 10]);
+      const table = pick(r, [0, 1, 2, 5, 10]);
       const n = int(r, 1, 10);
       return q(`${n} × ${table} = □`, n * table);
     }),
-    // Nothing, taken a few times, the other way round: 0 · 6.
+    // Nothing, taken a few times, the other way round: 0 · 6; and only one number works: □ · 5 = 0.
     format((r) => {
       const n = int(r, 1, 10);
-      return q(`0 × ${n} = □`, 0);
-    }, 'medium'),
-    // Only one number works: □ · 5 = 0.
-    format((r) => {
       const table = pick(r, [1, 2, 5, 10]);
-      return r() < 0.5 ? q(`□ × ${table} = 0`, 0) : q(`${table} × □ = 0`, 0);
+      return pick(r, [q(`0 × ${n} = □`, 0), q(`□ × ${table} = 0`, 0), q(`${table} × □ = 0`, 0)]);
+    }, 'medium'),
+    // The full plates with the result first, as in "___ = 5 · 0": □ = 5 · 2.
+    format((r) => {
+      const table = pick(r, [2, 5, 10]);
+      const n = int(r, 2, 10);
+      return q(`□ = ${n} × ${table}`, n * table);
     }, 'medium'),
     // Swap facts: 0 · 6 = 6 · □, 5 · 1 = 1 · □.
     format((r) => {
@@ -231,10 +233,10 @@ const noCrossing: LessonPlan = {
 const fillUp: LessonPlan = {
   distinct: 300,
   formats: [
-    // 2 Rechne: 82 + __ = 89, 70 + __ = 79, 47 + __ = 48.
+    // 2 Rechne: 82 + __ = 89, 70 + __ = 79, 47 + __ = 48 (the gap first, so it is seldom 1).
     format((r) => {
-      const a = int(r, 2, 9) * 10 + int(r, 0, 8);
-      const gap = onesUpTo(r, 9 - (a % 10));
+      const gap = onesUpTo(r, 9);
+      const a = int(r, 2, 9) * 10 + int(r, 0, 9 - gap);
       return q(`${a} + □ = ${a + gap}`, gap);
     }),
     // 3 Rechenpäckchen: 31 + __ = 40, 42 + __ = 50, up to the next whole ten.
@@ -245,8 +247,8 @@ const fillUp: LessonPlan = {
     }),
     // With money: 43 € + __ € = 48 €.
     format((r) => {
-      const a = int(r, 1, 9) * 10 + int(r, 1, 8);
-      const gap = onesUpTo(r, 9 - (a % 10));
+      const gap = onesUpTo(r, 8);
+      const a = int(r, 1, 9) * 10 + int(r, 1, 9 - gap);
       return q(`${a} € + □ € = ${a + gap} €`, gap);
     }),
     // Intro: the Einerrechnung solves it, 46 + __ = 40 + 9.

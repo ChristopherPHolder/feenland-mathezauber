@@ -38,6 +38,13 @@ import { ruleHint } from './rule-hint';
 import { GameAudio } from '../../shared/game-audio';
 import { gameText, GameMessageKey } from './game-messages';
 import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
+
+/**
+ * A long sum may wrap, but only in front of a sign: "30 € + 30 € + 10 €" breaks before a "+",
+ * never between 10 and €, inside 7 · 2 or inside 4 Z 7 E. Patterns may also wrap after a comma.
+ */
+const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+−=<>≈] )/g, ' ');
+
 @Component({
   selector: 'app-fairy-defense',
   imports: [
@@ -138,7 +145,9 @@ export class FairyDefenseComponent {
   });
   protected readonly equation = computed(() => {
     const question = this.encounter()?.question;
-    return question ? this.question(question.text) : `${this.encounter().energy} + ? = 10`;
+    return question
+      ? keepTermsTogether(this.question(question.text))
+      : `${this.encounter().energy} + ? = 10`;
   });
   /** "Half of" and the division sign in the child's language. */
   protected question(text: string): string {

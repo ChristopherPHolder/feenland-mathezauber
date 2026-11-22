@@ -76,6 +76,11 @@ export interface Knowledge {
   readonly halving: 'none' | 'to20' | 'tens' | 'all';
   /** Times facts with a whole ten: 3 × 20 dag, 40 ÷ 2 as 4 tens shared. */
   readonly tensProducts: boolean;
+  /**
+   * One step in the Hunderterfeld: one more or less, ten more or less (47 + 1, 40 − 1, 47 + 10,
+   * 52 − 10), whatever kind of sum that would be on its own.
+   */
+  readonly hundredSquare: boolean;
 }
 
 type Change = (known: Knowledge) => Knowledge;
@@ -95,6 +100,8 @@ const timeline: readonly (readonly [number, Change])[] = [
   [34, add('minus', 'tens−tens')],
   [42, add('tables', 10)],
   [45, add('plus', 'tens+ones')],
+  // Vorgänger and Nachfolger, the Ausschnitte (down is ten more), pages 47–48 and 67.
+  [47, (known) => ({ ...known, hundredSquare: true })],
   [50, add('minus', 'mixed−ownOnes', 'mixed−ownTens')],
   [60, add('tables', 5)],
   [69, add('tables', 1)],
@@ -148,6 +155,7 @@ const start: Knowledge = {
   doubling: false,
   halving: 'none',
   tensProducts: false,
+  hundredSquare: false,
 };
 
 /** Everything taught on or before this book page. */
