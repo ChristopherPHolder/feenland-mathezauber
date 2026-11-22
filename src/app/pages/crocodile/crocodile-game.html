@@ -100,7 +100,12 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <app-hat-wardrobe [owned]="ownedHats()" [fresh]="newHat()" />
+      <app-hat-wardrobe
+        [owned]="ownedHats()"
+        [fresh]="newHat()"
+        [worn]="hat()"
+        (wear)="wear($event)"
+      />
     </section>
   } @else if (round().phase === 'complete') {
     <section
@@ -161,22 +166,29 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('next') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
-        <app-hat-wardrobe [owned]="ownedHats()" [fresh]="newHat()" />
+        <app-hat-wardrobe
+          [owned]="ownedHats()"
+          [fresh]="newHat()"
+          [worn]="hat()"
+          (wear)="wear($event)"
+        />
       </div>
     </section>
   } @else {

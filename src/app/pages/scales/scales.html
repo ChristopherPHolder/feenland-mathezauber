@@ -116,6 +116,12 @@
             <li [style.--i]="$index">
               <app-scales-item [item]="row.item" />
               <span>{{ row.text }}</span>
+              @if (row.again) {
+                <span class="again-mark"
+                  ><span aria-hidden="true">↻</span
+                  ><span class="sr-only">{{ t('againMark') }}</span></span
+                >
+              }
               <span class="tick" [class.first]="row.first" aria-hidden="true">{{
                 row.first ? '★' : '✓'
               }}</span>
@@ -174,20 +180,22 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
       </div>
     </section>
@@ -195,18 +203,21 @@
     <div class="hud" [class.timed]="timed()">
       <ol
         class="slots"
-        [attr.aria-label]="t('hud', { n: round().results.length, total: lineSlots.length })"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: lineSlots().length })"
       >
-        @for (slot of lineSlots; track slot) {
+        @for (slot of lineSlots(); track slot.index) {
           <li
             class="slot"
-            [class.done]="slot < round().results.length"
-            [class.current]="slot === round().index"
-            [class.feast]="slot === lines"
+            [class.done]="slot.index < round().results.length"
+            [class.current]="slot.index === round().index"
+            [class.feast]="slot.kind === 'feast'"
+            [class.again]="slot.kind === 'again' || slot.kind === 'same'"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              @if (slot === lines) {
+              @if (slot.kind === 'feast') {
                 <path class="feast-icon" d="M3 15h18M5 15q0-8 7-8t7 8M12 7V5" />
+              } @else if (slot.kind !== 'line') {
+                <path class="again-icon" d="M18 12a6 6 0 1 1-1.76-4.24M18 4.5V8h-3.5" />
               } @else {
                 <path class="pot-icon" d="M4 10h16q0 10-8 10T4 10z" />
                 <path class="steam-icon" d="M9 7q-1-2 0-3M13 7q-1-2 0-3" />
@@ -310,7 +321,15 @@
       </section>
       <div class="controls" [attr.data-guide]="nextTap()">
         <p class="line-count">
-          {{ feast() ? t('feastLine') : t('lineCount', { n: round().index + 1, total: lines }) }}
+          {{
+            feast()
+              ? t('feastLine')
+              : lineKind() === 'again'
+                ? t('againLine')
+                : lineKind() === 'same'
+                  ? t('sameLine')
+                  : t('lineCount', { n: round().index + 1, total: lineTotal() })
+          }}
         </p>
         <p class="status" role="status" aria-live="polite" aria-atomic="true">
           {{ statusText() }}

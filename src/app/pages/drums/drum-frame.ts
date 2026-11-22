@@ -55,6 +55,8 @@ export interface DrumFrame {
   readonly stepHint: string | null;
   /** Instrument layers playing: 1 (drums) to 5 (the whole forest band). */
   readonly layers: number;
+  /** Band extras who joined as levels were finished: they play along in every song. */
+  readonly extras: number;
   /** Goes up once per right landing: a drum-hit ring, the step arc flashes. */
   readonly hits: number;
   /** Goes up once per wrong answer: the cap squishes, spores puff, Pom wobbles. */

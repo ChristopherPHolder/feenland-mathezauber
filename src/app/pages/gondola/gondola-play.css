@@ -64,6 +64,16 @@
 .cabin-slot .slot-star {
   fill: var(--star-earned-big);
 }
+/* A missed sum back for another ride: a dashed cabin with a round arrow. */
+.cabin-slot.encore rect {
+  stroke-dasharray: 4 2.5;
+}
+.cabin-slot .slot-again {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 .help {
   flex: none;
   width: 40px;
@@ -140,19 +150,25 @@ ui-number-pad.is-guided {
 .cocoa-chip.cold .mug {
   fill: #9fb3c8;
 }
+/* The warmth left: a pink bar that drains as the snow cloud drifts in. */
 .cloud-meter {
-  width: 48px;
-  height: 8px;
-  border-radius: 4px;
-  background: #e2ecf5;
+  width: 56px;
+  height: 10px;
+  border-radius: 5px;
+  background: #d5dfe9;
+  box-shadow: inset 0 0 0 1px #7a8796;
   overflow: hidden;
 }
 .cloud-meter span {
   display: block;
   height: 100%;
-  width: calc(var(--cloud) * 100%);
-  background: #7a8796;
+  width: calc((1 - var(--cloud)) * 100%);
+  background: #c2185b;
   transition: width 0.3s linear;
+}
+.cocoa-stake {
+  color: #7d0e3b;
+  font-size: 17px;
 }
 
 /* Scene and controls */
@@ -346,6 +362,10 @@ ui-number-pad.is-guided {
   align-self: center;
   max-width: 120px;
 }
+.answer-zone .use-cabins {
+  flex: none;
+  align-self: center;
+}
 .express-note {
   align-self: center;
   margin: 0;
@@ -489,6 +509,33 @@ ui-number-pad.is-guided {
 }
 /* Upright phones: a little less chrome so the station keeps its room. */
 @media (orientation: portrait) and (max-width: 520px) {
+  /* The scene gives up a little height so the taps and the pad clear the home bar. */
+  .play-area {
+    grid-template-rows: minmax(170px, 1fr) auto;
+  }
+  .board {
+    min-height: 170px;
+  }
+  /* The cabins of the round get their own row, big enough to read; the chips sit below. */
+  .hud {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .cabin-strip {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .cabin-slot {
+    max-width: 26px;
+  }
+  .cloud-meter {
+    width: 44px;
+  }
+  /* Up to nine tap buttons stay on one row. */
+  .taps {
+    grid-template-columns: repeat(auto-fit, minmax(28px, 1fr));
+    gap: 4px;
+  }
   .cocoa-chip > span:not(.cloud-meter) {
     display: none;
   }

@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   affordable,
@@ -22,7 +23,6 @@ import {
   purseTotal,
   replayMissed,
   roundStars,
-  seeded,
   turnPoints,
   withPlan,
 } from './market-levels';

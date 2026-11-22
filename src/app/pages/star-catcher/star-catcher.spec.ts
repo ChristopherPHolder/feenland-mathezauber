@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
+import { en as app } from '../../core/messages';
 import { StarCatcher } from './star-catcher';
 import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
 import { StarScores } from './star-scores';
+import { StarSounds } from './star-sounds';
 
 const en = starTranslations.en;
 
@@ -118,6 +121,51 @@ describe('the star catcher', () => {
     expect(TestBed.inject(StarScores).constellations()).toEqual(['rocket']);
   });
 
+  it('plays the lullaby, climbs with the streak and ends on the winner’s fanfare', () => {
+    const fixture = setup('star-catcher-6');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const play = vi.spyOn(music, 'play');
+    const intensity = vi.spyOn(music, 'intensity');
+    const win = vi.spyOn(music, 'win');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    start(fixture);
+    expect(play).toHaveBeenLastCalledWith('stars', 1);
+    expect(sounds).toHaveBeenCalledWith('start');
+    for (let star = 0; star < 3; star++) answer(fixture);
+    expect(sounds).toHaveBeenCalledWith('comet', { delay: 0.25 });
+    expect(intensity).toHaveBeenLastCalledWith(2);
+    for (let star = 3; star < 13; star++) answer(fixture);
+    expect(sounds).toHaveBeenCalledWith('constellation');
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
+    expect(sounds).toHaveBeenCalledWith('best', { delay: expect.any(Number) });
+  });
+
+  it('boings gently off the rim and calms the band after a miss', () => {
+    const fixture = setup('star-catcher-6');
+    const intensity = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'intensity');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    start(fixture);
+    useStar(fixture, 63);
+    moveTo(fixture, 0.3);
+    catchButton(fixture).click();
+    expect(sounds).toHaveBeenCalledWith('bounce');
+    expect(intensity).toHaveBeenLastCalledWith(1);
+  });
+
+  it('hurries the band as the stardust runs out', () => {
+    localStorage.setItem('feenland.star-pace.v1', 'fast');
+    const fixture = setup('star-catcher-4');
+    const hurry = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'hurry');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    start(fixture);
+    useStar(fixture, 30);
+    vi.advanceTimersByTime(6500);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(1500);
+    expect(sounds).toHaveBeenCalledWith('drain');
+    expect(hurry).toHaveBeenLastCalledWith(false);
+  });
+
   it('announces the shooting-star finale', () => {
     const fixture = setup('star-catcher-1');
     start(fixture);
@@ -149,18 +197,22 @@ describe('the star catcher', () => {
     moveTo(fixture, 0.3);
     catchButton(fixture).click();
     fixture.detectChanges();
-    expect(status(fixture)).toBe(en.further);
-    expect(element(fixture).querySelector('.cue')!.textContent).toContain(en.further);
+    expect(status(fixture)).toBe(en.furtherFar);
+    expect(element(fixture).querySelector('.cue')!.textContent).toContain(en.furtherFar);
     expect(element(fixture).querySelector('.tip')).toBeNull();
     vi.advanceTimersByTime(1000);
     fixture.detectChanges();
     expect(internals(fixture).item().kind === 'place' && internals(fixture).item()).toMatchObject({
       target: 63,
     });
-    moveTo(fixture, 0.95);
+    moveTo(fixture, 0.75);
     catchButton(fixture).click();
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.back);
+    // Each try leaves a mark where it landed, pointing the way to the star; none at the spot.
+    const marks = [...element(fixture).querySelectorAll<HTMLElement>('.track .try')];
+    expect(marks.map((mark) => mark.style.left)).toEqual(['30%', '75%']);
+    expect(marks.map((mark) => mark.classList.contains('is-back'))).toEqual([false, true]);
     vi.advanceTimersByTime(1000);
     fixture.detectChanges();
     const help = element(fixture).querySelector('.tip')!.textContent!;
@@ -173,6 +225,45 @@ describe('the star catcher', () => {
     fixture.detectChanges();
     // A late catch still counts, without the first-try bonus.
     expect(status(fixture)).toContain('+5 points');
+    expect(status(fixture)).toContain(en.encoreNext);
+    // Catch! turns into Next star in its place.
+    expect(element(fixture).querySelector('button.catch')).toBeNull();
+    expect(element(fixture).querySelectorAll('.controls .next')).toHaveLength(1);
+  });
+
+  it('brings a missed star back as a close neighbour two stars later', () => {
+    const fixture = setup('star-catcher-6');
+    start(fixture);
+    useStar(fixture, 63);
+    expect(element(fixture).querySelector('.count')!.textContent).toContain('Star 1 of 10');
+    moveTo(fixture, 0.2);
+    catchButton(fixture).click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    moveTo(fixture, 0.63);
+    catchButton(fixture).click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.count')!.textContent).toContain('Star 1 of 11');
+    expect(internals(fixture).round().items).toHaveLength(14);
+    vi.advanceTimersByTime(1600);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.count.is-encore')).toBeNull();
+    answer(fixture);
+    answer(fixture);
+    const encore = internals(fixture).item();
+    expect(encore).toMatchObject({ kind: 'place', encore: true });
+    expect(encore.kind === 'place' && Math.abs(encore.target - 63)).toBeLessThanOrEqual(6);
+    expect(element(fixture).querySelector('.count.is-encore')!.textContent).toContain(
+      'Another go! 4 of 11',
+    );
+    expect(status(fixture)).toBe('Another go! 4 of 11');
+    // A star that comes back does not come back again.
+    moveTo(fixture, 0.05);
+    catchButton(fixture).click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    answer(fixture);
+    expect(internals(fixture).round().items).toHaveLength(14);
   });
 
   it('never gives away the answer to a sum in the help', () => {
@@ -367,16 +458,15 @@ describe('the star catcher', () => {
     expect(labels).toEqual(['0', String(line.unit), '?']);
   });
 
-  it('goes to the celebration from the finish card', () => {
+  it('shows the winnings over the finish card', () => {
     const fixture = setup('star-catcher-12');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     start(fixture);
     for (let star = 0; star < 13; star++) answer(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.controls .finish')!.click();
     fixture.detectChanges();
-    const buttons = [...element(fixture).querySelectorAll<HTMLButtonElement>('.outcome button')];
-    buttons.find((button) => button.textContent!.includes(en.celebrate))!.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'star-catcher-12']);
+    const winnings = element(fixture).querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.textContent).toContain(app.completedLabel);
+    expect(winnings.querySelector('.win-stars')).not.toBeNull();
   });
 
   it('speaks German', () => {

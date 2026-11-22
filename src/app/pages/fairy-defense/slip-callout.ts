@@ -5,9 +5,11 @@ export type SlipKind =
   | 'time'
   | 'heart'
   | 'cheer'
+  | 'lightning'
   | 'shield'
   | 'wave'
   | 'practice'
+  | 'encore'
   | 'boss';
 
 /**
@@ -17,13 +19,19 @@ export type SlipKind =
  */
 @Component({
   selector: 'app-slip-callout',
-  template: `<span class="bubble">{{ text() }}</span>`,
+  template: `<span class="bubble">
+    @if (kind() === 'lightning') {
+      <svg class="bolt" viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8Z" /></svg>
+    }
+    {{ text() }}</span
+  >`,
   host: {
     'aria-hidden': 'true',
     '[class.is-heart]': "kind() === 'heart'",
     '[class.is-time]': "kind() === 'time'",
     '[class.is-cheer]': "kind() === 'cheer' || kind() === 'shield'",
-    '[class.is-go]': "kind() === 'wave' || kind() === 'practice'",
+    '[class.is-lightning]': "kind() === 'lightning'",
+    '[class.is-go]': "kind() === 'wave' || kind() === 'practice' || kind() === 'encore'",
     '[class.is-boss]': "kind() === 'boss'",
   },
   styles: `
@@ -58,6 +66,38 @@ export type SlipKind =
       animation-name: slip-pop, cheer-bounce;
       animation-duration: 380ms, 600ms;
       animation-delay: 0s, 380ms;
+    }
+    /* A lightning spell: a night-blue bubble with a crackling gold bolt. */
+    :host(.is-lightning) .bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      border-color: #ffe27a;
+      background: #1f2f7a;
+      box-shadow:
+        0 6px 18px #0d143866,
+        0 0 22px 4px #ffd34d88;
+      animation-name: slip-pop, zap-flicker;
+      animation-duration: 380ms, 520ms;
+      animation-delay: 0s, 380ms;
+    }
+    .bolt {
+      width: 1.2em;
+      height: 1.2em;
+      flex: none;
+      fill: #ffd34d;
+      stroke: #fff6c8;
+      stroke-width: 1.2;
+      stroke-linejoin: round;
+    }
+    @keyframes zap-flicker {
+      20%,
+      60% {
+        filter: brightness(1.35);
+      }
+      40% {
+        filter: brightness(0.95);
+      }
     }
     :host(.is-go) .bubble {
       background: #ffd95e;

@@ -10,6 +10,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -17,7 +18,9 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import {
   Comparison,
@@ -39,8 +42,10 @@ import { crocodileText, CrocodileMessageKey } from './crocodile-messages';
 import {
   comboFor,
   earnedHats,
+  wornHat,
   goldenSnacks,
   Hat,
+  HatId,
   quickBonus,
   snackKind,
   snackPoints,
@@ -93,6 +98,8 @@ type Banner =
 const CHOMP_DELAY = 1400;
 const BANNER_DELAY = 1800;
 const BOSS_EXTRA = 3000;
+/** The band hurries for the heron's last seconds. */
+const HURRY_MS = 3000;
 /** In the calm pond, a snack left untouched this long brings the coach back. */
 const IDLE_COACH = 12000;
 /** The coach returns at most this often in one round, and never for two snacks running. */
@@ -108,6 +115,7 @@ interface SideToken {
 @Component({
   selector: 'app-crocodile-game',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -119,7 +127,7 @@ interface SideToken {
     ThreeStage,
     CrocodileCoach,
   ],
-  providers: [CrocodileSounds],
+  providers: [CrocodileSounds, GameMusic],
   templateUrl: './crocodile-game.html',
   styleUrls: [
     './crocodile-game.css',
@@ -142,6 +150,7 @@ export class CrocodileGame {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(CrocodileSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(CrocodileScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly total = TOTAL_STAGES;
@@ -214,9 +223,9 @@ export class CrocodileGame {
     const round = this.round();
     return snackPoints('golden', round.attempts === 0 ? round.streak + 1 : 0);
   });
-  /** Kiki wears the newest hat she has earned; the wardrobe shows the whole collection. */
+  /** Kiki wears the hat the child picks in the wardrobe, or else the newest one she has earned. */
   protected readonly ownedHats = computed(() => earnedHats(this.p.progress()));
-  protected readonly hat = computed(() => this.ownedHats().at(-1)?.id ?? 'none');
+  protected readonly hat = computed(() => wornHat(this.ownedHats(), this.scores.worn()));
   protected readonly bestKey = computed(() =>
     this.timed() ? this.levelId() + '/race' : this.levelId(),
   );
@@ -313,6 +322,11 @@ export class CrocodileGame {
     effect(() => {
       if (this.started()) this.p.explore('numbers');
     });
+    // The level list plays the calypso calmly; the band joins in when the feeding starts.
+    effect(() => {
+      this.stage();
+      untracked(() => this.music.play('pond', 0));
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.shake);
@@ -360,6 +374,12 @@ export class CrocodileGame {
         ?.focus({ preventScroll: true }),
     );
   }
+  /** A hat picked in the wardrobe goes on Kiki at once, in the demo and in the pond. */
+  protected wear(hat: HatId) {
+    if (hat === this.hat()) return;
+    this.scores.wear(hat);
+    this.sounds.play('combo');
+  }
   protected play() {
     clearTimeout(this.timer);
     clearTimeout(this.bannerTimer);
@@ -378,6 +398,8 @@ export class CrocodileGame {
     this.silentSteal = false;
     clearTimeout(this.idleTimer);
     this.started.set(true);
+    this.music.hurry(false);
+    this.music.play('pond', 1);
     this.sounds.play('start');
     if (!hasCoached()) {
       this.showCoach(false);
@@ -447,6 +469,7 @@ export class CrocodileGame {
       });
       this.wrongPick.set(choice);
       this.sounds.play('wrong');
+      this.followBand();
       clearTimeout(this.shake);
       this.shake = setTimeout(() => this.wrongPick.set(null), 900);
       return;
@@ -465,7 +488,8 @@ export class CrocodileGame {
       score: round.score + points,
     });
     this.floats.update((floats) => [...floats, { id: ++this.floatId, points }]);
-    this.sounds.play(choice === '=' ? 'splash' : 'chomp');
+    this.sounds.play(choice === '=' ? 'splash' : 'chomp', Math.max(0, streak - 1));
+    this.followBand();
     if (streak === 6) this.callout('frenzy');
     else if (streak === 3) this.callout('comboOn');
     else if (bonus >= 15) this.callout('quick');
@@ -507,8 +531,12 @@ export class CrocodileGame {
     this.heronDue = Date.now() + this.heronRemaining;
     this.heron.update((heron) => heron && { ...heron, due: this.heronDue });
     this.heronTimer = setTimeout(() => this.steal(), this.heronRemaining);
-    const countdown = () =>
-      this.secondsLeft.set(Math.max(0, Math.ceil((this.heronDue - Date.now()) / 1000)));
+    const countdown = () => {
+      const left = Math.max(0, this.heronDue - Date.now());
+      this.secondsLeft.set(Math.ceil(left / 1000));
+      // The band hurries while the heron is about to land.
+      this.music.hurry(left > 0 && left <= HURRY_MS);
+    };
     countdown();
     clearInterval(this.tick);
     this.tick = setInterval(countdown, 250);
@@ -516,6 +544,12 @@ export class CrocodileGame {
   private stopTick() {
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
+  }
+  /** Everything plays in a feeding frenzy and for the last two snacks. */
+  private followBand() {
+    const round = this.round();
+    this.music.intensity(this.frenzy() || round.index >= this.roundLength() - 2 ? 2 : 1);
   }
   /** Returns the quick bonus for beating the heron, or 0 when it is not racing. */
   private shooHeron(): number {
@@ -579,6 +613,7 @@ export class CrocodileGame {
       if (kind === 'boss') this.callout('bossSnack');
       else if (kind === 'golden') this.callout('goldenSnack');
       else if (round.back.has(index)) this.callout('snackBack');
+      this.followBand();
       const silent = round.phase === 'stolen' && this.silentSteal;
       this.silentSteal = false;
       if (silent && this.coachDue()) this.showCoach(true);
@@ -591,7 +626,12 @@ export class CrocodileGame {
     this.newBest.set(this.scores.record(this.bestKey(), round.score));
     const unlocked = this.ownedHats().find((hat) => !hatsBefore.includes(hat)) ?? null;
     this.newHat.set(unlocked);
-    this.sounds.play(unlocked ? 'hat' : 'win');
+    // A hat just won goes straight on, so the child sees Kiki wear it.
+    if (unlocked) this.scores.wear(unlocked.id);
+    // The winner's fanfare by stars; a new hat and a new best ring out once it has had its moment.
+    const after = Math.min(this.music.win(roundStars(round.mistakes)), 2200) / 1000;
+    if (unlocked) this.sounds.play('hat', 0, after);
+    if (this.newBest()) this.sounds.play('best', 0, after);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
   /**
@@ -604,9 +644,6 @@ export class CrocodileGame {
     const line = returnSnack(round, round.index);
     if (line.questions.length === round.questions.length) return round;
     return { ...round, ...line, returns: round.returns + 1 };
-  }
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
   protected onKey(event: KeyboardEvent) {
     if (

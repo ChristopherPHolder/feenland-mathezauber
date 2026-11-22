@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { vi } from 'vite-plus/test';
 import { FINISH_HOLD_MS, UnicornRace } from './unicorn-race';
 import { RaceSounds } from './race-sounds';
+import { GameMusic } from '../../shared/game-music';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { CompletionService } from '../../core/completion';
@@ -13,6 +14,12 @@ import { RaceState } from './race';
 
 describe('Unicorn race game', () => {
   const sounds = { play: vi.fn(), toggle: vi.fn(), unlock: vi.fn(), enabled: true };
+  const music = {
+    play: vi.fn(),
+    intensity: vi.fn(),
+    win: vi.fn(() => 4000),
+    lose: vi.fn(() => 3000),
+  };
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
@@ -33,7 +40,12 @@ describe('Unicorn race game', () => {
       ],
     });
     TestBed.overrideComponent(UnicornRace, {
-      set: { providers: [{ provide: RaceSounds, useValue: sounds }] },
+      set: {
+        providers: [
+          { provide: RaceSounds, useValue: sounds },
+          { provide: GameMusic, useValue: music },
+        ],
+      },
     });
   });
   afterEach(() => {
@@ -165,6 +177,7 @@ describe('Unicorn race game', () => {
     }
     wait(FINISH_HOLD_MS + 100);
     expect(element.querySelector('.summary .new-outfit')?.textContent).toContain('Flower wreath');
+    expect(element.querySelector('.summary .keepsake-left')).toBeNull();
     expect(store.save().outfit).toBe('wreath');
     expect(store.completedCups()).toBe(1);
     click('Choose a race');
@@ -202,7 +215,9 @@ describe('Unicorn race game', () => {
     }
     wait(100);
     expect(element.querySelector('.status')?.textContent).toContain('Final stretch!');
-    expect(sounds.play.mock.calls.some(([kind]) => kind === 'overtake')).toBe(true);
+    // The bugle calls the last stretch and the whole band plays.
+    expect(sounds.play.mock.calls.some(([kind]) => kind === 'stretch')).toBe(true);
+    expect(music.intensity).toHaveBeenCalledWith(2);
   });
   it('counts down, then races: right answers gallop and wrong ones strike the choice out', () => {
     const { fixture, element, component, click, wait, answers, answerRight, answerWrong, status } =
@@ -238,6 +253,28 @@ describe('Unicorn race game', () => {
     expect(component.race().mistakes).toBe(1);
     // The struck choice stays out; the question itself stays, so the child works it out.
     expect(element.querySelector('.equation')?.textContent).toContain(component.question().text);
+  });
+  it('brings a missed sum back after two others, and cheers when it is right this time', () => {
+    const { element, component, wait, answerRight, answerWrong, status, start } = setup();
+    start();
+    const missed = component.question().text;
+    answerWrong();
+    answerWrong();
+    answerRight();
+    expect(element.querySelector('.question.again')).toBeNull();
+    for (let n = 0; n < 2; n++) {
+      wait(400);
+      expect(component.question().text).not.toBe(missed);
+      answerRight();
+    }
+    // Back with its choices shuffled anew, wearing the loop tag; nothing points at the answer.
+    expect(component.question().text).toBe(missed);
+    expect(element.querySelector('.question.again .again-tag')).toBeTruthy();
+    wait(1000);
+    expect(status()).toBe('Here it is again!');
+    answerRight();
+    expect(status()).toBe('Got it this time!');
+    expect(element.querySelector('.question.again')).toBeNull();
   });
   it('words the summary line in the singular for a single stumble', () => {
     const { element, component, wait, answerRight, answerWrong, start } = setup();
@@ -277,6 +314,10 @@ describe('Unicorn race game', () => {
     expect(summary?.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
     expect(summary?.textContent).toContain('Gold cup');
     expect(summary?.textContent).toContain('Next heat');
+    // The meadow's keepsake is two more tracks away, so the card says what to race for.
+    expect(summary?.querySelector('.keepsake-left')?.textContent).toContain(
+      '2 more races of this cup win Flower wreath!',
+    );
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.completed).toContain('unicorn-race-1');
     expect(progress.mastered).toContain('unicorn-race-1');
@@ -285,6 +326,29 @@ describe('Unicorn race game', () => {
     expect(TestBed.inject(RaceStore).record(1, 1)?.cup).toBe('gold');
     expect(TestBed.inject(RaceStore).record(1, 1)?.bestMs).toBeGreaterThan(0);
     expect(TestBed.inject(RaceStore).save().sparkles).toBeGreaterThan(100);
+    // Crossing first rings the finish bell and plays the three-star winner's fanfare.
+    expect(sounds.play).toHaveBeenCalledWith('win');
+    expect(music.win).toHaveBeenCalledWith(3);
+    expect(music.lose).not.toHaveBeenCalled();
+  });
+  it('plays the race tune calmly on the intro, with the band in once the race starts', () => {
+    const { start } = setup();
+    expect(music.play).toHaveBeenLastCalledWith('race', 0);
+    start();
+    expect(music.play).toHaveBeenLastCalledWith('race', 1);
+  });
+  it('plays the sad trombone when every friend gets home first', async () => {
+    const { component, wait, start } = setup();
+    start();
+    for (let n = 0; n < 1000 && !component.race().done; n++) {
+      wait(400);
+      // A long idle race: let Angular's change notifications settle between steps.
+      await Promise.resolve();
+    }
+    expect(component.race().done).toBe(true);
+    expect(music.intensity).toHaveBeenCalledWith(2);
+    expect(music.lose).toHaveBeenCalledTimes(1);
+    expect(music.win).not.toHaveBeenCalled();
   });
   it('can be raced again right after a last-moment finish', () => {
     const { component, click, wait, answerRight, start } = setup();

@@ -1,5 +1,5 @@
-import { practiceSpells } from './practice-battle';
-import { createWave, Wave } from './waves';
+import { spellChoices } from './spell-choices';
+import { createWave, Encounter, Wave } from './waves';
 export type { Encounter } from './waves';
 export const WAVE_ONE = createWave(1).encounters;
 export type Phase = 'ready' | 'casting' | 'wrong' | 'transforming' | 'lost' | 'complete';
@@ -19,6 +19,13 @@ export interface Battle {
   readonly gems: number;
   /** First-try answers in a row; any slip starts it again. */
   readonly streak: number;
+  /**
+   * Lightning spells this wave: right on the first try within the first third of the ring.
+   * They are a reward of their own and never add gems, so the stars stay the same for everyone.
+   */
+  readonly lightning: number;
+  /** The spell being cast left the hand quickly, on the first try (see `cast`). */
+  readonly quick?: boolean;
 }
 /** Gems one rescue drops: a first try is worth double. */
 export const gemsFor = (attempts: number) => (attempts === 1 ? 2 : 1);
@@ -36,19 +43,33 @@ export const freshBattle = (number = 1): Battle => ({
   damaged: false,
   gems: 0,
   streak: 0,
+  lightning: 0,
 });
 export function revealHint(state: Battle): Battle {
   return state.phase === 'ready' ? { ...state, hintVisible: true, helpUsed: true } : state;
 }
-export function cast(state: Battle, spell: number): Battle {
-  const question = state.wave.encounters[state.encounter].question;
+/** The gems on offer for an encounter: its own choices, or the wave's spells. */
+export const spellsFor = (wave: Wave, encounter: Encounter | undefined): readonly number[] =>
+  encounter?.choices ?? wave.spells;
+/** `quick`: the spell came within the first third of the ring, which only counts on a first try. */
+export function cast(state: Battle, spell: number, quick = false): Battle {
   if (
     state.phase !== 'ready' ||
-    !(question ? practiceSpells(question.answer) : state.wave.spells).includes(spell)
+    !spellsFor(state.wave, state.wave.encounters[state.encounter]).includes(spell)
   )
     return state;
-  return { ...state, spell, attempts: state.attempts + 1, damaged: false, phase: 'casting' };
+  return {
+    ...state,
+    spell,
+    attempts: state.attempts + 1,
+    damaged: false,
+    phase: 'casting',
+    quick: quick && state.attempts === 0,
+  };
 }
+/** The creature just rescued was a lightning spell: right, first try, and fast. */
+export const struckLightning = (state: Battle): boolean =>
+  state.phase === 'transforming' && state.attempts === 1 && !!state.quick;
 export function resolveSpell(state: Battle): Battle {
   if (state.phase !== 'casting') return state;
   const encounter = state.wave.encounters[state.encounter];
@@ -63,6 +84,7 @@ export function resolveSpell(state: Battle): Battle {
       independent: [...state.independent, state.attempts === 1 && !state.helpUsed],
       gems: state.gems + gemsFor(state.attempts),
       streak: state.attempts === 1 ? state.streak + 1 : 0,
+      lightning: state.lightning + Number(state.attempts === 1 && !!state.quick),
     };
   return slip(state);
 }
@@ -72,7 +94,13 @@ export function resolveSpell(state: Battle): Battle {
  */
 export function timeOut(state: Battle): Battle {
   if (state.phase !== 'ready') return state;
-  return slip({ ...state, attempts: state.attempts + 1, spell: null, damaged: false });
+  return slip({
+    ...state,
+    attempts: state.attempts + 1,
+    spell: null,
+    damaged: false,
+    quick: false,
+  });
 }
 function slip(state: Battle): Battle {
   const damaged = state.mistakes === 2;
@@ -88,13 +116,42 @@ function slip(state: Battle): Battle {
     phase: hearts === 0 ? 'lost' : 'wrong',
   };
 }
-export function advance(state: Battle): Battle {
+/** Facts that can come back in one round, so a shaky round stays a few minutes long. */
+export const MAX_ENCORES = 3;
+/** Creatures between a missed fact and its return: long enough to have to remember it. */
+export const ENCORE_GAP = 2;
+/**
+ * A fact rescued only after a slip (a wrong spell or a run-out ring) comes back as the same
+ * creature a little later in the round, with its gems in a new order, so the child has to recall
+ * it again instead of remembering where the right gem was.
+ */
+function withEncore(state: Battle, random: () => number): Wave {
+  const { wave } = state;
+  const current = wave.encounters[state.encounter];
+  if (
+    !wave.encores ||
+    !current?.question ||
+    state.attempts <= 1 ||
+    wave.encounters.filter((encounter) => encounter.encore).length >= MAX_ENCORES
+  )
+    return wave;
+  const encounters = [...wave.encounters];
+  encounters.splice(Math.min(state.encounter + 1 + ENCORE_GAP, encounters.length), 0, {
+    ...current,
+    encore: true,
+    choices: spellChoices(current.question, wave.range ?? 100, random),
+  });
+  return { ...wave, encounters };
+}
+export function advance(state: Battle, random: () => number = Math.random): Battle {
   if (state.phase === 'wrong') return { ...state, phase: 'ready' };
   if (state.phase !== 'transforming') return state;
-  if (state.encounter + 1 === state.wave.encounters.length)
-    return { ...state, hearts: 3, phase: 'complete' };
+  const wave = withEncore(state, random);
+  if (state.encounter + 1 === wave.encounters.length)
+    return { ...state, wave, hearts: 3, phase: 'complete' };
   return {
     ...state,
+    wave,
     encounter: state.encounter + 1,
     mistakes: 0,
     attempts: 0,
@@ -102,6 +159,7 @@ export function advance(state: Battle): Battle {
     helpUsed: state.wave.assistance === 'guided',
     spell: null,
     damaged: false,
+    quick: false,
     phase: 'ready',
   };
 }

@@ -13,43 +13,11 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Chapter, findLevel, Level, levelStars, WORLD_CATALOG, World } from '../../core/catalog';
 import { BookLink, chapterLinks, wallLevelOf } from '../../core/schoolbook/book-links';
 import { LocaleService } from '../../core/locale';
+import { bestFor, LEVEL_BESTS } from '../../core/level-bests';
 import { ProgressService } from '../../core/progress';
-import { localQuestion, questionWords } from '../../core/practice';
 import { Emblem, Icon, StarRating } from '@feenland/ui';
 import { CampaignStore } from '../fairy-defense/campaign';
 import { TOTAL_WAVES } from '../fairy-defense/waves';
-import { comparisonStage, localSide } from '../crocodile/comparison';
-import { raceStage, raceSumText } from '../unicorn-race/race-questions';
-import { CrocodileScores } from '../crocodile/crocodile-scores';
-import { lockStage } from '../treasure-lock/lock-puzzles';
-import { LockScores } from '../treasure-lock/lock-scores';
-import { localOps, potionStage } from '../potions/potion-puzzles';
-import { PotionScores } from '../potions/potion-scores';
-import { bakeryStage } from '../bakery/bakery-levels';
-import { BakeryScores } from '../bakery/bakery-scores';
-import { drumStage } from '../drums/drum-patterns';
-import { DrumScores } from '../drums/drum-scores';
-import { starStage } from '../star-catcher/star-levels';
-import { StarScores } from '../star-catcher/star-scores';
-import { fireworkLevel } from '../fireworks/firework-levels';
-import { FireworkScores } from '../fireworks/firework-scores';
-import { gondolaStage } from '../gondola/gondola-levels';
-import { GondolaScores } from '../gondola/gondola-scores';
-import { meadowStage } from '../meadow/meadow-levels';
-import { MeadowScores } from '../meadow/meadow-scores';
-import { picnicExample, picnicStage } from '../picnic/picnic-levels';
-import { PicnicScores } from '../picnic/picnic-scores';
-import { glassStage } from '../glass/glass-levels';
-import { GlassScores } from '../glass/glass-scores';
-import { scalesStage } from '../scales/scales-levels';
-import { ScalesScores } from '../scales/scales-scores';
-import { marketStage } from '../market/market-levels';
-import { MarketScores } from '../market/market-scores';
-import { clockStage } from '../clock/clock-levels';
-import { ClockScores } from '../clock/clock-scores';
-import { duelSprite } from '../dragon-duel/duel';
-import { mineLevel } from '../mine/mine-math';
-import { MineScores } from '../mine/mine-scores';
 import {
   levelPosition,
   levels as wallLevels,
@@ -116,21 +84,7 @@ export class Games {
   protected readonly p = inject(ProgressService);
   private readonly catalog = inject(WORLD_CATALOG);
   protected readonly campaign = inject(CampaignStore);
-  protected readonly scores = inject(CrocodileScores);
-  private readonly lockScores = inject(LockScores);
-  private readonly potionScores = inject(PotionScores);
-  private readonly bakeryScores = inject(BakeryScores);
-  private readonly drumScores = inject(DrumScores);
-  private readonly starScores = inject(StarScores);
-  private readonly fireworkScores = inject(FireworkScores);
-  private readonly gondolaScores = inject(GondolaScores);
-  private readonly meadowScores = inject(MeadowScores);
-  private readonly picnicScores = inject(PicnicScores);
-  private readonly glassScores = inject(GlassScores);
-  private readonly scalesScores = inject(ScalesScores);
-  private readonly marketScores = inject(MarketScores);
-  private readonly clockScores = inject(ClockScores);
-  private readonly mineScores = inject(MineScores);
+  private readonly bests = inject(LEVEL_BESTS);
   protected readonly walls = inject(NumberWallStore);
   protected readonly totalWaves = TOTAL_WAVES;
   protected readonly nextId = computed(() => this.p.next()?.id);
@@ -287,23 +241,7 @@ export class Games {
           ? { upTo: level.practice.max }
           : {}),
       stars: levelStars(level, progress),
-      best:
-        this.scores.best()[level.id] ??
-        this.lockScores.best()[level.id] ??
-        this.potionScores.best()[level.id] ??
-        this.bakeryScores.best()[level.id] ??
-        this.drumScores.best()[level.id] ??
-        this.starScores.best()[level.id] ??
-        this.fireworkScores.best()[level.id] ??
-        this.gondolaScores.best()[level.id] ??
-        this.meadowScores.best()[level.id] ??
-        this.picnicScores.best()[level.id] ??
-        this.glassScores.best()[level.id] ??
-        this.scalesScores.best()[level.id] ??
-        this.marketScores.best()[level.id] ??
-        this.clockScores.best()[level.id] ??
-        this.mineScores.best()[level.id] ??
-        0,
+      best: bestFor(this.bests, level.id),
       state: mastered ? 'mastered' : progress.completed?.includes(level.id) ? 'completed' : null,
       recommended: level.id === this.nextId(),
       hero: level.format === 'fairy-defense',
@@ -362,47 +300,11 @@ export class Games {
     }));
   }
   /** The worked example a level shows on its card, when the game defines one. */
-  private example(level: Level) {
-    const divide = this.i.t('divide');
-    const castle = level.practice?.example;
-    if (castle)
-      return localQuestion(
-        castle,
-        questionWords((key) => this.i.t(key)),
-      );
-    const race = raceStage(level.id)?.example;
-    if (race) return raceSumText(race, (n) => this.i.t('raceHalfOf', { n }), divide);
-    const crocodile = comparisonStage(level.id)?.example;
-    if (crocodile) return localSide(crocodile, this.i.t('crocHalfOf'), divide);
-    const potion = potionStage(level.id)?.example;
-    if (potion) return localOps(potion, divide);
-    const bakery = bakeryStage(level.id)?.example;
-    if (bakery) return bakery;
-    const drums = drumStage(level.id)?.example;
-    if (drums) return drums;
-    const star = starStage(level.id)?.example;
-    if (star) return star;
-    const firework = fireworkLevel(level.id)?.example;
-    if (firework) return firework;
-    const gondola = gondolaStage(level.id)?.example;
-    if (gondola) return gondola;
-    const meadow = meadowStage(level.id)?.example;
-    if (meadow) return meadow;
-    const picnic = picnicStage(level.id);
-    if (picnic) return picnicExample(picnic, this.i.t('picnicOf'));
-    const glass = glassStage(level.id)?.example;
-    if (glass) return glass;
-    const scales = scalesStage(level.id)?.example;
-    if (scales) return scales;
-    const market = marketStage(level.id)?.example;
-    if (market) return market;
-    const clock = clockStage(level.id)?.example;
-    if (clock) return clock;
-    const duel = duelSprite(level.id)?.example;
-    if (duel) return duel;
-    const mine = mineLevel(level.id)?.example;
-    if (mine) return mine;
-    return lockStage(level.id)?.example ?? '';
+  private example(level: Level): string {
+    const example = level.example;
+    return typeof example === 'function'
+      ? example((key, values) => this.i.t(key, values))
+      : (example ?? '');
   }
   private wallTitle(level: WallLevel): MessageKey {
     return `wallLevel${level}` as MessageKey;

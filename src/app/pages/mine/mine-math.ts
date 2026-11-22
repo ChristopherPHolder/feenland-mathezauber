@@ -1,5 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Gem Mine: place value to 1000. A single gem is a one, ten gems fuse into a bar (a ten)
@@ -11,8 +14,6 @@ import type { MessageKey } from '../../core/messages';
  * generators (each guarantees the regrouping its level is about, and none where the level has
  * none), answer choices, scoring and stars. The page and the scenes only draw what it says.
  */
-
-export type Random = () => number;
 
 /** A place in a number, smallest first: 0 ones (gems), 1 tens (bars), 2 hundreds (blocks). */
 export type Place = 0 | 1 | 2;
@@ -228,9 +229,6 @@ export const ROYAL = ORDERS;
 /** Missed orders come back once, at most this many per round. */
 export const COMEBACKS = 2;
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-
 /** Draws until `ok` holds; the ranges below always contain plenty of fits. */
 function draw(random: Random, make: () => Order, ok: (order: Order) => boolean): Order {
   for (let tries = 0; tries < 500; tries++) {
@@ -251,35 +249,35 @@ const sub = (a: number, b: number): Order => ({ kind: 'sub', a, b });
 const fuseOnes = (random: Random) =>
   draw(
     random,
-    () => add(int(random, 12, 89), int(random, 3, 9)),
+    () => add(randomInt(random, 12, 89), randomInt(random, 3, 9)),
     (o) => fusesFor(o.a, o.b).join() === '0' && o.a + o.b <= 99,
   );
 /** Two-digit plus two-digit with one fuse in the ones (38 + 25). */
 const twoCarts = (random: Random) =>
   draw(
     random,
-    () => add(int(random, 12, 79), int(random, 12, 69)),
+    () => add(randomInt(random, 12, 79), randomInt(random, 12, 69)),
     (o) => fusesFor(o.a, o.b).join() === '0' && o.a + o.b <= 99,
   );
 /** Three-digit plus three-digit with one or two fuses, never past 999. */
 const bigCarts = (random: Random, fuses: string) =>
   draw(
     random,
-    () => add(int(random, 102, 689), int(random, 102, 489)),
+    () => add(randomInt(random, 102, 689), randomInt(random, 102, 489)),
     (o) => fusesFor(o.a, o.b).join() === fuses && o.a + o.b <= 999 && o.a % 10 > 0,
   );
 /** Two-digit minus one-digit with one crack (42 − 7). */
 const crackBar = (random: Random) =>
   draw(
     random,
-    () => sub(int(random, 21, 98), int(random, 3, 9)),
+    () => sub(randomInt(random, 21, 98), randomInt(random, 3, 9)),
     (o) => cracksFor(o.a, o.b).join() === '1',
   );
 /** Two-digit minus two-digit with one crack (62 − 27). */
 const payOrder = (random: Random) =>
   draw(
     random,
-    () => sub(int(random, 31, 98), int(random, 12, 79)),
+    () => sub(randomInt(random, 31, 98), randomInt(random, 12, 79)),
     (o) => cracksFor(o.a, o.b).join() === '1' && o.a - o.b >= 5,
   );
 /**
@@ -291,8 +289,8 @@ const crackBlock = (random: Random, throughZero: boolean) =>
     random,
     () =>
       throughZero
-        ? sub(100 * int(random, 2, 9) + int(random, 0, 8), int(random, 102, 589))
-        : sub(int(random, 211, 989), int(random, 102, 689)),
+        ? sub(100 * randomInt(random, 2, 9) + randomInt(random, 0, 8), randomInt(random, 102, 589))
+        : sub(randomInt(random, 211, 989), randomInt(random, 102, 689)),
     (o) => {
       const cracks = cracksFor(o.a, o.b);
       const zero = Math.floor(o.a / 10) % 10 === 0;
@@ -308,14 +306,14 @@ const crackBlock = (random: Random, throughZero: boolean) =>
 const roundOrder = (random: Random, to: 10 | 100, max: number): Order =>
   draw(
     random,
-    () => ({ kind: 'round', a: int(random, to === 10 ? 12 : 110, max), b: to }),
+    () => ({ kind: 'round', a: randomInt(random, to === 10 ? 12 : 110, max), b: to }),
     (o) => o.a % to !== 0,
   );
 /** A step of ten or a hundred up or down that stays in its pile (no fuse, no crack). */
 const stepOrder = (random: Random, step: number): Order =>
   draw(
     random,
-    () => ({ kind: 'step', a: int(random, 111, 899), b: step }),
+    () => ({ kind: 'step', a: randomInt(random, 111, 899), b: step }),
     (o) => {
       const from = pilesOf(o.a);
       const place = Math.abs(o.b) === 10 ? 1 : 2;
@@ -337,7 +335,7 @@ export const mineLevels: readonly MineLevel[] = [
     make: (random) =>
       draw(
         random,
-        () => build(int(random, 11, 99)),
+        () => build(randomInt(random, 11, 99)),
         (o) => noZero(o.a),
       ),
   },
@@ -351,7 +349,7 @@ export const mineLevels: readonly MineLevel[] = [
     make: (random) =>
       draw(
         random,
-        () => build(int(random, 111, 999)),
+        () => build(randomInt(random, 111, 999)),
         (o) => noZero(o.a),
       ),
   },
@@ -365,7 +363,7 @@ export const mineLevels: readonly MineLevel[] = [
     make: (random) =>
       draw(
         random,
-        () => build(int(random, 101, 990)),
+        () => build(randomInt(random, 101, 990)),
         (o) => hasZero(o.a),
       ),
   },
@@ -464,7 +462,7 @@ export const mineLevels: readonly MineLevel[] = [
         case 0:
           return draw(
             random,
-            () => build(int(random, 101, 990)),
+            () => build(randomInt(random, 101, 990)),
             (o) => hasZero(o.a),
           );
         case 1:
@@ -486,6 +484,7 @@ export const TOTAL_LEVELS = mineLevels.length;
 
 export const mineCatalog: readonly Level[] = mineLevels.map((level) => ({
   id: `mine-${level.stage}`,
+  example: level.example,
   title: `mine${level.stage}` as MessageKey,
   description: `mine${level.stage}Help` as MessageKey,
   skills: ['place-value', level.skill],
@@ -501,27 +500,6 @@ export function mineLevel(id: string | null | undefined): MineLevel | undefined 
 /** Where a level sits in the list, counting from 1: the number a child sees. */
 export function minePosition(level: MineLevel): number {
   return mineLevels.indexOf(level) + 1;
-}
-
-/** A seeded random source for tests and replays (mulberry32). */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
 }
 
 export interface RoundOrder extends Order {

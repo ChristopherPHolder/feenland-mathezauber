@@ -1,21 +1,25 @@
 <section
   class="game"
-  [class.playing]="started() && round().phase !== 'complete'"
+  [class.playing]="(started() && round().phase !== 'complete') || shopDay()"
   aria-labelledby="game-title"
 >
   <app-game-header
     [title]="t('title')"
     [detail]="
-      freeTrip()
-        ? t('freeTrip')
-        : t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))
+      shopDay()
+        ? shopDayLabel()
+        : freeTrip()
+          ? t('freeTrip')
+          : t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))
     "
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
   />
 
-  @if (!started() && !freeTrip()) {
+  @if (shopDay()) {
+    <app-market-stall [pace]="pace()" (leave)="leaveShopDay()" />
+  } @else if (!started() && !freeTrip()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
       <nav class="level-strip" [attr.aria-label]="t('allLevels')">
@@ -84,6 +88,9 @@
         </button>
         <button #freeStart class="button secondary" type="button" (click)="freeTrip.set(true)">
           {{ t('freeTrip') }}
+        </button>
+        <button #shopDayStart class="button secondary" type="button" (click)="shopDay.set(true)">
+          {{ shopDayLabel() }}
         </button>
       </div>
       <section class="shelf" aria-labelledby="shelf-title">
@@ -218,6 +225,9 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        @if (!freeTrip()) {
+          <app-level-winnings [levelId]="levelId()" />
+        }
         <div class="outcome-actions">
           @if (freeTrip()) {
             <button class="button primary" type="button" (click)="started.set(false)">
@@ -230,16 +240,15 @@
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
           @if (!freeTrip()) {
-            <button class="button secondary" type="button" (click)="play()">
+            <button
+              class="button"
+              [class.primary]="!nextLink()"
+              [class.secondary]="!!nextLink()"
+              type="button"
+              (click)="play()"
+            >
               {{ t('again') }}
             </button>
           }
@@ -405,7 +414,13 @@
             </button>
           }
         </div>
-        <p class="status" role="status" aria-live="polite" aria-atomic="true">
+        <p
+          class="status"
+          [class.is-empty]="!statusText()"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {{ statusText() }}
         </p>
 

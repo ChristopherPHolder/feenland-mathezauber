@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { bakeryText, BakeryMessageKey } from './bakery-messages';
 import type { TrickCard } from './bakery-order';
 
@@ -161,16 +154,15 @@ export class BakeryDemo {
 
   protected readonly R = R;
   protected readonly X0 = X0;
-  protected readonly step = signal(0);
-  protected readonly playing = signal(false);
-  private timer?: ReturnType<typeof setTimeout>;
-
   /** The rows of each piece the film cuts into; the ghost and read films keep one tray. */
   private readonly parts = computed(() => {
     const { rows, parts } = this.card();
     return this.kind() === 'cut' && parts.length > 1 && parts.every((p) => p > 0) ? parts : [rows];
   });
   protected readonly steps = computed(() => demoSteps(this.kind(), this.parts().length));
+  private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
+  protected readonly step = this.film.step;
+  protected readonly playing = this.film.playing;
   protected readonly numbers = computed(() =>
     this.steps()
       .map((_, index) => index)
@@ -330,38 +322,11 @@ export class BakeryDemo {
     return null;
   });
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
-
   protected t(key: BakeryMessageKey) {
     return bakeryText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  private play() {
-    clearTimeout(this.timer);
-    const last = this.steps().length - 1;
-    if (this.step() === last) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === last) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set(step + 1);
-        next();
-      }, this.steps()[step].ms);
-    };
-    next();
+    this.film.toggle();
   }
 }

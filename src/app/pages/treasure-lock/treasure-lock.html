@@ -104,20 +104,22 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
       </div>
     </section>
@@ -133,6 +135,7 @@
             class="chest-slot"
             [class.done]="chest < round().keys.length"
             [class.current]="chest === round().index"
+            [class.again]="chest === round().index && round().encore"
             [class.big]="chest === roundLength - 1"
           >
             @if (chest >= round().keys.length) {
@@ -197,7 +200,11 @@
         <div class="goal">
           <p class="chest-name">
             {{
-              big() ? t('bigChest') : t('chestCount', { n: round().index + 1, total: roundLength })
+              big()
+                ? t('bigChest')
+                : round().encore
+                  ? t('encoreChest', { n: round().index + 1 })
+                  : t('chestCount', { n: round().index + 1, total: roundLength })
             }}
           </p>
           <p class="goal-line">
@@ -223,7 +230,9 @@
         </div>
         <p class="trail">{{ t('path', { path: pathText() }) }}</p>
         <p class="status" role="status" aria-live="polite" aria-atomic="true">
-          @if (showHint()) {
+          @if (stuck()) {
+            {{ t('stuck', { target: lock().target }) }}
+          } @else if (showHint()) {
             <strong>{{ t('hintLead') }}</strong> {{ t(stage().trick) }}
           } @else {
             {{ statusText() }}
@@ -253,11 +262,13 @@
         <div class="lock-actions">
           @if (round().phase === 'opened') {
             <button class="button primary" type="button" (click)="advance()">
-              {{ t('next') }}<ui-icon kind="arrow" />
+              {{ t(round().keys.length === roundLength ? 'toTreasure' : 'next')
+              }}<ui-icon kind="arrow" />
             </button>
           } @else {
             <button
               class="button secondary restart"
+              [class.nudge]="stuck()"
               type="button"
               [disabled]="round().value === lock().start || round().phase !== 'ready'"
               (click)="restart()"

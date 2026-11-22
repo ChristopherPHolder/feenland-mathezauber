@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   answerChoices,
@@ -25,7 +26,6 @@ import {
   pilesOf,
   roundStars,
   roundTo,
-  seeded,
   settled,
   shelvesFor,
   startPiles,

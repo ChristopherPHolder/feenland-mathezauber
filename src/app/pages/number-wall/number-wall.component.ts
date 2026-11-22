@@ -17,11 +17,13 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
 import { GameAudio } from '../../shared/game-audio';
+import { GameMusic } from '../../shared/game-music';
 import { PlaytestStore } from '../../core/playtest-store';
 import {
   BrickId,
+  canWorkOut,
   DUST_EVERY,
-  fillOrder,
+  firstBrick,
   FREEZE_MS,
   gemsFor,
   generateWorld,
@@ -46,6 +48,7 @@ import {
   isWallLevel,
   levelAfter,
   levelPosition,
+  nextBrick,
 } from './number-wall';
 import { NumberWallStore } from './number-wall-store';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -53,6 +56,7 @@ import { BrickRect, pairFor, WallFrame } from './wall-frame';
 import { WallPick } from './wall-pick';
 import { WallScene } from './wall-scene';
 import { WallTroll } from './wall-troll';
+import { WallTrollTrack } from './wall-troll-track';
 import { wallText } from './wall-text';
 import { WallReward } from './wall-reward';
 type Feedback =
@@ -60,6 +64,8 @@ type Feedback =
   | { readonly kind: 'correct'; readonly value: number; readonly streak: number }
   | { readonly kind: 'wrong'; readonly hint: Hint }
   | { readonly kind: 'hint'; readonly hint: Hint; readonly dust?: boolean }
+  /** The child picked a brick that can't be worked out yet: no miss, just a pointer. */
+  | { readonly kind: 'stuck' }
   | { readonly kind: 'troll'; readonly hearts: number }
   | { readonly kind: 'crumbled' }
   | {
@@ -78,11 +84,12 @@ const TICK_MS = 100;
     WallScene,
     WallPick,
     WallTroll,
+    WallTrollTrack,
     WallReward,
     ThreeStage,
     NgOptimizedImage,
   ],
-  providers: [GameAudio],
+  providers: [GameAudio, GameMusic],
   templateUrl: './number-wall.component.html',
   styleUrls: ['./number-wall.component.css', './number-wall-play.css', './number-wall-summary.css'],
   host: {
@@ -181,9 +188,17 @@ export class NumberWallComponent {
     const feedback = this.feedback();
     return feedback.kind === 'hint' ? feedback.hint.kind : undefined;
   });
+  /** Whether the lit brick can be worked out from what is on show right now. */
+  protected readonly selectedWorkable = computed(() => {
+    const wall = this.wall();
+    const brick = this.selected();
+    return !!wall && !!brick && canWorkOut(wall, brick, this.filled());
+  });
   protected readonly canDust = computed(
-    () => this.dust() > 0 && !this.locked() && !this.trollAsleep() && !!this.selected(),
+    () => this.dust() > 0 && !this.locked() && !this.trollAsleep() && this.selectedWorkable(),
   );
+  /** A digit was typed with no brick lit: the status line wiggles to point at the bricks. */
+  protected readonly nudge = signal(false);
   protected readonly soundOn = computed(() => this.sound.audio().effects);
   protected readonly status = computed(() => {
     const feedback = this.feedback();
@@ -191,9 +206,11 @@ export class NumberWallComponent {
       case 'idle':
         return this.entry()
           ? this.t('wallEntry', { n: this.entry() })
-          : this.wall()?.missing.length === 1
-            ? this.t('wallEntryEmpty')
-            : this.t('wallChoose');
+          : !this.selected()
+            ? this.t('wallFindStart')
+            : this.wall()?.missing.length === 1
+              ? this.t('wallEntryEmpty')
+              : this.t('wallChoose');
       case 'correct':
         return (
           this.t('wallCorrect', { n: feedback.value }) +
@@ -209,6 +226,8 @@ export class NumberWallComponent {
         return (
           (feedback.dust ? this.t('wallTrollFrozen') + ' ' : '') + this.hintText(feedback.hint)
         );
+      case 'stuck':
+        return this.t('wallStuck');
       case 'troll':
         return this.t('wallTrollArrived', { n: feedback.hearts });
       case 'crumbled':
@@ -234,7 +253,11 @@ export class NumberWallComponent {
       filled: this.filled(),
       golden: this.golden(),
       selected: this.selected(),
-      pair: wall && !this.locked() ? pairFor(wall, this.selected()) : undefined,
+      // A brick that still needs a neighbour gets no pair to pulse: there is nothing to add yet.
+      pair:
+        wall && !this.locked() && this.selectedWorkable()
+          ? pairFor(wall, this.selected(), this.filled())
+          : undefined,
       entry: this.entry(),
       hinting: this.hinting(),
       combo: this.combo() > 0,
@@ -263,6 +286,12 @@ export class NumberWallComponent {
     );
     if (isWallLevel(requested)) this.start(requested);
     effect(() => this.audio.updateVoice(this.i.locale()));
+    // The band speeds up as the troll nears the wall and plays fuller on a golden streak.
+    effect(() => {
+      const playing = this.phase() === 'playing' && !this.locked();
+      this.audio.hurry(playing && (this.trollProgress() ?? 0) > 0.72);
+      this.audio.intensity(playing && this.streak() >= DUST_EVERY ? 2 : 1);
+    });
     effect(() => {
       if (this.locked()) this.nextButton()?.nativeElement.focus();
     });
@@ -290,7 +319,7 @@ export class NumberWallComponent {
     this.store.setPace(pace);
   }
   protected start(level: WallLevel) {
-    this.audio.start();
+    this.audio.start('wall');
     this.level.set(level);
     this.walls.set(generateWorld(level));
     this.wallIndex.set(0);
@@ -308,7 +337,7 @@ export class NumberWallComponent {
     this.builds.update((count) => count + 1);
     this.filled.set([]);
     this.golden.set([]);
-    this.selected.set(wall ? fillOrder(wall)[0] : undefined);
+    this.selected.set(wall ? firstBrick(wall) : undefined);
     this.entry.set('');
     this.misses.set(0);
     this.feedback.set({ kind: 'idle' });
@@ -359,6 +388,7 @@ export class NumberWallComponent {
       this.selected.set(undefined);
       this.entry.set('');
       this.feedback.set({ kind: 'crumbled' });
+      this.audio.effect('lost');
       return;
     }
     this.feedback.set({ kind: 'troll', hearts: this.hearts() });
@@ -393,18 +423,21 @@ export class NumberWallComponent {
     this.entry.set('');
     this.misses.set(0);
     this.brickMissed = false;
-    this.feedback.set({ kind: 'idle' });
+    this.feedback.set(
+      canWorkOut(wall, brick, this.filled()) ? { kind: 'idle' } : { kind: 'stuck' },
+    );
   }
   private isFilled(brick: BrickId): boolean {
     return this.filled().some((f) => sameBrick(f, brick));
   }
   protected type(digit: string) {
     const maxDigits = String(rulesFor(this.level()).maxTop).length;
+    if (!this.locked() && !this.selected()) this.flash(this.nudge, 600);
     if (this.locked() || !this.selected() || this.entry().length >= maxDigits) return;
     const entry = (this.entry() + digit).replace(/^0(?=\d)/, '');
     this.entry.set(entry);
     const kind = this.feedback().kind;
-    if (kind === 'wrong' || kind === 'correct' || kind === 'troll')
+    if (kind === 'wrong' || kind === 'correct' || kind === 'troll' || kind === 'stuck')
       this.feedback.set({ kind: 'idle' });
     // Check/Enter commits the answer; a digit count cannot tell whether the child is done.
   }
@@ -419,6 +452,13 @@ export class NumberWallComponent {
     const answer = valueOf(wall, brick);
     if (Number(this.entry()) === answer) {
       this.place(brick, answer, !this.brickMissed);
+      return;
+    }
+    if (!canWorkOut(wall, brick, this.filled())) {
+      // Nobody could know this brick yet, so a guess is no mistake: point to another brick.
+      this.entry.set('');
+      this.feedback.set({ kind: 'stuck' });
+      this.flash(this.wobbling, 500);
       return;
     }
     this.audio.effect('wrong');
@@ -465,11 +505,11 @@ export class NumberWallComponent {
       }
       if (this.streak() >= DUST_EVERY) this.golden.update((golden) => [...golden, brick]);
     }
-    const remaining = fillOrder(wall).filter((id) => !this.isFilled(id));
-    if (remaining.length) {
-      this.selected.set(remaining[0]);
+    const upcoming = nextBrick(wall, this.filled());
+    if (upcoming) {
+      this.selected.set(upcoming);
       this.feedback.set({ kind: 'correct', value, streak: firstTry ? this.streak() : 0 });
-      this.audio.effect('correct');
+      this.audio.effect('correct', { streak: firstTry ? this.streak() : 0 });
       return;
     }
     this.stopTroll();
@@ -484,7 +524,7 @@ export class NumberWallComponent {
       fast: isFast(outcome),
       perfect: this.wallMisses === 0,
     });
-    this.audio.effect('complete');
+    this.audio.effect('complete', { stars: gems });
   }
   protected next() {
     if (!this.built()) return;
@@ -509,6 +549,7 @@ export class NumberWallComponent {
     });
     this.trollProgress.set(undefined);
     this.phase.set('summary');
+    this.audio.finish(rating);
   }
   protected nextLevel(): WallLevel | undefined {
     return levelAfter(this.level());

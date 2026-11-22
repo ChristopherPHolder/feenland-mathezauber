@@ -15,6 +15,10 @@ describe('Wave 1 playable integration', () => {
     pause: vi.fn(),
     sync: vi.fn(),
     effect: vi.fn(),
+    finish: vi.fn(),
+    hurry: vi.fn(),
+    intensity: vi.fn(),
+    tick: vi.fn(),
     speak: vi.fn(),
     updateVoice: vi.fn(),
     canSpeak: () => false,
@@ -144,6 +148,8 @@ describe('Wave 1 playable integration', () => {
   it('cheers a right spell with a bubble over the battlefield', () => {
     const { fixture, element, click } = setup();
     click('Play');
+    // Past the lightning line, so this is an ordinary cheer.
+    vi.advanceTimersByTime(16_000);
     click('Cast spell 1');
     vi.advanceTimersByTime(600);
     fixture.detectChanges();

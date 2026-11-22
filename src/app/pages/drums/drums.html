@@ -32,9 +32,9 @@
     <app-drum-outcome
       [result]="result"
       [rows]="rows()"
+      [levelId]="levelId()"
       [next]="nextLink()"
       (again)="begin()"
-      (celebrate)="celebrate()"
     />
   } @else {
     <div class="hud">
@@ -80,7 +80,7 @@
       </p>
     </div>
 
-    <div class="play-area">
+    <div class="play-area" [class.with-help]="!!help()">
       <section
         class="board"
         [class.full-band]="layers() === 5"
@@ -146,7 +146,7 @@
           role="group"
           [attr.aria-label]="t('answersLabel')"
         >
-          @for (choice of choices(); track choice) {
+          @for (choice of choices(); track $index) {
             <button
               type="button"
               class="answer"

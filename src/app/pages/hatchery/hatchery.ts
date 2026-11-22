@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { DragonFace, Icon } from '@feenland/ui';
-import { DragonPortraits } from './dragon-portraits';
+import { DragonPortraits } from '../../shared/dragon-portraits';
 import {
   DAY_DRAGONS,
   Dragon,
@@ -17,9 +17,13 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { HatcheryMessageKey, hatcheryText } from '../../core/dragons/hatchery-messages';
 import type { NestFrame } from './hatchery-world';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { ProgressService } from '../../core/progress';
 
 /** Taps that crack a ready egg open, or help a ready dragon evolve. */
 export const CRACK_TAPS = 3;
+
+/** Dragon Duels levels, `dragon-duel-1` to `dragon-duel-8`; a spec keeps it in step with Duels. */
+export const DUEL_LEVELS = 8;
 
 /**
  * What the panel shows: the egg (or the dragon getting ready to evolve), a hatch, a dragon from
@@ -43,6 +47,7 @@ export class Hatchery {
   protected readonly store = inject(HatcheryStore);
   protected readonly portraits = inject(DragonPortraits);
   private readonly i = inject(LocaleService);
+  private readonly progress = inject(ProgressService);
   protected readonly dayDragons = DAY_DRAGONS;
   protected readonly starlightDragons = STARLIGHT_DRAGONS;
   protected readonly totalDragons = DAY_DRAGONS.length + STARLIGHT_DRAGONS.length;
@@ -59,6 +64,10 @@ export class Hatchery {
   protected readonly grewTo = signal(0);
   private readonly grewFrom = signal('');
   protected readonly cheers = signal(0);
+  /** Pets given this visit: the hint to pet the dragon goes once the child has found it. */
+  protected readonly pets = signal(0);
+  /** One burst of hearts per pet: a new key restarts the animation on every tap. */
+  protected readonly hearts = computed(() => (this.pets() ? [{ pet: this.pets() }] : []));
   protected readonly announcement = signal('');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('dragonHeading');
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
@@ -91,6 +100,19 @@ export class Hatchery {
       growths: this.growths(),
       cheers: this.cheers(),
     };
+  });
+  /** The dragon in the nest can be petted, unless it is waiting for taps to evolve. */
+  protected readonly petting = computed(
+    () => !!this.frame().dragon && !(this.view() === 'home' && this.store.ready()),
+  );
+  /** The first duel not won yet, so a dragon taken to Duels picks up where the child left off. */
+  protected readonly duelLink = computed(() => {
+    const done = this.progress.progress().completed ?? [];
+    const level = Array.from(
+      { length: DUEL_LEVELS },
+      (_, index) => `dragon-duel-${index + 1}`,
+    ).find((id) => !done.includes(id));
+    return ['/adventure', level ?? 'dragon-duel-1'];
   });
   /** Three.js only downloads when the hatchery opens. */
   protected readonly loadWorld: WorldLoader<NestFrame> = () =>
@@ -205,6 +227,15 @@ export class Hatchery {
     const stage = this.stage()?.nativeElement;
     const calm = stage?.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
     stage?.scrollIntoView?.({ behavior: calm?.matches ? 'auto' : 'smooth', block: 'nearest' });
+  }
+
+  /** A tap on the dragon in the nest: it hops and sparkles with joy. */
+  protected pet() {
+    const dragon = this.frame().dragon;
+    if (!dragon || !this.petting()) return;
+    this.pets.update((count) => count + 1);
+    this.cheers.update((count) => count + 1);
+    this.announcement.set(this.t('petted', { name: this.name(dragon) }));
   }
 
   protected favorite(dragon: Dragon) {

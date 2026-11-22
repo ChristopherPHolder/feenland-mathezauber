@@ -1,4 +1,4 @@
-import type { Level } from '../../core/catalog';
+import type { Level, Translate } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 export type Comparison = '<' | '=' | '>';
 export type ComparisonSkill =
@@ -158,6 +158,7 @@ export const TOTAL_STAGES = comparisonStages.length;
 /** Every level stays open so a child can pick any crocodile; stars still reward mastery. */
 export const comparisonLevels: readonly Level[] = comparisonStages.map((config) => ({
   id: `crocodile-${config.stage}`,
+  example: (t: Translate) => localSide(config.example, t('crocHalfOf'), t('divide')),
   title: `crocodile${config.stage}` as MessageKey,
   description: `crocodile${config.stage}Help` as MessageKey,
   skills: ['compare-numbers', config.skill],

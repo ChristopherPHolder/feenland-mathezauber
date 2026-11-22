@@ -1,13 +1,24 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { fakeAudio } from '../../core/audio/fake-audio';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { Mine } from './mine';
-import { Order, Piles, RoundOrder, seeded } from './mine-math';
+import { Order, Piles, RoundOrder } from './mine-math';
 import { mineTranslations } from './mine-messages';
 import { MineScores } from './mine-scores';
+
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
 
 const en = mineTranslations.en;
 
@@ -45,6 +56,7 @@ const internals = (fixture: ComponentFixture<Mine>) =>
 const status = (fixture: ComponentFixture<Mine>) =>
   element(fixture).querySelector('.status')!.textContent!.trim();
 const cart = (fixture: ComponentFixture<Mine>) => internals(fixture).round().cart;
+const music = (fixture: ComponentFixture<Mine>) => fixture.debugElement.injector.get(GameMusic);
 
 function start(fixture: ComponentFixture<Mine>) {
   element(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
@@ -278,6 +290,7 @@ describe('The Gem Mine', () => {
     const fixture = setup('mine-1');
     const hatchery = TestBed.inject(HatcheryStore);
     const warm = vi.spyOn(hatchery, 'warm');
+    const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
     for (let order = 0; order < 7; order++) {
       const round = internals(fixture).round();
@@ -295,10 +308,12 @@ describe('The Gem Mine', () => {
     expect(host.querySelectorAll('.book-list li')).toHaveLength(7);
     expect(host.querySelector('.treasure-line')!.textContent).toContain('Crown');
     expect(TestBed.inject(MineScores).made()).toBe(7);
+    expect(win).toHaveBeenCalledWith(3);
   });
 
   it('starts the mother lode after three first tries', () => {
     const fixture = setup('mine-1');
+    const intensity = vi.spyOn(music(fixture), 'intensity');
     start(fixture);
     for (let order = 0; order < 3; order++) {
       const round = internals(fixture).round();
@@ -312,6 +327,7 @@ describe('The Gem Mine', () => {
       }
     }
     expect(status(fixture)).toContain(en.lodeStart);
+    expect(intensity).toHaveBeenLastCalledWith(2);
     vi.advanceTimersByTime(3000);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.lode-chip')).not.toBeNull();
@@ -320,12 +336,15 @@ describe('The Gem Mine', () => {
   it('burns the lantern down and lights a new one without the bonus', () => {
     localStorage.setItem('feenland.mine-pace.v1', 'fast');
     const fixture = setup('mine-1');
+    const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     expect(element(fixture).querySelector('.lantern-chip')).not.toBeNull();
-    vi.advanceTimersByTime(17000);
+    step(fixture, 17000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.lanternOut);
-    vi.advanceTimersByTime(1500);
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    step(fixture, 1500);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.lantern-chip.relit')).not.toBeNull();
   });
@@ -340,5 +359,22 @@ describe('The Gem Mine', () => {
     expect(film!.textContent).toContain('18 + 5');
     press(fixture, en.coachGo);
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+  });
+
+  it('plays its sounds and the mine tune on the one shared audio context', async () => {
+    const audio = fakeAudio();
+    vi.stubGlobal('AudioContext', audio.AudioContext);
+    try {
+      const fixture = setup('mine-1');
+      start(fixture);
+      press(fixture, en.addGems);
+      for (let n = 0; n < 5; n++) await Promise.resolve();
+      expect(audio.contexts).toHaveLength(1);
+      expect(audio.started().length).toBeGreaterThan(20);
+      fixture.destroy();
+      expect(audio.contexts[0].state).toBe('running');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

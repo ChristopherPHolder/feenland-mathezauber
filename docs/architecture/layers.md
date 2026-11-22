@@ -19,6 +19,10 @@ src/app/core           domain and services: catalog, progress, results, locale, 
 | `shared`       | Smart widgets reused across pages; wires `@feenland/ui` to `core` | `core`, `@feenland/ui`           |
 | `pages/<game>` | One feature. Everything only this game uses stays in its folder.  | `shared`, `core`, `@feenland/ui` |
 
+`src/app` itself (`app.config.ts`, `app.routes.ts`, `game-catalog.ts`) is the composition root
+above all layers: it assembles the games' level lists into the catalog and provides it to core
+as `WORLD_CATALOG`. Lint keeps `core` and `shared` from importing a page or the app root.
+
 `@feenland/ui` is the design system. [Its README](../../packages/ui/README.md) says what may go
 in and how to add a component. Lint (`no-restricted-imports` in `vite.config.ts`) keeps it free
 of app code, services, routing and 3D, and keeps the app from importing it by path.
@@ -41,23 +45,30 @@ Reach for these before writing the same thing again in a game folder:
   anything malformed into an empty save. Keep the version inside the stored value.
 - **`core/guide-counter.ts`**: counts finished turns so the "tap here next" hop stops after the
   first few.
+- **`shared/sound-effects.ts`**: extend `SoundEffects` for a game's synthesised sounds. It owns
+  the game's channel on the shared audio engine, the sound button, `schedule(cue, delay)` and
+  `silence()`; the game only draws each cue with the shared synth, in its tune's key.
+- **`shared/game-music.ts`**: `GameMusic` plays the game's tune and its winner's fanfare, sad
+  trombone and other shared moments; `follow(timer, …)` lets a round timer hurry the band and
+  tick its last seconds. See [Game audio](audio.md).
+- **`shared/countdown.ts`**: `countdown(onEnd)` is a round timer (candle, kiln, lantern). It
+  holds by itself while the tab is hidden, holds for named reasons such as an open help film,
+  and calls `onEnd` once.
+- **`shared/demo-film.ts`**: `demoFilm(durations)` plays a game's wordless demo film: it starts
+  once rendered, steps through its shots, rests on the last and replays from the start.
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.
 
-## Where things still cross the lines
+## Enforced by lint
 
-These imports go against the arrows above. They work, but each one couples two features, so
-new code should not add more, and the next refactors remove them:
+`no-restricted-imports` overrides in `vite.config.ts` keep the arrows pointing down:
 
-- **The catalog imports level lists from ten games** (`core/catalog.ts`), and the games hub
-  imports every game's levels and scores. A small per-game manifest that the catalog and hub
-  read would point the dependency the right way.
-- **Moved modules keep a re-export at their old path.** `pages/hatchery/hatchery-store.ts`,
-  `pages/hatchery/dragons.ts` and `pages/fairy-defense/playtest-store.ts` only re-export from
-  `core/` so branches opened before the move still compile. Import from `core/` in new code.
-- **The hatchery imports the crocodile game** (`crocodile-game`, `coach-memory`) and Home
-  imports hatchery and number-wall internals.
+- `core/` and `shared/` never import a page or the app root.
+- A page never imports another page's folder. What two games share moves to `shared/` (the
+  3D dragon model, its portraits, the egg chip) or `core/` (the dragon egg's rules and store).
+- Home (`welcome`), the games hub (`games`) and the completion screen summarise other games on
+  purpose and are the only exceptions; specs may also wire pages together.
 
 ## Repeated per-game pieces
 

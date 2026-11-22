@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { vi } from 'vite-plus/test';
 import { LocaleService } from '../../../core/locale';
+import { GameMusic } from '../../../shared/game-music';
 import { RaceSounds } from '../race-sounds';
 import { RaceStore } from '../race-store';
 import { UnicornRace } from '../unicorn-race';
@@ -22,7 +23,7 @@ describe('the Stable', () => {
       ],
     });
     TestBed.overrideComponent(UnicornRace, {
-      set: { providers: [{ provide: RaceSounds, useValue: sounds }] },
+      set: { providers: [{ provide: RaceSounds, useValue: sounds }, GameMusic] },
     });
   });
   afterEach(() => TestBed.resetTestingModule());
