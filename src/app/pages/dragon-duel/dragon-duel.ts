@@ -20,14 +20,13 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { DragonPortraits } from '../hatchery/dragon-portraits';
-import { Dragon, DragonElement, dragonById, DRAGONS } from '../hatchery/dragons';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { Dragon, DragonElement, dragonById, DRAGONS } from '../../core/dragons/dragons';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   answer,
   charge,
   chargeSeconds,
   Duel,
-  DEFAULT_PACE,
   DUEL_PACES,
   DuelPace,
   Hit,
@@ -48,11 +47,12 @@ import { ATTACK_COLORS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
 import { DuelQuestion, shownSum } from './duel-questions';
 import { DuelSounds, ImpactSound } from './duel-sounds';
+import { saved } from '../../core/saved';
 
 const PACE_KEY = 'feenland.duel-pace.v1';
 /** Right answers on a device before the "tap one of these" hop only comes back after a wait. */
 const GUIDED_ANSWERS = 3;
-const guide = guideCounter('feenland.duel-guided.v1');
+const GUIDE_KEY = 'feenland.duel-guided.v1';
 /** The charge ticks this often while a duel runs. */
 const TICK_MS = 100;
 /** After a right answer the answered sum stays a moment while the attack flies and lands. */
@@ -153,7 +153,7 @@ export class DragonDuel {
     return stage < TOTAL_DUELS ? ['/adventure', `dragon-duel-${stage + 1}`] : null;
   });
   protected readonly paces = DUEL_PACES;
-  protected readonly pace = signal<DuelPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseDuelPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
 
   /** Hatched dragons in book order; a guest Ember helps until the first egg hatches. */
@@ -192,7 +192,8 @@ export class DragonDuel {
   protected readonly coachOpen = signal(false);
   /** Wrong tries on the sum on screen. */
   private readonly tries = signal(0);
-  private readonly learning = signal(guide.count() < GUIDED_ANSWERS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guide.count() < GUIDED_ANSWERS);
   private readonly idle = signal(false);
 
   protected readonly fighting = computed(
@@ -301,11 +302,6 @@ export class DragonDuel {
 
   protected selectPace(pace: DuelPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
   }
 
   protected start() {
@@ -350,7 +346,7 @@ export class DragonDuel {
 
   private hit(before: Duel, next: Duel, value: number) {
     this.hatchery.warm();
-    if (this.learning()) this.learning.set(guide.add() < GUIDED_ANSWERS);
+    if (this.learning()) this.learning.set(this.guide.add() < GUIDED_ANSWERS);
     const hit = next.lastHit!;
     const words = [this.t(ATTACKS[this.dragon().element])];
     if (hit.critical) words.push(this.t('critical'));
@@ -527,14 +523,6 @@ export class DragonDuel {
     this.stopClock();
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];
-  }
-
-  private readPace(): DuelPace {
-    try {
-      return parseDuelPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return DEFAULT_PACE;
-    }
   }
 }
 

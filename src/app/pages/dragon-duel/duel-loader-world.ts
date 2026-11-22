@@ -3,7 +3,7 @@ import { smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../hatchery/dragon-model';
-import { dragonById } from '../hatchery/dragons';
+import { dragonById } from '../../core/dragons/dragons';
 import { ball, paint, SpriteModel } from './duel-models';
 
 /** One fire ball across and back to rest takes this long; the scene loops on it. */

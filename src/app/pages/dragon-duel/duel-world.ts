@@ -28,7 +28,7 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../hatchery/dragon-model';
-import type { DragonElement } from '../hatchery/dragons';
+import type { DragonElement } from '../../core/dragons/dragons';
 import { type Hit, ZAP_HEAL } from './duel';
 import { type ArenaFrame, type DuelSky, FLIGHT_SECONDS, WIND_SECONDS } from './duel-frame';
 import { AttackShapes, ChargeRing, DamagePops, glowTexture, Shockwave } from './duel-fx';

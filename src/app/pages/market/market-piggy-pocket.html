@@ -1,0 +1,54 @@
+<section class="pocket" aria-labelledby="pocket-title">
+  <div class="pocket-art" aria-hidden="true">
+    <span class="drops">
+      @for (coin of coins(); track $index) {
+        <app-market-money class="drop" [value]="coin" [scale]="0.6" [style.--i]="$index" />
+      }
+    </span>
+    <app-market-piggy-jar class="pocket-jar" [fill]="fill()" />
+  </div>
+  <div class="pocket-copy">
+    <h3 id="pocket-title">
+      {{ t('piggyPocket') }}:
+      <strong>{{ t('piggyPocketEarned', { amount: money(earned()) }) }}</strong>
+    </h3>
+    @if (choice() === 'open') {
+      <div class="choices" role="group" [attr.aria-label]="t('piggyPocketChoice')">
+        <button type="button" class="choice save" (click)="choose('save')">
+          <strong>{{ t('piggySaveAll') }}</strong>
+          @if (store.wish()) {
+            <span>{{ visitsText(ifSave()) }}</span>
+          }
+        </button>
+        <button
+          type="button"
+          class="choice spend"
+          [disabled]="store.saved() < stickerPrice"
+          (click)="choose('spend')"
+        >
+          <strong>{{ t('piggySpend', { price: money(stickerPrice) }) }}</strong>
+          @if (store.wish()) {
+            <span>{{ visitsText(ifSpend()) }}</span>
+          }
+        </button>
+      </div>
+    }
+    <p class="pocket-note" role="status">
+      @if (choice() !== 'open') {
+        @if (choice() === 'spend') {
+          <span class="sticker" aria-hidden="true">{{ sticker() }}</span>
+        }
+        {{ t(choice() === 'spend' ? 'piggySpentDone' : 'piggySavedDone') }}
+        @if (store.wish() && !store.ready()) {
+          {{ visitsText(store.visits()) }}.
+        }
+      }
+    </p>
+    @if (store.ready()) {
+      <p class="pocket-hint">{{ t('piggyWishReady', { wish: wishName() }) }}</p>
+    } @else if (!store.wish()) {
+      <p class="pocket-hint">{{ t('piggyNeedWish') }}</p>
+    }
+    <app-market-piggy />
+  </div>
+</section>

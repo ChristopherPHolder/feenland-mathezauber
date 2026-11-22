@@ -1,6 +1,6 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../fairy-defense/playtest-store';
-import type { DragonElement } from '../hatchery/dragons';
+import { PlaytestStore } from '../../core/playtest-store';
+import type { DragonElement } from '../../core/dragons/dragons';
 import { IMPACT_SECONDS } from './duel-frame';
 
 export type DuelSound = 'start' | 'giggle' | 'zap' | 'win' | 'nap' | 'storm';

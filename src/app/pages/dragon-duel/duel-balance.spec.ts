@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { DragonElement } from '../hatchery/dragons';
+import type { DragonElement } from '../../core/dragons/dragons';
 import { answer, charge, Duel, DuelPace, Sprite, SPRITES, startDuel } from './duel';
 import type { Random } from './duel-questions';
 

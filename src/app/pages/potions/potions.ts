@@ -13,13 +13,14 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
 import {
@@ -48,11 +49,12 @@ import {
 } from './potion-puzzles';
 import { PotionCoach } from './potion-coach';
 import { PotionDemo } from './potion-demo';
-import { countGuidedBrew, GUIDED_BREWS, guidedBrews } from './potion-guide';
+import { GUIDE_KEY, GUIDED_BREWS } from './potion-guide';
 import { PotionReward, PotionRewardKind } from './potion-reward';
 import { PotionScores } from './potion-scores';
 import { PotionShelf } from './potion-shelf';
 import { PotionSounds } from './potion-sounds';
+import { saved } from '../../core/saved';
 
 interface Round {
   readonly potions: readonly PotionPuzzle[];
@@ -168,7 +170,7 @@ export class Potions {
     return false;
   });
   protected readonly paces = POTION_PACES;
-  protected readonly pace = signal<PotionPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parsePotionPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly status = signal<Status | null>(null);
@@ -177,7 +179,8 @@ export class Potions {
   protected readonly lastMix = signal<LastMix | null>(null);
   protected readonly coachOpen = signal(false);
   /** The first few potions on a device always show what to tap next. */
-  private readonly learning = signal(guidedBrews() < GUIDED_BREWS);
+  private readonly guidedBrews = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guidedBrews.count() < GUIDED_BREWS);
   /** The child has waited a while without tapping. */
   private readonly idle = signal(false);
 
@@ -318,11 +321,6 @@ export class Potions {
 
   protected selectPace(pace: PotionPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopSand();
@@ -462,7 +460,7 @@ export class Potions {
     this.hatchery.warm();
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.learning()) this.learning.set(countGuidedBrew() < GUIDED_BREWS);
+    if (this.learning()) this.learning.set(this.guidedBrews.add() < GUIDED_BREWS);
     const extras: PotionMessageKey[] = [];
     if (moon) extras.push('moon');
     if (streak === FEVER_STREAK) extras.push('fever');
@@ -674,14 +672,6 @@ export class Potions {
         .querySelector<HTMLElement>('.bottle:not([disabled])')
         ?.focus({ preventScroll: true });
     });
-  }
-
-  private readPace(): PotionPace {
-    try {
-      return parsePotionPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private bottlesFor(potion: PotionPuzzle, firstId: number): FrameBottle[] {

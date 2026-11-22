@@ -14,16 +14,17 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';
-import { clockGuide, GUIDED_TIMES } from './clock-guide';
+import { GUIDE_KEY, GUIDED_TIMES } from './clock-guide';
 import {
   candleSeconds,
   checkSet,
@@ -69,6 +70,7 @@ import {
   wrapDial,
 } from './clock-time';
 import { ClockTimeline } from './clock-timeline';
+import { saved } from '../../core/saved';
 
 type Phase = 'play' | 'solved' | 'complete';
 
@@ -143,7 +145,7 @@ const IDLE_MS = 6000;
   ],
   providers: [ClockSounds],
   templateUrl: './clock.html',
-  styleUrls: ['./clock.css', './clock-play.css'],
+  styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -184,7 +186,7 @@ export class Clock {
     return false;
   });
   protected readonly paces = CLOCK_PACES;
-  protected readonly pace = signal<ClockPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseClockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the candle has burnt down in this turn, 0 to 1. */
   protected readonly burn = signal(0);
@@ -192,7 +194,8 @@ export class Clock {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly coaching = signal(false);
-  protected readonly guided = signal(clockGuide.count() < GUIDED_TIMES);
+  private readonly guidedTimes = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guidedTimes.count() < GUIDED_TIMES);
   protected readonly idle = signal(false);
   protected readonly guide = computed(
     () => this.playing() && !this.coaching() && (this.guided() || this.idle()),
@@ -241,8 +244,19 @@ export class Clock {
       rings: round.rings,
       wobbles: round.wobbles,
       complete: round.phase === 'complete',
+      candle: this.candleBurn(),
     };
   });
+  /** How far the candle has burnt (0 … 1, 1 once out), or -1 with no candle. */
+  protected readonly candleBurn = computed(() => {
+    const candle = this.round().candle;
+    if (candle === 'none') return -1;
+    return candle === 'out' ? 1 : this.burn();
+  });
+  /** The last quarter of the candle: the HUD candle flickers and glows red. */
+  protected readonly candleLow = computed(
+    () => this.round().candle === 'lit' && this.round().phase === 'play' && this.burn() >= 0.75,
+  );
   protected readonly outcomeFrame = computed<ClockFrame>(() => ({
     ...this.frame(),
     dial: 0,
@@ -250,6 +264,7 @@ export class Clock {
     help: 'none',
     arriving: null,
     complete: true,
+    candle: -1,
   }));
   protected readonly loadWorld: WorldLoader<ClockFrame> = () =>
     import('./clock-world').then((m) => m.ClockWorld);
@@ -372,11 +387,6 @@ export class Clock {
 
   protected selectPace(pace: ClockPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopCandle();
@@ -602,18 +612,18 @@ export class Clock {
     if (reading) return result === 'minute' ? 'readMinute' : 'readHour';
     if (result === 'minute') return item.step === 1 ? 'wrongMinuteOne' : 'wrongMinute';
     if (result === 'both') return 'wrongBoth';
-    // The classic slip at half past (and German "halb"): the hour after.
+    // The classic slip at half past (and German "halb") or "to" the hour: the hour after.
     const dialHour = Math.floor(this.round().dial / 60) % 12;
     const wantHour = Math.floor(wrapDial(item.time) / 60) % 12;
-    return minuteOf(item.time) >= 30 && dialHour === (wantHour + 1) % 12
-      ? 'wrongHalf'
-      : 'wrongHour';
+    const minute = minuteOf(item.time);
+    if (minute < 30 || dialHour !== (wantHour + 1) % 12) return 'wrongHour';
+    return minute === 30 ? 'wrongHalf' : 'wrongTo';
   }
 
   private solve() {
     this.stopCandle();
     this.stopIdle();
-    this.guided.set(clockGuide.add() < GUIDED_TIMES);
+    this.guided.set(this.guidedTimes.add() < GUIDED_TIMES);
     const round = this.round();
     const item = this.item();
     const firstTry = round.slips === 0;
@@ -682,7 +692,8 @@ export class Clock {
       extras,
     });
     this.sounds.play('bell');
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('hoot', 0, 0.7);
+    this.sounds.play('chime', streak * 2, 0.15);
     if (fresh) this.sounds.play('flutter');
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
@@ -850,14 +861,6 @@ export class Clock {
         .querySelector<HTMLElement>('.hand-button, .choice, ui-number-pad .key')
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): ClockPace {
-    try {
-      return parseClockPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private turnState(round: Round, index: number): Round {

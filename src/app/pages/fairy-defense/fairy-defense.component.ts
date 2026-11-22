@@ -1,5 +1,6 @@
-import { HatcheryStore } from '../hatchery/hatchery-store';
-import { localQuestion, PracticeConfig, practiceLevels } from '../../core/practice';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '../../core/practice';
+import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import { practiceBattle, practiceSpells, withCampaignMath } from './practice-battle';
@@ -34,9 +35,9 @@ import { FuseTimer } from './fuse-timer';
 import { SlipCallout, SlipKind } from './slip-callout';
 import { LostProgress } from './lost-progress';
 import { ruleHint } from './rule-hint';
-import { GameAudio } from './game-audio';
+import { GameAudio } from '../../shared/game-audio';
 import { gameText, GameMessageKey } from './game-messages';
-import { AudioSettings, PlaytestStore } from './playtest-store';
+import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
 @Component({
   selector: 'app-fairy-defense',
   imports: [
@@ -77,6 +78,24 @@ export class FairyDefenseComponent {
     return topics;
   }, []);
   protected readonly chosenStage = signal('');
+  /** The school-book lesson being played, if this battle is one. */
+  private readonly lesson = computed(() => lessonById(this.practiceConfig()?.lesson));
+  /** Under the title: the stage and range, or the book pages of a school-book lesson. */
+  protected readonly trainingDetail = computed(() => {
+    const training = this.training();
+    const lesson = this.lesson();
+    if (lesson)
+      return `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`;
+    if (!training) return this.t('playtest');
+    return `${this.i.t('stage')} ${training.stage} / ${this.stages.length} · ${this.i.t('upTo')} ${training.max}`;
+  });
+  /** The chip on the battlefield: the stage on the castle's path, or the book pages. */
+  protected readonly stageLabel = computed(() => {
+    const training = this.training();
+    const lesson = this.lesson();
+    if (lesson) return this.i.t('bookPages', { pages: lesson.pages });
+    return training ? `${this.i.t('stage')} ${training.stage} / ${this.stages.length}` : '';
+  });
   protected readonly training = computed(
     () =>
       this.practiceConfig() ??
@@ -123,7 +142,10 @@ export class FairyDefenseComponent {
   });
   /** "Half of" and the division sign in the child's language. */
   protected question(text: string): string {
-    return localQuestion(text, { halfOf: this.i.t('halfOf'), divide: this.i.t('divide') });
+    return localQuestion(
+      text,
+      questionWords((key) => this.i.t(key)),
+    );
   }
 
   protected readonly i = inject(LocaleService);

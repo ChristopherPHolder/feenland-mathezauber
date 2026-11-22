@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { Fact, sameFact } from './bakery-levels';
 import { boardIndex } from './bakery-frame';
 
@@ -64,8 +64,7 @@ export function parseBakery(value: unknown): BakeryRecord {
  */
 @Service()
 export class BakeryScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly state = signal<BakeryRecord>(this.restore());
+  private readonly state = saved(KEY, parseBakery);
   readonly best = computed(() => this.state().best);
   readonly board = computed(() => this.state().board);
   readonly missed = computed(() => this.state().missed);
@@ -88,20 +87,23 @@ export class BakeryScores {
       if (!board[index]) fresh++;
       board[index] = Math.max(board[index], star ? 2 : 1);
     }
-    this.update({ board });
+    this.state.update((state) => ({ ...state, board }));
     return fresh;
   }
 
   /** A fact the child slipped on comes back in the next round of any bakery level. */
   miss(fact: Fact) {
     const missed = [fact, ...this.state().missed.filter((item) => !sameFact(item, fact))];
-    this.update({ missed: missed.slice(0, MISSED_LIMIT) });
+    this.state.update((state) => ({ ...state, missed: missed.slice(0, MISSED_LIMIT) }));
   }
 
   /** Baked right first time again: it no longer needs rehearsing. */
   learn(fact: Fact) {
     if (!this.state().missed.some((item) => sameFact(item, fact))) return;
-    this.update({ missed: this.state().missed.filter((item) => !sameFact(item, fact)) });
+    this.state.update((state) => ({
+      ...state,
+      missed: state.missed.filter((item) => !sameFact(item, fact)),
+    }));
   }
 
   /** Records a finished round. Returns true for a new best and whether a treat was added. */
@@ -109,29 +111,11 @@ export class BakeryScores {
     const state = this.state();
     const best = (state.best[levelId] ?? 0) < score;
     const treat = !state.treats.includes(levelId);
-    this.update({
+    this.state.set({
+      ...state,
       best: best ? { ...state.best, [levelId]: score } : state.best,
       treats: treat ? [...state.treats, levelId] : state.treats,
     });
     return { best, treat };
-  }
-
-  private update(change: Partial<BakeryRecord>) {
-    this.state.update((state) => ({ ...state, ...change }));
-    try {
-      this.document.defaultView?.localStorage.setItem(KEY, JSON.stringify(this.state()));
-    } catch {
-      /* The bakery remembers this visit only. */
-    }
-  }
-
-  private restore(): BakeryRecord {
-    try {
-      return parseBakery(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return empty();
-    }
   }
 }

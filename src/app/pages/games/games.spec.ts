@@ -50,6 +50,7 @@ describe('Games hub', () => {
         'castleAdding',
         'castleTakeAway',
         'castleTimes',
+        'castleBigTimes',
         'castleSharing',
         'castleMixed',
       ].map((key) => i.t(key as never)),
@@ -113,7 +114,10 @@ describe('Games hub', () => {
     const h = await openRoute('/games');
     const page = h.routeNativeElement!;
     const chips = [...page.querySelectorAll<HTMLAnchorElement>('nav.game-jump a')];
-    const chapters = worlds.flatMap((world) => world.chapters);
+    // The school book leads the hub; the games follow in catalog order.
+    const chapters = [...worlds]
+      .sort((a, b) => Number(b.id === 'school') - Number(a.id === 'school'))
+      .flatMap((world) => world.chapters);
     expect(chips.map((chip) => chip.getAttribute('href'))).toEqual(
       chapters.map((chapter) => `/games#${chapter.id}`),
     );

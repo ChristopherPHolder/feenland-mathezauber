@@ -1,0 +1,66 @@
+import { Locale } from '../../core/messages';
+
+/**
+ * Words for Olli's voice and the drag-and-drop tray. Kept apart from the market's main
+ * messages; none of them carries an amount the child has to work out.
+ */
+const en = {
+  voiceToggle: 'Olli reads aloud',
+  voiceAgain: 'Hear it again',
+  voicePayList: 'Pay for everything on the list: put the coins on the tray.',
+  voiceLeftList: 'Lumi pays for the list. How much is left in her purse?',
+  voiceRight: 'Right!',
+  voiceCheer1: 'Well done!',
+  voiceCheer2: 'Super!',
+  voiceCheer3: 'You did it!',
+  voiceDropHere: 'Tap or drag the coins onto the tray.',
+  voiceDropHereTill: 'Tap or drag the coins from the till.',
+};
+
+export type VoiceMessageKey = keyof typeof en;
+type Messages = Record<VoiceMessageKey, string>;
+
+const de: Messages = {
+  voiceToggle: 'Olli liest vor',
+  voiceAgain: 'Noch einmal hören',
+  voicePayList: 'Bezahle alles auf der Liste: Leg die Münzen auf das Tablett.',
+  voiceLeftList: 'Lumi bezahlt die Liste. Wie viel bleibt im Geldbeutel?',
+  voiceRight: 'Richtig!',
+  voiceCheer1: 'Gut gemacht!',
+  voiceCheer2: 'Super!',
+  voiceCheer3: 'Geschafft!',
+  voiceDropHere: 'Tippe oder zieh die Münzen auf das Tablett.',
+  voiceDropHereTill: 'Tippe oder zieh die Münzen aus der Kasse.',
+};
+
+const es: Messages = {
+  voiceToggle: 'Olli lee en voz alta',
+  voiceAgain: 'Escuchar otra vez',
+  voicePayList: 'Paga todo lo de la lista: pon las monedas en la bandeja.',
+  voiceLeftList: 'Lumi paga la lista. ¿Cuánto le queda en el monedero?',
+  voiceRight: '¡Correcto!',
+  voiceCheer1: '¡Muy bien!',
+  voiceCheer2: '¡Genial!',
+  voiceCheer3: '¡Lo lograste!',
+  voiceDropHere: 'Toca o arrastra las monedas a la bandeja.',
+  voiceDropHereTill: 'Toca o arrastra las monedas de la caja.',
+};
+
+const fr: Messages = {
+  voiceToggle: 'Olli lit à voix haute',
+  voiceAgain: 'Écouter encore',
+  voicePayList: 'Paie tout ce qui est sur la liste : pose les pièces sur le plateau.',
+  voiceLeftList: 'Lumi paie la liste. Combien reste-t-il dans son porte-monnaie ?',
+  voiceRight: 'Bravo !',
+  voiceCheer1: 'Bien joué !',
+  voiceCheer2: 'Super !',
+  voiceCheer3: 'Tu as réussi !',
+  voiceDropHere: 'Touche ou glisse les pièces sur le plateau.',
+  voiceDropHereTill: 'Touche ou glisse les pièces de la caisse.',
+};
+
+export const voiceTranslations: Record<Locale, Messages> = { en, de, es, fr };
+
+export function voiceText(locale: Locale, key: VoiceMessageKey): string {
+  return voiceTranslations[locale][key];
+}

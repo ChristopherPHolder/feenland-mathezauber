@@ -13,13 +13,14 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   BLOOM,
   FADE_OUT,
@@ -66,7 +67,7 @@ import { FireworkSky } from './firework-sky';
 import { FireworkSounds } from './firework-sounds';
 import { FireworkCoach } from './firework-coach';
 import { FireworkDemo } from './firework-demo';
-import { countGuidedFirework, GUIDED_FIREWORKS, guidedFireworks } from './firework-guide';
+import { GUIDE_KEY, GUIDED_FIREWORKS } from './firework-guide';
 
 interface Round {
   readonly patterns: readonly Pattern[];
@@ -179,7 +180,8 @@ export class Fireworks {
   /** The "how to play" film is open over the game. */
   protected readonly coaching = signal(false);
   /** The first fireworks on a device show what to tap next. */
-  protected readonly guided = signal(guidedFireworks() < GUIDED_FIREWORKS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_FIREWORKS);
   /** The child has waited a while: show what to tap next again. */
   protected readonly idle = signal(false);
   protected readonly guidePad = computed(
@@ -341,7 +343,7 @@ export class Fireworks {
 
   private right() {
     this.stopTimers();
-    this.guided.set(countGuidedFirework() < GUIDED_FIREWORKS);
+    this.guided.set(this.guide.add() < GUIDED_FIREWORKS);
     const round = this.round();
     const finale = this.finale();
     const firstLook = round.misses === 0 && (!round.peeked || this.freePeek());

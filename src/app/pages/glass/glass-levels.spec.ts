@@ -4,6 +4,7 @@ import {
   countChoices,
   createCommission,
   firingPoints,
+  glassPosition,
   glassLevels,
   glassStage,
   glassStages,
@@ -12,10 +13,18 @@ import {
   LINE_WINDOWS,
   parseGlassPace,
   spotTask,
+  towerDone,
   trayPoses,
+  viewMismatches,
   viewTask,
 } from './glass-levels';
-import { FIRST_OUTLINES, FLIP_OUTLINES, outlineSolution, PAIR_WINDOWS } from './glass-designs';
+import {
+  FACE_TOWERS,
+  FIRST_OUTLINES,
+  FLIP_OUTLINES,
+  outlineSolution,
+  PAIR_WINDOWS,
+} from './glass-designs';
 import {
   cubeCount,
   isSymmetric,
@@ -36,13 +45,17 @@ function seeded(seed: number) {
 }
 
 describe('glass levels', () => {
-  it('has twelve levels with stable ids in four topics', () => {
-    expect(glassLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 12 }, (_, i) => `glass-${i + 1}`),
-    );
+  it('has thirteen levels with stable ids in four topics, building from views at eleven', () => {
+    expect(glassLevels.map((level) => level.id)).toEqual([
+      ...Array.from({ length: 10 }, (_, i) => `glass-${i + 1}`),
+      'glass-13',
+      'glass-11',
+      'glass-12',
+    ]);
     expect(new Set(glassStages.map((stage) => stage.group)).size).toBe(4);
     expect(glassStage('glass-12')?.masteryStars).toBe(3);
-    expect(glassStage('glass-13')).toBeUndefined();
+    expect(glassPosition(glassStage('glass-13')!)).toBe(11);
+    expect(glassStage('glass-14')).toBeUndefined();
     expect(glassStage('bakery-1')).toBeUndefined();
   });
 
@@ -64,6 +77,12 @@ describe('glass levels', () => {
     expect(new Set(kinds(9))).toEqual(new Set(['count']));
     expect(new Set(kinds(10))).toEqual(new Set(['build']));
     expect(new Set(kinds(11))).toEqual(new Set(['view']));
+    const builds = (n: number) =>
+      createCommission(glassStage(`glass-${n}`)!, seeded(3)).map((t) =>
+        t.kind === 'build' ? t.from : null,
+      );
+    expect(new Set(builds(10))).toEqual(new Set(['plan']));
+    expect(new Set(builds(13))).toEqual(new Set(['views']));
     expect(new Set(kinds(12)).size).toBeGreaterThanOrEqual(5);
     const lines = createCommission(glassStage('glass-4')!, seeded(5)).map((t) =>
       t.kind === 'mirror' ? t.window.line : null,
@@ -125,6 +144,52 @@ describe('glass levels', () => {
         expect(keys[task.answer]).toBe(pictureKey(towerView(tower, side)));
         expect(task.choices.length).toBeGreaterThanOrEqual(2);
       }
+    }
+  });
+
+  it('takes any tower that looks like both views, and says which view is still wrong', () => {
+    const goal = parseTower(['21', '10']);
+    const task = { kind: 'build', tower: goal, from: 'views' } as const;
+    expect(towerDone(task, goal.heights)).toBe(true);
+    expect(towerDone(task, [2, 1, 0, 1])).toBe(true);
+    expect(viewMismatches(goal, [2, 1, 0, 0])).toEqual(['side']);
+    expect(viewMismatches(goal, [2, 0, 1, 0])).toEqual(['front']);
+    expect(viewMismatches(goal, [0, 0, 0, 0])).toEqual(['front', 'side']);
+    // A plan wants exactly its numbers.
+    expect(towerDone({ ...task, from: 'plan' }, [2, 1, 0, 1])).toBe(false);
+  });
+
+  it('asks for towers on plates where more than one tower looks like both views', () => {
+    for (const tower of FACE_TOWERS) {
+      expect(Math.max(...tower.heights)).toBeLessThanOrEqual(4);
+      if (tower.w === 1 || tower.d === 1) continue;
+      // The tallest tower the two views allow: each square as high as both its column and row.
+      const front = towerView(tower, 'front');
+      const side = towerView(tower, 'side');
+      const tall = (picture: typeof front, i: number) =>
+        picture.cells.filter((cell, index) => cell && index % picture.w === i).length;
+      const tallest = tower.heights.map((_, index) =>
+        Math.min(
+          tall(front, index % tower.w),
+          tall(side, tower.d - 1 - Math.floor(index / tower.w)),
+        ),
+      );
+      expect(viewMismatches(tower, tallest)).toEqual([]);
+      // Another right tower: the tallest one, or it with one cube fewer somewhere.
+      const others = [
+        tallest,
+        ...tallest.map((h, i) => tallest.map((g, j) => (i === j ? Math.max(0, h - 1) : g))),
+      ].filter(
+        (heights) =>
+          heights.join() !== tower.heights.join() && !viewMismatches(tower, heights).length,
+      );
+      expect(others.length).toBeGreaterThan(0);
+    }
+    for (let seed = 1; seed < 20; seed++) {
+      const sizes = createCommission(glassStage('glass-13')!, seeded(seed)).map((t) =>
+        t.kind === 'build' ? t.tower.w * t.tower.d : 0,
+      );
+      expect(sizes[5]).toBeGreaterThan(sizes[0]);
     }
   });
 

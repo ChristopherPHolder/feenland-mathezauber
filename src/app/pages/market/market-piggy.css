@@ -1,0 +1,567 @@
+/* Lumi's piggy bank: the chip on the market cards and the piggy bank screen it opens. */
+:host {
+  display: block;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.piggy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 16px 6px 8px;
+  border: 2px solid #f3a6c8;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #f3a6c8;
+}
+.piggy-chip:hover {
+  background: var(--pink-ground);
+}
+.chip-jar {
+  width: 40px;
+}
+.chip-text {
+  display: grid;
+  text-align: start;
+  line-height: 1.15;
+}
+.chip-text span {
+  font-variant-numeric: tabular-nums;
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.chip-wish {
+  font-size: 26px;
+}
+.piggy-chip.is-ready {
+  border-color: var(--gold-deep);
+  box-shadow: 0 3px 0 var(--gold-deep);
+  animation: ready-glow 1.6s ease-in-out infinite;
+}
+@keyframes ready-glow {
+  50% {
+    box-shadow:
+      0 3px 0 var(--gold-deep),
+      0 0 0 6px #ffd25e88;
+  }
+}
+
+/* The piggy bank screen. */
+.piggy-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  border: 0;
+  background: transparent;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.piggy-dialog:modal {
+  overscroll-behavior: contain;
+}
+.piggy-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+.piggy-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(23 37 85 / 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.card {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+  padding: 14px 18px 18px;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(#fff4fa, var(--cream) 40%);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  box-sizing: border-box;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(21px, 4vw, 28px);
+}
+h2:focus {
+  outline: none;
+}
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px #d9c7b3;
+}
+.button {
+  margin: 0;
+}
+
+/* Wish list */
+.pick-help {
+  margin: 0;
+  color: var(--muted);
+}
+.wish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wish-card {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border: 3px solid #f0dcc6;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.wish-card:hover {
+  border-color: var(--pink);
+}
+.wish-card[aria-pressed='true'] {
+  border-color: var(--pink);
+  background: var(--pink-ground);
+}
+.wish-art {
+  font-size: clamp(38px, 9cqi, 56px);
+  line-height: 1.1;
+}
+.wish-name {
+  font-weight: 600;
+  text-align: center;
+}
+.wish-price {
+  color: var(--pink-deep);
+  font-size: 20px;
+}
+.wish-visits {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Piggy bank */
+.bank {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 16px;
+}
+.bank-jar {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.bank-jar app-market-piggy-jar {
+  width: min(100%, 210px);
+}
+.bank-jar strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.bank-side {
+  display: grid;
+  gap: 10px;
+}
+.goal {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  border: 2px solid #f3a6c8;
+}
+.goal-art {
+  grid-row: span 2;
+  font-size: 52px;
+  line-height: 1;
+}
+.goal-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+}
+.goal-text span:first-child {
+  width: 100%;
+  color: var(--muted);
+  font-size: 14px;
+}
+.goal-text strong {
+  font-size: 20px;
+}
+.goal-price {
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.change {
+  justify-self: start;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid var(--sky-deep);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--sky-deep);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.ready {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+.visits p {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.visit-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visit-dots li {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px dashed var(--gold-deep);
+  background: #fff7dc;
+}
+.visit-dots .more {
+  border: 0;
+  background: none;
+  line-height: 1;
+  color: var(--amber-ink);
+}
+.ask-open {
+  border: 2px dashed var(--gold-deep);
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+}
+.ask-open small {
+  font-size: 14px;
+  font-weight: 400;
+}
+.ask {
+  display: grid;
+  gap: 6px;
+}
+.ask-title,
+.ask-done {
+  margin: 0;
+  font-weight: 600;
+}
+.ask-done {
+  color: var(--success-strong);
+}
+.typed {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  text-align: center;
+}
+.typed .empty {
+  color: var(--muted);
+}
+.status {
+  margin: 0;
+  min-height: 1.4em;
+  font-weight: 600;
+}
+.status:empty {
+  display: none;
+}
+
+/* Sticker book and wish book */
+.books {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.book h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sky-deep);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.book h3 span {
+  margin-left: 6px;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.slots li {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px dashed #d9b88f;
+  color: #a2835e;
+  font-size: 15px;
+}
+.slots.wishes li {
+  border-radius: 8px;
+}
+.slots li.owned {
+  border: 2px solid var(--sun);
+  background: var(--warm-ground);
+  font-size: 18px;
+}
+
+/* Unwrapping the wish */
+.present {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 180px;
+  height: 180px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+button.present {
+  animation: wobble 1.4s ease-in-out infinite;
+}
+.present-box {
+  position: absolute;
+  bottom: 10px;
+  width: 120px;
+  height: 96px;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, #0000 44%, var(--gold) 44% 56%, #0000 56%),
+    linear-gradient(#ff7eb3, #e6588f);
+}
+.present-lid {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  top: -24px;
+  height: 28px;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, #0000 44%, var(--gold) 44% 56%, #0000 56%),
+    linear-gradient(#ff9cc4, #ff7eb3);
+}
+.present-lid::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 44px;
+  height: 24px;
+  translate: -50% 0;
+  border: 7px solid var(--gold);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+  box-sizing: border-box;
+}
+.present-wish {
+  position: relative;
+  z-index: 1;
+  font-size: 92px;
+  animation: pop 900ms 250ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.is-open .present-lid {
+  animation: lid-off 700ms ease-out both;
+}
+.is-open .present-box {
+  opacity: 0.35;
+}
+.burst {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffd25e 0 10deg, #0000 10deg 30deg);
+  mask-image: radial-gradient(circle, #000 20%, #0000 70%);
+  animation: spin 8s linear infinite;
+}
+.got {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+@keyframes wobble {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -4deg;
+  }
+  75% {
+    rotate: 4deg;
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0;
+    translate: 0 40px;
+  }
+}
+@keyframes lid-off {
+  to {
+    translate: 60px -90px;
+    rotate: 35deg;
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piggy-chip.is-ready,
+  button.present,
+  .burst,
+  .present-wish,
+  .is-open .present-lid {
+    animation: none;
+  }
+  .is-open .present-lid {
+    opacity: 0;
+  }
+}
+
+/* Phones: everything stacks and shrinks so the screen fits without scrolling. */
+@container (max-width: 520px) {
+  .wish-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bank {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    gap: 10px;
+  }
+  .goal {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .goal-art {
+    grid-row: auto;
+    font-size: 40px;
+  }
+  .books {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A phone on its side: a smaller jar so the whole piggy bank fits the screen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .card {
+    gap: 8px;
+    padding: 10px 16px 12px;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+  .bank-jar app-market-piggy-jar {
+    width: 96px;
+  }
+  .goal {
+    padding: 6px 10px;
+  }
+  .goal-art {
+    font-size: 40px;
+  }
+  .books {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .slots li {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  .wish-art {
+    font-size: 34px;
+  }
+  .wish-card {
+    padding: 6px;
+  }
+  .present {
+    width: 140px;
+    height: 140px;
+  }
+}
+
+/* While the number pad is out, the wish card shrinks to its name and price. */
+.is-asking .change,
+.is-asking .goal-text span:first-child {
+  display: none;
+}
+.is-asking .goal {
+  padding: 6px 12px;
+}
+.is-asking .goal-art {
+  grid-row: auto;
+  font-size: 36px;
+}
+.ask {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.ask ui-number-pad {
+  grid-column: 1 / -1;
+}

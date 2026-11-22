@@ -1,5 +1,6 @@
 import type { Level } from './catalog';
 import type { MessageKey } from './messages';
+import { lessonRound } from './schoolbook/schoolbook';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type Pace = 'relaxed' | 'steady' | 'quick';
 export type Skill =
@@ -28,6 +29,8 @@ export interface PracticeConfig {
   readonly rows?: readonly number[];
   /** A name for the stage when the skill's own name is too broad, like "Times 3 and 4". */
   readonly title?: MessageKey;
+  /** A Zahlenreise 2 lesson (`zr2-31`): its own questions replace the skill's pools. */
+  readonly lesson?: string;
 }
 export interface Question {
   readonly text: string;
@@ -35,9 +38,38 @@ export interface Question {
 }
 /** How a halving question starts: "Half of 14 = □". `localQuestion` translates it. */
 export const HALF_OF = 'Half of';
-/** Question text in the child's language: "Half of" and the division sign as their school writes it. */
-export function localQuestion(text: string, words: { halfOf: string; divide: string }): string {
-  return text.replace(HALF_OF, words.halfOf).replace('÷', words.divide);
+/** How a language writes a question: "Half of", the signs and the place-value letters. */
+export interface QuestionWords {
+  readonly halfOf: string;
+  readonly divide: string;
+  /** The times sign: German schools write 7 · 2. */
+  readonly times?: string;
+  /** Hundreds, tens and ones: 4 T 7 O is 4 Z 7 E in German. */
+  readonly place?: { readonly hundreds: string; readonly tens: string; readonly ones: string };
+}
+/** The words for `localQuestion` in the child's language. */
+export function questionWords(t: (key: MessageKey) => string): QuestionWords {
+  return {
+    halfOf: t('halfOf'),
+    divide: t('divide'),
+    times: t('timesSign'),
+    place: { hundreds: t('placeHundreds'), tens: t('placeTens'), ones: t('placeOnes') },
+  };
+}
+/** Question text in the child's language: "Half of" and the signs as their school writes them. */
+export function localQuestion(text: string, words: QuestionWords): string {
+  const { place } = words;
+  const local = text
+    .replace(HALF_OF, words.halfOf)
+    .replaceAll('÷', words.divide)
+    .replaceAll('×', words.times ?? '×');
+  return place
+    ? local.replace(
+        /(\d|□) ([HTO])\b/g,
+        (_, digit: string, letter: 'H' | 'T' | 'O') =>
+          `${digit} ${{ H: place.hundreds, T: place.tens, O: place.ones }[letter]}`,
+      )
+    : local;
 }
 /** Questions per castle stage: about two minutes of battle at a steady pace. */
 export const STAGE_QUESTIONS = 10;
@@ -56,11 +88,20 @@ export type CastleGroup =
   | 'castleAdding'
   | 'castleTakeAway'
   | 'castleTimes'
+  | 'castleBigTimes'
   | 'castleSharing'
   | 'castleMixed';
+/** The rows a single-table stage can practise, each with its own name: "The 6 times table". */
+type TableRow = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+/** One times table on its own, so a child learns the tables one by one and sees which is which. */
+function table(key: number, group: CastleGroup, row: TableRow, example: string): StageDefinition {
+  return { key, group, skill: 'times', max: 100, example, rows: [row], title: `timesRow${row}` };
+}
 /**
  * The castle's stages from easiest to hardest, in topic groups. Ids 1 to 11 are the original
- * path to 30; later ids were added when the path grew to 100 and the times tables.
+ * path to 30; later ids were added when the path grew to 100 and the times tables. Ids 31 to 40
+ * split the tables into one stage per table, in the order schools teach them (×2, ×10, ×5, ×3,
+ * ×4, then ×6 to ×9), each followed by a stage that mixes the tables just learnt.
  */
 const stages: readonly StageDefinition[] = [
   { key: 1, group: 'castleNumbers', skill: 'placeValue', max: 20, example: '17 = 10 + □' },
@@ -79,6 +120,9 @@ const stages: readonly StageDefinition[] = [
   { key: 7, group: 'castleTakeAway', skill: 'subtractionSkill', max: 30, example: '25 − □ = 19' },
   { key: 8, group: 'castleTakeAway', skill: 'startingNumber', max: 30, example: '□ − 8 = 12' },
   { key: 19, group: 'castleTakeAway', skill: 'subtractionSkill', max: 100, example: '63 − □ = 58' },
+  table(31, 'castleTimes', 2, '2 × 7 = □'),
+  table(32, 'castleTimes', 10, '10 × 4 = □'),
+  table(33, 'castleTimes', 5, '5 × 8 = □'),
   {
     key: 20,
     group: 'castleTimes',
@@ -88,7 +132,8 @@ const stages: readonly StageDefinition[] = [
     rows: [2, 5, 10],
     title: 'timesEasyRows',
   },
-  { key: 10, group: 'castleTimes', skill: 'times', max: 30, example: '3 × 4 = □' },
+  table(34, 'castleTimes', 3, '3 × 6 = □'),
+  table(35, 'castleTimes', 4, '4 × 6 = □'),
   {
     key: 21,
     group: 'castleTimes',
@@ -98,17 +143,31 @@ const stages: readonly StageDefinition[] = [
     rows: [3, 4],
     title: 'timesThreeFour',
   },
+  { key: 10, group: 'castleTimes', skill: 'times', max: 30, example: '3 × 4 = □' },
+  { key: 11, group: 'castleTimes', skill: 'missingFactor', max: 30, example: '3 × □ = 12' },
+  table(36, 'castleBigTimes', 6, '6 × 4 = □'),
+  table(37, 'castleBigTimes', 7, '7 × 3 = □'),
+  table(38, 'castleBigTimes', 8, '8 × 5 = □'),
+  table(39, 'castleBigTimes', 9, '9 × 6 = □'),
   {
     key: 22,
-    group: 'castleTimes',
+    group: 'castleBigTimes',
     skill: 'times',
     max: 100,
     example: '7 × 8 = □',
     rows: [6, 7, 8, 9],
     title: 'timesBigRows',
   },
-  { key: 11, group: 'castleTimes', skill: 'missingFactor', max: 30, example: '3 × □ = 12' },
-  { key: 23, group: 'castleTimes', skill: 'missingFactor', max: 100, example: '6 × □ = 42' },
+  {
+    key: 40,
+    group: 'castleBigTimes',
+    skill: 'times',
+    max: 100,
+    example: '8 × 4 = □',
+    rows: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+    title: 'timesAllRows',
+  },
+  { key: 23, group: 'castleBigTimes', skill: 'missingFactor', max: 100, example: '6 × □ = 42' },
   { key: 25, group: 'castleSharing', skill: 'halves', max: 20, example: `${HALF_OF} 14 = □` },
   { key: 26, group: 'castleSharing', skill: 'halves', max: 100, example: `${HALF_OF} 48 = □` },
   {
@@ -262,6 +321,7 @@ function rowQuestions(
   max: number,
   difficulty: Difficulty,
 ): Question[] {
+  if (skill === 'times' && rows.length === 1) return tableQuestions(rows[0]!, difficulty);
   const questions: Question[] = [];
   for (const row of rows)
     for (let other = 2; other <= 10 && row * other <= max; other++) {
@@ -273,6 +333,19 @@ function rowQuestions(
         rowFirst ? timesQuestion(skill, row, other, true) : timesQuestion(skill, other, row, false),
       );
     }
+  return questions;
+}
+/**
+ * A single table, in both orders (6 × 4 and 4 × 6), so a round has ten different facts. Easy
+ * runs from 1 × to 6 ×, medium from 2 × to 10 ×, hard keeps to the bigger half, 5 × to 10 ×.
+ */
+function tableQuestions(row: number, difficulty: Difficulty): Question[] {
+  const [first, last] = difficulty === 'easy' ? [1, 6] : difficulty === 'hard' ? [5, 10] : [2, 10];
+  const questions: Question[] = [];
+  for (let other = first; other <= last; other++) {
+    questions.push({ text: `${row} × ${other} = □`, answer: row * other });
+    if (other !== row) questions.push({ text: `${other} × ${row} = □`, answer: row * other });
+  }
   return questions;
 }
 /**
@@ -351,6 +424,7 @@ export function createRound(
   difficulty: Difficulty,
   random = Math.random,
 ): readonly Question[] {
+  if (config.lesson) return lessonRound(config.lesson, difficulty, random);
   const pool = [...questionPool(config, difficulty)];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

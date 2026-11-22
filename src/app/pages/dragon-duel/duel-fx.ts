@@ -21,7 +21,7 @@ import {
   Vector3,
 } from 'three';
 import { clamp01, easeOut, easeOutBack } from '../../shared/three/motion';
-import type { DragonElement } from '../hatchery/dragons';
+import type { DragonElement } from '../../core/dragons/dragons';
 import { ATTACK_COLORS } from './duel-looks';
 
 /** Effects for the duel arena, built once and reused, so a fight allocates nothing per hit. */

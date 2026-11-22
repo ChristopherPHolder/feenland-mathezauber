@@ -14,16 +14,17 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, RewardBurst } from '@feenland/ui';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ScalesItem } from './scales-art';
 import { ScalesDemo, DemoKind } from './scales-demo';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
-import { guide, GUIDED_LINES, IDLE_GUIDE } from './scales-guide';
+import { GUIDE_KEY, GUIDED_LINES, IDLE_GUIDE } from './scales-guide';
 import {
   cookPoints,
   HEARTY_STREAK,
@@ -69,6 +70,7 @@ import { scalesText, ScalesMessageKey } from './scales-messages';
 import { ScalesScene } from './scales-scene';
 import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
+import { saved } from '../../core/saved';
 
 type RewardKind = 'cooked' | 'first' | 'hearty' | 'feast';
 
@@ -178,7 +180,7 @@ export class Scales {
     return false;
   });
   protected readonly paces = SCALES_PACES;
-  protected readonly pace = signal<ScalesPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseScalesPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly soupTotal = signal(0);
@@ -189,7 +191,8 @@ export class Scales {
 
   protected readonly coachOpen = signal(false);
   /** The first few lines on a device always show what to tap next. */
-  private readonly learning = signal(guide.count() < GUIDED_LINES);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guide.count() < GUIDED_LINES);
   /** The child has waited a while without tapping. */
   private readonly idle = signal(false);
 
@@ -569,11 +572,6 @@ export class Scales {
 
   protected selectPace(pace: ScalesPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
     if (this.started() && pace === 'off') {
       this.stopSoup();
       this.soupTotal.set(0);
@@ -718,7 +716,7 @@ export class Scales {
       fewest: round.fewest + (fewest ? 1 : 0),
       counters: { ...round.counters, cooks: round.counters.cooks + 1 },
     });
-    if (guide.add() >= GUIDED_LINES) this.learning.set(false);
+    if (this.guide.add() >= GUIDED_LINES) this.learning.set(false);
     this.sounds.play('level', streak);
     this.sounds.play('splash');
     if (streak === HEARTY_STREAK) {
@@ -961,14 +959,6 @@ export class Scales {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): ScalesPace {
-    try {
-      return parseScalesPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private fresh(): Round {
