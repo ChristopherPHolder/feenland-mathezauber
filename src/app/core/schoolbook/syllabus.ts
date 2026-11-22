@@ -70,7 +70,7 @@ export const lessons: readonly Lesson[] = [
   lesson(68, '67–68', 3, '9 × 10 = □'),
   // Chapter 4, pages 69–84: ×1 and ×0, plus and minus to 100 without crossing, sharing.
   lesson(69, '69', 4, '7 × 1 = □'),
-  lesson(71, '71', 4, '0 × 6 = □'),
+  lesson(71, '71', 4, '8 × 0 = □'),
   lesson(72, '72–73', 4, '25 + 4 = □'),
   lesson(74, '74', 4, '46 + □ = 49'),
   lesson(75, '75–76', 4, '34 + 20 = □'),
@@ -100,7 +100,7 @@ export const lessons: readonly Lesson[] = [
   // Chapter 8, pages 151–165: doubling and halving, ×6 and ×8, mental maths.
   lesson(151, '151–153', 8, '2 × 34 = □'),
   lesson(154, '154–156', 8, 'Half of 46 = □'),
-  lesson(157, '157–158', 8, '6 × 7 = □'),
+  lesson(157, '157–158', 8, '7 × 6 = □'),
   lesson(159, '159–161', 8, '7 × 8 = □'),
   lesson(162, '162–164', 8, '54, 58, 62, □'),
   lesson(165, '165', 8, '48 ÷ 8 = □'),
