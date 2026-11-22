@@ -204,6 +204,9 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        @if (!freeTrip()) {
+          <app-level-winnings [levelId]="levelId()" />
+        }
         <div class="outcome-actions">
           @if (freeTrip()) {
             <button class="button primary" type="button" (click)="started.set(false)">
@@ -216,16 +219,15 @@
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
           @if (!freeTrip()) {
-            <button class="button secondary" type="button" (click)="play()">
+            <button
+              class="button"
+              [class.primary]="!nextLink()"
+              [class.secondary]="!!nextLink()"
+              type="button"
+              (click)="play()"
+            >
               {{ t('again') }}
             </button>
           }

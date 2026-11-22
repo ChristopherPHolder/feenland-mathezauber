@@ -18,6 +18,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -118,6 +119,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-fireworks',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -477,10 +479,6 @@ export class Fireworks {
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.newShape.set(this.scores.collect(this.level().shape));
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   /** Number keys answer (two digits on a 1–20 pad) and P peeks. */

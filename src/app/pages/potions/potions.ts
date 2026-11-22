@@ -18,6 +18,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -118,6 +119,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
 @Component({
   selector: 'app-potions',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -611,10 +613,6 @@ export class Potions {
     } else if (!this.document.hidden && !this.tick && this.round().phase !== 'brewed') {
       this.armSand();
     }
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   /** Keys 1–4 pick bottles, + − × ÷ (or * / :) pick spells, Backspace undoes a mix. */

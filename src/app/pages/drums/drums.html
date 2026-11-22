@@ -32,9 +32,9 @@
     <app-drum-outcome
       [result]="result"
       [rows]="rows()"
+      [levelId]="levelId()"
       [next]="nextLink()"
       (again)="begin()"
-      (celebrate)="celebrate()"
     />
   } @else {
     <div class="hud">

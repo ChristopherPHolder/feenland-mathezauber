@@ -6,7 +6,7 @@ import { routes } from '../../app.routes';
 import { emptyProgress } from '../../core/catalog';
 import { ProgressService } from '../../core/progress';
 import { LocaleService } from '../../core/locale';
-import { Locale } from '../../core/messages';
+import { en as app, Locale } from '../../core/messages';
 import { BUBBLE_PACE_KEY } from './bubble-pace';
 import { COACH_KEY } from './coach-memory';
 import { CrocodileGame } from './crocodile-game';
@@ -117,9 +117,10 @@ describe('the hungry crocodile game', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.mastered).toContain('crocodile-1');
     expect(progress.stars?.['crocodile-1']).toBe(3);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    element.querySelector<HTMLButtonElement>('button.button.secondary')!.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'crocodile-1']);
+    // The winnings open over the card by themselves: three stars and the mastery award.
+    const winnings = element.querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
+    expect(winnings.textContent).toContain(app.masteryEarned);
   });
   it('shows help after a wrong pick, counts one mistake per snack and still offers the next level', () => {
     const fixture = TestBed.createComponent(CrocodileGame);

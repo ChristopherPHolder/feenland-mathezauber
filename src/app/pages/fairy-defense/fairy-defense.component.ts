@@ -28,6 +28,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { GameHeader } from '../../shared/game-header';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { advance, Battle, cast, freshBattle, resolveSpell, revealHint, timeOut } from './battle';
 import { CastleOptions, CastleSettings } from './castle-settings';
@@ -53,6 +54,7 @@ import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
     FuseTimer,
     SlipCallout,
     LostProgress,
+    LevelWinnings,
   ],
   providers: [GameAudio],
   templateUrl: './fairy-defense.component.html',
@@ -172,6 +174,16 @@ export class FairyDefenseComponent {
   protected readonly earnedStars = computed(() =>
     waveStars(this.battle().wave.encounters.length, this.battle().gems),
   );
+  /**
+   * The level a finished round counts for: the practice stage, or the castle once every wave
+   * of the campaign is won. Other waves only fill in the wave map.
+   */
+  protected readonly resultLevelId = computed(() => {
+    if (this.battle().phase !== 'complete') return null;
+    const training = this.training();
+    if (training) return training.id ?? `practice-30-${training.stage}`;
+    return this.campaign.finished() ? 'defend-fairy-castle' : null;
+  });
   protected readonly dots = Array.from({ length: 10 }, (_, index) => index);
   /** Where the games hub lands when leaving: this game's section, or the practice stage. */
   protected readonly gamesAnchor = computed(() => {
@@ -483,14 +495,9 @@ export class FairyDefenseComponent {
       })
     );
   }
+  /** The castle's own celebration page once the whole campaign is won. */
   protected celebrate() {
-    if (this.recordCompletion())
-      void this.router.navigate([
-        '/complete',
-        this.training()
-          ? (this.training()!.id ?? `practice-30-${this.training()!.stage}`)
-          : 'defend-fairy-castle',
-      ]);
+    if (this.recordCompletion()) void this.router.navigate(['/complete', 'defend-fairy-castle']);
   }
   protected visibilityChanged() {
     if (this.document.hidden && this.started() && !this.paused()) this.openPause();

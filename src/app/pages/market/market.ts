@@ -20,6 +20,7 @@ import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
@@ -142,6 +143,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 @Component({
   selector: 'app-market',
   imports: [
+    LevelWinnings,
     NgOptimizedImage,
     RouterLink,
     Icon,
@@ -870,10 +872,6 @@ export class Market {
     this.sounds.play('win');
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   protected rewardWait() {

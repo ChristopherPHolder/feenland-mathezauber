@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -101,7 +101,6 @@ export class Drums {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(DrumSounds);
   protected readonly scores = inject(DrumScores);
@@ -556,22 +555,6 @@ export class Drums {
       saveFailed: !saved,
     });
     this.finale.set(false);
-  }
-
-  protected celebrate() {
-    const result = this.result();
-    if (!result) return;
-    if (
-      this.completion.result()?.levelId === this.levelId() ||
-      this.completion.finish({
-        levelId: this.levelId(),
-        completed: true,
-        mastered: isMastered(this.stage(), result.stars),
-        stars: result.stars,
-      })
-    )
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.result.set({ ...result, saveFailed: true });
   }
 
   protected pause() {
