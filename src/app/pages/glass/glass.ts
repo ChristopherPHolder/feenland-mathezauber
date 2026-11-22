@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -19,6 +20,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { outlineSolution } from './glass-designs';
@@ -137,6 +139,8 @@ const BANNER_TIME = 2600;
 const GUIDED = 3;
 /** How long a child may wait before the next controls hop again. */
 const IDLE_GUIDE = 6000;
+/** The kiln's last seconds: the workshop tune hurries. */
+const HURRY_MS = 5000;
 /** Pixels a finger may wobble on a tray piece and still count as a tap, not a drag. */
 const TAP_SLOP = 8;
 const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogram', 'rectangle'];
@@ -159,7 +163,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     TowerPicture,
     TowerSketch,
   ],
-  providers: [GlassSounds],
+  providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',
   styleUrls: ['./glass.css', './glass-play.css', './glass-board.css'],
   host: {
@@ -178,6 +182,7 @@ export class Glass {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GlassSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(GlassScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -473,6 +478,8 @@ export class Glass {
   constructor() {
     effect(() => {
       if (this.started()) this.p.explore('shapes');
+      // The level picker: the workshop tune, calm.
+      else untracked(() => this.music.play('glass', 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -515,6 +522,7 @@ export class Glass {
     this.saveFailed.set(false);
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('glass', 1);
     this.sounds.play('start');
     this.beginTask();
     this.armIdle();
@@ -988,6 +996,7 @@ export class Glass {
       this.sounds.play('rainbow');
       this.showBanner('rainbowBanner');
     }
+    this.mood();
     this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
     this.focus('.next-button');
   }
@@ -1004,6 +1013,7 @@ export class Glass {
       lineGlow: lineGlow || round.lineGlow,
       note: null,
     });
+    this.mood();
   }
 
   protected next() {
@@ -1024,7 +1034,11 @@ export class Glass {
         lineGlow: false,
         hop: null,
       });
-      if (index === round.tasks.length - 1) this.showBanner('showpieceBanner');
+      if (index === round.tasks.length - 1) {
+        this.showBanner('showpieceBanner');
+        this.sounds.play('showpiece');
+      }
+      this.mood();
       this.beginTask();
       return;
     }
@@ -1032,7 +1046,8 @@ export class Glass {
     this.saveFailed.set(!this.record());
     const result = this.scores.finish(this.levelId(), round.score, round.showpiece);
     this.newBest.set(result.best);
-    this.sounds.play('jingle');
+    const fanfare = this.music.win(this.stars());
+    if (result.best) this.sounds.play('best', 0, fanfare / 1000 + 0.2);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -1223,6 +1238,7 @@ export class Glass {
     const count = () => {
       const left = Math.max(0, this.kilnDue - Date.now());
       this.secondsLeft.set(Math.ceil(left / 1000));
+      this.music.hurry(left > 0 && left <= HURRY_MS);
       if (left > 0) return;
       this.stopKiln();
       this.patch({ cooled: true, note: this.round().help ? this.round().note : { key: 'cooled' } });
@@ -1235,6 +1251,14 @@ export class Glass {
   private stopKiln() {
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
+  }
+
+  /** The band plays everything on a hot streak and for the showpiece. */
+  private mood() {
+    const round = this.round();
+    if (round.complete) return;
+    this.music.intensity(this.showpiece() || round.streak >= RAINBOW_STREAK ? 2 : 1);
   }
 
   protected visibilityChanged() {
@@ -1281,12 +1305,14 @@ export class Glass {
       this.kilnRemaining = Math.max(0, this.kilnDue - Date.now());
       this.stopKiln();
     }
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     const round = this.round();
     if (this.kilnTotal() && !round.cooled && round.phase !== 'fired' && !this.document.hidden)
       this.armKiln();

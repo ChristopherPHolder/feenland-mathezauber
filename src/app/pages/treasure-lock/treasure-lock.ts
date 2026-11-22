@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -76,11 +78,13 @@ type Status = 'ready' | 'thorn' | 'gem' | 'sand' | 'fever' | 'opened';
 const PACE_KEY = 'feenland.treasure-lock-pace.v1';
 const BOUNCE_DELAY = 480;
 const OPEN_DELAY = 2600;
+/** The hourglass's last seconds, when the band hurries and the clock ticks. */
+const HURRY_SECONDS = 3;
 
 @Component({
   selector: 'app-treasure-lock',
   imports: [RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
-  providers: [LockSounds],
+  providers: [LockSounds, GameMusic],
   templateUrl: './treasure-lock.html',
   styleUrls: ['./treasure-lock.css', './treasure-lock-play.css'],
   host: {
@@ -96,6 +100,7 @@ export class TreasureLock {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(LockSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(LockScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -214,10 +219,17 @@ export class TreasureLock {
   private tick?: ReturnType<typeof setInterval>;
   private sandDue = 0;
   private sandRemaining = 0;
+  /** The last whole second the hourglass ticked for. */
+  private ticked = 0;
 
   constructor() {
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The level list plays the jungle tune calmly; the drums join when the hunt starts.
+    effect(() => {
+      this.stage();
+      untracked(() => this.music.play('treasure', 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -267,6 +279,7 @@ export class TreasureLock {
     this.saveFailed.set(false);
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('treasure', 1);
     this.sounds.play('start');
     this.startSand();
     this.focusSpells();
@@ -344,6 +357,7 @@ export class TreasureLock {
       gain: coins,
     });
     this.hatchery.warm();
+    this.followBand();
     this.status.set(streak === FEVER_STREAK ? 'fever' : 'opened');
     this.sounds.reward(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'open', stars);
     this.timer = setTimeout(() => this.advance(), OPEN_DELAY);
@@ -367,6 +381,7 @@ export class TreasureLock {
         phase: 'ready',
       });
       this.status.set('ready');
+      this.followBand();
       this.startSand();
       this.focusSpells();
       return;
@@ -374,7 +389,10 @@ export class TreasureLock {
     this.round.set({ ...round, phase: 'complete' });
     this.saveFailed.set(!this.record());
     this.newBest.set(this.scores.record(this.levelId(), round.score));
-    this.sounds.play('win');
+    // The winner's fanfare by stars, with the treasure pouring out under it and a new best after.
+    const ms = this.music.win(roundStars(round.keys));
+    this.sounds.play('win', 0.9);
+    if (this.newBest()) this.sounds.play('best', Math.min(ms, 2400) / 1000);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -391,7 +409,14 @@ export class TreasureLock {
     this.sandDue = Date.now() + this.sandRemaining;
     const count = () => {
       const left = Math.max(0, this.sandDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
+      const seconds = Math.ceil(left / 1000);
+      this.secondsLeft.set(seconds);
+      // The last seconds of sand: the band hurries and the clock ticks.
+      this.music.hurry(left > 0 && seconds <= HURRY_SECONDS);
+      if (left > 0 && seconds <= HURRY_SECONDS && seconds !== this.ticked) {
+        this.ticked = seconds;
+        this.music.tick(seconds === 1);
+      }
       if (left > 0) return;
       this.stopSand();
       this.round.update((round) => ({ ...round, crystal: 'faded' }));
@@ -405,6 +430,14 @@ export class TreasureLock {
   private stopSand() {
     clearInterval(this.tick);
     this.tick = undefined;
+    this.ticked = 0;
+    this.music.hurry(false);
+  }
+
+  /** Everything plays for the big chest at the end and on a run of perfect chests. */
+  private followBand() {
+    const round = this.round();
+    this.music.intensity(this.big() || round.streak >= FEVER_STREAK - 1 ? 2 : 1);
   }
 
   protected visibilityChanged() {

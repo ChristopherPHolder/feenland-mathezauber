@@ -20,10 +20,12 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
 import {
   answer,
   createRace,
+  FINAL_STRETCH,
   finalSparkles,
   gapTo,
   inFinalStretch,
@@ -103,7 +105,7 @@ const MODE_EMBLEM: Readonly<Record<RaceMode, string>> = { race: '🏁', chase: '
 @Component({
   selector: 'app-unicorn-race',
   imports: [RouterLink, Icon, GameHeader, RaceScene, RaceOverview, RacerArt, HorseStable],
-  providers: [RaceSounds],
+  providers: [RaceSounds, GameMusic],
   templateUrl: './unicorn-race.html',
   styleUrls: ['./unicorn-race.css', './race-intro.css', './race-play.css', './race-themes.css'],
   host: {
@@ -124,6 +126,7 @@ export class UnicornRace {
   protected readonly i = inject(LocaleService);
   protected readonly store = inject(RaceStore);
   protected readonly sounds = inject(RaceSounds);
+  private readonly music = inject(GameMusic);
   private readonly completion = inject(CompletionService);
   private readonly progress = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
@@ -330,6 +333,8 @@ export class UnicornRace {
     return this.store.completedCups();
   });
   private stretchCalled = false;
+  /** The band's intensity during the race: 2 for a rainbow dash or a close finish. */
+  private bandLevel = 1;
   constructor() {
     this.progress.explore('tens');
     inject(DestroyRef).onDestroy(() => this.stopTimers());
@@ -338,6 +343,8 @@ export class UnicornRace {
       this.levelId();
       this.stopTimers();
       this.countdown.set(null);
+      // The menus play the race tune calmly; the band joins in when the race starts.
+      untracked(() => this.music.play('race', 0));
     });
     effect(() => {
       if (this.phase() === 'finished')
@@ -456,6 +463,8 @@ export class UnicornRace {
     this.gainBase = 0;
     this.newOutfit.set(null);
     this.stretchCalled = false;
+    this.bandLevel = 1;
+    this.music.play('race', 1);
     this.phase.set('countdown');
     const steps = ['3', '2', '1', this.t('go')];
     steps.forEach((step, index) =>
@@ -482,6 +491,14 @@ export class UnicornRace {
       ),
     );
   }
+  /** Everything plays for a rainbow dash or when anyone is close to the finish. */
+  private setBandLevel(race: RaceState) {
+    const close = race.racers.some((racer) => racer.position >= race.length * FINAL_STRETCH);
+    const level = isRainbow(race) || close ? 2 : 1;
+    if (level === this.bandLevel) return;
+    this.bandLevel = level;
+    this.music.intensity(level);
+  }
   private nextQuestion() {
     this.question.set(raceQuestion(this.stage().skill, Math.random, this.question().text));
     this.struck.set([]);
@@ -499,8 +516,9 @@ export class UnicornRace {
     this.race.set(next);
     if (correct) {
       this.hatchery.warm();
+      this.setBandLevel(next);
       const rainbow = isRainbow(next);
-      this.sounds.play(rainbow ? 'rainbow' : 'gallop');
+      this.sounds.play(rainbow ? 'rainbow' : 'gallop', next.streak - 1);
       this.flashFeedback(rainbow ? { kind: 'rainbow', streak: next.streak } : { kind: 'gallop' });
       this.flash(this.sparklePop, 500);
       // A double tap must not answer the next question blindly.
@@ -516,6 +534,7 @@ export class UnicornRace {
       this.nextQuestion();
     } else {
       this.sounds.play('stumble');
+      this.setBandLevel(next);
       this.struck.update((struck) => [...struck, value]);
       this.flashFeedback({ kind: this.struck().length > 1 ? 'wrongAgain' : 'wrong' }, 1600);
       requestAnimationFrame(() => this.focusOpenAnswer());
@@ -539,9 +558,10 @@ export class UnicornRace {
       this.flash(this.placePop, 500);
       this.announcement.set(this.t('youAre', { place: this.t(`place${place}` as RaceMessageKey) }));
     }
+    this.setBandLevel(next);
     if (!this.stretchCalled && !next.done && inFinalStretch(next)) {
       this.stretchCalled = true;
-      this.sounds.play('overtake');
+      this.sounds.play('stretch');
       this.flashFeedback({ kind: 'stretch' }, 1400);
       this.announcement.set(this.t('finalStretch'));
     }
@@ -576,6 +596,11 @@ export class UnicornRace {
     this.saveFailed.set(!recorded);
     this.cupsFailed.set(this.store.saveFailed());
     this.sounds.play(place === 1 ? 'win' : 'finish');
+    // The winner's fanfare by stars; a lost chase, a lost shadow race or last place gets the
+    // (comic) sad trombone. A new best rings out once the fanfare has had its moment.
+    const lost = place === 4 || (place > 1 && race.mode !== 'race');
+    const ms = lost ? this.music.lose() : this.music.win(stars);
+    if (this.newBest()) this.sounds.play('best', 0, Math.min(ms, 2200) / 1000);
     this.announcement.set(this.t(this.outcomeKey()));
     // Hold on the finish line for a moment: confetti, a cheering castle, then the podium.
     this.crossed.set(true);
@@ -607,6 +632,7 @@ export class UnicornRace {
   protected openStable() {
     this.stopTimers();
     this.countdown.set(null);
+    this.music.play('race', 0);
     this.phase.set('stable');
   }
   /** Back to the intro, with focus on the horse the child just made. */
@@ -618,6 +644,7 @@ export class UnicornRace {
   protected chooseRace() {
     this.stopTimers();
     this.countdown.set(null);
+    this.music.play('race', 0);
     this.phase.set('intro');
   }
   protected celebrate() {

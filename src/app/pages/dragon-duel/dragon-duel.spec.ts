@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
+import { GameMusic } from '../../shared/game-music';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { Duel } from './duel';
 import { DragonDuel } from './dragon-duel';
@@ -60,6 +61,7 @@ describe('Dragon Duels', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -153,11 +155,19 @@ describe('Dragon Duels', () => {
 
   it('sends the dragon for a nap after three zaps and offers another try', () => {
     localStorage.setItem('feenland.duel-pace.v1', 'fast');
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
+    const lose = vi.spyOn(GameMusic.prototype, 'lose');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup();
     start(fixture);
     vi.advanceTimersByTime(30_000);
     fixture.detectChanges();
     expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain('needs a nap');
+    // The band hurried while the zap charged, and the lost duel gets the sad trombone.
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(lose).toHaveBeenCalledTimes(1);
+    expect(win).not.toHaveBeenCalled();
     el(fixture).querySelector<HTMLButtonElement>('.outcome .button.primary')!.click();
     fixture.detectChanges();
     expect(duel(fixture)().hearts).toBe(3);
@@ -168,7 +178,12 @@ describe('Dragon Duels', () => {
     const fixture = setup();
     const hatchery = TestBed.inject(HatcheryStore);
     const completion = TestBed.inject(CompletionService);
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
+    const lose = vi.spyOn(GameMusic.prototype, 'lose');
+    expect(play).not.toHaveBeenCalledWith('duel', 1);
     start(fixture);
+    expect(play).toHaveBeenLastCalledWith('duel', 1);
     for (let turn = 0; turn < 20 && duel(fixture)().phase === 'fighting'; turn++) {
       tap(fixture, true);
       vi.advanceTimersByTime(800);
@@ -180,6 +195,8 @@ describe('Dragon Duels', () => {
     fixture.detectChanges();
     expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectTitle);
     expect(completion.result()).toMatchObject({ levelId: 'dragon-duel-1', stars: 3 });
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
+    expect(lose).not.toHaveBeenCalled();
     expect(hatchery.hatchery().answers).toBe(duel(fixture)().answered + 5);
     expect(el(fixture).querySelector('.outcome a.button')!.getAttribute('href')).toBe(
       '/adventure/dragon-duel-2',

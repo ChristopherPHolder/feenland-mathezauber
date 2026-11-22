@@ -18,6 +18,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -87,7 +88,7 @@ interface Answered {
 @Component({
   selector: 'app-drums',
   imports: [Icon, GameHeader, ThreeStage, DrumPath, DrumChart, DrumIntro, DrumOutcome, DrumDemo],
-  providers: [DrumSounds],
+  providers: [DrumSounds, GameMusic],
   templateUrl: './drums.html',
   styleUrls: ['./drums.css', './drums-play.css'],
   host: {
@@ -103,6 +104,7 @@ export class Drums {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(DrumSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(DrumScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -512,7 +514,9 @@ export class Drums {
     this.finale.set(true);
     this.sounds.roll(false);
     this.sounds.stopSong();
-    this.sounds.play('win');
+    // The song is over: the winner's fanfare by the stars it earned (drums keeps its own band).
+    const play = this.play();
+    if (play) this.music.win(drumStars(play.stats.firstTry, verseQuestions(play.mushrooms)));
     this.status.set(this.t('done'));
     this.finaleTimer = setTimeout(() => this.complete(), this.calm() ? CALM_FINALE_MS : FINALE_MS);
   }

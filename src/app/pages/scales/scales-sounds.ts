@@ -1,5 +1,8 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
+import { AudioEngine, type AudioBuses } from '../../core/audio/audio-engine';
+import { sparkle } from '../../core/audio/stingers';
 import { PlaytestStore } from '../../core/playtest-store';
+import { GameMusic } from '../../shared/game-music';
 
 export type ScalesSound =
   | 'start'
@@ -13,159 +16,183 @@ export type ScalesSound =
   | 'tick'
   | 'bubble'
   | 'trumpet'
-  | 'jingle';
+  | 'feast'
+  | 'best'
+  | 'dish';
+
+/** The minor pentatonic, to match the kitchen's tune in A minor: every step sounds right. */
+const STEPS = [0, 3, 5, 7, 10];
+const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS.length);
 
 /**
- * The kitchen's sounds, synthesised so nothing downloads: a brass weight clunking onto a pan,
+ * The kitchen's sounds, played on the app's shared audio engine in the key of the kitchen tune:
+ * the pot lid and a spoon to start, brass weights clanking onto the pans (heavier ones lower),
  * the beam creaking as it tips, a bell when it sits level (climbing with the streak), jugs
- * glugging, a splash into the pot, the soup bubbling over, the hearty-pot trumpet and a finish
- * jingle. Component-scoped, so leaving the game frees the audio. Shares the sound-effects switch
- * with the other games.
+ * glugging, a splash into the pot, the soup bubbling over, the hearty-pot horn call, the
+ * feast's gong and the new-best and new-dish flourishes after the fanfare. Follows the effects
+ * switch; the header's sound button switches music and effects together.
  */
 @Injectable()
 export class ScalesSounds {
   private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private noise?: AudioBuffer;
+  private readonly engine = inject(AudioEngine);
+  private readonly music = inject(GameMusic);
   private destroyed = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      void this.context?.close().catch(() => undefined);
-    });
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
   }
 
+  /** Whether the header shows the sound as on: any of music or effects. */
   get enabled() {
-    return this.settings.audio().effects;
+    const { music, effects } = this.settings.audio();
+    return music || effects;
   }
 
   toggle() {
-    this.settings.toggle('effects');
+    this.settings.toggleSound();
   }
 
-  /** `level` lifts the bell with the streak, or the clunk with the weight's size. */
-  play(kind: ScalesSound, level = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, level).catch(() => undefined);
+  /**
+   * `level` lifts the bell with the streak, the clunk with the weight's size (0–1) and, for
+   * `tick`, is the seconds left; `delay` (seconds) lines a sound up behind another.
+   */
+  play(kind: ScalesSound, level = 0, delay = 0) {
+    if (this.destroyed || !this.settings.audio().effects) return;
+    void this.schedule(kind, level, delay).catch(() => undefined);
   }
 
-  private async schedule(kind: ScalesSound, level: number) {
-    this.context ??= new AudioContext();
-    const c = this.context;
-    if (c.state !== 'running') await c.resume();
-    if (this.destroyed || !this.enabled || c.state !== 'running') return;
-    const t = c.currentTime + 0.02;
+  private async schedule(kind: ScalesSound, level: number, delay: number) {
+    const buses = await this.engine.ready();
+    if (!buses || this.destroyed || !this.settings.audio().effects) return;
+    this.voice(buses, kind, level, buses.context.currentTime + 0.02 + delay);
+  }
+
+  private voice(buses: AudioBuses, kind: ScalesSound, level: number, t: number) {
+    const { synth, effects: out } = buses;
+    const k = this.music.tonic;
     switch (kind) {
       case 'start':
-        [392, 494, 587, 784].forEach((f, i) => this.tone(f, t + i * 0.09, 0.22, 'triangle', 0.06));
+        // The pot lid comes off, a spoon taps the rim, and the kalimba runs up.
+        synth.drum('tock', out, t, 0.5);
+        synth.note('bell', out, t + 0.05, k + 12, 0.1, 0.35);
+        synth.whoosh(out, t + 0.05, 0.4, 400, 1600, 0.06);
+        synth.drum('anvil', out, t + 0.3, 0.25);
+        synth.drum('anvil', out, t + 0.42, 0.2);
+        [0, 3, 7, 12].forEach((step, i) =>
+          synth.note('kalimba', out, t + 0.55 + i * 0.09, k + step, 0.2, 1, i / 4 - 0.3),
+        );
+        synth.note('flute', out, t + 0.82, k + 15, 0.4, 0.6);
         break;
       case 'clunk': {
-        // Heavier weights clunk lower.
-        const f = 520 - Math.min(1, level) * 260;
-        this.tone(f, t, 0.12, 'triangle', 0.09, f * 0.6);
-        this.bell(f * 3.1, t, 0.02);
+        // A brass weight on the pan: heavier ones clank lower and land with more thud.
+        const heavy = Math.max(0, Math.min(1, level));
+        const f = 900 - heavy * 450;
+        [1, 2.4, 3.9].forEach((ratio, i) =>
+          synth.partial(out, t, f * ratio, 0.07 / (i + 1), 0.001, 0.35 / (i + 1)),
+        );
+        synth.partial(out, t, 120 - heavy * 40, 0.15 + heavy * 0.2, 0.003, 0.14, 'sine', 1.6);
+        synth.drum('tock', out, t, 0.3 + heavy * 0.3);
+        // The pan's chains rattle.
+        for (let i = 0; i < 3; i++)
+          synth.hiss(out, t + 0.04 + i * 0.035, 0.02, 5200 + i * 600, 0.04, 'bandpass', 3);
         break;
       }
       case 'lift':
-        this.tone(380, t, 0.1, 'triangle', 0.05, 520);
+        // The weight lifts off with a little tink.
+        synth.slide(out, t, 0.08, 500, 800, 0.06, 'triangle');
+        synth.partial(out, t + 0.05, 1900, 0.04, 0.001, 0.2);
         break;
       case 'creak':
-        this.tone(140, t, 0.45, 'sawtooth', 0.02, 95);
-        this.hiss(t + 0.3, 0.12, 400, 0.08);
+        // The beam tips over: a wooden ratchet creak and a soft bump. Not a mistake buzzer.
+        for (let i = 0; i < 7; i++)
+          synth.drum('tock', out, t + i * 0.045 + i * i * 0.004, 0.18 - i * 0.015);
+        synth.slide(out, t, 0.4, 160, 110, 0.05, 'triangle', 4);
+        synth.drum('lowtom', out, t + 0.42, 0.4);
+        synth.note('kalimba', out, t + 0.45, k - 2, 0.2, 0.5);
+        synth.note('kalimba', out, t + 0.6, k - 5, 0.3, 0.45);
         break;
       case 'level': {
-        const lift = 2 ** (Math.min(level, 6) / 12);
-        this.bell(880 * lift, t);
-        this.bell(1320 * lift, t + 0.14);
+        // The beam sits level: the pans chime, a step higher for every dish in the streak.
+        const n = Math.min(level, 9);
+        synth.note('kalimba', out, t, k + climb(n), 0.15, 1, -0.2);
+        synth.note('kalimba', out, t + 0.08, k + climb(n + 2), 0.15, 1, 0.2);
+        synth.note('bell', out, t + 0.16, k + 12 + climb(n), 0.4, 0.8);
+        synth.note('strings', out, t + 0.16, k - 12, 0.5, 0.35);
+        synth.drum('triangle', out, t + 0.16, 0.5);
+        if (level >= 2) sparkle(buses, t + 0.25, k, Math.min(8, level + 2));
         break;
       }
       case 'glug':
-        for (let i = 0; i < 3; i++) this.tone(260 + i * 40, t + i * 0.11, 0.1, 'sine', 0.08, 180);
+        // Water glugs out of the jug: three bloops and a trickle.
+        for (let i = 0; i < 3; i++) {
+          const from = 200 + i * 35 + Math.random() * 30;
+          synth.slide(out, t + i * 0.11, 0.09, from, from * 2.2, 0.12);
+        }
+        synth.hiss(out, t, 0.35, 1400, 0.05, 'bandpass', 2, 0.05);
         break;
       case 'splash':
-        this.hiss(t, 0.4, 1200, 0.14, 500);
-        this.tone(300, t, 0.2, 'sine', 0.06, 120);
+        // Into the pot: a splash and a few droplets.
+        synth.whoosh(out, t, 0.4, 2400, 500, 0.16);
+        synth.partial(out, t, 260, 0.1, 0.003, 0.15, 'sine', 0.6);
+        for (let i = 0; i < 4; i++)
+          synth.slide(out, t + 0.12 + i * 0.07 + Math.random() * 0.03, 0.05, 900, 1800, 0.04);
         break;
       case 'oops':
-        this.tone(330, t, 0.18, 'triangle', 0.06, 247);
+        // A soft "uh-oh": kind, never a buzzer.
+        synth.drum('tock', out, t, 0.4);
+        synth.note('clarinet', out, t + 0.02, k + 3, 0.13, 0.6);
+        synth.note('clarinet', out, t + 0.17, k - 2, 0.3, 0.55);
         break;
       case 'tick':
-        this.tone(1500, t, 0.04, 'square', 0.02);
+        // The soup's last seconds.
+        synth.drum(level <= 1 ? 'woodblock' : 'tock', out, t, 0.3 + Math.max(0, 3 - level) * 0.1);
         break;
       case 'bubble':
+        // The soup bubbles over: blurps, the lid rattling and a gentle "oh!".
+        for (let i = 0; i < 9; i++) {
+          const from = 140 + Math.random() * 160;
+          synth.slide(out, t + i * 0.07 + Math.random() * 0.03, 0.07, from, from * 2.5, 0.1);
+        }
         for (let i = 0; i < 6; i++)
-          this.tone(200 + Math.random() * 200, t + i * 0.08, 0.07, 'sine', 0.07, 500);
+          synth.drum('tock', out, t + 0.1 + i * 0.06, 0.2, i % 2 ? 0.3 : -0.3);
+        synth.hiss(out, t + 0.2, 0.5, 3000, 0.05, 'highpass', 0.7, 0.1);
+        synth.note('clarinet', out, t + 0.7, k + 3, 0.15, 0.5);
+        synth.note('clarinet', out, t + 0.88, k, 0.3, 0.45);
         break;
       case 'trumpet':
-        [523, 659, 784, 1046].forEach((f, i) =>
-          this.tone(f, t + i * 0.11, i === 3 ? 0.5 : 0.14, 'sawtooth', 0.035),
-        );
+        // The hearty pot: a horn call and sparkles.
+        this.engine.duck(1.4, 0.4);
+        [0, 3, 7].forEach((step, i) => synth.note('brass', out, t + i * 0.11, k + step, 0.1, 1));
+        synth.note('brass', out, t + 0.33, k + 12, 0.6, 1.1);
+        synth.note('horn', out, t + 0.33, k + 7, 0.6, 0.8);
+        synth.drum('timpani', out, t + 0.33, 0.7);
+        synth.drum('crash', out, t + 0.33, 0.45);
+        sparkle(buses, t + 0.4, k, 6);
         break;
-      case 'jingle':
-        [659, 784, 988, 1318, 1175, 1318].forEach((f, i) => this.bell(f, t + i * 0.12));
+      case 'feast':
+        // The last line is the feast: a drum roll and the big spoon on the pot.
+        for (let r = 0; r < 0.6; r += 0.04) synth.drum('snare', out, t + r, 0.1 + r * 0.6);
+        synth.drum('timpani', out, t + 0.62, 0.9);
+        synth.drum('anvil', out, t + 0.62, 0.4);
+        synth.note('horn', out, t + 0.62, k - 12, 0.7, 0.8);
+        synth.note('horn', out, t + 0.62, k - 5, 0.7, 0.6);
+        break;
+      case 'best':
+        // A new best score, after the fanfare.
+        [0, 4, 7, 12, 16].forEach((step, i) =>
+          synth.note('glock', out, t + i * 0.07, k + 12 + step, 0.25, 0.8, i / 5 - 0.4),
+        );
+        synth.drum('triangle', out, t + 0.35, 0.8);
+        sparkle(buses, t + 0.4, k, 8);
+        break;
+      case 'dish':
+        // A new dish for the shelf: a pop, a clink of china and a twinkle.
+        synth.slide(out, t, 0.1, 500, 1300, 0.1);
+        synth.note('glass', out, t + 0.1, k + 24, 0.2, 0.7);
+        synth.note('celesta', out, t + 0.2, k + 28, 0.3, 0.8);
+        synth.note('celesta', out, t + 0.28, k + 31, 0.4, 0.8);
         break;
     }
-  }
-
-  private tone(
-    frequency: number,
-    time: number,
-    duration: number,
-    type: OscillatorType = 'sine',
-    volume = 0.07,
-    slideTo?: number,
-  ) {
-    const c = this.context!;
-    const oscillator = c.createOscillator();
-    const gain = c.createGain();
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, time);
-    if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, time + duration);
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(volume, time + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-    oscillator.connect(gain).connect(c.destination);
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      gain.disconnect();
-    };
-    oscillator.start(time);
-    oscillator.stop(time + duration + 0.02);
-  }
-
-  /** A bell: a pure tone with a soft overtone and a long ring. */
-  private bell(frequency: number, time: number, volume = 0.06) {
-    this.tone(frequency, time, 0.6, 'sine', volume);
-    this.tone(frequency * 2.76, time, 0.25, 'sine', volume / 4);
-  }
-
-  /** Filtered noise: splashes and the creak's settle. */
-  private hiss(time: number, duration: number, frequency: number, volume: number, to?: number) {
-    const c = this.context!;
-    this.noise ??= (() => {
-      const buffer = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      return buffer;
-    })();
-    const source = c.createBufferSource();
-    source.buffer = this.noise;
-    const filter = c.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(frequency, time);
-    if (to) filter.frequency.exponentialRampToValueAtTime(to, time + duration);
-    filter.Q.value = 1.2;
-    const gain = c.createGain();
-    gain.gain.setValueAtTime(volume, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-    source.connect(filter).connect(gain).connect(c.destination);
-    source.onended = () => {
-      source.disconnect();
-      filter.disconnect();
-      gain.disconnect();
-    };
-    source.start(time);
-    source.stop(time + duration + 0.02);
   }
 }

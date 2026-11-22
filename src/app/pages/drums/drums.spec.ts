@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { drumTranslations } from './drum-messages';
 import { DrumPlay } from './drum-round';
 import { DrumScores } from './drum-scores';
@@ -77,6 +78,7 @@ describe('the mushroom drums', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('offers twelve levels and free play first, then plays a whole song to three stars', () => {
@@ -87,6 +89,7 @@ describe('the mushroom drums', () => {
     const free = element(fixture).querySelector<HTMLInputElement>('input[value="free"]')!;
     expect(free.checked).toBe(true);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     start(fixture);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
     expect(element(fixture).querySelector('.banner h2')!.textContent).toContain('Verse 1');
@@ -106,6 +109,8 @@ describe('the mushroom drums', () => {
         }
       }
     }
+    // The last beat brings the winner's fanfare for the stars the song earned.
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
     wait(fixture, 3600);
     const outcome = element(fixture).querySelector('app-drum-outcome')!;
     expect(outcome.querySelector('h2')!.textContent).toContain(en.perfect);

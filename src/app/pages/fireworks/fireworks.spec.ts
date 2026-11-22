@@ -7,10 +7,12 @@ import { CompletionService } from '../../core/completion';
 import { locales } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { BLOOM, FADE_OUT, FIZZLE, FireworkFrame, RISE, SHOW } from './firework-frame';
 import { FINALE, Pattern, ROUND_LENGTH, signature } from './firework-levels';
 import { fireworkTranslations } from './firework-messages';
 import { FireworkScores } from './firework-scores';
+import { FireworkSounds } from './firework-sounds';
 import { Fireworks } from './fireworks';
 
 const en = fireworkTranslations.en;
@@ -296,6 +298,51 @@ describe('the firework show', () => {
     expect(element(fixture).querySelector('.pad')!.classList).not.toContain('is-guided');
     tick(fixture, 6.1);
     expect(element(fixture).querySelector('.pad')!.classList).toContain('is-guided');
+  });
+
+  it('plays the festival tune, the Big show and the winner’s fanfare over the show', () => {
+    const fixture = setup('fireworks-6');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const play = vi.spyOn(music, 'play');
+    const intensity = vi.spyOn(music, 'intensity');
+    const win = vi.spyOn(music, 'win');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(FireworkSounds), 'play');
+    start(fixture);
+    expect(play).toHaveBeenLastCalledWith('fireworks', 1);
+    expect(sounds).toHaveBeenCalledWith('whoosh');
+    for (let index = 0; index < ROUND_LENGTH; index++) {
+      watch(fixture);
+      tap(fixture, internals(fixture).pattern().answer);
+      expect(sounds).toHaveBeenLastCalledWith(
+        ...(index === 4 ? ['bigShow', { delay: 0.4 }] : ['aah', { streak: index + 1 }]),
+      );
+      skip(fixture);
+    }
+    expect(intensity).toHaveBeenLastCalledWith(2);
+    tick(fixture, 2);
+    watch(fixture);
+    tap(fixture, internals(fixture).pattern().answer);
+    tick(fixture, BLOOM + 0.01);
+    expect(sounds).toHaveBeenLastCalledWith('show');
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
+    tick(fixture, SHOW + 0.01);
+    expect(sounds).toHaveBeenCalledWith('best', { delay: 0.3 });
+    expect(sounds).toHaveBeenCalledWith('shape', { delay: 1.2 });
+  });
+
+  it('fizzles gently on a miss and calms the band, never with a sad trombone', () => {
+    const fixture = setup('fireworks-4');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const intensity = vi.spyOn(music, 'intensity');
+    const lose = vi.spyOn(music, 'lose');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(FireworkSounds), 'play');
+    start(fixture);
+    watch(fixture);
+    const answer = internals(fixture).pattern().answer;
+    tap(fixture, answer === 10 ? 3 : answer + 2 > 10 ? answer - 3 : answer + 2);
+    expect(sounds).toHaveBeenLastCalledWith('fizzle');
+    expect(intensity).toHaveBeenLastCalledWith(1);
+    expect(lose).not.toHaveBeenCalled();
   });
 
   it('plays twelve fireworks and a grand finale, then the show, and records three stars', () => {

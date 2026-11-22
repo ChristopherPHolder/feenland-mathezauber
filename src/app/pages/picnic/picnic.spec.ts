@@ -4,9 +4,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { frac } from './fractions';
 import { Task } from './picnic-levels';
 import { fractionWords, picnicTranslations } from './picnic-messages';
+import { PicnicSounds } from './picnic-sounds';
 import { segments } from './picnic';
 import { startTask, TaskState } from './picnic-task';
 
@@ -67,6 +69,7 @@ describe('Picnic', () => {
   afterEach(() => {
     localStorage.clear();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('opens on a level card with the film, the ant choice and twelve levels', async () => {
@@ -176,22 +179,63 @@ describe('Picnic', () => {
   it('lets the ants take only the crumb when they arrive', async () => {
     vi.useFakeTimers();
     localStorage.setItem('feenland.picnic-pace.v1', 'fast');
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
     const fixture = await setup('picnic-4');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(PicnicSounds), 'play');
     start(fixture);
     expect(el(fixture).querySelector('.ant-chip')).not.toBeNull();
     vi.advanceTimersByTime(60_000);
     fixture.detectChanges();
     expect(status(fixture)).toContain('crumb');
     expect(el(fixture).querySelector('.ant-chip.arrived')).not.toBeNull();
+    // The band hurries while the ants close in, they tick nearer, march in, and it calms down.
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(sounds).toHaveBeenCalledWith('tick', 1);
+    expect(sounds).toHaveBeenCalledWith('ants');
+  });
+
+  it('turns the music up for a golden streak and ends with the fanfare for the stars', async () => {
+    vi.useFakeTimers();
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
+    const fixture = await setup('picnic-1');
+    expect(play).toHaveBeenLastCalledWith('picnic', 0);
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(PicnicSounds), 'play');
+    start(fixture);
+    expect(play).toHaveBeenLastCalledWith('picnic', 1);
+    const pie: Task = { kind: 'cut', food: 'pie', parts: 2, preset: [] };
+    (fixture.componentInstance as unknown as Internals).round.update((round) => ({
+      ...round,
+      tasks: round.tasks.map(() => pie),
+      state: startTask(pie),
+    }));
+    fixture.detectChanges();
+    for (let share = 0; share < 7; share++) {
+      click(fixture, '.mark', 5);
+      click(fixture, '.share-button');
+      vi.advanceTimersByTime(4000);
+      fixture.detectChanges();
+    }
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(sounds).toHaveBeenCalledWith('trumpet', 0, expect.any(Number));
+    expect(sounds).toHaveBeenCalledWith('cake');
+    expect(win).toHaveBeenCalledOnce();
+    expect(win).toHaveBeenCalledWith(3);
   });
 
   it('opens the film from ? and holds the ants while it is open', async () => {
+    const pause = vi.spyOn(GameMusic.prototype, 'pause');
+    const resume = vi.spyOn(GameMusic.prototype, 'resume');
     const fixture = await setup('picnic-2');
     start(fixture);
     click(fixture, '.help');
     expect(el(fixture).querySelector('ui-coach-dialog app-picnic-demo')).not.toBeNull();
+    expect(pause).toHaveBeenCalledOnce();
     click(fixture, 'ui-coach-dialog .button.primary');
     expect(el(fixture).querySelector('ui-coach-dialog')).toBeNull();
+    expect(resume).toHaveBeenCalledOnce();
   });
 });
 

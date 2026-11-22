@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -20,6 +21,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
@@ -122,6 +124,8 @@ const REWARD_WAIT_3D = 1;
 /** How long the reward shows before the next treat comes. */
 const SOLVE_DELAY = 2600;
 const IDLE_MS = 6000;
+/** Share of the daylight gone when the band starts to hurry. */
+const SUN_HURRY = 0.8;
 const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
 /** Olli's spoken cheers; "Ka-ching!" stays a sound. */
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
@@ -157,7 +161,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     MarketPiggyPocket,
     DragToZone,
   ],
-  providers: [MarketSounds, MarketVoice],
+  providers: [GameMusic, MarketSounds, MarketVoice],
   templateUrl: './market.html',
   styleUrls: ['./market.css', './market-play.css', './market-voice.css'],
   host: {
@@ -173,6 +177,7 @@ export class Market {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
+  private readonly music = inject(GameMusic);
   protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
   private readonly piggy = inject(PiggyStore);
@@ -454,6 +459,10 @@ export class Market {
     effect(() => {
       if (this.started()) this.p.explore('tens');
     });
+    // The musette plays softly on the level page and the free trip's shelves.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('market', 0));
+    });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
 
@@ -522,6 +531,7 @@ export class Market {
     this.saveFailed.set(false);
     this.newBest.set(false);
     this.newTreats.set(0);
+    this.music.play('market', 1);
     this.sounds.play('start');
     this.startSun();
     this.beginTurn();
@@ -739,6 +749,7 @@ export class Market {
       streak: 0,
       golden: false,
     }));
+    this.music.intensity(1);
     this.status.set({ key, values });
     // The hint, never the answer: no hint carries an amount the child has to work out.
     this.voice.say(this.t(key, values));
@@ -825,7 +836,12 @@ export class Market {
     if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('chime', streak);
+    if (!round.golden && golden) {
+      // The golden streak: a run up the scale and the whole band joins in.
+      this.music.streak(streak);
+      this.music.intensity(2);
+    }
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
 
@@ -867,7 +883,8 @@ export class Market {
     this.newBest.set(result.best);
     this.pocket.set(this.freeTrip() ? 0 : this.piggy.earn(pocketFor(this.stars())));
     this.newTreats.set(result.fresh);
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars()) / 1000;
+    if (result.best) this.sounds.play('best', 0, fanfare);
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
@@ -907,6 +924,8 @@ export class Market {
     this.tick = setInterval(() => {
       const left = Math.max(0, this.sunDue - Date.now());
       this.sunset.set(1 - left / this.daylight);
+      // The last of the daylight: the band hurries.
+      this.music.hurry(left > 0 && this.sunset() >= SUN_HURRY);
       if (left > 0) return;
       clearInterval(this.tick);
       this.tick = undefined;
@@ -936,10 +955,12 @@ export class Market {
       this.sunLeft = Math.max(0, this.sunDue - Date.now());
     }
     this.coaching.set(true);
+    this.music.pause();
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
     if (this.daylight && this.sunLeft > 0 && this.sunset() < 1 && this.round().phase !== 'complete')
       this.armSun();
     if (this.round().phase === 'shop') this.armIdle();
@@ -963,6 +984,7 @@ export class Market {
     clearTimeout(this.timer);
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
     this.stopIdle();
   }
 

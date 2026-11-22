@@ -4,11 +4,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
+import { GameMusic } from '../../shared/game-music';
 import { Meadow } from './meadow';
 import type { CountState } from './meadow-count';
 import { Question, seeded, Sheet } from './meadow-levels';
 import { meadowTranslations } from './meadow-messages';
 import { MeadowScores } from './meadow-scores';
+import { MeadowSounds } from './meadow-sounds';
 
 const en = meadowTranslations.en;
 
@@ -123,7 +125,10 @@ describe('The Meadow Count', () => {
     localStorage.clear();
     vi.useFakeTimers();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('opens on a level card with every level, the pace choice and the field guide', () => {
     const fixture = setup('meadow-3');
@@ -137,6 +142,7 @@ describe('The Meadow Count', () => {
 
   it('counts each creature with a tap on its button, bundling the fifth mark', () => {
     const fixture = setup('meadow-1');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MeadowSounds), 'play');
     start(fixture);
     expect(status(fixture)).toBe(en.statusCountWait);
     advance(fixture, 1000);
@@ -150,6 +156,9 @@ describe('The Meadow Count', () => {
     expect(internals(fixture).round().count!.tally[walker.category]).toBe(1);
     expect(tallyButtons(fixture)[walker.category].getAttribute('aria-label')).toContain('1');
     expect(points(fixture)).toBe(2);
+    // A soft "uh-oh" for the wrong button, a pencil stroke for the first mark.
+    expect(sounds).toHaveBeenCalledWith('oops');
+    expect(sounds).toHaveBeenLastCalledWith('tick', 1);
     expect(TestBed.inject(MeadowScores).stickers()).toContain(walker.kind);
     countAll(fixture);
     expect(internals(fixture).round().phase).toBe('ask');
@@ -277,8 +286,14 @@ describe('The Meadow Count', () => {
   });
 
   it('plays a whole round to the notebook page with stars and fireflies', () => {
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('meadow-3');
+    expect(play).toHaveBeenLastCalledWith('meadow', 0);
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MeadowSounds), 'play');
     start(fixture);
+    expect(play).toHaveBeenLastCalledWith('meadow', 1);
     let fireflies = false;
     for (let sheet = 0; sheet < 3; sheet++) {
       const round = internals(fixture).round();
@@ -317,6 +332,13 @@ describe('The Meadow Count', () => {
       mastered: true,
     });
     expect(TestBed.inject(MeadowScores).best()['meadow-3']).toBe(internals(fixture).round().score);
+    // The fireflies and the last page turn the band up; the end is the three-star fanfare.
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(sounds).toHaveBeenCalledWith('fireflies');
+    expect(sounds).toHaveBeenCalledWith('last');
+    expect(win).toHaveBeenCalledOnce();
+    expect(win).toHaveBeenCalledWith(3);
+    expect(sounds).toHaveBeenCalledWith('best', 0, expect.any(Number));
   });
 
   it('remembers the pace and spots the moon moth for the field guide', () => {
@@ -341,16 +363,20 @@ describe('The Meadow Count', () => {
   });
 
   it('pauses the creatures while the ? film is open', () => {
+    const pause = vi.spyOn(GameMusic.prototype, 'pause');
+    const resume = vi.spyOn(GameMusic.prototype, 'resume');
     const fixture = setup('meadow-1');
     localStorage.setItem('feenland.meadow-pace.v1', 'fast');
     start(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.help')!.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).not.toBeNull();
+    expect(pause).toHaveBeenCalledOnce();
     advance(fixture, 20000);
     expect(internals(fixture).round().count!.sent).toBe(0);
     element(fixture).querySelector<HTMLButtonElement>('ui-coach-dialog .button')!.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+    expect(resume).toHaveBeenCalledOnce();
   });
 });

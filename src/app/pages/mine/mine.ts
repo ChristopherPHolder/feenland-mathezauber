@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -19,6 +20,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { DemoKind, MineDemo } from './mine-demo';
@@ -133,6 +135,8 @@ const SEND_DELAY = 2600;
 const RELIGHT_DELAY = 1400;
 /** How long a child may wait before the next thing to tap glows again. */
 const IDLE_MS = 6000;
+/** The lantern's last seconds: the mine tune hurries. */
+const HURRY_MS = 5000;
 const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
 
 @Component({
@@ -149,7 +153,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
     MineDemo,
     MineTreasure,
   ],
-  providers: [MineSounds],
+  providers: [GameMusic, MineSounds],
   templateUrl: './mine.html',
   styleUrls: ['./mine.css', './mine-play.css'],
   host: {
@@ -165,6 +169,7 @@ export class Mine {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MineSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(MineScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
@@ -328,6 +333,8 @@ export class Mine {
   constructor() {
     effect(() => {
       if (this.started()) this.p.explore('tens');
+      // The level picker: the mine tune, calm.
+      else untracked(() => this.music.play('mine', 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -425,11 +432,13 @@ export class Mine {
     this.newBest.set(false);
     this.freshTreasures.set([]);
     this.started.set(true);
+    this.music.play('mine', 1);
     this.sounds.play('start');
     this.beginOrder();
   }
 
   private beginOrder() {
+    this.mood();
     this.announceOrder();
     this.startOil();
     this.armIdle();
@@ -472,7 +481,7 @@ export class Mine {
       taps: round.taps + 1,
       lastPlace: place,
     });
-    this.sounds.play('clink', place * 3);
+    this.sounds.play('clink', place);
   }
 
   protected takeFrom(place: Place) {
@@ -643,6 +652,7 @@ export class Mine {
         ? round
         : { ...round, typed: (round.typed + digit).replace(/^0+(?=\d)/, '') },
     );
+    this.sounds.play('key');
   }
   protected eraseDigit() {
     if (!this.answering()) return;
@@ -696,6 +706,7 @@ export class Mine {
     }));
     this.status.set({ key: bump ? 'bumped' : key, extras: bump ? [key] : [] });
     this.sounds.play(bump ? 'bump' : 'slip');
+    this.mood();
   }
 
   /** The order is right: the cart rolls off and the treasure is made. */
@@ -765,8 +776,9 @@ export class Mine {
       },
       extras,
     });
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('chime', streak);
     if (lodeStarts) this.sounds.play('lode');
+    this.mood();
     this.timer = setTimeout(() => this.advance(), SEND_DELAY);
   }
 
@@ -790,7 +802,9 @@ export class Mine {
     const result = this.scores.record(this.levelId(), round.score, made);
     this.newBest.set(result.best);
     this.freshTreasures.set(result.fresh);
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars()) / 1000;
+    if (result.fresh.length) this.sounds.play('treasure', 0, fanfare + 0.2);
+    if (result.best) this.sounds.play('best', 0, fanfare + (result.fresh.length ? 1.4 : 0.2));
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
@@ -832,6 +846,7 @@ export class Mine {
     const step = () => {
       const left = Math.max(0, this.oilDue - Date.now());
       this.oil.set(left / this.oilTotal);
+      this.music.hurry(left > 0 && left <= HURRY_MS);
       if (left > 0) return;
       this.stopOil();
       this.round.update((round) => ({ ...round, outs: round.outs + 1 }));
@@ -839,6 +854,8 @@ export class Mine {
       this.sounds.play('out');
       clearTimeout(this.relightTimer);
       this.relightTimer = setTimeout(() => {
+        const phase = this.round().phase;
+        if (phase === 'work' || phase === 'answer') this.sounds.play('light');
         this.round.update((round) =>
           round.phase === 'work' || round.phase === 'answer'
             ? { ...round, lantern: 'relit' }
@@ -854,6 +871,14 @@ export class Mine {
   private stopOil() {
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
+  }
+
+  /** The band plays everything for the mother lode and the last order. */
+  private mood() {
+    const round = this.round();
+    if (round.phase === 'complete') return;
+    this.music.intensity(round.lode || round.index === round.orders.length - 1 ? 2 : 1);
   }
 
   private stopTimers() {
@@ -908,11 +933,13 @@ export class Mine {
       this.oilLeft = Math.max(0, this.oilDue - Date.now());
       this.stopOil();
     }
+    this.music.pause();
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
     const round = this.round();
     if (round.lantern === 'lit' && (round.phase === 'work' || round.phase === 'answer'))
       this.armOil();

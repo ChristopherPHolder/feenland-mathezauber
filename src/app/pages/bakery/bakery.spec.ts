@@ -5,10 +5,12 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { Bakery } from './bakery';
 import { Fact } from './bakery-levels';
 import { bakeryTranslations } from './bakery-messages';
 import { BakeryScores } from './bakery-scores';
+import { BakerySounds } from './bakery-sounds';
 
 const en = bakeryTranslations.en;
 
@@ -87,6 +89,7 @@ describe('the fairy bakery', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('cuts a tray into facts the child knows, names the pieces and bakes the total', () => {
@@ -216,9 +219,15 @@ describe('the fairy bakery', () => {
   });
 
   it('finishes seven trays, records the stars and celebrates', async () => {
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('bakery-1');
+    // The level card plays the tune calmly; the round plays it properly.
+    expect(play).toHaveBeenLastCalledWith('bakery', 0);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(BakerySounds), 'play');
     start(fixture);
+    expect(play).toHaveBeenLastCalledWith('bakery', 1);
     for (let order = 0; order < 7; order++) {
       const [, a, b] = /(\d+) × (\d+)/.exec(
         el(fixture).querySelector('.question strong')!.textContent!,
@@ -229,6 +238,10 @@ describe('the fairy bakery', () => {
     }
     expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
     expect(el(fixture).textContent).toContain(en.treatAdded);
+    // The winner's fanfare for three stars, then the treat flies onto the board.
+    expect(win).toHaveBeenCalledOnce();
+    expect(win).toHaveBeenCalledWith(3);
+    expect(sounds).toHaveBeenCalledWith('treat', 0, expect.any(Number));
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['bakery-1']).toBe(3);
     expect(progress.mastered).toContain('bakery-1');
@@ -239,12 +252,19 @@ describe('the fairy bakery', () => {
 
   it('lets the cookies go crispy when the timer runs out, and the order still sells', () => {
     localStorage.setItem('feenland.bakery-pace.v1', 'fast');
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
     const fixture = setup('bakery-1');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(BakerySounds), 'play');
     start(fixture);
     expect(el(fixture).querySelector('.oven-chip')).not.toBeNull();
     vi.advanceTimersByTime(60_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.crispy);
+    // The band hurries for the last seconds, the timer ticks, rings, and the band calms down.
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(sounds).toHaveBeenCalledWith('tick', 1);
+    expect(sounds).toHaveBeenCalledWith('timer');
     const [, a, b] = /(\d+) × (\d+)/.exec(
       el(fixture).querySelector('.question strong')!.textContent!,
     )!;
@@ -268,15 +288,19 @@ describe('the fairy bakery', () => {
 
   it('opens the film from ? during play and holds the oven timer', () => {
     localStorage.setItem('feenland.bakery-pace.v1', 'fast');
+    const pause = vi.spyOn(GameMusic.prototype, 'pause');
+    const resume = vi.spyOn(GameMusic.prototype, 'resume');
     const fixture = setup('bakery-4');
     start(fixture);
     click(fixture, '.help');
     expect(el(fixture).querySelector('app-bakery-coach')).not.toBeNull();
+    expect(pause).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(120_000);
     fixture.detectChanges();
     expect(status(fixture)).not.toBe(en.crispy);
     click(fixture, 'app-bakery-coach .button');
     expect(el(fixture).querySelector('app-bakery-coach')).toBeNull();
+    expect(resume).toHaveBeenCalledOnce();
   });
 
   it('shows what to use next for the first trays, then only after a wait', () => {

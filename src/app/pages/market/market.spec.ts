@@ -3,10 +3,12 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { GameMusic } from '../../shared/game-music';
 import { Market } from './market';
 import { affordable, leftAfter, MarketTurn, seeded } from './market-levels';
 import { marketTranslations } from './market-messages';
 import { MarketScores } from './market-scores';
+import { MarketSounds } from './market-sounds';
 import { Denomination } from './market-money';
 
 const en = marketTranslations.en;
@@ -327,6 +329,53 @@ describe('The Fairy Market', () => {
       next(fixture);
     }
     expect(element(fixture).textContent).toContain(en.perfectRound);
+  });
+
+  it('plays the musette, then the winner’s fanfare with the round’s stars', () => {
+    const fixture = setup('market-1');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const play = vi.spyOn(music, 'play');
+    const win = vi.spyOn(music, 'win');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MarketSounds), 'play');
+    start(fixture);
+    expect(play).toHaveBeenLastCalledWith('market', 1);
+    expect(sounds).toHaveBeenCalledWith('start');
+    payExactly(fixture);
+    expect(sounds).toHaveBeenCalledWith('till');
+    expect(sounds).toHaveBeenCalledWith('chime', 1);
+    next(fixture);
+    for (let index = 1; index < 7; index++) {
+      payExactly(fixture);
+      next(fixture);
+    }
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
+    expect(sounds).toHaveBeenCalledWith('best', 0, expect.any(Number));
+  });
+
+  it('plays a gentle "hmm" for a slip and calms the band', () => {
+    const fixture = setup('market-1');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const intensity = vi.spyOn(music, 'intensity');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MarketSounds), 'play');
+    start(fixture);
+    tapCoin(fixture, 100);
+    click(fixture, '.pay');
+    expect(sounds).toHaveBeenCalledWith('nope');
+    expect(intensity).toHaveBeenLastCalledWith(1);
+  });
+
+  it('hurries the band as the sun sets, and rings the evening bell when it is down', () => {
+    localStorage.setItem('feenland.market-pace.v1', 'fast');
+    const fixture = setup('market-1');
+    const hurry = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'hurry');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MarketSounds), 'play');
+    start(fixture);
+    vi.advanceTimersByTime(85_000);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    expect(sounds).not.toHaveBeenCalledWith('sunset');
+    vi.advanceTimersByTime(15_000);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(sounds).toHaveBeenCalledWith('sunset');
   });
 
   it('opens the how-to film from ? and pauses the sun while it is open', () => {

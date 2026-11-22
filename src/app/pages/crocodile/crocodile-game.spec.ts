@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { routes } from '../../app.routes';
 import { emptyProgress } from '../../core/catalog';
 import { ProgressService } from '../../core/progress';
+import { GameMusic } from '../../shared/game-music';
 import { LocaleService } from '../../core/locale';
 import { Locale } from '../../core/messages';
 import { BUBBLE_PACE_KEY } from './bubble-pace';
@@ -52,15 +53,21 @@ describe('the hungry crocodile game', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
   it('teaches the trick, feeds ten snacks and records three stars for a flawless round', () => {
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(crocodileTranslations.en.trick);
     expect(element.textContent).toContain('Level 2 of 17');
+    expect(play).toHaveBeenLastCalledWith('pond', 0);
     element.querySelector<HTMLButtonElement>('.intro button')!.click();
     fixture.detectChanges();
+    expect(play).toHaveBeenLastCalledWith('pond', 1);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
     expect(element.querySelectorAll('.choice').length).toBe(3);
     const seen = new Set<string>();
@@ -97,6 +104,9 @@ describe('the hungry crocodile game', () => {
       fixture.detectChanges();
     }
     expect(seen).toEqual(new Set(['<', '=', '>']));
+    // The frenzy brought the whole band in, and the flawless round gets the three-star fanfare.
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
     expect(element.textContent).toContain(`Perfect pond! ${expectedScore} points.`);
     expect(element.querySelector('.score-line')?.textContent).toContain('New best score!');
     const unlocked = element.querySelector('.hat-unlocked')!;
@@ -277,7 +287,12 @@ describe('the hungry crocodile game', () => {
     expect(heron.style.getPropertyValue('--flight')).toBe('15000ms');
     // While it races, nothing about the heron points at the right side.
     expect(heron.matches('.to-left, .to-right, .to-center')).toBe(false);
-    vi.advanceTimersByTime(15000);
+    // The band hurries for the heron's last seconds, and calms down once it has struck.
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
+    vi.advanceTimersByTime(13000);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(2000);
+    expect(hurry).toHaveBeenLastCalledWith(false);
     fixture.detectChanges();
     expect(element.querySelector('.instruction')!.textContent).toContain('snatched');
     expect(element.querySelector('app-heron.stole')).not.toBeNull();

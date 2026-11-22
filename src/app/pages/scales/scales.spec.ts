@@ -5,12 +5,14 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { LocaleService } from '../../core/locale';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { Scales } from './scales';
 import type { Task } from './scales-levels';
 import { startLine, type LineState } from './scales-line';
 import { fewestWeights } from './scales-math';
 import { scalesTranslations } from './scales-messages';
 import { ScalesScores } from './scales-scores';
+import { ScalesSounds } from './scales-sounds';
 
 const en = scalesTranslations.en;
 
@@ -124,6 +126,7 @@ describe('The Giant’s Scales', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -152,11 +155,14 @@ describe('The Giant’s Scales', () => {
 
   it('tips the beam after a wrong weigh and says which side, never how much', () => {
     const fixture = setup('scales-3');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(ScalesSounds), 'play');
     start(fixture);
     useTask(fixture, pumpkin);
     click(fixture, '.weight-button', '5');
     click(fixture, '.weigh');
     expect(hint(fixture)).toContain(en.helpLeftDown);
+    // The beam creaks over: a wooden sound, never a buzzer.
+    expect(sounds).toHaveBeenLastCalledWith('creak');
     expect(hint(fixture)).not.toMatch(/\d/);
     click(fixture, '.pan-chip');
     click(fixture, '.weight-button', '10');
@@ -288,9 +294,15 @@ describe('The Giant’s Scales', () => {
   });
 
   it('cooks a whole round, puts the dish on the feast table and warms the egg', () => {
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('scales-5');
+    expect(play).toHaveBeenLastCalledWith('scales', 0);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(ScalesSounds), 'play');
     start(fixture);
+    expect(play).toHaveBeenLastCalledWith('scales', 1);
     for (let line = 0; line < 7; line++) {
       solve(fixture);
       click(fixture, '.after-cook .button');
@@ -302,17 +314,29 @@ describe('The Giant’s Scales', () => {
     expect(warm).toHaveBeenCalledTimes(7);
     expect(TestBed.inject(ScalesScores).table()[4]).toBe(true);
     expect(page.querySelector('.dish-line')!.textContent).toContain(en.dish5);
+    // A hearty streak and the feast turn the band up; the end is the three-star fanfare.
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(sounds).toHaveBeenCalledWith('trumpet', 0, expect.any(Number));
+    expect(sounds).toHaveBeenCalledWith('feast');
+    expect(win).toHaveBeenCalledOnce();
+    expect(win).toHaveBeenCalledWith(3);
+    expect(sounds).toHaveBeenCalledWith('dish', 0, expect.any(Number));
   });
 
   it('runs the soup timer and lets it bubble over without stopping the line', () => {
     localStorage.setItem('feenland.scales-pace.v1', 'fast');
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
     const fixture = setup('scales-3');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(ScalesSounds), 'play');
     start(fixture);
     useTask(fixture, pumpkin);
     expect(el(fixture).querySelector('.soup-chip')).not.toBeNull();
     vi.advanceTimersByTime(40_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.bubbled);
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(sounds).toHaveBeenCalledWith('bubble');
     solve(fixture);
     expect(el(fixture).querySelector('ui-reward-burst')!.textContent).not.toContain(en.inTimeBonus);
   });

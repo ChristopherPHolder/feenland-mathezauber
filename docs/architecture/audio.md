@@ -2,14 +2,14 @@
 
 Every sound in the app is synthesised in the browser; nothing downloads. The pieces:
 
-| Piece | Where | Job |
-| ----- | ----- | --- |
-| `AudioEngine` | `core/audio/audio-engine.ts` | The app's one `AudioContext`. A music bus and an effects bus, a little room reverb, a limiter, the settings switches as bus fades, unlock on the first tap, suspend in a hidden tab. |
-| `Synth` | `core/audio/synth.ts` | The instruments (marimba, bell, celesta, glock, plucked strings, harp, flute, whistle, clarinet, brass, horn, strings, pad, accordion, steel pan, kalimba, glass, basses) and drums (kick, snare, brush, hats, shaker, clap, toms, woodblock, triangle, crash, timpani, anvil…), plus `whoosh`, `slide`, `hiss` and `partial` for a game's own effects. |
-| Themes | `core/audio/themes.ts` | One tune per game, written as chords and melody lines. `themes.spec.ts` checks every bar adds up. |
-| `Band` | `core/audio/band.ts` | Plays a theme in a loop on the audio clock, with layers that join as the intensity rises. |
-| Stingers | `core/audio/stingers.ts` | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`, `cheer`. |
-| `GameMusic` | `shared/game-music.ts` | What a game uses: provide it in the game component. |
+| Piece         | Where                        | Job                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AudioEngine` | `core/audio/audio-engine.ts` | The app's one `AudioContext`. A music bus and an effects bus, a little room reverb, a limiter, the settings switches as bus fades, unlock on the first tap, suspend in a hidden tab.                                                                                                                                                                    |
+| `Synth`       | `core/audio/synth.ts`        | The instruments (marimba, bell, celesta, glock, plucked strings, harp, flute, whistle, clarinet, brass, horn, strings, pad, accordion, steel pan, kalimba, glass, basses) and drums (kick, snare, brush, hats, shaker, clap, toms, woodblock, triangle, crash, timpani, anvil…), plus `whoosh`, `slide`, `hiss` and `partial` for a game's own effects. |
+| Themes        | `core/audio/themes.ts`       | One tune per game, written as chords and melody lines. `themes.spec.ts` checks every bar adds up.                                                                                                                                                                                                                                                       |
+| `Band`        | `core/audio/band.ts`         | Plays a theme in a loop on the audio clock, with layers that join as the intensity rises.                                                                                                                                                                                                                                                               |
+| Stingers      | `core/audio/stingers.ts`     | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`, `cheer`.                                                                                                                                                                               |
+| `GameMusic`   | `shared/game-music.ts`       | What a game uses: provide it in the game component.                                                                                                                                                                                                                                                                                                     |
 
 ## Wiring a game
 

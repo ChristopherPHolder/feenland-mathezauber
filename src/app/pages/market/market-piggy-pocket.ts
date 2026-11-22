@@ -59,7 +59,7 @@ export class MarketPiggyPocket {
     if (this.choice() !== 'open') return;
     if (choice === 'spend' && !this.store.buySticker()) return;
     this.choice.set(choice);
-    this.sounds?.play(choice === 'spend' ? 'chime' : 'coin');
+    this.sounds?.play(choice === 'spend' ? 'chime' : 'piggy');
   }
 
   private visits(saved: number) {

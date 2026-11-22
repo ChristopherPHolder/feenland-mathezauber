@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -104,6 +106,14 @@ const FIZZLE_DELAY = 1900;
 const BREW_DELAY = 3000;
 /** Waiting this long without a tap makes the controls show what to tap next again. */
 const IDLE_GUIDE = 6000;
+/** In 3D the cauldron takes the last bottle this long after the mix (potion-reward.css --pour). */
+const POUR_WAIT = 1.45;
+/** A dead end fizzes on the shelf this long after the mixing glug. */
+const DEAD_END_WAIT = 0.55;
+/** The band hurries once this share of the hourglass is left. */
+const SAND_HURRY = 0.3;
+/** The clock ticks through the hourglass's last seconds. */
+const SAND_TICKS = 5;
 const OP_KEYS: Readonly<Record<string, PotionOp>> = {
   '+': '+',
   '-': '−',
@@ -125,7 +135,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
     PotionDemo,
     PotionCoach,
   ],
-  providers: [PotionSounds],
+  providers: [GameMusic, PotionSounds],
   templateUrl: './potions.html',
   styleUrls: ['./potions.css', './potions-play.css', './potions-guide.css'],
   host: {
@@ -141,6 +151,7 @@ export class Potions {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PotionSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(PotionScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -279,10 +290,17 @@ export class Potions {
   private tick?: ReturnType<typeof setInterval>;
   private sandDue = 0;
   private sandRemaining = 0;
+  private sandTotal = 0;
+  private sandTicked = 0;
+  private readonly sceneStage = viewChild<ThreeStage<PotionFrame>>('scene');
 
   constructor() {
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The brew tune tiptoes quietly on the level page.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('potions', 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -340,6 +358,7 @@ export class Potions {
     this.lastMix.set(null);
     this.coachOpen.set(false);
     this.started.set(true);
+    this.music.play('potions', 1);
     this.sounds.play('start');
     this.startSand();
     this.armIdle();
@@ -368,6 +387,7 @@ export class Potions {
     this.armIdle();
     this.round.set({ ...round, op: round.op === op ? null : op });
     this.status.set(null);
+    if (round.op !== op) this.sounds.play('spell');
   }
 
   private pour(round: Round, firstId: number, op: PotionOp, secondId: number) {
@@ -407,6 +427,7 @@ export class Potions {
     } else if (outcome === 'brewed') {
       this.brew(updated);
     } else {
+      if (updated.bottles.length > 1) this.sounds.play('pour');
       this.fizzle(updated, result);
     }
   }
@@ -423,7 +444,8 @@ export class Potions {
       key: round.bottles.length > 1 ? 'deadEnd' : 'fizzle',
       values: { n: result, target: this.potion().target },
     });
-    this.sounds.play('fizzle');
+    if (round.bottles.length > 1) this.sounds.play('fizzle', { delay: DEAD_END_WAIT });
+    else this.sounds.play('fizzle', { pour: this.pourWait() });
     this.timer = setTimeout(() => {
       this.round.update((r) => ({
         ...r,
@@ -467,7 +489,14 @@ export class Potions {
     if (moon) extras.push('moon');
     if (streak === FEVER_STREAK) extras.push('fever');
     this.status.set({ key: stars === 3 ? 'brewedPerfect' : 'brewed', extras });
-    this.sounds.play(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'brew');
+    const pour = this.pourWait();
+    this.sounds.play(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'brew', {
+      pour,
+      stars,
+    });
+    if (moon) this.sounds.play('moon', { delay: pour + 0.25 });
+    if (streak === FEVER_STREAK) this.music.streak(streak);
+    this.music.intensity(this.excited());
     this.timer = setTimeout(() => this.advance(), BREW_DELAY);
   }
 
@@ -495,6 +524,7 @@ export class Potions {
       });
       this.status.set(null);
       this.lastMix.set(null);
+      this.music.intensity(this.excited());
       this.startSand();
       this.armIdle();
       this.focusBottles();
@@ -504,7 +534,8 @@ export class Potions {
     this.lastMix.set(null);
     this.saveFailed.set(!this.record());
     this.newBest.set(this.scores.record(this.levelId(), round.score));
-    this.sounds.play('win');
+    const fanfare = this.music.win(roundStars(round.stars)) / 1000;
+    if (this.newBest()) this.sounds.play('best', { delay: fanfare });
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -522,6 +553,7 @@ export class Potions {
     });
     this.status.set(null);
     this.lastMix.set(null);
+    this.sounds.play('undo');
     this.armIdle();
   }
 
@@ -539,6 +571,7 @@ export class Potions {
     });
     this.status.set(null);
     this.lastMix.set(null);
+    this.sounds.play('undo');
     this.armIdle();
   }
 
@@ -552,11 +585,13 @@ export class Potions {
       this.stopSand();
     }
     this.coachOpen.set(true);
+    this.music.pause();
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     const round = this.round();
     if (round.sparkle === 'shining' && round.phase === 'ready' && !this.document.hidden)
       this.armSand();
@@ -578,6 +613,8 @@ export class Potions {
     if (!seconds) return;
     this.round.update((round) => ({ ...round, sparkle: 'shining' }));
     this.sandRemaining = seconds * 1000;
+    this.sandTotal = this.sandRemaining;
+    this.sandTicked = 0;
     this.armSand();
   }
 
@@ -586,8 +623,17 @@ export class Potions {
     this.sandDue = Date.now() + this.sandRemaining;
     const count = () => {
       const left = Math.max(0, this.sandDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
-      if (left > 0) return;
+      const seconds = Math.ceil(left / 1000);
+      this.secondsLeft.set(seconds);
+      if (left > 0) {
+        // The last of the sand: the band hurries and the clock ticks.
+        this.music.hurry(left <= this.sandTotal * SAND_HURRY);
+        if (seconds <= SAND_TICKS && seconds !== this.sandTicked) {
+          this.sandTicked = seconds;
+          this.music.tick(seconds <= 3);
+        }
+        return;
+      }
       this.stopSand();
       this.round.update((round) => ({ ...round, sparkle: 'faded' }));
       this.status.set({ key: 'sandOut' });
@@ -600,6 +646,17 @@ export class Potions {
   private stopSand() {
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
+  }
+
+  /** The last potion and rainbow fever play with the whole band; otherwise it just plays. */
+  private excited() {
+    return this.big() || this.fever() ? 2 : 1;
+  }
+
+  /** How long the 3D cauldron takes to receive the last bottle; the flat picture has no wait. */
+  private pourWait() {
+    return this.sceneStage()?.ready() ? POUR_WAIT : 0;
   }
 
   protected visibilityChanged() {
