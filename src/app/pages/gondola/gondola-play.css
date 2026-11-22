@@ -503,6 +503,18 @@ ui-number-pad.is-guided {
 }
 /* Upright phones: a little less chrome so the station keeps its room. */
 @media (orientation: portrait) and (max-width: 520px) {
+  /* The scene gives up a little height so the taps and the pad clear the home bar. */
+  .play-area {
+    grid-template-rows: minmax(170px, 1fr) auto;
+  }
+  .board {
+    min-height: 170px;
+  }
+  /* Up to nine tap buttons stay on one row. */
+  .taps {
+    grid-template-columns: repeat(auto-fit, minmax(28px, 1fr));
+    gap: 4px;
+  }
   .cocoa-chip > span:not(.cloud-meter) {
     display: none;
   }
