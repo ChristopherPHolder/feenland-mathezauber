@@ -1,5 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, shuffle, type Random } from '../../core/random';
 
 /**
  * The Meadow Count: Fern the ranger counts the creatures crossing the meadow. The child keeps a
@@ -9,8 +12,6 @@ import type { MessageKey } from '../../core/messages';
  * child's own tally), the answer check and its help, points and stars. The page and the scenes
  * only draw what it says.
  */
-
-export type Random = () => number;
 
 /** The creatures that cross the meadow and go on the chart. */
 export type Species = 'frog' | 'snail' | 'butterfly' | 'hedgehog' | 'ladybird' | 'rabbit';
@@ -250,30 +251,6 @@ export function meadowPosition(stage: MeadowStage): number {
   return meadowStages.indexOf(stage) + 1;
 }
 
-/** A small seeded random, so tests and screenshots can replay one round. */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-
-export function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 /** A sheet as it is played: which creatures, and the true number of each. */
 export interface Sheet {
   readonly plan: SheetPlan;
@@ -298,7 +275,7 @@ export function sheetValues(plan: SheetPlan, random: Random): number[] {
   const low = Math.ceil(plan.min / step);
   const high = Math.floor(plan.max / step);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const values = Array.from({ length: plan.kinds }, () => int(random, low, high) * step);
+    const values = Array.from({ length: plan.kinds }, () => randomInt(random, low, high) * step);
     const sorted = [...values].sort((a, b) => a - b);
     const distinct = new Set(values).size === values.length;
     const clear = sorted[0] < sorted[1] && sorted.at(-1)! > sorted.at(-2)!;
@@ -334,7 +311,9 @@ export function createRound(stage: MeadowStage, random: Random = Math.random): S
     const values = sheetValues(plan, random);
     const order = plan.count ? crossingOrder(values, random) : [];
     const moth =
-      plan.count && random() < MOTH_CHANCE ? int(random, 2, Math.max(2, order.length - 3)) : -1;
+      plan.count && random() < MOTH_CHANCE
+        ? randomInt(random, 2, Math.max(2, order.length - 3))
+        : -1;
     return { plan, kinds, values, order, moth };
   });
 }
@@ -370,7 +349,7 @@ export function makeQuestions(
       random,
       values.map((_, i) => i).filter((i) => !asked.has(i)),
     );
-    const pick = free[0] ?? int(random, 0, n - 1);
+    const pick = free[0] ?? randomInt(random, 0, n - 1);
     asked.add(pick);
     return pick;
   };
@@ -392,7 +371,7 @@ export function makeQuestions(
           .flatMap((x, i) => values.map((y, j) => [i, j, x - y] as const))
           .filter(([, , gap]) => gap > 0);
         if (!pairs.length) return howMany();
-        const [a, b, gap] = pairs[int(random, 0, pairs.length - 1)];
+        const [a, b, gap] = pairs[randomInt(random, 0, pairs.length - 1)];
         asked.add(a);
         asked.add(b);
         return { kind, a, b, answer: gap };
@@ -525,7 +504,7 @@ export function encoreQuestion(
         .flatMap((x, i) => values.map((y, j) => [i, j, x - y] as const))
         .filter(([i, j, gap]) => gap > 0 && !(i === missed.a && j === missed.b));
       if (!pairs.length) return encoreQuestion({ ...missed, kind: 'howMany' }, values, random);
-      const [a, b, gap] = pairs[int(random, 0, pairs.length - 1)];
+      const [a, b, gap] = pairs[randomInt(random, 0, pairs.length - 1)];
       return { kind: 'more', a, b, answer: gap };
     }
     default: {
@@ -540,7 +519,7 @@ export function encoreQuestion(
               [missed.a, missed.b].includes(j)
             ),
         );
-      const [a, b] = pairs[int(random, 0, pairs.length - 1)] ?? [0, 1];
+      const [a, b] = pairs[randomInt(random, 0, pairs.length - 1)] ?? [0, 1];
       return { kind: 'pair', a, b, answer: values[a] + values[b] };
     }
   }

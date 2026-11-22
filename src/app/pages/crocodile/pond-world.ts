@@ -421,6 +421,7 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
     this.kikiScale =
       (Math.min(center.w * 1.15, center.h * 1.3) * this.perPixel(this.kikiHome)) / 1.25;
     this.kiki.root.scale.setScalar(this.kikiScale);
+    this.fitKiki();
     if (snap) this.kiki.root.position.copy(this.kikiHome);
     for (const side of ['left', 'right'] as const)
       this.placeRaft(this.rafts[side], anchors[side], snap);
@@ -441,6 +442,58 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
 
     this.heronScale = unit * 0.11;
     this.heron.root.scale.setScalar(this.heronScale);
+  }
+
+  /**
+   * On a wide, short pond (iPad landscape) the middle button is short, and Kiki sized to it
+   * could reach past the top edge with the tip of her tail crest. Shrink her until all of her,
+   * standing at home, sits below the top with a little room for her sway.
+   */
+  private fitKiki() {
+    const room = 8 + this.height * 0.03;
+    for (let pass = 0; pass < 3; pass++) {
+      const top = this.kikiTop();
+      if (top >= room) return;
+      const home = this.screenY(this.v1.copy(this.kikiHome));
+      // She grows from her home on the water, so her top comes down in proportion.
+      this.kikiScale *= Math.max(0.7, (home - room) / Math.max(1, home - top));
+      this.kiki.root.scale.setScalar(this.kikiScale);
+    }
+  }
+
+  /**
+   * The highest pixel row Kiki reaches at home. Each visible part's own box is projected, as
+   * one box round all of her would pair the height of her eyes with the far end of her tail.
+   */
+  private kikiTop(): number {
+    const root = this.kiki.root;
+    root.updateMatrixWorld(true);
+    // Measured where she stands now, then moved to her home.
+    this.v3.subVectors(this.kikiHome, root.position);
+    let top = Infinity;
+    root.traverseVisible((part) => {
+      if (!(part instanceof Mesh)) return;
+      const geometry = part.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const box = geometry.boundingBox!;
+      for (let corner = 0; corner < 8; corner++) {
+        this.v2
+          .set(
+            corner & 1 ? box.max.x : box.min.x,
+            corner & 2 ? box.max.y : box.min.y,
+            corner & 4 ? box.max.z : box.min.z,
+          )
+          .applyMatrix4(part.matrixWorld)
+          .add(this.v3);
+        top = Math.min(top, this.screenY(this.v2));
+      }
+    });
+    return top;
+  }
+
+  /** The pixel row of a world point; changes `point`. */
+  private screenY(point: Vector3): number {
+    return ((1 - point.project(this.camera).y) / 2) * this.height;
   }
 
   private placeRaft(raft: Raft, anchor: Anchor, snap: boolean) {

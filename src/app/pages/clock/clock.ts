@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -7,17 +8,19 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -27,7 +30,7 @@ import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';
 import { GUIDE_KEY, GUIDED_TIMES } from './clock-guide';
 import {
-  candleSeconds,
+  candleRange,
   checkSet,
   checkTyped,
   CLOCK_PACES,
@@ -43,13 +46,14 @@ import {
   GOLDEN_STREAK,
   isMastered,
   parseClockPace,
-  Random,
   roundStars,
   SetResult,
   shownTime,
+  skyTime,
   startDial,
   timeChoices,
   TOTAL_STAGES,
+  turnCandleSeconds,
   turnPoints,
   untilMinutes,
   withRepeat,
@@ -59,10 +63,9 @@ import { ClockScene } from './clock-scene';
 import { ClockScores, TOTAL_FRIENDS } from './clock-scores';
 import { ClockSounds } from './clock-sounds';
 import {
+  addMinutes,
   capitalized,
   digital,
-  hopStops,
-  isAfternoon,
   minuteOf,
   minutesBetween,
   nextFullHour,
@@ -70,7 +73,17 @@ import {
   wording,
   wrapDial,
 } from './clock-time';
-import { ClockTimeline } from './clock-timeline';
+import { ClockHopLine } from './clock-hop-line';
+import {
+  hopAt,
+  hopKind,
+  hopLine,
+  hopsDone,
+  hopSize,
+  openTargets,
+  PlacedHop,
+  tapHop,
+} from './clock-hops';
 import { saved } from '../../core/saved';
 
 type Phase = 'play' | 'solved' | 'complete';
@@ -100,7 +113,10 @@ interface Round {
   readonly field: 'hours' | 'minutes';
   readonly typed: string;
   readonly help: 'none' | 'hour' | 'fives';
-  readonly timeline: boolean;
+  /** The hops placed on a "how long?" time line; the last may still wait for its size. */
+  readonly hops: readonly PlacedHop[];
+  /** Stops tapped by mistake for the hop being placed. */
+  readonly hopTried: readonly number[];
   readonly candle: 'none' | 'lit' | 'out';
   readonly streak: number;
   readonly bestStreak: number;
@@ -143,9 +159,9 @@ const IDLE_MS = 6000;
     ClockScene,
     ClockDial,
     ClockDemo,
-    ClockTimeline,
+    ClockHopLine,
   ],
-  providers: [ClockSounds],
+  providers: [GameMusic, ClockSounds],
   templateUrl: './clock.html',
   styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css'],
   host: {
@@ -157,6 +173,7 @@ export class Clock {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(ClockSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(ClockScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
@@ -236,7 +253,7 @@ export class Clock {
     const round = this.round();
     const item = this.item();
     const dial = this.faceDial();
-    const sky = item.task === 'set' ? dial + (isAfternoon(item.time) ? 720 : 0) : shownTime(item);
+    const sky = item.task === 'set' ? skyTime(item, dial) : shownTime(item);
     return {
       turn: round.index,
       dial,
@@ -280,7 +297,7 @@ export class Clock {
   protected readonly cardTime = computed(() => {
     const item = this.item();
     if (item.task === 'until')
-      return this.t('untilAsk', {
+      return this.t(item.back ? 'agoAsk' : 'untilAsk', {
         start: this.write(item.start!, item),
         end: this.write(item.time, item),
       });
@@ -295,6 +312,7 @@ export class Clock {
   protected readonly stepText = computed(() => {
     const task = this.task();
     if (this.later()) return this.t('stepLater');
+    if (this.item().back) return this.t('stepAgo');
     return this.t(
       task === 'set'
         ? 'stepSet'
@@ -307,16 +325,51 @@ export class Clock {
   });
   /** The hands' position, worded for screen readers and the slider value. */
   protected readonly handsText = computed(() => this.describeHands(this.faceDial()));
-  /** The hop line after a wrong "how long?": stops as minutes from the start, and as times. */
-  protected readonly timeline = computed(() => {
+  /** The "how long?" time line the child hops along, or null on other turns. */
+  protected readonly hopLine = computed(() => {
     const item = this.item();
-    const start = item.start ?? item.time;
-    const stops = hopStops(start, item.time);
-    return {
-      stops: stops.map((stop) => minutesBetween(start, stop)),
-      labels: stops.map((stop) => this.write(stop, item)),
-    };
+    if (item.task !== 'until') return null;
+    return hopLine(item.start ?? item.time, item.time, item.back ? 'back' : 'on');
   });
+  /** The hop waiting for the child to type its size, if any. */
+  protected readonly pendingHop = computed(() => {
+    const hop = this.round().hops.at(-1);
+    return hop && hop.size === null ? hop : null;
+  });
+  protected readonly allHopsDone = computed(() => {
+    const line = this.hopLine();
+    return !!line && hopsDone(line, this.round().hops);
+  });
+  /** The stops the child may tap: none while a hop waits for its size. */
+  protected readonly openStops = computed(() => {
+    const line = this.hopLine();
+    if (!line || this.pendingHop() || !this.playing()) return [];
+    return openTargets(line, this.round().hops.length);
+  });
+  /**
+   * The guide rings the stops while there is a real choice between them and none was tapped by
+   * mistake; never the last stop left on its own.
+   */
+  protected readonly guideStops = computed(
+    () => this.guide() && this.openStops().length > 1 && guideMayRingChoices(this.round().hopTried),
+  );
+  /** The pad's halo: not while the guide points at the time line. */
+  protected readonly guidePad = computed(
+    () => this.guide() && !this.guideStops() && (this.task() !== 'until' || !this.lineChoice()),
+  );
+  /** On a "how long?" turn, the next thing is a tap on the line rather than typing. */
+  private readonly lineChoice = computed(() => this.openStops().length > 0 && !this.pendingHop());
+  /** The sum of the child's own hops, written out once every hop is sized: "20 + 60 + 15 =". */
+  protected readonly hopSum = computed(() =>
+    this.allHopsDone()
+      ? this.round()
+          .hops.map((hop) => hop.size)
+          .join(' + ') + ' ='
+      : '',
+  );
+  protected readonly writeTime = (time: number) => this.write(time, this.item());
+  protected readonly hopToText = (time: number) =>
+    this.t('hopTo', { time: this.write(time, this.item()) });
 
   protected readonly reward = computed(() => {
     const round = this.round();
@@ -343,8 +396,12 @@ export class Clock {
   private idleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    // The last quarter, when the HUD candle flickers: the tune hurries.
+    this.music.follow(this.candle, { hurry: (total) => total * 0.25 });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+      // The level picker: the clock tower tune, calm.
+      else untracked(() => this.music.play('clock', 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -365,7 +422,8 @@ export class Clock {
     return CRITTERS[event];
   }
   protected paceSeconds(pace: ClockPace) {
-    return candleSeconds(pace, this.stage());
+    const [low, high] = candleRange(pace, this.stage());
+    return low === high ? this.i.format(low) : `${this.i.format(low)}–${this.i.format(high)}`;
   }
   /** A time written the way this turn shows times: words, digital or 24-hour digital. */
   protected write(time: number, item: ClockItem, sentence = false) {
@@ -403,11 +461,13 @@ export class Clock {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('clock', 1);
     this.sounds.play('start');
     this.beginTurn();
   }
 
   private beginTurn() {
+    this.mood();
     this.announce();
     this.startCandle();
     if (this.round().golden && this.round().index > 0) this.sounds.play('golden');
@@ -423,7 +483,7 @@ export class Clock {
       return;
     }
     this.status.set({
-      key: item.task === 'until' ? 'untilAsk' : 'readAsk',
+      key: item.task === 'until' ? (item.back ? 'agoAsk' : 'untilAsk') : 'readAsk',
       values:
         item.task === 'until'
           ? { start: this.write(item.start!, item), end: this.write(item.time, item) }
@@ -502,6 +562,7 @@ export class Clock {
 
   protected typeDigit(digit: number) {
     if (!this.playing()) return;
+    this.sounds.play('key');
     const task = this.task();
     if (task === 'until') {
       this.round.update((round) =>
@@ -542,8 +603,12 @@ export class Clock {
     const item = this.item();
     if (item.task === 'until') {
       if (!round.typed) return;
+      if (this.pendingHop()) {
+        this.sizeHop(Number(round.typed));
+        return;
+      }
       if (Number(round.typed) === untilMinutes(item)) this.solve();
-      else this.miss('until');
+      else this.miss(this.allHopsDone() ? 'add' : 'until');
       return;
     }
     if (item.task !== 'type') return;
@@ -564,9 +629,60 @@ export class Clock {
     return round.field === 'minutes' ? `${round.hours}:${round.minutes}` : round.hours;
   }
 
+  // ---- Building the hops -------------------------------------------------------------------
+
+  /** A tap on a stop of the time line: the next hop lands there, or the rule says where. */
+  protected tapStop(time: number) {
+    const line = this.hopLine();
+    if (!line || !this.playing() || this.pendingHop()) return;
+    const round = this.round();
+    const result = tapHop(line, round.hops.length, time);
+    if (result === 'behind') return;
+    this.armIdle();
+    if (result !== 'right') {
+      this.round.set({ ...round, hopTried: [...round.hopTried, time] });
+      this.status.set({
+        key:
+          result === 'hourByHour'
+            ? 'hopHourByHour'
+            : line.way === 'back'
+              ? 'hopBackFullHour'
+              : 'hopFullHour',
+      });
+      this.sounds.play('tock');
+      return;
+    }
+    this.round.set({
+      ...round,
+      hops: [...round.hops, { to: time, size: null }],
+      hopTried: [],
+      typed: '',
+    });
+    this.status.set({ key: 'hopAsk', values: { time: this.write(time, this.item()) } });
+    this.sounds.play('tick');
+    this.focusPad();
+  }
+
+  /** The size typed for the hop just placed. A wrong size is a slip, told by its rule. */
+  private sizeHop(size: number) {
+    const line = this.hopLine()!;
+    const round = this.round();
+    const index = round.hops.length - 1;
+    if (size !== hopSize(line, index)) {
+      this.miss('hop');
+      return;
+    }
+    const hops = round.hops.map((hop, at) => (at === index ? { ...hop, size } : hop));
+    this.round.set({ ...round, hops, typed: '' });
+    const done = hopsDone(line, hops);
+    this.status.set(done ? { key: 'hopsAdd' } : { key: 'hopRight', values: { n: size } });
+    this.sounds.play('chime', index, 0);
+    this.armIdle();
+  }
+
   // ---- Right and wrong ---------------------------------------------------------------------
 
-  private miss(result: Exclude<SetResult, 'right'> | 'day' | 'until') {
+  private miss(result: Exclude<SetResult, 'right'> | 'day' | 'until' | 'hop' | 'add') {
     const round = this.round();
     const item = this.item();
     const reading = item.task === 'pick' || item.task === 'type';
@@ -584,7 +700,6 @@ export class Clock {
       streak: 0,
       golden: false,
       help,
-      timeline: result === 'until' || round.timeline,
       hours: '',
       minutes: '',
       field: 'hours',
@@ -593,22 +708,40 @@ export class Clock {
     });
     const key = this.missKey(result, item, reading);
     const extras = queued ? [{ key: 'comeBack' as const }] : [];
-    const start = item.start ?? item.time;
-    this.status.set({
-      key,
-      values: { start: this.write(start, item), hour: this.write(nextFullHour(start), item) },
-      extras,
-    });
+    this.status.set({ key, values: this.missValues(result, item), extras });
     this.sounds.play('slip');
+    this.mood();
     this.armIdle();
   }
 
+  private missValues(result: string, item: ClockItem): Record<string, string> {
+    const write = (time: number) => this.write(time, item);
+    const line = this.hopLine();
+    if (result === 'hop' && line) {
+      const index = this.round().hops.length - 1;
+      return { from: write(hopAt(line, index)), to: write(line.stops[index + 1]) };
+    }
+    const start = item.start ?? item.time;
+    if (item.back)
+      return {
+        end: write(item.time),
+        hour: write(addMinutes(item.time, -minuteOf(item.time))),
+      };
+    return { start: write(start), hour: write(nextFullHour(start)) };
+  }
+
   private missKey(
-    result: Exclude<SetResult, 'right'> | 'day' | 'until',
+    result: Exclude<SetResult, 'right'> | 'day' | 'until' | 'hop' | 'add',
     item: ClockItem,
     reading: boolean,
   ): ClockMessageKey {
-    if (result === 'until') return 'wrongUntil';
+    if (result === 'hop') {
+      const line = this.hopLine()!;
+      if (hopKind(line, this.round().hops.length - 1) === 'hour') return 'hopHour';
+      return line.way === 'back' ? 'hopCountBack' : 'hopCount';
+    }
+    if (result === 'add') return 'hopAdd';
+    if (result === 'until') return item.back ? 'wrongAgo' : 'wrongUntil';
     if (result === 'day') return 'readDay';
     if (this.later() && result !== 'minute') return 'wrongLater';
     if (reading) return result === 'minute' ? 'readMinute' : 'readHour';
@@ -695,8 +828,9 @@ export class Clock {
     });
     this.sounds.play('bell');
     this.sounds.play('hoot', 0, 0.7);
-    this.sounds.play('chime', streak * 2, 0.15);
+    this.sounds.play('chime', streak, 0.15);
     if (fresh) this.sounds.play('flutter');
+    this.mood();
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
 
@@ -724,7 +858,8 @@ export class Clock {
     this.round.set({ ...round, phase: 'complete', arriving: null });
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars());
+    if (this.newBest()) this.sounds.play('best', 0, fanfare / 1000 + 0.2);
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
@@ -732,9 +867,18 @@ export class Clock {
   // ---- The candle --------------------------------------------------------------------------
 
   private startCandle() {
-    const seconds = candleSeconds(this.pace(), this.stage());
+    const seconds = turnCandleSeconds(this.pace(), this.item());
     this.round.update((round) => ({ ...round, candle: seconds ? 'lit' : 'none' }));
     this.candle.start(seconds);
+  }
+
+  /** The band plays everything on a golden streak and for the last time of the day. */
+  private mood() {
+    const round = this.round();
+    if (round.phase === 'complete') return;
+    this.music.intensity(
+      round.streak >= GOLDEN_STREAK || round.index === round.items.length - 1 ? 2 : 1,
+    );
   }
 
   private stopTimers() {
@@ -767,11 +911,13 @@ export class Clock {
     if (this.coaching()) return;
     this.stopIdle();
     this.candle.hold('coach');
+    this.music.pause();
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
     this.candle.release('coach');
     if (this.round().phase !== 'play') return;
     this.armIdle();
@@ -797,6 +943,14 @@ export class Clock {
     ].join(' ');
   }
 
+  private focusPad() {
+    requestAnimationFrame(() =>
+      this.host.nativeElement
+        .querySelector<HTMLElement>('ui-number-pad .key')
+        ?.focus({ preventScroll: true }),
+    );
+  }
+
   private focusControls() {
     requestAnimationFrame(() =>
       this.host.nativeElement
@@ -820,7 +974,8 @@ export class Clock {
       field: 'hours',
       typed: '',
       help: 'none',
-      timeline: false,
+      hops: [],
+      hopTried: [],
       candle: 'none',
       golden: round.streak >= GOLDEN_STREAK,
       gain: 0,
@@ -846,7 +1001,8 @@ export class Clock {
       field: 'hours',
       typed: '',
       help: 'none',
-      timeline: false,
+      hops: [],
+      hopTried: [],
       candle: 'none',
       streak: 0,
       bestStreak: 0,

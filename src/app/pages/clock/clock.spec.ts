@@ -1,10 +1,12 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { GameMusic } from '../../shared/game-music';
 import { Clock } from './clock';
-import { ClockItem, seeded, startDial, timeChoices } from './clock-levels';
+import { ClockItem, startDial, timeChoices, turnCandleSeconds } from './clock-levels';
 import { clockTranslations } from './clock-messages';
 import { ClockScores } from './clock-scores';
 import { at, digital, minuteOf, wrapDial } from './clock-time';
@@ -37,6 +39,7 @@ function setup(id: string) {
 }
 
 const element = (fixture: ComponentFixture<Clock>) => fixture.nativeElement as HTMLElement;
+const music = (fixture: ComponentFixture<Clock>) => fixture.debugElement.injector.get(GameMusic);
 const internals = (fixture: ComponentFixture<Clock>) =>
   fixture.componentInstance as unknown as Internals;
 const status = (fixture: ComponentFixture<Clock>) =>
@@ -114,10 +117,10 @@ describe('the clock tower', () => {
   it('shows the rule, the candle choice and the empty balcony on the intro', () => {
     const fixture = setup('clock-2');
     const text = element(fixture).textContent!;
-    expect(text).toContain('Level 2 of 12');
+    expect(text).toContain('Level 2 of 14');
     expect(text).toContain(en.half);
     expect(text).toContain(en.balconyEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(12);
+    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(14);
     expect(element(fixture).querySelectorAll('.pace-choice').length).toBe(4);
   });
 
@@ -240,20 +243,83 @@ describe('the clock tower', () => {
     expect(status(fixture)).toContain('Ding dong!');
   });
 
-  it('shows the empty time line after a wrong "how long?", then accepts the minutes', () => {
+  it('builds the hops on the time line: full hour first, sizes typed, then added up', () => {
     const fixture = setup('clock-11');
     start(fixture);
     useItem(fixture, { task: 'until', show: 'digital', start: at(15, 40), time: at(16, 15) });
-    expect(element(fixture).querySelector('app-clock-timeline')).toBeNull();
+    const line = () => element(fixture).querySelector('app-clock-hop-line')!;
+    expect(line().textContent).toContain('3:40');
+    expect(line().textContent).toContain('4:00');
+    expect(line().textContent).toContain('4:15');
+    // Skipping the full hour gets the rule, not a slip.
+    press(fixture, 'Hop to 4:15');
+    expect(status(fixture)).toBe(en.hopFullHour);
+    press(fixture, 'Hop to 4:00');
+    expect(status(fixture)).toContain('How long is the hop to 4:00?');
+    expect(line().querySelector('.bubble.active')!.textContent!.trim()).toBe('?');
+    // While a hop waits for its size, the other stops wait too.
+    expect(line().querySelector<HTMLButtonElement>('[aria-label="Hop to 4:15"]')!.disabled).toBe(
+      true,
+    );
+    typeKeys(fixture, '25');
+    expect(line().querySelector('.bubble.active')!.textContent!.trim()).toBe('25');
+    ok(fixture);
+    // A wrong size gets the counting rule, never the size.
+    expect(status(fixture)).toContain('Count the long hand on in fives from 3:40 to 4:00.');
+    expect(status(fixture)).not.toContain('20');
+    typeKeys(fixture, '20');
+    ok(fixture);
+    expect(status(fixture)).toContain('20 minutes!');
+    press(fixture, 'Hop to 4:15');
+    typeKeys(fixture, '15');
+    ok(fixture);
+    expect(status(fixture)).toBe(en.hopsAdd);
+    expect(element(fixture).querySelector('.readout')!.textContent).toContain('20 + 15 =');
+    typeKeys(fixture, '30');
+    ok(fixture);
+    expect(status(fixture)).toContain(en.hopAdd);
+    typeKeys(fixture, '35');
+    ok(fixture);
+    expect(status(fixture)).toContain('Ding dong!');
+  });
+
+  it('still takes the minutes straight on the pad, with the hop rule after a miss', () => {
+    const fixture = setup('clock-11');
+    start(fixture);
+    useItem(fixture, { task: 'until', show: 'digital', start: at(15, 40), time: at(16, 15) });
     typeKeys(fixture, '75');
     ok(fixture);
     expect(status(fixture)).toContain('Start at 3:40. Hop to 4:00 first.');
-    const line = element(fixture).querySelector('app-clock-timeline')!;
-    expect(line.textContent).toContain('3:40');
-    expect(line.textContent).toContain('4:00');
-    expect(line.textContent).toContain('4:15');
-    expect(line.textContent).not.toContain('20');
-    expect(line.textContent).not.toContain('35');
+    typeKeys(fixture, '35');
+    ok(fixture);
+    expect(status(fixture)).toContain('Ding dong!');
+  });
+
+  it('counts back on "how long ago?" from the time the clock shows', () => {
+    const fixture = setup('clock-13');
+    start(fixture);
+    useItem(fixture, {
+      task: 'until',
+      show: 'digital',
+      back: true,
+      start: at(5, 40),
+      time: at(6, 15),
+    });
+    expect(element(fixture).querySelector('.event-time')!.textContent).toContain(
+      'It began at 5:40. Now it is 6:15.',
+    );
+    expect(element(fixture).querySelector('.step')!.textContent).toContain(en.stepAgo);
+    press(fixture, 'Hop to 5:40');
+    expect(status(fixture)).toBe(en.hopBackFullHour);
+    press(fixture, 'Hop to 6:00');
+    typeKeys(fixture, '10');
+    ok(fixture);
+    expect(status(fixture)).toContain('Count back in fives from 6:15 to 6:00.');
+    typeKeys(fixture, '15');
+    ok(fixture);
+    press(fixture, 'Hop to 5:40');
+    typeKeys(fixture, '20');
+    ok(fixture);
     typeKeys(fixture, '35');
     ok(fixture);
     expect(status(fixture)).toContain('Ding dong!');
@@ -280,6 +346,8 @@ describe('the clock tower', () => {
 
   it('turns on Golden Hour after three first tries and doubles the midnight bell', () => {
     const fixture = setup('clock-1');
+    const intensity = vi.spyOn(music(fixture), 'intensity');
+    const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
     const round = () => internals(fixture).round();
     while (round().index < round().items.length - 1) {
@@ -297,6 +365,7 @@ describe('the clock tower', () => {
       fixture.detectChanges();
     }
     expect(element(fixture).querySelector('.golden-chip')).not.toBeNull();
+    expect(intensity).toHaveBeenLastCalledWith(2);
     const item = round().items[round().index];
     useItem(fixture, { ...item, task: 'set', show: 'digital', time: at(22, 0) });
     setHands(fixture, at(22, 0));
@@ -310,35 +379,46 @@ describe('the clock tower', () => {
     expect(text).toContain(en.plannerTitle);
     expect(element(fixture).querySelectorAll('.planner li')).toHaveLength(9);
     expect(TestBed.inject(ClockScores).best()['clock-1']).toBeGreaterThan(0);
+    expect(win).toHaveBeenCalledWith(3);
   });
 
   it('opens the film from ? and closes it again', () => {
     const fixture = setup('clock-1');
+    const pause = vi.spyOn(music(fixture), 'pause');
+    const resume = vi.spyOn(music(fixture), 'resume');
     start(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.help')!.click();
     fixture.detectChanges();
+    expect(pause).toHaveBeenCalled();
     const coach = element(fixture).querySelector('ui-coach-dialog')!;
     expect(coach.textContent).toContain(en.demoTitle);
     coach.querySelector<HTMLButtonElement>('.button.primary')!.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+    expect(resume).toHaveBeenCalled();
   });
 
   it('lets the candle go out without stopping the game', () => {
     localStorage.setItem('feenland.clock-pace.v1', 'fast');
     const fixture = setup('clock-1');
+    const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     expect(element(fixture).querySelector('.candle-chip')).not.toBeNull();
     expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
-    // The last quarter of the candle glows red.
-    vi.advanceTimersByTime(12000);
+    expect(hurry).not.toHaveBeenCalledWith(true);
+    // The last quarter of the candle glows red, and the tune hurries. Setting the hands burns
+    // a longer candle than picking.
+    const seconds = turnCandleSeconds('fast', internals(fixture).round().items[0]);
+    vi.advanceTimersByTime(seconds * 800);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.candle-chip.low')).not.toBeNull();
-    vi.advanceTimersByTime(4000);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(seconds * 200 + 1000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.candleGone);
     expect(element(fixture).querySelector('.candle-chip.out')).not.toBeNull();
     expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
+    expect(hurry).toHaveBeenLastCalledWith(false);
     expect(minuteOf(internals(fixture).round().items[0].time)).toBe(0);
   });
 });

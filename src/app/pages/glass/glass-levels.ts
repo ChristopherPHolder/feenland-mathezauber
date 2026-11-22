@@ -39,8 +39,9 @@ import {
   visibleCubes,
   windowColours,
 } from './glass-shapes';
-
-export type Random = () => number;
+import { pick, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { shuffle, type Random } from '../../core/random';
 
 /** One window or tower of a commission. */
 export type Task =
@@ -112,17 +113,6 @@ export const RAINBOW_STREAK = 3;
 export function int(random: Random, from: number, to: number) {
   return from + Math.floor(random() * (to - from + 1));
 }
-
-export function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
 
 // ---- Mirror tasks -----------------------------------------------------------------------------
 

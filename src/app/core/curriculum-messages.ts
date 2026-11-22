@@ -173,6 +173,10 @@ export const curriculumEn = {
   clock9Help: 'Seven in the morning or seven in the evening? Read the sky: 7:00 or 19:00.',
   clock10: 'Whole hours later',
   clock10Help: 'Start at a time and move on whole hours, like 3:30 and 2 hours later.',
+  clock13: 'How long ago?',
+  clock13Help: 'It began at 5:40, now it is 6:15. Hop back to the full hour, then the rest.',
+  clock14: 'Across noon',
+  clock14Help: 'How long from 11:40 to 13:05? Hop over 12:00 on the 24-hour clock.',
   clock11: 'Minutes until',
   clock11Help: 'How long from 3:40 to 4:15? Hop to the full hour, then the rest.',
   clock12: 'Tower master',
@@ -657,6 +661,11 @@ export const curriculumDe: CurriculumMessages = {
   clock10: 'Volle Stunden später',
   clock10Help:
     'Bei einer Uhrzeit anfangen und volle Stunden weiter, wie 3:30 und 2 Stunden später.',
+  clock13: 'Wie lange ist das her?',
+  clock13Help:
+    'Es fing um 5:40 an, jetzt ist es 6:15. Zurück zur vollen Stunde springen, dann den Rest.',
+  clock14: 'Über Mittag',
+  clock14Help: 'Wie lange von 11:40 bis 13:05? Über 12:00 springen, mit der 24-Stunden-Uhr.',
   clock11: 'Minuten bis dahin',
   clock11Help: 'Wie lange von 3:40 bis 4:15? Zur vollen Stunde springen, dann den Rest.',
   clock12: 'Turmmeister',
@@ -1142,6 +1151,12 @@ export const curriculumEs: CurriculumMessages = {
   clock9Help: '¿Las siete de la mañana o de la tarde? Mira el cielo: 7:00 o 19:00.',
   clock10: 'Horas después',
   clock10Help: 'Empieza en una hora y avanza horas enteras, como 3:30 y 2 horas después.',
+  clock13: '¿Cuánto hace?',
+  clock13Help:
+    'Empezó a las 5:40 y ahora son las 6:15. Salta atrás a la hora en punto y luego el resto.',
+  clock14: 'Pasado el mediodía',
+  clock14Help:
+    '¿Cuánto hay de 11:40 a 13:05? Salta por encima de las 12:00 con el reloj de 24 horas.',
   clock11: 'Minutos que faltan',
   clock11Help: '¿Cuánto hay de 3:40 a 4:15? Salta a la hora en punto y luego el resto.',
   clock12: 'Maestra de la torre',
@@ -1628,6 +1643,12 @@ export const curriculumFr: CurriculumMessages = {
   clock9Help: 'Sept heures du matin ou du soir ? Regarde le ciel : 7:00 ou 19:00.',
   clock10: 'Des heures plus tard',
   clock10Help: 'Pars d’une heure et avance d’heures entières, comme 3:30 et 2 heures plus tard.',
+  clock13: 'Il y a combien de temps ?',
+  clock13Help:
+    'Ça a commencé à 5:40, il est 6:15. Saute en arrière jusqu’à l’heure pile, puis le reste.',
+  clock14: 'Après midi',
+  clock14Help:
+    'Combien de temps de 11:40 à 13:05 ? Saute par-dessus 12:00 avec l’horloge de 24 heures.',
   clock11: 'Les minutes qui restent',
   clock11Help: 'Combien de temps de 3:40 à 4:15 ? Saute à l’heure pile, puis le reste.',
   clock12: 'Maître de la tour',

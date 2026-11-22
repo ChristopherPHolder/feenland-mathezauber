@@ -255,6 +255,11 @@ function scatter(
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   return mesh;
 }
+/** The sky colour at the horizon for a course, as a CSS colour: what the scene clears to. */
+export function horizonFor(course: Pick<Course, 'cup' | 'sky'>): string {
+  const dusk = course.cup === 'star' ? 0 : DUSK[course.sky];
+  return `#${shade(THEME[course.cup].sky, dusk).getHexString()}`;
+}
 /**
  * Everything that stands still: the sky, the ground and lanes, the start gate, the trackside
  * life of each cup, the hills and the castle at the end. The world adds `group` to its scene
@@ -265,8 +270,6 @@ export class Scenery {
   /** The colour distance fades into; the scene background and the fog use it. */
   readonly horizon: Color;
   readonly fog: readonly [number, number];
-  /** The sun, which the world keeps over Lumi so the ponies near her cast shadows. */
-  readonly sun = new DirectionalLight();
   private readonly theme: Theme;
   private readonly dusk: number;
   private readonly finishZ: number;
@@ -274,7 +277,14 @@ export class Scenery {
   private readonly twinkles: Mesh[] = [];
   private readonly flags: Object3D[] = [];
   private readonly dome: Mesh;
-  constructor(private readonly course: Course) {
+  /**
+   * `sun` is the key light, which the world keeps over Lumi so the ponies near her cast
+   * shadows; the scenery colours it for the cup and fits its shadow to the track.
+   */
+  constructor(
+    private readonly course: Course,
+    readonly sun = new DirectionalLight(),
+  ) {
     this.theme = THEME[course.cup];
     this.dusk = course.cup === 'star' ? 0 : DUSK[course.sky];
     this.finishZ = -course.length * UNIT;

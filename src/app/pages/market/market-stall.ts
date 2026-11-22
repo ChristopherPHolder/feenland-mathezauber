@@ -20,15 +20,8 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MarketDemo, Film } from './market-demo';
 import { MarketFrame } from './market-frame';
 import { capitalise, MarketMessageKey } from './market-messages';
-import {
-  Customer,
-  GoodId,
-  GOOD_IDS,
-  MarketPace,
-  Random,
-  roundStars,
-  turnPoints,
-} from './market-levels';
+import { Customer, GoodId, GOOD_IDS, MarketPace, roundStars, turnPoints } from './market-levels';
+import { type Random } from '../../core/random';
 import { Denomination, formatMoney, isNote, total } from './market-money';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';

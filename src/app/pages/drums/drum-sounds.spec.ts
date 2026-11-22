@@ -108,7 +108,9 @@ describe('the drum sounds without Web Audio', () => {
     const sounds = TestBed.inject(DrumSounds);
     const store = TestBed.inject(PlaytestStore);
     expect(sounds.enabled).toBe(true);
+    const toggleSound = vi.spyOn(store, 'toggleSound');
     sounds.toggle();
+    expect(toggleSound).toHaveBeenCalledTimes(1);
     expect(sounds.enabled).toBe(false);
     expect(store.audio()).toMatchObject({ music: false, effects: false });
     store.toggle('effects');

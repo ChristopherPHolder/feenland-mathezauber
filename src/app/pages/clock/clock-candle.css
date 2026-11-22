@@ -102,3 +102,9 @@
     font-size: 24px;
   }
 }
+/* While building hops: which hop the pad sizes, or the child's own hops to add up. */
+.hop-label,
+.hop-sum {
+  color: var(--ink);
+  white-space: nowrap;
+}
