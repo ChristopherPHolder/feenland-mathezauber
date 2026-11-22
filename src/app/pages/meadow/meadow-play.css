@@ -391,7 +391,10 @@
     transform: translateY(-3px);
   }
 }
-:host-context(.calm-motion) [data-guide] :is(.tally-button, .choice, .next-page) {
+/* Spelled out: `[data-guide] :is(...)` misses direct children of .controls (ngp scoping). */
+:host-context(.calm-motion) [data-guide] .tally-button,
+:host-context(.calm-motion) [data-guide] .choice,
+:host-context(.calm-motion) [data-guide] .next-page {
   animation: none;
 }
 

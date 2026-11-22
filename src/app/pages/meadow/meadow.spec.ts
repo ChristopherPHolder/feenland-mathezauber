@@ -176,6 +176,8 @@ describe('The Meadow Count', () => {
     finishCount(fixture, [3, 5, 2]);
     expect(internals(fixture).round().phase).toBe('chart');
     drawChart(fixture, [3, 4, 2]);
+    // On an axis in ones the bar still shows its number while it grows.
+    expect(element(fixture).querySelector('.draw-chart .bubble')).not.toBeNull();
     element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
     fixture.detectChanges();
     const kind = internals(fixture).round().sheets[0].kinds[1];
@@ -208,6 +210,48 @@ describe('The Meadow Count', () => {
     const before = points(fixture);
     answer(fixture);
     expect(points(fixture)).toBe(before + 4);
+  });
+
+  it('asks one more question like a missed one at the end of the page', () => {
+    const fixture = setup('meadow-5');
+    start(fixture);
+    finishCount(fixture, [2, 4, 6]);
+    drawChart(fixture, [2, 4, 6]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    advance(fixture, 1600);
+    const asked = internals(fixture).round().questions.length;
+    const missed = internals(fixture).round().questions[0];
+    answer(fixture, true);
+    answer(fixture);
+    advance(fixture, 1600);
+    while (internals(fixture).round().question < asked - 1) {
+      answer(fixture);
+      advance(fixture, 1600);
+    }
+    // A wrong answer on the extra question doesn't bring another one.
+    answer(fixture);
+    advance(fixture, 1600);
+    const round = internals(fixture).round();
+    expect(round.phase).toBe('ask');
+    expect(round.questions).toHaveLength(asked + 1);
+    const extra = round.questions[asked];
+    expect(extra.kind === missed.kind || missed.kind === 'most' || missed.kind === 'least').toBe(
+      true,
+    );
+    expect(extra).not.toEqual(missed);
+    expect(status(fixture)).toBe(en.encore);
+    answer(fixture, true);
+    answer(fixture);
+    advance(fixture, 1600);
+    expect(internals(fixture).round().phase).toBe('page');
+  });
+
+  it('lets the child read a scaled axis instead of showing the bar’s number', () => {
+    const fixture = setup('meadow-7');
+    start(fixture);
+    finishCount(fixture, [3, 7, 5]);
+    drawChart(fixture, [1, 0, 0]);
+    expect(element(fixture).querySelector('.draw-chart .bubble')).toBeNull();
   });
 
   it('reads Fern’s finished chart with a data table for screen readers', () => {

@@ -43,6 +43,7 @@ import {
   axisTop,
   chartMistakes,
   createRound,
+  encoreQuestion,
   FIREFLY_STREAK,
   Help,
   isMastered,
@@ -89,6 +90,10 @@ interface Round {
   readonly drawn: readonly number[];
   readonly questions: readonly Question[];
   readonly question: number;
+  /** The first question missed on this page: one more like it comes at the end of the page. */
+  readonly missed: Question | null;
+  /** This page already had its extra question. */
+  readonly encored: boolean;
   readonly entry: string;
   /** Slips on the current chart or question. */
   readonly slips: number;
@@ -155,7 +160,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
   ],
   providers: [MeadowSounds],
   templateUrl: './meadow.html',
-  styleUrls: ['./meadow.css', './meadow-play.css'],
+  styleUrls: ['./meadow.css', './meadow-play.css', './meadow-fit.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -367,6 +372,8 @@ export class Meadow {
         drawn: sheet.kinds.map(() => 0),
         questions: [],
         question: 0,
+        missed: null,
+        encored: false,
         entry: '',
         slips: 0,
         help: null,
@@ -385,6 +392,8 @@ export class Meadow {
         drawn: sheet.values,
         questions: makeQuestions(sheet.plan.questions, sheet.values, this.random),
         question: 0,
+        missed: null,
+        encored: false,
         entry: '',
         slips: 0,
         help: null,
@@ -603,7 +612,8 @@ export class Meadow {
         slips: round.slips + 1,
         streak: 0,
         entry: '',
-        help: questionHelp(question, this.chartKind(), given, round.values),
+        help: questionHelp(question, this.chartKind(), given, round.values, this.plan().scale),
+        missed: round.missed ?? (round.encored ? null : question),
         counters: { ...round.counters, slips: round.counters.slips + 1 },
         note: null,
       });
@@ -659,6 +669,22 @@ export class Meadow {
         help: null,
         reward: null,
         note: null,
+      });
+      this.focusAnswer();
+      return;
+    }
+    // A missed question comes back once, as a new one of the same kind, right after the hint.
+    if (round.missed && !round.encored) {
+      this.patch({
+        questions: [...round.questions, encoreQuestion(round.missed, round.values, this.random)],
+        question: round.question + 1,
+        missed: null,
+        encored: true,
+        entry: '',
+        slips: 0,
+        help: null,
+        reward: null,
+        note: { key: 'encore' },
       });
       this.focusAnswer();
       return;
@@ -756,7 +782,7 @@ export class Meadow {
     const question = this.question();
     if (!help || !question) return '';
     const a = this.kinds()[question.a];
-    return this.t(help.key, { pa: a ? this.plural(a) : '' });
+    return this.t(help.key, { pa: a ? this.plural(a) : '', n: this.plan().scale });
   }
 
   protected tallyLabel(index: number) {
@@ -908,6 +934,8 @@ export class Meadow {
       drawn: [],
       questions: [],
       question: 0,
+      missed: null,
+      encored: false,
       entry: '',
       slips: 0,
       help: null,

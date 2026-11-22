@@ -145,7 +145,7 @@ const IDLE_MS = 6000;
   ],
   providers: [ClockSounds],
   templateUrl: './clock.html',
-  styleUrls: ['./clock.css', './clock-play.css'],
+  styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -244,8 +244,19 @@ export class Clock {
       rings: round.rings,
       wobbles: round.wobbles,
       complete: round.phase === 'complete',
+      candle: this.candleBurn(),
     };
   });
+  /** How far the candle has burnt (0 … 1, 1 once out), or -1 with no candle. */
+  protected readonly candleBurn = computed(() => {
+    const candle = this.round().candle;
+    if (candle === 'none') return -1;
+    return candle === 'out' ? 1 : this.burn();
+  });
+  /** The last quarter of the candle: the HUD candle flickers and glows red. */
+  protected readonly candleLow = computed(
+    () => this.round().candle === 'lit' && this.round().phase === 'play' && this.burn() >= 0.75,
+  );
   protected readonly outcomeFrame = computed<ClockFrame>(() => ({
     ...this.frame(),
     dial: 0,
@@ -253,6 +264,7 @@ export class Clock {
     help: 'none',
     arriving: null,
     complete: true,
+    candle: -1,
   }));
   protected readonly loadWorld: WorldLoader<ClockFrame> = () =>
     import('./clock-world').then((m) => m.ClockWorld);
@@ -600,12 +612,12 @@ export class Clock {
     if (reading) return result === 'minute' ? 'readMinute' : 'readHour';
     if (result === 'minute') return item.step === 1 ? 'wrongMinuteOne' : 'wrongMinute';
     if (result === 'both') return 'wrongBoth';
-    // The classic slip at half past (and German "halb"): the hour after.
+    // The classic slip at half past (and German "halb") or "to" the hour: the hour after.
     const dialHour = Math.floor(this.round().dial / 60) % 12;
     const wantHour = Math.floor(wrapDial(item.time) / 60) % 12;
-    return minuteOf(item.time) >= 30 && dialHour === (wantHour + 1) % 12
-      ? 'wrongHalf'
-      : 'wrongHour';
+    const minute = minuteOf(item.time);
+    if (minute < 30 || dialHour !== (wantHour + 1) % 12) return 'wrongHour';
+    return minute === 30 ? 'wrongHalf' : 'wrongTo';
   }
 
   private solve() {
@@ -680,7 +692,8 @@ export class Clock {
       extras,
     });
     this.sounds.play('bell');
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('hoot', 0, 0.7);
+    this.sounds.play('chime', streak * 2, 0.15);
     if (fresh) this.sounds.play('flutter');
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }

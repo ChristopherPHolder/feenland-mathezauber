@@ -30,6 +30,10 @@ export interface BoardPiece {
   host: { 'aria-hidden': 'true' },
   template: `<svg [attr.viewBox]="viewBox()">
     <defs>
+      <linearGradient id="glass-shine" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+        <stop offset="0.45" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
       <pattern
         id="glass-hatch"
         width="8"
@@ -57,10 +61,19 @@ export interface BoardPiece {
       <path class="piece-lead" [attr.d]="piece.lead" />
     }
     @if (heldDraw(); as hand) {
-      <g class="hand" [class.dragging]="dragging()">
-        <path class="piece" [attr.d]="hand.d" [attr.fill]="hand.fill" [attr.stroke]="hand.fill" />
-        <path class="hand-edge" [attr.d]="hand.lead" />
-      </g>
+      <!-- Keyed on the last move, so the swing or flip plays again each time. -->
+      @for (move of [motion()]; track move.n) {
+        <g
+          class="hand"
+          [class.dragging]="dragging()"
+          [class.is-turning]="move.kind === 'turn'"
+          [class.is-flipping]="move.kind === 'flip'"
+        >
+          <path class="piece" [attr.d]="hand.d" [attr.fill]="hand.fill" [attr.stroke]="hand.fill" />
+          <path class="hand-shine" [attr.d]="hand.d" />
+          <path class="hand-edge" [attr.d]="hand.lead" />
+        </g>
+      }
     }
   </svg>`,
   styles: `
@@ -102,17 +115,43 @@ export interface BoardPiece {
     .piece.glow {
       filter: drop-shadow(0 0 6px #fff59a) drop-shadow(0 0 3px #ffcf3a);
     }
+    /* The piece in hand is solid glass, lifted off the window with a soft shadow. */
     .hand {
-      opacity: 0.88;
       pointer-events: none;
+      transform-box: fill-box;
+      transform-origin: center;
+      filter: drop-shadow(0 7px 5px #3a315066);
     }
-    .hand .hand-edge {
-      stroke: #fff;
-      stroke-dasharray: 6 4;
-      stroke-width: 3;
+    .hand-shine {
+      fill: url(#glass-shine);
+      pointer-events: none;
     }
     .hand.dragging {
       opacity: 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .hand.is-turning {
+        animation: swing 0.32s cubic-bezier(0.3, 1.5, 0.6, 1);
+      }
+      .hand.is-flipping {
+        animation: flip-over 0.36s ease-in-out;
+      }
+    }
+    :host-context(.calm-motion) .hand {
+      animation: none;
+    }
+    @keyframes swing {
+      from {
+        transform: rotate(-90deg);
+      }
+    }
+    @keyframes flip-over {
+      from {
+        transform: scaleX(-1);
+      }
+      50% {
+        transform: scaleX(0.04) scaleY(1.06);
+      }
     }
   `,
 })
@@ -121,6 +160,11 @@ export class GlassOutline {
   readonly pieces = input<readonly BoardPiece[]>([]);
   /** The piece in hand, at the cell it would drop into. */
   readonly held = input<BoardPiece | null>(null);
+  /** The last turn or flip of the piece in hand; a new `n` plays its motion. */
+  readonly motion = input<{ readonly kind: 'turn' | 'flip' | null; readonly n: number }>({
+    kind: null,
+    n: 0,
+  });
   /** While dragging, the floating copy follows the finger and this one hides. */
   readonly dragging = input(false);
   /** The piece to glow, for "which shape is this?". */
