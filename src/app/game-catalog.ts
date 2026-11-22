@@ -1,4 +1,21 @@
+import { inject, Provider } from '@angular/core';
 import { World } from './core/catalog';
+import { LEVEL_BESTS } from './core/level-bests';
+import { CrocodileScores } from './pages/crocodile/crocodile-scores';
+import { LockScores } from './pages/treasure-lock/lock-scores';
+import { PotionScores } from './pages/potions/potion-scores';
+import { BakeryScores } from './pages/bakery/bakery-scores';
+import { DrumScores } from './pages/drums/drum-scores';
+import { StarScores } from './pages/star-catcher/star-scores';
+import { FireworkScores } from './pages/fireworks/firework-scores';
+import { GondolaScores } from './pages/gondola/gondola-scores';
+import { MeadowScores } from './pages/meadow/meadow-scores';
+import { PicnicScores } from './pages/picnic/picnic-scores';
+import { GlassScores } from './pages/glass/glass-scores';
+import { ScalesScores } from './pages/scales/scales-scores';
+import { MarketScores } from './pages/market/market-scores';
+import { ClockScores } from './pages/clock/clock-scores';
+import { MineScores } from './pages/mine/mine-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison';
 import { raceLevelEntries } from './pages/unicorn-race/race-questions';
@@ -227,3 +244,27 @@ export const worlds: readonly World[] = [
     ],
   },
 ];
+
+/** Gives the games hub every game's best points per level as `LEVEL_BESTS`. */
+export function provideLevelBests(): Provider {
+  return {
+    provide: LEVEL_BESTS,
+    useFactory: () => [
+      inject(CrocodileScores).best,
+      inject(LockScores).best,
+      inject(PotionScores).best,
+      inject(BakeryScores).best,
+      inject(DrumScores).best,
+      inject(StarScores).best,
+      inject(FireworkScores).best,
+      inject(GondolaScores).best,
+      inject(MeadowScores).best,
+      inject(PicnicScores).best,
+      inject(GlassScores).best,
+      inject(ScalesScores).best,
+      inject(MarketScores).best,
+      inject(ClockScores).best,
+      inject(MineScores).best,
+    ],
+  };
+}

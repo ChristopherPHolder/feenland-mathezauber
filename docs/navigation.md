@@ -84,7 +84,7 @@ Game-specific extras on the hub cards come from the games' own stores: the castl
 
 ## Adding a game
 
-1. Add a chapter (id, title, description, emblem) with its levels to `src/app/game-catalog.ts`, and message keys for its titles in all four languages.
+1. Add a chapter (id, title, description, emblem) with its levels to `src/app/game-catalog.ts`, and message keys for its titles in all four languages. Give each level an `example` for its hub card (a string, or a function of `t` when it holds words or a division sign), and add the game's score store to `provideLevelBests()` in the same file so the card shows its best points.
 2. Add the game's route under `/adventure/...` with `data: { focusedGame: true }`.
 3. Put `<app-game-header>` at the top of the game with its title and the chapter id (or level id) as `anchor`.
 4. If the hub should show something beyond stars, add a `@case` for the level format in `pages/games/games.html`; the default card already shows the level number, title, example, description and stars.

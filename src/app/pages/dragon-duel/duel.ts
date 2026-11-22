@@ -121,6 +121,7 @@ export const TOTAL_DUELS = SPRITES.length;
 
 export const duelLevels: readonly Level[] = SPRITES.map((sprite) => ({
   id: `dragon-duel-${sprite.stage}`,
+  example: sprite.example,
   title: `duel${sprite.stage}` as MessageKey,
   description: `duel${sprite.stage}Help` as MessageKey,
   skills: ['dragon-duel', sprite.skill],
