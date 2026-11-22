@@ -134,7 +134,7 @@ describe('The Meadow Count', () => {
   it('opens on a level card with every level, the pace choice and the field guide', () => {
     const fixture = setup('meadow-3');
     const pills = element(fixture).querySelectorAll('.level-pill');
-    expect(pills).toHaveLength(10);
+    expect(pills).toHaveLength(12);
     expect(pills[2].getAttribute('aria-current')).toBe('page');
     expect(element(fixture).querySelectorAll('.pace-choice input')).toHaveLength(4);
     expect(element(fixture).querySelectorAll('.sticker')).toHaveLength(7);
@@ -220,6 +220,72 @@ describe('The Meadow Count', () => {
     const before = points(fixture);
     answer(fixture);
     expect(points(fixture)).toBe(before + 4);
+  });
+
+  it('has the child find and fix the one row Fern got wrong, without naming it', () => {
+    const fixture = setup('meadow-11');
+    start(fixture);
+    finishCount(fixture, [3, 6, 5]);
+    const round = internals(fixture).round();
+    expect(round.phase).toBe('chart');
+    expect(status(fixture)).toBe(en.fixIntro);
+    expect(element(fixture).querySelector('.sheet-title')!.textContent!.trim()).toBe(en.fixTitle);
+    const [wrong] = round.drawn.flatMap((value, i) => (value === round.values[i] ? [] : [i]));
+    expect(round.drawn.filter((value, i) => value !== round.values[i])).toHaveLength(1);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.fixWrong);
+    // No row lights up or shakes: finding it is the job.
+    expect(element(fixture).querySelector('.tally-card .row.lit, .draw-chart .wrong')).toBeNull();
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.fixWrongAgain);
+    const tools = element(fixture).querySelectorAll('.draw-chart .row')[wrong];
+    const button = round.drawn[wrong] > round.values[wrong] ? 0 : 1;
+    tools.querySelectorAll<HTMLButtonElement>('.tool')[button].click();
+    fixture.detectChanges();
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.fixRight);
+    advance(fixture, 1600);
+    expect(internals(fixture).round().phase).toBe('ask');
+    // Fern's own sheets come with their mix-up too.
+    internals(fixture).round.update((r) => ({ ...r, phase: 'page' }));
+    (fixture.componentInstance as unknown as { nextPage(): void }).nextPage();
+    fixture.detectChanges();
+    const next = internals(fixture).round();
+    expect(next.phase).toBe('chart');
+    expect(next.drawn).not.toEqual(next.values);
+  });
+
+  it('asks two-step questions and names the missing step without the answer', () => {
+    const fixture = setup('meadow-12');
+    start(fixture);
+    finishCount(fixture, [8, 4, 6]);
+    drawChart(fixture, [8, 4, 6]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    advance(fixture, 1600);
+    internals(fixture).round.update((r) => ({ ...r, question: 1 }));
+    fixture.detectChanges();
+    const question = internals(fixture).round().questions[1];
+    expect(question.kind).toBe('together');
+    const kinds = internals(fixture).round().sheets[0].kinds;
+    const plural = (i: number) => en[`${kinds[i]}s` as keyof typeof en];
+    expect(element(fixture).querySelector('.question')!.textContent).toContain(
+      en.qTogether
+        .replace('{pa}', plural(question.a))
+        .replace('{pb}', plural(question.b))
+        .replace('{pc}', plural(question.c!)),
+    );
+    const values = [8, 4, 6];
+    type(fixture, values[question.a] + values[question.b]);
+    const help = element(fixture).querySelector('.ask .status')!.textContent!;
+    expect(help).toContain(plural(question.c!));
+    expect(help).not.toMatch(/\d/);
+    expect(element(fixture).querySelectorAll('.read-chart .column.lit')).toHaveLength(3);
+    answer(fixture);
+    expect(internals(fixture).round().questions[1].answer).toBe(question.answer);
+    expect(status(fixture)).toBe(en.rightAgain);
   });
 
   it('asks one more question like a missed one at the end of the page', () => {

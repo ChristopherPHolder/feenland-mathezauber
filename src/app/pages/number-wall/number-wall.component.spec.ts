@@ -6,6 +6,7 @@ import { GameAudio } from '../../shared/game-audio';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { NumberWallStore } from './number-wall-store';
+import { slipFor } from './number-wall';
 
 describe('Number wall game', () => {
   const sound = {
@@ -355,12 +356,16 @@ describe('Number wall game', () => {
       'feenland.number-wall.v1',
       JSON.stringify({ version: 1, stars: [1], bestStreak: 0 }),
     );
-    const { element, click, key, status, openBricks, answerFor, typeNumber } = setup();
+    const { fixture, element, click, key, status, openBricks, answerFor, typeNumber } = setup();
     expect(TestBed.inject(NumberWallStore).rating(1)).toBe(1);
     click('Level 3');
     const brick = openBricks()[0]!;
     const answer = answerFor(brick);
-    const wrong = answer === 10 ? 11 : 10;
+    // Neither the answer nor a known slip (adding where the wall takes away), which has its own hint.
+    const game = fixture.componentInstance;
+    const slip = (value: number) =>
+      slipFor(game['wall']()!, game['selected']()!, game['filled'](), value);
+    const wrong = [10, 11, 12].find((value) => value !== answer && !slip(value))!;
     const miss = () => {
       key(String(Math.floor(wrong / 10)));
       key(String(wrong % 10));
@@ -398,6 +403,13 @@ describe('Number wall game', () => {
     const { fixture, element, click, key, status, openBricks, gems } = setup();
     click('Level 7');
     const game = fixture.componentInstance;
+    // The first find-where-to-start level opens with the film; keys rest until it closes.
+    expect(element.querySelector('ui-coach-dialog app-wall-start-demo')).toBeTruthy();
+    key('3');
+    expect(game['entry']()).toBe('');
+    click('Let’s build!');
+    expect(element.querySelector('ui-coach-dialog')).toBeNull();
+    expect(localStorage.getItem('feenland.number-wall.start-demo')).toBe('true');
     // 3 4 5 → 7 9 → 16 with the left bottom brick and the brick above it hidden.
     game['walls'].set([
       {
@@ -448,6 +460,8 @@ describe('Number wall game', () => {
       'feenland.number-wall.v1',
       JSON.stringify({ version: 1, ratings: { 1: 2, 2: 1, 3: 3 }, bestStreak: 2, pace: 'relaxed' }),
     );
+    // The film was seen on an earlier visit, so the wall opens straight away.
+    localStorage.setItem('feenland.number-wall.start-demo', 'true');
     const { fixture, element, click, key, status, openBricks, answerFor } = setup('de');
     click('Level 7');
     expect(element.querySelector('.troll')).toBeNull();
@@ -463,5 +477,102 @@ describe('Number wall game', () => {
     expect(openBricks()).toHaveLength(1);
     expect(element.querySelector('[aria-label="Zahlenfeld"]')).toBeTruthy();
     expect(element.querySelector('.key.check')?.hasAttribute('disabled')).toBe(true);
+    expect(element.querySelector('ui-coach-dialog')).toBeNull();
+  });
+
+  it('opens the where-to-start film from the ? button and holds the troll while it plays', () => {
+    localStorage.setItem('feenland.number-wall.start-demo', 'true');
+    const { fixture, element, click, wait } = setup();
+    click('Level 7');
+    const game = fixture.componentInstance;
+    expect(element.querySelector('ui-coach-dialog')).toBeNull();
+    wait(1000);
+    const before = game['trollProgress']()!;
+    expect(before).toBeGreaterThan(0);
+    click('Show me where to start');
+    expect(element.querySelector('app-wall-start-demo .film')).toBeTruthy();
+    wait(3000);
+    expect(game['trollProgress']()).toBe(before);
+    click('Let’s build!');
+    wait(1000);
+    expect(game['trollProgress']()).toBeGreaterThan(before);
+    // Levels that light the first brick for the child have no film to open.
+    game['start'](1);
+    fixture.detectChanges();
+    expect(element.querySelector('.demo-open')).toBeNull();
+  });
+
+  it('reads adding instead of taking away and points at the rule without the result', () => {
+    const { fixture, element, click, status, typeNumber } = setup();
+    click('Level 2');
+    const game = fixture.componentInstance;
+    // 12 + ? = 22 on the bottom right: 34 means the child added 12 and 22.
+    game['walls'].set([{ level: 2, rows: [[12, 10], [22]], missing: [{ row: 0, col: 1 }] }]);
+    game['beginWall']();
+    fixture.detectChanges();
+    typeNumber(34);
+    expect(status()).toBe('The brick above is bigger. What do you add to 12 to make 22?');
+    expect(status()).not.toContain('10');
+    expect(element.querySelector('.status .hint-wall .hint-row .ask')?.textContent).toBe('?');
+    expect(sound.effect).toHaveBeenLastCalledWith('wrong');
+    // Any other wrong number gets the gentle retry.
+    typeNumber(11);
+    expect(status()).toMatch(/^Trick: 12 \+ \? = 22\./);
+    // On an adding brick, taking one from the other is the slip: 9 − 4 instead of 9 + 4.
+    game['walls'].set([{ level: 1, rows: [[9, 4], [13]], missing: [{ row: 1, col: 0 }] }]);
+    game['beginWall']();
+    fixture.detectChanges();
+    typeNumber(5);
+    expect(status()).toBe('The brick on top is bigger than both: put 9 and 4 together.');
+    expect(element.querySelector('.status .hint-wall > .ask')?.textContent).toBe('?');
+  });
+
+  it('brings one missed wall back at the end of the run, with new numbers, for bonus gems', () => {
+    localStorage.setItem(
+      'feenland.number-wall.v1',
+      JSON.stringify({ version: 1, ratings: {}, bestStreak: 0, gems: 0, pace: 'relaxed' }),
+    );
+    const { fixture, element, click, status, solveSelected, typeNumber, openBricks, answerFor } =
+      setup();
+    click('Level 2');
+    const game = fixture.componentInstance;
+    const first = game['walls']()[0]!;
+    // A slip on the first wall, then every wall built.
+    const brick = openBricks()[0]!;
+    typeNumber(answerFor(brick) + 1);
+    solveSelected();
+    for (let wall = 1; wall < 8; wall++) {
+      click('Next wall');
+      solveSelected();
+    }
+    expect(element.querySelectorAll('.progress-brick')).toHaveLength(8);
+    click('One more: a tricky wall again');
+    const fixUp = game['wall']()!;
+    expect(fixUp.missing).toEqual(first.missing);
+    expect(fixUp.rows[0]!.join()).not.toBe(first.rows[0]!.join());
+    expect(element.querySelector('.level-tag')?.textContent).toContain('Fix-up wall');
+    expect(element.querySelectorAll('.progress-brick')).toHaveLength(9);
+    expect(element.querySelector('.progress-brick.is-fix-up.current')).toBeTruthy();
+    expect(element.querySelector('.progress')?.getAttribute('aria-valuemax')).toBe('9');
+    const gemsBefore = game['gems']();
+    solveSelected();
+    expect(status()).toMatch(/^Fixed! You beat the tricky wall\. \+2 gems!/);
+    expect(game['gems']()).toBe(gemsBefore + 2);
+    // It comes back once: the next tap ends the level, and the stars still count eight walls.
+    click('You earned a star!');
+    expect(element.querySelector('.summary-lead')?.textContent?.trim()).toBe('You built 9 walls.');
+    expect(element.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
+  });
+
+  it('ends the run without a fix-up wall when every wall went right', () => {
+    const { fixture, click, solveSelected } = setup();
+    click('Level 2');
+    for (let wall = 0; wall < 8; wall++) {
+      solveSelected();
+      if (wall < 7) click('Next wall');
+    }
+    expect(fixture.componentInstance['fixUpNext']()).toBe(false);
+    click('You earned a star!');
+    expect(fixture.componentInstance['phase']()).toBe('summary');
   });
 });

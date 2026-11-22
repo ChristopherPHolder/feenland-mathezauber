@@ -246,7 +246,9 @@
               phase() === 'count'
                 ? 'countTitle'
                 : phase() === 'chart'
-                  ? 'drawTitle'
+                  ? plan().fix
+                    ? 'fixTitle'
+                    : 'drawTitle'
                   : plan().count
                     ? 'question'
                     : 'readTitle'
