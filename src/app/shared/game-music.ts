@@ -49,6 +49,11 @@ export class GameMusic {
     return normalise(theme(this.key).theme.tonic);
   }
 
+  /** Whether the playing (or last played) theme is in a minor key. */
+  get minor(): boolean {
+    return !!theme(this.key).theme.minor;
+  }
+
   /** Starts a theme (or keeps it going if it is already playing). */
   play(name: ThemeName, intensity = this.level) {
     clearTimeout(this.resumeTimer);
@@ -120,6 +125,11 @@ export class GameMusic {
     return this.sting((buses, at, tonic) => stingers.timeUp(buses, at, tonic));
   }
 
+  /** The time's-up alarm without stopping the tune, for a timer that runs out mid-round. */
+  alarm() {
+    this.effect((buses, at) => stingers.timeUp(buses, at, this.tonic));
+  }
+
   /** A run up the scale for a streak or combo, without stopping the music. */
   streak(size: number) {
     this.effect((buses, at) => stingers.streak(buses, at, this.tonic, size));
@@ -127,12 +137,12 @@ export class GameMusic {
 
   /** "Three, two, one" ticks, then `go`. */
   count(go = false) {
-    this.effect((buses, at) => stingers.count(buses, at, this.tonic, go));
+    this.effect((buses, at) => stingers.count(buses, at, this.tonic, go), false);
   }
 
   /** A clock tick for a timer that is running low. */
   tick(urgent = false) {
-    this.effect((buses, at) => stingers.tick(buses, at, urgent));
+    this.effect((buses, at) => stingers.tick(buses, at, urgent), false);
   }
 
   /** A right answer: a chime that climbs as the streak grows. */
