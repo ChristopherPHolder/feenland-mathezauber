@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
 import type { ItemId } from './scales-levels';
 import { formatAmount, formatNumber, tiltFor } from './scales-math';
@@ -155,11 +148,10 @@ export class ScalesDemo {
   private readonly i = inject(LocaleService);
   readonly kind = input<DemoKind>('balance');
 
-  protected readonly step = signal(0);
-  protected readonly playing = signal(false);
-  private timer?: ReturnType<typeof setTimeout>;
-
   protected readonly steps = computed(() => demoSteps(this.kind()));
+  private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
+  protected readonly step = this.film.step;
+  protected readonly playing = this.film.playing;
   protected readonly numbers = computed(() =>
     this.steps()
       .map((_, index) => index)
@@ -304,38 +296,11 @@ export class ScalesDemo {
     }
   });
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
-
   protected t(key: ScalesMessageKey) {
     return scalesText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  private play() {
-    clearTimeout(this.timer);
-    const last = this.steps().length - 1;
-    if (this.step() === last) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === last) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set(step + 1);
-        next();
-      }, this.steps()[step].ms);
-    };
-    next();
+    this.film.toggle();
   }
 }

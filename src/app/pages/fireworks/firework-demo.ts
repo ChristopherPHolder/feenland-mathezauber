@@ -1,5 +1,6 @@
-import { afterNextRender, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, Signal } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { fireworkText, FireworkMessageKey } from './firework-messages';
 
 /** The film's steps: rest, the rocket rises, the sparks glow, they fade, a tap, the re-bloom. */
@@ -76,46 +77,19 @@ const SPARKS = 7;
 })
 export class FireworkDemo {
   private readonly i = inject(LocaleService);
-  protected readonly step = signal<DemoStep>(0);
-  protected readonly playing = signal(false);
+  private readonly film = demoFilm(() => STEP_MS);
+  protected readonly step = this.film.step as Signal<DemoStep>;
+  protected readonly playing = this.film.playing;
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   protected readonly cells = Array.from({ length: 10 }, (_, i) => i);
   protected readonly keys = Array.from({ length: 10 }, (_, i) => i + 1);
   protected readonly sparks = SPARKS;
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: FireworkMessageKey) {
     return fireworkText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on the re-bloom. */
-  private play() {
-    clearTimeout(this.timer);
-    if (this.step() === 5) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === 5) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set((step + 1) as DemoStep);
-        next();
-      }, STEP_MS[step]);
-    };
-    next();
+    this.film.toggle();
   }
 }

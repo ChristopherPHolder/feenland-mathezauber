@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { ChartKind } from './meadow-levels';
 import { meadowText, MeadowMessageKey } from './meadow-messages';
 
@@ -143,44 +136,16 @@ export class MeadowDemo {
       ? ['cross', 'tap', 'five', 'ask']
       : ['cross', 'tap', 'five', 'chart', 'ask'],
   );
-  protected readonly step = signal<DemoStep>('cross');
-  protected readonly playing = signal(false);
+  private readonly film = demoFilm(() => this.steps().map((step) => STEP_MS[step]));
+  protected readonly step = computed(() => this.steps()[this.film.step()]);
+  protected readonly playing = this.film.playing;
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: MeadowMessageKey) {
     return meadowText(this.i.locale(), key);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on the last picture. */
-  private play() {
-    clearTimeout(this.timer);
-    const steps = this.steps();
-    if (this.step() === steps.at(-1)) this.step.set(steps[0]);
-    this.playing.set(true);
-    const next = () => {
-      const at = steps.indexOf(this.step());
-      if (at < 0 || at === steps.length - 1) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set(steps[at + 1]);
-        next();
-      }, STEP_MS[this.step()]);
-    };
-    next();
+    this.film.toggle();
   }
 }
