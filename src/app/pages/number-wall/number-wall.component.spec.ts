@@ -13,6 +13,7 @@ describe('Number wall game', () => {
     pause: vi.fn(),
     sync: vi.fn(),
     effect: vi.fn(),
+    finish: vi.fn(),
     speak: vi.fn(),
     updateVoice: vi.fn(),
     canSpeak: () => false,

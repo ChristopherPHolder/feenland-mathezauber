@@ -17,6 +17,7 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
 import { GameAudio } from '../../shared/game-audio';
+import { GameMusic } from '../../shared/game-music';
 import { PlaytestStore } from '../../core/playtest-store';
 import {
   BrickId,
@@ -82,7 +83,7 @@ const TICK_MS = 100;
     ThreeStage,
     NgOptimizedImage,
   ],
-  providers: [GameAudio],
+  providers: [GameAudio, GameMusic],
   templateUrl: './number-wall.component.html',
   styleUrls: ['./number-wall.component.css', './number-wall-play.css', './number-wall-summary.css'],
   host: {
@@ -290,7 +291,7 @@ export class NumberWallComponent {
     this.store.setPace(pace);
   }
   protected start(level: WallLevel) {
-    this.audio.start();
+    this.audio.start('wall');
     this.level.set(level);
     this.walls.set(generateWorld(level));
     this.wallIndex.set(0);
@@ -359,6 +360,7 @@ export class NumberWallComponent {
       this.selected.set(undefined);
       this.entry.set('');
       this.feedback.set({ kind: 'crumbled' });
+      this.audio.effect('lost');
       return;
     }
     this.feedback.set({ kind: 'troll', hearts: this.hearts() });
@@ -469,7 +471,7 @@ export class NumberWallComponent {
     if (remaining.length) {
       this.selected.set(remaining[0]);
       this.feedback.set({ kind: 'correct', value, streak: firstTry ? this.streak() : 0 });
-      this.audio.effect('correct');
+      this.audio.effect('correct', { streak: firstTry ? this.streak() : 0 });
       return;
     }
     this.stopTroll();
@@ -484,7 +486,7 @@ export class NumberWallComponent {
       fast: isFast(outcome),
       perfect: this.wallMisses === 0,
     });
-    this.audio.effect('complete');
+    this.audio.effect('complete', { stars: gems });
   }
   protected next() {
     if (!this.built()) return;
@@ -509,6 +511,7 @@ export class NumberWallComponent {
     });
     this.trollProgress.set(undefined);
     this.phase.set('summary');
+    this.audio.finish(rating);
   }
   protected nextLevel(): WallLevel | undefined {
     return levelAfter(this.level());

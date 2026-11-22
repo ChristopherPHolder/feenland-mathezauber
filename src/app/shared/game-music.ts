@@ -1,0 +1,222 @@
+import { DestroyRef, effect, inject, Injectable } from '@angular/core';
+import { AudioEngine } from '../core/audio/audio-engine';
+import { Band } from '../core/audio/band';
+import * as stingers from '../core/audio/stingers';
+import { theme, type ThemeName } from '../core/audio/themes';
+
+/**
+ * A game's soundtrack and its big moments. Provide it in the game component:
+ *
+ * - `play('bakery')` when the game opens (menus run at intensity 0), `intensity(1)` once a
+ *   round starts, `intensity(2)` for a streak or the last stretch, `hurry(true)` when a timer
+ *   is nearly out;
+ * - `pause()` / `resume()` with the game's pause menu;
+ * - `win(stars)`, `lose()`, `nearly()` or `timeUp()` when a round ends: they stop the tune and
+ *   play the fanfare in its key, and return how long it lasts in milliseconds.
+ *
+ * Music follows the music switch, fanfares the effects switch. Leaving the game fades out.
+ */
+@Injectable()
+export class GameMusic {
+  private readonly engine = inject(AudioEngine);
+  private band?: Band;
+  private current?: ThemeName;
+  private wanted?: ThemeName;
+  /** The last theme asked for, so fanfares stay in its key after the tune stops. */
+  private key: ThemeName = 'bakery';
+  private level = 0;
+  private hurried = false;
+  private paused = false;
+  private destroyed = false;
+  private resumeTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    effect(() => {
+      // Turning the music switch on starts the tune again; off stops it.
+      const on = this.engine.musicOn;
+      if (on) this.sync();
+      else this.stopBand(0.3);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.resumeTimer);
+      this.stopBand(0.6);
+    });
+  }
+
+  /** The tonic of the playing (or last played) theme, for games' own effects to match. */
+  get tonic(): number {
+    return normalise(theme(this.key).theme.tonic);
+  }
+
+  /** Starts a theme (or keeps it going if it is already playing). */
+  play(name: ThemeName, intensity = this.level) {
+    clearTimeout(this.resumeTimer);
+    this.wanted = name;
+    this.key = name;
+    this.level = intensity;
+    this.paused = false;
+    if (this.current !== name) this.stopBand(0.5);
+    this.sync();
+    this.band?.setIntensity(this.hurried ? 2 : intensity);
+  }
+
+  /** 0 calm, 1 playing, 2 excited. */
+  intensity(level: number) {
+    this.level = level;
+    this.band?.setIntensity(this.hurried ? Math.max(2, level) : level);
+  }
+
+  /** The last seconds of a timer: the band speeds up and plays everything it has. */
+  hurry(on: boolean) {
+    if (this.hurried === on) return;
+    this.hurried = on;
+    this.band?.setTempo(on ? 1.15 : 1);
+    this.band?.setIntensity(on ? 2 : this.level);
+  }
+
+  pause() {
+    this.paused = true;
+    this.band?.hold();
+  }
+
+  resume() {
+    this.paused = false;
+    if (this.band) this.band.resume();
+    else this.sync();
+  }
+
+  /** Stops the tune (it starts again with the next `play`). */
+  stop(fade = 0.6) {
+    clearTimeout(this.resumeTimer);
+    this.wanted = undefined;
+    this.stopBand(fade);
+  }
+
+  /**
+   * The winner's fanfare; 3 stars brings the crowd. Returns its length in ms. `then: 'resume'`
+   * brings the tune back afterwards, for a win in the middle of a game (a wall built, a wave
+   * cleared); the default leaves it quiet for the finish card.
+   */
+  win(stars = 3, then: 'stop' | 'resume' = 'stop'): number {
+    const theme = this.wanted;
+    const ms = this.sting((buses, at, tonic) => stingers.fanfare(buses, at, tonic, stars));
+    if (then === 'resume' && theme) this.later(() => this.play(theme), ms);
+    return ms;
+  }
+
+  /** The sad trombone, for a race or duel that was lost. */
+  lose(): number {
+    return this.sting((buses, at, tonic) => stingers.sadTrombone(buses, at, tonic));
+  }
+
+  /** A gentle "aww" for a round that ended without a win, softer than `lose`. */
+  nearly(): number {
+    return this.sting((buses, at, tonic) => stingers.nearly(buses, at, tonic));
+  }
+
+  /** An alarm bell and an "uh-oh" for a timer running out. */
+  timeUp(): number {
+    return this.sting((buses, at, tonic) => stingers.timeUp(buses, at, tonic));
+  }
+
+  /** A run up the scale for a streak or combo, without stopping the music. */
+  streak(size: number) {
+    this.effect((buses, at) => stingers.streak(buses, at, this.tonic, size));
+  }
+
+  /** "Three, two, one" ticks, then `go`. */
+  count(go = false) {
+    this.effect((buses, at) => stingers.count(buses, at, this.tonic, go));
+  }
+
+  /** A clock tick for a timer that is running low. */
+  tick(urgent = false) {
+    this.effect((buses, at) => stingers.tick(buses, at, urgent));
+  }
+
+  /** A right answer: a chime that climbs as the streak grows. */
+  correct(streakSize = 0) {
+    this.effect((buses, at) => stingers.chime(buses, at, this.tonic, streakSize), false);
+  }
+
+  /** A wrong answer: a soft bonk and "uh-oh". */
+  wrong() {
+    this.effect((buses, at) => stingers.oops(buses, at, this.tonic), false);
+  }
+
+  /** Being hit or losing a heart. */
+  hurt() {
+    this.effect((buses, at) => stingers.hurt(buses, at), false);
+  }
+
+  /** A spell, a throw, a launch. */
+  magic() {
+    this.effect((buses, at) => stingers.magic(buses, at, this.tonic), false);
+  }
+
+  /** Twinkles in the key, for collecting a star or a gem. */
+  sparkle(count = 5) {
+    this.effect((buses, at) => stingers.sparkle(buses, at, this.tonic, count));
+  }
+
+  /** Applause on its own, for a good answer that deserves a crowd. */
+  applause(seconds = 1.6) {
+    this.effect((buses, at) => stingers.applause(buses, at, seconds, 0.8));
+  }
+
+  private later(run: () => void, ms: number) {
+    clearTimeout(this.resumeTimer);
+    this.resumeTimer = setTimeout(() => {
+      // Only if nothing else has started or stopped the music in the meantime.
+      if (!this.destroyed && !this.wanted) run();
+    }, ms);
+  }
+
+  private sting(
+    play: (buses: NonNullable<ReturnType<AudioEngine['get']>>, at: number, tonic: number) => number,
+  ): number {
+    const tonic = this.tonic;
+    this.wanted = undefined;
+    this.stopBand(0.25);
+    const buses = this.engine.get();
+    if (!buses || !this.engine.effectsOn || this.destroyed) return 0;
+    if (buses.context.state !== 'running') void buses.context.resume().catch(() => undefined);
+    return Math.round(play(buses, buses.context.currentTime + 0.05, tonic) * 1000);
+  }
+
+  private effect(
+    play: (buses: NonNullable<ReturnType<AudioEngine['get']>>, at: number) => void,
+    duck = true,
+  ) {
+    const buses = this.engine.get();
+    if (!buses || !this.engine.effectsOn || this.destroyed) return;
+    if (buses.context.state !== 'running') {
+      // Usually this runs inside a tap, which lets the context start.
+      void buses.context.resume().catch(() => undefined);
+      return;
+    }
+    if (duck) this.engine.duck(0.6, 0.5);
+    play(buses, buses.context.currentTime + 0.02);
+  }
+
+  private sync() {
+    if (this.destroyed || this.paused || !this.wanted || !this.engine.musicOn) return;
+    if (this.band && this.current === this.wanted) return;
+    const buses = this.engine.get();
+    if (!buses) return;
+    this.current = this.wanted;
+    this.band = new Band(buses, theme(this.wanted));
+    if (this.hurried) this.band.setTempo(1.15);
+    this.band.start(0.8, this.hurried ? 2 : this.level);
+  }
+
+  private stopBand(fade: number) {
+    this.band?.stop(fade);
+    this.band = undefined;
+    this.current = undefined;
+  }
+}
+
+/** Keeps fanfares in a comfortable register whatever octave the theme's tonic is in. */
+const normalise = (tonic: number) => 60 + ((((tonic - 60) % 12) + 12) % 12);
