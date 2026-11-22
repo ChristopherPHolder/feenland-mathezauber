@@ -126,7 +126,6 @@ const en = {
   twoStars: 'Great catching! Find the middle first, and you’ll get three stars.',
   oneStar: 'Every star is caught! Try today’s trick before you slide Nova next time.',
   nextLevel: 'Next level',
-  celebrate: 'Collect my stars',
   again: 'Play again',
   save: 'Your stars could not be saved on this device.',
   allLevels: 'All levels',
@@ -284,7 +283,6 @@ const de: Messages = {
   oneStar:
     'Alle Sterne sind gefangen! Probier nächstes Mal den Trick von heute, bevor du Nova schiebst.',
   nextLevel: 'Nächstes Level',
-  celebrate: 'Meine Sterne abholen',
   again: 'Noch mal spielen',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   allLevels: 'Alle Level',
@@ -437,7 +435,6 @@ const es: Messages = {
   oneStar:
     '¡Todas las estrellas atrapadas! La próxima vez, prueba el truco de hoy antes de mover a Nova.',
   nextLevel: 'Siguiente nivel',
-  celebrate: 'Recoger mis estrellas',
   again: 'Jugar otra vez',
   save: 'No se han podido guardar tus estrellas en este dispositivo.',
   allLevels: 'Todos los niveles',
@@ -590,7 +587,6 @@ const fr: Messages = {
   oneStar:
     'Toutes les étoiles sont attrapées ! La prochaine fois, essaie l’astuce du jour avant de bouger Nova.',
   nextLevel: 'Niveau suivant',
-  celebrate: 'Récupérer mes étoiles',
   again: 'Rejouer',
   save: 'Tes étoiles n’ont pas pu être enregistrées sur cet appareil.',
   allLevels: 'Tous les niveaux',

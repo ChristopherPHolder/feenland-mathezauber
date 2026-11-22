@@ -486,6 +486,7 @@ export const TOTAL_LEVELS = mineLevels.length;
 
 export const mineCatalog: readonly Level[] = mineLevels.map((level) => ({
   id: `mine-${level.stage}`,
+  example: level.example,
   title: `mine${level.stage}` as MessageKey,
   description: `mine${level.stage}Help` as MessageKey,
   skills: ['place-value', level.skill],

@@ -17,6 +17,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -80,7 +81,7 @@ const OPEN_DELAY = 2600;
 
 @Component({
   selector: 'app-treasure-lock',
-  imports: [RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
+  imports: [LevelWinnings, RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
   providers: [LockSounds],
   templateUrl: './treasure-lock.html',
   styleUrls: ['./treasure-lock.css', './treasure-lock-play.css'],
@@ -413,10 +414,6 @@ export class TreasureLock {
     } else if (!this.document.hidden && !this.tick && this.round().phase !== 'opened') {
       this.armSand();
     }
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   /** Number keys 1–4 cast the spells in order; 0 sends Pip back to the start. */

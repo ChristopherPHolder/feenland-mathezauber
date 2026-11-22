@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { en as app } from '../../core/messages';
 import { StarCatcher } from './star-catcher';
 import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
@@ -410,16 +411,15 @@ describe('the star catcher', () => {
     expect(labels).toEqual(['0', String(line.unit), '?']);
   });
 
-  it('goes to the celebration from the finish card', () => {
+  it('shows the winnings over the finish card', () => {
     const fixture = setup('star-catcher-12');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     start(fixture);
     for (let star = 0; star < 13; star++) answer(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.controls .finish')!.click();
     fixture.detectChanges();
-    const buttons = [...element(fixture).querySelectorAll<HTMLButtonElement>('.outcome button')];
-    buttons.find((button) => button.textContent!.includes(en.celebrate))!.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'star-catcher-12']);
+    const winnings = element(fixture).querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.textContent).toContain(app.completedLabel);
+    expect(winnings.querySelector('.win-stars')).not.toBeNull();
   });
 
   it('speaks German', () => {
