@@ -14,6 +14,7 @@ import {
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
+import { DragToZone } from '../../shared/drag-to-zone';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../hatchery/hatchery-store';
 import { MarketDemo, Film } from './market-demo';
@@ -32,6 +33,7 @@ import { Denomination, formatMoney, isNote, total } from './market-money';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
 import { MarketShop } from './market-shop';
+import { MarketPiggyPocket } from './market-piggy-pocket';
 import { MarketSounds } from './market-sounds';
 import {
   checkCounter,
@@ -52,6 +54,9 @@ import {
   tipFor,
 } from './market-stall-day';
 import { stallText, StallMessageKey } from './market-stall-messages';
+import { MarketVoice } from './market-voice';
+import { VoiceMessageKey, voiceText } from './market-voice-messages';
+import { PiggyStore, pocketFor } from './piggy-store';
 
 type Key = StallMessageKey | MarketMessageKey;
 /** Where the day is: picking the order, ringing it up, giving change, a happy customer, counting up, closed. */
@@ -96,12 +101,13 @@ const CUSTOMER_EMOJI: Record<Customer, string> = {
 };
 /** Customers served on a device before the halo only comes back when idle. */
 const GUIDED_CUSTOMERS = 2;
-const guide = guideCounter('feenland.market-stall-guided.v1');
+const GUIDE_KEY = 'feenland.market-stall-guided.v1';
 const SOLVE_DELAY = 2600;
 const IDLE_MS = 6000;
 /** More on the counter than this and the child surely has something extra on it. */
 const COUNTER_MAX = 5;
 const CHEERS: readonly Key[] = ['cheer1', 'cheer2', 'cheer3'];
+const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
 
 /**
  * Shop Day: Lumi runs her own stall for a day of forest customers. Each one shows a picture
@@ -120,9 +126,11 @@ const CHEERS: readonly Key[] = ['cheer1', 'cheer2', 'cheer3'];
     MarketShop,
     MarketMoney,
     MarketDemo,
+    MarketPiggyPocket,
+    DragToZone,
   ],
   templateUrl: './market-stall.html',
-  styleUrls: ['./market-stall.css', './market-stall-done.css'],
+  styleUrls: ['./market-stall.css', './market-stall-done.css', './market-voice.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -137,6 +145,9 @@ export class MarketStall {
   private readonly document = inject(DOCUMENT);
   private readonly sounds = inject(MarketSounds);
   private readonly hatchery = inject(HatcheryStore);
+  private readonly piggy = inject(PiggyStore);
+  /** Olli reads the orders and questions aloud; the market provides it. */
+  protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
   /** Swapped out by tests for a seeded source, before `newDay()`. */
   random: Random = Math.random;
@@ -145,10 +156,13 @@ export class MarketStall {
   protected readonly status = signal<Status | null>({ key: 'stallOpening' });
   /** Share of this customer's patience left, 1 to 0. Only runs with a timer. */
   protected readonly patience = signal(1);
-  protected readonly guided = signal(guide.count() < GUIDED_CUSTOMERS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_CUSTOMERS);
   protected readonly idle = signal(false);
   protected readonly coaching = signal(false);
   protected readonly newBest = signal(false);
+  /** Pocket money the finished day put into Lumi's piggy bank, in cents. */
+  protected readonly pocket = signal(0);
 
   protected readonly goods = GOOD_IDS;
   protected readonly till = STALL_TILL;
@@ -219,6 +233,21 @@ export class MarketStall {
         return '';
     }
   });
+  /**
+   * What Olli reads for this step: the customer's order by name while picking, then the
+   * question. Never a total, the change or the takings: working those out is the game.
+   */
+  protected readonly spokenAsk = computed(() => {
+    if (this.phase() !== 'pick') return this.askText();
+    const goods = this.order()
+      .lines.map(
+        (line) => `${line.count > 1 ? `${line.count} × ` : ''}${this.goodLabel(line.good)}`,
+      )
+      .join(', ');
+    return `${this.t('stallSayOrder', { customer: this.customerName(), goods })} ${this.askText()}`;
+  });
+  /** The tray, where change is dragged to (and dragged off to go back). */
+  protected readonly trayZone = viewChild<ElementRef<HTMLElement>>('dropTray');
   protected readonly statusText = computed(() => {
     const status = this.status();
     return status ? this.t(status.key, status.values ?? {}) : '';
@@ -300,6 +329,13 @@ export class MarketStall {
   protected t(key: Key, values: Record<string, string | number> = {}) {
     return stallText(this.i.locale(), key, values);
   }
+  protected v(key: VoiceMessageKey) {
+    return voiceText(this.i.locale(), key);
+  }
+  /** Olli reads the current step aloud, after an optional lead such as "Right!". */
+  protected readAloud(lead = '') {
+    this.voice.say(lead ? `${lead} ${this.spokenAsk()}` : this.spokenAsk());
+  }
   protected money(cents: number) {
     return formatMoney(cents, this.i.locale());
   }
@@ -321,6 +357,7 @@ export class MarketStall {
     this.stopTimers();
     this.state.set(this.fresh());
     this.newBest.set(false);
+    this.pocket.set(0);
     this.status.set({ key: 'stallOpening' });
     this.sounds.play('start');
     this.beginCustomer();
@@ -352,6 +389,7 @@ export class MarketStall {
   private beginCustomer() {
     this.startPatience();
     this.armIdle();
+    this.readAloud();
   }
 
   // Picking: goods go from the shelves onto the counter and back.
@@ -395,6 +433,7 @@ export class MarketStall {
     this.state.set({ ...state, phase: 'ring', typed: '' });
     this.sounds.play('chime');
     this.status.set(null);
+    this.readAloud();
     this.armIdle();
   }
 
@@ -435,6 +474,8 @@ export class MarketStall {
     this.state.update((state) => ({ ...state, phase: 'give', tray: [] }));
     this.sounds.play('till');
     this.status.set({ key: 'stallTotalRight', values: { amount: this.money(this.order().total) } });
+    // Olli cheers and asks for the change; the status line may name the total, Olli doesn't.
+    this.readAloud(this.v('voiceRight'));
     this.armIdle();
   }
 
@@ -488,6 +529,8 @@ export class MarketStall {
       slipCount: state.slipCount + 1,
     }));
     this.status.set({ key });
+    // The hint, never the answer: no Shop Day hint carries an amount.
+    this.voice.say(this.t(key));
     this.sounds.play('nope');
     this.armIdle();
   }
@@ -515,8 +558,9 @@ export class MarketStall {
       pays: state.pays + 1,
     });
     this.status.set({ key: tip ? 'stallTip' : 'stallThanks' });
+    this.voice.say(this.v(VOICE_CHEERS[state.index % VOICE_CHEERS.length]));
     this.hatchery.warm();
-    if (guide.add() >= GUIDED_CUSTOMERS) this.guided.set(false);
+    if (this.guide.add() >= GUIDED_CUSTOMERS) this.guided.set(false);
     this.sounds.play('till');
     this.sounds.play('chime', state.log.length);
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
@@ -541,6 +585,7 @@ export class MarketStall {
     this.status.set(null);
     if (last) {
       this.sounds.play('sunset');
+      this.readAloud();
       this.armIdle();
     } else this.beginCustomer();
     requestAnimationFrame(() => this.heading()?.nativeElement.focus({ preventScroll: true }));
@@ -573,7 +618,9 @@ export class MarketStall {
       cheers: state.cheers + 1,
     });
     this.newBest.set(this.scores.record('market-stall', state.score + gain, []).best);
+    this.pocket.set(this.piggy.earn(pocketFor(this.stars())));
     this.hatchery.warm();
+    this.voice.say(this.v('voiceCheer3'));
     this.sounds.play('win');
     this.status.set({
       key: 'stallTakingsRight',
@@ -629,6 +676,7 @@ export class MarketStall {
   }
 
   protected visibilityChanged() {
+    if (this.document.visibilityState === 'hidden') this.voice.stop();
     if (!this.timed() || !this.serving()) return;
     if (this.document.visibilityState === 'hidden') this.pausePatience();
     else if (!this.tick && !this.coaching() && this.patienceLeft > 0) this.armPatience();
@@ -658,6 +706,7 @@ export class MarketStall {
   }
 
   private stopTimers() {
+    this.voice.stop();
     clearTimeout(this.timer);
     clearInterval(this.tick);
     this.tick = undefined;

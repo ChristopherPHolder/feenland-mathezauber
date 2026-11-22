@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { Signal } from '@angular/core';
+import { signal, Signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -10,6 +10,7 @@ import { Denomination } from './market-money';
 import { MarketScores } from './market-scores';
 import { MarketSounds } from './market-sounds';
 import { MarketStall } from './market-stall';
+import { MarketVoice } from './market-voice';
 import { orderUnits, stallChange, StallDay, takings } from './market-stall-day';
 import { stallTranslations } from './market-stall-messages';
 
@@ -21,10 +22,26 @@ interface Internals {
   state: Signal<{ day: StallDay; index: number; phase: string; score: number; tips: unknown[] }>;
 }
 
-function setup() {
+/** Olli without the speech engine: records what would be said. */
+function fakeVoice() {
+  const said: string[] = [];
+  return {
+    said,
+    voice: {
+      available: signal(true),
+      on: signal(true),
+      enabled: signal(true),
+      toggle: () => undefined,
+      stop: () => undefined,
+      say: (text: string) => said.push(text),
+    },
+  };
+}
+
+function setup(voice: unknown = null) {
   TestBed.configureTestingModule({
     imports: [MarketStall],
-    providers: [MarketSounds],
+    providers: [MarketSounds, voice ? { provide: MarketVoice, useValue: voice } : MarketVoice],
   });
   const fixture = TestBed.createComponent(MarketStall);
   fixture.detectChanges();
@@ -142,6 +159,8 @@ describe('Shop Day', () => {
       euros(takings(day.orders)),
     );
     expect(internals(fixture).state().tips).toHaveLength(6);
+    // The day's pocket money drops into Lumi's piggy bank.
+    expect(element(fixture).querySelector('app-market-piggy-pocket')).not.toBeNull();
     expect(element(fixture).querySelector('.stars')!.getAttribute('aria-label')).toBe(
       '3 of 3 stars',
     );
@@ -154,6 +173,36 @@ describe('Shop Day', () => {
       .find((b) => b.textContent!.trim() === en.backLevels)!
       .click();
     expect(left).toBe(true);
+  });
+
+  it('has Olli read the order and the questions, never a total, the change or the takings', () => {
+    const { said, voice } = fakeVoice();
+    const fixture = setup(voice);
+    const day = internals(fixture).state().day;
+    const first = day.orders[0];
+    expect(said.at(-1)).toContain(name(first.lines[0].good));
+    const amounts = (cents: number) => new RegExp(`€${cents / 100}(?!\\d)`);
+    for (let index = 0; index < day.orders.length; index++) {
+      const current = order(fixture);
+      const from = said.length - 1;
+      click(fixture, '.say-again');
+      for (const good of orderUnits(current)) shelf(fixture, good);
+      click(fixture, '.ring');
+      typeAmount(fixture, current.total / 100 + 1);
+      typeAmount(fixture, current.total / 100);
+      giveChange(fixture, stallChange(current));
+      for (const line of said.slice(from)) {
+        expect(line).not.toMatch(amounts(current.total));
+        expect(line).not.toMatch(amounts(stallChange(current)));
+      }
+      vi.advanceTimersByTime(3000);
+      fixture.detectChanges();
+    }
+    const closing = said.length - 1;
+    typeAmount(fixture, takings(day.orders) / 100 + 1);
+    typeAmount(fixture, takings(day.orders) / 100);
+    expect(internals(fixture).state().phase).toBe('done');
+    for (const line of said.slice(closing)) expect(line).not.toMatch(amounts(takings(day.orders)));
   });
 
   it('ticks the order off and only rings up an exact counter', () => {

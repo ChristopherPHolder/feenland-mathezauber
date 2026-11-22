@@ -63,6 +63,9 @@
           <p class="sr-only">{{ t('stallJarCount', { n: state().tips.length }) }}</p>
         </div>
       </div>
+      @if (pocket()) {
+        <app-market-piggy-pocket [earned]="pocket()" />
+      }
       <p class="status" role="status" aria-live="polite">{{ statusText() }}</p>
       <div class="done-actions">
         <button class="button primary" type="button" (click)="newDay()">
@@ -101,6 +104,25 @@
     >
       ?
     </button>
+    @if (voice.available()) {
+      <button
+        type="button"
+        class="voice-toggle"
+        [attr.aria-pressed]="voice.on()"
+        [attr.aria-label]="v('voiceToggle')"
+        [title]="v('voiceToggle')"
+        (click)="voice.toggle()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
+          @if (voice.on()) {
+            <path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+          } @else {
+            <path class="waves" d="m16 9 5 6m0-6-5 6" />
+          }
+        </svg>
+      </button>
+    }
     <p class="chip points">
       <span>{{ t('points') }}</span>
       <strong>{{ format(state().score) }}</strong>
@@ -185,6 +207,20 @@
           }
         </p>
         <h2 #heading class="ask" tabindex="-1">{{ askText() || t('stallNext') }}</h2>
+        @if (voice.enabled() && phase() !== 'served') {
+          <button
+            type="button"
+            class="say-again"
+            [attr.aria-label]="v('voiceAgain')"
+            [title]="v('voiceAgain')"
+            (click)="readAloud()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
+              <path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+            </svg>
+          </button>
+        }
       </div>
       <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
 
@@ -249,6 +285,8 @@
                   type="button"
                   class="coin-button"
                   [attr.aria-label]="t('coinAdd', { value: moneyName(coin.value) })"
+                  [appDragToZone]="trayZone()?.nativeElement"
+                  (dropped)="addCoin(coin.index)"
                   (click)="addCoin(coin.index)"
                 >
                   <app-market-money [value]="coin.value" />
@@ -256,19 +294,22 @@
               }
             </div>
           </section>
-          <section class="tray" [attr.aria-label]="t('trayLabel')">
+          <section #dropTray class="tray" [attr.aria-label]="t('trayLabel')">
             <div class="tray-coins">
               @for (value of trayCoins(); track $index) {
                 <button
                   type="button"
-                  class="coin-button"
+                  class="coin-button on-tray"
                   [attr.aria-label]="t('coinBack', { value: moneyName(value) })"
+                  [appDragToZone]="trayZone()?.nativeElement"
+                  dragMode="out"
+                  (dropped)="takeBack($index)"
                   (click)="takeBack($index)"
                 >
                   <app-market-money [value]="value" [scale]="0.86" />
                 </button>
               } @empty {
-                <p class="tray-empty">{{ t('trayEmptyTill') }}</p>
+                <p class="tray-empty">{{ v('voiceDropHereTill') }}</p>
               }
             </div>
             <button
