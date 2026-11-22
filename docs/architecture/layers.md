@@ -19,6 +19,10 @@ src/app/core           domain and services: catalog, progress, results, locale, 
 | `shared`       | Smart widgets reused across pages; wires `@feenland/ui` to `core` | `core`, `@feenland/ui`           |
 | `pages/<game>` | One feature. Everything only this game uses stays in its folder.  | `shared`, `core`, `@feenland/ui` |
 
+`src/app` itself (`app.config.ts`, `app.routes.ts`, `game-catalog.ts`) is the composition root
+above all layers: it assembles the games' level lists into the catalog and provides it to core
+as `WORLD_CATALOG`. Lint keeps `core` and `shared` from importing a page or the app root.
+
 `@feenland/ui` is the design system. [Its README](../../packages/ui/README.md) says what may go
 in and how to add a component. Lint (`no-restricted-imports` in `vite.config.ts`) keeps it free
 of app code, services, routing and 3D, and keeps the app from importing it by path.
@@ -53,9 +57,6 @@ Reach for these before writing the same thing again in a game folder:
 These imports go against the arrows above. They work, but each one couples two features, so
 new code should not add more, and the next refactors remove them:
 
-- **The catalog imports level lists from ten games** (`core/catalog.ts`), and the games hub
-  imports every game's levels and scores. A small per-game manifest that the catalog and hub
-  read would point the dependency the right way.
 - **Moved modules keep a re-export at their old path.** `pages/hatchery/hatchery-store.ts`,
   `pages/hatchery/dragons.ts` and `pages/fairy-defense/playtest-store.ts` only re-export from
   `core/` so branches opened before the move still compile. Import from `core/` in new code.
