@@ -10,14 +10,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, DragonFace, Icon, RewardBurst, StarRating } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { DragonPortraits } from '../hatchery/dragon-portraits';
 import { Dragon, DragonElement, dragonById, DRAGONS } from '../../core/dragons/dragons';
@@ -109,6 +110,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
     GameHeader,
     Icon,
     StarRating,
+    LevelWinnings,
     DragonFace,
     RewardBurst,
     CoachDialog,
@@ -127,8 +129,6 @@ export class DragonDuel {
   protected readonly portraits = inject(DragonPortraits);
   protected readonly sounds = inject(DuelSounds);
   private readonly p = inject(ProgressService);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
@@ -177,7 +177,11 @@ export class DragonDuel {
   protected readonly answered = signal<{ question: DuelQuestion; value: number } | null>(null);
   protected readonly callout = signal<Callout | null>(null);
   protected readonly stars = signal(0);
-  protected readonly saveFailed = signal(false);
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: this.stars() === 3,
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly coachOpen = signal(false);
   /** Wrong tries on the sum on screen. */
   private readonly tries = signal(0);
@@ -191,10 +195,17 @@ export class DragonDuel {
   protected readonly question = computed(() => this.answered()?.question ?? this.duel().question);
   protected readonly sum = computed(() => shownSum(this.question().text));
   protected readonly showTip = computed(() => this.fighting() && this.tries() >= TIP_AFTER);
-  /** The answers hop to say "tap one of these": always while learning, else after a wait. */
+  /**
+   * The answers hop to say "tap one of these": always while learning, else after a wait. Not
+   * once one is struck, or the halo would ring only the answers left, down to the right one.
+   */
   protected readonly guideOn = computed(
     () =>
-      this.fighting() && !this.answered() && !this.coachOpen() && (this.learning() || this.idle()),
+      this.fighting() &&
+      !this.answered() &&
+      !this.coachOpen() &&
+      guideMayRingChoices(this.duel().struck) &&
+      (this.learning() || this.idle()),
   );
   protected readonly energyShare = computed(() => this.duel().energy / this.sprite().energy);
   protected readonly reward = computed(() => {
@@ -292,7 +303,7 @@ export class DragonDuel {
     this.callout.set(null);
     this.tries.set(0);
     this.stars.set(0);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.coachOpen.set(false);
     this.shownAt = Date.now();
     this.p.explore('tens');
@@ -370,7 +381,7 @@ export class DragonDuel {
     this.stopClock();
     this.stars.set(duelStars(this.duel()));
     this.hatchery.warm(EGG_BONUS);
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.later(() => this.sounds.play('win'), 600);
     this.later(() => this.finish(), WIN_MS);
   }
@@ -379,22 +390,6 @@ export class DragonDuel {
     this.answered.set(null);
     this.phase.set('finished');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: stars === 3,
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   protected backToIntro() {

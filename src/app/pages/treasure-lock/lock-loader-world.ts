@@ -10,7 +10,6 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
-  SphereGeometry,
   SRGBColorSpace,
   Sprite,
   SpriteMaterial,
@@ -22,6 +21,7 @@ import { easeOutBack, smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import { buildChest } from './lock-chest';
+import { buildPip } from './lock-pip';
 
 /** Radius of the ring of number tiles. */
 const RING = 2.2;
@@ -30,8 +30,8 @@ const TILES = 12;
 /** Seconds between clicks, and how long each click takes to turn. */
 const CLICK_EVERY = 0.55;
 const CLICK_TURN = 0.28;
-/** Pip's resting height beside the keyhole. */
-const PIP_Y = 0.7;
+/** Pip's resting height (under its feet) beside the keyhole. */
+const PIP_Y = 0.32;
 /** One glint sweep across the lid, then a rest, in seconds. */
 const GLINT_EVERY = 2.2;
 const GLINT_SWEEP = 0.9;
@@ -99,8 +99,8 @@ export class LockLoaderWorld extends Stage implements StateWorld<null> {
   private readonly lid: Group;
   private readonly crystal: Mesh;
   private readonly glint: CanvasTexture;
-  private readonly pip = new Group();
-  private readonly wings: Mesh[] = [];
+  private readonly pip: Group;
+  private readonly wings: readonly Group[];
   private readonly halo: Mesh;
   private readonly twinkle: Sprite;
   /** Starts one behind, so the first click flashes the moment the scene appears. */
@@ -171,30 +171,11 @@ export class LockLoaderWorld extends Stage implements StateWorld<null> {
     chest.chest.scale.setScalar(1.25);
     chest.chest.position.set(0, 0, -0.1);
 
-    // Pip the firefly rides the dial just behind the keyhole.
-    const body = new Mesh(
-      new SphereGeometry(0.2, 12, 8),
-      new MeshStandardMaterial({ color: '#ffe066', emissive: '#ffb800', emissiveIntensity: 1.4 }),
-    );
-    const head = new Mesh(
-      new SphereGeometry(0.12, 8, 6),
-      new MeshStandardMaterial({ color: '#4a3a8c', roughness: 0.6 }),
-    );
-    head.position.set(0, 0.16, -0.12);
-    const wingMaterial = new MeshStandardMaterial({
-      color: '#e8f6ff',
-      transparent: true,
-      opacity: 0.7,
-    });
-    for (const side of [-1, 1]) {
-      const wing = new Mesh(new SphereGeometry(0.2, 8, 4), wingMaterial);
-      wing.scale.set(1, 0.15, 0.6);
-      wing.position.set(side * 0.2, 0.16, -0.05);
-      this.wings.push(wing);
-      this.pip.add(wing);
-    }
-    this.pip.add(body, head);
-    this.pip.scale.setScalar(1.15);
+    // Pip the firefly, the same model as in the game, rides the dial beside the keyhole.
+    const pip = buildPip();
+    this.pip = pip.root;
+    this.wings = pip.wings;
+    this.pip.scale.setScalar(1.5);
     this.pip.position.set(0.8, PIP_Y, RING - 0.05);
 
     // A star that winks where the glint leaves the lid.

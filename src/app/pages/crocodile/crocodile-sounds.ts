@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 export type CrocodileSound =
   | 'start'
   | 'chomp'
@@ -16,45 +16,15 @@ export type CrocodileSound =
   | 'shoo';
 /** Component-scoped so leaving the game releases the audio context. Shares the effects preference. */
 @Injectable()
-export class CrocodileSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly voices = new Set<OscillatorNode>();
+export class CrocodileSounds extends SoundEffects {
   private nextStart = 0;
-  private generation = 0;
-  private destroyed = false;
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
   play(kind: CrocodileSound) {
-    if (!this.enabled || this.destroyed) return;
     // A new answer replaces stale feedback; reward jingles follow the answer cue.
     if (kind === 'chomp' || kind === 'splash' || kind === 'wrong' || kind === 'start')
       this.silence();
-    void this.schedule(kind, this.generation).catch(() => undefined);
+    this.schedule((context, at) => this.cue(context, kind, at));
   }
-  private async schedule(kind: CrocodileSound, generation: number) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (
-      this.destroyed ||
-      !this.enabled ||
-      generation !== this.generation ||
-      context.state !== 'running'
-    )
-      return;
+  private cue(context: AudioContext, kind: CrocodileSound, at: number) {
     const notes: Record<CrocodileSound, readonly number[]> = {
       start: [523, 784],
       chomp: [523, 659, 784],
@@ -73,16 +43,14 @@ export class CrocodileSounds {
     const answer = kind === 'chomp' || kind === 'splash' || kind === 'wrong';
     const step = answer ? 0.16 : kind === 'boss' ? 0.22 : 0.13;
     const length = answer ? 0.14 : kind === 'boss' ? 0.4 : 0.3;
-    const start = Math.max(context.currentTime + 0.02, this.nextStart);
+    const start = Math.max(at, this.nextStart);
     notes[kind].forEach((frequency, index) =>
       this.tone(context, frequency, length, start + index * step, kind === 'wrong'),
     );
     this.nextStart = start + (notes[kind].length - 1) * step + length + 0.06;
   }
-  private silence() {
-    this.generation++;
-    for (const voice of this.voices) voice.stop();
-    this.voices.clear();
+  protected override silence() {
+    super.silence();
     this.nextStart = 0;
   }
   private tone(
@@ -101,9 +69,8 @@ export class CrocodileSounds {
     gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
     oscillator.connect(gain);
     gain.connect(context.destination);
-    this.voices.add(oscillator);
+    this.track(oscillator);
     oscillator.onended = () => {
-      this.voices.delete(oscillator);
       oscillator.disconnect();
       gain.disconnect();
     };

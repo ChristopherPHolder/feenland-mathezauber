@@ -147,8 +147,12 @@ describe('the mushroom drums', () => {
     const wrong = buttons(fixture)
       .map((b) => Number(b.textContent!.replace(/^\d/, '').trim()))
       .filter((value) => value !== right);
+    const guiding = () => element(fixture).querySelector('.answers.is-guide') !== null;
+    expect(guiding()).toBe(true);
     press(fixture, wrong[0]);
     expect(status(fixture)).toContain(`Not ${wrong[0]}.`);
+    // The hop stops after a slip, so it never narrows down to the answer.
+    expect(guiding()).toBe(false);
     expect(element(fixture).querySelector('.step-hint')!.textContent).toContain('+10');
     expect(element(fixture).querySelector('.rule-card')).toBeNull();
     press(fixture, wrong[1]);
@@ -160,6 +164,8 @@ describe('the mushroom drums', () => {
     const out = buttons(fixture).filter((b) => b.classList.contains('out'));
     expect(out.length).toBe(3);
     expect(buttons(fixture).length - out.length).toBeGreaterThanOrEqual(1);
+    wait(fixture, 6000);
+    expect(guiding()).toBe(false);
     press(fixture, right);
     expect(status(fixture)).toContain(`Yes, ${right}!`);
   });

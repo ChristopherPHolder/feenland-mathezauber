@@ -11,14 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, RewardBurst, RewardBurstKind, StackedFraction } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { piecePaths, foodBox } from './food-geometry';
@@ -161,6 +162,7 @@ export function segments(
 @Component({
   selector: 'app-picnic',
   imports: [
+    LevelWinnings,
     NgTemplateOutlet,
     RouterLink,
     Icon,
@@ -188,8 +190,6 @@ export class Picnic {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PicnicSounds);
   protected readonly scores = inject(PicnicScores);
@@ -229,7 +229,6 @@ export class Picnic {
   protected readonly antTotal = signal(0);
   protected readonly secondsLeft = computed(() => Math.ceil(this.antLeft() / 1000));
   protected readonly banner = signal<PicnicMessageKey | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newFriend = signal<FriendKind | null>(null);
   protected readonly coachOpen = signal(false);
@@ -261,6 +260,11 @@ export class Picnic {
   protected readonly hero = computed(() => this.guests()[0]);
   protected readonly heroName = computed(() => this.t(this.hero()));
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly antShare = computed(() =>
     this.antTotal() ? Math.max(0, Math.min(1, 1 - this.antLeft() / this.antTotal())) : 0,
@@ -641,7 +645,7 @@ export class Picnic {
     clearTimeout(this.timer);
     this.stopAnts();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newFriend.set(null);
     this.started.set(true);
@@ -838,7 +842,7 @@ export class Picnic {
       return;
     }
     this.patch({ complete: true, reward: null });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newFriend.set(result.friend);
@@ -984,21 +988,6 @@ export class Picnic {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private record() {
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), this.stars()),
-      stars: this.stars(),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   private fresh(): Round {

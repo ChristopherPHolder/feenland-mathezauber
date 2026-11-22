@@ -12,13 +12,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
@@ -144,6 +145,7 @@ const NO_COUNTERS: Counters = {
 @Component({
   selector: 'app-bakery',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -166,8 +168,6 @@ export class Bakery {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(BakerySounds);
   protected readonly scores = inject(BakeryScores);
@@ -206,7 +206,6 @@ export class Bakery {
   protected readonly showCookies = signal(false);
   protected readonly banner = signal<BakeryMessageKey | null>(null);
   protected readonly boardSize = signal({ width: 480, height: 400 });
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly treatAdded = signal(false);
   /** Whether the 3D bakery is drawing; the reward card waits for the oven in 3D. */
@@ -271,6 +270,11 @@ export class Bakery {
     this.ovenTotal() ? Math.min(1, this.secondsLeft() / this.ovenTotal()) : 0,
   );
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly card = computed(() =>
     this.round().help?.card ? trickCard(this.stage(), this.order()) : null,
@@ -519,7 +523,7 @@ export class Bakery {
     clearTimeout(this.timer);
     this.stopOven();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.treatAdded.set(false);
     this.started.set(true);
@@ -856,7 +860,7 @@ export class Bakery {
     }
     this.patch({ complete: true, reward: null });
     const stars = this.stars();
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.treatAdded.set(result.treat);
@@ -1215,21 +1219,6 @@ export class Bakery {
       if (other !== undefined) at = other;
     }
     this.knife.set({ dir, at });
-  }
-
-  private record() {
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), this.stars()),
-      stars: this.stars(),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   private focusKnife() {

@@ -116,6 +116,27 @@ const LANDING_MS = 1300;
         height: 20px;
       }
     }
+    /* A phone's HUD has no room for a fifth chip: the run of first tries becomes a small badge
+       on the pouch's corner, so the hearts stay on screen. */
+    @container battlefield (max-width: 520px) {
+      :host {
+        position: relative;
+      }
+      .streak {
+        position: absolute;
+        right: -8px;
+        bottom: -16px;
+        height: 26px;
+        padding: 0 7px 0 4px;
+        gap: 2px;
+        font-size: 15px;
+        box-shadow: 0 2px 6px #092e3333;
+      }
+      .streak svg {
+        width: 15px;
+        height: 15px;
+      }
+    }
   `,
   host: { '[class.is-hot]': 'streak() >= 3' },
 })

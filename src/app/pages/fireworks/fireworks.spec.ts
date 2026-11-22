@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
 import { locales } from '../../core/messages';
@@ -358,7 +358,6 @@ describe('the firework show', () => {
 
   it('plays twelve fireworks and a grand finale, then the show, and records three stars', () => {
     const fixture = setup('fireworks-6');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     start(fixture);
     for (let index = 0; index < ROUND_LENGTH; index++) {
       watch(fixture);
@@ -386,9 +385,6 @@ describe('the firework show', () => {
     // The new shape bursts open across the finish card.
     expect(outcome.querySelectorAll('app-firework-reward .bloom .spark').length).toBeGreaterThan(20);
     expect(TestBed.inject(FireworkScores).best()['fireworks-6']).toBeGreaterThan(0);
-    [...outcome.querySelectorAll<HTMLButtonElement>('button')]
-      .find((b) => b.textContent!.includes(en.celebrate))!
-      .click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'fireworks-6']);
+    expect(outcome.querySelectorAll('ui-winnings-dialog .win-star.earned')).toHaveLength(3);
   });
 });

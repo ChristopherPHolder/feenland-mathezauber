@@ -10,6 +10,7 @@ function oscillatorStub() {
     start: vi.fn<(time: number) => void>(),
     stop: vi.fn<(time?: number) => void>(),
     disconnect: vi.fn().mockReturnThis(),
+    addEventListener: vi.fn(),
     onended: () => {},
   };
 }
@@ -94,8 +95,9 @@ describe('crocodile answer sounds', () => {
     await Promise.resolve();
     expect(notes[0].stop).toHaveBeenLastCalledWith();
   });
-  it('uses the same rising success pattern for equal answers', () => {
+  it('uses the same rising success pattern for equal answers', async () => {
     TestBed.inject(CrocodileSounds).play('splash');
+    await Promise.resolve();
     const notes = context.oscillators.map((o) => o.frequency.value);
     expect(notes).toHaveLength(3);
     expect(notes[1]).toBeGreaterThan(notes[0]);

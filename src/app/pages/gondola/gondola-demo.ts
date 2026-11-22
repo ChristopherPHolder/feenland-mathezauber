@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input, Signal } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { gondolaText, GondolaMessageKey } from './gondola-messages';
 
 /** The film's steps: look, the handle slides, the group hops in, the ten rides off, the rest board. */
@@ -168,8 +161,9 @@ export class GondolaDemo {
   private readonly i = inject(LocaleService);
   /** Use the other made-up sum, because the turn on screen is the usual one. */
   readonly alternate = input(false);
-  protected readonly step = signal<DemoStep>(0);
-  protected readonly playing = signal(false);
+  private readonly film = demoFilm(() => STEP_MS);
+  protected readonly step = this.film.step as Signal<DemoStep>;
+  protected readonly playing = this.film.playing;
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   protected readonly cabinCount = computed(() => (this.alternate() ? 8 : 9));
   protected readonly group = computed(() => (this.alternate() ? 5 : 4));
@@ -189,40 +183,12 @@ export class GondolaDemo {
       return { i, x, first, dx: first ? seat.x - x : 0, dy: first ? seat.y + 14 - QUEUE.y : 0 };
     }),
   );
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: GondolaMessageKey, values: Record<string, string | number> = {}) {
     return gondolaText(this.i.locale(), key, values);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on the last picture. */
-  private play() {
-    clearTimeout(this.timer);
-    if (this.step() === 4) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step === 4) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set((step + 1) as DemoStep);
-        next();
-      }, STEP_MS[step]);
-    };
-    next();
+    this.film.toggle();
   }
 }

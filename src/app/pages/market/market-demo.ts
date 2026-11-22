@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { MONEY_LOOK } from './market-frame';
 import type { MarketSkill } from './market-levels';
 import { marketText, MarketMessageKey } from './market-messages';
@@ -342,9 +335,9 @@ export class MarketDemo {
   readonly film = input.required<Film>();
   /** The turn on screen uses the usual numbers: show the other set. */
   readonly alternate = input(false);
-  protected readonly step = signal(0);
+  private readonly player = demoFilm(() => STEPS[this.film()]);
+  protected readonly step = this.player.step;
   protected readonly ticks = Array.from({ length: 11 }, (_, n) => n);
-  private timer?: ReturnType<typeof setTimeout>;
   private readonly set = computed(() => (this.alternate() ? 1 : 0));
   protected readonly pay = computed(() => FILM_NUMBERS.pay[this.set()]);
   protected readonly enough = computed(() => FILM_NUMBERS.enough[this.set()]);
@@ -378,11 +371,6 @@ export class MarketDemo {
     return this.t(key, { n: this.money(other) });
   });
 
-  constructor() {
-    afterNextRender(() => this.run(0));
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-  }
-
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     return marketText(this.i.locale(), key, values);
   }
@@ -403,14 +391,6 @@ export class MarketDemo {
   }
 
   protected replay() {
-    clearTimeout(this.timer);
-    this.run(0);
-  }
-
-  private run(step: number) {
-    this.step.set(step);
-    const steps = STEPS[this.film()];
-    if (step >= steps.length - 1) return;
-    this.timer = setTimeout(() => this.run(step + 1), steps[step]);
+    this.player.replayFrom(0);
   }
 }

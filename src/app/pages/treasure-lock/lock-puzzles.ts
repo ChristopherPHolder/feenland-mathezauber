@@ -180,6 +180,7 @@ export const TOTAL_STAGES = lockStages.length;
 
 export const lockLevels: readonly Level[] = lockStages.map((stage) => ({
   id: `treasure-lock-${stage.stage}`,
+  example: stage.example,
   title: `lock${stage.stage}` as MessageKey,
   description: `lock${stage.stage}Help` as MessageKey,
   skills: ['mental-strategies', stage.trick],
