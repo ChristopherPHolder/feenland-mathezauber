@@ -327,6 +327,8 @@ export const curriculumEn = {
   glass11Help: 'Match a tower to its picture from above, from the front or from the side.',
   glass12: 'Master glazier',
   glass12Help: 'Mirrors, pieces and towers mixed. Three stars to master it.',
+  glass13: 'Build from the views',
+  glass13Help: 'Build a tower that looks like both pictures: from the front and from the side.',
   // The Giant's Scales
   scalesChapter: 'The Giant’s Scales',
   scalesChapterHelp:
@@ -811,6 +813,8 @@ export const curriculumDe: CurriculumMessages = {
   glass11Help: 'Ordne einen Turm seinem Bild von oben, von vorne oder von der Seite zu.',
   glass12: 'Meisterglaserin',
   glass12Help: 'Spiegel, Teile und Türme gemischt. Drei Sterne zum Meistern.',
+  glass13: 'Nach Ansichten bauen',
+  glass13Help: 'Bau einen Turm, der von vorne und von der Seite wie die Bilder aussieht.',
   // Die Riesenwaage
   scalesChapter: 'Die Riesenwaage',
   scalesChapterHelp:
@@ -1295,6 +1299,8 @@ export const curriculumEs: CurriculumMessages = {
   glass11Help: 'Relaciona una torre con su dibujo desde arriba, de frente o de lado.',
   glass12: 'Maestra cristalera',
   glass12Help: 'Espejos, piezas y torres mezclados. Tres estrellas para dominarlo.',
+  glass13: 'Construye según las vistas',
+  glass13Help: 'Construye una torre que se vea como los dos dibujos: de frente y de lado.',
   // La balanza del gigante
   scalesChapter: 'La balanza del gigante',
   scalesChapterHelp:
@@ -1780,6 +1786,8 @@ export const curriculumFr: CurriculumMessages = {
   glass11Help: 'Associe une tour à son image vue d’en haut, de face ou de côté.',
   glass12: 'Maître verrier',
   glass12Help: 'Miroirs, pièces et tours mélangés. Trois étoiles pour le maîtriser.',
+  glass13: 'Construis d’après les vues',
+  glass13Help: 'Construis une tour qui ressemble aux deux images : de face et de côté.',
   // La balance du géant
   scalesChapter: 'La balance du géant',
   scalesChapterHelp:

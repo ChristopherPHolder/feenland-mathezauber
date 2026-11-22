@@ -48,6 +48,7 @@ import {
 } from './lock-puzzles';
 import { LockScores } from './lock-scores';
 import { LockSounds } from './lock-sounds';
+import { saved } from '../../core/saved';
 
 interface Round {
   readonly locks: readonly LockPuzzle[];
@@ -123,7 +124,7 @@ export class TreasureLock {
     return false;
   });
   protected readonly paces = LOCK_PACES;
-  protected readonly pace = signal<LockPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseLockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly status = signal<Status>('ready');
@@ -247,11 +248,6 @@ export class TreasureLock {
 
   protected selectPace(pace: LockPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopSand();
@@ -478,14 +474,6 @@ export class TreasureLock {
         preventScroll: true,
       }),
     );
-  }
-
-  private readPace(): LockPace {
-    try {
-      return parseLockPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private fresh(): Round {
