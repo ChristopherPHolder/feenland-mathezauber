@@ -6,13 +6,20 @@ import { format, int, LessonPlan, pick, q, Random, shuffle } from '../formats';
  * sum in this chapter goes above 100. Symmetry (181) is not a lesson.
  */
 
-/** A times fact from the 2 to 10 tables: [factor, row]. */
-const fact = (r: Random): [number, number] => [int(r, 2, 10), int(r, 2, 10)];
+/**
+ * A times fact from the 2 to 10 tables: [factor, row]. Facts of the small tables alone (2 · 3,
+ * 3 · 3) are learnt since Teil 1, so they come seldom; the pages drill 6, 7, 8 and 9.
+ */
+function fact(r: Random): [number, number] {
+  const pair: [number, number] = [int(r, 2, 10), int(r, 2, 10)];
+  return pair[0] <= 3 && pair[1] <= 3 && r() < 0.75 ? fact(r) : pair;
+}
 
 /** a + b, both two-digit, whose ones cross a ten: 28 + 35, 47 + 36. */
 function crossingPlus(r: Random): [number, number] | null {
   const a = int(r, 11, 88);
-  if (a % 10 === 0) return null;
+  // With 0 or 1 ones no one-digit number takes a past the ten (41 + 40 is no crossing).
+  if (a % 10 < 2) return null;
   const ones = int(r, 11 - (a % 10), 9);
   const tens = Math.floor((100 - a - ones) / 10);
   return tens < 1 ? null : [a, int(r, 1, tens) * 10 + ones];
@@ -61,7 +68,8 @@ const missingFactor = format((r) => {
 const neighbour = format((r) => {
   const row = int(r, 3, 9);
   const up = r() < 0.5;
-  const n = up ? int(r, 2, 10) : int(r, 2, 9);
+  // Up from the row before, but not from 1 × 7: 2 × 7 is a key fact itself.
+  const n = up ? int(r, 3, 10) : int(r, 2, 9);
   const near = up ? n - 1 : n + 1;
   const sign = up ? '+' : '−';
   const kind = int(r, 0, 2);
@@ -228,7 +236,7 @@ const samePacket = format((r) => {
   const step = int(r, 1, 3);
   if (b - step < 11) return null;
   return q(`${a} + ${b} = ${a + step} + □`, b - step);
-}, 'medium');
+}, 'hard');
 
 /** From a whole ten, where a ten too many slips in: 100 − 24 = □, 90 − □ = 65. */
 const fromWholeTen = format((r) => {
@@ -411,7 +419,8 @@ const halfRiddle = format((r) => {
 
 /** Growing squares, 8, 12, 16, □: rows of a times table going on. */
 const growing = format((r) => {
-  const step = int(r, 2, 9);
+  // 8, 12, 16 on page 196; going on in twos (2, 4, 6, 8) is no riddle.
+  const step = int(r, 3, 9);
   const first = int(r, 1, 7);
   const row = [0, 1, 2, 3].map((i) => (first + i) * step);
   return q(`${row.slice(0, 3).join(', ')}, □`, row[3]!);

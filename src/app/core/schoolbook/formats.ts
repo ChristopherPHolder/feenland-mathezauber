@@ -32,6 +32,15 @@ export const int = (random: Random, min: number, max: number) =>
 export const pick = <T>(random: Random, items: readonly T[]): T =>
   items[Math.floor(random() * items.length)]!;
 
+/**
+ * A factor for a times or sharing fact, 2 to 10, and 0 or 1 only now and then: they are no
+ * challenge. `least` is the smallest factor the exercise allows (1 where 0 does not fit).
+ */
+export function factor(random: Random, least: 0 | 1 = 0): number {
+  if (random() < 0.1) return least === 0 && random() < 0.5 ? 0 : 1;
+  return int(random, 2, 10);
+}
+
 export function shuffle<T>(random: Random, items: readonly T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
