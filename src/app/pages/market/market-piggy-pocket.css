@@ -134,3 +134,8 @@ h3 strong {
     padding: 6px 10px;
   }
 }
+/* What the sticker costs the piggy bank, so the choice shows even when the visits match. */
+.choice .less {
+  color: var(--pink-deep);
+  font-weight: 600;
+}

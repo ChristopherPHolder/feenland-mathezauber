@@ -100,7 +100,12 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <app-hat-wardrobe [owned]="ownedHats()" [fresh]="newHat()" />
+      <app-hat-wardrobe
+        [owned]="ownedHats()"
+        [fresh]="newHat()"
+        [worn]="hat()"
+        (wear)="wear($event)"
+      />
     </section>
   } @else if (round().phase === 'complete') {
     <section
@@ -178,7 +183,12 @@
             {{ t('again') }}
           </button>
         </div>
-        <app-hat-wardrobe [owned]="ownedHats()" [fresh]="newHat()" />
+        <app-hat-wardrobe
+          [owned]="ownedHats()"
+          [fresh]="newHat()"
+          [worn]="hat()"
+          (wear)="wear($event)"
+        />
       </div>
     </section>
   } @else {
