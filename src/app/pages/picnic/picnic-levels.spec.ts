@@ -5,6 +5,7 @@ import {
   bigger,
   createRound,
   dealChoices,
+  echo,
   nameChoices,
   NEAR_PAIRS,
   parsePicnicPace,
@@ -13,7 +14,9 @@ import {
   picnicStage,
   picnicStages,
   pickTask,
+  revisit,
   ROUND_LENGTH,
+  SHARES,
   roundStars,
   SAME_PAIRS,
   sharePoints,
@@ -161,6 +164,55 @@ describe('picnic levels', () => {
     expect(roundStars(6)).toBe(3);
     expect(roundStars(4)).toBe(2);
     expect(roundStars(3)).toBe(1);
+  });
+
+  it('brings a missed share back two shares later, like it but never word for word', () => {
+    for (const stage of picnicStages)
+      for (let seed = 1; seed < 12; seed++) {
+        const random = seeded(seed * 31 + stage.stage);
+        const tasks = createRound(stage, random);
+        const { tasks: next, at } = revisit(tasks, 1, [], random);
+        expect(at).toBe(3);
+        expect(next).toHaveLength(ROUND_LENGTH);
+        expect(next[3].kind).toBe(tasks[1].kind);
+        expect(next[3]).not.toEqual(tasks[1]);
+        expect(next[ROUND_LENGTH - 1]).toBe(tasks[ROUND_LENGTH - 1]);
+        next.forEach(check);
+      }
+  });
+
+  it('keeps the same fraction or friends in a second helping', () => {
+    const random = seeded(4);
+    const [cut, , fair] = createRound(picnicStage('picnic-3')!, random);
+    expect(echo(cut, random)).toMatchObject({
+      kind: 'cut',
+      parts: (cut as { parts: number }).parts,
+    });
+    expect(echo(fair, random)).toMatchObject({ kind: 'fair' });
+    const name = createRound(picnicStage('picnic-5')!, random)[0];
+    expect(echo(name, random)).toMatchObject({
+      kind: 'name',
+      share: (name as { share: object }).share,
+    });
+    for (let seed = 1; seed < 30; seed++) {
+      const compare = createRound(picnicStage('picnic-7')!, seeded(seed))[0];
+      if (compare.kind !== 'compare') throw new Error('a comparison');
+      const again = echo(compare, seeded(seed + 1));
+      if (again.kind !== 'compare') throw new Error('a comparison');
+      expect([again.left.n, again.right.n]).toEqual([1, 1]);
+      expect(new Set([again.left.d, again.right.d])).not.toEqual(
+        new Set([compare.left.d, compare.right.d]),
+      );
+    }
+  });
+
+  it('never replaces the cake or a second helping, and squeezes one in near the end', () => {
+    const tasks = createRound(picnicStage('picnic-1')!, seeded(8));
+    expect(revisit(tasks, SHARES - 2, [], seeded(1)).at).toBe(SHARES - 1);
+    expect(revisit(tasks, SHARES - 1, [], seeded(1)).at).toBeNull();
+    expect(revisit(tasks, SHARES, [], seeded(1)).at).toBeNull();
+    expect(revisit(tasks, 1, [3], seeded(1)).at).toBe(2);
+    expect(revisit(tasks, 3, [5, 4], seeded(1)).at).toBeNull();
   });
 
   it('words the hub example in the child’s language', () => {
