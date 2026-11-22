@@ -177,6 +177,7 @@ describe('Unicorn race game', () => {
     }
     wait(FINISH_HOLD_MS + 100);
     expect(element.querySelector('.summary .new-outfit')?.textContent).toContain('Flower wreath');
+    expect(element.querySelector('.summary .keepsake-left')).toBeNull();
     expect(store.save().outfit).toBe('wreath');
     expect(store.completedCups()).toBe(1);
     click('Choose a race');
@@ -253,6 +254,28 @@ describe('Unicorn race game', () => {
     // The struck choice stays out; the question itself stays, so the child works it out.
     expect(element.querySelector('.equation')?.textContent).toContain(component.question().text);
   });
+  it('brings a missed sum back after two others, and cheers when it is right this time', () => {
+    const { element, component, wait, answerRight, answerWrong, status, start } = setup();
+    start();
+    const missed = component.question().text;
+    answerWrong();
+    answerWrong();
+    answerRight();
+    expect(element.querySelector('.question.again')).toBeNull();
+    for (let n = 0; n < 2; n++) {
+      wait(400);
+      expect(component.question().text).not.toBe(missed);
+      answerRight();
+    }
+    // Back with its choices shuffled anew, wearing the loop tag; nothing points at the answer.
+    expect(component.question().text).toBe(missed);
+    expect(element.querySelector('.question.again .again-tag')).toBeTruthy();
+    wait(1000);
+    expect(status()).toBe('Here it is again!');
+    answerRight();
+    expect(status()).toBe('Got it this time!');
+    expect(element.querySelector('.question.again')).toBeNull();
+  });
   it('words the summary line in the singular for a single stumble', () => {
     const { element, component, wait, answerRight, answerWrong, start } = setup();
     start();
@@ -291,6 +314,10 @@ describe('Unicorn race game', () => {
     expect(summary?.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
     expect(summary?.textContent).toContain('Gold cup');
     expect(summary?.textContent).toContain('Next heat');
+    // The meadow's keepsake is two more tracks away, so the card says what to race for.
+    expect(summary?.querySelector('.keepsake-left')?.textContent).toContain(
+      '2 more races of this cup win Flower wreath!',
+    );
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.completed).toContain('unicorn-race-1');
     expect(progress.mastered).toContain('unicorn-race-1');

@@ -253,6 +253,11 @@
                   <span aria-hidden="true">{{ outfitEmblem(keepsake) }}</span>
                   {{ t('outfitNew', { name: t(outfitName(keepsake)) }) }}
                 </p>
+              } @else if (keepsakeLeft(); as left) {
+                <p class="keepsake-left">
+                  <span aria-hidden="true">{{ outfitEmblem(left.outfit) }}</span>
+                  {{ keepsakeText(left) }}
+                </p>
               }
               @if (saveFailed() || cupsFailed()) {
                 <p class="save-failed">{{ t('saveFailed') }}</p>
@@ -292,9 +297,17 @@
           <div class="quiz">
             <div
               class="question"
-              [class.happy]="feedback().kind === 'gallop' || feedback().kind === 'rainbow'"
+              [class.happy]="
+                feedback().kind === 'gallop' ||
+                feedback().kind === 'rainbow' ||
+                feedback().kind === 'comebackRight'
+              "
               [class.sad]="feedback().kind === 'wrong' || feedback().kind === 'wrongAgain'"
+              [class.again]="!!comeback()"
             >
+              @if (comeback()) {
+                <span class="again-tag" aria-hidden="true">↺</span>
+              }
               @if (question().text) {
                 <p class="equation">
                   <span class="sr-only">{{ questionLabel() }}</span>
