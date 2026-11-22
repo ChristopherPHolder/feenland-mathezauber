@@ -44,6 +44,17 @@ export const routes: Routes = [
   { path: 'games', component: GamesRoute },
   // A school-book lesson and the games it can be played in.
   { path: 'lesson/:id', component: LessonPage },
+  {
+    matcher: (segments) =>
+      segments.length === 3 &&
+      segments[0].path === 'lesson' &&
+      /^zr2-\d{1,3}$/.test(segments[1].path) &&
+      segments[2].path === 'duel'
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: DragonDuelRoute,
+  },
   { path: 'hatchery', component: HatcheryRoute },
   { path: 'settings', component: SettingsRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.
