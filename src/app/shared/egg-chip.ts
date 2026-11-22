@@ -6,9 +6,12 @@ import { EggIcon } from './egg-icon';
 import { HatcheryStore } from '../core/dragons/hatchery-store';
 import { hatcheryText } from '../core/dragons/hatchery-messages';
 
+/** How long the "ready" bubble stays by the egg when it becomes ready during a game. */
+export const BUBBLE_MS = 4500;
+
 /**
  * The dragon egg in every game's header: it fills up and glows with each right answer, and
- * shines once it is ready to hatch. Once every dragon has hatched, it shows the dragon growing
+ * shines once it is ready to hatch, with a bubble saying so when that happens mid-game. Once every dragon has hatched, it shows the dragon growing
  * up inside a ring that fills instead. A tap opens the hatchery at any time.
  */
 @Component({
@@ -33,6 +36,9 @@ import { hatcheryText } from '../core/dragons/hatchery-messages';
       }
       @if (warming()) {
         <span class="plus" aria-hidden="true">+1</span>
+      }
+      @if (bubble(); as text) {
+        <span class="bubble" aria-hidden="true">{{ text }}</span>
       }
     </a>
     <span class="sr-only" aria-live="polite">{{ announcement() }}</span>`,
@@ -97,6 +103,30 @@ import { hatcheryText } from '../core/dragons/hatchery-messages';
       font-weight: 700;
       animation: plus-rise 0.8s ease-out forwards;
     }
+    .bubble {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: -6px;
+      z-index: 3;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--sun);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: var(--shadow-rest);
+      animation: bubble-pop 4.5s ease-out forwards; /* BUBBLE_MS */
+    }
+    .bubble::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      right: 22px;
+      border: 7px solid transparent;
+      border-top: 0;
+      border-bottom-color: var(--sun);
+    }
     .sr-only {
       position: absolute;
       width: 1px;
@@ -126,6 +156,24 @@ import { hatcheryText } from '../core/dragons/hatchery-messages';
         transform: rotate(-5deg);
       }
     }
+    @keyframes bubble-pop {
+      0% {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.6);
+      }
+      8% {
+        opacity: 1;
+        transform: translateY(0) scale(1.08);
+      }
+      12%,
+      88% {
+        opacity: 1;
+        transform: none;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
     @keyframes plus-rise {
       to {
         transform: translateY(-14px);
@@ -134,7 +182,8 @@ import { hatcheryText } from '../core/dragons/hatchery-messages';
     }
     @media (prefers-reduced-motion: reduce) {
       .chip,
-      .plus {
+      .plus,
+      .bubble {
         animation: none !important;
       }
     }
@@ -178,7 +227,10 @@ export class EggChip {
   });
   protected readonly warming = signal(false);
   protected readonly announcement = signal('');
+  /** What the bubble by the egg says right now, or '' when it is hidden. */
+  protected readonly bubble = signal('');
   private timer?: ReturnType<typeof setTimeout>;
+  private bubbleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     const seen = this.store.pulse();
@@ -197,15 +249,21 @@ export class EggChip {
       if (this.store.ready() && !wasReady)
         untracked(() => {
           const raising = this.store.raising();
+          const locale = this.i.locale();
+          const evolving = this.store.growing() && !!raising;
           this.announcement.set(
-            this.store.growing() && raising
-              ? hatcheryText(this.i.locale(), 'growReadyAnnounce', {
-                  name: this.store.name(raising),
-                })
-              : hatcheryText(this.i.locale(), 'eggReadyAnnounce'),
+            evolving
+              ? hatcheryText(locale, 'growReadyAnnounce', { name: this.store.name(raising) })
+              : hatcheryText(locale, 'eggReadyAnnounce'),
           );
+          this.bubble.set(hatcheryText(locale, evolving ? 'growBubble' : 'homeReady'));
+          clearTimeout(this.bubbleTimer);
+          this.bubbleTimer = setTimeout(() => this.bubble.set(''), BUBBLE_MS);
         });
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.timer);
+      clearTimeout(this.bubbleTimer);
+    });
   }
 }

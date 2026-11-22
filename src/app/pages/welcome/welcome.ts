@@ -8,7 +8,7 @@ import { ProgressService } from '../../core/progress';
 import { DragonFace, Emblem, Icon } from '@feenland/ui';
 import { levels as wallLevels } from '../number-wall/number-wall';
 import { NumberWallStore } from '../number-wall/number-wall-store';
-import { DragonPortraits } from '../hatchery/dragon-portraits';
+import { DragonPortraits } from '../../shared/dragon-portraits';
 import { STAGES } from '../../core/dragons/dragons';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';

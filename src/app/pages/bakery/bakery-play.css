@@ -159,8 +159,8 @@
 }
 .board {
   position: relative;
-  /* Tall screens: leave room below for the controls, so they stay above the fold. */
-  height: clamp(250px, calc(100dvh - 490px), 680px);
+  /* The tray takes what the controls leave (see the playing layout in bakery.css). */
+  min-height: 170px;
   border-radius: var(--radius-panel);
   background: #fbe7cf;
   box-shadow: var(--shadow-panel);
@@ -519,7 +519,7 @@
 .after-bake .button {
   min-height: 52px;
 }
-.another .bonus {
+.button .bonus {
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
@@ -552,9 +552,6 @@
 @media (orientation: landscape) and (min-width: 700px) {
   .play-area {
     grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
-  }
-  .board {
-    height: clamp(240px, calc(100dvh - 230px), 760px);
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {

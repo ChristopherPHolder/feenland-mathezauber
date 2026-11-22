@@ -1,5 +1,5 @@
 import type { Dragon } from '../../core/dragons/dragons';
-import type { SpriteId } from './duel';
+import type { Hit, SpriteId } from './duel';
 
 /** Day for the meadow sprites, a sunset for the sky sprites, a starry night for the last two. */
 export type DuelSky = 'day' | 'dusk' | 'night';
@@ -18,10 +18,21 @@ export interface ArenaFrame {
   readonly hits: number;
   readonly zaps: number;
   readonly giggles: number;
-  /** The last hit was a critical or weak-spot hit: a bigger blast. */
+  /** The last hit was a critical, weak-spot or power hit: a bigger blast. */
   readonly big: boolean;
+  /** The last hit, for its damage number and how hard it lands. */
+  readonly hit: Hit | null;
+  /** The boss's storm: a darker sky and a fiercer sprite. */
+  readonly storm: boolean;
 }
 
 export function skyFor(stage: number): DuelSky {
   return stage <= 3 ? 'day' : stage <= 6 ? 'dusk' : 'night';
 }
+
+/** The dragon winds up for this long before its attack leaves its mouth. */
+export const WIND_SECONDS = 0.16;
+/** The attack's flight from mouth to sprite. */
+export const FLIGHT_SECONDS = 0.42;
+/** When the attack lands after a right answer; the impact sound waits for it. */
+export const IMPACT_SECONDS = WIND_SECONDS + FLIGHT_SECONDS;

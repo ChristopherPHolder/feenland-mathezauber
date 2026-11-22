@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -17,6 +17,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
@@ -183,14 +184,12 @@ export function segments(
   styleUrls: ['./picnic.css', './picnic-play.css', './picnic-work.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Picnic {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PicnicSounds);
   protected readonly scores = inject(PicnicScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
@@ -224,10 +223,18 @@ export class Picnic {
   protected readonly paces = PICNIC_PACES;
   protected readonly pace = saved(PACE_KEY, parsePicnicPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  /** Milliseconds left before the ants reach the blanket, and the whole walk. */
-  protected readonly antLeft = signal(0);
-  protected readonly antTotal = signal(0);
-  protected readonly secondsLeft = computed(() => Math.ceil(this.antLeft() / 1000));
+  /** The ants walking to the blanket: when they arrive, the crumb bonus is gone. */
+  private readonly ants = countdown(() => {
+    this.round.update((round) => ({
+      ...round,
+      antsCame: true,
+      note: round.help ? round.note : { key: 'antsCame' },
+    }));
+    this.sounds.play('ants');
+  });
+  /** Seconds of the whole walk (0 with no ants), and whole seconds left before they arrive. */
+  protected readonly antTotal = this.ants.total;
+  protected readonly secondsLeft = this.ants.secondsLeft;
   protected readonly banner = signal<PicnicMessageKey | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newFriend = signal<FriendKind | null>(null);
@@ -266,9 +273,7 @@ export class Picnic {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  protected readonly antShare = computed(() =>
-    this.antTotal() ? Math.max(0, Math.min(1, 1 - this.antLeft() / this.antTotal())) : 0,
-  );
+  protected readonly antShare = computed(() => (this.antTotal() ? 1 - this.ants.share() : 0));
 
   /** The film on the level card and in the ? dialog, with numbers that are never the share. */
   protected readonly demoCard = computed<DemoCard>(() => {
@@ -587,9 +592,6 @@ export class Picnic {
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private antDue = 0;
-  private antRemaining = 0;
 
   constructor() {
     effect(() => {
@@ -599,7 +601,6 @@ export class Picnic {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
     });
   }
 
@@ -635,15 +636,12 @@ export class Picnic {
 
   protected selectPace(pace: PicnicPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') {
-      this.stopAnts();
-      this.antTotal.set(0);
-    }
+    if (this.started() && pace === 'off') this.ants.clear();
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopAnts();
+    this.ants.stop();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
     this.newBest.set(false);
@@ -734,7 +732,7 @@ export class Picnic {
   }
 
   private win(state: TaskState) {
-    this.stopAnts();
+    this.ants.stop();
     const round = this.round();
     const firstTry = state.slips === 0;
     const crumb = this.timed() && this.antTotal() > 0 && !round.antsCame;
@@ -881,61 +879,9 @@ export class Picnic {
   // ---- The ants (the timer) -------------------------------------------------------------------
 
   private beginShare() {
-    this.startAnts();
+    this.ants.start(antSeconds(this.pace(), this.task(), this.cake()));
     const kind = this.task().kind;
     this.focus(kind === 'cut' ? '.mark' : kind === 'deal' ? '.handful' : '.choices .choice');
-  }
-
-  private startAnts() {
-    this.stopAnts();
-    const seconds = antSeconds(this.pace(), this.task(), this.cake());
-    this.antTotal.set(seconds * 1000);
-    this.antLeft.set(seconds * 1000);
-    if (!seconds) return;
-    this.antRemaining = seconds * 1000;
-    this.armAnts();
-  }
-
-  private armAnts() {
-    clearInterval(this.tick);
-    this.antDue = Date.now() + this.antRemaining;
-    const count = () => {
-      const left = Math.max(0, this.antDue - Date.now());
-      this.antLeft.set(left);
-      if (left > 0) return;
-      this.stopAnts();
-      this.round.update((round) => ({
-        ...round,
-        antsCame: true,
-        note: round.help ? round.note : { key: 'antsCame' },
-      }));
-      this.sounds.play('ants');
-    };
-    count();
-    this.tick = setInterval(count, 200);
-  }
-
-  private stopAnts() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (
-      !this.started() ||
-      this.coachOpen() ||
-      round.complete ||
-      round.antsCame ||
-      round.state.phase === 'done'
-    )
-      return;
-    if (this.document.hidden && this.tick) {
-      this.antRemaining = Math.max(0, this.antDue - Date.now());
-      this.stopAnts();
-    } else if (!this.document.hidden && !this.tick && this.antTotal()) {
-      this.armAnts();
-    }
   }
 
   // ---- Helpers --------------------------------------------------------------------------------
@@ -957,19 +903,14 @@ export class Picnic {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.antRemaining = Math.max(0, this.antDue - Date.now());
-      this.stopAnts();
-    }
+    this.ants.hold('coach');
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
-    const round = this.round();
-    if (this.antTotal() && !round.antsCame && round.state.phase !== 'done' && !this.document.hidden)
-      this.armAnts();
+    this.ants.release('coach');
     this.armIdle();
     requestAnimationFrame(() =>
       this.host.nativeElement.querySelector<HTMLElement>('.help')?.focus({ preventScroll: true }),

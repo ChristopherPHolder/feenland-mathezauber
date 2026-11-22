@@ -91,6 +91,13 @@ const en = {
   puff2: 'Stratos',
   prism1: 'Spectra',
   prism2: 'Aurora',
+  spareEgg: '{n} more right answers are already saved for your next egg!',
+  spareGrow: '{n} more right answers are already saved for the next evolution!',
+  growBubble: 'Ready to evolve!',
+  pet: 'Pet {name}',
+  petHint: 'Tap {name} to pet',
+  petted: '{name} loves that!',
+  duel: 'Take {name} to Dragon Duels',
   saveFailed: 'Your dragons could not be saved on this device, but you can keep hatching.',
 } as const;
 
@@ -191,6 +198,13 @@ const de: Messages = {
   puff2: 'Stratos',
   prism1: 'Spektra',
   prism2: 'Aurora',
+  spareEgg: 'Schon {n} richtige Antworten für dein nächstes Ei gespart!',
+  spareGrow: 'Schon {n} richtige Antworten für die nächste Verwandlung gespart!',
+  growBubble: 'Bereit zur Verwandlung!',
+  pet: '{name} streicheln',
+  petHint: 'Tippe {name} zum Streicheln an',
+  petted: '{name} mag das!',
+  duel: 'Mit {name} zu den Drachenduellen',
   saveFailed:
     'Deine Drachen konnten auf diesem Gerät nicht gespeichert werden, aber du kannst weiter brüten.',
 };
@@ -288,6 +302,13 @@ const es: Messages = {
   puff2: 'Estratos',
   prism1: 'Espectra',
   prism2: 'Aurora',
+  spareEgg: '¡Ya tienes {n} respuestas correctas guardadas para tu próximo huevo!',
+  spareGrow: '¡Ya tienes {n} respuestas correctas guardadas para la próxima evolución!',
+  growBubble: '¡Listo para evolucionar!',
+  pet: 'Acariciar a {name}',
+  petHint: 'Toca a {name} para acariciarlo',
+  petted: '¡A {name} le encanta!',
+  duel: 'Llevar a {name} a los duelos de dragones',
   saveFailed:
     'Tus dragones no se han podido guardar en este dispositivo, pero puedes seguir criándolos.',
 };
@@ -385,6 +406,13 @@ const fr: Messages = {
   puff2: 'Stratos',
   prism1: 'Irisé',
   prism2: 'Aurore',
+  spareEgg: 'Déjà {n} bonnes réponses gardées pour ton prochain œuf !',
+  spareGrow: 'Déjà {n} bonnes réponses gardées pour la prochaine évolution !',
+  growBubble: 'Prêt à évoluer !',
+  pet: 'Caresser {name}',
+  petHint: 'Touche {name} pour le caresser',
+  petted: '{name} adore ça !',
+  duel: 'Emmener {name} aux duels de dragons',
   saveFailed:
     'Tes dragons n’ont pas pu être enregistrés sur cet appareil, mais tu peux continuer à les faire éclore.',
 };
