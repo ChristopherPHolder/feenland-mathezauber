@@ -95,21 +95,30 @@ const RHYTHM: Readonly<Record<RacerId, { hz: number; phase: number }>> = {
   shadow: { hz: 0, phase: 0 },
 };
 /**
- * Later cups mean slower sums, so the rivals ease off a touch to keep races close. The rainbow
- * cup's sums are as slow as the castle's, but its rivals ease off less: it is the top of the race.
+ * Later cups mean slower sums, so the rivals ease off a touch to keep races close; their tracks
+ * are shorter too, so a heat stays inside 60 to 90 seconds. The rainbow cup's sums are as slow
+ * as the castle's, but its rivals ease off less: it is the top of the race. Tuned with a
+ * simulated child who needs about 4 s a sum and gets 85% right: about half the big races at
+ * Normal in every later cup, a little less in the rainbow cup.
  */
 export const CUP_EASE: Readonly<Record<RaceStage['cup'], number>> = {
   meadow: 1,
   sky: 0.86,
-  star: 0.78,
-  castle: 0.74,
-  rainbow: 0.8,
+  star: 0.79,
+  castle: 0.765,
+  rainbow: 0.82,
 };
 /** Past this fraction of the track the final stretch begins. */
 export const FINAL_STRETCH = 0.8;
+/**
+ * The shadow's par is set for Normal. Relaxed gives it a slower par and Fast a quicker one, so a
+ * shadow run is as fair as the other heats at every pace. A best time is the child's own and
+ * stays as it is.
+ */
+const PAR_PACE: Readonly<Record<Pace, number>> = { relaxed: 1.3, normal: 1, fast: 0.7 };
 export function createRace(pace: Pace, stage: RaceStage, bestMs?: number): RaceState {
-  const shadowMs =
-    stage.mode === 'shadow' ? Math.min(stage.parMs ?? Infinity, bestMs ?? Infinity) : undefined;
+  const par = stage.parMs === undefined ? Infinity : Math.round(stage.parMs * PAR_PACE[pace]);
+  const shadowMs = stage.mode === 'shadow' ? Math.min(par, bestMs ?? Infinity) : undefined;
   return {
     pace,
     level: stage.stage,

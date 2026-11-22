@@ -222,6 +222,8 @@ export class UnicornRace {
   protected readonly struck = signal<readonly number[]>([]);
   /** The sum on screen is one the child missed earlier in this race, back for another go. */
   protected readonly comeback = signal<MissedSum | null>(null);
+  /** Missed sums answered right first time when they came back, for the finish card. */
+  protected readonly mastered = signal(0);
   /** Missed sums waiting to come back, and how many questions have been shown. */
   private missed: readonly MissedSum[] = [];
   private asked = 0;
@@ -280,6 +282,12 @@ export class UnicornRace {
       part('summaryStumbles', race.mistakes),
       part('summarySeconds', this.seconds()),
     ].join(' · ');
+  });
+  /** "2 tricky sums mastered": missed sums the child got right when they came back. */
+  protected readonly masteredText = computed(() => {
+    const n = this.mastered();
+    const one = new Intl.PluralRules(this.i.locale()).select(n) === 'one';
+    return this.t(one ? 'trickyMasteredOne' : 'trickyMastered', { n });
   });
   /** A missing-number question already carries its equals sign. */
   protected readonly equation = computed(() => this.withAnswerSlot(this.question().text));
@@ -523,6 +531,7 @@ export class UnicornRace {
     this.missed = [];
     this.asked = 0;
     this.comeback.set(null);
+    this.mastered.set(0);
     this.feedback.set({ kind: 'idle' });
     this.announcement.set('');
     this.newBest.set(false);
@@ -605,8 +614,10 @@ export class UnicornRace {
       this.setBandLevel(next);
       const rainbow = isRainbow(next);
       this.sounds.play(rainbow ? 'rainbow' : 'gallop', next.streak - 1);
+      const mastered = !!this.comeback() && !this.struck().length;
+      if (mastered) this.mastered.update((n) => n + 1);
       this.flashFeedback(
-        this.comeback() && !this.struck().length
+        mastered
           ? { kind: 'comebackRight' }
           : rainbow
             ? { kind: 'rainbow', streak: next.streak }

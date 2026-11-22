@@ -254,6 +254,11 @@
                 @if (newBest()) {
                   <span class="new-best">{{ t('newBest') }}</span>
                 }
+                @if (mastered()) {
+                  <span class="mastered"
+                    ><span aria-hidden="true">↺</span> {{ masteredText() }}</span
+                  >
+                }
               </p>
               @if (newOutfit(); as keepsake) {
                 <p class="new-outfit">

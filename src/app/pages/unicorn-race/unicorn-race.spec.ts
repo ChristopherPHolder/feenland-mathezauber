@@ -295,6 +295,10 @@ describe('Unicorn race game', () => {
     const line = () => element.querySelector('.summary-line')?.textContent?.trim() ?? '';
     expect(line()).toContain('1 stumble ·');
     expect(line()).toMatch(/\d+ right · 1 stumble · \d+ seconds/);
+    // The missed sum came back and was right first time, so the card counts it as mastered.
+    expect(element.querySelector('.summary .mastered')?.textContent?.trim()).toBe(
+      '↺ One tricky sum mastered',
+    );
   });
   it('lets a child answer with the number keys', () => {
     const { component, start } = setup();
@@ -320,6 +324,8 @@ describe('Unicorn race game', () => {
     expect(summary?.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
     expect(summary?.textContent).toContain('Gold cup');
     expect(summary?.textContent).toContain('Next heat');
+    // No sum was missed, so there is nothing to have mastered.
+    expect(summary?.querySelector('.mastered')).toBeNull();
     // The meadow's keepsake is two more tracks away, so the card says what to race for.
     expect(summary?.querySelector('.keepsake-left')?.textContent).toContain(
       '2 more races of this cup win Flower wreath!',

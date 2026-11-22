@@ -74,9 +74,9 @@ export const TOTAL_HEATS = heats.length;
 const PAR_PER_UNIT: Readonly<Record<RaceCup, number>> = {
   meadow: 0.32,
   sky: 0.37,
-  star: 0.4,
-  castle: 0.42,
-  rainbow: 0.43,
+  star: 0.38,
+  castle: 0.39,
+  rainbow: 0.37,
 };
 /** One heat of one track, with everything the engine and the scene need. */
 export interface RaceStage {
@@ -144,22 +144,23 @@ export const raceTracks: readonly RaceTrack[] = [
   { stage: 17, cup: 'sky', skill: 'crossTen', example: '8 + 5', length: 220 },
   { stage: 5, cup: 'sky', skill: 'plusMinus100', example: '48 + 30', length: 220 },
   { stage: 6, cup: 'sky', skill: 'twoDigit', example: '34 + 25', length: 220 },
-  { stage: 7, cup: 'star', skill: 'easyTimes', example: '5 × 4', length: 230 },
-  { stage: 8, cup: 'star', skill: 'times34', example: '4 × 6', length: 230 },
-  { stage: 21, cup: 'star', skill: 'shareEasy', example: '35 ÷ 5', length: 230 },
-  { stage: 9, cup: 'star', skill: 'missingFactor', example: '5 × ? = 20', length: 230 },
-  { stage: 18, cup: 'star', skill: 'times6789', example: '7 × 8', length: 230 },
-  { stage: 10, cup: 'castle', skill: 'missingAddend', example: '7 + ? = 12', length: 240 },
-  { stage: 11, cup: 'castle', skill: 'hardTimes', example: '7 × 3', length: 240 },
-  { stage: 19, cup: 'castle', skill: 'twoDigitCarry', example: '37 + 25', length: 240 },
+  { stage: 7, cup: 'star', skill: 'easyTimes', example: '5 × 4', length: 200 },
+  { stage: 8, cup: 'star', skill: 'times34', example: '4 × 6', length: 200 },
+  { stage: 21, cup: 'star', skill: 'shareEasy', example: '35 ÷ 5', length: 200 },
+  { stage: 9, cup: 'star', skill: 'missingFactor', example: '5 × ? = 20', length: 200 },
+  { stage: 18, cup: 'star', skill: 'times6789', example: '7 × 8', length: 200 },
+  { stage: 10, cup: 'castle', skill: 'missingAddend', example: '7 + ? = 12', length: 200 },
+  // The hard tables to 9 × 9 with hidden factors are a little slower than the castle's sums.
+  { stage: 11, cup: 'castle', skill: 'hardTimes', example: '7 × 8', length: 190, ease: 0.93 },
+  { stage: 19, cup: 'castle', skill: 'twoDigitCarry', example: '37 + 25', length: 200 },
   // Sharing by 3 to 9 takes a child about a sixth longer than the castle's other sums.
-  { stage: 22, cup: 'castle', skill: 'shareHard', example: '42 ÷ 6', length: 220, ease: 0.9 },
-  { stage: 12, cup: 'castle', skill: 'mixed', example: '6 × 4', length: 250 },
+  { stage: 22, cup: 'castle', skill: 'shareHard', example: '42 ÷ 6', length: 185, ease: 0.9 },
+  { stage: 12, cup: 'castle', skill: 'mixed', example: '6 × 4', length: 200 },
   // The rainbow cup is the top of the race: every table to 10 × 10, carrying, sharing by every
   // row and filling up to a whole ten, so it is harder than the castle cup before it.
-  { stage: 13, cup: 'rainbow', skill: 'bigTimes', example: '8 × 7', length: 250 },
-  { stage: 14, cup: 'rainbow', skill: 'bigMix', example: '46 + ? = 80', length: 250 },
-  { stage: 15, cup: 'rainbow', skill: 'grandMix', example: '63 ÷ 9', length: 260 },
+  { stage: 13, cup: 'rainbow', skill: 'bigTimes', example: '8 × 7', length: 210 },
+  { stage: 14, cup: 'rainbow', skill: 'bigMix', example: '46 + ? = 80', length: 210 },
+  { stage: 15, cup: 'rainbow', skill: 'grandMix', example: '63 ÷ 9', length: 220 },
 ];
 /** The heat of a track, with its length, rivals and sky worked out. */
 export function stageFor(track: RaceTrack, heat: HeatNumber): RaceStage {
@@ -410,6 +411,22 @@ function bigTimes(random: Random): Fact {
     ? { text: `${row} × ${other}`, answer: row * other }
     : { text: `${other} × ${row}`, answer: row * other };
 }
+const HARD_ROWS = [3, 4, 6, 7, 8, 9];
+/**
+ * The castle's hard tables come after the star cup's 6 to 9 rows, so they go all the way to
+ * 9 × 9: neither factor is an easy 2, 5 or 10, and every third sum hides a factor: 8 × ? = 56.
+ */
+function hardTimes(random: Random): Fact {
+  const row = pick(random, HARD_ROWS);
+  const other = pick(random, HARD_ROWS);
+  if (random() < 1 / 3)
+    return random() < 0.5
+      ? { text: `${row} × ? = ${row * other}`, answer: other }
+      : { text: `? × ${row} = ${row * other}`, answer: other };
+  return random() < 0.5
+    ? { text: `${row} × ${other}`, answer: row * other }
+    : { text: `${other} × ${row}`, answer: row * other };
+}
 /** Filling a two-digit number up to a whole ten: 46 + ? = 80. */
 function fillToTen(random: Random): Fact {
   const target = int(random, 3, 10) * 10;
@@ -447,8 +464,7 @@ function fact(random: Random, skill: RaceSkill): Fact {
     case 'missingAddend':
       return missingAddend(random);
     case 'hardTimes':
-      // Neither factor comes from the easy 2, 5 or 10 rows.
-      return times(random, [3, 4, 6, 7, 8, 9], 30, [3, 4, 6, 7, 8, 9]);
+      return hardTimes(random);
     case 'halves':
       return halves(random);
     case 'shareEasy':
@@ -481,16 +497,20 @@ function fact(random: Random, skill: RaceSkill): Fact {
   }
 }
 /** Near misses a child actually makes: off by one or two, off by a ten, or a digit swap. */
-function distractors(random: Random, answer: number, skill: RaceSkill): number[] {
+function distractors(random: Random, sum: Fact, skill: RaceSkill): number[] {
+  const { answer } = sum;
   const candidates = new Set<number>();
-  const offsets =
-    skill === 'easyTimes' ||
-    skill === 'times34' ||
-    skill === 'times6789' ||
-    skill === 'hardTimes' ||
-    skill === 'mixed' ||
-    skill === 'bigTimes' ||
-    skill === 'grandMix'
+  // A hidden factor is a small number, so its near misses are its neighbours, not a ten away.
+  const hiddenFactor = sum.text.includes('×') && sum.text.includes('?');
+  const offsets = hiddenFactor
+    ? [1, -1, 2, -2, 3, -3]
+    : skill === 'easyTimes' ||
+        skill === 'times34' ||
+        skill === 'times6789' ||
+        skill === 'hardTimes' ||
+        skill === 'mixed' ||
+        skill === 'bigTimes' ||
+        skill === 'grandMix'
       ? [1, -1, 2, -2, 10, -10, 5, -5]
       : skill === 'shareEasy' || skill === 'shareHard'
         ? [1, -1, 2, -2, 3, -3]
@@ -543,6 +563,6 @@ export function questionFor(
   return {
     text: sum.text,
     answer: sum.answer,
-    choices: shuffle(random, [sum.answer, ...distractors(random, sum.answer, skill)]),
+    choices: shuffle(random, [sum.answer, ...distractors(random, sum, skill)]),
   };
 }

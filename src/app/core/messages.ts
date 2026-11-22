@@ -274,7 +274,7 @@ export const en = {
   race10: 'Lantern lane',
   race10Help: 'Find the missing number, like 7 + ? = 12.',
   race11: 'Dragon tower',
-  race11Help: 'Times tables up to 30 without the easy rows, like 7 × 3.',
+  race11Help: 'The hard times tables up to 9 × 9 without the easy rows, like 7 × 8 or 6 × ? = 54.',
   race12: 'Castle cup',
   race12Help:
     'Everything mixed: times tables, missing numbers and sums up to 100. Only first place wins the cup.',
@@ -657,7 +657,8 @@ export const translations: Record<Locale, Messages> = {
     race10: 'Laternengasse',
     race10Help: 'Finde die fehlende Zahl, wie 7 + ? = 12.',
     race11: 'Drachenturm',
-    race11Help: 'Einmaleins bis 30 ohne die leichten Reihen, wie 7 × 3.',
+    race11Help:
+      'Das schwere Einmaleins bis 9 × 9 ohne die leichten Reihen, wie 7 × 8 oder 6 × ? = 54.',
     race12: 'Schloss-Pokal',
     race12Help:
       'Alles gemischt: Einmaleins, fehlende Zahlen und Rechnen bis 100. Nur der erste Platz gewinnt den Pokal.',
@@ -1036,7 +1037,7 @@ export const translations: Record<Locale, Messages> = {
     race10: 'Callejón de farolillos',
     race10Help: 'Encuentra el número que falta, como 7 + ? = 12.',
     race11: 'Torre del dragón',
-    race11Help: 'Tablas hasta 30 sin las filas fáciles, como 7 × 3.',
+    race11Help: 'Las tablas difíciles hasta 9 × 9 sin las filas fáciles, como 7 × 8 o 6 × ? = 54.',
     race12: 'Copa del castillo',
     race12Help:
       'Todo mezclado: tablas, números que faltan y sumas hasta 100. Solo el primer puesto gana la copa.',
@@ -1416,7 +1417,8 @@ export const translations: Record<Locale, Messages> = {
     race10: 'Allée des lanternes',
     race10Help: 'Trouve le nombre manquant, comme 7 + ? = 12.',
     race11: 'Tour du dragon',
-    race11Help: 'Tables jusqu’à 30 sans les rangées faciles, comme 7 × 3.',
+    race11Help:
+      'Les tables difficiles jusqu’à 9 × 9 sans les rangées faciles, comme 7 × 8 ou 6 × ? = 54.',
     race12: 'Coupe du château',
     race12Help:
       'Tout mélangé : tables, nombres manquants et calculs jusqu’à 100. Seule la première place gagne la coupe.',

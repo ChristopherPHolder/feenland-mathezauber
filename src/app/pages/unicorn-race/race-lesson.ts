@@ -15,7 +15,7 @@ export function raceLesson(id: string | null | undefined): Lesson | undefined {
 /**
  * A lesson is one plain race against the three friends, tuned like the star cup (the times
  * tables and missing factors): book sums with a box anywhere and units read about as slowly as
- * those. The child-model simulation (4 s per sum at the star cup's 1/0.78, 85% right) runs this
+ * those. The child-model simulation (4 s per sum at the star cup's 1/0.79, 85% right) runs this
  * track in about 80 s with twelve sums and wins about three races in five at Normal; a child a
  * tenth slower on the book's longer sums wins about two in five, so it stays near a coin flip.
  */
