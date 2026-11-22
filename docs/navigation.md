@@ -14,6 +14,8 @@ Feenland has one rule for getting around: **every game and every level is open, 
 
 The shared site header (Home · Games · Settings gear) is shown on every screen except inside a game. Game routes declare `data: { focusedGame: true }` in `app.routes.ts`, and the shell reads that flag from the activated route instead of matching URLs.
 
+Hiding the header must not move the page. The header, `<main>` and the footer share one grid (`app-root` in `src/styles.css`), and `<main>` starts in the header's own row as a subgrid, with the page placed in the row below. When a game takes the whole screen, only the new page moves up into the header's place, and new content does not count as a layout shift. Before, `<main>` itself moved up by the header's height on every tap into a game, a layout shift of about 0.1 (#401). `scripts/verify-route-handover.cjs` checks it against a production build.
+
 ### Old links
 
 The earlier world map and its drill-down (`/worlds`, `/worlds/:id`, `/worlds/:worldId/chapters/:chapterId`) are gone. Those URLs redirect to the hub: a world link lands on that world's first game, a chapter link on that chapter's section. Bookmarks keep working and nothing has to be re-learned.
