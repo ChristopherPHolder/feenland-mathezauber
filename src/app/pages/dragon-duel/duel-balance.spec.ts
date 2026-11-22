@@ -19,10 +19,18 @@ const STRONG: Child = { firstTry: [0.97, 0.92, 0.85], think: 2.6 };
 /** The attack flies and the next sum appears. */
 const BETWEEN = 1.1;
 
-const seeded = (seed: number): Random => () =>
-  ((seed = (seed * 48271) % 2147483647) % 100000) / 100000;
+const seeded =
+  (seed: number): Random =>
+  () =>
+    ((seed = (seed * 48271) % 2147483647) % 100000) / 100000;
 
-function simulate(sprite: Sprite, element: DragonElement, pace: DuelPace, child: Child, random: Random) {
+function simulate(
+  sprite: Sprite,
+  element: DragonElement,
+  pace: DuelPace,
+  child: Child,
+  random: Random,
+) {
   let duel: Duel = startDuel(sprite, element, random);
   let seconds = 0;
   let asked = 0;

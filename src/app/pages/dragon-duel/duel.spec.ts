@@ -74,7 +74,9 @@ describe('duel questions', () => {
   it('times tables stay in the 2, 5 and 10 rows', () => {
     const random = seeded(3);
     for (let i = 0; i < 200; i++) {
-      const [a, , b] = duelQuestion('times', (i % 3) as Tier, random).text.split(' ').map(Number);
+      const [a, , b] = duelQuestion('times', (i % 3) as Tier, random)
+        .text.split(' ')
+        .map(Number);
       expect([2, 5, 10].includes(a) || [2, 5, 10].includes(b)).toBe(true);
     }
   });
@@ -109,7 +111,11 @@ describe('duel questions', () => {
 
   it('offers the slips children really make', () => {
     const random = seeded(17);
-    const seen = (skill: DuelSkill, tier: Tier, slip: (q: { text: string; answer: number }) => number) => {
+    const seen = (
+      skill: DuelSkill,
+      tier: Tier,
+      slip: (q: { text: string; answer: number }) => number,
+    ) => {
       let count = 0;
       for (let i = 0; i < 200; i++) {
         const q = duelQuestion(skill, tier, random);
@@ -143,7 +149,9 @@ describe('duel questions', () => {
     const question = duelQuestion('times', 1, seeded(2));
     const again = reshuffled(question, seeded(3));
     expect(again.text).toBe(question.text);
-    expect([...again.choices].sort()).toEqual([...question.choices].sort());
+    expect([...again.choices].sort((a, b) => a - b)).toEqual(
+      [...question.choices].sort((a, b) => a - b),
+    );
     expect(again.choices).not.toEqual(question.choices);
   });
 
@@ -221,7 +229,8 @@ describe('dragon duels', () => {
     expect(duel.tier).toBe(0);
     expect(duel.streak).toBe(0);
     let climbed = duel;
-    for (let i = 0; i < 8; i++) climbed = answer(climbed, climbed.question.answer, 1, 'normal', random);
+    for (let i = 0; i < 8; i++)
+      climbed = answer(climbed, climbed.question.answer, 1, 'normal', random);
     expect(climbed.tier).toBe(2);
     expect(charge(climbed, 100, 'normal').tier).toBe(1);
   });

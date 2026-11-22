@@ -1,7 +1,15 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import type { DragonElement } from '../hatchery/dragons';
-import { duelQuestion, DuelQuestion, DuelSkill, Random, reshuffled, Tier, TOP_TIER } from './duel-questions';
+import {
+  duelQuestion,
+  DuelQuestion,
+  DuelSkill,
+  Random,
+  reshuffled,
+  Tier,
+  TOP_TIER,
+} from './duel-questions';
 
 /**
  * Dragon Duels: a turn-based battle where every right answer is the dragon's attack. Pure rules
@@ -299,7 +307,10 @@ const step = (tier: Tier, by: number): Tier => Math.max(0, Math.min(TOP_TIER, ti
  * The next sum: a missed one that has waited long enough, else a fresh one at the duel's step
  * that is not among the last few.
  */
-function nextQuestion(state: Duel, random: Random): Pick<Duel, 'question' | 'recent' | 'comebacks'> {
+function nextQuestion(
+  state: Duel,
+  random: Random,
+): Pick<Duel, 'question' | 'recent' | 'comebacks'> {
   const waiting = state.comebacks.map((comeback) => ({ ...comeback, wait: comeback.wait - 1 }));
   const due = waiting.findIndex((comeback) => comeback.wait < 0);
   const question =

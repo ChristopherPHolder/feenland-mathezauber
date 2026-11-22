@@ -132,12 +132,19 @@ export class ChargeRing {
       opacity: 0.32,
       depthWrite: false,
     });
-    this.fill = new MeshBasicMaterial({ color: '#ffd43f', alphaMap: sweepTexture(), alphaTest: 0.999 });
+    this.fill = new MeshBasicMaterial({
+      color: '#ffd43f',
+      alphaMap: sweepTexture(),
+      alphaTest: 0.999,
+    });
     const track = new Mesh(ring, this.track);
     const fill = new Mesh(ring, this.fill);
     fill.position.z = 0.01;
     this.boltMaterial = new MeshBasicMaterial({ color: '#ffe27a' });
-    const outline = new Mesh(new ShapeGeometry(boltShape()), new MeshBasicMaterial({ color: '#2a2148' }));
+    const outline = new Mesh(
+      new ShapeGeometry(boltShape()),
+      new MeshBasicMaterial({ color: '#2a2148' }),
+    );
     outline.scale.setScalar(0.5);
     this.bolt = new Mesh(new ShapeGeometry(boltShape()), this.boltMaterial);
     this.bolt.scale.setScalar(0.38);
@@ -213,12 +220,25 @@ export class DamagePops {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       const sprite = new Billboard(
-        new SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }),
+        new SpriteMaterial({
+          map: texture,
+          transparent: true,
+          depthTest: false,
+          depthWrite: false,
+        }),
       );
       sprite.renderOrder = 5;
       sprite.visible = false;
       this.root.add(sprite);
-      this.pops.push({ sprite, context, texture, from: new Vector3(), born: -10, size: 1, drift: 0 });
+      this.pops.push({
+        sprite,
+        context,
+        texture,
+        from: new Vector3(),
+        born: -10,
+        size: 1,
+        drift: 0,
+      });
     }
   }
 
@@ -338,7 +358,10 @@ export class AttackShapes {
       ball(spin, glow('#fff3b0'), 0.12);
       ball(spin, glow('#ffd43f', { transparent: true, opacity: 0.9 }), 0.17, -0.03).scale.x = 0.22;
       ball(spin, glow('#ff7a2f', { transparent: true, opacity: 0.75 }), 0.23, -0.07).scale.x = 0.3;
-      const flame = new Mesh(new ConeGeometry(0.17, 0.42, 14), glow('#ff5a1f', { transparent: true, opacity: 0.7 }));
+      const flame = new Mesh(
+        new ConeGeometry(0.17, 0.42, 14),
+        glow('#ff5a1f', { transparent: true, opacity: 0.7 }),
+      );
       flame.rotation.z = Math.PI / 2;
       flame.position.x = -0.24;
       spin.add(flame);
@@ -346,7 +369,10 @@ export class AttackShapes {
     const water = make((spin) => {
       ball(spin, glow('#86d3f6', { transparent: true, opacity: 0.85 }), 0.2);
       ball(spin, glow('#cdf1ff'), 0.08, 0.06, 0.07, 0.1);
-      const tail = new Mesh(new ConeGeometry(0.16, 0.36, 14), glow('#3da5df', { transparent: true, opacity: 0.8 }));
+      const tail = new Mesh(
+        new ConeGeometry(0.16, 0.36, 14),
+        glow('#3da5df', { transparent: true, opacity: 0.8 }),
+      );
       tail.rotation.z = Math.PI / 2;
       tail.position.x = -0.22;
       spin.add(tail);
@@ -355,7 +381,14 @@ export class AttackShapes {
       const colors = ATTACK_COLORS.leaf;
       for (let i = 0; i < 6; i++) {
         const angle = (i / 6) * Math.PI * 2;
-        const piece = ball(spin, glow(colors[i % 3]), 0.1, 0, Math.sin(angle) * 0.2, Math.cos(angle) * 0.2);
+        const piece = ball(
+          spin,
+          glow(colors[i % 3]),
+          0.1,
+          0,
+          Math.sin(angle) * 0.2,
+          Math.cos(angle) * 0.2,
+        );
         piece.scale.set(0.18, 0.05, 0.09);
         piece.rotation.set(angle, 0, angle * 0.5);
       }
@@ -396,8 +429,22 @@ export class AttackShapes {
         spin.add(piece);
       });
     });
-    this.shapes = { fire: fire[0], water: water[0], leaf: leaf[0], star: star[0], cloud: cloud[0], rainbow: rainbow[0] };
-    this.spin = { fire: fire[1], water: water[1], leaf: leaf[1], star: star[1], cloud: cloud[1], rainbow: rainbow[1] };
+    this.shapes = {
+      fire: fire[0],
+      water: water[0],
+      leaf: leaf[0],
+      star: star[0],
+      cloud: cloud[0],
+      rainbow: rainbow[0],
+    };
+    this.spin = {
+      fire: fire[1],
+      water: water[1],
+      leaf: leaf[1],
+      star: star[1],
+      cloud: cloud[1],
+      rainbow: rainbow[1],
+    };
   }
 
   hide() {
@@ -408,7 +455,15 @@ export class AttackShapes {
    * Places `element`'s shape `share` (0–1) of the way from `from` to `to`, `big` for a
    * critical. Returns where its head is, for the trail.
    */
-  pose(element: DragonElement, share: number, from: Vector3, to: Vector3, big: boolean, t: number, out: Vector3) {
+  pose(
+    element: DragonElement,
+    share: number,
+    from: Vector3,
+    to: Vector3,
+    big: boolean,
+    t: number,
+    out: Vector3,
+  ) {
     const group = this.shapes[element];
     const spin = this.spin[element];
     group.visible = true;
@@ -435,7 +490,8 @@ export class AttackShapes {
     group.rotation.set(0, 0, Math.atan2(slope, to.x - from.x));
     group.scale.setScalar(size);
     spin.rotation.set(0, 0, 0);
-    if (element === 'fire') spin.scale.set(1.15 + Math.sin(t * 50) * 0.08, 1 - Math.sin(t * 50) * 0.06, 1);
+    if (element === 'fire')
+      spin.scale.set(1.15 + Math.sin(t * 50) * 0.08, 1 - Math.sin(t * 50) * 0.06, 1);
     if (element === 'water') spin.scale.set(1.2, 0.85 + Math.sin(t * 30) * 0.1, 1);
     if (element === 'leaf') spin.rotation.x = t * 16;
     if (element === 'star') spin.rotation.z = -t * 14;

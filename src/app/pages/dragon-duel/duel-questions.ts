@@ -160,8 +160,18 @@ function tens100(random: Random, tier: Tier): Fact {
 
 /** The 2, 5 and 10 times tables: twos and tens first, then fives, then the big end of all three. */
 function times(random: Random, tier: Tier): Fact {
-  const row = tier === 0 ? pick(random, [2, 10]) : tier === 1 ? pick(random, [5, 5, 2, 10]) : pick(random, [2, 5, 10]);
-  const other = tier === 0 ? int(random, 2, 6) : tier === 1 ? int(random, row === 5 ? 2 : 6, 10) : int(random, 6, 10);
+  const row =
+    tier === 0
+      ? pick(random, [2, 10])
+      : tier === 1
+        ? pick(random, [5, 5, 2, 10])
+        : pick(random, [2, 5, 10]);
+  const other =
+    tier === 0
+      ? int(random, 2, 6)
+      : tier === 1
+        ? int(random, row === 5 ? 2 : 6, 10)
+        : int(random, 6, 10);
   const text = either(random, `${row} × ${other}`, `${other} × ${row}`);
   const answer = row * other;
   // The next or last answer in the row, or adding instead of multiplying.
@@ -192,17 +202,16 @@ function missing(random: Random, tier: Tier): Fact {
   return { text: `? − ${b} = ${left}`, answer: left + b, slips: [left - b, left] };
 }
 
-const SKILLS: Readonly<
-  Record<Exclude<DuelSkill, 'mixed'>, (random: Random, tier: Tier) => Fact>
-> = {
-  add10,
-  take10,
-  plusMinus20,
-  doubles,
-  tens100,
-  times,
-  missing,
-};
+const SKILLS: Readonly<Record<Exclude<DuelSkill, 'mixed'>, (random: Random, tier: Tier) => Fact>> =
+  {
+    add10,
+    take10,
+    plusMinus20,
+    doubles,
+    tens100,
+    times,
+    missing,
+  };
 
 function fact(skill: DuelSkill, tier: Tier, random: Random): Fact {
   if (skill !== 'mixed') return SKILLS[skill](random, tier);
@@ -234,7 +243,9 @@ function distractors(random: Random, fact: Fact): number[] {
     chosen.push(slips.splice(int(random, 0, slips.length - 1), 1)[0]);
   const big = answer >= 20 || fact.text.includes('×');
   const offsets = big ? [1, -1, 2, -2, 10, -10] : [1, -1, 2, -2, 3, -3];
-  const near = offsets.map((offset) => answer + offset).filter((v) => valid(v) && !chosen.includes(v));
+  const near = offsets
+    .map((offset) => answer + offset)
+    .filter((v) => valid(v) && !chosen.includes(v));
   const swapped = Number(String(answer).split('').reverse().join(''));
   if (valid(swapped) && swapped >= 10 && answer % 10 !== 0 && !chosen.includes(swapped))
     near.push(swapped);

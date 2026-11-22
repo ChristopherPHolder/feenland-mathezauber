@@ -20,7 +20,12 @@ export class DuelSounds {
   private context?: AudioContext;
   private noiseBuffer?: AudioBuffer;
   private readonly voices = new Set<AudioScheduledSourceNode>();
-  private humVoice?: { oscillator: OscillatorNode; wobble: OscillatorNode; gain: GainNode; filter: BiquadFilterNode };
+  private humVoice?: {
+    oscillator: OscillatorNode;
+    wobble: OscillatorNode;
+    gain: GainNode;
+    filter: BiquadFilterNode;
+  };
   private destroyed = false;
 
   constructor() {
@@ -55,7 +60,8 @@ export class DuelSounds {
   /** The charge hum follows the charge from 0 (silent) to 1 (a high, fast buzz). */
   hum(level: number) {
     if (level <= 0.02 || !this.enabled) {
-      if (this.humVoice && this.context) this.humVoice.gain.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
+      if (this.humVoice && this.context)
+        this.humVoice.gain.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
       return;
     }
     void this.run((c, at) => {
@@ -105,7 +111,9 @@ export class DuelSounds {
   private sound(c: AudioContext, kind: DuelSound, at: number) {
     switch (kind) {
       case 'start':
-        [392, 523, 659, 784].forEach((f, i) => this.tone(c, f, at + i * 0.09, 0.22, 'triangle', 0.07));
+        [392, 523, 659, 784].forEach((f, i) =>
+          this.tone(c, f, at + i * 0.09, 0.22, 'triangle', 0.07),
+        );
         break;
       case 'giggle':
         [880, 1047, 880, 1175].forEach((f, i) =>
@@ -118,7 +126,9 @@ export class DuelSounds {
         this.tone(c, 70, at, 0.35, 'sawtooth', 0.05, 50);
         break;
       case 'nap':
-        [392, 330, 262, 196].forEach((f, i) => this.tone(c, f, at + i * 0.18, 0.4, 'triangle', 0.07));
+        [392, 330, 262, 196].forEach((f, i) =>
+          this.tone(c, f, at + i * 0.18, 0.4, 'triangle', 0.07),
+        );
         break;
       case 'storm':
         this.noise(c, at, 1.2, 'lowpass', 300, 120, 0.25, 0.7);
@@ -144,13 +154,18 @@ export class DuelSounds {
         break;
       case 'water':
         this.noise(c, at, 0.45, 'bandpass', 1200, 500, 0.16, 1.5);
-        [600, 900, 750, 1100].forEach((f, i) => this.tone(c, f, at + 0.06 + i * 0.07, 0.06, 'sine', 0.05, f * 1.6));
+        [600, 900, 750, 1100].forEach((f, i) =>
+          this.tone(c, f, at + 0.06 + i * 0.07, 0.06, 'sine', 0.05, f * 1.6),
+        );
         break;
       case 'leaf':
-        for (let i = 0; i < 5; i++) this.noise(c, at + i * 0.07, 0.09, 'bandpass', 3500 + i * 300, 2500, 0.1, 3);
+        for (let i = 0; i < 5; i++)
+          this.noise(c, at + i * 0.07, 0.09, 'bandpass', 3500 + i * 300, 2500, 0.1, 3);
         break;
       case 'star':
-        [1319, 1760, 2093, 2637].forEach((f, i) => this.tone(c, f, at + i * 0.06, 0.4, 'sine', 0.045));
+        [1319, 1760, 2093, 2637].forEach((f, i) =>
+          this.tone(c, f, at + i * 0.06, 0.4, 'sine', 0.045),
+        );
         break;
       case 'cloud':
         this.noise(c, at, 0.4, 'lowpass', 900, 250, 0.2, 0.7);

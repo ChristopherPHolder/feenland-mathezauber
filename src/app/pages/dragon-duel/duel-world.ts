@@ -100,11 +100,22 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
   private readonly wave = new Shockwave();
   private readonly attacks = new AttackShapes();
   /** Glowing sparks: trails, crackle, impacts. */
-  private readonly sparks = new ParticleBurst({ glow: true, capacity: 260, size: 0.17, gravity: -2.5, drag: 1.8 });
+  private readonly sparks = new ParticleBurst({
+    glow: true,
+    capacity: 260,
+    size: 0.17,
+    gravity: -2.5,
+    drag: 1.8,
+  });
   /** Things with weight: drops, leaves, pebbles, puffs. */
   private readonly bits = new ParticleBurst({ capacity: 140, size: 0.13, gravity: -6, drag: 0.9 });
   /** The win: confetti drifting down. */
-  private readonly confetti = new ParticleBurst({ capacity: 160, size: 0.12, gravity: -1.4, drag: 1.4 });
+  private readonly confetti = new ParticleBurst({
+    capacity: 160,
+    size: 0.12,
+    gravity: -1.4,
+    drag: 1.4,
+  });
   private readonly bolt = new Group();
   private readonly zees: Billboard[] = [];
   private readonly dizzy = new Group();
@@ -159,7 +170,13 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     this.scene.add(this.grass, this.buildArena());
 
     this.ring = new ChargeRing(this.glow);
-    this.scene.add(this.ring.aura, this.ring.root, this.pops.root, this.wave.mesh, this.attacks.root);
+    this.scene.add(
+      this.ring.aura,
+      this.ring.root,
+      this.pops.root,
+      this.wave.mesh,
+      this.attacks.root,
+    );
     this.scene.add(this.sparks, this.bits, this.confetti);
 
     // The zap: a thick zig-zag of glowing segments with a white core, crackling while shown.
@@ -278,7 +295,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
 
   private spriteTop(out: Vector3) {
     const scale = this.sprite ? spriteScale(this.sprite.id) : 1.2;
-    return out.copy(this.sprite?.root.position ?? SPRITE_AT).setY((this.sprite?.root.position.y ?? 0) + 1.3 * scale);
+    return out
+      .copy(this.sprite?.root.position ?? SPRITE_AT)
+      .setY((this.sprite?.root.position.y ?? 0) + 1.3 * scale);
   }
 
   private buildArena(): Group {
@@ -364,7 +383,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     this.kick(impact.shake);
     const colors = ATTACK_COLORS[attack.element];
     const at = this.spriteCenter;
-    this.sparks.burst(at, colors[0], Math.round(impact.sparks * 0.6), { speed: 3.2 * impact.knock, life: 0.7 });
+    this.sparks.burst(at, colors[0], Math.round(impact.sparks * 0.6), {
+      speed: 3.2 * impact.knock,
+      life: 0.7,
+    });
     this.sparks.burst(at, '#fffefc', Math.round(impact.sparks * 0.3), { speed: 2.4, life: 0.4 });
     // Each element leaves something behind: a splash, falling leaves, a puff.
     if (attack.element === 'water')
@@ -386,7 +408,8 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
         this.clock,
         0.25,
       );
-      if (big || hit.weakSpot) this.wave.fire(at, hit.power ? '#d8b4ff' : '#ffd43f', 0.9 * impact.knock, this.clock);
+      if (big || hit.weakSpot)
+        this.wave.fire(at, hit.power ? '#d8b4ff' : '#ffd43f', 0.9 * impact.knock, this.clock);
       if (hit.critical || hit.power) this.critAt = this.clock;
       if (hit.ko) {
         this.koAt = this.clock;
@@ -442,7 +465,11 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     this.clock += step;
     const t = this.clock;
     const scale = spriteScale(sprite.id) * (frame.storm ? 1.12 : 1);
-    this.spriteCenter.set(SPRITE_AT.x, (sprite.floats ? 0.25 : 0.02) + 0.62 * scale, SPRITE_AT.z + 0.15);
+    this.spriteCenter.set(
+      SPRITE_AT.x,
+      (sprite.floats ? 0.25 : 0.02) + 0.62 * scale,
+      SPRITE_AT.z + 0.15,
+    );
 
     this.updateDragon(dragon, frame, t, calm);
     const charge = frame.phase === 'fighting' ? frame.charge : 0;
@@ -542,7 +569,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     // A white flash on a hit, a gold glow while charging.
     const flash = hit < 0.14;
     sprite.skin.emissive.set(flash ? '#fffefc' : '#ffe27a');
-    sprite.skin.emissiveIntensity = flash ? 1.1 : charge * 0.5 + windup * 0.4 * (0.6 + Math.sin(t * 20) * 0.4);
+    sprite.skin.emissiveIntensity = flash
+      ? 1.1
+      : charge * 0.5 + windup * 0.4 * (0.6 + Math.sin(t * 20) * 0.4);
     sprite.blink(hit < 0.4 || giggle < 0.5 || (!calm && t % 3.7 < 0.12));
     sprite.update(t, calm, frame.storm ? 1 : windup);
     if (frame.phase !== 'won') sprite.root.scale.setScalar(scale);
@@ -585,7 +614,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     if (frame.phase === 'won' && this.koAt > 0 && sprite.root.visible) {
       if (gone > 0) {
         const x = Math.min(1, gone / 0.5);
-        sprite.root.scale.setScalar(scale * (1 + Math.sin(x * Math.PI) * 0.3) * (1 - easeOut(x) * 0.95));
+        sprite.root.scale.setScalar(
+          scale * (1 + Math.sin(x * Math.PI) * 0.3) * (1 - easeOut(x) * 0.95),
+        );
         sprite.root.position.y += easeOut(x) * 0.6;
         sprite.root.rotation.y = -0.6 + x * 9;
         if (x >= 1) {
@@ -620,7 +651,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     if (age < WIND_SECONDS) {
       // A glow gathers in the mouth during the wind-up.
       if (Math.random() < 0.6)
-        this.sparks.burst(this.mouth, ATTACK_COLORS[attack.element][1], 1, { speed: 0.5, life: 0.25 });
+        this.sparks.burst(this.mouth, ATTACK_COLORS[attack.element][1], 1, {
+          speed: 0.5,
+          life: 0.25,
+        });
       return;
     }
     const share = (age - WIND_SECONDS) / FLIGHT_SECONDS;
@@ -629,7 +663,15 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
       return;
     }
     const big = !!attack.hit && (attack.hit.critical || attack.hit.power || attack.hit.ko);
-    const head = this.attacks.pose(attack.element, share, this.mouth, this.spriteCenter, big, t, this.tmp);
+    const head = this.attacks.pose(
+      attack.element,
+      share,
+      this.mouth,
+      this.spriteCenter,
+      big,
+      t,
+      this.tmp,
+    );
     // A trail behind the head: embers, droplets, leaves, twinkles, puffs, colours.
     const colors = ATTACK_COLORS[attack.element];
     const count = Math.max(1, Math.round(step * 90));
@@ -654,7 +696,8 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     let az = from.z;
     for (let i = 0; i < pieces.length; i++) {
       const s = (i + 1) / pieces.length;
-      const jag = i === pieces.length - 1 ? 0 : (i % 2 ? 0.24 : -0.2) + (Math.random() - 0.5) * 0.12;
+      const jag =
+        i === pieces.length - 1 ? 0 : (i % 2 ? 0.24 : -0.2) + (Math.random() - 0.5) * 0.12;
       const bx = from.x + (to.x - from.x) * s;
       const by = from.y + (to.y - from.y) * s + jag;
       const bz = from.z + (to.z - from.z) * s;
