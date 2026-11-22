@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { findLevel, worlds } from '../catalog';
+import { findLevel } from '../catalog';
+import { worlds } from '../../game-catalog';
 import { practiceConfig, questionPool } from '../practice';
 import { bakeryStage, createRound as bakeryRound } from '../../pages/bakery/bakery-levels';
 import { clockStage, createRound as clockRound } from '../../pages/clock/clock-levels';
@@ -184,8 +185,11 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
   const duel = duelSprite(levelId);
   if (duel)
     return sums(
-      Array.from({ length: 30 }, () => duelQuestion(duel.skill, random)).map((q) =>
-        castleForm(q.text, q.answer),
+      // A duel climbs through all three steps of its topic as the child gets them right.
+      ([0, 1, 2] as const).flatMap((tier) =>
+        Array.from({ length: 20 }, () => duelQuestion(duel.skill, tier, random)).map((q) =>
+          castleForm(q.text, q.answer),
+        ),
       ),
     );
   const bakery = bakeryStage(levelId);
