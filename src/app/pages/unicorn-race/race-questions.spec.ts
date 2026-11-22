@@ -98,7 +98,7 @@ describe('race questions', () => {
     ['times34', (answer, text) => answer <= 30 && text.includes('×')],
     ['missingFactor', (answer, text) => answer >= 2 && answer <= 10 && text.includes('?')],
     ['missingAddend', (answer, text) => answer >= 1 && answer <= 80 && text.includes('?')],
-    ['hardTimes', (answer, text) => answer <= 30 && text.includes('×')],
+    ['hardTimes', (answer, text) => answer >= 3 && answer <= 81 && text.includes('×')],
     ['mixed', (answer) => answer >= 1 && answer <= 100],
     ['halves', (answer, text) => answer >= 2 && answer <= 50 && text.startsWith('half of ')],
     ['shareEasy', (answer, text) => answer >= 2 && answer <= 10 && text.includes('÷')],
@@ -117,6 +117,27 @@ describe('race questions', () => {
       expect(question.choices).toContain(question.answer);
       expect(question.choices.every((choice) => choice >= 0)).toBe(true);
     }
+  });
+  it('takes the castle hard tables to 9 × 9, with hidden factors and neighbouring choices', () => {
+    const random = seeded(11);
+    const hard = Array.from({ length: 300 }, () => raceQuestion('hardTimes', random));
+    // Past the old cap of 30, which sat below the star cup's 6 to 9 rows.
+    expect(hard.filter((question) => question.answer > 30).length).toBeGreaterThan(100);
+    const hidden = hard.filter((question) => question.text.includes('?'));
+    expect(hidden.length).toBeGreaterThan(60);
+    for (const question of hidden) {
+      expect(question.answer).toBeGreaterThanOrEqual(3);
+      expect(question.answer).toBeLessThanOrEqual(9);
+      // A hidden factor's wrong choices are its neighbours, never a ten away.
+      for (const choice of question.choices)
+        expect(Math.abs(choice - question.answer)).toBeLessThanOrEqual(3);
+    }
+  });
+  it('keeps the later cups inside the 60 to 90 second target with shorter tracks', () => {
+    // Later cups have slower sums, so their tracks are shorter than the sky cup's.
+    const sky = Math.max(...cupTracks('sky').map((track) => track.length));
+    for (const cup of ['star', 'castle', 'rainbow'] as const)
+      for (const track of cupTracks(cup)) expect(track.length).toBeLessThanOrEqual(sky);
   });
   it('makes the rainbow cup the top of the race: big tables, carrying and filling up to a ten', () => {
     expect(cupTracks('rainbow').map((track) => track.skill)).toEqual([
@@ -221,15 +242,16 @@ describe('race questions', () => {
       expect(choices.every((choice) => choice >= 1 && Math.abs(choice - answer) <= 3)).toBe(true);
     }
   });
-  it('eases the rivals and the shadow on the slow sharing track only', () => {
+  it('eases the rivals and the shadow on the slow sharing and hard-table tracks only', () => {
     const sharing = raceTracks.find((track) => track.skill === 'shareHard')!;
+    const tables = raceTracks.find((track) => track.skill === 'hardTimes')!;
     const carrying = raceTracks.find((track) => track.skill === 'twoDigitCarry')!;
     const [ease, plain] = [stageFor(sharing, 4), stageFor(carrying, 4)];
     expect(ease.rivals).toBeCloseTo(plain.rivals * 0.9);
-    // Same track length, slower par: the shadow gives the slower maths more time.
+    // A slower par per unit: the shadow gives the slower maths more time.
     const perUnit = (stage: RaceStage) => stage.parMs! / stage.length;
     expect(perUnit(stageFor(sharing, 3))).toBeGreaterThan(perUnit(stageFor(carrying, 3)));
-    expect(raceTracks.filter((track) => track.ease !== undefined)).toEqual([sharing]);
+    expect(raceTracks.filter((track) => track.ease !== undefined)).toEqual([tables, sharing]);
   });
   it('avoids asking the same question twice in a row', () => {
     const random = seeded(11);
