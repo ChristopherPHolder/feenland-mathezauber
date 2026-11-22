@@ -91,14 +91,39 @@
           {{ t('villageTitle') }}
           <span>{{
             scores.village()
-              ? t('villageCount', { n: scores.village(), total: total })
+              ? t('villageCount', {
+                  n: scores.village(),
+                  total: total,
+                  stars: villageStarTotal(),
+                  max: total * 3,
+                })
               : t('villageEmpty')
           }}</span>
         </h3>
         <ol class="village-row" aria-hidden="true">
           @for (slot of villageSlots; track slot) {
-            <li class="house-slot" [class.built]="slot < scores.village()">
-              <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3z" /></svg>
+            <li
+              class="house-slot"
+              [class.built]="slot < scores.village()"
+              [class.is-full]="villageStars()[slot] === 3"
+            >
+              <svg viewBox="0 0 24 30">
+                @if (villageStars()[slot] === 3) {
+                  <path class="flag" d="M12 4V0l5 1.5L12 3" />
+                }
+                <path d="M3 13 12 5l9 8v10H3z" />
+                @for (star of starSlots; track star) {
+                  @if (slot < scores.village()) {
+                    <circle
+                      class="house-star"
+                      [class.earned]="star <= villageStars()[slot]"
+                      [attr.cx]="star * 6"
+                      cy="27.5"
+                      r="2.2"
+                    />
+                  }
+                }
+              </svg>
             </li>
           }
         </ol>
@@ -245,6 +270,9 @@
             >{{ t('cocoa') }}: {{ t(round().cocoa === 'cold' ? 'cocoaCold' : 'cocoaWarm') }}</span
           >
           <span class="cloud-meter" aria-hidden="true"><span></span></span>
+          @if (round().cocoa === 'warm') {
+            <strong class="cocoa-stake">+{{ i.format(cocoaPoints) }}</strong>
+          }
         </p>
       }
     </div>

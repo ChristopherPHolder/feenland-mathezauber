@@ -224,6 +224,14 @@ describe('the mountain gondola', () => {
     expect(element(fixture).querySelector('.turn-name')!.textContent).toContain(
       'Again! Cabin 4 of 9',
     );
+    tap(fixture, 2);
+    ride(fixture);
+    choose(fixture, 13);
+    expect(element(fixture).querySelector('app-gondola-reward')!.textContent).toContain(
+      en.rewardAgain,
+    );
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
     for (let turn = 0; turn < 7 && !element(fixture).querySelector('.outcome'); turn++) {
       playTurn(fixture);
     }
@@ -369,16 +377,45 @@ describe('the mountain gondola', () => {
     expect(outcome.querySelector('ui-winnings-dialog')).toBeNull();
   });
 
+  it('shows each building with its level stars, and a flag once a level has all three', () => {
+    localStorage.setItem(
+      'feenland.gondola-scores.v1',
+      JSON.stringify({ version: 1, best: {}, built: ['gondola-1', 'gondola-2'] }),
+    );
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        version: 1,
+        mastered: ['gondola-1'],
+        chapters: [],
+        explored: [],
+        completed: ['gondola-1', 'gondola-2'],
+        stars: { 'gondola-1': 3, 'gondola-2': 1 },
+      }),
+    );
+    const fixture = setup('gondola-1');
+    const village = element(fixture).querySelector('.village')!;
+    expect(village.textContent).toContain('2 of 12 buildings · 4 of 36 stars');
+    const houses = village.querySelectorAll('.house-slot.built');
+    expect(houses).toHaveLength(2);
+    expect(houses[0].querySelectorAll('.house-star.earned')).toHaveLength(3);
+    expect(houses[0].querySelector('.flag')).not.toBeNull();
+    expect(houses[1].querySelectorAll('.house-star.earned')).toHaveLength(1);
+    expect(houses[1].querySelector('.flag')).toBeNull();
+  });
+
   it('lets the cocoa go cold when the cloud arrives, without stopping the ride', () => {
     localStorage.setItem('feenland.gondola-pace.v1', 'fast');
     const fixture = setup('gondola-2');
     start(fixture);
     useItem(fixture, { kind: 'add', a: 8, b: 5 });
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('warm');
+    expect(element(fixture).querySelector('.cocoa-stake')!.textContent).toBe('+15');
     vi.advanceTimersByTime(11_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cold);
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('cold');
+    expect(element(fixture).querySelector('.cocoa-stake')).toBeNull();
     tap(fixture, 2);
     ride(fixture);
     choose(fixture, 13);

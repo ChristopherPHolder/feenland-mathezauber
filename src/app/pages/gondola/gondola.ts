@@ -47,6 +47,7 @@ import {
   isMastered,
   Move,
   parseGondolaPace,
+  POINTS,
   queueEncore,
   quickSplit,
   Random,
@@ -202,6 +203,8 @@ export class Gondola {
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = signal(0);
+  /** What warm cocoa is worth, shown on the chip so the stakes read at a glance. */
+  protected readonly cocoaPoints = POINTS.cocoa;
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newBuilding = signal<number | null>(null);
@@ -270,6 +273,14 @@ export class Gondola {
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly villageSlots = Array.from({ length: TOTAL_STAGES }, (_, index) => index);
+  /** Best stars per building, in the order they went up: three stars raise a flag on the roof. */
+  protected readonly villageStars = computed(() => {
+    const stars = this.p.progress().stars ?? {};
+    return this.scores.built().map((id) => stars[id] ?? 0);
+  });
+  protected readonly villageStarTotal = computed(() =>
+    this.villageStars().reduce((sum, n) => sum + n, 0),
+  );
 
   protected readonly frame = computed<GondolaFrame>(() => {
     const round = this.round();
@@ -334,10 +345,12 @@ export class Gondola {
           ? 'first'
           : 'ride';
     const head = round.badges.includes('badgeHead');
+    // A missed sum that came back and is now right first time gets its own cheer.
+    const again = !!round.encore[round.index] && round.log.at(-1) === true;
     const cheers = {
       big: 'rewardBig',
       golden: 'rewardGolden',
-      first: head ? 'rewardHead' : 'rewardFirst',
+      first: head ? 'rewardHead' : again ? 'rewardAgain' : 'rewardFirst',
       ride: round.item.kind === 'add' ? 'rewardRide' : 'rewardDown',
     } as const;
     return {

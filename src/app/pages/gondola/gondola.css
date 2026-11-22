@@ -144,7 +144,7 @@
 }
 .house-slot {
   width: 26px;
-  height: 26px;
+  height: 32px;
 }
 .house-slot svg {
   width: 100%;
@@ -158,6 +158,21 @@
   fill: var(--sun);
   stroke: var(--amber-ink);
   stroke-dasharray: none;
+}
+/* Each building wears its level's best stars; three raise a flag, so replays are worth it. */
+.house-slot .house-star {
+  fill: #fff;
+  stroke: #7a8796;
+  stroke-width: 1;
+}
+.house-slot .house-star.earned {
+  fill: var(--star-earned-big);
+  stroke: var(--amber-ink);
+}
+.house-slot .flag {
+  fill: var(--confetti-pink);
+  stroke: #7d0e3b;
+  stroke-width: 1;
 }
 .pace {
   margin: 0;

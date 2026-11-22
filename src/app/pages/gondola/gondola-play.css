@@ -150,19 +150,25 @@ ui-number-pad.is-guided {
 .cocoa-chip.cold .mug {
   fill: #9fb3c8;
 }
+/* The warmth left: a pink bar that drains as the snow cloud drifts in. */
 .cloud-meter {
-  width: 48px;
-  height: 8px;
-  border-radius: 4px;
-  background: #e2ecf5;
+  width: 56px;
+  height: 10px;
+  border-radius: 5px;
+  background: #d5dfe9;
+  box-shadow: inset 0 0 0 1px #7a8796;
   overflow: hidden;
 }
 .cloud-meter span {
   display: block;
   height: 100%;
-  width: calc(var(--cloud) * 100%);
-  background: #7a8796;
+  width: calc((1 - var(--cloud)) * 100%);
+  background: #c2185b;
   transition: width 0.3s linear;
+}
+.cocoa-stake {
+  color: #7d0e3b;
+  font-size: 17px;
 }
 
 /* Scene and controls */
