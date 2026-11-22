@@ -235,9 +235,33 @@ const trick = format((r) => {
   return q(`${a} + 10 − ${take} = □`, a + 10 - take);
 }, 'medium');
 
+/**
+ * The Zerlegungshilfe of p. 141 the other way round: which part of 8 takes 47 to the next ten?
+ * 47 + 8 = 47 + □ + 5, 47 + 8 = □ + 5. (A missing addend across a ten, 47 + □ = 55, is counting
+ * up, taught with the difference on p. 170.)
+ */
+const fillFirst = format((r) => {
+  const pair = crossing(r);
+  if (!pair) return null;
+  const [a, b] = pair;
+  const fill = 10 - (a % 10);
+  return r() < 0.6
+    ? q(`${a} + ${b} = ${a} + □ + ${b - fill}`, fill)
+    : q(`${a} + ${b} = □ + ${b - fill}`, a + fill);
+}, 'hard');
+
 const plusCrossingTen: LessonPlan = {
   distinct: 950,
-  formats: [plusCrossing, smallFirst, euroCrossing, nextTenFirst, split, onesThenTens, trick],
+  formats: [
+    plusCrossing,
+    smallFirst,
+    euroCrossing,
+    nextTenFirst,
+    split,
+    onesThenTens,
+    trick,
+    fillFirst,
+  ],
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -265,19 +289,33 @@ const dagToKilo = format((r) => {
   ]);
 });
 
-/** Weights from the set on the scales: 50 dag + 20 dag + 10 dag + 2 dag = □ dag. */
-const weightSet = format((r) => {
-  const parts = WEIGHTS.filter(() => r() < 0.45);
+/** Some weights from the set, largest first, whose running total never crosses a ten. */
+function weighed(random: Random): { parts: number[]; total: number } | null {
+  const parts = WEIGHTS.filter(() => random() < 0.45);
   if (parts.length < 2 || parts.length > 5) return null;
   let total = parts[0]!;
   for (const part of parts.slice(1)) {
     if (!at148.plus(total, part)) return null;
     total += part;
   }
-  return total > 100 || total < 10
-    ? null
-    : q(`${parts.map((part) => `${part} dag`).join(' + ')} = □ dag`, total);
+  return total > 100 || total < 10 ? null : { parts, total };
+}
+
+/** Weights from the set on the scales: 50 dag + 20 dag + 10 dag + 2 dag = □ dag. */
+const weightSet = format((r) => {
+  const set = weighed(r);
+  return set && q(`${set.parts.map((part) => `${part} dag`).join(' + ')} = □ dag`, set.total);
 });
+
+/** Which weight is missing? The tally of p. 145: 82 dag = 50 dag + 20 dag + □ dag + 2 dag. */
+const missingWeight = format((r) => {
+  const set = weighed(r);
+  // Three or four weights: with five the sum no longer fits two lines on a phone.
+  if (!set || set.parts.length < 3 || set.parts.length > 4) return null;
+  const gap = int(r, 0, set.parts.length - 1);
+  const shown = set.parts.map((part, i) => (i === gap ? '□ dag' : `${part} dag`)).join(' + ');
+  return q(`${set.total} dag = ${shown}`, set.parts[gap]!);
+}, 'medium');
 
 /** 1 kg − 26 dag, and what is left of the Gugelhupf flour: 50 dag − 30 dag. */
 const leftover = format((r) => {
@@ -344,7 +382,7 @@ const pumpkin = format(
 
 const weights: LessonPlan = {
   distinct: 650,
-  formats: [dagToKilo, weightSet, leftover, balance, weightTimes, pumpkin],
+  formats: [dagToKilo, weightSet, leftover, balance, weightTimes, missingWeight, pumpkin],
   // The lesson runs to p. 148; multiplying whole-ten weights (3 × 20 dag) starts on p. 147.
   knowledge: () => knowledgeAt(148),
 };

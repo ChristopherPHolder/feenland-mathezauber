@@ -67,6 +67,7 @@ describe('kinds of plus and minus', () => {
     [34, 20, 'mixed+tens'],
     [45, 23, 'mixed+mixed'],
     [64, 36, 'to100'],
+    [35, 25, 'to60'],
     [47, 8, 'mixed+ones carry'],
     [47, 36, 'mixed+mixed carry'],
   ] as const)('%i + %i is %s', (a, b, kind) => expect(plusKind(a, b)).toBe(kind));
@@ -116,6 +117,29 @@ describe('what the class knows', () => {
     expect(beyond('32 + 1 + 1 + 10 = □', 44, knowledgeAt(47))).toEqual([]);
     expect(beyond('32 + 5 = □', 37, knowledgeAt(47))).not.toEqual([]);
     expect(beyond('47 − 20 = □', 27, knowledgeAt(47))).not.toEqual([]);
+  });
+
+  it('completes an hour from page 129, before two-digit sums cross a ten', () => {
+    expect(beyond('35 min + □ min = 1 h', 25, knowledgeAt(128))).not.toEqual([]);
+    expect(beyond('35 min + □ min = 1 h', 25, knowledgeAt(129))).toEqual([]);
+    expect(beyond('1 h = 51 min + □ min', 9, knowledgeAt(129))).toEqual([]);
+    expect(beyond('35 + 26 = □', 61, knowledgeAt(129))).not.toEqual([]);
+    expect(beyond('35 c + □ c = 1 €', 65, knowledgeAt(129))).toEqual([]);
+  });
+
+  it('makes a euro from equal coins on page 117, other whole-ten products from page 147', () => {
+    expect(beyond('□ × 20 c = 1 €', 5, knowledgeAt(116))).not.toEqual([]);
+    expect(beyond('□ × 20 c = 1 €', 5, knowledgeAt(117))).toEqual([]);
+    expect(beyond('2 × 50 c = □ c', 100, knowledgeAt(117))).toEqual([]);
+    expect(beyond('4 × 20 c = □ c', 80, knowledgeAt(117))).not.toEqual([]);
+    expect(beyond('3 × 20 dag = □ dag', 60, knowledgeAt(147))).toEqual([]);
+  });
+
+  it('doubles without crossing a ten on page 152, any number from page 157', () => {
+    expect(beyond('2 × 43 = □', 86, knowledgeAt(150))).not.toEqual([]);
+    expect(beyond('2 × 43 = □', 86, knowledgeAt(152))).toEqual([]);
+    expect(beyond('2 × 37 = □', 74, knowledgeAt(156))).not.toEqual([]);
+    expect(beyond('9 × 6 = 2 × □', 27, knowledgeAt(157))).toEqual([]);
   });
 
   it('shares only within the tables learnt', () => {
