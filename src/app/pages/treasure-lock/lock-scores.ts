@@ -11,7 +11,7 @@ export function parseLockScores(value: unknown): Readonly<Record<string, number>
   return Object.fromEntries(
     Object.entries(raw).filter(
       ([id, score]) =>
-        /^treasure-lock-\d$/.test(id) &&
+        /^treasure-lock-[1-9]\d*$/.test(id) &&
         typeof score === 'number' &&
         Number.isInteger(score) &&
         score >= 0,

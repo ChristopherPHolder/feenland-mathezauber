@@ -23,7 +23,38 @@ const en = lockTranslations.en;
 
 interface Internals {
   lock(): LockPuzzle;
-  round: WritableSignal<{ locks: readonly LockPuzzle[]; index: number; value: number }>;
+  frame(): { lock: number; target: number; opened: boolean };
+  round: WritableSignal<{
+    locks: readonly LockPuzzle[];
+    index: number;
+    value: number;
+    keys: readonly number[];
+    encore: boolean;
+  }>;
+}
+
+/** Puts `lock` in every chest of the round, so a test knows each lock's way. */
+function useLock(fixture: ComponentFixture<TreasureLock>, lock: LockPuzzle) {
+  internals(fixture).round.update((round) => ({
+    ...round,
+    locks: round.locks.map(() => lock),
+    value: lock.start,
+  }));
+  fixture.detectChanges();
+}
+
+function hops(fixture: ComponentFixture<TreasureLock>, ...spells: string[]) {
+  for (const spell of spells) {
+    spellButton(fixture, spell).click();
+    fixture.detectChanges();
+  }
+}
+
+function nextChest(fixture: ComponentFixture<TreasureLock>) {
+  (fixture.nativeElement as HTMLElement)
+    .querySelector<HTMLButtonElement>('.lock-actions .primary')!
+    .click();
+  fixture.detectChanges();
 }
 
 function setup(id: string) {
@@ -341,5 +372,108 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.lock-actions .primary')).not.toBeNull();
     // Three keys, maybe a gem, but no crystal: no 15-coin crystal bonus.
     expect(['30', '40']).toContain(element.querySelector('.coins strong')!.textContent);
+  });
+
+  it('says when Pip has hopped past the keyhole and lights up the way back', () => {
+    const fixture = setup('treasure-lock-3');
+    start(fixture);
+    const element = fixture.nativeElement as HTMLElement;
+    useLock(fixture, {
+      start: 0,
+      target: 23,
+      max: 50,
+      spells: internals(fixture).lock().spells,
+      thorns: [],
+      gem: null,
+      par: 5,
+    });
+    const restart = () => element.querySelector<HTMLButtonElement>('.restart')!;
+    hops(fixture, '+10', '+10');
+    expect(element.querySelector('.status')!.textContent).not.toContain('23 from here');
+    expect(restart().classList).not.toContain('nudge');
+    hops(fixture, '+10');
+    const status = element.querySelector('.status')!.textContent!;
+    expect(status).toContain('No hop spell can get Pip to 23 from here');
+    // The message names the keyhole, never a hop that would have worked.
+    expect(status).not.toMatch(/[+−×÷]\d/);
+    expect(restart().classList).toContain('nudge');
+    restart().click();
+    fixture.detectChanges();
+    expect(restart().classList).not.toContain('nudge');
+    expect(element.querySelector('.status')!.textContent).toContain(en.ready);
+  });
+
+  it('brings the lock that cost keys back before the big chest, and keeps the better try', () => {
+    const fixture = setup('treasure-lock-1');
+    start(fixture);
+    const element = fixture.nativeElement as HTMLElement;
+    useLock(fixture, {
+      start: 0,
+      target: 9,
+      max: 20,
+      spells: internals(fixture).lock().spells,
+      thorns: [],
+      gem: null,
+      par: 3,
+    });
+    const turns = [internals(fixture).frame().lock];
+    // Chest 2 takes six extra hops: one key.
+    for (let chest = 0; chest < 5; chest++) {
+      if (chest === 1) hops(fixture, '+1', '+1', '+1', '+1', '+1', '+1', '+1', '+1', '+1');
+      else hops(fixture, '+5', '+5', '−1');
+      nextChest(fixture);
+      turns.push(internals(fixture).frame().lock);
+    }
+    expect(internals(fixture).round().keys).toEqual([3, 1, 3, 3, 3]);
+    // Chest 2 is back, before the big chest.
+    expect(internals(fixture).round().index).toBe(1);
+    expect(element.querySelector('.chest-name')!.textContent).toContain('Chest 2 again!');
+    expect(element.querySelector('.status')!.textContent).toContain(en.encore);
+    expect(element.querySelector('.chest-slot.current.again')).not.toBeNull();
+    expect(element.querySelector('.hop-count strong')!.textContent).toBe('0');
+    // Every turn is a new lock for the 3D dial, even when the same lock comes back.
+    expect(new Set(turns).size).toBe(turns.length);
+    expect(internals(fixture).frame().opened).toBe(false);
+    hops(fixture, '+5', '+5', '−1');
+    expect(internals(fixture).round().keys).toEqual([3, 3, 3, 3, 3]);
+    expect(element.querySelector('.status')!.textContent).toContain(
+      'This chest has 3 golden keys now.',
+    );
+    expect(element.querySelector('.lock-actions .primary')!.textContent).toContain(en.next);
+    nextChest(fixture);
+    expect(internals(fixture).round().index).toBe(5);
+    expect(element.querySelector('.chest-name')!.textContent).toContain(en.bigChest);
+    hops(fixture, '+5', '+5', '−1');
+    expect(element.querySelector('.lock-actions .primary')!.textContent).toContain(en.toTreasure);
+    nextChest(fixture);
+    expect(element.querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
+    expect(element.textContent).toContain('18 golden keys');
+    expect(TestBed.inject(ProgressService).progress().stars?.['treasure-lock-1']).toBe(3);
+  });
+
+  it('keeps the first try when the second one is worse, and brings back only one lock', () => {
+    const fixture = setup('treasure-lock-1');
+    start(fixture);
+    useLock(fixture, {
+      start: 0,
+      target: 9,
+      max: 20,
+      spells: internals(fixture).lock().spells,
+      thorns: [],
+      gem: null,
+      par: 3,
+    });
+    for (let chest = 0; chest < 5; chest++) {
+      if (chest === 3) hops(fixture, '+5', '+1', '+1', '+1', '+1');
+      else hops(fixture, '+5', '+5', '−1');
+      nextChest(fixture);
+    }
+    expect(internals(fixture).round().keys).toEqual([3, 3, 3, 2, 3]);
+    expect(internals(fixture).round().index).toBe(3);
+    hops(fixture, '+1', '+1', '+1', '+1', '+1', '+1', '+1', '+1', '+1');
+    expect(internals(fixture).round().keys).toEqual([3, 3, 3, 2, 3]);
+    nextChest(fixture);
+    expect(internals(fixture).round().index).toBe(5);
+    expect(internals(fixture).round().encore).toBe(false);
   });
 });
