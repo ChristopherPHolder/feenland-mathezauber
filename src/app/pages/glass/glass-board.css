@@ -314,58 +314,6 @@ button.cell:focus-visible {
 .place-button {
   min-width: 110px;
 }
-.build-row {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: center;
-}
-.plan-card {
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  width: 120px;
-  margin: 0;
-}
-.plan-card app-tower-picture {
-  width: 100%;
-}
-.plan-card figcaption {
-  font-size: 13px;
-  color: var(--muted);
-  text-align: center;
-}
-.pad {
-  display: grid;
-  grid-template-columns: repeat(var(--w), 64px);
-  gap: 6px;
-  padding: 8px;
-  border-radius: var(--radius-surface);
-  background: #d9cdb4;
-}
-.pad-cell {
-  display: grid;
-  grid-template-rows: 44px 30px;
-  gap: 3px;
-}
-.pad-cell button {
-  padding: 0;
-  border: 2px solid #3b5aa3;
-  border-radius: 10px;
-  background: #d8f0ff;
-  color: #1e3a7a;
-  font: 600 24px var(--font-sans);
-  cursor: pointer;
-}
-.pad-cell .pad-remove {
-  font-size: 20px;
-  background: var(--paper);
-  border-color: #9aa9cf;
-}
-.pad-cell .pad-remove:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 .floating-piece {
   position: fixed;
   z-index: 50;
@@ -391,12 +339,6 @@ button.cell:focus-visible {
   .place-button {
     min-width: 0;
     padding-inline: 14px;
-  }
-  .pad {
-    grid-template-columns: repeat(var(--w), 56px);
-  }
-  .plan-card {
-    width: 92px;
   }
   .picture-choice {
     height: 80px;

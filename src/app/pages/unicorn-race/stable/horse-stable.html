@@ -132,22 +132,47 @@
           }
         </fieldset>
         <!-- Kept in the layout while hidden, so switching to a pony does not move anything. -->
-        <fieldset class="options swatches horns" [class.is-hidden]="!horned()">
-          <legend class="horns-title">{{ s('hornTitle') }}</legend>
-          @for (horn of horns; track horn) {
-            <label class="option swatch small" [style.--fill]="hornFill(horn)">
-              <input
-                type="radio"
-                name="horse-horn"
-                [disabled]="!horned()"
-                [checked]="horse().horn === horn"
-                (change)="change({ horn })"
-              />
-              <span class="dot" aria-hidden="true"></span>
-              <span class="sr-only">{{ s(hornKey(horn)) }}</span>
-            </label>
+        <div class="extras" [class.is-hidden]="!horned() && !winged()">
+          @if (horned() || !winged()) {
+            <fieldset class="options extra">
+              <legend class="extra-title">{{ s('hornTitle') }}</legend>
+              @for (horn of horns; track horn) {
+                <label class="option swatch small" [style.--fill]="hornFill(horn)">
+                  <input
+                    type="radio"
+                    name="horse-horn"
+                    [disabled]="!horned()"
+                    [checked]="horse().horn === horn"
+                    (change)="change({ horn })"
+                  />
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="sr-only">{{ s(hornKey(horn)) }}</span>
+                </label>
+              }
+            </fieldset>
           }
-        </fieldset>
+          @if (winged()) {
+            <fieldset class="options extra">
+              <legend class="extra-title">{{ s('wingTitle') }}</legend>
+              @for (wing of wingOptions; track wing) {
+                <label
+                  class="option swatch small"
+                  [style.--fill]="wingFill(wing)"
+                  [style.--rim]="wingRim(wing)"
+                >
+                  <input
+                    type="radio"
+                    name="horse-wings"
+                    [checked]="horse().wings === wing"
+                    (change)="change({ wings: wing })"
+                  />
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="sr-only">{{ s(partKey('wing', wing)) }}</span>
+                </label>
+              }
+            </fieldset>
+          }
+        </div>
       }
       @case ('coat') {
         <fieldset class="options swatches coats">
@@ -172,6 +197,23 @@
             </label>
           }
         </fieldset>
+        <div class="extras">
+          <fieldset class="options extra">
+            <legend class="extra-title">{{ s('hoofTitle') }}</legend>
+            @for (hoof of hoofOptions; track hoof) {
+              <label class="option swatch small" [style.--fill]="hoofFill(hoof)">
+                <input
+                  type="radio"
+                  name="horse-hooves"
+                  [checked]="horse().hooves === hoof"
+                  (change)="change({ hooves: hoof })"
+                />
+                <span class="dot" aria-hidden="true"></span>
+                <span class="sr-only">{{ s(partKey('hoof', hoof)) }}</span>
+              </label>
+            }
+          </fieldset>
+        </div>
       }
       @case ('mane') {
         <fieldset class="options swatches manes">
@@ -192,6 +234,25 @@
             </label>
           }
         </fieldset>
+        <div class="extras">
+          <fieldset class="options extra">
+            <legend class="extra-title">{{ s('hairTitle') }}</legend>
+            @for (hair of hairOptions; track hair) {
+              <label class="option swatch small picture">
+                <input
+                  type="radio"
+                  name="horse-hair"
+                  [checked]="horse().hair === hair"
+                  (change)="change({ hair })"
+                />
+                <span class="dot" aria-hidden="true"
+                  ><app-racer kind="player" neck [horse]="withHair(hair)"
+                /></span>
+                <span class="sr-only">{{ s(partKey('hair', hair)) }}</span>
+              </label>
+            }
+          </fieldset>
+        </div>
       }
       @case ('marking') {
         <fieldset class="options kinds marks">
@@ -211,6 +272,23 @@
             </label>
           }
         </fieldset>
+        <div class="extras">
+          <fieldset class="options extra">
+            <legend class="extra-title">{{ s('eyeTitle') }}</legend>
+            @for (eye of eyeOptions; track eye) {
+              <label class="option swatch small eye" [style.--fill]="eyePaint[eye]">
+                <input
+                  type="radio"
+                  name="horse-eyes"
+                  [checked]="horse().eyes === eye"
+                  (change)="change({ eyes: eye })"
+                />
+                <span class="dot" aria-hidden="true"></span>
+                <span class="sr-only">{{ s(partKey('eye', eye)) }}</span>
+              </label>
+            }
+          </fieldset>
+        </div>
       }
       @case ('dress') {
         <fieldset class="options dresses">

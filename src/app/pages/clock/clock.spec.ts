@@ -183,6 +183,18 @@ describe('the clock tower', () => {
     expect(status(fixture)).toBe(en.wrongMinute);
   });
 
+  it('gives "to the hour" slips their own rule, not the half-past one', () => {
+    const fixture = setup('clock-4');
+    start(fixture);
+    useItem(fixture, { task: 'set', show: 'words', time: at(15, 45) });
+    expect(element(fixture).querySelector('.event-time')!.textContent).toContain('Quarter to four');
+    setHands(fixture, at(4, 45));
+    ring(fixture);
+    expect(status(fixture)).toContain(en.wrongTo);
+    expect(status(fixture)).not.toContain(en.wrongHalf);
+    expect(status(fixture)).not.toMatch(/3:45|three/);
+  });
+
   it('brings a missed time back before the midnight bell', () => {
     const fixture = setup('clock-1');
     start(fixture);
@@ -317,10 +329,16 @@ describe('the clock tower', () => {
     const fixture = setup('clock-1');
     start(fixture);
     expect(element(fixture).querySelector('.candle-chip')).not.toBeNull();
-    vi.advanceTimersByTime(16000);
+    expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
+    // The last quarter of the candle glows red.
+    vi.advanceTimersByTime(12000);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.candle-chip.low')).not.toBeNull();
+    vi.advanceTimersByTime(4000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.candleGone);
     expect(element(fixture).querySelector('.candle-chip.out')).not.toBeNull();
+    expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
     expect(minuteOf(internals(fixture).round().items[0].time)).toBe(0);
   });
 });

@@ -14,8 +14,9 @@ import {
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { RAINBOW } from './dragon-model';
-import type { Dragon } from './dragons';
+import type { Dragon } from '../../core/dragons/dragons';
 import { buildNest, EGG_HEIGHT, EggModel, SPLIT } from './egg-model';
+import { mergeStatic } from './merge-static';
 
 /** A warm, speckled ember egg: the colours only, the loader never touches the hatchery's rules. */
 const EMBER_EGG: Dragon = {
@@ -122,7 +123,10 @@ export class HatcheryLoaderWorld extends Stage implements StateWorld<null> {
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.scale.setScalar(1.05);
-    this.scene.add(shadow, buildNest({ lite: true, shadows: false }));
+    const nest = buildNest({ lite: true, shadows: false });
+    // Twenty-odd twigs in three straw colours draw as three meshes.
+    mergeStatic(nest);
+    this.scene.add(shadow, nest);
 
     // Two taps' worth of crack, turned so it runs across the front of the egg.
     this.egg.setCracks(2);

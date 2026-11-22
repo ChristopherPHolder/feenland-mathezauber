@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -15,23 +16,34 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  OctahedronGeometry,
   PlaneGeometry,
   PointLight,
   Shape,
   ShapeGeometry,
   SphereGeometry,
   SRGBColorSpace,
+  Texture,
   TorusGeometry,
   Vector3,
 } from 'three';
-import { approach, easeOutBack, EventCounter, shake, smooth } from '../../shared/three/motion';
+import { approach, EventCounter, shake, smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../hatchery/dragon-model';
-import { dragonById, DAY_DRAGONS } from '../hatchery/dragons';
+import { dragonById, DAY_DRAGONS } from '../../core/dragons/dragons';
 import { Animal, AnimalKind, ball, Bruno, paint } from './bakery-characters';
 import { BakeryFrame, cookieColor, dragonCustomer } from './bakery-frame';
+import { BakeryFx, CRUMB, DustMotes, PUFF, softTextures, STAR } from './bakery-fx';
+import {
+  CHOP_IMPACT,
+  CHOP_TIME,
+  chopSquash,
+  knifeChop,
+  ovenFlicker,
+  pieceHop,
+  popIn,
+  turnLeft,
+} from './bakery-motion';
 import { fitTray, trayGeometry, TrayGeometry, trayRegion, WIDE_BOARD } from './tray-geometry';
 
 const FOV = 36;
@@ -40,18 +52,30 @@ const TRAY_DEPTH = 11;
 const BACK_DEPTH = 19;
 const CAST_DEPTH = 15;
 const MAX_COOKIES = 110;
+const MAX_PIECES = 16;
 const SLIDE_IN = 0.55;
 const INTO_OVEN = 0.9;
-const CHOP_TIME = 0.35;
+/** When the box lid shuts after the bake: the order is delivered. */
+const LID_SHUT = INTO_OVEN + 0.5;
 
-interface Particle {
-  readonly mesh: Mesh;
-  readonly velocity: Vector3;
-  readonly born: number;
-  readonly life: number;
-  readonly grow: number;
-  readonly fall: number;
-}
+const PULSE = new Color('#fff3b0');
+const TWIN = new Color('#ffe14d');
+const WRONG = new Color('#ff9ab4');
+const LIT = new Color('#fff8dc');
+const WHITE = new Color('#ffffff');
+const STEAM = new Color('#fffaf2');
+const GOLD = new Color('#ffd34d');
+const CRUMB_COLOUR = new Color('#c98a45');
+const CHIP_COLOUR = new Color('#4a2a12');
+const SPRINKLES = ['#f7a8c4', '#ffd34d', '#8fd0e8', '#a8e6b8', '#c9a8f5', '#ff8a8a'].map(
+  (colour) => new Color(colour),
+);
+/** The three chocolate chips on every cookie, relative to the cookie. */
+const CHIPS = [
+  [-0.15, 0.1],
+  [0.14, 0.02],
+  [-0.02, -0.17],
+].map(([x, y]) => new Matrix4().makeTranslation(x, y, 0.15));
 
 function roundedRect(width: number, height: number, radius: number) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -70,32 +94,80 @@ function roundedRect(width: number, height: number, radius: number) {
   return shape;
 }
 
+/** One piece of the tray: its tin, paper and lines move together; its shadow stays put. */
+interface SheetPart {
+  readonly group: Group;
+  readonly shadow: Mesh;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The fire behind the oven's window: a hot glow with coals, painted once. */
+function fireTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 72;
+  const c = canvas.getContext('2d');
+  if (c) {
+    const back = c.createLinearGradient(0, 0, 0, 72);
+    back.addColorStop(0, '#8a2a10');
+    back.addColorStop(0.55, '#e8641c');
+    back.addColorStop(1, '#ffd36b');
+    c.fillStyle = back;
+    c.fillRect(0, 0, 128, 72);
+    const heart = c.createRadialGradient(64, 70, 4, 64, 70, 62);
+    heart.addColorStop(0, 'rgba(255,250,210,1)');
+    heart.addColorStop(1, 'rgba(255,200,90,0)');
+    c.fillStyle = heart;
+    c.fillRect(0, 0, 128, 72);
+    // A rack across the middle, and glowing coals along the floor.
+    c.fillStyle = 'rgba(70,24,10,0.55)';
+    c.fillRect(6, 34, 116, 4);
+    for (let index = 0; index < 9; index++) {
+      c.fillStyle = index % 2 ? '#ffb347' : '#fff0a8';
+      c.beginPath();
+      c.ellipse(10 + index * 13.5, 66, 7, 4, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
 /**
  * Bruno's bakery in 3D. The tray stands square on to the camera exactly where the game's tray
  * geometry puts it, so the knife, piece labels and taps in the DOM line up with it. Behind it
- * are the oven with its glowing window and timer ring, the menu board that fills with
- * cookies, the shop window with its treats, Bruno and the customer. It only draws: the game
- * decides everything and hands it a `BakeryFrame`.
+ * are the oven with its flickering fire and timer ring, the menu board that fills with
+ * cookies, the shop window with its treats and a shaft of dusty sunlight, Bruno and the
+ * customer. It only draws: the game decides everything and hands it a `BakeryFrame`.
  */
 export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private frame?: BakeryFrame;
   private shape?: TrayGeometry;
   private shapeKey = '';
+  private guideKey = '';
   private order = -1;
   private orderAt = -10;
+  private finishedAt = -10;
   /** Where the tray sits now and how big a cookie unit is, in world space. */
   private trayScale = 1;
+  /** Room beside the tray, in cookie units, for the knife's handle. */
+  private handleRoom = { left: 2, top: 2 };
   private readonly tray = new Group();
   private readonly trayInner = new Group();
   private readonly sheets = new Group();
+  private parts: SheetPart[] = [];
   private readonly sheetMetal = paint('#b8bec8', { metalness: 0.55, roughness: 0.4 });
   private readonly parchment = paint('#f5e7c6', { roughness: 0.95 });
   private readonly cakePaper = paint('#fbd3e2', { roughness: 0.95 });
+  private readonly doughSlab = paint('#e3b06a', { roughness: 0.9 });
   private readonly cookies: InstancedMesh;
   private readonly chips: InstancedMesh;
   private readonly ghosts: InstancedMesh;
   private readonly sugar: InstancedMesh;
-  private readonly lines = new Group();
   private readonly guides = new Group();
   private readonly guideMaterial = new MeshBasicMaterial({
     color: '#ffe14d',
@@ -106,16 +178,80 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private readonly knife = new Group();
   private readonly blade: Mesh;
   private readonly knifeHandle: Mesh;
-  private knifeAt = { x: 0, y: 0, angle: 0, ready: false };
+  private readonly knifeShadow: Mesh;
+  private readonly knifeAt = { x: 0, y: 0, angle: 0, ready: false };
+  /** Where the knife came down for the last chop, held there until the chop is over. */
+  private readonly chopLine = { x: 0, y: 0, angle: 0, length: 1, rows: true };
   /** Current cookie spots, sliding toward their targets so pieces part and close smoothly. */
   private spots: { x: number; y: number }[] = [];
   private ghostSpots: { x: number; y: number }[] = [];
+  /** Per cookie: how lit it is by the row under the child's finger. */
+  private readonly litGlow = new Float32Array(MAX_COOKIES);
+  private readonly litStrip: Mesh;
+  private readonly litMaterial: MeshBasicMaterial;
+  /** Per piece: summed slide offset and cookie count, to move its tin with its cookies. */
+  private readonly drift = new Float32Array(MAX_PIECES * 3);
+  private twinPieces: boolean[] = [];
   private readonly dummy = new Object3D();
+  private readonly chipMatrix = new Matrix4();
   private readonly tint = new Color();
+  private readonly base = new Color();
+  private readonly v1 = new Vector3();
+  private readonly v2 = new Vector3();
+  private readonly axis = new Vector3();
+  /** The box's and the cake's resting sizes for this layout, before they pop and squash. */
+  private boxSize = 1;
+  private seenRatio = 0;
+  private cakeSize = 1;
+
+  private readonly textures = softTextures();
+  private readonly quad = new PlaneGeometry(1, 1);
+  private readonly shadowMaterial = new MeshBasicMaterial({
+    map: this.textures.slab,
+    color: '#6b3a16',
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  private readonly blobMaterial = new MeshBasicMaterial({
+    map: this.textures.glow,
+    color: '#6b3a16',
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+  });
+  private readonly glowMaterial = new MeshBasicMaterial({
+    map: this.textures.glow,
+    color: '#ff9a3c',
+    transparent: true,
+    opacity: 0.5,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  private readonly spillMaterial = new MeshBasicMaterial({
+    map: this.textures.glow,
+    color: '#ffb35c',
+    transparent: true,
+    opacity: 0.4,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  private readonly shaftMaterial = new MeshBasicMaterial({
+    map: this.textures.shaft,
+    color: '#fff1c9',
+    transparent: true,
+    opacity: 0.32,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  private readonly fx = new BakeryFx(360);
+  private readonly motes = new DustMotes(56);
+  private readonly shaft = new Group();
+  private readonly shaftBeam: Mesh;
 
   private readonly oven = new Group();
   private readonly ovenBody: MeshStandardMaterial;
-  private readonly ovenWindow: MeshStandardMaterial;
+  private readonly fire: MeshBasicMaterial;
   private readonly ovenLight = new PointLight('#ffb347', 0, 8);
   private readonly ringCanvas = document.createElement('canvas');
   private readonly ringTexture: CanvasTexture;
@@ -135,6 +271,19 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private guestAt = -10;
   private readonly box = new Group();
   private readonly boxLid = new Group();
+  private readonly cake = new Group();
+  /** A warm golden glow that swells behind Bruno when the day is done. */
+  private readonly partyGlow: Mesh;
+  private readonly partyMaterial = new MeshBasicMaterial({
+    map: this.textures.glow,
+    color: '#ffcf4d',
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  private readonly flames: Mesh[] = [];
+  private nextBurst = 0;
   private nibbler?: DragonModel;
   private nibblerKey = '';
   private readonly warmLight = new PointLight('#ffd27a', 0, 30);
@@ -155,10 +304,8 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   private nibbleAt = -10;
   private pulseAt = -10;
   private turnAt = -10;
-  private readonly particles: Particle[] = [];
-  private readonly puff = new SphereGeometry(0.3, 12, 8);
-  private readonly spark = new OctahedronGeometry(0.16);
-  private readonly crumb = new SphereGeometry(0.09, 6, 5);
+  /** How much bigger the tray was before the last turn, so it turns without jumping in size. */
+  private turnRatio = 1;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { shadows: false, fov: FOV, background: '#f8dfc0' });
@@ -175,6 +322,12 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const wainscot = new Mesh(new PlaneGeometry(200, 6), paint('#e7b98a', { roughness: 1 }));
     wainscot.position.set(0, -4.5, -BACK_DEPTH + 2.05);
     this.scene.add(wainscot);
+
+    // Sunlight slanting in from the shop window, with flour dust turning in it.
+    this.shaftBeam = new Mesh(this.quad, this.shaftMaterial);
+    this.shaft.add(this.shaftBeam, this.motes.points);
+    this.shaft.renderOrder = 5;
+    this.scene.add(this.shaft);
 
     // Cookies: a soft dome with three chocolate chips, drawn as instances.
     const dome = new SphereGeometry(0.4, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -204,14 +357,25 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       mesh.count = 0;
       mesh.frustumCulled = false;
     }
+    // The row (or column) under the child's finger glows softly, so "4 rows" is what they see.
+    this.litMaterial = new MeshBasicMaterial({
+      map: this.textures.slab,
+      color: '#ffe680',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.litStrip = new Mesh(this.quad, this.litMaterial);
+    this.knifeShadow = new Mesh(this.quad, this.shadowMaterial.clone());
     this.trayInner.add(
       this.sheets,
-      this.lines,
+      this.litStrip,
       this.cookies,
       this.chips,
       this.ghosts,
       this.sugar,
       this.guides,
+      this.knifeShadow,
     );
     this.tray.add(this.trayInner);
     this.scene.add(this.tray);
@@ -249,23 +413,34 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.knife.add(this.blade, this.knifeHandle);
     this.trayInner.add(this.knife);
 
-    // The oven: a red-brick body, a dark door with a glowing window, and a timer ring.
+    // The oven: a red-brick body, a dark door with a window onto the fire, and a timer ring.
     this.ovenBody = paint('#b5523b', { roughness: 0.8 });
     const body = new Mesh(new BoxGeometry(2.6, 2.3, 1.4), this.ovenBody);
+    const crown = new Mesh(
+      new CylinderGeometry(1.3, 1.3, 1.4, 32, 1, false, -Math.PI / 2, Math.PI),
+      this.ovenBody,
+    );
+    crown.rotation.x = Math.PI / 2;
+    crown.scale.set(1, 1, 0.32);
+    crown.position.y = 1.15;
     const door = new Mesh(new BoxGeometry(1.9, 1.3, 0.1), paint('#3a2318', { roughness: 0.6 }));
     door.position.set(0, -0.25, 0.72);
-    this.ovenWindow = new MeshStandardMaterial({
-      color: '#ffcf6b',
-      emissive: '#ff9a1f',
-      emissiveIntensity: 0.6,
-    });
-    const window = new Mesh(new PlaneGeometry(1.5, 0.85), this.ovenWindow);
+    this.fire = new MeshBasicMaterial({ map: fireTexture() });
+    const window = new Mesh(new PlaneGeometry(1.5, 0.85), this.fire);
     window.position.set(0, -0.25, 0.78);
+    // A brass frame round the window.
+    const frameShape = roundedRect(1.66, 1.0, 0.16);
+    frameShape.holes.push(roundedRect(1.5, 0.85, 0.1));
+    const rim = new Mesh(
+      new ExtrudeGeometry(frameShape, { depth: 0.04, bevelEnabled: false, curveSegments: 4 }),
+      rivet,
+    );
+    rim.position.set(0, -0.25, 0.77);
     const handleBar = new Mesh(new CylinderGeometry(0.05, 0.05, 1.2, 10), rivet);
     handleBar.rotation.z = Math.PI / 2;
     handleBar.position.set(0, 0.5, 0.82);
     const chimney = new Mesh(new CylinderGeometry(0.22, 0.26, 0.8, 16), paint('#7a3424'));
-    chimney.position.set(0.8, 1.5, -0.2);
+    chimney.position.set(0.8, 1.6, -0.2);
     this.ringCanvas.width = this.ringCanvas.height = 128;
     this.ringTexture = new CanvasTexture(this.ringCanvas);
     this.ringTexture.colorSpace = SRGBColorSpace;
@@ -274,8 +449,31 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       new MeshBasicMaterial({ map: this.ringTexture, transparent: true }),
     );
     ring.position.set(0, 0.92, 0.72);
+    // The fire's warm light on the wall behind, and its bloom in front of the window.
+    const halo = new Mesh(this.quad, this.glowMaterial);
+    halo.scale.set(6.5, 5.5, 1);
+    halo.position.set(0, -0.2, -0.75);
+    const spill = new Mesh(this.quad, this.spillMaterial);
+    spill.scale.set(3, 2, 1);
+    spill.position.set(0, -0.3, 0.86);
+    const ovenShadow = new Mesh(this.quad, this.shadowMaterial);
+    ovenShadow.scale.set(3.3, 3.6, 1);
+    ovenShadow.position.set(0.2, -0.15, -0.8);
     this.ovenLight.position.set(0, -0.2, 1.6);
-    this.oven.add(body, door, window, handleBar, chimney, ring, this.ovenLight);
+    this.oven.add(
+      ovenShadow,
+      halo,
+      body,
+      crown,
+      door,
+      window,
+      rim,
+      handleBar,
+      chimney,
+      ring,
+      spill,
+      this.ovenLight,
+    );
     this.scene.add(this.oven);
 
     // The menu board: a chalkboard times-table chart that fills with cookies.
@@ -288,25 +486,33 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       new MeshBasicMaterial({ map: this.menuTexture }),
     );
     chalk.position.z = 0.07;
-    this.menu.add(frame, chalk);
+    const menuShadow = new Mesh(this.quad, this.shadowMaterial);
+    menuShadow.scale.set(3, 3, 1);
+    menuShadow.position.set(0.18, -0.22, -0.2);
+    this.menu.add(menuShadow, frame, chalk);
     this.scene.add(this.menu);
 
-    // The shop window: a wooden frame, pale glass and a shelf for the treats.
+    // The shop window: a wooden frame, sunny glass and a shelf for the treats.
     const shopFrame = new Mesh(new BoxGeometry(2.4, 2.3, 0.14), paint('#9a6a3f'));
     const glass = new Mesh(
       new PlaneGeometry(2.1, 2),
-      paint('#cfe8f5', { roughness: 0.2, emissive: '#bfe3ff', emissiveIntensity: 0.25 }),
+      paint('#cfe8f5', { roughness: 0.2, emissive: '#ffefc4', emissiveIntensity: 0.32 }),
     );
     glass.position.z = 0.08;
     const shelf = new Mesh(new BoxGeometry(2.1, 0.08, 0.4), paint('#7a4f2a'));
     shelf.position.set(0, -0.05, 0.25);
     const shelf2 = shelf.clone();
     shelf2.position.y = -0.85;
+    const shopShadow = new Mesh(this.quad, this.shadowMaterial);
+    shopShadow.scale.set(3.1, 3, 1);
+    shopShadow.position.set(0.18, -0.22, -0.2);
     this.treats.position.z = 0.3;
-    this.shop.add(shopFrame, glass, shelf, shelf2, this.treats);
+    this.shop.add(shopShadow, shopFrame, glass, shelf, shelf2, this.treats);
     this.scene.add(this.shop);
 
-    this.brunoHolder.add(this.bruno.root);
+    // Bruno and the customer, each with a soft shadow at their feet.
+    this.brunoHolder.add(this.bruno.root, this.footShadow(1.9));
+    this.guestHolder.add(this.footShadow(1.2));
     this.scene.add(this.brunoHolder, this.guestHolder);
 
     // The customer's cake box: pink with a ribbon; the lid closes with a sparkle.
@@ -319,13 +525,79 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.boxLid.add(lid);
     const ribbon = new Mesh(new BoxGeometry(0.14, 0.62, 0.82), paint('#fffdf5'));
     ribbon.position.y = 0.3;
-    this.box.add(boxBody, ribbon, this.boxLid);
+    const bow = ball(paint('#fffdf5'), 0.12, 0, 0.74, 0, [1.6, 0.8, 0.8], 12);
+    this.boxLid.add(bow);
+    bow.position.set(0, 0.12, 0.43);
+    this.box.add(this.footShadow(1.4), boxBody, ribbon, this.boxLid);
     this.box.visible = false;
     this.scene.add(this.box);
+
+    this.buildCake();
+    this.partyGlow = new Mesh(this.quad, this.partyMaterial);
+    this.partyGlow.visible = false;
+    this.scene.add(this.partyGlow, this.cake, this.fx.points);
+  }
+
+  /** A soft round shadow on the floor under a character, tipped toward the camera. */
+  private footShadow(size: number) {
+    const shadow = new Mesh(this.quad, this.blobMaterial);
+    shadow.scale.set(size, size * 0.9, 1);
+    shadow.rotation.x = -1.25;
+    shadow.position.set(0, 0.03, 0.15);
+    shadow.renderOrder = -1;
+    return shadow;
+  }
+
+  /** The cake for a finished day: three tiers, pink icing, cherries and three candles. */
+  private buildCake() {
+    const cream = paint('#fffdf5', { roughness: 0.6 });
+    const pink = paint('#f7a8c4', { roughness: 0.6 });
+    const plate = new Mesh(
+      new CylinderGeometry(0.78, 0.7, 0.08, 32),
+      paint('#f1d48a', { metalness: 0.6, roughness: 0.3 }),
+    );
+    plate.position.y = 0.04;
+    this.cake.add(plate, this.footShadow(2));
+    let y = 0.08;
+    for (const [radius, height, material] of [
+      [0.6, 0.42, cream],
+      [0.46, 0.36, pink],
+      [0.32, 0.3, cream],
+    ] as const) {
+      const tier = new Mesh(new CylinderGeometry(radius, radius, height, 32), material);
+      tier.position.y = y + height / 2;
+      const icing = new Mesh(
+        new TorusGeometry(radius, 0.05, 8, 32),
+        material === pink ? cream : pink,
+      );
+      icing.rotation.x = Math.PI / 2;
+      icing.position.y = y + height;
+      this.cake.add(tier, icing);
+      y += height;
+    }
+    const cherry = paint('#e0304d', { roughness: 0.3 });
+    for (let index = 0; index < 5; index++) {
+      const angle = (index / 5) * Math.PI * 2;
+      this.cake.add(
+        ball(cherry, 0.07, Math.cos(angle) * 0.5, 0.88, Math.sin(angle) * 0.5, [1, 1, 1], 10),
+      );
+    }
+    const wax = paint('#8fd0e8', { roughness: 0.5 });
+    const flame = paint('#ffd23f', { emissive: '#ff9a1f', emissiveIntensity: 1.2 });
+    for (const x of [-0.15, 0, 0.15]) {
+      const candle = new Mesh(new CylinderGeometry(0.035, 0.035, 0.26, 10), wax);
+      candle.position.set(x, y + 0.13, x === 0 ? 0.05 : -0.04);
+      const tip = ball(flame, 0.05, 0, 0.2, 0, [1, 1.7, 1], 10);
+      candle.add(tip);
+      this.flames.push(tip);
+      this.cake.add(candle);
+    }
+    this.cake.visible = false;
   }
 
   setState(frame: BakeryFrame) {
     const first = !this.frame;
+    const before = this.frame;
     this.frame = frame;
     if (frame.order !== this.order) {
       const fresh = this.order !== -1;
@@ -335,8 +607,20 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       this.ghostSpots = [];
       this.box.visible = false;
     }
-    if (this.chops.take(frame.chops)) this.chopAt = this.elapsed;
-    if (this.turns.take(frame.turns)) this.turnAt = this.elapsed;
+    if (frame.finished && (!before || !before.finished)) {
+      this.finishedAt = this.elapsed;
+      this.nextBurst = this.elapsed + 0.5;
+    }
+    if (this.chops.take(frame.chops)) {
+      this.chopAt = this.elapsed;
+      this.aimChop(frame, before);
+    }
+    const turned = this.turns.take(frame.turns) > 0;
+    const scaleBefore = this.trayScale;
+    if (turned) {
+      this.turnAt = this.elapsed;
+      this.spots = [];
+    }
     if (this.rights.take(frame.rights)) this.rightAt = this.elapsed;
     if (this.wrongs.take(frame.wrongs)) {
       this.wrongAt = this.elapsed;
@@ -347,11 +631,39 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     if (this.nibbles.take(frame.nibbles)) this.nibbleAt = this.elapsed;
     if (this.pulses.take(frame.pulses)) this.pulseAt = this.elapsed;
     this.syncShape(frame);
+    if (turned) this.turnRatio = this.trayScale ? scaleBefore / this.trayScale : 1;
     this.syncGuest(frame);
     this.paintMenu(frame.board);
     this.fillShop(frame.treats);
-    if (first) this.layoutScene();
+    if (first || before?.finished !== frame.finished) this.layoutScene();
     this.draw();
+  }
+
+  /**
+   * The blade comes down on the gap just cut, in the tray as it was before the cut, so it lands
+   * between the cookies the child sees even if the knife was still gliding there.
+   */
+  private aimChop(frame: BakeryFrame, before: BakeryFrame | undefined) {
+    const old = this.shape;
+    const cut = frame.cuts.find((at) => !before?.cuts.includes(at));
+    if (!old || cut === undefined || !frame.dir) {
+      Object.assign(this.chopLine, {
+        x: this.knifeAt.x,
+        y: this.knifeAt.y,
+        angle: this.knifeAt.angle,
+        rows: this.knifeAt.angle === 0,
+        length: this.blade.scale.x,
+      });
+      return;
+    }
+    const rows = frame.dir === 'rows';
+    const gap = (rows ? old.rowGaps[cut - 1] : old.colGaps[cut - 1]) ?? 0;
+    Object.assign(
+      this.chopLine,
+      rows
+        ? { x: -0.1, y: old.height / 2 - gap, angle: 0, rows, length: old.width + 0.2 }
+        : { x: gap - old.width / 2, y: 0.1, angle: -Math.PI / 2, rows, length: old.height + 0.2 },
+    );
   }
 
   protected override layout(aspect: number) {
@@ -363,17 +675,14 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   }
 
   /** A point at screen spot (u, v), 0–1 from the top left, `depth` in front of the camera. */
-  private anchor(u: number, v: number, depth: number) {
+  private anchor(u: number, v: number, depth: number, out = new Vector3()) {
     const half = depth * Math.tan((FOV * Math.PI) / 360);
-    const forward = new Vector3();
-    this.camera.getWorldDirection(forward);
-    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-    const up = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-    return this.camera.position
-      .clone()
-      .addScaledVector(forward, depth)
-      .addScaledVector(right, (u * 2 - 1) * half * this.camera.aspect)
-      .addScaledVector(up, (1 - v * 2) * half);
+    const axis = this.axis;
+    out.copy(this.camera.position).addScaledVector(this.camera.getWorldDirection(axis), depth);
+    axis.setFromMatrixColumn(this.camera.matrixWorld, 0);
+    out.addScaledVector(axis, (u * 2 - 1) * half * this.camera.aspect);
+    axis.setFromMatrixColumn(this.camera.matrixWorld, 1);
+    return out.addScaledVector(axis, (1 - v * 2) * half);
   }
 
   /** World size of one screen pixel at `depth`. */
@@ -397,26 +706,38 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       px: number,
       size: number,
     ) => {
-      object.position.copy(this.anchor(u, v, depth));
+      this.anchor(u, v, depth, object.position);
       object.quaternion.copy(this.camera.quaternion);
       object.scale.setScalar((px * this.pixel(depth)) / size);
     };
+    // Particles are sized in world units; one world unit at one unit away is this many pixels.
+    const unit =
+      (this.height * this.renderer.getPixelRatio()) / (2 * Math.tan((FOV * Math.PI) / 360));
+    this.fx.setScale(unit);
     // The tray, square on to the camera.
     const centre = { u: (fit.x + fit.width / 2) / width, v: (fit.y + fit.height / 2) / height };
-    this.tray.position.copy(this.anchor(centre.u, centre.v, TRAY_DEPTH));
+    this.anchor(centre.u, centre.v, TRAY_DEPTH, this.tray.position);
     this.tray.quaternion.copy(this.camera.quaternion);
     this.trayScale = fit.scale * this.pixel(TRAY_DEPTH);
     this.tray.scale.setScalar(this.trayScale);
+    this.handleRoom = { left: fit.x / fit.scale, top: fit.y / fit.scale };
 
+    let shopU: number;
+    let shopV: number;
+    let beamTo: [number, number];
     if (finished) {
       place(this.brunoHolder, 0.5, 0.92, CAST_DEPTH, height * 0.7, 2.6);
       place(this.oven, 0.5, 0.2, BACK_DEPTH, height * 0.3, 2.3);
       place(this.menu, 0.16, 0.3, BACK_DEPTH, Math.min(height * 0.3, width * 0.24), 2.3);
       place(this.shop, 0.84, 0.3, BACK_DEPTH, Math.min(height * 0.3, width * 0.24), 2.3);
       place(this.guestHolder, 0.82, 0.95, CAST_DEPTH, height * 0.36, 1.6);
-      return;
-    }
-    if (wide) {
+      place(this.cake, 0.22, 0.93, CAST_DEPTH - 1, Math.min(height * 0.34, width * 0.2), 1.3);
+      this.cakeSize = this.cake.scale.x;
+      this.anchor(0.5, 0.55, BACK_DEPTH - 1, this.partyGlow.position);
+      this.partyGlow.quaternion.copy(this.camera.quaternion);
+      this.partyGlow.scale.setScalar(Math.min(width, height * 1.4) * this.pixel(BACK_DEPTH - 1));
+      [shopU, shopV, beamTo] = [0.84, 0.3, [0.56, 1]];
+    } else if (wide) {
       const column = width * region.left;
       const item = Math.min(column * 0.85, height * 0.3);
       place(this.oven, region.left / 2, 0.2, BACK_DEPTH, item, 2.3);
@@ -425,6 +746,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       const cast = Math.min(height * 0.6, column * 1.4);
       place(this.brunoHolder, region.left / 2, 0.98, CAST_DEPTH, cast, 2.6);
       place(this.guestHolder, 1 - region.left / 2, 0.98, CAST_DEPTH, cast * 0.62, 1.6);
+      [shopU, shopV, beamTo] = [0.5, 0.02, [0.36, 0.95]];
     } else {
       const band = Math.max(40, fit.y);
       const item = Math.min(band * 0.92, width * 0.26);
@@ -442,17 +764,41 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         cast * 0.62,
         1.6,
       );
+      [shopU, shopV, beamTo] = [0.73, (band * 0.5) / height, [0.42, 0.9]];
     }
-    this.box.position.copy(
-      this.anchor(
-        wide ? 1 - region.left / 2 : 0.78,
-        wide ? 0.62 : (fit.y * 0.95) / height,
-        CAST_DEPTH - 1,
-      ),
+    this.layoutShaft(shopU, shopV, beamTo[0], beamTo[1]);
+    this.anchor(
+      wide && !finished ? 1 - region.left / 2 : 0.78,
+      wide && !finished ? 0.62 : (fit.y * 0.95) / height,
+      CAST_DEPTH - 1,
+      this.box.position,
     );
     this.box.quaternion.copy(this.camera.quaternion);
-    this.box.scale.setScalar((Math.min(height, width) * 0.13 * this.pixel(CAST_DEPTH - 1)) / 1);
-    this.warmLight.position.copy(this.anchor(0.5, 0.4, TRAY_DEPTH - 3));
+    this.boxSize = Math.min(height, width) * 0.13 * this.pixel(CAST_DEPTH - 1);
+    this.box.scale.setScalar(this.boxSize);
+    this.anchor(0.5, 0.4, TRAY_DEPTH - 3, this.warmLight.position);
+  }
+
+  /** Lays the shaft of sunlight from the shop window at (u, v) down to (toU, toV). */
+  private layoutShaft(u: number, v: number, toU: number, toV: number) {
+    const depth = BACK_DEPTH - 0.6;
+    const start = this.anchor(u, v, depth, new Vector3());
+    const end = this.anchor(toU, toV, depth, new Vector3());
+    this.shaft.position.copy(start).add(end).multiplyScalar(0.5);
+    this.shaft.quaternion.copy(this.camera.quaternion);
+    const px = this.pixel(depth);
+    const dx = (u - toU) * this.width * px;
+    const dy = (toV - v) * this.height * px;
+    const length = Math.hypot(dx, dy);
+    const breadth = Math.min(this.width, this.height) * 0.34 * px;
+    this.shaftBeam.scale.set(breadth, length, 1);
+    this.shaftBeam.rotation.z = Math.atan2(dy, dx) - Math.PI / 2;
+    this.motes.points.rotation.z = this.shaftBeam.rotation.z;
+    this.motes.points.scale.set(breadth * 0.7, length * 0.85, breadth);
+    this.motes.setScale(
+      (this.height * this.renderer.getPixelRatio()) / (2 * Math.tan((FOV * Math.PI) / 360)),
+      px * 5,
+    );
   }
 
   /** Rebuilds the tray's sheets, lines and guides when its shape changes. */
@@ -475,23 +821,30 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     if (key !== this.shapeKey) {
       this.shapeKey = key;
       this.buildSheets(frame, shape);
+      this.twinPieces = shape.pieces.map(
+        (piece, index) =>
+          shape.pieces.length > 1 &&
+          shape.pieces.some(
+            (other, at) => at !== index && other.rows === piece.rows && other.cols === piece.cols,
+          ),
+      );
     }
     if (resized) this.layoutScene();
     // Guides: glowing strips along the gaps the trick suggests.
-    this.clear(this.guides);
-    if (frame.guide && frame.phase === 'cut')
-      for (const at of frame.guide.gaps) {
-        const strip = new Mesh(
-          new PlaneGeometry(
-            frame.guide.dir === 'rows' ? shape.width + 0.8 : 0.3,
-            frame.guide.dir === 'rows' ? 0.3 : shape.height + 0.8,
-          ),
-          this.guideMaterial,
-        );
-        const gap = frame.guide.dir === 'rows' ? shape.rowGaps[at - 1] : shape.colGaps[at - 1];
+    const guide = frame.guide && frame.phase === 'cut' ? frame.guide : null;
+    const guideKey = guide ? `${key}|${guide.dir}|${guide.gaps.join('.')}` : '';
+    if (guideKey === this.guideKey) return;
+    this.guideKey = guideKey;
+    this.guides.clear();
+    if (guide)
+      for (const at of guide.gaps) {
+        const strip = new Mesh(this.quad, this.guideMaterial);
+        const rows = guide.dir === 'rows';
+        strip.scale.set(rows ? shape.width + 0.8 : 0.3, rows ? 0.3 : shape.height + 0.8, 1);
+        const gap = rows ? shape.rowGaps[at - 1] : shape.colGaps[at - 1];
         strip.position.set(
-          frame.guide.dir === 'rows' ? 0 : gap - shape.width / 2,
-          frame.guide.dir === 'rows' ? shape.height / 2 - gap : 0,
+          rows ? 0 : gap - shape.width / 2,
+          rows ? shape.height / 2 - gap : 0,
           0.2,
         );
         this.guides.add(strip);
@@ -500,7 +853,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
 
   private buildSheets(frame: BakeryFrame, shape: TrayGeometry) {
     this.clear(this.sheets);
-    this.clear(this.lines);
+    this.parts = [];
     const toLocal = (x: number, y: number) => [x - shape.width / 2, shape.height / 2 - y] as const;
     const paper = frame.cake ? this.cakePaper : this.parchment;
     const area = frame.look === 'area' && !frame.cookies;
@@ -511,6 +864,8 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         : [{ x: 0, y: 0, width: shape.width, height: shape.height }];
     for (const rect of rects) {
       const [cx, cy] = toLocal(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const group = new Group();
+      group.position.set(cx, cy, 0);
       const metal = new Mesh(
         new ExtrudeGeometry(roundedRect(rect.width, rect.height, 0.32), {
           depth: 0.12,
@@ -521,13 +876,16 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         }),
         this.sheetMetal,
       );
-      metal.position.set(cx, cy, -0.2);
+      metal.position.z = -0.2;
       const top = new Mesh(
         new ShapeGeometry(roundedRect(rect.width - 0.25, rect.height - 0.25, 0.22)),
-        area ? paint('#e3b06a', { roughness: 0.9 }) : paper,
+        area ? this.doughSlab : paper,
       );
-      top.position.set(cx, cy, area ? 0.04 : -0.0);
-      this.sheets.add(metal, top);
+      top.position.z = area ? 0.04 : 0;
+      group.add(metal, top);
+      const shadow = new Mesh(this.quad, this.shadowMaterial);
+      this.sheets.add(shadow, group);
+      this.parts.push({ group, shadow, x: cx, y: cy, width: rect.width, height: rect.height });
       if (area) {
         // The area model: a slab of dough with faint lines between the rows and columns.
         const points: number[] = [];
@@ -535,15 +893,15 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
           gaps.filter((g) => g > lo && g < hi);
         for (const g of inside(shape.rowGaps, rect.y + 0.4, rect.y + rect.height - 0.4)) {
           const [, y] = toLocal(0, g);
-          points.push(cx - rect.width / 2 + 0.2, y, 0.06, cx + rect.width / 2 - 0.2, y, 0.06);
+          points.push(-rect.width / 2 + 0.2, y - cy, 0.06, rect.width / 2 - 0.2, y - cy, 0.06);
         }
         for (const g of inside(shape.colGaps, rect.x + 0.4, rect.x + rect.width - 0.4)) {
           const [x] = toLocal(g, 0);
-          points.push(x, cy - rect.height / 2 + 0.2, 0.06, x, cy + rect.height / 2 - 0.2, 0.06);
+          points.push(x - cx, -rect.height / 2 + 0.2, 0.06, x - cx, rect.height / 2 - 0.2, 0.06);
         }
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-        this.lines.add(
+        group.add(
           new LineSegments(
             geometry,
             new LineBasicMaterial({ color: '#fff3d6', transparent: true, opacity: 0.7 }),
@@ -552,53 +910,34 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       }
     }
     if (frame.look === 'blocks' && !area) {
-      // Outlines around each friendly block of up to 5 × 5 cookies.
-      const points: number[] = [];
+      // Outlines around each friendly block of up to 5 × 5 cookies, on that piece's tin.
       const edges = (count: number) => {
         const out: [number, number][] = [];
         for (let start = 0; start < count; start += 5)
           out.push([start, Math.min(count, start + 5) - 1]);
         return out;
       };
-      for (const piece of shape.pieces)
+      shape.pieces.forEach((piece, index) => {
+        const part = this.parts[this.parts.length === shape.pieces.length ? index : 0];
+        const points: number[] = [];
         for (const [r0, r1] of edges(piece.rows))
           for (const [c0, c1] of edges(piece.cols)) {
-            const left = shape.colX[piece.col + c0] - 0.48;
-            const right = shape.colX[piece.col + c1] + 0.48;
-            const topY = shape.rowY[piece.row + r0] - 0.48;
-            const bottom = shape.rowY[piece.row + r1] + 0.48;
-            const [l, t] = toLocal(left, topY);
-            const [r, b] = toLocal(right, bottom);
-            points.push(
-              l,
-              t,
-              0.03,
-              r,
-              t,
-              0.03,
-              r,
-              t,
-              0.03,
-              r,
-              b,
-              0.03,
-              r,
-              b,
-              0.03,
-              l,
-              b,
-              0.03,
-              l,
-              b,
-              0.03,
-              l,
-              t,
-              0.03,
+            const [l, t] = toLocal(
+              shape.colX[piece.col + c0] - 0.48,
+              shape.rowY[piece.row + r0] - 0.48,
             );
+            const [r, b] = toLocal(
+              shape.colX[piece.col + c1] + 0.48,
+              shape.rowY[piece.row + r1] + 0.48,
+            );
+            const [x0, x1, y0, y1] = [l - part.x, r - part.x, t - part.y, b - part.y];
+            points.push(x0, y0, 0.03, x1, y0, 0.03, x1, y0, 0.03, x1, y1, 0.03);
+            points.push(x1, y1, 0.03, x0, y1, 0.03, x0, y1, 0.03, x0, y0, 0.03);
           }
-      const geometry = new BufferGeometry();
-      geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-      this.lines.add(new LineSegments(geometry, new LineBasicMaterial({ color: '#c98a45' })));
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+        part.group.add(new LineSegments(geometry, new LineBasicMaterial({ color: '#c98a45' })));
+      });
     }
   }
 
@@ -718,37 +1057,42 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const shape = this.shape;
     if (!frame || !shape) return;
     const calm = this.calm;
+    // The stage may drop the pixel ratio on a slow device: particles are sized in pixels.
+    const ratio = this.renderer.getPixelRatio();
+    if (ratio !== this.seenRatio) {
+      this.seenRatio = ratio;
+      this.layoutScene();
+    }
 
-    // The tray slides in for a new order, wobbles at a slip and goes into the oven when baked.
+    // The tray slides in for a new order, wobbles at a slip, thunks at a chop, turns a quarter
+    // turn for "Turn!" and goes into the oven when baked.
     const arrive = (t - this.orderAt) / SLIDE_IN;
     const intoOven =
       frame.phase === 'baked' && this.bakeAt > this.orderAt
         ? smooth((t - this.bakeAt) / INTO_OVEN)
         : 0;
-    const hidden = frame.finished;
-    this.tray.visible = !hidden && intoOven < 1;
+    this.tray.visible = !frame.finished && intoOven < 1;
+    const turn = turnLeft(t - this.turnAt);
+    const chopAge = t - this.chopAt;
+    const thunk = chopAge > CHOP_IMPACT && chopAge < CHOP_IMPACT + 0.3;
     this.trayInner.position.x = arrive < 1 ? (1 - smooth(arrive)) * (shape.width * 1.6) : 0;
-    this.trayInner.position.y = intoOven * shape.height * 0.6;
-    this.trayInner.scale.setScalar(1 - intoOven * 0.75);
-    this.trayInner.rotation.z = calm ? 0 : shake(t, this.wrongAt, 0.5, 0.05);
-    const turning = t - this.turnAt;
-    this.trayInner.rotation.y = turning < 0.5 ? Math.sin((turning / 0.5) * Math.PI) * 0.5 : 0;
+    this.trayInner.position.y =
+      intoOven * shape.height * 0.6 -
+      (thunk ? Math.sin(((chopAge - CHOP_IMPACT) / 0.3) * Math.PI) * 0.08 : 0);
+    this.trayInner.scale.setScalar((1 - intoOven * 0.75) * (1 + (this.turnRatio - 1) * turn));
+    this.trayInner.rotation.set(
+      0,
+      0,
+      (calm ? 0 : shake(t, this.wrongAt, 0.5, 0.05)) + turn * (Math.PI / 2),
+    );
 
     this.updateCookies(frame, shape, t, dt, calm);
-    this.updateKnife(frame, shape, t, dt);
+    this.updateKnife(frame, shape, t, dt, calm);
     this.guideMaterial.opacity = calm ? 0.75 : 0.5 + Math.sin(t * 4) * 0.3;
 
-    // The oven glows hotter as the timer runs, flares at a bake, and turns gold for the streak.
-    const heat = frame.timer === null ? 0.3 : 1 - frame.timer;
-    const flare = Math.max(0, 1 - (t - this.bakeAt - INTO_OVEN * 0.6) / 1.2);
-    this.ovenWindow.emissive.set(heat > 0.75 ? '#ff6a1a' : '#ff9a1f');
-    this.ovenWindow.emissiveIntensity = 0.5 + heat * 0.6 + flare * 1.6;
-    this.ovenLight.intensity = flare * 6 + (frame.golden ? 2 : 0);
-    this.ovenBody.color.set(frame.golden ? '#e0a800' : '#b5523b');
-    this.ovenBody.emissive.set(frame.golden ? '#7a5200' : '#000000');
-    this.paintRing(frame.timer);
+    this.updateOven(frame, t, dt, calm);
     this.warmLight.intensity = frame.golden ? 1.4 + (calm ? 0 : Math.sin(t * 3) * 0.3) : 0;
-    if (!calm && Math.random() < dt * 1.5) this.steam();
+    this.motes.update(calm ? 0 : t);
 
     // Bruno and the customer.
     this.bruno.update(t, {
@@ -758,26 +1102,52 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       cheerAt: Math.max(this.rightAt, this.bakeAt),
       dancing: frame.finished,
       worried: frame.timer !== null && frame.timer < 0.25 && !frame.crispy,
+      look: frame.finished ? 0 : 1,
     });
-    if (frame.finished && !calm && Math.random() < dt * 3) this.flour(true);
-    const pop = easeOutBack((t - this.guestAt) / 0.5);
-    this.guestHolder.children[0]?.position.set(0, (pop - 1) * 1.2, 0);
-    if (this.guest instanceof Animal) this.guest.update(t, calm, this.bakeAt + INTO_OVEN);
+    const pop = popIn(t - this.guestAt, 0.5);
+    this.guest?.root.position.set(0, (pop - 1) * 1.2, 0);
+    const delivered = this.bakeAt + LID_SHUT;
+    const partyCheer = frame.finished
+      ? this.finishedAt + Math.floor(Math.max(0, t - this.finishedAt) / 2.2) * 2.2
+      : -10;
+    if (this.guest instanceof Animal)
+      this.guest.update(t, {
+        calm,
+        cheerAt: frame.finished ? partyCheer : delivered,
+        puzzledAt: this.wrongAt,
+        look: frame.finished ? 0 : -1,
+      });
     else if (this.guest) {
-      if (Math.abs(t - this.bakeAt - INTO_OVEN) < dt) this.guest.cheer(t);
+      const cheerAt = frame.finished ? partyCheer : delivered;
+      if (t >= cheerAt && t - dt < cheerAt) this.guest.cheer(t);
       this.guest.update(t, true, calm);
     }
 
-    // The cake box appears by the customer and its lid closes with a sparkle.
-    const boxAge = t - this.bakeAt - INTO_OVEN;
-    this.box.visible = frame.phase === 'baked' && boxAge > 0 && !frame.finished;
-    if (this.box.visible) {
-      this.boxLid.rotation.x = boxAge < 0.5 ? -1.6 * (1 - smooth(boxAge / 0.5)) : 0;
-      if (boxAge > 0.5 && boxAge - dt <= 0.5) this.sparkle(this.box.position, 10, 0.6);
-    }
-
+    this.updateBox(frame, t, dt, calm);
+    this.updateParty(frame, t, dt, calm);
     this.updateNibbler(frame, shape, t);
-    this.updateParticles(t, dt);
+    this.fx.update(t, dt);
+  }
+
+  /** The oven's fire flickers and glows hotter as the timer runs; it flares at a bake. */
+  private updateOven(frame: BakeryFrame, t: number, dt: number, calm: boolean) {
+    const heat = frame.timer === null ? 0.3 : 1 - frame.timer;
+    const flare = Math.max(0, 1 - (t - this.bakeAt - INTO_OVEN * 0.6) / 1.2);
+    const flicker = calm ? 1 : ovenFlicker(t);
+    const glow = (0.75 + heat * 0.25) * flicker;
+    this.fire.color.setRGB(
+      Math.min(1, 0.8 * glow + flare * 0.3),
+      Math.min(1, 0.72 * glow + flare * 0.3),
+      Math.min(1, 0.62 * glow + flare * 0.2),
+    );
+    this.glowMaterial.opacity = Math.min(0.85, (0.32 + heat * 0.25 + flare * 0.35) * flicker);
+    this.glowMaterial.color.set(frame.golden ? '#ffc840' : heat > 0.75 ? '#ff7a2a' : '#ff9a3c');
+    this.spillMaterial.opacity = Math.min(0.7, (0.28 + heat * 0.2 + flare * 0.3) * flicker);
+    this.ovenLight.intensity = (1.2 + heat * 1.5) * flicker + flare * 6 + (frame.golden ? 2 : 0);
+    this.ovenBody.color.set(frame.golden ? '#e0a800' : '#b5523b');
+    this.ovenBody.emissive.set(frame.golden ? '#7a5200' : '#000000');
+    this.paintRing(frame.timer);
+    if (!calm && Math.random() < dt * 1.6) this.steam();
   }
 
   private updateCookies(
@@ -788,38 +1158,44 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     calm: boolean,
   ) {
     const area = frame.look === 'area' && !frame.cookies;
-    const base = new Color(cookieColor(frame));
+    this.base.set(cookieColor(frame));
     const rows = frame.rows;
     const cols = frame.cols;
-    const pieceOf = (row: number, col: number) =>
-      shape.pieces.findIndex(
-        (p) => row >= p.row && row < p.row + p.rows && col >= p.col && col < p.col + p.cols,
-      );
-    const twins = new Set<number>();
-    shape.pieces.forEach((piece, index) => {
-      if (
-        shape.pieces.some((o, at) => at !== index && o.rows === piece.rows && o.cols === piece.cols)
-      )
-        twins.add(index);
-    });
-    let n = 0;
-    let chipIndex = 0;
     const pulseAge = t - this.pulseAt;
     const twinAge = t - this.twinAt;
     const rightAge = t - this.rightAt;
     const wrongAge = t - this.wrongAt;
+    const chopAge = t - this.chopAt;
+    // Pieces hold together until the blade lands, then part.
+    const holding = chopAge >= 0 && chopAge < CHOP_IMPACT;
     const rate = calm ? 30 : 9;
+    const squash = calm ? 0 : chopSquash(chopAge);
+    const line = this.chopLine;
+    const lit = frame.lit;
+    const litRate = calm ? 40 : 14;
+    const pieces = shape.pieces;
+    const perPiece = pieces.length === this.parts.length;
+    this.drift.fill(0);
+    let n = 0;
+    let chipIndex = 0;
     for (let row = 0; row < rows; row++)
       for (let col = 0; col < cols; col++) {
         const tx = shape.colX[col] - shape.width / 2;
         const ty = shape.height / 2 - shape.rowY[row];
         const spot = (this.spots[n] ??= { x: tx, y: ty });
-        spot.x = approach(spot.x, tx, rate, dt);
-        spot.y = approach(spot.y, ty, rate, dt);
-        const piece = pieceOf(row, col);
-        const local = piece >= 0 ? row - shape.pieces[piece].row : row;
-        let scale = 1;
-        this.tint.copy(base);
+        if (!holding) {
+          spot.x = approach(spot.x, tx, rate, dt);
+          spot.y = approach(spot.y, ty, rate, dt);
+        }
+        const piece = pieceIndex(shape, row, col);
+        const local = piece >= 0 ? row - pieces[piece].row : row;
+        const slot = perPiece && piece >= 0 ? piece : 0;
+        this.drift[slot * 3] += spot.x - tx;
+        this.drift[slot * 3 + 1] += spot.y - ty;
+        this.drift[slot * 3 + 2] += 1;
+        const hop = calm ? 0 : pieceHop(chopAge - CHOP_IMPACT - slot * 0.05).lift;
+        let scale = 1 + hop * 0.06;
+        this.tint.copy(this.base);
         if (frame.pulses && pulseAge < 4) {
           const pulse = frame.pulse;
           const hit =
@@ -831,37 +1207,50 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
             const age = pulseAge - delay;
             if (age > 0 && age < 0.45) {
               scale += Math.sin((age / 0.45) * Math.PI) * 0.35;
-              this.tint.lerp(new Color('#fff3b0'), Math.sin((age / 0.45) * Math.PI) * 0.6);
+              this.tint.lerp(PULSE, Math.sin((age / 0.45) * Math.PI) * 0.6);
             }
           }
         }
-        if (twins.has(piece) && twinAge < 1.4) {
+        if (this.twinPieces[piece] && twinAge < 1.4) {
           const flash = Math.max(0, Math.sin(twinAge * Math.PI * 2.8));
-          this.tint.lerp(new Color('#ffe14d'), flash * 0.75);
+          this.tint.lerp(TWIN, flash * 0.75);
           scale += flash * 0.12;
         }
         if (piece === frame.active && frame.phase === 'pieces' && wrongAge < 0.9)
-          this.tint.lerp(new Color('#ff9ab4'), Math.sin((wrongAge / 0.9) * Math.PI) * 0.6);
+          this.tint.lerp(WRONG, Math.sin((wrongAge / 0.9) * Math.PI) * 0.6);
         if (
           rightAge < 0.6 &&
           (frame.phase === 'pieces' || frame.phase === 'total' || frame.phase === 'baked')
         )
           scale += Math.sin((rightAge / 0.6) * Math.PI) * 0.08;
-        this.dummy.position.set(spot.x, spot.y, 0.02);
+        // The row or column under the finger.
+        const under = !!lit && (lit.dir === 'rows' ? row === lit.index : col === lit.index);
+        const glow = (this.litGlow[n] = approach(this.litGlow[n], under ? 1 : 0, litRate, dt));
+        if (glow > 0.01) {
+          this.tint.lerp(LIT, glow * 0.55);
+          scale += glow * 0.09;
+        }
+        // Cookies by the cut squash flat and spread as the blade lands.
+        let spread = 1;
+        let flat = 1;
+        if (squash) {
+          const off = line.rows ? Math.abs(spot.y - line.y) : Math.abs(spot.x - line.x);
+          const near = Math.max(0, 1 - off / 1.6);
+          spread = 1 + squash * near * 0.16;
+          flat = 1 - squash * near * 0.45;
+        }
+        this.dummy.position.set(spot.x, spot.y + hop * 0.16, 0.02 + hop * 0.3);
         this.dummy.rotation.set(0, 0, ((row * 7 + col * 3) % 5) * 0.3);
-        this.dummy.scale.setScalar(area ? 0 : scale);
+        if (area) this.dummy.scale.setScalar(0);
+        else this.dummy.scale.set(scale * spread, scale * spread, scale * flat);
         this.dummy.updateMatrix();
         this.cookies.setMatrixAt(n, this.dummy.matrix);
         this.cookies.setColorAt(n, this.tint);
-        const matrix = this.dummy.matrix;
-        for (const [cx, cy] of [
-          [-0.15, 0.1],
-          [0.14, 0.02],
-          [-0.02, -0.17],
-        ]) {
-          const chip = new Matrix4().makeTranslation(cx, cy, 0.15);
-          this.chips.setMatrixAt(chipIndex++, matrix.clone().multiply(chip));
-        }
+        for (const offset of CHIPS)
+          this.chips.setMatrixAt(
+            chipIndex++,
+            this.chipMatrix.multiplyMatrices(this.dummy.matrix, offset),
+          );
         n++;
       }
     this.cookies.count = n;
@@ -869,6 +1258,39 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.cookies.instanceMatrix.needsUpdate = true;
     this.chips.instanceMatrix.needsUpdate = true;
     if (this.cookies.instanceColor) this.cookies.instanceColor.needsUpdate = true;
+
+    // Each tin rides along with its cookies and hops with them; its shadow stays on the counter.
+    this.parts.forEach((part, index) => {
+      const count = this.drift[index * 3 + 2] || 1;
+      const dx = this.drift[index * 3] / count;
+      const dy = this.drift[index * 3 + 1] / count;
+      const hop = calm ? { lift: 0, squash: 0 } : pieceHop(chopAge - CHOP_IMPACT - index * 0.05);
+      part.group.position.set(part.x + dx, part.y + dy + hop.lift * 0.16, hop.lift * 0.3);
+      part.group.scale.set(1 + hop.lift * 0.03 + hop.squash * 0.02, 1 + hop.lift * 0.03, 1);
+      part.shadow.position.set(part.x + dx + 0.18, part.y + dy - 0.3, -0.45);
+      part.shadow.scale.set(
+        part.width * 1.18 + hop.lift * 0.3,
+        part.height * 1.18 + hop.lift * 0.3,
+        1,
+      );
+    });
+
+    // The soft strip behind the lit row.
+    const strip = this.litStrip;
+    if (lit) {
+      const rowsLit = lit.dir === 'rows';
+      const at = rowsLit ? shape.rowY[lit.index] : shape.colX[lit.index];
+      if (at !== undefined) {
+        strip.position.set(
+          rowsLit ? 0 : at - shape.width / 2,
+          rowsLit ? shape.height / 2 - at : 0,
+          0.01,
+        );
+        strip.scale.set(rowsLit ? shape.width + 0.9 : 2.1, rowsLit ? 2.1 : shape.height + 0.9, 1);
+      }
+    }
+    this.litMaterial.opacity = approach(this.litMaterial.opacity, lit ? 1 : 0, litRate, dt);
+    strip.visible = this.litMaterial.opacity > 0.01;
 
     // The ghost row: see-through cookies, nibbled away one by one after the full tray is named.
     let g = 0;
@@ -885,7 +1307,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
         const y = shape.height / 2 - shape.rowY[row];
         if (gone > 0 && gone < 0.2 && !this.ghostSpots[index]) {
           this.ghostSpots[index] = { x, y };
-          this.crumbs(x, y);
+          this.crumbs(x, y, 5, false);
         }
         this.dummy.position.set(x, y, 0.02);
         this.dummy.rotation.set(0, 0, 0);
@@ -899,31 +1321,60 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
 
     // Sugar lines: dotted lines along every fifth gap, so the friendly rows stand out.
     let s = 0;
-    const dot = (x: number, y: number) => {
-      if (s >= 240) return;
-      this.dummy.position.set(x, y, 0.04);
-      this.dummy.scale.setScalar(1);
-      this.dummy.updateMatrix();
-      this.sugar.setMatrixAt(s++, this.dummy.matrix);
-    };
     if (!area) {
       for (let row = 5; row < shape.rowY.length; row += 5) {
         const y = shape.height / 2 - (shape.rowY[row - 1] + shape.rowY[row]) / 2;
-        for (let x = 0.4; x < shape.width - 0.3; x += 0.32) dot(x - shape.width / 2, y);
+        for (let x = 0.4; x < shape.width - 0.3 && s < 240; x += 0.32)
+          this.setSugar(s++, x - shape.width / 2, y);
       }
       for (let col = 5; col < shape.colX.length; col += 5) {
         const x = (shape.colX[col - 1] + shape.colX[col]) / 2 - shape.width / 2;
-        for (let y = 0.4; y < shape.height - 0.3; y += 0.32) dot(x, shape.height / 2 - y);
+        for (let y = 0.4; y < shape.height - 0.3 && s < 240; y += 0.32)
+          this.setSugar(s++, x, shape.height / 2 - y);
       }
     }
     this.sugar.count = s;
     this.sugar.instanceMatrix.needsUpdate = true;
   }
 
-  private updateKnife(frame: BakeryFrame, shape: TrayGeometry, t: number, dt: number) {
-    const chopping = t - this.chopAt < CHOP_TIME;
+  private setSugar(index: number, x: number, y: number) {
+    this.dummy.position.set(x, y, 0.04);
+    this.dummy.rotation.set(0, 0, 0);
+    this.dummy.scale.setScalar(1);
+    this.dummy.updateMatrix();
+    this.sugar.setMatrixAt(index, this.dummy.matrix);
+  }
+
+  private updateKnife(
+    frame: BakeryFrame,
+    shape: TrayGeometry,
+    t: number,
+    dt: number,
+    calm: boolean,
+  ) {
+    const chopAge = t - this.chopAt;
+    const chopping = chopAge >= 0 && chopAge < CHOP_TIME;
     this.knife.visible = frame.phase === 'cut' || chopping;
+    this.knifeShadow.visible = this.knife.visible;
     if (!this.knife.visible) return;
+    const shadow = this.knifeShadow.material as MeshBasicMaterial;
+    if (chopping) {
+      // The blade stays on the line it cut until the chop is over.
+      const line = this.chopLine;
+      const { lift, tilt } = knifeChop(chopAge);
+      const up = calm ? Math.min(lift, 0.2) : lift;
+      this.blade.scale.set(line.length, 1, 1);
+      this.knifeHandle.position.set(-line.length / 2 - 0.62 + this.handleShift(line.rows), 0, 0);
+      this.knife.position.set(line.x, line.y + up * 0.35, 0.55 + up);
+      this.knife.rotation.set(line.rows ? tilt : 0, line.rows ? 0 : -tilt, line.angle);
+      this.knife.scale.setScalar(1 + up * 0.12);
+      this.knifeShadow.position.set(line.x + 0.1, line.y - 0.12, 0.03);
+      this.knifeShadow.rotation.z = line.angle;
+      this.knifeShadow.scale.set(line.length + 1.4 + up, 0.9 + up * 0.8, 1);
+      shadow.opacity = 0.28 - up * 0.12;
+      if (!calm && chopAge >= CHOP_IMPACT && chopAge - dt < CHOP_IMPACT) this.chopCrumbs();
+      return;
+    }
     const knife = frame.knife ?? { dir: 'rows' as const, at: 1 };
     const rows = knife.dir === 'rows';
     const gap = rows ? (shape.rowGaps[knife.at - 1] ?? 0) : (shape.colGaps[knife.at - 1] ?? 0);
@@ -932,19 +1383,25 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       ? { x: -0.1, y: shape.height / 2 - gap, angle: 0 }
       : { x: gap - shape.width / 2, y: 0.1, angle: -Math.PI / 2 };
     if (!this.knifeAt.ready || this.knifeAt.angle !== target.angle)
-      this.knifeAt = { ...target, ready: true };
+      Object.assign(this.knifeAt, target, { ready: true });
     this.knifeAt.x = approach(this.knifeAt.x, target.x, 18, dt);
     this.knifeAt.y = approach(this.knifeAt.y, target.y, 18, dt);
     this.blade.scale.set(length, 1, 1);
     this.blade.position.set(0, 0, 0);
-    this.knifeHandle.position.set(-length / 2 - 0.62, 0, 0.0);
+    this.knifeHandle.position.set(-length / 2 - 0.62 + this.handleShift(rows), 0, 0.0);
     this.knife.position.set(this.knifeAt.x, this.knifeAt.y, 0.55);
     this.knife.rotation.set(0, 0, target.angle);
-    if (chopping) {
-      const age = (t - this.chopAt) / CHOP_TIME;
-      this.knife.position.z = 0.55 - Math.sin(age * Math.PI) * 0.5;
-      this.knife.rotation.x = Math.sin(age * Math.PI) * 0.25;
-    }
+    this.knife.scale.setScalar(1);
+    this.knifeShadow.position.set(this.knifeAt.x + 0.1, this.knifeAt.y - 0.12, 0.03);
+    this.knifeShadow.rotation.z = target.angle;
+    this.knifeShadow.scale.set(length + 1.4, 0.9, 1);
+    shadow.opacity = 0.28;
+  }
+
+  /** Moves the knife's handle in over the tray's edge when the board has no room beside it. */
+  private handleShift(rows: boolean) {
+    const room = rows ? this.handleRoom.left : this.handleRoom.top;
+    return Math.max(0, Math.min(0.95, 1.3 - room));
   }
 
   /** A little dragon swoops along the ghost row and nibbles it. */
@@ -986,6 +1443,93 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.nibbler.update(t, true, this.calm);
   }
 
+  /** The box pops up by the customer, its lid shuts with a burst of stars, and it steams. */
+  private updateBox(frame: BakeryFrame, t: number, dt: number, calm: boolean) {
+    const boxAge = t - this.bakeAt - INTO_OVEN;
+    this.box.visible = frame.phase === 'baked' && boxAge > 0 && !frame.finished;
+    if (!this.box.visible) return;
+    const shut = LID_SHUT - INTO_OVEN;
+    this.boxLid.rotation.x = boxAge < shut ? -1.6 * (1 - smooth(boxAge / shut)) : 0;
+    const pop = popIn(boxAge, 0.35);
+    // A squash as the lid slams, then round again.
+    const slam =
+      boxAge > shut && boxAge < shut + 0.3 ? Math.sin(((boxAge - shut) / 0.3) * Math.PI) : 0;
+    const base = this.boxSize;
+    this.box.scale.set(base * pop * (1 + slam * 0.1), base * pop * (1 - slam * 0.12), base * pop);
+    if (boxAge >= shut && boxAge - dt < shut) {
+      this.sparkle(this.box.position, calm ? 8 : 16, base * 1.1, 2);
+      if (!calm) this.sparkle(this.box.position, 10, base * 0.6, 3.2);
+    }
+    // Warm wisps from the fresh bake inside.
+    if (!calm && boxAge > shut && Math.random() < dt * 3) {
+      const top = this.box.localToWorld(this.v1.set((Math.random() - 0.5) * 0.4, 0.8, 0));
+      this.fx.spawn(
+        t,
+        PUFF,
+        top.x,
+        top.y,
+        top.z,
+        0,
+        base * 0.9,
+        0,
+        1.8,
+        base * 0.55,
+        STEAM,
+        0.45,
+        1.4,
+        0,
+        0,
+        base * 0.4,
+        3,
+      );
+    }
+  }
+
+  /** The finished day: the cake pops up by Bruno, sprinkles rain and stars burst over it. */
+  private updateParty(frame: BakeryFrame, t: number, dt: number, calm: boolean) {
+    this.cake.visible = this.partyGlow.visible = frame.finished;
+    if (!frame.finished) return;
+    const age = t - this.finishedAt;
+    const swell = smooth(age / 0.8);
+    this.partyMaterial.opacity = swell * (calm ? 0.55 : 0.5 + Math.sin(t * 4) * 0.1);
+    const base = this.cakeSize;
+    this.cake.scale.setScalar(Math.max(0.001, base * popIn(age - 0.2, 0.55)));
+    for (const [index, flame] of this.flames.entries())
+      flame.scale.set(1, calm ? 1.7 : 1.5 + Math.sin(t * 17 + index * 2) * 0.35, 1);
+    if (age > 0.75 && t >= this.nextBurst) {
+      this.nextBurst = t + (calm ? 1e9 : 1.4);
+      const top = this.cake.localToWorld(this.v2.set(0, 1.3, 0));
+      this.sparkle(top, 16, base * 0.8, 2.4);
+    }
+    if (calm) return;
+    // Sprinkles flutter down over the whole bakery.
+    const rate = age < 3 ? 26 : 10;
+    const fall = this.height * this.pixel(CAST_DEPTH - 2);
+    for (let count = Math.floor(rate * dt + Math.random()); count > 0; count--) {
+      const from = this.anchor(Math.random(), -0.03, CAST_DEPTH - 2, this.v2);
+      this.fx.spawn(
+        t,
+        CRUMB,
+        from.x,
+        from.y,
+        from.z,
+        0,
+        -fall * (0.28 + Math.random() * 0.12),
+        0,
+        3.6,
+        fall * 0.022,
+        SPRINKLES[Math.floor(Math.random() * SPRINKLES.length)],
+        1,
+        0,
+        0,
+        0,
+        fall * 0.06,
+        3 + Math.random() * 2,
+      );
+    }
+    if (Math.random() < dt * 2.5) this.flour(true);
+  }
+
   private paintRing(share: number | null) {
     const value = share === null ? -2 : Math.round(share * 50) / 50;
     if (value === this.ringShare) return;
@@ -1009,116 +1553,125 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.ringTexture.needsUpdate = true;
   }
 
-  // ---- Particles: flour puffs, sparkles, crumbs and steam ----------------------------------
+  // ---- Particles: flour puffs, sparkles, crumbs and steam, all from one pool -----------------
 
-  private emit(mesh: Mesh, velocity: Vector3, life: number, grow: number, fall: number) {
-    this.particles.push({ mesh, velocity, born: this.elapsed, life, grow, fall });
-    this.scene.add(mesh);
-  }
-
-  /** A puff of flour by the tray at a slip, or around Bruno while he dances. */
+  /** A soft puff of flour off the tray's lower corners at a slip, or round Bruno as he dances. */
   private flour(dance = false) {
-    if (this.calm && !dance) return;
-    const origin = dance ? this.brunoHolder.position.clone() : this.tray.position.clone();
-    const spread = dance ? this.brunoHolder.scale.x * 2 : this.trayScale * 5;
-    for (let index = 0; index < (dance ? 2 : 7); index++) {
-      const mesh = new Mesh(
-        this.puff,
-        new MeshStandardMaterial({
-          color: '#ffffff',
-          transparent: true,
-          opacity: 0.8,
-          depthWrite: false,
-        }),
-      );
-      mesh.position
-        .copy(origin)
-        .add(
-          new Vector3((Math.random() - 0.5) * spread, (Math.random() - 0.3) * spread * 0.6, 0.6),
-        );
-      mesh.scale.setScalar(this.trayScale * 2.2);
-      this.emit(
-        mesh,
-        new Vector3((Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.5, 0),
+    if (this.calm) return;
+    const t = this.elapsed;
+    const origin = dance ? this.brunoHolder.position : this.tray.position;
+    const unit = dance ? this.brunoHolder.scale.x : this.trayScale;
+    const half = dance ? unit * 1.1 : (this.shape?.width ?? 6) * this.trayScale * 0.5;
+    const low = dance ? 0 : -(this.shape?.height ?? 4) * this.trayScale * 0.5;
+    for (let index = 0; index < (dance ? 2 : 6); index++) {
+      const side = index % 2 ? 1 : -1;
+      this.fx.spawn(
+        t,
+        PUFF,
+        origin.x + side * half * (0.75 + Math.random() * 0.3),
+        origin.y + low + Math.random() * unit * 0.6,
+        origin.z + 0.4,
+        side * unit * (0.3 + Math.random() * 0.5),
+        unit * (0.6 + Math.random() * 0.6),
+        0,
+        1.1,
+        unit * (dance ? 0.8 : 1.5),
+        WHITE,
+        0.6,
         1.2,
-        1.6,
         0,
+        1.5,
       );
     }
   }
 
-  private sparkle(at: Vector3, count: number, size: number) {
+  /** Stars bursting out from `at`, `size` world units across. */
+  private sparkle(at: Vector3, count: number, size: number, speed = 1.6) {
+    const t = this.elapsed;
     for (let index = 0; index < count; index++) {
-      const mesh = new Mesh(
-        this.spark,
-        new MeshStandardMaterial({
-          color: '#fff3a0',
-          emissive: '#ffcc33',
-          emissiveIntensity: 1,
-          transparent: true,
-        }),
-      );
-      mesh.position.copy(at);
-      mesh.scale.setScalar(size);
-      const angle = (index / count) * Math.PI * 2;
-      this.emit(
-        mesh,
-        new Vector3(Math.cos(angle) * 1.6, Math.sin(angle) * 1.6 + 1, 0.4),
+      const angle = (index / count) * Math.PI * 2 + Math.random() * 0.3;
+      const pace = size * speed * (0.8 + Math.random() * 0.5);
+      this.fx.spawn(
+        t,
+        STAR,
+        at.x,
+        at.y + size * 0.4,
+        at.z + size * 0.4,
+        Math.cos(angle) * pace,
+        Math.sin(angle) * pace + size * 0.6,
+        0,
         0.9,
-        0,
-        0,
+        size * 0.55,
+        GOLD,
+        1,
+        -0.5,
+        size * 1.5,
+        2,
       );
     }
   }
 
-  private crumbs(x: number, y: number) {
-    const world = this.trayInner.localToWorld(new Vector3(x, y, 0.2));
-    for (let index = 0; index < 5; index++) {
-      const mesh = new Mesh(this.crumb, paint('#d9a066'));
-      mesh.position.copy(world);
-      mesh.scale.setScalar(this.trayScale * 1.5);
-      this.emit(
-        mesh,
-        new Vector3((Math.random() - 0.5) * 1.5, Math.random() * 1.5, 0.5),
-        0.8,
-        0,
-        6,
+  /** Crumbs flying from a spot on the tray (tray units), dough-coloured with a chip or two. */
+  private crumbs(x: number, y: number, count: number, puff: boolean) {
+    const t = this.elapsed;
+    const s = this.trayScale;
+    const at = this.trayInner.localToWorld(this.v1.set(x, y, 0.3));
+    for (let index = 0; index < count; index++)
+      this.fx.spawn(
+        t,
+        CRUMB,
+        at.x,
+        at.y,
+        at.z,
+        (Math.random() - 0.5) * 3 * s,
+        (1 + Math.random() * 2) * s,
+        0.5 * s,
+        0.75,
+        (0.1 + Math.random() * 0.08) * s,
+        index % 4 ? CRUMB_COLOUR : CHIP_COLOUR,
+        1,
+        -0.3,
+        9 * s,
       );
+    if (puff)
+      this.fx.spawn(t, PUFF, at.x, at.y, at.z, 0, 0.5 * s, 0, 0.7, s * 0.9, WHITE, 0.45, 1, 0, 2);
+  }
+
+  /** Where the blade lands: crumbs spray up all along the cut. */
+  private chopCrumbs() {
+    const line = this.chopLine;
+    const steps = Math.max(3, Math.round(line.length / 1.4));
+    for (let index = 0; index < steps; index++) {
+      const along = (index + 0.5) / steps - 0.5;
+      const x = line.rows ? line.x + along * line.length : line.x;
+      const y = line.rows ? line.y : line.y + along * line.length;
+      this.crumbs(x, y, 3, index % 2 === 0);
     }
   }
 
+  /** A curl of steam from the oven's chimney. */
   private steam() {
-    const top = this.oven.localToWorld(new Vector3(0.8, 2, -0.2));
-    const mesh = new Mesh(
-      this.puff,
-      new MeshStandardMaterial({
-        color: '#ffffff',
-        transparent: true,
-        opacity: 0.5,
-        depthWrite: false,
-      }),
+    const s = this.oven.scale.x;
+    const top = this.oven.localToWorld(this.v1.set(0.8, 2.05, -0.2));
+    this.fx.spawn(
+      this.elapsed,
+      PUFF,
+      top.x,
+      top.y,
+      top.z,
+      0.1 * s,
+      1.3 * s,
+      0,
+      2.6,
+      s * 0.9,
+      STEAM,
+      0.55,
+      1.4,
+      0,
+      0.2,
+      0.45 * s,
+      2.4,
     );
-    mesh.position.copy(top);
-    mesh.scale.setScalar(this.oven.scale.x * 0.8);
-    this.emit(mesh, new Vector3(0.1, 0.7, 0).multiplyScalar(this.oven.scale.x * 2), 2.2, 1.2, 0);
-  }
-
-  private updateParticles(t: number, dt: number) {
-    for (const particle of [...this.particles]) {
-      const age = t - particle.born;
-      const material = particle.mesh.material as MeshStandardMaterial;
-      if (age > particle.life) {
-        particle.mesh.removeFromParent();
-        material.dispose();
-        this.particles.splice(this.particles.indexOf(particle), 1);
-        continue;
-      }
-      particle.velocity.y -= particle.fall * dt;
-      particle.mesh.position.addScaledVector(particle.velocity, dt);
-      particle.mesh.rotation.z += dt * 3;
-      if (particle.grow) particle.mesh.scale.multiplyScalar(1 + particle.grow * dt);
-      if (material.transparent) material.opacity = Math.max(0, (1 - age / particle.life) * 0.8);
-    }
   }
 
   // ---- Clean-up -----------------------------------------------------------------------------
@@ -1136,11 +1689,15 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       this.sheetMetal,
       this.parchment,
       this.cakePaper,
+      this.doughSlab,
       this.guideMaterial,
+      this.shadowMaterial,
+      this.blobMaterial,
+      this.quad,
     ]);
     root.traverse((object) => {
       if (!(object instanceof Mesh || object instanceof LineSegments)) return;
-      object.geometry.dispose();
+      if (!shared.has(object.geometry)) object.geometry.dispose();
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials)
         if (!keepShared || !shared.has(material)) material.dispose();
@@ -1148,9 +1705,22 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   }
 
   override dispose() {
-    for (const particle of this.particles) particle.mesh.removeFromParent();
+    this.fx.dispose();
+    this.motes.dispose();
     this.ringTexture.dispose();
     this.menuTexture.dispose();
+    for (const texture of Object.values(this.textures) as Texture[]) texture.dispose();
     super.dispose();
+    this.quad.dispose();
   }
+}
+
+/** Which piece a cookie is in, without allocating. */
+function pieceIndex(shape: TrayGeometry, row: number, col: number): number {
+  const pieces = shape.pieces;
+  for (let index = 0; index < pieces.length; index++) {
+    const p = pieces[index];
+    if (row >= p.row && row < p.row + p.rows && col >= p.col && col < p.col + p.cols) return index;
+  }
+  return -1;
 }

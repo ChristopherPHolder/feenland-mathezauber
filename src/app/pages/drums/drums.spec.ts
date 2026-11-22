@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { drumTranslations } from './drum-messages';
 import { DrumPlay } from './drum-round';
 import { DrumScores } from './drum-scores';
@@ -106,7 +106,7 @@ describe('the mushroom drums', () => {
         }
       }
     }
-    wait(fixture, 2500);
+    wait(fixture, 3600);
     const outcome = element(fixture).querySelector('app-drum-outcome')!;
     expect(outcome.querySelector('h2')!.textContent).toContain(en.perfect);
     expect(outcome.querySelectorAll('.star.earned').length).toBe(3);

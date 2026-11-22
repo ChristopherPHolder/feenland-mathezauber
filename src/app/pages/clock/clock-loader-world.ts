@@ -2,7 +2,7 @@ import { Group, InstancedMesh, Matrix4, Mesh, TorusGeometry, Vector3 } from 'thr
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { BRONZE, FACE, INK } from './clock-frame';
-import { Kit, PipModel } from './clock-models';
+import { Kit, PIP_LID, PipModel } from './clock-models';
 
 /** One full sweep of the long hand takes this long; the scene loops on it. */
 export const SWEEP_SECONDS = 3;
@@ -138,7 +138,7 @@ export class ClockLoaderWorld extends Stage implements StateWorld<null> {
     this.bell.rotation.z = swing;
     this.pip.head.rotation.z = calm ? 0 : Math.sin(t * 1.5) * 0.12;
     const blink = !calm && t % 3.4 > 3.25;
-    for (const lid of this.pip.lids) lid.scale.y = blink ? 1 : 0.001;
+    for (const lid of this.pip.lids) lid.scale.y = blink ? PIP_LID : 0.001;
   }
 
   override dispose() {

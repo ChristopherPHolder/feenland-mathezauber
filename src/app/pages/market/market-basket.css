@@ -170,25 +170,26 @@ button {
   color: #60401e;
   white-space: nowrap;
 }
-.goods[aria-pressed='true'] .tag {
+.goods.picked .tag {
   background: #e4f2cb;
   border-color: #396944;
 }
-.picked {
+.count {
   position: absolute;
-  right: 6%;
+  right: 4%;
   top: 0;
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
+  min-width: 30px;
+  height: 30px;
+  padding-inline: 5px;
+  box-sizing: border-box;
+  border-radius: 15px;
   background: #286446;
   color: #fff;
-}
-.picked ui-icon {
-  width: 16px;
-  height: 16px;
+  font-weight: 800;
+  font-size: 17px;
+  box-shadow: 0 2px #173d2b;
 }
 .counter {
   background: var(--parchment);
@@ -237,7 +238,7 @@ h3 span {
   border: 1px solid #bf9565;
   border-radius: 10px;
 }
-.return span {
+.return .minus {
   position: absolute;
   right: -1px;
   top: -3px;
@@ -252,6 +253,22 @@ h3 span {
   flex-basis: 100%;
   font-weight: 600;
   color: #8f3025;
+}
+.warning.ready {
+  color: #245e4b;
+}
+.return .many {
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #286446;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 20px;
 }
 .counter .primary {
   min-height: 48px;
@@ -365,4 +382,284 @@ button:focus-visible {
   bottom: 35%;
   left: calc(18% + var(--slot)*14%);
   transform: rotate(calc((var(--slot) - 1)*12deg));
+}
+
+/* The errand board: one card per friend's picture list, and the child's own shopping. */
+.errands {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 18px);
+  padding: 10px clamp(10px, 3vw, 36px) clamp(14px, 3vw, 28px);
+}
+.errands li {
+  display: grid;
+}
+.errands li:last-child {
+  grid-column: 1 / -1;
+}
+.errand-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 10px;
+  text-align: start;
+  color: inherit;
+  background: #fffaf0;
+  border: 2px solid #dcad58;
+  border-radius: 16px;
+  box-shadow: 0 4px #c58f4d;
+}
+.errand-card.done {
+  border-color: #396944;
+  box-shadow: 0 4px #396944;
+}
+.friend,
+.own-art {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f2cc93;
+  font-size: 30px;
+  line-height: 1;
+}
+.own-art {
+  object-fit: contain;
+  padding: 4px;
+  box-sizing: border-box;
+}
+.card-title {
+  align-self: end;
+  font-weight: 700;
+  font-size: clamp(18px, 2.2vw, 23px);
+  line-height: 1.1;
+  color: #214d40;
+}
+.card-purse {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  justify-self: start;
+  padding: 1px 8px;
+  border: 2px solid #dcad58;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 700;
+  color: #60401e;
+}
+.card-list {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.own {
+  grid-template-rows: auto auto;
+}
+.sticker {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  background: #f1bd50;
+  color: #4a2e10;
+  font-weight: 800;
+  font-size: 15px;
+  transform: rotate(7deg);
+  box-shadow: 0 2px #a46f1d;
+}
+.sticker ui-icon {
+  width: 16px;
+  height: 16px;
+}
+@media (min-width: 1000px) {
+  .errands {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 700px) {
+  .chip .pic {
+    width: 52px;
+    height: 52px;
+  }
+  .chip .choice {
+    font-size: 16px;
+  }
+}
+/* A picture-list line: the treat (or a ? for a free choice), how many, and a tick when done. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px 2px 2px;
+  border: 1px dashed #b5864f;
+  border-radius: 12px;
+  background: #fff1ce;
+}
+.chip.done {
+  border: 1px solid #396944;
+  background: #e4f2cb;
+}
+.pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.pic img {
+  width: 100%;
+  height: auto;
+}
+.mystery {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px dashed #9c6a3f;
+  border-radius: 50%;
+  font-weight: 800;
+  color: #6f4527;
+}
+.tick {
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #286446;
+  color: #fff;
+}
+.tick ui-icon {
+  width: 13px;
+  height: 13px;
+}
+.times {
+  font-weight: 800;
+  font-size: 18px;
+  color: #5b3a22;
+}
+.choice {
+  max-width: 9em;
+  font-size: 14px;
+  line-height: 1.1;
+}
+.shopping-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.friend-badge {
+  font-size: 0.8em;
+}
+
+/* Sideways phones: a short header, every errand in one row, the basket beside the shelves. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .awning {
+    height: 12px;
+    border-bottom-width: 3px;
+  }
+  .shopfront {
+    padding-block: 6px 0;
+  }
+  .keeper {
+    width: 52px;
+  }
+  h2 {
+    font-size: 26px;
+  }
+  .greeting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .shopping-list {
+    margin: 0;
+  }
+  .chip .pic {
+    width: 34px;
+    height: 34px;
+  }
+  .chip .choice {
+    font-size: 14px;
+  }
+  .errands {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-block: 8px 12px;
+  }
+  .errands li:last-child {
+    grid-column: auto;
+  }
+  .own {
+    grid-template-rows: auto auto 1fr;
+  }
+  .friend,
+  .own-art {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+  .stall:has(.display) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 28%);
+  }
+  .awning,
+  .shopfront {
+    grid-column: 1 / -1;
+  }
+  .shelf-switch {
+    grid-column: 1;
+    padding: 4px;
+  }
+  .display {
+    grid-column: 1;
+    padding-bottom: 6px;
+  }
+  .plinth img {
+    width: auto;
+    height: min(22vh, 100px);
+  }
+  .tag {
+    font-size: 16px;
+    padding: 3px 7px;
+  }
+  .counter {
+    grid-column: 2;
+    grid-row: 3 / 5;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    padding: 10px;
+  }
+  .basket {
+    flex: none;
+  }
+  .counter .primary {
+    margin-top: auto;
+  }
+  .exit {
+    margin-top: 2px;
+  }
 }

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { DragonFace } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
-import { DAY_DRAGONS } from '../hatchery/dragons';
+import { DAY_DRAGONS } from '../../core/dragons/dragons';
 import { SPRITE_LOOKS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
 

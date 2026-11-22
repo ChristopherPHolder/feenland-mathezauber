@@ -13,7 +13,7 @@
   --pour: 0s;
 }
 :host(.is-3d) {
-  --pour: 1.25s;
+  --pour: 1.45s;
 }
 .glow {
   position: absolute;

@@ -88,6 +88,14 @@ describe('clock levels', () => {
       }
   });
 
+  it('never puts two events at the same time of day', () => {
+    for (const stage of clockStages)
+      for (let seed = 1; seed <= 40; seed++) {
+        const times = createRound(stage, seeded(seed)).map((turn) => turn.time);
+        expect(new Set(times).size).toBe(times.length);
+      }
+  });
+
   it('asks "how long" across the hour, so the first hop goes to the full hour', () => {
     for (let seed = 1; seed <= 40; seed++)
       for (const turn of createRound(clockStage('clock-11')!, seeded(seed))) {
@@ -158,6 +166,31 @@ describe('checking an answer', () => {
     const labels = timeChoices(turn, seeded(1)).map((time) => digital(time, '24'));
     expect(labels).toContain('7:00');
     expect(labels).toContain('19:00');
+  });
+
+  it('keeps wrong choices to the minute words the level teaches', () => {
+    const allowed: Record<string, readonly number[]> = {
+      'clock-1': [0],
+      'clock-2': [0, 30],
+      'clock-3': [0, 15, 30, 45],
+      'clock-4': [0, 15, 30, 45],
+    };
+    for (const [id, minutes] of Object.entries(allowed))
+      for (let seed = 1; seed <= 30; seed++)
+        for (const turn of createRound(clockStage(id)!, seeded(seed))) {
+          if (turn.task !== 'pick') continue;
+          for (const choice of timeChoices(turn, seeded(seed)))
+            expect(minutes).toContain(minuteOf(choice));
+        }
+  });
+
+  it('offers twelve o’clock at o’clock, the long hand read as the hour', () => {
+    const turn = item({ task: 'pick', show: 'words', time: at(8), rule: 'hour' });
+    for (let seed = 1; seed <= 10; seed++) {
+      const labels = timeChoices(turn, seeded(seed)).map((time) => digital(wrapDial(time)));
+      expect(labels).toContain('12:00');
+      expect(labels.some((label) => label === '7:00' || label === '9:00')).toBe(true);
+    }
   });
 
   it('offers the hour after for half past, the classic halb mix-up', () => {

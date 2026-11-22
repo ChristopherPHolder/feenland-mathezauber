@@ -61,6 +61,8 @@ export interface BakeryFrame {
   readonly bakes: number;
   readonly nibbles: number;
   readonly pulses: number;
+  /** The row (or column) under the child's finger or pointer, lit so it reads as one row. */
+  readonly lit: { readonly dir: CutDir; readonly index: number } | null;
   /** What the last pulse was about: one piece's rows, every piece, one row, or the ghost row. */
   readonly pulse: { readonly kind: 'rows' | 'pieces' | 'row' | 'ghost'; readonly piece: number };
 }

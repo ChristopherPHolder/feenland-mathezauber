@@ -20,8 +20,8 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { dragonById } from '../hatchery/dragons';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { dragonById } from '../../core/dragons/dragons';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BakeryCard } from './bakery-card';
 import { BakeryCoach } from './bakery-coach';
 import { BakeryDemo, DemoKind } from './bakery-demo';
@@ -80,7 +80,7 @@ import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
-import { fitTray, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
 
@@ -304,6 +304,25 @@ export class Bakery {
   protected readonly fit = computed(() =>
     fitTray(this.boardSize().width, this.boardSize().height, this.geometry()),
   );
+  /** Where the child's finger or pointer is over the tray, in tray units. */
+  private readonly pointer = signal<{ x: number; y: number } | null>(null);
+  /**
+   * The row under the finger while reading, cutting or naming pieces (the column when cutting
+   * columns), so "4 rows of 9" maps to what the child sees. Equal when the same line stays lit,
+   * so moving within a row does not redraw the scene.
+   */
+  protected readonly lit = computed<BakeryFrame['lit']>(
+    () => {
+      const point = this.pointer();
+      const phase = this.phase();
+      if (!point || (phase !== 'cut' && phase !== 'pieces' && phase !== 'total')) return null;
+      const order = this.order();
+      const dir = order.dir ?? (phase === 'cut' ? this.knife().dir : 'rows');
+      const index = lineAt(this.geometry(), point.x, point.y, dir);
+      return index === null ? null : { dir, index };
+    },
+    { equal: (a, b) => a?.dir === b?.dir && a?.index === b?.index },
+  );
   /** Labels on each piece, placed over the tray in board pixels. */
   protected readonly pieceLabels = computed(() => {
     const order = this.order();
@@ -411,6 +430,7 @@ export class Bakery {
       finished: round.complete,
       ...round.counters,
       pulse: round.pulse,
+      lit: this.lit(),
     };
   });
   protected readonly loadWorld: WorldLoader<BakeryFrame> = () =>
@@ -869,6 +889,7 @@ export class Bakery {
   protected pointerDown(event: PointerEvent, fromHandle = false) {
     const point = this.trayPoint(event);
     if (!point) return;
+    this.pointer.set(point);
     const phase = this.phase();
     if (phase === 'pieces') {
       const index = pieceAt(this.geometry(), point.x, point.y);
@@ -886,15 +907,22 @@ export class Bakery {
   }
 
   protected pointerMove(event: PointerEvent) {
-    if (!this.drag || this.drag.pointer !== event.pointerId) return;
     const point = this.trayPoint(event);
     if (!point) return;
+    this.pointer.set(point);
+    if (!this.drag || this.drag.pointer !== event.pointerId) return;
     const gap = nearestGap(this.geometry(), point.x, point.y, this.drag.dir);
     if (gap) this.moveToFree(gap.dir, gap.at);
   }
 
-  protected pointerUp() {
+  /** A lifted finger takes its highlight with it; a mouse keeps it while it hovers. */
+  protected pointerUp(event?: PointerEvent) {
     this.drag = null;
+    if (!event || event.pointerType !== 'mouse') this.pointer.set(null);
+  }
+
+  protected pointerLeave() {
+    if (!this.drag) this.pointer.set(null);
   }
 
   private moveToFree(dir: CutDir, at: number) {
