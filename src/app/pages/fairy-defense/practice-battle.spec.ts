@@ -6,7 +6,7 @@ import { ProgressService } from '../../core/progress';
 import { CampaignStore } from './campaign';
 import { FairyDefenseComponent } from './fairy-defense.component';
 import { GameAudio } from '../../shared/game-audio';
-import { practiceBattle, practiceSpells, withCampaignMath } from './practice-battle';
+import { practiceBattle, withCampaignMath } from './practice-battle';
 import { advance, cast, resolveSpell, freshBattle } from './battle';
 
 describe('tower defense math progression', () => {
@@ -15,15 +15,15 @@ describe('tower defense math progression', () => {
       for (const difficulty of ['easy', 'medium', 'hard'] as const) {
         let state = practiceBattle(level.practice!, difficulty);
         for (let index = 0; index < STAGE_QUESTIONS; index++) {
-          const question = state.wave.encounters[state.encounter].question!;
-          const spells = practiceSpells(question.answer);
+          const { question, choices } = state.wave.encounters[state.encounter];
+          const spells = choices!;
           expect(new Set(spells).size).toBe(5);
-          expect(spells).toContain(question.answer);
-          const top = Math.max(30, level.practice!.max);
+          expect(spells).toContain(question!.answer);
+          const top = Math.max(question!.answer, level.practice!.max);
           expect(spells.every((spell) => spell >= 0 && spell <= top)).toBe(true);
-          const wrong = spells.find((spell) => spell !== question.answer)!;
+          const wrong = spells.find((spell) => spell !== question!.answer)!;
           expect(resolveSpell(cast(state, wrong)).phase).toBe('wrong');
-          state = advance(resolveSpell(cast(state, question.answer)));
+          state = advance(resolveSpell(cast(state, question!.answer)));
         }
         expect(state.phase).toBe('complete');
       }
@@ -47,15 +47,33 @@ describe('tower defense math progression', () => {
           for (const encounter of state.wave.encounters) {
             const question = encounter.question!;
             expect(question.answer).toBeLessThanOrEqual(max);
-            expect(practiceSpells(question.answer)).toContain(question.answer);
+            expect(encounter.choices).toContain(question.answer);
+            expect(encounter.choices!.every((spell) => spell >= 0 && spell <= max)).toBe(true);
             state = advance(resolveSpell(cast(state, question.answer)));
           }
           expect(state.phase).toBe('complete');
         }
-    for (let answer = 31; answer <= 100; answer++) {
-      expect(practiceSpells(answer)).toContain(answer);
-      expect(new Set(practiceSpells(answer)).size).toBe(5);
+  });
+  it('brings back the facts missed last time on the same stage', () => {
+    const config = practiceConfig('practice-30-38')!;
+    const tricky = ['8 × 7 = □', '9 × 8 = □', 'not a fact', '6 × 8 = □', '8 × 9 = □', '8 × 3 = □'];
+    for (let seed = 1; seed <= 20; seed++) {
+      let n = seed;
+      const random = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+      const texts = practiceBattle(config, 'medium', tricky, random).wave.encounters.map(
+        (encounter) => encounter.question!.text,
+      );
+      expect(texts).toHaveLength(STAGE_QUESTIONS);
+      expect(new Set(texts).size).toBe(STAGE_QUESTIONS);
+      // At most four come back, in the order they were missed, and only real facts of the stage.
+      for (const fact of ['8 × 7 = □', '9 × 8 = □', '6 × 8 = □', '8 × 9 = □'])
+        expect(texts).toContain(fact);
+      expect(texts).not.toContain('not a fact');
     }
+    // A fact outside this difficulty's facts stays away: easy keeps to 1 × to 6 ×.
+    expect(
+      practiceBattle(config, 'easy', ['8 × 9 = □']).wave.encounters.map((e) => e.question!.text),
+    ).not.toContain('8 × 9 = □');
   });
   beforeEach(() => {
     HTMLDialogElement.prototype.showModal = function () {
@@ -159,7 +177,51 @@ describe('tower defense math progression', () => {
       vi.advanceTimersByTime(2650);
       fixture.detectChanges();
     }
-    expect(TestBed.inject(ProgressService).progress().mastered).toContain('practice-30-8');
+    const progress = TestBed.inject(ProgressService).progress();
+    expect(progress.mastered).toContain('practice-30-8');
+    expect(progress.stars?.['practice-30-8']).toBe(3);
     expect(TestBed.inject(CampaignStore).state().results).toEqual([]);
+  });
+  it('saves the stars of a shaky stage without mastering it, and remembers the missed facts', () => {
+    const fixture = TestBed.createComponent(FairyDefenseComponent);
+    fixture.componentRef.setInput('practiceConfig', practiceConfig('practice-30-38'));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.start-curtain button')!.click();
+    fixture.detectChanges();
+    const missed: string[] = [];
+    for (let turn = 0; turn < 40 && !element.querySelector('.outcome'); turn++) {
+      const equation = element.querySelector('.math-prompt')!.textContent!;
+      const [a, b] = equation.match(/\d+/g)!.map(Number);
+      const answer = a * b;
+      const spells = [...element.querySelectorAll<HTMLButtonElement>('.spell')];
+      // Every other creature first gets a wrong spell, once.
+      const slip = turn % 2 === 0 && !missed.includes(equation);
+      if (slip) missed.push(equation);
+      const pick = slip
+        ? spells.find((button) => button.getAttribute('aria-label') !== `Cast spell ${answer}`)!
+        : element.querySelector<HTMLButtonElement>(`button[aria-label="Cast spell ${answer}"]`)!;
+      pick.click();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(slip ? 1400 : 2700);
+      fixture.detectChanges();
+      if (slip) {
+        element
+          .querySelector<HTMLButtonElement>(`button[aria-label="Cast spell ${answer}"]`)!
+          .click();
+        fixture.detectChanges();
+        vi.advanceTimersByTime(2700);
+        fixture.detectChanges();
+      }
+    }
+    expect(element.querySelector('.outcome')).not.toBeNull();
+    const progress = TestBed.inject(ProgressService).progress();
+    expect(progress.completed).toContain('practice-30-38');
+    expect(progress.mastered).not.toContain('practice-30-38');
+    expect(progress.stars?.['practice-30-38']).toBe(1);
+    // The missed facts came back as encores and were answered first time, so only the ones
+    // that never came back (past the three encores) are still remembered as tricky.
+    const saved = JSON.parse(localStorage.getItem('feenland.castle-tricky.v1')!)['practice-30-38'];
+    expect(saved.length).toBe(missed.length - 3);
   });
 });

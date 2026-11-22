@@ -8,6 +8,7 @@ export type SlipKind =
   | 'shield'
   | 'wave'
   | 'practice'
+  | 'encore'
   | 'boss';
 
 /**
@@ -23,7 +24,7 @@ export type SlipKind =
     '[class.is-heart]': "kind() === 'heart'",
     '[class.is-time]': "kind() === 'time'",
     '[class.is-cheer]': "kind() === 'cheer' || kind() === 'shield'",
-    '[class.is-go]': "kind() === 'wave' || kind() === 'practice'",
+    '[class.is-go]': "kind() === 'wave' || kind() === 'practice' || kind() === 'encore'",
     '[class.is-boss]': "kind() === 'boss'",
   },
   styles: `
