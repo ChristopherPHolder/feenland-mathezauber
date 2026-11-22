@@ -12,6 +12,7 @@ import {
   clearCuts,
   cutSizes,
   deal,
+  extremeIndexes,
   share,
   startTask,
   toggleCut,
@@ -36,8 +37,15 @@ describe('cutting a share', () => {
     const state = toggleCut(startTask(pie(2)), 5);
     const step = share(state);
     expect(step.right).toBe(false);
-    expect(step.help).toEqual({ key: 'helpSame', pieces: [5 / 12, 7 / 12] });
+    expect(step.help).toEqual({ key: 'helpSame', pieces: [5 / 12, 7 / 12], at: [0, 1] });
     expect(step.state.slips).toBe(1);
+  });
+
+  it('marks where the smallest and biggest pieces lie, and nothing when all are the same', () => {
+    expect(extremeIndexes([3, 5, 4])).toEqual([0, 1]);
+    expect(extremeIndexes([4, 4, 4])).toBeNull();
+    const fair = { kind: 'fair', food: 'pie', sizes: [0.5, 0.5], fair: true } as const;
+    expect(answerFair(startTask(fair), false).help).toMatchObject({ key: 'helpFair', at: null });
   });
 
   it('asks to count the friends when the pieces are fair but too many', () => {
@@ -113,7 +121,11 @@ describe('naming, picking and comparing', () => {
 
   it('judges fair and unfair cuts', () => {
     const task = { kind: 'fair', food: 'bar', sizes: [0.7, 0.3], fair: false } as const;
-    expect(answerFair(startTask(task), true).help).toEqual({ key: 'helpFair', pieces: [0.3, 0.7] });
+    expect(answerFair(startTask(task), true).help).toEqual({
+      key: 'helpFair',
+      pieces: [0.3, 0.7],
+      at: [1, 0],
+    });
     expect(answerFair(startTask(task), false).right).toBe(true);
   });
 });

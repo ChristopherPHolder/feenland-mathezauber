@@ -80,11 +80,17 @@ describe('the dial', () => {
 });
 
 describe('amounts', () => {
+  it('writes half litres with ½, as children know them', () => {
+    expect(formatAmount(500, 'l', 'es')).toBe('½ l');
+    expect(formatAmount(1500, 'l', 'de')).toBe('1½ l');
+    expect(formatAmount(2500, 'l', 'fr')).toBe('2½ l');
+    expect(formatAmount(3000, 'l', 'en')).toBe('3 l');
+  });
+
   it('writes a decimal comma in German, Spanish and French', () => {
-    expect(formatAmount(1500, 'l', 'en')).toBe('1.5 l');
-    expect(formatAmount(1500, 'l', 'de')).toBe('1,5 l');
-    expect(formatAmount(500, 'l', 'es')).toBe('0,5 l');
-    expect(formatAmount(2500, 'l', 'fr')).toBe('2,5 l');
+    expect(formatAmount(1250, 'l', 'en')).toBe('1.25 l');
+    expect(formatAmount(1250, 'l', 'de')).toBe('1,25 l');
+    expect(formatAmount(1.5, 'kg', 'fr')).toBe('1,5 kg');
   });
 
   it('writes whole kilograms and litres in the bigger unit', () => {

@@ -11,19 +11,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';
-import { clockGuide, GUIDED_TIMES } from './clock-guide';
+import { GUIDE_KEY, GUIDED_TIMES } from './clock-guide';
 import {
   candleSeconds,
   checkSet,
@@ -69,6 +71,7 @@ import {
   wrapDial,
 } from './clock-time';
 import { ClockTimeline } from './clock-timeline';
+import { saved } from '../../core/saved';
 
 type Phase = 'play' | 'solved' | 'complete';
 
@@ -129,6 +132,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-clock',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     NumberPad,
@@ -153,8 +157,6 @@ export class Clock {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(ClockSounds);
   protected readonly scores = inject(ClockScores);
@@ -184,15 +186,15 @@ export class Clock {
     return false;
   });
   protected readonly paces = CLOCK_PACES;
-  protected readonly pace = signal<ClockPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseClockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the candle has burnt down in this turn, 0 to 1. */
   protected readonly burn = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly coaching = signal(false);
-  protected readonly guided = signal(clockGuide.count() < GUIDED_TIMES);
+  private readonly guidedTimes = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guidedTimes.count() < GUIDED_TIMES);
   protected readonly idle = signal(false);
   protected readonly guide = computed(
     () => this.playing() && !this.coaching() && (this.guided() || this.idle()),
@@ -208,6 +210,11 @@ export class Clock {
   /** The film's usual time is 2:15; on that very turn it shows 7:45 instead. */
   protected readonly demoClash = computed(() => sameOnDial(this.item().time, 135));
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.round().base));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly friendSlots = [...EVENT_IDS, 'midnight' as const];
@@ -384,11 +391,6 @@ export class Clock {
 
   protected selectPace(pace: ClockPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopCandle();
@@ -400,7 +402,7 @@ export class Clock {
   protected play() {
     this.stopTimers();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
     this.sounds.play('start');
@@ -625,7 +627,7 @@ export class Clock {
   private solve() {
     this.stopCandle();
     this.stopIdle();
-    this.guided.set(clockGuide.add() < GUIDED_TIMES);
+    this.guided.set(this.guidedTimes.add() < GUIDED_TIMES);
     const round = this.round();
     const item = this.item();
     const firstTry = round.slips === 0;
@@ -722,27 +724,11 @@ export class Clock {
 
   private finish(round: Round) {
     this.round.set({ ...round, phase: 'complete', arriving: null });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.sounds.play('win');
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   // ---- The candle --------------------------------------------------------------------------
@@ -863,14 +849,6 @@ export class Clock {
         .querySelector<HTMLElement>('.hand-button, .choice, ui-number-pad .key')
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): ClockPace {
-    try {
-      return parseClockPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private turnState(round: Round, index: number): Round {

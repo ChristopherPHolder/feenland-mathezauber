@@ -12,12 +12,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
@@ -25,7 +27,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BakeryCard } from './bakery-card';
 import { BakeryCoach } from './bakery-coach';
 import { BakeryDemo, DemoKind } from './bakery-demo';
-import { countGuidedBake, GUIDED_BAKES, guidedBakes, IDLE_GUIDE } from './bakery-guide';
+import { GUIDE_KEY, GUIDED_BAKES, IDLE_GUIDE } from './bakery-guide';
 import { ANIMALS, BakeryFrame, Customer, dragonCustomer } from './bakery-frame';
 import {
   BAKERY_PACES,
@@ -81,6 +83,7 @@ import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
 import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { saved } from '../../core/saved';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
 
@@ -142,6 +145,7 @@ const NO_COUNTERS: Counters = {
 @Component({
   selector: 'app-bakery',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -164,8 +168,6 @@ export class Bakery {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(BakerySounds);
   protected readonly scores = inject(BakeryScores);
@@ -196,7 +198,7 @@ export class Bakery {
     return false;
   });
   protected readonly paces = BAKERY_PACES;
-  protected readonly pace = signal<BakeryPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseBakeryPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly ovenTotal = signal(0);
@@ -204,7 +206,6 @@ export class Bakery {
   protected readonly showCookies = signal(false);
   protected readonly banner = signal<BakeryMessageKey | null>(null);
   protected readonly boardSize = signal({ width: 480, height: 400 });
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly treatAdded = signal(false);
   /** Whether the 3D bakery is drawing; the reward card waits for the oven in 3D. */
@@ -212,7 +213,8 @@ export class Bakery {
 
   protected readonly coachOpen = signal(false);
   /** The first few trays on a device always show what to tap next. */
-  private readonly learning = signal(guidedBakes() < GUIDED_BAKES);
+  private readonly guidedBakes = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guidedBakes.count() < GUIDED_BAKES);
   /** The child has waited a while without tapping. */
   private readonly idle = signal(false);
   /** The film on the level card and in the ? dialog: the level's trick with made-up numbers. */
@@ -268,6 +270,11 @@ export class Bakery {
     this.ovenTotal() ? Math.min(1, this.secondsLeft() / this.ovenTotal()) : 0,
   );
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly card = computed(() =>
     this.round().help?.card ? trickCard(this.stage(), this.order()) : null,
@@ -506,11 +513,6 @@ export class Bakery {
 
   protected selectPace(pace: BakeryPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
     if (this.started() && pace === 'off') {
       this.stopOven();
       this.ovenTotal.set(0);
@@ -521,7 +523,7 @@ export class Bakery {
     clearTimeout(this.timer);
     this.stopOven();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.treatAdded.set(false);
     this.started.set(true);
@@ -811,7 +813,7 @@ export class Bakery {
       help: null,
       entry: '',
     });
-    if (countGuidedBake() >= GUIDED_BAKES) this.learning.set(false);
+    if (this.guidedBakes.add() >= GUIDED_BAKES) this.learning.set(false);
     this.sounds.play('oven');
     this.sounds.play('ding', streak);
     if (streak === GOLDEN_STREAK) {
@@ -858,7 +860,7 @@ export class Bakery {
     }
     this.patch({ complete: true, reward: null });
     const stars = this.stars();
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.treatAdded.set(result.treat);
@@ -1219,21 +1221,6 @@ export class Bakery {
     this.knife.set({ dir, at });
   }
 
-  private record() {
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), this.stars()),
-      stars: this.stars(),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
-  }
-
   private focusKnife() {
     this.focus('.knife-handle');
   }
@@ -1249,14 +1236,6 @@ export class Bakery {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): BakeryPace {
-    try {
-      return parseBakeryPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private fresh(): Round {

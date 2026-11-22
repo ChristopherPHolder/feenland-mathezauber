@@ -1,5 +1,6 @@
-import type { Level } from './catalog';
+import type { Level, Translate } from './catalog';
 import type { MessageKey } from './messages';
+import { lessonRound } from './schoolbook/schoolbook';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type Pace = 'relaxed' | 'steady' | 'quick';
 export type Skill =
@@ -28,6 +29,8 @@ export interface PracticeConfig {
   readonly rows?: readonly number[];
   /** A name for the stage when the skill's own name is too broad, like "Times 3 and 4". */
   readonly title?: MessageKey;
+  /** A Zahlenreise 2 lesson (`zr2-31`): its own questions replace the skill's pools. */
+  readonly lesson?: string;
 }
 export interface Question {
   readonly text: string;
@@ -35,9 +38,38 @@ export interface Question {
 }
 /** How a halving question starts: "Half of 14 = □". `localQuestion` translates it. */
 export const HALF_OF = 'Half of';
-/** Question text in the child's language: "Half of" and the division sign as their school writes it. */
-export function localQuestion(text: string, words: { halfOf: string; divide: string }): string {
-  return text.replace(HALF_OF, words.halfOf).replace('÷', words.divide);
+/** How a language writes a question: "Half of", the signs and the place-value letters. */
+export interface QuestionWords {
+  readonly halfOf: string;
+  readonly divide: string;
+  /** The times sign: German schools write 7 · 2. */
+  readonly times?: string;
+  /** Hundreds, tens and ones: 4 T 7 O is 4 Z 7 E in German. */
+  readonly place?: { readonly hundreds: string; readonly tens: string; readonly ones: string };
+}
+/** The words for `localQuestion` in the child's language. */
+export function questionWords(t: (key: MessageKey) => string): QuestionWords {
+  return {
+    halfOf: t('halfOf'),
+    divide: t('divide'),
+    times: t('timesSign'),
+    place: { hundreds: t('placeHundreds'), tens: t('placeTens'), ones: t('placeOnes') },
+  };
+}
+/** Question text in the child's language: "Half of" and the signs as their school writes them. */
+export function localQuestion(text: string, words: QuestionWords): string {
+  const { place } = words;
+  const local = text
+    .replace(HALF_OF, words.halfOf)
+    .replaceAll('÷', words.divide)
+    .replaceAll('×', words.times ?? '×');
+  return place
+    ? local.replace(
+        /(\d|□) ([HTO])\b/g,
+        (_, digit: string, letter: 'H' | 'T' | 'O') =>
+          `${digit} ${{ H: place.hundreds, T: place.tens, O: place.ones }[letter]}`,
+      )
+    : local;
 }
 /** Questions per castle stage: about two minutes of battle at a steady pace. */
 export const STAGE_QUESTIONS = 10;
@@ -185,6 +217,7 @@ export const practiceLevels: readonly Level[] = stages.map((definition, index) =
     skills: [definition.skill],
     format: 'math-practice',
     group: definition.group,
+    example: (t: Translate) => localQuestion(definition.example, questionWords(t)),
     practice: {
       id,
       stage: index + 1,
@@ -392,6 +425,7 @@ export function createRound(
   difficulty: Difficulty,
   random = Math.random,
 ): readonly Question[] {
+  if (config.lesson) return lessonRound(config.lesson, difficulty, random);
   const pool = [...questionPool(config, difficulty)];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

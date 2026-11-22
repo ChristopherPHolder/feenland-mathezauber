@@ -1,14 +1,7 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { StackedFraction } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { equalSizes, Fraction, pieceSizes, TICKS } from './fractions';
 import { PicnicDeal } from './picnic-deal';
 import { PicnicFace } from './picnic-face';
@@ -203,11 +196,10 @@ export class PicnicDemo {
   readonly card = input.required<DemoCard>();
 
   protected readonly Math = Math;
-  protected readonly step = signal(0);
-  protected readonly playing = signal(false);
-  private timer?: ReturnType<typeof setTimeout>;
-
   protected readonly steps = computed(() => demoSteps(this.card()));
+  private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
+  protected readonly step = this.film.step;
+  protected readonly playing = this.film.playing;
   protected readonly numbers = computed(() =>
     this.steps()
       .map((_, index) => index)
@@ -326,11 +318,6 @@ export class PicnicDemo {
     return null;
   });
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
-
   protected t(key: PicnicMessageKey) {
     return picnicText(this.i.locale(), key);
   }
@@ -340,28 +327,6 @@ export class PicnicDemo {
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  private play() {
-    clearTimeout(this.timer);
-    const last = this.steps().length - 1;
-    if (this.step() >= last) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      const step = this.step();
-      if (step >= last) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.set(step + 1);
-        next();
-      }, this.steps()[step].ms);
-    };
-    next();
+    this.film.toggle();
   }
 }

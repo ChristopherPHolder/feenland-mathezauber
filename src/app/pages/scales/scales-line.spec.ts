@@ -85,6 +85,29 @@ describe('balancing a line', () => {
     };
     expect(weigh(addWeight(startLine(task), 2)).done).toBe(true);
   });
+
+  it('spots "= means the answer comes next" when the pan gets the other side’s total', () => {
+    const task: BalanceTask = {
+      ...pumpkin,
+      left: [{ kind: 'weight', amount: 7 }],
+      right: [
+        { kind: 'weight', amount: 4 },
+        { kind: 'weight', amount: 5 },
+      ],
+      side: 'left',
+      need: 2,
+      equation: true,
+    };
+    const nine = weigh([5, 2, 2].reduce((s, w) => addWeight(s, w), startLine(task)));
+    expect(nine.mistake).toBe('sameAs');
+    const three = weigh(addWeight(addWeight(startLine(task), 2), 1));
+    expect(three.mistake).toBeNull();
+    expect(addWeight(nine, 1).mistake).toBeNull();
+  });
+
+  it('never calls a plain pumpkin balance a misunderstanding', () => {
+    expect(weigh(addWeight(startLine(pumpkin), 5)).mistake).toBeNull();
+  });
 });
 
 describe('a mystery box', () => {
@@ -118,6 +141,29 @@ describe('a mystery box', () => {
     expect(line.done).toBe(true);
     expect(line.slips).toBe(2);
   });
+
+  it('spots the other side’s total, or everything added up, typed for the box', () => {
+    const type = (n: number) =>
+      submitEntry([...String(n)].reduce((s, d) => typeDigit(s, Number(d)), startLine(task)));
+    expect(type(9).mistake).toBe('sameAs');
+    expect(type(16).mistake).toBe('sameAs');
+    expect(type(3).mistake).toBeNull();
+  });
+
+  it('spots the other side’s total for boxes that share it, □ + □ = 14', () => {
+    const twins: MissingTask = {
+      kind: 'missing',
+      unit: 'kg',
+      left: [{ kind: 'weight', amount: 14 }],
+      right: [
+        { kind: 'mystery', amount: 7 },
+        { kind: 'mystery', amount: 7 },
+      ],
+      answer: 7,
+    };
+    const line = submitEntry(typeDigit(typeDigit(startLine(twins), 1), 4));
+    expect(line.mistake).toBe('sameAs');
+  });
 });
 
 describe('reading a dial', () => {
@@ -134,6 +180,15 @@ describe('reading a dial', () => {
     expect(line.verdict).toBe('misread');
     expect(line.entry).toBe('');
     expect(submitEntry([6, 5, 0].reduce((s, d) => typeDigit(s, d), line)).done).toBe(true);
+  });
+
+  it('spots every mark counted as 1, and a reading one mark off', () => {
+    const read = (digits: number[]) =>
+      submitEntry(digits.reduce((s, d) => typeDigit(s, d), startLine(task)));
+    expect(read([1, 3]).mistake).toBe('eachMark');
+    expect(read([6, 0, 0]).mistake).toBe('nearMark');
+    expect(read([7, 0, 0]).mistake).toBe('nearMark');
+    expect(read([5, 0, 0]).mistake).toBeNull();
   });
 });
 

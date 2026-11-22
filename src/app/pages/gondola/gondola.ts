@@ -11,19 +11,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, NumberPad } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
 import { GondolaDemo } from './gondola-demo';
-import { countGuidedCabin, GUIDED_CABINS, guidedCabins } from './gondola-guide';
+import { GUIDE_KEY, GUIDED_CABINS } from './gondola-guide';
 import { GondolaFrame, GondolaPhase } from './gondola-frame';
 import {
   answerChoices,
@@ -63,6 +65,7 @@ import { GondolaReward, GondolaRewardKind } from './gondola-reward';
 import { GondolaScores } from './gondola-scores';
 import { GondolaSounds } from './gondola-sounds';
 import { GondolaCherry, GondolaSplit } from './gondola-split';
+import { saved } from '../../core/saved';
 
 interface Round {
   readonly items: readonly GondolaItem[];
@@ -132,6 +135,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-gondola',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -157,8 +161,6 @@ export class Gondola {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GondolaSounds);
   protected readonly scores = inject(GondolaScores);
@@ -188,18 +190,18 @@ export class Gondola {
     return false;
   });
   protected readonly paces = GONDOLA_PACES;
-  protected readonly pace = signal<GondolaPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseGondolaPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newBuilding = signal<number | null>(null);
   /** The "how to ride" film is open over the game; the cloud waits. */
   protected readonly coaching = signal(false);
   /** The first cabins on a device show what to tap next. */
-  protected readonly guided = signal(guidedCabins() < GUIDED_CABINS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_CABINS);
   /** The child has waited a while: show what to tap next again. */
   protected readonly idle = signal(false);
   protected readonly guideSplit = computed(
@@ -245,6 +247,11 @@ export class Gondola {
     Array.from({ length: this.turns() }, (_, index) => index),
   );
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.turns()));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly villageSlots = Array.from({ length: TOTAL_STAGES }, (_, index) => index);
@@ -399,11 +406,6 @@ export class Gondola {
 
   protected selectPace(pace: GondolaPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopCloud();
@@ -415,7 +417,7 @@ export class Gondola {
   protected play() {
     this.stopTimers();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newBuilding.set(null);
     this.started.set(true);
@@ -677,7 +679,7 @@ export class Gondola {
   private solve(round: Round) {
     this.stopCloud();
     this.stopIdle();
-    this.guided.set(countGuidedCabin() < GUIDED_CABINS);
+    this.guided.set(this.guide.add() < GUIDED_CABINS);
     clearTimeout(this.tarpTimer);
     const firstTry = round.splitSlips === 0;
     const oneMove = firstTry && round.moves <= 1 && !round.showBunnies;
@@ -757,29 +759,13 @@ export class Gondola {
 
   private finish(round: Round) {
     this.round.set({ ...round, phase: 'complete' });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.record(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newBuilding.set(result.building);
     this.sounds.play('win');
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   // The snow cloud: it drifts in over the turn; on arrival the cocoa goes cold.
@@ -926,14 +912,6 @@ export class Gondola {
         .querySelector<HTMLElement>('.choice, .key')
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): GondolaPace {
-    try {
-      return parseGondolaPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   /** The per-turn part of the state reset for turn `index`; the round's tallies carry on. */
