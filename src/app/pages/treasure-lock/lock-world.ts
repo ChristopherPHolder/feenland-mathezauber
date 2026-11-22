@@ -305,7 +305,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.pipTag.scale.set(0.66, 0.44, 1);
     this.pipTag.renderOrder = 10;
     this.pip.root.add(this.pipLight);
-    this.pip.root.scale.setScalar(1.4);
+    this.pip.root.scale.setScalar(1.6);
     this.scene.add(this.pip.root, this.pipTag);
 
     // The chest in the middle, a light inside, the shaft of gold light and the floating sign.
@@ -462,9 +462,18 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     if (!calm && t >= this.nextGlint) {
       this.nextGlint = t + 0.35 + Math.random() * 0.5;
       const spots = this.cave.glintSpots;
-      const index = Math.floor(Math.random() * (spots.length / 3 + 3));
+      const index = Math.floor(Math.random() * (spots.length / 3 + 5));
+      const scale = frame.big ? 1.25 : 1;
       if (index * 3 < spots.length) {
         this.spot.set(spots[index * 3]!, spots[index * 3 + 1]!, spots[index * 3 + 2]!);
+      } else if (index * 3 < spots.length + 6) {
+        // A corner of the chest's gold bands.
+        const side = Math.random() < 0.5 ? -1 : 1;
+        this.spot.set(
+          side * 0.74 * scale,
+          (0.2 + Math.random() * 0.6) * scale,
+          CHEST_Z + 0.52 * scale,
+        );
       } else {
         const a = Math.random() * Math.PI * 2;
         this.spot.set(Math.sin(a) * (RING + 1.2), 0.08, Math.cos(a) * (RING + 1.2));
@@ -578,7 +587,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       this.pipLabel.update(String(tagged));
     }
     const p = pip.root.position;
-    this.pipTag.position.set(x - (x / RING) * 0.95, p.y + 0.42, z - (z / RING) * 0.95);
+    this.pipTag.position.set(x - (x / RING) * 1.05, p.y + 0.5, z - (z / RING) * 1.05);
   }
 
   /** A right step: the tile clunks down and springs back with a glint. */
