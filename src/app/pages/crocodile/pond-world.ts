@@ -1,6 +1,5 @@
 import {
   AdditiveBlending,
-  Box3,
   CanvasTexture,
   Color,
   Fog,
@@ -202,7 +201,6 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
   private readonly v1 = new Vector3();
   private readonly v2 = new Vector3();
   private readonly v3 = new Vector3();
-  private readonly kikiBox = new Box3();
   private readonly mouthAt = new Vector3();
   private readonly beakAt = new Vector3();
   private readonly glintTint = new Color();
@@ -448,36 +446,48 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
 
   /**
    * On a wide, short pond (iPad landscape) the middle button is short, and Kiki sized to it
-   * still reached past the top edge with the tip of her tail crest. Shrink her until all of her,
+   * could reach past the top edge with the tip of her tail crest. Shrink her until all of her,
    * standing at home, sits below the top with a little room for her sway.
    */
   private fitKiki() {
-    const root = this.kiki.root;
     const room = 8 + this.height * 0.03;
     for (let pass = 0; pass < 3; pass++) {
-      root.updateMatrixWorld(true);
-      this.kikiBox.setFromObject(root);
-      this.kikiBox.translate(this.v1.subVectors(this.kikiHome, root.position));
-      const top = this.screenTop(this.kikiBox);
+      const top = this.kikiTop();
       if (top >= room) return;
       const home = this.screenY(this.v1.copy(this.kikiHome));
       // She grows from her home on the water, so her top comes down in proportion.
       this.kikiScale *= Math.max(0.7, (home - room) / Math.max(1, home - top));
-      root.scale.setScalar(this.kikiScale);
+      this.kiki.root.scale.setScalar(this.kikiScale);
     }
   }
 
-  /** The highest pixel row (smallest y) of a box's corners on screen. */
-  private screenTop(box: Box3): number {
+  /**
+   * The highest pixel row Kiki reaches at home. Each visible part's own box is projected, as
+   * one box round all of her would pair the height of her eyes with the far end of her tail.
+   */
+  private kikiTop(): number {
+    const root = this.kiki.root;
+    root.updateMatrixWorld(true);
+    // Measured where she stands now, then moved to her home.
+    this.v3.subVectors(this.kikiHome, root.position);
     let top = Infinity;
-    for (let corner = 0; corner < 8; corner++) {
-      this.v2.set(
-        corner & 1 ? box.max.x : box.min.x,
-        corner & 2 ? box.max.y : box.min.y,
-        corner & 4 ? box.max.z : box.min.z,
-      );
-      top = Math.min(top, this.screenY(this.v2));
-    }
+    root.traverseVisible((part) => {
+      if (!(part instanceof Mesh)) return;
+      const geometry = part.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      const box = geometry.boundingBox!;
+      for (let corner = 0; corner < 8; corner++) {
+        this.v2
+          .set(
+            corner & 1 ? box.max.x : box.min.x,
+            corner & 2 ? box.max.y : box.min.y,
+            corner & 4 ? box.max.z : box.min.z,
+          )
+          .applyMatrix4(part.matrixWorld)
+          .add(this.v3);
+        top = Math.min(top, this.screenY(this.v2));
+      }
+    });
     return top;
   }
 
