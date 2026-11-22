@@ -41,6 +41,9 @@ Reach for these before writing the same thing again in a game folder:
   anything malformed into an empty save. Keep the version inside the stored value.
 - **`core/guide-counter.ts`**: counts finished turns so the "tap here next" hop stops after the
   first few.
+- **`shared/sound-effects.ts`**: extend `SoundEffects` for a game's synthesised sounds. It owns
+  the audio context, the effects switch, `schedule(cue)` and `silence()`; the game only draws
+  each cue.
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.

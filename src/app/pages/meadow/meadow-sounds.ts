@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type MeadowSound =
   | 'start'
@@ -23,87 +23,64 @@ export type MeadowSound =
  * the other games.
  */
 @Injectable()
-export class MeadowSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
+export class MeadowSounds extends SoundEffects {
   private noise?: AudioBuffer;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-  }
 
   /** `level` lifts the right-answer chime with the streak. */
   play(kind: MeadowSound, level = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, level).catch(() => undefined);
+    this.schedule((c, t) => this.cue(c, t, kind, level));
   }
 
-  private async schedule(kind: MeadowSound, level: number) {
-    this.context ??= new AudioContext();
-    const c = this.context;
-    if (c.state !== 'running') await c.resume();
-    if (this.destroyed || !this.enabled || c.state !== 'running') return;
-    const t = c.currentTime + 0.02;
+  private cue(c: AudioContext, t: number, kind: MeadowSound, level: number) {
     switch (kind) {
       case 'start':
-        [523, 659, 784].forEach((f, i) => this.tone(f, t + i * 0.1, 0.22));
+        [523, 659, 784].forEach((f, i) => this.tone(c, f, t + i * 0.1, 0.22));
         break;
       case 'hop':
-        this.tone(420, t, 0.12, 'sine', 0.05, 700);
+        this.tone(c, 420, t, 0.12, 'sine', 0.05, 700);
         break;
       case 'tick':
-        this.hiss(t, 0.05, 3200, 0.12);
-        this.tone(880, t, 0.06, 'triangle', 0.03);
+        this.hiss(c, t, 0.05, 3200, 0.12);
+        this.tone(c, 880, t, 0.06, 'triangle', 0.03);
         break;
       case 'bundle':
-        this.hiss(t, 0.12, 2400, 0.16, 4200);
-        this.bell(1175, t + 0.05);
+        this.hiss(c, t, 0.12, 2400, 0.16, 4200);
+        this.bell(c, 1175, t + 0.05);
         break;
       case 'oops':
-        this.tone(330, t, 0.18, 'triangle', 0.06, 247);
+        this.tone(c, 330, t, 0.18, 'triangle', 0.06, 247);
         break;
       case 'grow':
-        this.tone(392, t, 0.12, 'sine', 0.04, 523);
+        this.tone(c, 392, t, 0.12, 'sine', 0.04, 523);
         break;
       case 'right': {
         const lift = 2 ** (Math.min(level, 6) / 12);
-        this.bell(880 * lift, t);
-        this.bell(1318 * lift, t + 0.1);
+        this.bell(c, 880 * lift, t);
+        this.bell(c, 1318 * lift, t + 0.1);
         break;
       }
       case 'chime':
-        [784, 988, 1175].forEach((f, i) => this.bell(f, t + i * 0.09));
+        [784, 988, 1175].forEach((f, i) => this.bell(c, f, t + i * 0.09));
         break;
       case 'moth':
         [1568, 1760, 2093, 1760, 2349].forEach((f, i) =>
-          this.tone(f, t + i * 0.07, 0.3, 'sine', 0.025),
+          this.tone(c, f, t + i * 0.07, 0.3, 'sine', 0.025),
         );
         break;
       case 'fireflies':
-        [1046, 1318, 1568, 2093].forEach((f, i) => this.bell(f, t + i * 0.08));
+        [1046, 1318, 1568, 2093].forEach((f, i) => this.bell(c, f, t + i * 0.08));
         break;
       case 'page':
-        this.hiss(t, 0.3, 1200, 0.08, 2600);
+        this.hiss(c, t, 0.3, 1200, 0.08, 2600);
         break;
       case 'jingle':
-        [784, 988, 1175, 1568, 1318, 1568].forEach((f, i) => this.bell(f, t + i * 0.12));
+        [784, 988, 1175, 1568, 1318, 1568].forEach((f, i) => this.bell(c, f, t + i * 0.12));
         break;
     }
   }
 
   private tone(
+    c: AudioContext,
     frequency: number,
     time: number,
     duration: number,
@@ -111,7 +88,6 @@ export class MeadowSounds {
     volume = 0.07,
     slideTo?: number,
   ) {
-    const c = this.context!;
     const oscillator = c.createOscillator();
     const gain = c.createGain();
     oscillator.type = type;
@@ -130,14 +106,20 @@ export class MeadowSounds {
   }
 
   /** A bell: a pure tone with a soft overtone and a long ring. */
-  private bell(frequency: number, time: number) {
-    this.tone(frequency, time, 0.6, 'sine', 0.06);
-    this.tone(frequency * 2.76, time, 0.25, 'sine', 0.015);
+  private bell(c: AudioContext, frequency: number, time: number) {
+    this.tone(c, frequency, time, 0.6, 'sine', 0.06);
+    this.tone(c, frequency * 2.76, time, 0.25, 'sine', 0.015);
   }
 
   /** Filtered noise: pencil ticks and turning pages. */
-  private hiss(time: number, duration: number, frequency: number, volume: number, to?: number) {
-    const c = this.context!;
+  private hiss(
+    c: AudioContext,
+    time: number,
+    duration: number,
+    frequency: number,
+    volume: number,
+    to?: number,
+  ) {
     this.noise ??= (() => {
       const buffer = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
       const data = buffer.getChannelData(0);
