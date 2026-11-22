@@ -18,7 +18,13 @@ import { roundFood } from './picnic-levels';
       <circle class="dish" cx="50" cy="50" r="49" />
     }
     @for (piece of pieces(); track $index) {
-      <path class="piece" [class.jam]="piece.jam" [attr.d]="piece.d" />
+      <path
+        class="piece"
+        [class.jam]="piece.jam"
+        [class.smallest]="marked()?.[0] === $index"
+        [class.biggest]="marked()?.[1] === $index"
+        [attr.d]="piece.d"
+      />
       @if (piece.jam && food() !== 'ribbon') {
         <circle class="berry" [attr.cx]="piece.x" [attr.cy]="piece.y" r="2.6" />
       }
@@ -73,6 +79,16 @@ import { roundFood } from './picnic-levels';
       fill: #b06ad9;
       stroke: #5d2f86;
     }
+    /* After an uneven share: the smallest piece looks thin and the biggest gets a bold rim, so
+       the child sees which pieces differ. Shape and line, not only colour. */
+    .piece.smallest {
+      fill-opacity: 0.45;
+      stroke-dasharray: 3 2;
+      stroke-width: 2.4;
+    }
+    .piece.biggest {
+      stroke-width: 3.4;
+    }
     .berry {
       fill: #fff0f3;
       opacity: 0.8;
@@ -87,6 +103,8 @@ export class PicnicFood {
   readonly sizes = input.required<readonly number[]>();
   readonly shaded = input<readonly boolean[]>([]);
   readonly apart = input(true);
+  /** The smallest and the biggest piece (indexes), marked after an uneven share. */
+  readonly marked = input<readonly [number, number] | null>(null);
   protected readonly round = computed(() => roundFood(this.food()));
   protected readonly box = computed(() => foodBox(this.food()));
   protected readonly pieces = computed(() =>
