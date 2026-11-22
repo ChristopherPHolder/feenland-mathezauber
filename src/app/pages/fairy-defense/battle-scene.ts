@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { localQuestion } from '../../core/practice';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { Battle, gemsFor } from './battle';
@@ -83,6 +84,17 @@ export class BattleScene {
       gem.style.setProperty('--to-y', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
     });
   }
+  /** The rescued sum with the spell filled in, in the child's language: "42 : 6 = 7". */
+  protected readonly solved = computed(() => {
+    const spell = String(this.battle().spell ?? '');
+    const { question, energy } = this.encounter();
+    return question
+      ? localQuestion(question.text, {
+          halfOf: this.i.t('halfOf'),
+          divide: this.i.t('divide'),
+        }).replace('□', spell)
+      : `${energy} + ${spell} = 10`;
+  });
   /** The 3D battlefield loads on demand, so Three.js stays out of the first download. */
   protected readonly loadWorld: WorldLoader<CastleFrame> = () =>
     import('./castle-world').then((module) => module.CastleWorld);

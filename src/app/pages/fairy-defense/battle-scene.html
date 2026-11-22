@@ -120,10 +120,7 @@
             }
           </div>
           @if (shieldBreaking()) {
-            <span class="equation">{{
-              encounter().question?.text?.replace('□', '' + battle().spell) ??
-                encounter().energy + ' + ' + battle().spell + ' = 10'
-            }}</span>
+            <span class="equation">{{ solved() }}</span>
           }
         }
         <div class="steps" role="img" [attr.aria-label]="t('steps', { n: 3 - battle().mistakes })">
@@ -132,10 +129,7 @@
           }
         </div>
       } @else {
-        <span class="equation">{{
-          encounter().question?.text?.replace('□', '' + battle().spell) ??
-            encounter().energy + ' + ' + battle().spell + ' = 10'
-        }}</span>
+        <span class="equation">{{ solved() }}</span>
         <img
           class="butterfly"
           ngSrc="/images/fairy-defense/butterfly.webp"

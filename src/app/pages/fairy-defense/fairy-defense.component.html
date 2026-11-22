@@ -102,21 +102,19 @@
           #outcome
           class="story-panel outcome"
           tabindex="-1"
-          [attr.aria-label]="
-            t(battle().phase === 'lost' ? 'retryTitle' : 'complete', { n: battle().wave.number })
-          "
+          [attr.aria-label]="t(outcomeTitle(), { n: battle().wave.number })"
         >
           @if (battle().phase === 'lost') {
             <ui-icon kind="gem" />
           }
-          <h2>
-            {{
-              t(battle().phase === 'lost' ? 'retryTitle' : 'complete', { n: battle().wave.number })
-            }}
-          </h2>
+          <h2>{{ t(outcomeTitle(), { n: battle().wave.number }) }}</h2>
           @if (battle().phase === 'complete') {
             <app-wave-reward [stars]="earnedStars()" [gems]="battle().gems" />
-            <p class="outcome-line">{{ training() ? i.t('roundDone') : t('completeText') }}</p>
+            <p class="outcome-line">
+              {{
+                training() ? (trickyLeft() ? t('trickyBack') : i.t('roundDone')) : t('completeText')
+              }}
+            </p>
             @if (!training()) {
               <p class="rule-copy">{{ t('waveSaved') }}</p>
             }
