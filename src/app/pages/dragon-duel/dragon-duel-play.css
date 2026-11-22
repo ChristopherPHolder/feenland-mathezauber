@@ -125,7 +125,8 @@
   background: var(--pink-deep);
 }
 .charge {
-  height: 10px;
+  height: 16px;
+  min-width: 130px;
   overflow: visible;
 }
 .charge .bar-fill {
@@ -135,18 +136,20 @@
 .charge .bolt {
   position: absolute;
   top: -7px;
-  left: -14px;
-  width: 22px;
-  height: 22px;
+  left: -16px;
+  width: 28px;
+  height: 28px;
   fill: var(--sun);
   stroke: var(--amber-ink);
   stroke-width: 1.5;
 }
 
-/* What just happened, in big friendly words over the arena. Screen readers hear the status. */
+/* What just happened, in big friendly words over the arena, above the fighters' heads.
+   Screen readers hear the status. */
 .callout {
   position: absolute;
-  top: 34%;
+  top: 74px;
+  z-index: 1;
   left: 50%;
   max-width: 90%;
   margin: 0;
@@ -357,6 +360,14 @@
   .hud-name {
     max-width: 120px;
     font-size: 13px;
+  }
+  .callout {
+    top: 66px;
+    padding: 4px 14px;
+  }
+  /* The reward card waits below the hearts and the energy bar. */
+  ui-reward-burst {
+    padding-top: 64px;
   }
   .hearts svg {
     width: 22px;

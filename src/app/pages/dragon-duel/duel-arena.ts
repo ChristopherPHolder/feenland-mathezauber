@@ -38,6 +38,9 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
       [class.is-boss]="frame().sprite === 'grumble'"
       [style.--glow]="frame().phase === 'fighting' ? frame().charge : 0"
     >
+      @if (frame().phase === 'fighting' && frame().charge > 0) {
+        <span class="ring" [class.is-high]="frame().charge > 0.72"></span>
+      }
       @for (hit of [frame().hits]; track hit) {
         <svg viewBox="0 0 100 110" [class.is-hit]="hit > 0">
           <g class="trim" [attr.fill]="look().trim">
@@ -59,6 +62,9 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
     @for (hit of [frame().hits]; track hit) {
       @if (hit > 0) {
         <span class="shot" [class.is-big]="frame().big" [style.--shot]="shotColor()"></span>
+        @if (frame().hit; as hit) {
+          <span class="damage" [class.is-big]="frame().big">−{{ hit.damage }}</span>
+        }
       }
     }
     @for (zap of [frame().zaps]; track zap) {
@@ -160,6 +166,32 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
         opacity 0.6s 0.4s,
         transform 0.6s 0.4s;
     }
+    /* The charge as a ring round the sprite that fills like a clock. */
+    .ring {
+      position: absolute;
+      inset: -14%;
+      border-radius: 50%;
+      background: conic-gradient(#ffb347 calc(var(--glow) * 1turn), #2a214833 0);
+      mask: radial-gradient(circle, transparent 58%, #000 59% 70%, transparent 71%);
+    }
+    .ring.is-high {
+      background: conic-gradient(#ff3b6b calc(var(--glow) * 1turn), #2a214833 0);
+    }
+    .damage {
+      position: absolute;
+      right: 14%;
+      bottom: 52%;
+      color: var(--paper, #fffefc);
+      font-size: 34px;
+      font-weight: 600;
+      -webkit-text-stroke: 2px #2a2148;
+      paint-order: stroke;
+      opacity: 0;
+    }
+    .damage.is-big {
+      color: #ffd43f;
+      font-size: 46px;
+    }
     .shot {
       position: absolute;
       left: 34%;
@@ -199,6 +231,30 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
       .bolt {
         animation: flash 0.5s ease-out both;
       }
+      .damage {
+        animation: rise 1.1s 0.5s ease-out both;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .damage {
+        opacity: 1;
+      }
+    }
+    @keyframes rise {
+      0% {
+        opacity: 1;
+        transform: translateY(10px) scale(0.5);
+      }
+      20% {
+        transform: translateY(0) scale(1.15);
+      }
+      75% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-36px) scale(1);
+      }
     }
     @keyframes fly {
       0% {
@@ -237,6 +293,10 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
     :host-context(.calm-motion) .sprite svg,
     :host-context(.calm-motion) .bolt {
       animation: none;
+    }
+    :host-context(.calm-motion) .damage {
+      animation: none;
+      opacity: 1;
     }
   `,
 })

@@ -3,6 +3,7 @@ import {
   answer,
   charge,
   chargeSeconds,
+  COMEBACK_AFTER,
   damageFor,
   Duel,
   duelLevels,
@@ -10,11 +11,13 @@ import {
   duelStars,
   HEARTS,
   parseDuelPace,
+  POWER_STREAK,
   SPRITES,
   startDuel,
   WRONG_CHARGE,
+  ZAP_HEAL,
 } from './duel';
-import { duelQuestion, DuelSkill, shownSum } from './duel-questions';
+import { duelQuestion, DuelSkill, reshuffled, shownSum, sumKey, Tier } from './duel-questions';
 
 const seeded =
   (seed = 7) =>
@@ -28,7 +31,8 @@ const pebble = SPRITES[0];
 function solve(text: string): number {
   const [left, right] = text.split(' = ');
   const value = (expression: string) => {
-    const [a, op, b] = expression.split(' ');
+    const [a, op, b, , c] = expression.split(' ');
+    if (c) return Number(a) + Number(b) + Number(c);
     if (op === '+') return Number(a) + Number(b);
     if (op === '−') return Number(a) - Number(b);
     return Number(a) * Number(b);
@@ -48,14 +52,14 @@ describe('duel questions', () => {
     doubles: [4, 21],
     tens100: [10, 100],
     times: [1, 100],
-    missing: [1, 19],
+    missing: [1, 20],
     mixed: [1, 100],
   };
   for (const [skill, [min, max]] of Object.entries(ranges) as [DuelSkill, [number, number]][]) {
     it(`asks right ${skill} sums with four different choices`, () => {
       const random = seeded(skill.length * 13);
-      for (let i = 0; i < 300; i++) {
-        const q = duelQuestion(skill, random);
+      for (let i = 0; i < 450; i++) {
+        const q = duelQuestion(skill, (i % 3) as Tier, random);
         expect(solve(q.text)).toBe(q.answer);
         expect(q.answer).toBeGreaterThanOrEqual(min);
         expect(q.answer).toBeLessThanOrEqual(max);
@@ -70,19 +74,77 @@ describe('duel questions', () => {
   it('times tables stay in the 2, 5 and 10 rows', () => {
     const random = seeded(3);
     for (let i = 0; i < 200; i++) {
-      const [a, , b] = duelQuestion('times', random).text.split(' ').map(Number);
+      const [a, , b] = duelQuestion('times', (i % 3) as Tier, random).text.split(' ').map(Number);
       expect([2, 5, 10].includes(a) || [2, 5, 10].includes(b)).toBe(true);
     }
   });
 
-  it('never asks the same sum twice in a row', () => {
+  it('avoids the sums it is told to, turned-round twins included', () => {
     const random = seeded(11);
-    let previous = duelQuestion('add10', random);
+    const recent: string[] = [];
     for (let i = 0; i < 200; i++) {
-      const next = duelQuestion('add10', random, previous.text);
-      expect(next.text).not.toBe(previous.text);
-      previous = next;
+      const next = duelQuestion('add10', 1, random, recent);
+      expect(recent).not.toContain(next.key);
+      recent.push(next.key);
+      recent.splice(0, recent.length - 4);
     }
+    expect(sumKey('4 + 3')).toBe(sumKey('3 + 4'));
+    expect(sumKey('5 × 7')).toBe(sumKey('7 × 5'));
+    expect(sumKey('9 − 4')).not.toBe(sumKey('4 − 9'));
+  });
+
+  it('starts adding at sums of four with no plus one, and steps up through three tiers', () => {
+    const random = seeded(5);
+    for (let i = 0; i < 200; i++) {
+      const easy = duelQuestion('add10', 0, random);
+      expect(easy.answer).toBeGreaterThanOrEqual(4);
+      expect(easy.text.split(' ')).not.toContain('1');
+    }
+    const biggest = (skill: DuelSkill, tier: Tier) =>
+      Math.max(...Array.from({ length: 200 }, () => duelQuestion(skill, tier, random).answer));
+    expect(biggest('add10', 0)).toBeLessThan(biggest('add10', 1));
+    expect(biggest('times', 0)).toBeLessThan(biggest('times', 2));
+    expect(biggest('doubles', 0)).toBeLessThan(biggest('doubles', 2));
+  });
+
+  it('offers the slips children really make', () => {
+    const random = seeded(17);
+    const seen = (skill: DuelSkill, tier: Tier, slip: (q: { text: string; answer: number }) => number) => {
+      let count = 0;
+      for (let i = 0; i < 200; i++) {
+        const q = duelQuestion(skill, tier, random);
+        if (q.choices.includes(slip(q))) count++;
+      }
+      return count / 200;
+    };
+    // 7 + ? = 12: adding everything gives 19.
+    expect(
+      seen('missing', 1, (q) => {
+        const [a, , , , sum] = q.text.split(' ');
+        return Number(sum) + Number(a === '?' ? q.text.split(' ')[2] : a);
+      }),
+    ).toBeGreaterThan(0.4);
+    // 5 × 7: the next answer in the row.
+    expect(
+      seen('times', 1, (q) => {
+        const [a, , b] = q.text.split(' ').map(Number);
+        const row = [5, 2, 10].includes(a) ? a : b;
+        return q.answer + row;
+      }) +
+        seen('times', 1, (q) => {
+          const [a, , b] = q.text.split(' ').map(Number);
+          const row = [5, 2, 10].includes(a) ? a : b;
+          return q.answer - row;
+        }),
+    ).toBeGreaterThan(0.6);
+  });
+
+  it('brings a sum back with its choices in a new order', () => {
+    const question = duelQuestion('times', 1, seeded(2));
+    const again = reshuffled(question, seeded(3));
+    expect(again.text).toBe(question.text);
+    expect([...again.choices].sort()).toEqual([...question.choices].sort());
+    expect(again.choices).not.toEqual(question.choices);
   });
 
   it('adds the question mark only where nothing is hidden', () => {
@@ -92,11 +154,12 @@ describe('duel questions', () => {
 });
 
 describe('dragon duels', () => {
-  it('lines up eight sprites that get tougher and finish with a boss', () => {
+  it('lines up eight sprites and finishes with the toughest, a boss', () => {
     expect(SPRITES.map((sprite) => sprite.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    for (let i = 1; i < SPRITES.length; i++)
-      expect(SPRITES[i].energy).toBeGreaterThanOrEqual(SPRITES[i - 1].energy);
-    expect(SPRITES.at(-1)!.boss).toBe(true);
+    const boss = SPRITES.at(-1)!;
+    expect(boss.boss).toBe(true);
+    expect(boss.tier).toBe(1);
+    for (const sprite of SPRITES.slice(0, -1)) expect(boss.energy).toBeGreaterThan(sprite.energy);
     expect(duelSprite('dragon-duel-3')!.id).toBe('bramble');
     expect(duelSprite('dragon-duel-9')).toBeUndefined();
     expect(duelLevels.map((level) => level.id)).toContain('dragon-duel-8');
@@ -108,36 +171,99 @@ describe('dragon duels', () => {
     expect([...weak].sort()).toEqual(['cloud', 'fire', 'leaf', 'rainbow', 'star', 'water']);
   });
 
-  it('hits for two on a first try, one after a miss, more when quick or on the weak spot', () => {
-    expect(damageFor(true, false, false)).toEqual({ damage: 2, critical: false, weakSpot: false });
-    expect(damageFor(true, true, false)).toEqual({ damage: 3, critical: true, weakSpot: false });
+  it('hits for two on a first try, one after a miss, more when quick, on the weak spot or powered', () => {
+    expect(damageFor(true, false, false)).toEqual({
+      damage: 2,
+      critical: false,
+      weakSpot: false,
+      power: false,
+    });
+    expect(damageFor(true, true, false)).toMatchObject({ damage: 3, critical: true });
     expect(damageFor(true, false, true).damage).toBe(3);
     expect(damageFor(true, true, true).damage).toBe(4);
-    expect(damageFor(false, true, false)).toEqual({ damage: 1, critical: false, weakSpot: false });
-    expect(damageFor(false, false, true).damage).toBe(2);
+    expect(damageFor(true, true, true, true)).toMatchObject({ damage: 5, power: true });
+    expect(damageFor(false, true, false)).toMatchObject({ damage: 1, critical: false });
+    expect(damageFor(false, false, true, true)).toMatchObject({ damage: 2, power: false });
   });
 
-  it('knocks the sprite out with right answers and asks a fresh sum each time', () => {
+  it('knocks the sprite out with right answers, a power hit every third, and fresh sums', () => {
     const random = seeded();
     let duel = startDuel(pebble, 'fire', random);
     let turns = 0;
     while (duel.phase === 'fighting') {
       const before = duel;
       duel = answer(duel, duel.question.answer, 20, 'off', random);
-      expect(duel.energy).toBe(Math.max(0, before.energy - 2));
+      const power = (turns + 1) % POWER_STREAK === 0;
+      expect(duel.lastHit!.power).toBe(power);
+      expect(duel.energy).toBe(Math.max(0, before.energy - (power ? 3 : 2)));
       expect(duel.hits).toBe(before.hits + 1);
-      if (duel.phase === 'fighting') expect(duel.question.text).not.toBe(before.question.text);
+      if (duel.phase === 'fighting') expect(duel.question.key).not.toBe(before.question.key);
       turns++;
     }
     expect(duel.phase).toBe('won');
-    expect(turns).toBe(pebble.energy / 2);
+    expect(duel.lastHit!.ko).toBe(true);
     expect(duelStars(duel)).toBe(3);
+  });
+
+  it('steps the sums up after quick first tries and down after a slip or a zap', () => {
+    const random = seeded(4);
+    let duel = startDuel(pebble, 'fire', random);
+    expect(duel.tier).toBe(0);
+    duel = answer(duel, duel.question.answer, 1, 'off', random);
+    expect(duel.tier).toBe(0);
+    duel = answer(duel, duel.question.answer, 1, 'off', random);
+    expect(duel.tier).toBe(1);
+    expect(duel.question.tier).toBe(1);
+    // Slow first tries neither climb nor drop.
+    duel = answer(duel, duel.question.answer, 30, 'off', random);
+    expect(duel.tier).toBe(1);
+    duel = answer(duel, wrong(duel), 1, 'off', random);
+    expect(duel.tier).toBe(0);
+    expect(duel.streak).toBe(0);
+    let climbed = duel;
+    for (let i = 0; i < 8; i++) climbed = answer(climbed, climbed.question.answer, 1, 'normal', random);
+    expect(climbed.tier).toBe(2);
+    expect(charge(climbed, 100, 'normal').tier).toBe(1);
+  });
+
+  it('brings a missed sum back once, a couple of sums later', () => {
+    const random = seeded(9);
+    let duel = startDuel(SPRITES[5], 'fire', random);
+    const missed = duel.question;
+    duel = answer(duel, wrong(duel), 20, 'off', random);
+    duel = answer(duel, wrong(duel, 1), 20, 'off', random);
+    expect(duel.comebacks).toHaveLength(1);
+    duel = answer(duel, duel.question.answer, 20, 'off', random);
+    const asked = [duel.question.key];
+    for (let i = 0; i < COMEBACK_AFTER + 2; i++) {
+      duel = answer(duel, duel.question.answer, 20, 'off', random);
+      asked.push(duel.question.key);
+    }
+    expect(asked.filter((key) => key === missed.key)).toHaveLength(1);
+    expect(asked.indexOf(missed.key)).toBe(COMEBACK_AFTER);
+    expect(duel.comebacks).toHaveLength(0);
+  });
+
+  it('puts the boss into a storm at half energy: harder sums and a faster charge', () => {
+    const boss = SPRITES.at(-1)!;
+    let duel = startDuel(boss, 'fire', seeded(6));
+    while (duel.energy > boss.energy / 2) duel = answer(duel, duel.question.answer, 30, 'off');
+    expect(duel.storm).toBe(true);
+    expect(duel.tier).toBe(2);
+    expect(chargeSeconds('normal', boss, true)!).toBeLessThan(chargeSeconds('normal', boss)!);
+    expect(startDuel(pebble, 'fire').storm).toBe(false);
   });
 
   it('counts a quick first try as a critical hit and a weak spot as extra', () => {
     let duel = startDuel(pebble, 'water', seeded());
     duel = answer(duel, duel.question.answer, 2, 'normal');
-    expect(duel.lastHit).toEqual({ damage: 4, critical: true, weakSpot: true });
+    expect(duel.lastHit).toEqual({
+      damage: 4,
+      critical: true,
+      weakSpot: true,
+      power: false,
+      ko: false,
+    });
     expect(duel.criticals).toBe(1);
     // Harder sprites give more time for a critical.
     let moth = startDuel(SPRITES[5], 'fire', seeded());
@@ -157,7 +283,7 @@ describe('dragon duels', () => {
     const again = answer(missed, wrong(duel, 1), 1, 'off');
     expect(again.mistakes).toBe(1);
     const right = answer(again, duel.question.answer, 1, 'off');
-    expect(right.lastHit).toEqual({ damage: 1, critical: false, weakSpot: false });
+    expect(right.lastHit).toMatchObject({ damage: 1, critical: false, weakSpot: false });
   });
 
   it('charges while the child thinks and zaps a heart at full charge', () => {
@@ -170,6 +296,15 @@ describe('dragon duels', () => {
     expect(duel.zaps).toBe(1);
     expect(duel.charge).toBe(0);
     expect(charge(duel, 100, 'off')).toBe(duel);
+  });
+
+  it('lets the sprite win back a little energy with a zap', () => {
+    let duel = startDuel(pebble, 'fire', seeded());
+    duel = answer(duel, duel.question.answer, 20, 'normal');
+    const hurt = duel.energy;
+    duel = charge(duel, 100, 'normal');
+    expect(duel.energy).toBe(Math.min(pebble.energy, hurt + ZAP_HEAL));
+    expect(charge(startDuel(pebble, 'fire'), 100, 'normal').energy).toBe(pebble.energy);
   });
 
   it('feeds the charge on a wrong answer only when the sprite charges', () => {
@@ -206,7 +341,8 @@ describe('dragon duels', () => {
     expect(chargeSeconds('normal', SPRITES[5])!).toBeGreaterThan(chargeSeconds('normal', pebble)!);
     expect(chargeSeconds('fast', pebble)!).toBeLessThan(chargeSeconds('relaxed', pebble)!);
     expect(parseDuelPace('fast')).toBe('fast');
-    expect(parseDuelPace('turbo')).toBe('off');
-    expect(parseDuelPace(null)).toBe('off');
+    expect(parseDuelPace('off')).toBe('off');
+    expect(parseDuelPace('turbo')).toBe('relaxed');
+    expect(parseDuelPace(null)).toBe('relaxed');
   });
 });

@@ -137,13 +137,18 @@
               <span class="bar-fill" [style.inline-size.%]="energyShare() * 100"></span>
             </span>
             @if (timed()) {
-              <span class="bar charge" [class.is-high]="duel().charge > 0.7">
+              <span class="bar charge" [class.is-high]="duel().charge > 0.72">
                 <span class="bar-fill" [style.inline-size.%]="duel().charge * 100"></span>
                 <svg class="bolt" viewBox="0 0 24 24"><path d="M13 2 5 13h6l-2 9 9-12h-6z" /></svg>
               </span>
             }
           </div>
         </div>
+        @if (flash(); as flash) {
+          @for (id of [flash.id]; track id) {
+            <div class="flash" [attr.data-kind]="flash.kind" aria-hidden="true"></div>
+          }
+        }
         @if (callout(); as shout) {
           @for (id of shout.kind === 'gone' ? [] : [shout.id]; track id) {
             <p class="callout" [attr.data-kind]="shout.kind" aria-hidden="true">
@@ -183,6 +188,30 @@
             >
               ?
             </button>
+          </div>
+          <div class="duel-info">
+            <div class="meter streak" role="img" [attr.aria-label]="streakLabel()">
+              <span class="meter-name" aria-hidden="true">{{ t('streakShort') }}</span>
+              @for (slot of streakSlots; track slot) {
+                <span class="pip" [class.is-on]="slot <= duel().streak"></span>
+              }
+            </div>
+            <div class="meter tier" role="img" [attr.aria-label]="tierLabel()">
+              <span class="meter-name" aria-hidden="true">{{ t('tierShort') }}</span>
+              @for (slot of tierSlots; track slot) {
+                <svg class="tier-star" viewBox="0 0 24 24" [class.is-on]="slot <= duel().tier + 1">
+                  <path d="m12 2 3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" />
+                </svg>
+              }
+            </div>
+            <span class="info-chip" [style.--element]="elementColor(dragon().element)">
+              <span class="weak-dot" aria-hidden="true"></span>
+              {{ t('yourElement', { element: elementWord(dragon().element) }) }}
+            </span>
+            <span class="info-chip" [style.--element]="elementColor(sprite().weakTo)">
+              <span class="weak-dot" aria-hidden="true"></span>
+              {{ t('weakSpot', { element: elementWord(sprite().weakTo) }) }}
+            </span>
           </div>
           <fieldset class="answers" [attr.aria-busy]="!!answered() || !fighting()">
             <legend class="sr-only">{{ t('answersLabel') }}</legend>

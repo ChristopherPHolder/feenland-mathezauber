@@ -27,24 +27,27 @@ import {
   charge,
   chargeSeconds,
   Duel,
+  DEFAULT_PACE,
   DUEL_PACES,
   DuelPace,
+  Hit,
   duelSprite,
   duelStars,
   EGG_BONUS,
   HEARTS,
   parseDuelPace,
+  POWER_STREAK,
   SPRITES,
   startDuel,
   TOTAL_DUELS,
 } from './duel';
 import { DuelArena } from './duel-arena';
 import { DuelDemo } from './duel-demo';
-import { ArenaFrame, skyFor } from './duel-frame';
+import { ArenaFrame, IMPACT_SECONDS, skyFor } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
 import { DuelQuestion, shownSum } from './duel-questions';
-import { DuelSounds } from './duel-sounds';
+import { DuelSounds, ImpactSound } from './duel-sounds';
 
 const PACE_KEY = 'feenland.duel-pace.v1';
 /** Right answers on a device before the "tap one of these" hop only comes back after a wait. */
@@ -52,10 +55,10 @@ const GUIDED_ANSWERS = 3;
 const guide = guideCounter('feenland.duel-guided.v1');
 /** The charge ticks this often while a duel runs. */
 const TICK_MS = 100;
-/** After a right answer the answered sum stays a moment while the attack flies. */
-const LOCK_MS = 750;
-/** The beaten sprite pops and the reward shows before the result panel. */
-const WIN_MS = 2600;
+/** After a right answer the answered sum stays a moment while the attack flies and lands. */
+const LOCK_MS = 950;
+/** The knock-out plays, the beaten sprite pops and the reward shows before the result panel. */
+const WIN_MS = 3600;
 const NAP_MS = 1800;
 /** How long a callout stays over the arena. */
 const CALLOUT_MS = 1500;
@@ -69,7 +72,7 @@ type Phase = 'intro' | 'fighting' | 'finished';
 interface Callout {
   readonly id: number;
   /** `gone` once it has faded: the words stay for the status line only. */
-  readonly kind: 'hit' | 'big' | 'giggle' | 'zap' | 'gone';
+  readonly kind: 'hit' | 'big' | 'power' | 'ko' | 'giggle' | 'zap' | 'storm' | 'gone';
   readonly text: string;
 }
 
@@ -117,8 +120,11 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
   ],
   providers: [DuelSounds],
   templateUrl: './dragon-duel.html',
-  styleUrls: ['./dragon-duel.css', './dragon-duel-play.css'],
-  host: { '(document:visibilitychange)': 'visibilityChanged()' },
+  styleUrls: ['./dragon-duel.css', './dragon-duel-play.css', './dragon-duel-fx.css'],
+  host: {
+    '(document:visibilitychange)': 'visibilityChanged()',
+    '(document:keydown)': 'onKey($event)',
+  },
 })
 export class DragonDuel {
   protected readonly i = inject(LocaleService);
@@ -136,6 +142,8 @@ export class DragonDuel {
   protected readonly levelId = computed(() => `dragon-duel-${this.sprite().stage}`);
   protected readonly total = TOTAL_DUELS;
   protected readonly heartSlots = Array.from({ length: HEARTS }, (_, index) => index + 1);
+  protected readonly streakSlots = Array.from({ length: POWER_STREAK }, (_, index) => index + 1);
+  protected readonly tierSlots = [1, 2, 3];
   protected readonly levelLinks = SPRITES.map((sprite) => ({
     stage: sprite.stage,
     route: ['/adventure', `dragon-duel-${sprite.stage}`],
@@ -175,6 +183,10 @@ export class DragonDuel {
   /** The sum just answered right, shown while the attack flies. */
   protected readonly answered = signal<{ question: DuelQuestion; value: number } | null>(null);
   protected readonly callout = signal<Callout | null>(null);
+  /** A flash over the arena for a big hit or a zap; a new id plays it once. */
+  protected readonly flash = signal<{ id: number; kind: 'big' | 'power' | 'ko' | 'zap' } | null>(
+    null,
+  );
   protected readonly stars = signal(0);
   protected readonly saveFailed = signal(false);
   protected readonly coachOpen = signal(false);
@@ -224,7 +236,9 @@ export class DragonDuel {
       hits: duel.hits,
       zaps: duel.zaps,
       giggles: duel.giggles,
-      big: !!hit && (hit.critical || hit.weakSpot),
+      big: !!hit && (hit.critical || hit.weakSpot || hit.power),
+      hit,
+      storm: duel.storm,
     };
   });
   protected readonly loadWorld: WorldLoader<ArenaFrame> = () =>
@@ -233,6 +247,7 @@ export class DragonDuel {
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private shownAt = 0;
   private calloutId = 0;
+  private flashId = 0;
   private tick?: ReturnType<typeof setInterval>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private timers: ReturnType<typeof setTimeout>[] = [];
@@ -266,6 +281,12 @@ export class DragonDuel {
   protected paceSeconds(pace: DuelPace) {
     return chargeSeconds(pace, this.sprite());
   }
+  protected tierLabel() {
+    return this.t('tierLabel', { n: this.duel().tier + 1 });
+  }
+  protected streakLabel() {
+    return this.t('streakLabel', { n: this.duel().streak, total: POWER_STREAK });
+  }
   protected tip() {
     return this.t(`tip${this.sprite().stage}` as DuelMessageKey);
   }
@@ -297,6 +318,7 @@ export class DragonDuel {
     this.stars.set(0);
     this.saveFailed.set(false);
     this.coachOpen.set(false);
+    this.flash.set(null);
     this.shownAt = Date.now();
     this.p.explore('tens');
     this.sounds.play('start');
@@ -333,11 +355,21 @@ export class DragonDuel {
     const words = [this.t(ATTACKS[this.dragon().element])];
     if (hit.critical) words.push(this.t('critical'));
     if (hit.weakSpot) words.push(this.t('weakHit'));
-    const big = hit.critical || hit.weakSpot;
-    this.say(big ? 'big' : 'hit', words.join(' '));
-    this.sounds.play(big ? 'critical' : 'attack');
+    if (hit.power) words.push(this.t('powerHit'));
+    if (hit.ko) words.push(this.t('knockOut'));
+    const impact = impactOf(hit);
+    this.say(impact === 'plain' ? 'hit' : impact === 'big' ? 'big' : impact, words.join(' '));
+    this.sounds.hum(0);
+    this.sounds.attack(this.dragon().element, impact);
+    if (impact !== 'plain') this.flashLater(impact);
     this.answered.set({ question: before.question, value });
     this.tries.set(0);
+    if (next.storm && !before.storm) {
+      this.later(() => {
+        this.say('storm', this.t('storm', { name: this.spriteName() }));
+        this.sounds.play('storm');
+      }, LOCK_MS);
+    }
     if (next.phase === 'won') {
       this.win();
       return;
@@ -357,11 +389,32 @@ export class DragonDuel {
     const next = charge(before, TICK_MS / 1000, this.pace());
     if (next === before) return;
     this.duel.set(next);
+    this.sounds.hum(next.charge);
     if (next.zaps > before.zaps) this.zapped(next);
+  }
+
+  /** Keys 1 to 4 pick the answers in reading order. */
+  protected onKey(event: KeyboardEvent) {
+    const index = Number(event.key) - 1;
+    if (!Number.isInteger(index) || index < 0 || index > 3) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    const choice = this.question().choices[index];
+    if (choice === undefined || !this.fighting() || this.answered() || this.coachOpen()) return;
+    if (this.duel().struck.includes(choice)) return;
+    event.preventDefault();
+    this.choose(choice);
+  }
+
+  /** The flash waits for the attack to land. */
+  private flashLater(kind: 'big' | 'power' | 'ko' | 'zap', ms = IMPACT_SECONDS * 1000) {
+    const id = ++this.flashId;
+    this.later(() => this.flash.set({ id, kind }), ms);
   }
 
   private zapped(next: Duel) {
     this.say('zap', this.t('zapped', { name: this.dragonName() }));
+    this.sounds.hum(0);
+    this.flashLater('zap', 0);
     this.sounds.play(next.phase === 'napping' ? 'nap' : 'zap');
     if (next.phase === 'napping') {
       this.stopClock();
@@ -374,7 +427,6 @@ export class DragonDuel {
     this.stars.set(duelStars(this.duel()));
     this.hatchery.warm(EGG_BONUS);
     this.saveFailed.set(!this.record());
-    this.later(() => this.sounds.play('win'), 600);
     this.later(() => this.finish(), WIN_MS);
   }
 
@@ -464,6 +516,7 @@ export class DragonDuel {
   }
 
   private stopClock() {
+    this.sounds.hum(0);
     clearInterval(this.tick);
     this.tick = undefined;
     clearTimeout(this.idleTimer);
@@ -480,7 +533,13 @@ export class DragonDuel {
     try {
       return parseDuelPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
     } catch {
-      return 'off';
+      return DEFAULT_PACE;
     }
   }
+}
+
+function impactOf(hit: Hit): ImpactSound {
+  if (hit.ko) return 'ko';
+  if (hit.power) return 'power';
+  return hit.critical || hit.weakSpot ? 'big' : 'plain';
 }
