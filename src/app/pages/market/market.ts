@@ -374,8 +374,13 @@ export class Market {
       this.step() === 'change' ||
       this.step() === 'need',
   );
-  /** Change and till turns have no purse to look at: the note in hand is all that matters. */
-  protected readonly showPurse = computed(() => this.step() !== 'change' && this.step() !== 'give');
+  /**
+   * Change and till turns have no purse to look at, and adding up a list doesn't need it either:
+   * hiding it keeps the number pad in view on a sideways phone.
+   */
+  protected readonly showPurse = computed(
+    () => this.step() !== 'change' && this.step() !== 'give' && this.step() !== 'total',
+  );
   protected readonly film = computed(() =>
     filmFor(
       this.freeTrip()

@@ -414,7 +414,13 @@
             </button>
           }
         </div>
-        <p class="status" role="status" aria-live="polite" aria-atomic="true">
+        <p
+          class="status"
+          [class.is-empty]="!statusText()"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {{ statusText() }}
         </p>
 

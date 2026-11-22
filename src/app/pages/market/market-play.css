@@ -209,8 +209,8 @@
   font-size: 17px;
   line-height: 1.45;
 }
-.status:empty {
-  display: none;
+.status.is-empty {
+  min-height: 0;
 }
 
 /* A shopping list of two or three treats, each with its price. */
@@ -639,4 +639,101 @@ ui-number-pad.is-guided {
   font-size: clamp(20px, 4cqi, 26px);
   color: #245e4b;
   font-weight: 600;
+}
+
+/* A sideways phone while typing: tighter list rows, answer box and gaps keep OK in view. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .list {
+    gap: 2px;
+  }
+  .list li {
+    padding: 0 8px;
+    font-size: 16px;
+  }
+  .left-zone {
+    gap: 4px;
+  }
+  .typed {
+    font-size: 22px;
+  }
+  .typed-value {
+    padding: 0 8px;
+    border-width: 2px;
+  }
+  .controls {
+    padding-block: 8px;
+  }
+}
+
+/*
+ * A phone on its side is short but wide: the shop takes less width and the controls split in
+ * two, the question and the purse on the left, what the child taps on the right, so nothing
+ * needs scrolling.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .play-area {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* min-content rows: with an item spanning the right column, auto rows came out shorter
+       than the question beside it, and the purse slid over its last lines. */
+    grid-auto-rows: min-content;
+    column-gap: 10px;
+    row-gap: 4px;
+    align-content: start;
+    align-items: start;
+  }
+  .price-line {
+    gap: 6px;
+    font-size: 17px;
+  }
+  .price-line .good-emoji {
+    font-size: 1.3em;
+  }
+  .ask {
+    font-size: 14px;
+  }
+  .paid-line {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .controls > * {
+    grid-column: 1;
+  }
+  .controls > .tray,
+  .controls > .judge,
+  .controls > .left-zone,
+  .controls > .plan,
+  .controls > .next {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+  }
+  /* Paying and giving change: the coins to tap get the right column, the tray sits under the
+     question. */
+  .controls > .purse:has(.coin-button) {
+    grid-column: 2;
+    grid-row: 1 / span 8;
+  }
+  .controls > .tray {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .judge {
+    grid-template-columns: 1fr;
+  }
+  .tray {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .tray-coins {
+    min-height: 40px;
+  }
+  .tray .pay {
+    flex: 1 1 100%;
+    min-height: 44px;
+    padding-block: 6px;
+  }
 }
