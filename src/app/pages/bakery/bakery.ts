@@ -20,6 +20,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
@@ -150,6 +151,7 @@ const NO_COUNTERS: Counters = {
 @Component({
   selector: 'app-bakery',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -1276,10 +1278,6 @@ export class Bakery {
       if (other !== undefined) at = other;
     }
     this.knife.set({ dir, at });
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   private focusKnife() {

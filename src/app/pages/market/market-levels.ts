@@ -538,6 +538,7 @@ export const TOTAL_STAGES = marketStages.length;
 
 export const marketLevels: readonly Level[] = marketStages.map((stage) => ({
   id: `market-${stage.stage}`,
+  example: stage.example,
   title: `market${stage.stage}` as MessageKey,
   description: `market${stage.stage}Help` as MessageKey,
   skills: ['money', stage.skill],

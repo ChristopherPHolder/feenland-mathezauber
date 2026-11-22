@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { clockText, ClockMessageKey } from './clock-messages';
 import { at, digital, handAngles } from './clock-time';
 
@@ -250,8 +243,9 @@ export class ClockDemo {
   readonly alternate = input(false);
   protected readonly numbers = Array.from({ length: 12 }, (_, index) => index + 1);
   private readonly film = computed(() => shots(this.alternate() ? at(7, 45) : at(2, 15)));
-  protected readonly index = signal(0);
-  protected readonly playing = signal(false);
+  private readonly player = demoFilm(() => this.film().map((shot) => shot.ms));
+  private readonly index = this.player.step;
+  protected readonly playing = this.player.playing;
   protected readonly shot = computed(
     () => this.film()[Math.min(this.index(), this.film().length - 1)],
   );
@@ -269,12 +263,6 @@ export class ClockDemo {
         return 'translate(130 176)';
     }
   });
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: ClockMessageKey) {
     return clockText(this.i.locale(), key);
@@ -287,28 +275,6 @@ export class ClockDemo {
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on the last picture. */
-  private play() {
-    clearTimeout(this.timer);
-    if (this.index() >= this.film().length - 1) this.index.set(0);
-    this.playing.set(true);
-    this.next();
-  }
-
-  private next() {
-    this.timer = setTimeout(() => {
-      if (this.index() >= this.film().length - 1) {
-        this.playing.set(false);
-        return;
-      }
-      this.index.update((index) => index + 1);
-      this.next();
-    }, this.shot().ms);
+    this.player.toggle();
   }
 }

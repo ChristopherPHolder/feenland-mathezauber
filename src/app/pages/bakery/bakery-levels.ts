@@ -278,6 +278,7 @@ export const TOTAL_STAGES = bakeryStages.length;
 
 export const bakeryLevels: readonly Level[] = bakeryStages.map((stage) => ({
   id: `bakery-${stage.stage}`,
+  example: stage.example,
   title: `bakery${stage.stage}` as MessageKey,
   description: `bakery${stage.stage}Help` as MessageKey,
   skills: ['times-tables', 'derived-facts', stage.trick],

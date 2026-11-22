@@ -1,4 +1,4 @@
-import type { Level } from './catalog';
+import type { Level, Translate } from './catalog';
 import type { MessageKey } from './messages';
 import { lessonRound } from './schoolbook/schoolbook';
 export type Difficulty = 'easy' | 'medium' | 'hard';
@@ -217,6 +217,7 @@ export const practiceLevels: readonly Level[] = stages.map((definition, index) =
     skills: [definition.skill],
     format: 'math-practice',
     group: definition.group,
+    example: (t: Translate) => localQuestion(definition.example, questionWords(t)),
     practice: {
       id,
       stage: index + 1,
