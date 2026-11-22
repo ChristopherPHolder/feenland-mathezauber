@@ -96,22 +96,39 @@
     @case ('playing') {
       @if (wall(); as current) {
         <div class="hud">
-          <p class="level-tag">
-            {{ t('wallLevelLabel', { n: position(level()) }) }} · {{ i.t(levelTitle(level())) }}
+          <p class="level-tag" [class.is-fix-up]="fixingUp()">
+            @if (fixingUp()) {
+              <span aria-hidden="true">🔁</span> {{ i.t('wallFixUpTag') }} ·
+              {{ t('wallLevelLabel', { n: position(level()) }) }}
+            } @else {
+              {{ t('wallLevelLabel', { n: position(level()) }) }} · {{ i.t(levelTitle(level())) }}
+            }
+            @if (findsStart()) {
+              <button
+                type="button"
+                class="demo-open"
+                [attr.aria-label]="i.t('wallDemoOpen')"
+                [title]="i.t('wallDemoOpen')"
+                (click)="openStartDemo()"
+              >
+                ?
+              </button>
+            }
           </p>
           <div
             class="progress"
             role="progressbar"
             [attr.aria-valuemin]="0"
-            [attr.aria-valuemax]="total()"
+            [attr.aria-valuemax]="walls().length"
             [attr.aria-valuenow]="wallsDone()"
-            [attr.aria-label]="t('wallProgress', { n: wallIndex() + 1, total: total() })"
+            [attr.aria-label]="t('wallProgress', { n: wallIndex() + 1, total: walls().length })"
           >
             @for (step of walls(); track $index) {
               <span
                 class="progress-brick"
                 [class.done]="$index < wallsDone()"
                 [class.current]="$index === wallIndex() && !built()"
+                [class.is-fix-up]="$index >= total()"
               ></span>
             }
           </div>
@@ -166,7 +183,9 @@
             tabindex="-1"
             role="group"
             [attr.aria-label]="
-              i.t('wallScene') + ' · ' + t('wallProgress', { n: wallIndex() + 1, total: total() })
+              i.t('wallScene') +
+              ' · ' +
+              t('wallProgress', { n: wallIndex() + 1, total: walls().length })
             "
           >
             <app-three-stage
@@ -185,7 +204,7 @@
                 [entry]="entry()"
                 [wobbling]="wobbling()"
                 [built]="built()"
-                [wallsDone]="wallsDone()"
+                [wallsDone]="castleDone()"
                 [trollProgress]="trollProgress()"
                 [trollAsleep]="trollAsleep()"
                 [sleepLeft]="sleepLeft()"
@@ -228,7 +247,7 @@
               [class.nudge]="nudge()"
             >
               @if (hinting() && hintKind() !== 'fillOther') {
-                @let below = hintKind() === 'complete';
+                @let below = hintKind() === 'complete' || hintKind() === 'addedInstead';
                 <span class="hint-wall" aria-hidden="true">
                   <span class="hint-brick" [class.ask]="!below">{{ below ? '' : '?' }}</span>
                   <span class="hint-row"
@@ -259,7 +278,13 @@
             </div>
             @if (built()) {
               <button #nextButton type="button" class="button primary next" (click)="next()">
-                {{ wallIndex() + 1 < walls().length ? i.t('wallNext') : i.t('wallWorldDone') }}
+                {{
+                  fixUpNext()
+                    ? i.t('wallFixUpNext')
+                    : wallIndex() + 1 < walls().length
+                      ? i.t('wallNext')
+                      : i.t('wallWorldDone')
+                }}
                 <ui-icon kind="arrow" />
               </button>
               @if (feedback(); as won) {
@@ -269,7 +294,7 @@
                     [fast]="won.fast"
                     [timed]="timed()"
                     [gems]="gems()"
-                    [wallsDone]="wallsDone()"
+                    [wallsDone]="castleDone()"
                   />
                 }
               }
@@ -306,6 +331,15 @@
             }
           </div>
         </div>
+        @if (coaching()) {
+          <ui-coach-dialog
+            [heading]="i.t('wallDemoTitle')"
+            [goLabel]="i.t('wallDemoGo')"
+            (done)="closeStartDemo()"
+          >
+            <app-wall-start-demo />
+          </ui-coach-dialog>
+        }
       }
     }
     @case ('summary') {
@@ -331,7 +365,7 @@
           <h2 id="summary-title">
             {{ rating() === 3 ? i.t('wallThreeStars') : i.t('wallWorldDone') }}
           </h2>
-          <p class="summary-lead">{{ t('wallSummary', { n: total() }) }}</p>
+          <p class="summary-lead">{{ t('wallSummary', { n: walls().length }) }}</p>
           <ul class="rewards">
             <li class="reward gems">
               <span class="reward-icon" aria-hidden="true">💎</span>
