@@ -1,5 +1,5 @@
 import { DestroyRef, effect, inject, Injectable } from '@angular/core';
-import { AudioEngine } from '../core/audio/audio-engine';
+import { AudioEngine, type Buses } from '../core/audio/audio-engine';
 import { Band } from '../core/audio/band';
 import * as stingers from '../core/audio/stingers';
 import { theme, type ThemeName } from '../core/audio/themes';
@@ -29,6 +29,8 @@ export class GameMusic {
   private paused = false;
   private destroyed = false;
   private resumeTimer?: ReturnType<typeof setTimeout>;
+  /** The game's own way into the effects bus, so its fanfares stop when the game is left. */
+  private channel?: { readonly node: GainNode; readonly context: BaseAudioContext };
 
   constructor() {
     effect(() => {
@@ -41,6 +43,7 @@ export class GameMusic {
       this.destroyed = true;
       clearTimeout(this.resumeTimer);
       this.stopBand(0.6);
+      this.closeChannel();
     });
   }
 
@@ -183,31 +186,60 @@ export class GameMusic {
     }, ms);
   }
 
-  private sting(
-    play: (buses: NonNullable<ReturnType<AudioEngine['get']>>, at: number, tonic: number) => number,
-  ): number {
+  private sting(play: (buses: Buses, at: number, tonic: number) => number): number {
     const tonic = this.tonic;
+    // A new fanfare supersedes any tune still waiting to come back after the last one.
+    clearTimeout(this.resumeTimer);
     this.wanted = undefined;
     this.stopBand(0.25);
-    const buses = this.engine.get();
-    if (!buses || !this.engine.effectsOn || this.destroyed) return 0;
-    if (buses.context.state !== 'running') void buses.context.resume().catch(() => undefined);
+    const buses = this.output();
+    if (!buses) return 0;
+    if (buses.context.state !== 'running')
+      void this.engine
+        .get()
+        ?.context.resume()
+        .catch(() => undefined);
     return Math.round(play(buses, buses.context.currentTime + 0.05, tonic) * 1000);
   }
 
-  private effect(
-    play: (buses: NonNullable<ReturnType<AudioEngine['get']>>, at: number) => void,
-    duck = true,
-  ) {
-    const buses = this.engine.get();
-    if (!buses || !this.engine.effectsOn || this.destroyed) return;
+  private effect(play: (buses: Buses, at: number) => void, duck = true) {
+    const buses = this.output();
+    if (!buses) return;
     if (buses.context.state !== 'running') {
       // Usually this runs inside a tap, which lets the context start.
-      void buses.context.resume().catch(() => undefined);
+      void this.engine
+        .get()
+        ?.context.resume()
+        .catch(() => undefined);
       return;
     }
     if (duck) this.engine.duck(0.6, 0.5);
     play(buses, buses.context.currentTime + 0.02);
+  }
+
+  /** The engine's buses with effects routed through this game's channel, or undefined if muted. */
+  private output(): Buses | undefined {
+    const buses = this.engine.get();
+    if (!buses || !this.engine.effectsOn || this.destroyed) return undefined;
+    if (!this.channel || this.channel.context !== buses.context) {
+      const node = buses.context.createGain();
+      node.connect(buses.effects);
+      this.channel = { node, context: buses.context };
+    }
+    return { ...buses, effects: this.channel.node };
+  }
+
+  /** Fades out a fanfare still ringing when the game is left; the shared context stays open. */
+  private closeChannel() {
+    const channel = this.channel;
+    this.channel = undefined;
+    if (!channel) return;
+    const { node, context } = channel;
+    const now = context.currentTime;
+    node.gain.cancelScheduledValues(now);
+    node.gain.setValueAtTime(node.gain.value, now);
+    node.gain.linearRampToValueAtTime(0, now + 0.3);
+    setTimeout(() => node.disconnect(), 400);
   }
 
   private sync() {

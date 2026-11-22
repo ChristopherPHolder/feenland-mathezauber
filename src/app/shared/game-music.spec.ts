@@ -97,6 +97,20 @@ describe('game music', () => {
     expect(audio.started().length).toBeGreaterThan(after);
   });
 
+  it('keeps quiet after a final fanfare that cut short a mid-game one', () => {
+    const music = TestBed.inject(GameMusic);
+    TestBed.tick();
+    music.play('wall', 1);
+    const ms = music.win(2, 'resume');
+    // The child moves on before the wall's fanfare ends; the summary plays its own.
+    run(0.3);
+    const final = music.win(3);
+    run(Math.max(ms, final) / 1000 + 0.2);
+    const after = audio.started().length;
+    run(2);
+    expect(audio.started().length).toBe(after);
+  });
+
   it('plays no fanfare with the effects switched off', () => {
     TestBed.inject(PlaytestStore).toggle('effects');
     const music = TestBed.inject(GameMusic);
