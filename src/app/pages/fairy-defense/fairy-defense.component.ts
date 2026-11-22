@@ -55,7 +55,8 @@ import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
  * A long sum may wrap, but only in front of a sign: "30 € + 30 € + 10 €" breaks before a "+",
  * never between 10 and €, inside 7 · 2 or inside 4 Z 7 E. Patterns may also wrap after a comma.
  */
-const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+−=<>≈] )/g, ' ');
+const NO_BREAK = String.fromCharCode(0xa0);
+const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+−=<>≈] )/g, NO_BREAK);
 
 @Component({
   selector: 'app-fairy-defense',
