@@ -143,6 +143,7 @@
                 ><ui-emblem [id]="other.id" [fallback]="other.emblem" /></span
               >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
             >
+            <span class="sr-only">{{ i.t(other.title) }}</span>
           } @else {
             <span class="level-number">{{ i.t('levelLabel', { n: card.number }) }}</span>
           }
