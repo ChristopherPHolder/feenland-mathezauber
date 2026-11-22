@@ -30,7 +30,11 @@ export function liquid(id: number): string {
   return LIQUIDS[id % LIQUIDS.length];
 }
 
-/** Where bottle `index` of `count` stands along the shelf, from 0 (left) to 1 (right). */
+/**
+ * Where bottle `index` of `count` stands along the shelf, from 0 (left) to 1 (right). Five
+ * bottles spread nearer the ends so they don't touch.
+ */
 export function shelfSpot(index: number, count: number): number {
-  return count <= 1 ? 0.5 : 0.14 + (0.72 * index) / (count - 1);
+  const edge = count >= 5 ? 0.08 : 0.14;
+  return count <= 1 ? 0.5 : edge + ((1 - 2 * edge) * index) / (count - 1);
 }

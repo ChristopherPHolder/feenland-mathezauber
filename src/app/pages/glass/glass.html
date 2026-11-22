@@ -372,6 +372,7 @@
               [dragging]="!!floating()"
               [glow]="phase() === 'name' ? work().nameTarget : null"
               [rainbow]="rainbow()"
+              [settle]="settled()"
               [style.--ratio]="outlineRatio()"
               (grab)="grabPlaced($event)"
               (pointerdown)="outlineDown($event)"
@@ -482,66 +483,51 @@
               }
             </div>
           } @else if (piecesTask()) {
-            <ul class="tray" [attr.aria-label]="t('trayLabel')">
-              @for (piece of work().pieces; track $index) {
-                <li>
-                  <button
-                    type="button"
-                    class="tray-piece"
-                    [class.set]="!!piece.at"
-                    [attr.aria-pressed]="work().held === $index"
-                    [attr.aria-label]="pieceLabel($index)"
-                    (pointerdown)="trayDown($index, $event)"
-                    (click)="trayClick($index, $event)"
-                  >
-                    <app-piece-icon
-                      [kind]="piece.kind"
-                      [pose]="piece.pose"
-                      [index]="$index"
-                      [rainbow]="rainbow()"
-                    />
-                  </button>
-                </li>
-              }
-            </ul>
-            <div class="piece-actions" [class.idle]="work().held === null">
-              <button
-                type="button"
-                class="tool turn-button"
-                [disabled]="work().held === null"
-                [attr.aria-label]="t('turnButton')"
-                [title]="t('turnButton')"
-                (click)="turnHeld()"
+            <div class="piece-bench">
+              <ul class="tray" [attr.aria-label]="t('trayLabel')">
+                @for (piece of work().pieces; track $index) {
+                  <li>
+                    <button
+                      type="button"
+                      class="tray-piece"
+                      [class.set]="!!piece.at"
+                      [attr.aria-pressed]="work().held === $index"
+                      [attr.aria-label]="pieceLabel($index)"
+                      (pointerdown)="trayDown($index, $event)"
+                      (click)="trayClick($index, $event)"
+                    >
+                      <app-piece-icon
+                        [kind]="piece.kind"
+                        [pose]="piece.pose"
+                        [index]="$index"
+                        [rainbow]="rainbow()"
+                      />
+                    </button>
+                  </li>
+                }
+              </ul>
+              <!-- A cross pad: the arrows round "Set it in", turn and flip in its top corners. -->
+              <div
+                class="piece-actions"
+                role="group"
+                [attr.aria-label]="t('moveLabel')"
+                [class.idle]="work().held === null"
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="tool flip-button"
-                [disabled]="work().held === null"
-                [attr.aria-label]="t('flipButton')"
-                [title]="t('flipButton')"
-                (click)="flipHeld()"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z" />
-                </svg>
-              </button>
-              <div class="dpad" role="group" [attr.aria-label]="t('moveLabel')">
                 <button
                   type="button"
-                  class="tool"
+                  class="tool turn-button"
                   [disabled]="work().held === null"
-                  [attr.aria-label]="t('moveLeft')"
-                  (click)="moveHeld(-1, 0)"
+                  [attr.aria-label]="t('turnButton')"
+                  [title]="t('turnButton')"
+                  (click)="turnHeld()"
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" />
+                  </svg>
                 </button>
                 <button
                   type="button"
-                  class="tool"
+                  class="tool arrow arrow-up"
                   [disabled]="work().held === null"
                   [attr.aria-label]="t('moveUp')"
                   (click)="moveHeld(0, -1)"
@@ -550,31 +536,56 @@
                 </button>
                 <button
                   type="button"
-                  class="tool"
+                  class="tool flip-button"
                   [disabled]="work().held === null"
-                  [attr.aria-label]="t('moveDown')"
-                  (click)="moveHeld(0, 1)"
+                  [attr.aria-label]="t('flipButton')"
+                  [title]="t('flipButton')"
+                  (click)="flipHeld()"
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z" />
+                  </svg>
                 </button>
                 <button
                   type="button"
-                  class="tool"
+                  class="tool arrow arrow-left"
+                  [disabled]="work().held === null"
+                  [attr.aria-label]="t('moveLeft')"
+                  (click)="moveHeld(-1, 0)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+                </button>
+                <button
+                  type="button"
+                  class="button primary place-button"
+                  [disabled]="work().held === null"
+                  [title]="t('placeButton')"
+                  (click)="placeHeld()"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 12.5 4.5 4.5L19 7" />
+                  </svg>
+                  <span class="place-label">{{ t('placeButton') }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="tool arrow arrow-right"
                   [disabled]="work().held === null"
                   [attr.aria-label]="t('moveRight')"
                   (click)="moveHeld(1, 0)"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
                 </button>
+                <button
+                  type="button"
+                  class="tool arrow arrow-down"
+                  [disabled]="work().held === null"
+                  [attr.aria-label]="t('moveDown')"
+                  (click)="moveHeld(0, 1)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>
+                </button>
               </div>
-              <button
-                type="button"
-                class="button primary place-button"
-                [disabled]="work().held === null"
-                (click)="placeHeld()"
-              >
-                {{ t('placeButton') }}
-              </button>
             </div>
           } @else if (countTask(); as ct) {
             <ng-container *ngTemplateOutlet="turner" />
@@ -600,63 +611,65 @@
               }
             </div>
           } @else if (buildTask(); as bt) {
-            <div class="build-zone">
-              @if (views(); as views) {
-                <div class="view-cards">
-                  <figure class="view-card">
-                    <app-tower-picture [picture]="views.front" />
-                    <figcaption>{{ t('viewFront') }}</figcaption>
-                  </figure>
-                  <figure class="view-card">
-                    <app-tower-picture [picture]="views.side" />
-                    <figcaption>{{ t('viewSide') }}</figcaption>
-                  </figure>
-                  <p class="sr-only">{{ views.summary }}</p>
-                </div>
-              }
-              <div class="pad-zone">
-                <div
-                  class="pad"
-                  role="group"
-                  [attr.aria-label]="t('padLabel')"
-                  [style.--w]="bt.tower.w"
-                  [style.--d]="bt.tower.d"
-                >
-                  @for (cell of padCells(); track cell.index) {
-                    <div class="pad-cell" [class.has-plan]="cell.plan !== null">
-                      <button
-                        type="button"
-                        class="pad-add"
-                        [attr.aria-label]="padLabel(cell, true)"
-                        (click)="addCube(cell.index, 1)"
-                      >
-                        @if (cell.plan !== null) {
-                          <span class="pad-plan" aria-hidden="true">{{ cell.plan }}</span>
-                        }
-                        <span class="pad-plus" aria-hidden="true">+</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="pad-remove"
-                        [attr.aria-label]="padLabel(cell, false)"
-                        [disabled]="!cell.height"
-                        (click)="addCube(cell.index, -1)"
-                      >
-                        <span aria-hidden="true">−</span>
-                      </button>
-                    </div>
-                  }
-                  <svg class="pad-front" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3l7 9-7 9-7-9z" />
-                  </svg>
+            <div class="build-bench">
+              <div class="build-zone">
+                @if (views(); as views) {
+                  <div class="view-cards">
+                    <figure class="view-card">
+                      <app-tower-picture [picture]="views.front" />
+                      <figcaption>{{ t('viewFront') }}</figcaption>
+                    </figure>
+                    <figure class="view-card">
+                      <app-tower-picture [picture]="views.side" />
+                      <figcaption>{{ t('viewSide') }}</figcaption>
+                    </figure>
+                    <p class="sr-only">{{ views.summary }}</p>
+                  </div>
+                }
+                <div class="pad-zone">
+                  <div
+                    class="pad"
+                    role="group"
+                    [attr.aria-label]="t('padLabel')"
+                    [style.--w]="bt.tower.w"
+                    [style.--d]="bt.tower.d"
+                  >
+                    @for (cell of padCells(); track cell.index) {
+                      <div class="pad-cell" [class.has-plan]="cell.plan !== null">
+                        <button
+                          type="button"
+                          class="pad-add"
+                          [attr.aria-label]="padLabel(cell, true)"
+                          (click)="addCube(cell.index, 1)"
+                        >
+                          @if (cell.plan !== null) {
+                            <span class="pad-plan" aria-hidden="true">{{ cell.plan }}</span>
+                          }
+                          <span class="pad-plus" aria-hidden="true">+</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="pad-remove"
+                          [attr.aria-label]="padLabel(cell, false)"
+                          [disabled]="!cell.height"
+                          (click)="addCube(cell.index, -1)"
+                        >
+                          <span aria-hidden="true">−</span>
+                        </button>
+                      </div>
+                    }
+                    <svg class="pad-front" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3l7 9-7 9-7-9z" />
+                    </svg>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="build-actions">
-              <ng-container *ngTemplateOutlet="turner" />
-              <button type="button" class="button primary fire-button" (click)="fireTower()">
-                {{ t('fireTower') }}
-              </button>
+              <div class="build-actions">
+                <ng-container *ngTemplateOutlet="turner" />
+                <button type="button" class="button primary fire-button" (click)="fireTower()">
+                  {{ t('fireTower') }}
+                </button>
+              </div>
             </div>
           }
         }
@@ -699,6 +712,25 @@
       >
         <path [attr.d]="float.d" [attr.fill]="float.fill" [attr.stroke]="float.fill" />
       </svg>
+    }
+    @if (returning(); as back) {
+      @for (home of [back]; track home.n) {
+        <svg
+          class="returning-piece"
+          aria-hidden="true"
+          [attr.viewBox]="home.view"
+          [style.left.px]="home.left"
+          [style.top.px]="home.top"
+          [style.width.px]="home.width"
+          [style.height.px]="home.height"
+          [style.--dx]="home.dx + 'px'"
+          [style.--dy]="home.dy + 'px'"
+          [style.--s]="home.scale"
+          (animationend)="returning.set(null)"
+        >
+          <path [attr.d]="home.d" [attr.fill]="home.fill" [attr.stroke]="home.fill" />
+        </svg>
+      }
     }
     @if (coachOpen()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">

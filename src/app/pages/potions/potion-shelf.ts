@@ -33,8 +33,12 @@ import { liquid, PotionFrame, shelfSpot } from './potion-frame';
     <g class="sign">
       <rect x="146" y="22" width="68" height="46" rx="14" />
       <text x="180" y="47">{{ frame().target }}</text>
-      @if (frame().sparkle === 'shining') {
-        <path class="sparkle" d="m224 18 4 10 10 4-10 4-4 10-4-10-10-4 10-4z" />
+      @if (frame().sparkle !== 'none') {
+        <path
+          class="sparkle"
+          [class.faded]="frame().sparkle === 'faded'"
+          d="m224 18 4 10 10 4-10 4-4 10-4-10-10-4 10-4z"
+        />
       }
     </g>
     <path class="shelf" d="M14 252h332" />
