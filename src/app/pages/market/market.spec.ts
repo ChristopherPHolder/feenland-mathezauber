@@ -147,7 +147,7 @@ describe('The Fairy Market', () => {
     expect(root.querySelector('.hud')).toBeTruthy();
   });
 
-  it('runs Bruno’s errand: counts on the list, a receipt with quantities and a sticker', () => {
+  it('runs Hazel’s errand: counts on the list, a receipt with quantities and a sticker', () => {
     const fixture = setup('market-1');
     const root = element(fixture);
     click(fixture, '.start-dock .secondary');
@@ -169,7 +169,7 @@ describe('The Fairy Market', () => {
     click(fixture, '#basket-apple');
     expect(pay().disabled).toBe(true);
     expect(root.querySelector('app-market-basket [role=status]')?.textContent).toContain(
-      en.errandNotOnList.replace('{good}', en.nameApple).replace('{friend}', 'Bruno'),
+      en.errandNotOnList.replace('{good}', en.nameApple).replace('{friend}', 'Hazel'),
     );
     click(fixture, '.return:last-child');
     expect(root.querySelector('.return .many')?.textContent).toBe('2');
@@ -189,7 +189,7 @@ describe('The Fairy Market', () => {
     expect(receipt[0]).toContain(`2 × ${en.nameCookie}`);
     expect(receipt[0]).toContain('€6');
     expect(root.querySelector('.errand-thanks')?.textContent).toContain(
-      en.errandThanks.replace('{friend}', 'Bruno'),
+      en.errandThanks.replace('{friend}', 'Hazel'),
     );
     expect(localStorage.getItem('feenland.market-errands.v1')).toContain('bruno');
     // Both cookies come into Lumi's room as their own copies.
