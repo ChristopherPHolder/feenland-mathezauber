@@ -1,0 +1,132 @@
+/* Closing time: the receipt, stars and the tip jar. */
+.day-done {
+  display: grid;
+  gap: 16px;
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.done-side,
+.done-copy {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.done-art {
+  position: relative;
+  display: block;
+  height: clamp(150px, 28dvh, 260px);
+  border-radius: var(--radius-surface);
+  overflow: hidden;
+}
+.receipt {
+  padding: 10px 14px;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  border: 2px dashed #d9b88f;
+}
+.receipt h3 {
+  font-size: 17px;
+}
+.receipt ul {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.receipt li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sale-goods {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 2px;
+}
+.sale-price,
+.receipt-total strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.receipt-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 2px solid #ecc98f;
+  font-size: 18px;
+}
+.done-copy h2 {
+  font-size: clamp(24px, 5vw, 34px);
+  color: var(--pink-deep);
+}
+.stars {
+  display: flex;
+  gap: 8px;
+}
+.star {
+  width: 48px;
+  height: 48px;
+  color: var(--star-empty);
+}
+.star ui-icon {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.star.earned {
+  color: var(--star-earned-big);
+}
+.score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 20px;
+}
+.new-best,
+.best-line {
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.jar-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-surface);
+  background: #fff8d6;
+}
+.jar-art {
+  width: 40px;
+  height: 48px;
+}
+.jar-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.day-done:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  .day-done {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

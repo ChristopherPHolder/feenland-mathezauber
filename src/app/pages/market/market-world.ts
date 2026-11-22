@@ -654,7 +654,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     if (this.cheerCount.take(frame.cheers)) this.startCheer(now);
 
     // New treats on the counter for a new turn (or a new level card).
-    const goods = [{ good: frame.good, priceText: frame.priceText }, ...frame.extras].slice(0, 3);
+    const goods = frame.empty
+      ? []
+      : [{ good: frame.good, priceText: frame.priceText }, ...frame.extras].slice(0, 3);
     const key = `${frame.turn}|${goods.map((item) => item.good).join(',')}|${frame.big}|${frame.phase === 'intro' || frame.phase === 'complete'}`;
     const paidThisTurn = this.paidTurn === frame.turn && frame.phase !== 'intro';
     if (key !== this.goodKey && !(paidThisTurn && previous?.turn === frame.turn)) {
@@ -732,9 +734,10 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.sparkles.position.set(row[0], GOOD_AT.y, GOOD_AT.z);
     this.sparkles.scale.setScalar(ids.length > 1 ? 0.75 : 1);
     this.popAt = popAt;
-    if (ids.length !== this.goodCount) {
+    // An empty counter (Shop Day, before picking) keeps the one-treat framing.
+    if (Math.max(1, ids.length) !== this.goodCount) {
       // Lumi makes room for a row of treats, so the camera reframes.
-      this.goodCount = ids.length;
+      this.goodCount = Math.max(1, ids.length);
       if (this.width > 1) this.layout(this.width / this.height);
     }
   }

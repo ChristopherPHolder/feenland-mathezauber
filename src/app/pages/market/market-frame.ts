@@ -24,6 +24,8 @@ export interface MarketFrame {
    * with its own price tag. Empty on single-treat levels.
    */
   readonly extras: readonly { readonly good: GoodId; readonly priceText: string }[];
+  /** Nothing on the counter yet (Shop Day, before the child picks the order). */
+  readonly empty?: boolean;
   /** Who stands behind the till: Olli (Lumi shops) or Lumi herself (Olli watches). */
   readonly role: 'shopper' | 'till';
   /** The animal buying from Lumi when she works the till. */

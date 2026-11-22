@@ -62,6 +62,8 @@ import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
 import { MarketBasket, SHOPPING_PURSE } from './market-basket';
 import { MarketShop } from './market-shop';
+import { MarketStall } from './market-stall';
+import { stallText } from './market-stall-messages';
 import { MarketSounds } from './market-sounds';
 
 interface Bought {
@@ -131,6 +133,7 @@ const GOOD_KEY = (good: GoodId) => capitalise(good) as Capitalize<GoodId>;
     ThreeStage,
     MarketShop,
     MarketBasket,
+    MarketStall,
     MarketMoney,
     MarketDemo,
   ],
@@ -180,6 +183,16 @@ export class Market {
   });
   protected readonly freeTrip = linkedSignal({ source: this.stage, computation: () => false });
   private readonly freeStart = viewChild<ElementRef<HTMLButtonElement>>('freeStart');
+
+  /** Shop Day: Lumi runs her own stall (`market-stall.ts`). */
+  protected readonly shopDay = linkedSignal({ source: this.stage, computation: () => false });
+  protected readonly shopDayLabel = computed(() => stallText(this.i.locale(), 'stallOpen'));
+  private readonly shopDayStart = viewChild<ElementRef<HTMLButtonElement>>('shopDayStart');
+
+  protected leaveShopDay() {
+    this.shopDay.set(false);
+    requestAnimationFrame(() => this.shopDayStart()?.nativeElement.focus());
+  }
 
   protected leaveFreeTrip() {
     this.started.set(false);
