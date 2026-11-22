@@ -62,7 +62,7 @@ export const lessons: readonly Lesson[] = [
   lesson(41, '41', 2, '5 × 2 = □'),
   // Chapter 3, pages 42–68: ×10, tens and ones, the hundred square, ×5, lengths.
   lesson(42, '42–44', 3, '6 × 10 = □'),
-  lesson(45, '45–46', 3, '40 + 6 = □'),
+  lesson(45, '45–46', 3, '5 T 3 O = □'),
   lesson(47, '47–48', 3, '47 + 10 = □'),
   lesson(49, '49–50', 3, '46 − 6 = □'),
   lesson(60, '60', 3, '8 × 5 = □'),
@@ -114,11 +114,13 @@ export const lessons: readonly Lesson[] = [
   lesson(180, '179–180', 9, '72 − 28 = □'),
   // Chapter 10, pages 181–197: every table, ways to calculate, numbers to 1000.
   lesson(182, '182–185', 10, '56 ÷ 7 = □'),
-  lesson(186, '186–190', 10, '63 − 19 = □'),
+  lesson(186, '186–190', 10, '64 − 20 + 1 = □'),
   lesson(191, '191–195', 10, '5 H 4 T 3 O = □', 1000),
-  lesson(197, '196–197', 10, '8 × 7 = □'),
-  // Fit für die 3. Klasse, pages 198–203: the whole year mixed.
-  lesson(198, '198–203', 11, '63 − 28 = □'),
+  lesson(197, '196–197', 10, '7 H 0 T 1 O = □', 1000),
+  // Fit für die 3. Klasse, pages 198–203: the whole year mixed, one lesson per double page.
+  lesson(198, '198–199', 11, '46 + 27 = □'),
+  lesson(200, '200–201', 11, '1 m − 90 cm = □ cm', 1000),
+  lesson(202, '202–203', 11, '84 dag + □ dag = 1 kg', 1000),
 ];
 
 export function lessonById(id: string | null | undefined): Lesson | undefined {
