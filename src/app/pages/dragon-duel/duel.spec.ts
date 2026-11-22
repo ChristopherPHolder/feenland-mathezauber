@@ -7,11 +7,14 @@ import {
   damageFor,
   Duel,
   duelLevels,
+  duelPoints,
   duelSprite,
   duelStars,
   HEARTS,
   parseDuelPace,
+  POINTS,
   POWER_STREAK,
+  REMATCH_ENERGY,
   SPRITES,
   startDuel,
   WRONG_CHARGE,
@@ -353,5 +356,34 @@ describe('dragon duels', () => {
     expect(parseDuelPace('off')).toBe('off');
     expect(parseDuelPace('turbo')).toBe('relaxed');
     expect(parseDuelPace(null)).toBe('relaxed');
+  });
+
+  it('brings a sprite back tougher for a rematch: more energy, a step up and a storm', () => {
+    const gusty = SPRITES[3];
+    const plain = startDuel(gusty, 'fire', seeded());
+    const rematch = startDuel(gusty, 'fire', seeded(), true);
+    expect(plain).toMatchObject({ rematch: false, full: gusty.energy, energy: gusty.energy });
+    expect(rematch.full).toBe(Math.round(gusty.energy * REMATCH_ENERGY));
+    expect(rematch.energy).toBe(rematch.full);
+    expect(rematch.tier).toBe(gusty.tier + 1);
+    // Any sprite storms at half energy in a rematch, not only the boss.
+    let duel = { ...rematch, energy: Math.floor(rematch.full / 2) + 2 };
+    duel = answer(duel, duel.question.answer, 1, 'normal', seeded());
+    expect(duel.storm).toBe(true);
+    expect(answer({ ...plain, energy: 12 }, plain.question.answer, 1, 'normal').storm).toBe(false);
+    // A zap heals the sprite up to its rematch energy, not past it.
+    const zapped = charge({ ...rematch, energy: rematch.full - 1 }, 100, 'normal');
+    expect(zapped.energy).toBe(rematch.full);
+  });
+
+  it('scores a won duel: the win, critical hits, hearts kept when it zaps, a rematch bonus', () => {
+    const duel = startDuel(pebble, 'fire', seeded());
+    expect(duelPoints(duel, true)).toBe(0);
+    const won: Duel = { ...duel, phase: 'won', criticals: 4, hearts: 2 };
+    expect(duelPoints(won, true)).toBe(POINTS.win + 4 * POINTS.critical + 2 * POINTS.heart);
+    expect(duelPoints(won, false)).toBe(POINTS.win + 4 * POINTS.critical);
+    expect(duelPoints({ ...won, rematch: true }, false)).toBe(
+      POINTS.win + 4 * POINTS.critical + POINTS.rematch,
+    );
   });
 });

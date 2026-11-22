@@ -90,6 +90,21 @@ const en = {
   demoReplay: 'Play the film again',
   demoPause: 'Pause the film',
   coachGo: 'Got it!',
+  spriteBook: 'Sprite book',
+  bookUnbeaten: 'not beaten yet',
+  bookCrown: 'crowned',
+  bookRematch: 'rematch won',
+  bestDuel: 'Best duel: {n} points',
+  bestHearts: '{n} hearts kept',
+  bestCriticals: '{n} critical hits',
+  rematch: 'Rematch',
+  rematchHelp:
+    'All eight beaten! The sprite comes back tougher: more energy, harder sums and a storm.',
+  rematchLocked: 'Beat all eight sprites for a rematch.',
+  rematchOn: 'Rematch: tougher sprite',
+  rematchTitle: 'Rematch won!',
+  points: '{n} points',
+  newBest: 'New best!',
 } as const;
 
 export type DuelMessageKey = keyof typeof en;
@@ -185,6 +200,21 @@ const de: Messages = {
   demoReplay: 'Film noch einmal abspielen',
   demoPause: 'Film anhalten',
   coachGo: 'Verstanden!',
+  spriteBook: 'Koboldbuch',
+  bookUnbeaten: 'noch nicht besiegt',
+  bookCrown: 'mit Krone',
+  bookRematch: 'Revanche gewonnen',
+  bestDuel: 'Bestes Duell: {n} Punkte',
+  bestHearts: '{n} Herzen behalten',
+  bestCriticals: '{n} Volltreffer',
+  rematch: 'Revanche',
+  rematchHelp:
+    'Alle acht besiegt! Der Kobold kommt stärker zurück: mehr Energie, schwerere Aufgaben und ein Sturm.',
+  rematchLocked: 'Besiege alle acht Kobolde für eine Revanche.',
+  rematchOn: 'Revanche: stärkerer Kobold',
+  rematchTitle: 'Revanche gewonnen!',
+  points: '{n} Punkte',
+  newBest: 'Neuer Rekord!',
 };
 
 const es: Messages = {
@@ -277,6 +307,21 @@ const es: Messages = {
   demoReplay: 'Ver la película otra vez',
   demoPause: 'Pausar la película',
   coachGo: '¡Entendido!',
+  spriteBook: 'Libro de duendes',
+  bookUnbeaten: 'aún sin vencer',
+  bookCrown: 'con corona',
+  bookRematch: 'revancha ganada',
+  bestDuel: 'Mejor duelo: {n} puntos',
+  bestHearts: '{n} corazones guardados',
+  bestCriticals: '{n} golpes críticos',
+  rematch: 'Revancha',
+  rematchHelp:
+    '¡Los ocho vencidos! El duende vuelve más fuerte: más energía, cuentas más difíciles y una tormenta.',
+  rematchLocked: 'Vence a los ocho duendes para una revancha.',
+  rematchOn: 'Revancha: duende más fuerte',
+  rematchTitle: '¡Revancha ganada!',
+  points: '{n} puntos',
+  newBest: '¡Nuevo récord!',
 };
 
 const fr: Messages = {
@@ -369,6 +414,21 @@ const fr: Messages = {
   demoReplay: 'Revoir le film',
   demoPause: 'Mettre le film en pause',
   coachGo: 'Compris !',
+  spriteBook: 'Livre des lutins',
+  bookUnbeaten: 'pas encore battu',
+  bookCrown: 'couronné',
+  bookRematch: 'revanche gagnée',
+  bestDuel: 'Meilleur duel : {n} points',
+  bestHearts: '{n} cœurs gardés',
+  bestCriticals: '{n} coups critiques',
+  rematch: 'Revanche',
+  rematchHelp:
+    'Les huit battus ! Le lutin revient plus fort : plus d’énergie, des calculs plus durs et un orage.',
+  rematchLocked: 'Bats les huit lutins pour une revanche.',
+  rematchOn: 'Revanche : lutin plus fort',
+  rematchTitle: 'Revanche gagnée !',
+  points: '{n} points',
+  newBest: 'Nouveau record !',
 };
 
 export const duelTranslations: Record<Locale, Messages> = { en, de, es, fr };

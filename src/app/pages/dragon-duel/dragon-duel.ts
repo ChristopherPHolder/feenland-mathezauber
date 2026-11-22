@@ -34,6 +34,7 @@ import {
   DUEL_PACES,
   DuelPace,
   Hit,
+  duelPoints,
   duelSprite,
   duelStars,
   EGG_BONUS,
@@ -45,6 +46,9 @@ import {
   TOTAL_DUELS,
 } from './duel';
 import { DuelArena } from './duel-arena';
+import { BookPage, DuelBook } from './duel-book';
+import { DuelScores } from './duel-scores';
+import { DuelSpritePictures } from './duel-sprite-pictures';
 import { DuelDemo } from './duel-demo';
 import { ArenaFrame, IMPACT_SECONDS, skyFor } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
@@ -125,6 +129,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
     CoachDialog,
     ThreeStage,
     DuelArena,
+    DuelBook,
     DuelDemo,
   ],
   providers: [DuelSounds, GameMusic],
@@ -142,6 +147,8 @@ export class DragonDuel {
   protected readonly sounds = inject(DuelSounds);
   private readonly music = inject(GameMusic);
   private readonly p = inject(ProgressService);
+  private readonly scores = inject(DuelScores);
+  protected readonly spritePictures = inject(DuelSpritePictures);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
@@ -152,10 +159,47 @@ export class DragonDuel {
   protected readonly heartSlots = Array.from({ length: HEARTS }, (_, index) => index + 1);
   protected readonly streakSlots = Array.from({ length: POWER_STREAK }, (_, index) => index + 1);
   protected readonly tierSlots = [1, 2, 3];
-  protected readonly levelLinks = SPRITES.map((sprite) => ({
-    stage: sprite.stage,
-    route: ['/adventure', `dragon-duel-${sprite.stage}`],
-  }));
+  /** Best stars per duel level, from the progress save. */
+  private readonly levelStars = computed(() => {
+    const progress = this.p.progress();
+    return SPRITES.map((sprite) => {
+      const id = `dragon-duel-${sprite.stage}`;
+      const stars = progress.stars?.[id] ?? 0;
+      return stars || (progress.completed?.includes(id) ? 1 : 0);
+    });
+  });
+  /** The sprite book: every sprite with its best stars and rematch. */
+  protected readonly book = computed<readonly BookPage[]>(() => {
+    const rematches = this.scores.rematches();
+    return SPRITES.map((sprite, index) => {
+      const stars = this.levelStars()[index] ?? 0;
+      const rematch = rematches[`dragon-duel-${sprite.stage}`] ?? 0;
+      const words = [
+        this.t('level', { n: sprite.stage, total: TOTAL_DUELS }),
+        this.spriteName(sprite.stage),
+        stars ? this.t('starsLabel', { n: stars }) : this.t('bookUnbeaten'),
+      ];
+      if (stars === 3) words.push(this.t('bookCrown'));
+      if (rematch) words.push(this.t('bookRematch'));
+      return {
+        stage: sprite.stage,
+        sprite: sprite.id,
+        route: ['/adventure', `dragon-duel-${sprite.stage}`],
+        stars,
+        rematch,
+        label: words.join(' · '),
+      };
+    });
+  });
+  /** Rematches open once every sprite has been beaten. */
+  protected readonly rematchOpen = computed(() => this.levelStars().every((stars) => stars > 0));
+  /** The child chose a rematch; it stays chosen from sprite to sprite. */
+  protected readonly rematchPicked = signal(false);
+  protected readonly rematch = computed(() => this.rematchOpen() && this.rematchPicked());
+  /** The best won duel against this sprite. */
+  protected readonly bestDuel = computed(() => this.scores.duels()[this.levelId()]);
+  /** The won duel's points and whether they beat the best. */
+  protected readonly points = signal<{ n: number; best: boolean } | null>(null);
   protected readonly nextLink = computed(() => {
     const stage = this.sprite().stage;
     return stage < TOTAL_DUELS ? ['/adventure', `dragon-duel-${stage + 1}`] : null;
@@ -228,18 +272,22 @@ export class DragonDuel {
       guideMayRingChoices(this.duel().struck) &&
       (this.learning() || this.idle()),
   );
-  protected readonly energyShare = computed(() => this.duel().energy / this.sprite().energy);
+  protected readonly energyShare = computed(() => this.duel().energy / this.duel().full);
   protected readonly reward = computed(() => {
     const duel = this.duel();
     if (duel.phase !== 'won' || this.phase() === 'intro' || !this.rewardShown()) return null;
     const stars = this.stars();
     const badges = [this.t('badgeEgg', { n: EGG_BONUS })];
+    const points = this.points();
+    if (points?.best) badges.unshift(this.t('newBest'));
     if (duel.hearts === HEARTS && this.timed()) badges.push(this.t('badgeHearts'));
     if (duel.criticals > 1) badges.push(this.t('badgeCriticals', { n: duel.criticals }));
     return {
       kind: stars === 3 ? ('golden' as const) : ('plain' as const),
-      cheer: this.t(stars === 3 ? 'rewardPerfect' : 'rewardWin'),
-      points: this.t('rewardStars', { n: stars }),
+      cheer: this.t(duel.rematch ? 'rematchTitle' : stars === 3 ? 'rewardPerfect' : 'rewardWin'),
+      points: points
+        ? `${this.t('rewardStars', { n: stars })} · ${this.t('points', { n: points.n })}`
+        : this.t('rewardStars', { n: stars }),
       badges,
     };
   });
@@ -261,6 +309,7 @@ export class DragonDuel {
       big: !!hit && (hit.critical || hit.weakSpot || hit.power),
       hit,
       storm: duel.storm,
+      rematch: duel.rematch,
     };
   });
   protected readonly loadWorld: WorldLoader<ArenaFrame> = () =>
@@ -278,6 +327,7 @@ export class DragonDuel {
 
   constructor() {
     this.portraits.load();
+    this.spritePictures.load();
     // The intro plays the battle tune calmly; the drums join when the duel starts.
     effect(() => {
       this.sprite();
@@ -308,7 +358,7 @@ export class DragonDuel {
     return this.t(PACE_LABELS[pace]);
   }
   protected paceSeconds(pace: DuelPace) {
-    return chargeSeconds(pace, this.sprite());
+    return chargeSeconds(pace, this.sprite(), false, this.rematch());
   }
   protected tierLabel() {
     return this.t('tierLabel', { n: this.duel().tier + 1 });
@@ -332,9 +382,14 @@ export class DragonDuel {
     this.pace.set(pace);
   }
 
+  protected toggleRematch() {
+    this.rematchPicked.update((on) => !on);
+  }
+
   protected start() {
     this.stop();
-    this.duel.set(startDuel(this.sprite(), this.dragon().element));
+    this.duel.set(startDuel(this.sprite(), this.dragon().element, Math.random, this.rematch()));
+    this.points.set(null);
     this.phase.set('fighting');
     this.answered.set(null);
     this.callout.set(null);
@@ -460,9 +515,19 @@ export class DragonDuel {
 
   private win() {
     this.stopClock();
-    this.stars.set(duelStars(this.duel()));
+    const duel = this.duel();
+    this.stars.set(duelStars(duel));
     this.hatchery.warm(EGG_BONUS);
     this.levelCompletion.record();
+    const n = duelPoints(duel, this.timed());
+    const best = this.scores.record(this.levelId(), {
+      points: n,
+      hearts: this.timed() ? duel.hearts : 0,
+      criticals: duel.criticals,
+      stars: this.stars(),
+      rematch: duel.rematch,
+    });
+    this.points.set({ n, best });
     // The knock-out lands, the sprite goes poof, then the winner's fanfare.
     this.later(() => this.sounds.play('poof'), IMPACT_SECONDS * 1000 + 350);
     this.later(() => this.music.win(this.stars()), IMPACT_SECONDS * 1000 + 600);

@@ -1,7 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { DragonFace } from '@feenland/ui';
+import { DuelSpriteFace } from './duel-sprite-face';
 import type { ArenaFrame } from './duel-frame';
-import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
+import { ATTACK_COLORS } from './duel-looks';
 
 /**
  * The flat duel arena, for devices without WebGL and for the tests: the dragon's portrait on
@@ -11,7 +12,7 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
  */
 @Component({
   selector: 'app-duel-arena',
-  imports: [DragonFace],
+  imports: [DragonFace, DuelSpriteFace],
   host: { 'aria-hidden': 'true', '[attr.data-sky]': 'frame().sky' },
   template: `
     <svg class="ground" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice">
@@ -29,7 +30,7 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
         <ui-dragon-face [colors]="frame().dragon" [form]="frame().form" />
       }
       @if (frame().phase === 'napping') {
-        <span class="zees">z z z</span>
+        <span class="zees"><span>Z</span><span>Z</span><span>Z</span></span>
       }
     </div>
     <div
@@ -42,21 +43,7 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
         <span class="ring" [class.is-high]="frame().charge > 0.72"></span>
       }
       @for (hit of [frame().hits]; track hit) {
-        <svg viewBox="0 0 100 110" [class.is-hit]="hit > 0">
-          <g class="trim" [attr.fill]="look().trim">
-            <circle cx="30" cy="22" r="12" />
-            <circle cx="50" cy="14" r="14" />
-            <circle cx="70" cy="22" r="12" />
-          </g>
-          <ellipse cx="50" cy="62" rx="40" ry="38" [attr.fill]="look().body" />
-          <ellipse cx="50" cy="74" rx="24" ry="18" [attr.fill]="look().belly" />
-          <circle cx="37" cy="54" r="9" fill="#fffefc" />
-          <circle cx="63" cy="54" r="9" fill="#fffefc" />
-          <circle cx="38" cy="56" r="5" fill="#2a2148" />
-          <circle cx="62" cy="56" r="5" fill="#2a2148" />
-          <path d="M28 40l16 5M72 40l-16 5" stroke="#2a2148" stroke-width="4" />
-          <path d="M40 72q10 8 20 0" stroke="#2a2148" stroke-width="4" fill="none" />
-        </svg>
+        <app-duel-sprite-face [sprite]="frame().sprite" [class.is-hit]="hit > 0" />
       }
     </div>
     @for (hit of [frame().hits]; track hit) {
@@ -134,17 +121,40 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
       width: 78%;
       height: 78%;
     }
+    /* Asleep: it sinks down low and leans over, as curled up as a picture can be. */
     .dragon.is-napping {
-      transform: rotate(14deg);
-      filter: saturate(0.7);
+      transform: translateY(8%) rotate(-10deg) scale(1.04, 0.84);
+      transform-origin: 50% 100%;
+      filter: saturate(0.7) brightness(0.92);
     }
     .zees {
       position: absolute;
-      top: 0;
-      right: 0;
-      color: #5b4a9a;
+      top: -18%;
+      right: -6%;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      color: #4a3a8a;
       font-weight: 600;
+      line-height: 1;
+    }
+    .zees span {
+      display: grid;
+      place-items: center;
+      width: 1.6em;
+      height: 1.6em;
+      border: 2px solid #b79bff;
+      border-radius: 50%;
+      background: #fffefc;
+      font-size: 18px;
+    }
+    .zees span:nth-child(2) {
       font-size: 22px;
+      transform: translateY(-40%);
+    }
+    .zees span:nth-child(3) {
+      font-size: 27px;
+      transform: translateY(-80%);
     }
     .sprite {
       right: 8%;
@@ -153,10 +163,9 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
     .sprite.is-boss {
       width: 34%;
     }
-    .sprite svg {
+    .sprite app-duel-sprite-face {
       width: 100%;
       height: 100%;
-      overflow: visible;
       filter: drop-shadow(0 0 calc(var(--glow) * 18px) #ffd43f);
     }
     .sprite.is-gone {
@@ -225,7 +234,7 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
       .shot {
         animation: fly 0.55s ease-in both;
       }
-      .sprite svg.is-hit {
+      .sprite app-duel-sprite-face.is-hit {
         animation: reel 0.5s 0.5s ease-out;
       }
       .bolt {
@@ -290,7 +299,7 @@ import { ATTACK_COLORS, SPRITE_LOOKS } from './duel-looks';
       }
     }
     :host-context(.calm-motion) .shot,
-    :host-context(.calm-motion) .sprite svg,
+    :host-context(.calm-motion) .sprite app-duel-sprite-face,
     :host-context(.calm-motion) .bolt {
       animation: none;
     }
@@ -304,6 +313,5 @@ export class DuelArena {
   readonly frame = input.required<ArenaFrame>();
   /** The dragon's portrait, when the hatchery has drawn one. */
   readonly picture = input<string | undefined>(undefined);
-  protected readonly look = computed(() => SPRITE_LOOKS[this.frame().sprite]);
   protected readonly shotColor = computed(() => ATTACK_COLORS[this.frame().dragon.element][0]);
 }

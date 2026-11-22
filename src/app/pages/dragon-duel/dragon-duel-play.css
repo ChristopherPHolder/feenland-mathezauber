@@ -82,6 +82,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.rematch-tag {
+  margin-inline-end: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: #6a4fc4;
+  color: var(--paper);
+  font-size: 12px;
+}
 .hearts {
   display: flex;
   gap: 4px;
@@ -306,6 +314,17 @@
 }
 .outcome ui-star-rating {
   font-size: 40px;
+}
+.outcome-points {
+  font-size: 18px;
+  font-weight: 600;
+}
+.new-best {
+  margin-inline-start: 6px;
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  color: var(--ink);
 }
 .outcome-help {
   color: var(--muted);

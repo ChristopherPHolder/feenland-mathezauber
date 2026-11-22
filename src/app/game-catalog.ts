@@ -31,6 +31,7 @@ import { picnicLevels } from './pages/picnic/picnic-levels';
 import { glassLevels } from './pages/glass/glass-levels';
 import { scalesLevels } from './pages/scales/scales-levels';
 import { duelLevels } from './pages/dragon-duel/duel';
+import { DuelScores } from './pages/dragon-duel/duel-scores';
 import { mineCatalog } from './pages/mine/mine-math';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-levels';
@@ -265,6 +266,7 @@ export function provideLevelBests(): Provider {
       inject(MarketScores).best,
       inject(ClockScores).best,
       inject(MineScores).best,
+      inject(DuelScores).best,
     ],
   };
 }

@@ -30,8 +30,9 @@ function simulate(
   pace: DuelPace,
   child: Child,
   random: Random,
+  rematch = false,
 ) {
-  let duel: Duel = startDuel(sprite, element, random);
+  let duel: Duel = startDuel(sprite, element, random, rematch);
   let seconds = 0;
   let asked = 0;
   let top = 0;
@@ -62,10 +63,12 @@ function simulate(
   return { seconds, asked, won: duel.phase === 'won', top: top / asked };
 }
 
-function average(sprite: Sprite, pace: DuelPace, child: Child, weak = false) {
+function average(sprite: Sprite, pace: DuelPace, child: Child, weak = false, rematch = false) {
   const element: DragonElement = weak ? sprite.weakTo : sprite.weakTo === 'leaf' ? 'fire' : 'leaf';
   const random = seeded(sprite.stage * 97 + (weak ? 7 : 0));
-  const runs = Array.from({ length: 300 }, () => simulate(sprite, element, pace, child, random));
+  const runs = Array.from({ length: 300 }, () =>
+    simulate(sprite, element, pace, child, random, rematch),
+  );
   const mean = (pick: (run: (typeof runs)[number]) => number) =>
     runs.reduce((sum, run) => sum + pick(run), 0) / runs.length;
   return {
@@ -83,6 +86,9 @@ describe('duel balance', () => {
     weak: average(sprite, 'off', TYPICAL, true),
     relaxed: average(sprite, 'relaxed', TYPICAL),
     strong: average(sprite, 'normal', STRONG),
+    rematchRelaxed: average(sprite, 'relaxed', TYPICAL, false, true),
+    rematchStrong: average(sprite, 'normal', STRONG, false, true),
+    rematchFast: average(sprite, 'fast', STRONG, false, true),
   }));
   if (process.env['BALANCE'])
     console.table(
@@ -94,6 +100,10 @@ describe('duel balance', () => {
         'relaxed won': row.relaxed.won.toFixed(2),
         'strong min': row.strong.minutes.toFixed(1),
         'strong top step': row.strong.top.toFixed(2),
+        'rematch relaxed won': row.rematchRelaxed.won.toFixed(2),
+        'rematch min': row.rematchRelaxed.minutes.toFixed(1),
+        'rematch strong won': row.rematchStrong.won.toFixed(2),
+        'rematch fast won': row.rematchFast.won.toFixed(2),
       })),
     );
 
@@ -113,5 +123,17 @@ describe('duel balance', () => {
 
   it('takes a strong child to the hardest sums for much of the duel', () => {
     for (const row of table) expect(row.strong.top, row.sprite).toBeGreaterThan(0.35);
+  });
+
+  it('makes a rematch a real fight a strong child still usually wins at Normal', () => {
+    for (const row of table) {
+      const boss = row.sprite === 'grumble';
+      expect(row.rematchStrong.won, row.sprite).toBeGreaterThan(boss ? 0.4 : 0.7);
+      expect(row.rematchStrong.won, row.sprite).toBeLessThan(boss ? 0.7 : 0.93);
+      // Fast is the top challenge, never hopeless away from the boss.
+      if (!boss) expect(row.rematchFast.won, row.sprite).toBeGreaterThan(0.15);
+      expect(row.rematchRelaxed.won, row.sprite).toBeGreaterThan(boss ? 0.4 : 0.6);
+      expect(row.rematchRelaxed.minutes, row.sprite).toBeLessThan(boss ? 4.6 : 3.5);
+    }
   });
 });

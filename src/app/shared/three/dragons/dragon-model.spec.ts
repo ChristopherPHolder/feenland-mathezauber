@@ -113,6 +113,24 @@ describe('dragon motion', () => {
     expect(eyes[0]!.scale.y).toBeLessThan(eyes[0]!.scale.x * 0.3);
   });
 
+  it('curls up: the head tucks down, the tail wraps round and the body settles', () => {
+    for (const stage of [0, 1, GRAND]) {
+      const awake = new DragonModel(ember, stage);
+      const curled = new DragonModel(ember, stage);
+      curled.sleeping = awake.sleeping = true;
+      curled.curl = 1;
+      play(awake, 0, 1, true);
+      play(curled, 0, 1, true);
+      const rig = (model: DragonModel) =>
+        (model as unknown as { rig: { head: Object3D; tail: Object3D[]; body: Object3D } }).rig;
+      const wrap = (model: DragonModel) =>
+        rig(model).tail.reduce((sum, segment) => sum + segment.rotation.y, 0);
+      expect(rig(curled).head.rotation.x).toBeGreaterThan(rig(awake).head.rotation.x + 0.3);
+      expect(wrap(curled) - wrap(awake)).toBeGreaterThan(2.5);
+      expect(rig(curled).body.scale.y).toBeLessThan(rig(awake).body.scale.y);
+    }
+  });
+
   it('turns its head where it is told to look, and back to the child after', () => {
     const model = new DragonModel(dragonById('fern')!, 1);
     const head = (model as unknown as { rig: { head: Object3D } }).rig.head;

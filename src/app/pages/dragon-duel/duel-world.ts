@@ -37,6 +37,10 @@ import { ball, paint, SpriteModel, spriteScale } from './duel-models';
 
 export const DRAGON_AT = new Vector3(-1.25, 0, 0.15);
 export const SPRITE_AT = new Vector3(1.3, 0, 0);
+/** The dragon turns this far towards the sprite. */
+const DRAGON_TURN = 0.85;
+/** Seconds the dragon takes to curl up for its nap. */
+const NAP_CURL = 0.9;
 /** Each form stands a little taller, so later forms are shown a little smaller. */
 export const FORM_SCALE = [0.95, 0.8, 0.66];
 /** Where the zap leaves the sprite, and where the camera leans in for a knock-out. */
@@ -138,6 +142,8 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
   private shakeAt = -10;
   private shakeStrength = 0;
   private punchAt = -10;
+  /** The sprite changed size: frame the camera again. */
+  private relayout = false;
   private phase: ArenaFrame['phase'] = 'intro';
   private cheers = -1;
   private crackle = 0;
@@ -197,9 +203,17 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     for (let i = 0; i < 3; i++) this.dizzy.add(new Mesh(starGeometry, starMaterial));
     this.dizzy.visible = false;
     this.scene.add(this.dizzy);
-    // Three big Zs float up from a napping dragon.
+    // Three big Zs in white bubbles float up from a napping dragon, readable on any sky.
     for (let i = 0; i < 3; i++) {
-      const label = new TextLabel('z', { ink: '#5b4a9a', weight: 600, width: 128, height: 128 });
+      const label = new TextLabel('Z', {
+        ink: '#4a3a8a',
+        fill: 'rgba(255, 254, 252, 0.94)',
+        border: '#b79bff',
+        radius: 0.5,
+        weight: 600,
+        width: 128,
+        height: 128,
+      });
       const z = new Billboard(new SpriteMaterial({ map: label.texture, transparent: true }));
       z.visible = false;
       this.zees.push(z);
@@ -216,7 +230,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
       this.dragonKey = key;
       this.dragon = new DragonModel(frame.dragon, frame.form);
       this.dragon.root.position.copy(DRAGON_AT);
-      this.dragon.root.rotation.y = 0.85;
+      this.dragon.root.rotation.y = DRAGON_TURN;
       this.dragon.root.scale.setScalar(FORM_SCALE[frame.form] ?? FORM_SCALE[0]);
       this.dragon.root.traverse((object) => (object.castShadow = object instanceof Mesh));
       this.scene.add(this.dragon.root);
@@ -228,6 +242,12 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
       this.sprite.root.position.copy(SPRITE_AT);
       this.sprite.root.rotation.y = -0.6;
       this.scene.add(this.sprite.root);
+      this.relayout = true;
+    }
+    if (previous && previous.rematch !== frame.rematch) this.relayout = true;
+    if (this.relayout && this.camera.aspect) {
+      this.relayout = false;
+      this.layout(this.camera.aspect);
     }
     if (!previous || previous.sky !== frame.sky || previous.storm !== frame.storm)
       this.setSky(frame.sky, frame.storm);
@@ -445,7 +465,12 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
     // A tall arena (a phone held upright) frames tighter and lifts the fighters a little.
     const tall = aspect < 1;
-    const distance = Math.max(2.7 / (2 * tan), (tall ? 4.7 : 5.3) / (2 * tan * aspect));
+    // A bigger sprite (the boss, a rematch) needs a wider view, or a phone cuts it off.
+    const sprite = this.sprite
+      ? spriteScale(this.sprite.id) * (this.frame?.rematch ? 1.08 : 1)
+      : 1.2;
+    const extra = Math.max(0, sprite - 1.2) * (tall ? 1.4 : 0.8);
+    const distance = Math.max(2.7 / (2 * tan), ((tall ? 4.7 : 5.3) + extra) / (2 * tan * aspect));
     const lift = tall ? Math.min(0.45, (1 / aspect - 1) * 0.5) : 0;
     this.cameraBase.set(0.05, 0.85 + distance * 0.26 + lift, distance);
     this.lookBase.set(0.05, 0.75 + lift * 0.6, 0);
@@ -464,7 +489,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     const step = now < this.stopUntil ? dt * this.stopSlow : dt;
     this.clock += step;
     const t = this.clock;
-    const scale = spriteScale(sprite.id) * (frame.storm ? 1.12 : 1);
+    const scale = spriteScale(sprite.id) * (frame.storm ? 1.12 : 1) * (frame.rematch ? 1.08 : 1);
     this.spriteCenter.set(
       SPRITE_AT.x,
       (sprite.floats ? 0.25 : 0.02) + 0.62 * scale,
@@ -487,6 +512,9 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
 
   private updateDragon(dragon: DragonModel, frame: ArenaFrame, t: number, calm: boolean) {
     const napping = frame.phase === 'napping' && t >= this.napAt;
+    // The nap: the dragon yawns, settles low and curls up with its tail round to the front.
+    const curl = napping ? smooth(clamp01((t - this.napAt) / NAP_CURL)) : 0;
+    dragon.curl = curl;
     dragon.update(t, true, calm || napping);
     const root = dragon.root;
     const size = FORM_SCALE[frame.form] ?? FORM_SCALE[0];
@@ -513,8 +541,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     shift -= jolt * 0.3;
     lean += jolt * 0.3;
     const squash = zapped < 0.6 ? impactSquash(t, this.zapAt, 0.28, 0.6) : stretch;
-    root.position.set(DRAGON_AT.x + shift, DRAGON_AT.y, DRAGON_AT.z);
-    root.rotation.z = napping ? root.rotation.z + (0.5 - root.rotation.z) * 0.06 : lean;
+    root.position.set(DRAGON_AT.x + shift, DRAGON_AT.y - 0.12 * size * curl, DRAGON_AT.z);
+    // Curled up, it turns a little towards the child so the tucked head and tail show.
+    root.rotation.y = DRAGON_TURN - 0.35 * curl;
+    root.rotation.z = napping ? 0.1 * curl : lean;
     squashStretch(squash, root.scale);
     root.scale.multiplyScalar(size);
     // After the knock-out the dragon hops for joy every little while.
@@ -528,10 +558,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
       const cycle = (t - this.napAt + index * 0.8) % 2.4;
       z.visible = napping;
       if (!napping) return;
-      const rise = calm ? 0.4 + index * 0.25 : cycle / 2.4;
-      z.position.set(DRAGON_AT.x + 0.35 + rise * 0.5, 1.15 + rise * 1.0, DRAGON_AT.z + 0.2);
-      z.scale.setScalar(0.34 + index * 0.1);
-      (z.material as SpriteMaterial).opacity = calm ? 1 : Math.min(1, (1 - rise) * 2);
+      const rise = calm ? 0.2 + index * 0.3 : cycle / 2.4;
+      z.position.set(DRAGON_AT.x + 0.2 + rise * 0.55, 0.95 + rise * 1.05, DRAGON_AT.z + 0.3);
+      z.scale.setScalar(0.4 + index * 0.12 + (calm ? 0 : rise * 0.1));
+      (z.material as SpriteMaterial).opacity = calm ? 1 : Math.min(1, rise * 6, (1 - rise) * 2.5);
     });
   }
 
