@@ -23,7 +23,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables) | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min             |
 | Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls         | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                         |
 | Unicorn Rainbow Race | one heat (six per track)                                         | 60–90 s per heat; two or three heats in a sitting           |
-| The Treasure Lock    | 6 chests of 2–6 hops each, the big chest last                    | 6 × 20–30 s ≈ 2–3 min                                       |
+| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last      | 6–7 × 20–30 s ≈ 2–3.5 min                                   |
 | The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                  | 6 × 20–40 s ≈ 2–4 min                                       |
 | The Firework Show    | 12 fireworks and the grand finale, then the show                 | 12 × 8–12 s + finale and show ≈ 2–3 min                     |
 | The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                   | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min       |
@@ -113,6 +113,8 @@ A cup's keepsake needs three of its tracks finished, so the keepsakes children a
 | Doubling and halving | doubling magic 1 +1 ×2 ×2 → 8 · halving back 40 ÷2 ÷2 → 10 · treasure master on a dial to 100 with thorns +10 ×2 ×2 −1 → 39 · double and halve 40 ×2 +10 ÷2 → 45 |
 
 Every lock is checked by the solver in `lock-puzzles.ts`, which picks targets whose fewest hops fall in the level's `par` range, so a round never asks for more hops than its level allows. The ÷2 spell only works on an even number; on an odd one the button is greyed out with a line saying why, and the solver follows the same rule. Halving levels only pick locks where ÷2 is part of every fewest-hops way.
+
+The same solver tells the game when Pip has hopped somewhere the keyhole can't be reached from (past it with only + spells, 1 short when +2 is the smallest hop, or behind a thorn). The status then says so and "Back to the start" lights up, without naming any hop. Before the big chest, the lock that won the fewest keys (if any won fewer than three) comes back once, and the better of the two tries counts for that chest.
 
 ### The Potion Cauldron: 7 levels (`pages/potions/potion-puzzles.ts`)
 
