@@ -184,6 +184,8 @@ describe('the mountain gondola', () => {
     expect(card.textContent).not.toMatch(/8 \+ 2/);
     tap(fixture, 2);
     ride(fixture);
+    internals(fixture).round.update((round) => ({ ...round, choices: [10, 12, 13, 23] }));
+    fixture.detectChanges();
     choose(fixture, 10);
     expect(status(fixture)).toBe(en.stopAtTenAdd);
     const wrong = internals(fixture)
@@ -196,6 +198,82 @@ describe('the mountain gondola', () => {
     choose(fixture, 13);
     // No first-try bonus after a slip: just the ride.
     expect(points(fixture)).toBe('10');
+    expect(status(fixture)).toContain(en.encoreLater);
+  });
+
+  it('brings a missed sum back two cabins later, and only clean turns earn stars', () => {
+    const fixture = setup('gondola-2');
+    start(fixture);
+    useItem(fixture, { kind: 'add', a: 8, b: 5 });
+    tap(fixture, 2);
+    ride(fixture);
+    const wrong = internals(fixture)
+      .round()
+      .choices.find((n) => n !== 13)!;
+    choose(fixture, wrong);
+    choose(fixture, 13);
+    expect(status(fixture)).toContain(en.encoreLater);
+    expect(element(fixture).querySelectorAll('.cabin-slot').length).toBe(9);
+    expect(element(fixture).querySelectorAll('.cabin-slot.encore').length).toBe(1);
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    playTurn(fixture);
+    playTurn(fixture);
+    expect(internals(fixture).round().item).toEqual({ kind: 'add', a: 8, b: 5 });
+    expect(element(fixture).querySelector('.turn-name')!.textContent).toContain(
+      'Again! Cabin 4 of 9',
+    );
+    for (let turn = 0; turn < 7 && !element(fixture).querySelector('.outcome'); turn++) {
+      playTurn(fixture);
+    }
+    const outcome = element(fixture).querySelector('.outcome')!;
+    // Seven of the level's eight sums were right first time; the encore does not count.
+    expect(outcome.textContent).toContain('7 / 8');
+    expect(outcome.querySelectorAll('.star.earned').length).toBe(3);
+  });
+
+  it('asks the mountain master in the head first, with the cabins only as help', () => {
+    const fixture = setup('gondola-12');
+    start(fixture);
+    useItem(fixture, { kind: 'add', a: 47, b: 6 });
+    expect(element(fixture).querySelector('.step')!.textContent).toContain(en.stepHead);
+    expect(element(fixture).querySelector('.tap-button')).toBeNull();
+    expect(element(fixture).querySelector('ui-number-pad')).not.toBeNull();
+    for (const key of ['5', '3', 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(status(fixture)).toContain('Yes! 47 + 6 = 53.');
+    expect(status(fixture)).toContain(en.headBonus);
+    expect(element(fixture).querySelector('app-gondola-reward')!.textContent).toContain(
+      en.badgeHead,
+    );
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+
+    // A miss brings in the cabins and the split, without showing the answer.
+    useItem(fixture, { kind: 'add', a: 38, b: 25 });
+    for (const key of ['6', '0', 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.headWrong);
+    expect(element(fixture).textContent).not.toMatch(/\b63\b/);
+    tap(fixture, 2);
+    ride(fixture);
+    for (const key of ['6', '3', 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(status(fixture)).toContain(en.encoreLater);
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+
+    // Asking for the cabins is fine too: the split comes first.
+    element(fixture).querySelector<HTMLButtonElement>('.use-cabins')!.click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.tap-button')).not.toBeNull();
+    expect(element(fixture).querySelector('.use-cabins')).toBeNull();
   });
 
   it('goes down to ten first, and takes from the full ten on level 6', () => {

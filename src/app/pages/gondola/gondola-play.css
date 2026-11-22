@@ -64,6 +64,16 @@
 .cabin-slot .slot-star {
   fill: var(--star-earned-big);
 }
+/* A missed sum back for another ride: a dashed cabin with a round arrow. */
+.cabin-slot.encore rect {
+  stroke-dasharray: 4 2.5;
+}
+.cabin-slot .slot-again {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 .help {
   flex: none;
   width: 40px;
@@ -345,6 +355,10 @@ ui-number-pad.is-guided {
 .answer-zone app-gondola-cherry.record {
   align-self: center;
   max-width: 120px;
+}
+.answer-zone .use-cabins {
+  flex: none;
+  align-self: center;
 }
 .express-note {
   align-self: center;
