@@ -1,8 +1,7 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { sparkle } from '../../core/audio/stingers';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type MeadowSound =
   | 'start'
@@ -23,6 +22,14 @@ export type MeadowSound =
 const STEPS = [0, 2, 4, 7, 9];
 const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS.length);
 
+/** The stingers' sparkle, played into this game's channel. */
+const bus = (s: SoundOut): Buses => ({
+  context: s.context,
+  synth: s.synth,
+  music: s.out,
+  effects: s.out,
+});
+
 /**
  * The meadow's sounds, played on the app's shared audio engine in the key of the meadow tune:
  * birdsong and a harp to start, a pencil stroke for each tally mark (climbing through each
@@ -32,49 +39,23 @@ const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS
  * the header's sound button switches music and effects together.
  */
 @Injectable()
-export class MeadowSounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic);
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
-  }
-
-  /** Whether the header shows the sound as on: any of music or effects. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class MeadowSounds extends SoundEffects {
   /**
    * `level` lifts the right-answer harp with the streak and, for `tick`, is the tally so far;
    * `delay` (seconds) lines a sound up behind another.
    */
   play(kind: MeadowSound, level = 0, delay = 0) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.schedule(kind, level, delay).catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, s, t, level), delay);
   }
 
-  private async schedule(kind: MeadowSound, level: number, delay: number) {
-    const buses = await this.engine.ready();
-    if (!buses || this.destroyed || !this.settings.audio().effects) return;
-    this.voice(buses, kind, level, buses.context.currentTime + 0.02 + delay);
-  }
-
-  private voice(buses: AudioBuses, kind: MeadowSound, level: number, t: number) {
-    const { synth, effects: out } = buses;
-    const k = this.music.tonic;
+  private voice(kind: MeadowSound, s: SoundOut, t: number, level: number) {
+    const { synth, out } = s;
+    const k = s.tonic;
     switch (kind) {
       case 'start':
         // Birds wake up and a harp sweeps up into the meadow.
-        this.bird(buses, t, 0.5);
-        this.bird(buses, t + 0.3, 0.4, 1.2);
+        this.bird(s, t, 0.5);
+        this.bird(s, t + 0.3, 0.4, 1.2);
         [0, 4, 7, 12, 16, 19].forEach((step, i) =>
           synth.note('harp', out, t + 0.2 + i * 0.06, k + step - 12, 0.3, 0.8, i / 6 - 0.3),
         );
@@ -114,8 +95,8 @@ export class MeadowSounds {
         synth.note('harp', out, t + 0.08, k + 12 + climb(n + 2), 0.2, 0.9, 0.2);
         synth.note('celesta', out, t + 0.16, k + 24 + climb(n), 0.4, 0.8);
         synth.note('bass', out, t + 0.16, k - 24, 0.3, 0.6);
-        if (level >= 2) this.bird(buses, t + 0.3, 0.35);
-        if (level >= 3) sparkle(buses, t + 0.25, k, Math.min(8, level + 2));
+        if (level >= 2) this.bird(s, t + 0.3, 0.35);
+        if (level >= 3) sparkle(bus(s), t + 0.25, k, Math.min(8, level + 2));
         break;
       }
       case 'chime':
@@ -135,7 +116,7 @@ export class MeadowSounds {
         break;
       case 'fireflies':
         // The fireflies light up: twinkles all over.
-        sparkle(buses, t, k, 10);
+        sparkle(bus(s), t, k, 10);
         [12, 16, 19, 24].forEach((step, i) =>
           synth.note('glass', out, t + i * 0.1, k + step, 0.3, 0.45),
         );
@@ -158,14 +139,14 @@ export class MeadowSounds {
           synth.note('glock', out, t + i * 0.07, k + 12 + step, 0.25, 0.8, i / 5 - 0.4),
         );
         synth.drum('triangle', out, t + 0.35, 0.8);
-        sparkle(buses, t + 0.4, k, 8);
+        sparkle(bus(s), t + 0.4, k, 8);
         break;
     }
   }
 
   /** A little bird: two quick rising chirps; `pitch` makes a different bird. */
-  private bird(buses: AudioBuses, t: number, loudness: number, pitch = 1) {
-    const { synth, effects: out } = buses;
+  private bird(s: SoundOut, t: number, loudness: number, pitch = 1) {
+    const { synth, out } = s;
     synth.slide(out, t, 0.07, 2600 * pitch, 3600 * pitch, 0.1 * loudness);
     synth.slide(out, t + 0.11, 0.07, 2900 * pitch, 4100 * pitch, 0.1 * loudness);
   }

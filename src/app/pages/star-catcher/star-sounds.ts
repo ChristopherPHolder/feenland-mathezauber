@@ -1,7 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type Buses } from '../../core/audio/audio-engine';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { Injectable } from '@angular/core';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type StarSound =
   | 'start'
@@ -38,73 +36,13 @@ const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
  * follows the effects switch.
  */
 @Injectable()
-export class StarSounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic, { optional: true });
-  private context?: BaseAudioContext;
-  private out?: GainNode;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.release();
-    });
-  }
-
-  /** The header's sound button: lit while music or effects play. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class StarSounds extends SoundEffects {
   play(kind: StarSound, cue: StarCue = {}) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.engine
-      .ready()
-      .then((buses) => {
-        if (!buses || this.destroyed || !this.settings.audio().effects) return;
-        const t = buses.context.currentTime + 0.02 + (cue.delay ?? 0);
-        this.voice(kind, buses, this.output(buses), t, cue);
-      })
-      .catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, s, t, cue), cue.delay);
   }
 
-  /** C, the lullaby's key, wherever the band is. */
-  private get tonic() {
-    return this.music?.tonic ?? 60;
-  }
-
-  private output(buses: Buses): AudioNode {
-    if (!this.out || this.context !== buses.context) {
-      this.context = buses.context;
-      this.out = buses.context.createGain();
-      this.out.connect(buses.effects);
-    }
-    return this.out;
-  }
-
-  /** Fades out what this game still has ringing; the shared context stays open. */
-  private release() {
-    const out = this.out;
-    const context = this.context;
-    if (!out || !context) return;
-    const now = context.currentTime;
-    out.gain.cancelScheduledValues(now);
-    out.gain.setValueAtTime(out.gain.value, now);
-    out.gain.linearRampToValueAtTime(0, now + 0.12);
-    setTimeout(() => out.disconnect(), 200);
-    this.out = undefined;
-  }
-
-  private voice(kind: StarSound, buses: Buses, out: AudioNode, t: number, cue: StarCue) {
-    const { synth } = buses;
-    const tonic = this.tonic;
+  private voice(kind: StarSound, s: SoundOut, t: number, cue: StarCue) {
+    const { synth, out, tonic } = s;
     switch (kind) {
       case 'start':
         // Nova strikes a match, the lantern glows, and the sky answers.

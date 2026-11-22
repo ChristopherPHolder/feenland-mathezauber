@@ -44,19 +44,22 @@ export class MyGame {
 
 ## A game's own sounds
 
-A game's `*-sounds.ts` keeps its own `play(kind)` API but takes the shared context and the effects bus from the engine instead of making its own `AudioContext`:
+A game's `*-sounds.ts` extends `SoundEffects` (`shared/sound-effects.ts`) and only says what each cue sounds like. The base gives it the game's own channel into the effects bus, the tune's key, the sound button and the lifecycle:
 
 ```ts
-const buses = await this.engine.ready(); // undefined without audio or before a tap
-if (!buses) return;
-const { synth, effects: out, context } = buses;
-const t = context.currentTime + 0.02;
-synth.note('marimba', out, t, 72, 0.2);
-synth.drum('woodblock', out, t + 0.1);
-synth.hiss(out, t, 0.1, 2400, 0.2);
+@Injectable()
+export class MySounds extends SoundEffects {
+  play(kind: MySound, delay = 0) {
+    this.schedule(({ synth, out, tonic }, t) => {
+      synth.note('marimba', out, t, tonic + 12, 0.2);
+      synth.drum('woodblock', out, t + 0.1);
+      synth.hiss(out, t, 0.1, 2400, 0.2);
+    }, delay);
+  }
+}
 ```
 
-Never close the shared context. Specs stub it with `fakeAudio()` from `core/audio/fake-audio.ts`.
+`silence()` fades out what the game still has ringing and drops cues that have not started, so stale feedback never plays over a new answer. Leaving the game does the same; the shared context stays open. Specs stub Web Audio with `fakeAudio()` from `core/audio/fake-audio.ts`.
 
 ## Hearing it
 

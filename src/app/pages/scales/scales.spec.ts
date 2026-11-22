@@ -180,10 +180,14 @@ describe('The Giant’s Scales', () => {
       amount: 3,
       item: 'melon',
     });
-    click(fixture, '.pad-key', '4');
+    click(fixture, '.pad-key', '7');
     click(fixture, '.pad-key.check');
     expect(hint(fixture)).toContain(en.helpMisread);
     expect(hint(fixture)).not.toContain('3');
+    click(fixture, '.pad-key', '4');
+    click(fixture, '.pad-key.check');
+    expect(hint(fixture)).toContain(en.helpNearMark);
+    expect(hint(fixture)).not.toMatch(/\d/);
     click(fixture, '.pad-key', '3');
     click(fixture, '.pad-key.check');
     expect(status(fixture)).toBe(en.statusCooked);
@@ -207,9 +211,20 @@ describe('The Giant’s Scales', () => {
       equation: true,
     });
     expect(el(fixture).querySelector('.equation')!.textContent).toContain('7 + □ = 4 + 5');
+    expect(el(fixture).querySelector('.totals')).toBeNull();
+    // "= means the answer comes next": the pan gets 4 + 5 and forgets the 7 already on it.
+    click(fixture, '.weight-button', '5');
+    click(fixture, '.weight-button', '2');
+    click(fixture, '.weight-button', '2');
+    click(fixture, '.weigh');
+    expect(hint(fixture)).toContain(en.helpSameAsPan);
+    expect(hint(fixture)).not.toMatch(/\d/);
+    for (let k = 0; k < 3; k++) click(fixture, '.pan-chip');
     click(fixture, '.weight-button', '2');
     click(fixture, '.weigh');
     expect(el(fixture).querySelector('.equation')!.textContent).toContain('7 + 2 = 4 + 5');
+    // Both sides weigh the same, and the equation says so.
+    expect(el(fixture).querySelector('.totals')!.textContent).toContain('9 kg = 9 kg');
   });
 
   it('swaps a wrong mystery box for a weight and lets the tilt answer', () => {
@@ -229,6 +244,11 @@ describe('The Giant’s Scales', () => {
     click(fixture, '.pad-key', '5');
     click(fixture, '.pad-key.check');
     expect(hint(fixture)).toContain(en.helpRightDown);
+    // The other side's total, as if "=" meant "the answer comes next".
+    click(fixture, '.pad-key', '1');
+    click(fixture, '.pad-key', '5');
+    click(fixture, '.pad-key.check');
+    expect(hint(fixture)).toContain(en.helpSameAs);
     click(fixture, '.pad-key', '9');
     click(fixture, '.pad-key.check');
     expect(el(fixture).querySelector('.equation')!.textContent).toContain('9 + 6 = 15');
@@ -257,7 +277,7 @@ describe('The Giant’s Scales', () => {
     expect(status(fixture)).toBe(en.statusCooked);
   });
 
-  it('writes litres with a decimal comma in German', () => {
+  it('writes half litres with ½ for the recipe and the jugs', () => {
     const fixture = setup('scales-10');
     TestBed.inject(LocaleService).select('de');
     start(fixture);
@@ -269,8 +289,8 @@ describe('The Giant’s Scales', () => {
       capacity: 3000,
       item: 'milk',
     });
-    expect(el(fixture).querySelector('.recipe-chip')!.textContent).toContain('1,5 l');
-    expect(el(fixture).querySelectorAll('.jug-button')[1].textContent).toContain('0,5 l');
+    expect(el(fixture).querySelector('.recipe-chip')!.textContent).toContain('1½ l');
+    expect(el(fixture).querySelectorAll('.jug-button')[1].textContent).toContain('½ l');
     TestBed.inject(LocaleService).select('en');
   });
 

@@ -1,8 +1,7 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { sparkle } from '../../core/audio/stingers';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type BakerySound =
   | 'start'
@@ -26,6 +25,14 @@ export type BakerySound =
 const STEPS = [0, 2, 4, 7, 9];
 const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS.length);
 
+/** The stingers' sparkle, played into this game's channel. */
+const bus = (s: SoundOut): Buses => ({
+  context: s.context,
+  synth: s.synth,
+  music: s.out,
+  effects: s.out,
+});
+
 /**
  * The bakery's sounds, played on the app's shared audio engine in the key of the bakery tune:
  * the shop bell, the knife on the board, trays sliding, the oven door and its bell (climbing
@@ -34,44 +41,18 @@ const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS
  * Follows the effects switch; the header's sound button switches music and effects together.
  */
 @Injectable()
-export class BakerySounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic);
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
-  }
-
-  /** Whether the header shows the sound as on: any of music or effects. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class BakerySounds extends SoundEffects {
   /**
    * `level` lifts the oven bell with the streak (for `tick`, it is the seconds left); `delay`
    * (seconds) lines a sound up behind another, such as the new-best flourish after the fanfare.
    */
   play(kind: BakerySound, level = 0, delay = 0) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.schedule(kind, level, delay).catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, s, t, level), delay);
   }
 
-  private async schedule(kind: BakerySound, level: number, delay: number) {
-    const buses = await this.engine.ready();
-    if (!buses || this.destroyed || !this.settings.audio().effects) return;
-    this.voice(buses, kind, level, buses.context.currentTime + 0.02 + delay);
-  }
-
-  private voice(buses: AudioBuses, kind: BakerySound, level: number, t: number) {
-    const { synth, effects: out } = buses;
-    const k = this.music.tonic;
+  private voice(kind: BakerySound, s: SoundOut, t: number, level: number) {
+    const { synth, out } = s;
+    const k = s.tonic;
     switch (kind) {
       case 'start':
         // The bell over the shop door, then a run up to the oven.
@@ -129,7 +110,7 @@ export class BakerySounds {
         synth.note('marimba', out, t + 0.08, k + 12 + climb(n + 2), 0.12, 0.9);
         synth.note('bell', out, t + 0.16, k + 24 + climb(n), 0.4, 0.9, 0.2);
         synth.note('pluckbass', out, t + 0.16, k - 12, 0.3, 0.6);
-        if (level >= 2) sparkle(buses, t + 0.25, k, Math.min(8, level + 2));
+        if (level >= 2) sparkle(bus(s), t + 0.25, k, Math.min(8, level + 2));
         break;
       }
       case 'crunch':
@@ -165,13 +146,12 @@ export class BakerySounds {
         break;
       case 'trumpet':
         // The golden oven: a trumpet call and sparkles.
-        this.engine.duck(1.4, 0.4);
         [0, 4, 7].forEach((step, i) => synth.note('brass', out, t + i * 0.11, k + step, 0.1, 1));
         synth.note('brass', out, t + 0.33, k + 12, 0.6, 1.1);
         synth.note('brass', out, t + 0.33, k + 16, 0.6, 0.7);
         synth.drum('kick', out, t + 0.33, 0.7);
         synth.drum('crash', out, t + 0.33, 0.5);
-        sparkle(buses, t + 0.4, k, 6);
+        sparkle(bus(s), t + 0.4, k, 6);
         break;
       case 'cake':
         // The last order is the big cake: a drum roll and a horn.
@@ -187,7 +167,7 @@ export class BakerySounds {
           synth.note('glock', out, t + i * 0.07, k + 12 + step, 0.25, 0.8, i / 5 - 0.4),
         );
         synth.drum('triangle', out, t + 0.35, 0.8);
-        sparkle(buses, t + 0.4, k, 8);
+        sparkle(bus(s), t + 0.4, k, 8);
         break;
       case 'treat':
         // A treat flies onto the shop board.

@@ -12,13 +12,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -49,7 +51,7 @@ import {
 } from './star-levels';
 import { starText, StarMessageKey } from './star-messages';
 import { StarDemo } from './star-demo';
-import { countGuidedCatch, GUIDED_CATCHES, guidedCatches, IDLE_GUIDE } from './star-guide';
+import { GUIDE_KEY, GUIDED_CATCHES, IDLE_GUIDE } from './star-guide';
 import { StarPicture } from './star-picture';
 import { StarReward } from './star-reward';
 import { StarScores } from './star-scores';
@@ -106,6 +108,7 @@ const FALL_HURRY = 0.75;
 @Component({
   selector: 'app-star-catcher',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -124,8 +127,6 @@ export class StarCatcher {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(StarSounds);
   private readonly music = inject(GameMusic);
@@ -165,10 +166,10 @@ export class StarCatcher {
   protected readonly pace = signal<StarPace>(this.scores.pace());
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   /** The first few catches on a device, and any wait of 6 s, show what to tap next. */
-  private readonly learning = signal(guidedCatches() < GUIDED_CATCHES);
+  private readonly guidedCatches = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guidedCatches.count() < GUIDED_CATCHES);
   private readonly idle = signal(false);
   /** The "how to play" film is open in its dialog: the star holds still. */
   protected readonly howToOpen = signal(false);
@@ -177,7 +178,9 @@ export class StarCatcher {
   /** What hops next: Nova's handle, then Catch!, or the answer buttons. Never one answer. */
   protected readonly guide = computed<'handle' | 'catch' | 'options' | null>(() => {
     if (!(this.learning() || this.idle()) || !this.falling() || this.howToOpen()) return null;
-    if (this.item().kind !== 'place') return 'options';
+    // After a slip the buttons left could be just the answer, so they stop hopping.
+    if (this.item().kind !== 'place')
+      return guideMayRingChoices(this.round().wrong) ? 'options' : null;
     return this.round().moved ? 'catch' : 'handle';
   });
 
@@ -197,6 +200,11 @@ export class StarCatcher {
   protected readonly stars = computed(() =>
     roundStars(this.round().firstTries, this.round().items.length),
   );
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly collection = computed(() => this.scores.constellations());
@@ -376,7 +384,7 @@ export class StarCatcher {
     this.stopFall();
     this.round.set(this.fresh());
     this.status.set(null);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.finished.set(false);
     this.started.set(true);
@@ -524,7 +532,7 @@ export class StarCatcher {
       cue: null,
     });
     this.hatchery.warm();
-    if (this.learning()) this.learning.set(countGuidedCatch() < GUIDED_CATCHES);
+    if (this.learning()) this.learning.set(this.guidedCatches.add() < GUIDED_CATCHES);
     this.idle.set(false);
     clearTimeout(this.idleTimer);
     const extras: StarMessageKey[] = [];
@@ -605,7 +613,7 @@ export class StarCatcher {
     // The picture draws itself over the winner's fanfare.
     this.sounds.play('constellation');
     const fanfare = this.music.win(this.stars()) / 1000;
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     if (this.newBest()) this.sounds.play('best', { delay: fanfare });
     this.scores.draw(this.stage().constellation);
@@ -688,22 +696,6 @@ export class StarCatcher {
   /* ---------------------------------------------------------------------------------------- */
   /* Finishing                                                                                  */
   /* ---------------------------------------------------------------------------------------- */
-
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(stars),
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
-  }
 
   protected statusText() {
     const status = this.status();

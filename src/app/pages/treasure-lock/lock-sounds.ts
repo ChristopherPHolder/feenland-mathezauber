@@ -1,9 +1,9 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses, type Buses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { midiToHz } from '../../core/audio/notes';
 import { sparkle } from '../../core/audio/stingers';
 import { theme } from '../../core/audio/themes';
-import { PlaytestStore } from '../../core/playtest-store';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 import { coinsAt, KEY_START, KEY_STEP } from './lock-reward';
 
 export type LockSound = 'start' | 'hop' | 'thorn' | 'gem' | 'sand' | 'win' | 'best';
@@ -98,61 +98,28 @@ const hzToMidi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
  * the music and the winner's fanfare come from `GameMusic`. Everything goes through one gain of
  * its own, so leaving the game cuts only these sounds.
  */
+/** The shared stingers draw into this game's channel. */
+const bus = (s: SoundOut): Buses => ({
+  context: s.context,
+  synth: s.synth,
+  music: s.out,
+  effects: s.out,
+});
+
 @Injectable()
-export class LockSounds {
-  private readonly engine = inject(AudioEngine);
-  private readonly settings = inject(PlaytestStore);
-  private lane?: { readonly context: BaseAudioContext; readonly gain: GainNode };
-  private generation = 0;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-    });
-  }
-
-  /** The header's sound button: on while either the music or the effects are on. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-    if (!this.settings.audio().effects) this.silence();
-  }
-
+export class LockSounds extends SoundEffects {
   /** `delay` (seconds) holds a cue back, e.g. into the winner's fanfare. */
   play(kind: LockSound, delay = 0) {
-    this.schedule((b, t) => this.voice(kind, b, t + delay));
+    this.schedule((s, t) => this.voice(kind, bus(s), t), delay);
   }
 
   /** The chest-opening celebration, timed to the keys popping into the reward card. */
   reward(fanfare: LockFanfare, keys: number) {
-    this.schedule((b, t) => {
+    this.schedule((s, t) => {
+      const b = bus(s);
       for (const note of rewardNotes(fanfare, keys)) this.ring(b, note, t + note.at);
       if (fanfare !== 'open') sparkle(b, t + 0.5, tonic(), fanfare === 'fever' ? 10 : 6);
     });
-  }
-
-  private schedule(play: (buses: Buses, at: number) => void) {
-    if (!this.settings.audio().effects || this.destroyed) return;
-    const generation = this.generation;
-    void this.engine
-      .ready()
-      .then((buses) => {
-        if (
-          !buses ||
-          this.destroyed ||
-          !this.settings.audio().effects ||
-          generation !== this.generation
-        )
-          return;
-        play(this.output(buses), buses.context.currentTime + 0.02);
-      })
-      .catch(() => undefined);
   }
 
   private voice(kind: LockSound, b: Buses, t: number) {
@@ -265,25 +232,4 @@ export class LockSounds {
   }
 
   /** This service's own gain on the effects bus. */
-  private output(buses: AudioBuses): Buses {
-    if (this.lane?.context !== buses.context) {
-      const gain = buses.context.createGain();
-      gain.connect(buses.effects);
-      this.lane = { context: buses.context, gain };
-    }
-    return { ...buses, effects: this.lane.gain };
-  }
-
-  /** Cuts this service's sounds (and only those); the next cue gets a fresh gain. */
-  private silence() {
-    this.generation++;
-    const lane = this.lane;
-    this.lane = undefined;
-    if (!lane) return;
-    const now = lane.context.currentTime;
-    lane.gain.gain.cancelScheduledValues(now);
-    lane.gain.gain.setValueAtTime(lane.gain.gain.value, now);
-    lane.gain.gain.linearRampToValueAtTime(0, now + 0.04);
-    setTimeout(() => lane.gain.disconnect(), 200);
-  }
 }

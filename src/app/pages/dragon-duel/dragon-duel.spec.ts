@@ -134,6 +134,19 @@ describe('Dragon Duels', () => {
     expect(tip.textContent).not.toMatch(/\d/);
   });
 
+  it('stops the tap-here halo once an answer is struck, so it never rings the right one alone', () => {
+    const fixture = setup();
+    start(fixture);
+    expect(el(fixture).querySelector('.controls.guide')).not.toBeNull();
+    tap(fixture, false);
+    expect(el(fixture).querySelector('.controls.guide')).toBeNull();
+    tap(fixture, false);
+    tap(fixture, false);
+    // Only the right answer is still open, and nothing points at it.
+    expect(answers(fixture).filter((button) => !button.disabled)).toHaveLength(1);
+    expect(el(fixture).querySelector('.controls.guide')).toBeNull();
+  });
+
   it('charges the sprite while the child thinks and zaps a heart when it is full', () => {
     localStorage.setItem('feenland.duel-pace.v1', 'fast');
     const fixture = setup();

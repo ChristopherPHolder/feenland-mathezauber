@@ -1,8 +1,7 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type Buses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { applause, cheer } from '../../core/audio/stingers';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 import { RISE } from './firework-frame';
 
 export type FireworkSound =
@@ -40,79 +39,18 @@ const degree = (step: number) => MAJOR[step % 7] + 12 * Math.floor(step / 7);
  * Component-scoped; follows the effects switch.
  */
 @Injectable()
-export class FireworkSounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic, { optional: true });
-  private context?: BaseAudioContext;
-  private out?: GainNode;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.release();
-    });
-  }
-
-  /** The header's sound button: lit while music or effects play. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class FireworkSounds extends SoundEffects {
   play(kind: FireworkSound, cue: FireworkCue = {}) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.engine
-      .ready()
-      .then((buses) => {
-        if (!buses || this.destroyed || !this.settings.audio().effects) return;
-        const t = buses.context.currentTime + 0.02 + (cue.delay ?? 0);
-        this.voice(kind, { ...buses, effects: this.output(buses) }, t, cue);
-      })
-      .catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, s, t, cue), cue.delay);
   }
 
-  /** F, the festival tune's key, wherever the band is. */
-  private get tonic() {
-    return this.music?.tonic ?? 65;
-  }
-
-  private output(buses: Buses): AudioNode {
-    if (!this.out || this.context !== buses.context) {
-      this.context = buses.context;
-      this.out = buses.context.createGain();
-      this.out.connect(buses.effects);
-    }
-    return this.out;
-  }
-
-  /** Fades out what this game still has ringing; the shared context stays open. */
-  private release() {
-    const out = this.out;
-    const context = this.context;
-    if (!out || !context) return;
-    const now = context.currentTime;
-    out.gain.cancelScheduledValues(now);
-    out.gain.setValueAtTime(out.gain.value, now);
-    out.gain.linearRampToValueAtTime(0, now + 0.12);
-    setTimeout(() => out.disconnect(), 200);
-    this.out = undefined;
-  }
-
-  /** `buses.effects` is this game's own output here. */
-  private voice(kind: FireworkSound, buses: Buses, t: number, cue: FireworkCue) {
-    const { synth, effects: out } = buses;
-    const tonic = this.tonic;
+  private voice(kind: FireworkSound, s: SoundOut, t: number, cue: FireworkCue) {
+    const { synth, out, tonic } = s;
     switch (kind) {
       case 'start':
         // Flick lights the fuse: a strike, a sizzle and a drum roll into the festival.
         synth.hiss(out, t, 0.06, 3500, 0.12, 'bandpass', 1.2);
-        this.sizzle(buses, t + 0.05, 0.7);
+        this.sizzle(s, t + 0.05, 0.7);
         for (let i = 0; i < 10; i++) synth.drum('snare', out, t + 0.2 + i * 0.04, 0.12 + i * 0.03);
         [0, 4, 7, 12].forEach((step, i) =>
           synth.note('glock', out, t + 0.62 + i * 0.07, tonic + 12 + step, 0.25, 0.7),
@@ -120,20 +58,20 @@ export class FireworkSounds {
         synth.drum('crash', out, t + 0.62, 0.35);
         break;
       case 'whoosh':
-        this.rocket(buses, t, RISE, 0);
+        this.rocket(s, t, RISE, 0);
         break;
       case 'pop':
-        this.burst(buses, t, 1);
+        this.burst(s, t, 1);
         break;
       case 'aah': {
         // Right! The crowd goes "aah" and a chime rings a step higher for each first look.
         const step = Math.max(0, Math.min((cue.streak ?? 1) - 1, 9));
-        this.crowd(buses, t, 1.1, 5, 0.5);
+        this.crowd(s, t, 1.1, 5, 0.5);
         synth.note('glock', out, t, tonic + 12 + degree(step), 0.25, 0.85, -0.2);
         synth.note('glock', out, t + 0.09, tonic + 12 + degree(step + 2), 0.35, 0.85, 0.2);
         synth.note('marimba', out, t + 0.09, tonic + degree(step), 0.3, 0.55);
         if (step >= 2) synth.drum('tambourine', out, t + 0.09, 0.6);
-        applause(buses, t + 0.2, 0.9, 0.25 + Math.min(step, 6) * 0.04);
+        applause(this.buses(s), t + 0.2, 0.9, 0.25 + Math.min(step, 6) * 0.04);
         break;
       }
       case 'fizzle':
@@ -165,7 +103,7 @@ export class FireworkSounds {
         synth.note('brass', out, t + 0.66, tonic + 12, 0.5, 0.7);
         synth.drum('crash', out, t + 0.66, 0.6);
         synth.drum('kick', out, t + 0.66, 0.8);
-        cheer(buses, t + 0.7, 4);
+        cheer(this.buses(s), t + 0.7, 4);
         break;
       case 'finale':
         // The finale: timpani rolling up to a held brass chord.
@@ -173,17 +111,17 @@ export class FireworkSounds {
         for (const step of [-12, 0, 4, 7, 12])
           synth.note('brass', out, t + 0.9, tonic + step, 0.7, 0.7);
         synth.drum('crash', out, t + 0.9, 0.6);
-        this.crowd(buses, t + 0.9, 1.2, 6, 0.6);
+        this.crowd(s, t + 0.9, 1.2, 6, 0.6);
         break;
       case 'show':
         // The whole sky at once: rockets whistling up and bursting, left and right.
         for (let i = 0; i < 7; i++) {
           const at = t + i * 0.55 + Math.random() * 0.15;
           const rise = 0.6 + Math.random() * 0.25;
-          this.rocket(buses, at, rise, i % 2 ? 0.5 : -0.5);
-          this.burst(buses, at + rise, 0.7 + Math.random() * 0.3);
+          this.rocket(s, at, rise, i % 2 ? 0.5 : -0.5);
+          this.burst(s, at + rise, 0.7 + Math.random() * 0.3);
         }
-        this.crowd(buses, t + 1.2, 2.2, 8, 0.7);
+        this.crowd(s, t + 1.2, 2.2, 8, 0.7);
         break;
       case 'shape':
         // A new shape for the book: a page turns and it twinkles in.
@@ -198,14 +136,19 @@ export class FireworkSounds {
           synth.note('bell', out, t + i * 0.1, tonic + 19 + step, 0.3, 0.55, i / 4 - 0.5),
         );
         synth.drum('triangle', out, t + 0.4, 0.8);
-        cheer(buses, t + 0.4, 4);
+        cheer(this.buses(s), t + 0.4, 4);
         break;
     }
   }
 
+  /** The shared crowd stingers, played into this game's channel. */
+  private buses(s: SoundOut): Buses {
+    return { context: s.context, synth: s.synth, music: s.out, effects: s.out };
+  }
+
   /** A rocket going up: a thump, a rising whistle and a rushing tail. */
-  private rocket(buses: Buses, t: number, rise: number, pan: number) {
-    const { synth, effects: out } = buses;
+  private rocket(s: SoundOut, t: number, rise: number, pan: number) {
+    const { synth, out } = s;
     synth.drum('lowtom', out, t, 0.35, pan);
     synth.whoosh(out, t, rise, 400, 3200, 0.07);
     synth.slide(out, t + 0.03, rise - 0.05, 650 + Math.random() * 150, 2300, 0.035, 'sine', 25);
@@ -215,9 +158,9 @@ export class FireworkSounds {
    * A burst: a soft boom, a crack and a crackle that spreads out, with a few glittering sparks.
    * The crackles are random; never one per spark, so a burst cannot be counted by ear.
    */
-  private burst(buses: Buses, t: number, size: number) {
-    const { synth, effects: out } = buses;
-    const tonic = this.tonic;
+  private burst(s: SoundOut, t: number, size: number) {
+    const { synth, out } = s;
+    const { tonic } = s;
     synth.drum('kick', out, t, 0.6 * size);
     synth.drum('lowtom', out, t, 0.45 * size);
     synth.hiss(out, t, 0.6, 260, 0.22 * size, 'lowpass', 0.7, 0.004);
@@ -247,10 +190,10 @@ export class FireworkSounds {
   }
 
   /** A burning fuse: dense, flickering high noise. */
-  private sizzle(buses: Buses, t: number, seconds: number) {
+  private sizzle(s: SoundOut, t: number, seconds: number) {
     for (let at = 0; at < seconds; at += 0.025)
-      buses.synth.hiss(
-        buses.effects,
+      s.synth.hiss(
+        s.out,
         t + at + Math.random() * 0.01,
         0.02,
         5000 + Math.random() * 3000,
@@ -265,8 +208,8 @@ export class FireworkSounds {
    * A crowd going "ooh… aah": soft vowel-shaped voices that swell and fall. Bigger crowds for
    * bigger moments.
    */
-  private crowd(buses: Buses, at: number, seconds: number, voices: number, loudness: number) {
-    const c = buses.context;
+  private crowd(s: SoundOut, at: number, seconds: number, voices: number, loudness: number) {
+    const c = s.context;
     for (let v = 0; v < voices; v++) {
       const start = at + Math.random() * 0.15;
       const base = 180 + Math.random() * 160;
@@ -295,7 +238,7 @@ export class FireworkSounds {
         source.connect(filter).connect(amount).connect(gain);
         return [filter, amount];
       });
-      gain.connect(buses.effects);
+      gain.connect(s.out);
       source.onended = () => {
         source.disconnect();
         gain.disconnect();

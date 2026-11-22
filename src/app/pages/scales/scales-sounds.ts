@@ -1,8 +1,7 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { sparkle } from '../../core/audio/stingers';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type ScalesSound =
   | 'start'
@@ -11,7 +10,11 @@ export type ScalesSound =
   | 'creak'
   | 'level'
   | 'glug'
+  | 'pour'
+  | 'thud'
   | 'splash'
+  | 'mmm'
+  | 'blub'
   | 'oops'
   | 'tick'
   | 'bubble'
@@ -24,6 +27,14 @@ export type ScalesSound =
 const STEPS = [0, 3, 5, 7, 10];
 const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS.length);
 
+/** The stingers' sparkle, played into this game's channel. */
+const bus = (s: SoundOut): Buses => ({
+  context: s.context,
+  synth: s.synth,
+  music: s.out,
+  effects: s.out,
+});
+
 /**
  * The kitchen's sounds, played on the app's shared audio engine in the key of the kitchen tune:
  * the pot lid and a spoon to start, brass weights clanking onto the pans (heavier ones lower),
@@ -33,44 +44,18 @@ const climb = (n: number) => STEPS[n % STEPS.length] + 12 * Math.floor(n / STEPS
  * switch; the header's sound button switches music and effects together.
  */
 @Injectable()
-export class ScalesSounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic);
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
-  }
-
-  /** Whether the header shows the sound as on: any of music or effects. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class ScalesSounds extends SoundEffects {
   /**
    * `level` lifts the bell with the streak, the clunk with the weight's size (0–1) and, for
    * `tick`, is the seconds left; `delay` (seconds) lines a sound up behind another.
    */
   play(kind: ScalesSound, level = 0, delay = 0) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.schedule(kind, level, delay).catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, s, t, level), delay);
   }
 
-  private async schedule(kind: ScalesSound, level: number, delay: number) {
-    const buses = await this.engine.ready();
-    if (!buses || this.destroyed || !this.settings.audio().effects) return;
-    this.voice(buses, kind, level, buses.context.currentTime + 0.02 + delay);
-  }
-
-  private voice(buses: AudioBuses, kind: ScalesSound, level: number, t: number) {
-    const { synth, effects: out } = buses;
-    const k = this.music.tonic;
+  private voice(kind: ScalesSound, s: SoundOut, t: number, level: number) {
+    const { synth, out } = s;
+    const k = s.tonic;
     switch (kind) {
       case 'start':
         // The pot lid comes off, a spoon taps the rim, and the kalimba runs up.
@@ -120,7 +105,7 @@ export class ScalesSounds {
         synth.note('bell', out, t + 0.16, k + 12 + climb(n), 0.4, 0.8);
         synth.note('strings', out, t + 0.16, k - 12, 0.5, 0.35);
         synth.drum('triangle', out, t + 0.16, 0.5);
-        if (level >= 2) sparkle(buses, t + 0.25, k, Math.min(8, level + 2));
+        if (level >= 2) sparkle(bus(s), t + 0.25, k, Math.min(8, level + 2));
         break;
       }
       case 'glug':
@@ -131,6 +116,36 @@ export class ScalesSounds {
         }
         synth.hiss(out, t, 0.35, 1400, 0.05, 'bandpass', 2, 0.05);
         break;
+      case 'pour':
+        // A stream of water whose pitch rises as the pot fills, with a few gulps from the jug.
+        synth.whoosh(out, t, 0.85, 700, 1500, 0.1);
+        for (let i = 0; i < 4; i++) {
+          const from = 200 + i * 35;
+          synth.slide(out, t + 0.05 + i * 0.17, 0.09, from, from * 1.8, 0.08);
+        }
+        break;
+      case 'thud':
+        // The pans settling: a soft low knock, felt more than heard.
+        synth.partial(out, t, 120, 0.16, 0.003, 0.22, 'sine', 0.5);
+        synth.drum('tock', out, t, 0.25);
+        synth.hiss(out, t, 0.08, 300, 0.06, 'lowpass');
+        break;
+      case 'blub': {
+        // One fat bubble popping at the top of the soup.
+        const from = 140 + Math.random() * 60;
+        synth.slide(out, t, 0.09, from, from * 3, 0.09);
+        synth.hiss(out, t + 0.07, 0.02, 1800, 0.03, 'bandpass', 2);
+        break;
+      }
+      case 'mmm': {
+        // Bramble sniffs twice, then hums happily, a little higher for every dish in the streak.
+        synth.hiss(out, t, 0.09, 2600, 0.05, 'bandpass', 1.5);
+        synth.hiss(out, t + 0.14, 0.12, 2400, 0.05, 'bandpass', 1.5);
+        const hum = k - 12 + climb(Math.min(level, 4));
+        synth.note('clarinet', out, t + 0.32, hum, 0.25, 0.6);
+        synth.note('clarinet', out, t + 0.58, hum + 3, 0.35, 0.55);
+        break;
+      }
       case 'splash':
         // Into the pot: a splash and a few droplets.
         synth.whoosh(out, t, 0.4, 2400, 500, 0.16);
@@ -162,13 +177,12 @@ export class ScalesSounds {
         break;
       case 'trumpet':
         // The hearty pot: a horn call and sparkles.
-        this.engine.duck(1.4, 0.4);
         [0, 3, 7].forEach((step, i) => synth.note('brass', out, t + i * 0.11, k + step, 0.1, 1));
         synth.note('brass', out, t + 0.33, k + 12, 0.6, 1.1);
         synth.note('horn', out, t + 0.33, k + 7, 0.6, 0.8);
         synth.drum('timpani', out, t + 0.33, 0.7);
         synth.drum('crash', out, t + 0.33, 0.45);
-        sparkle(buses, t + 0.4, k, 6);
+        sparkle(bus(s), t + 0.4, k, 6);
         break;
       case 'feast':
         // The last line is the feast: a drum roll and the big spoon on the pot.
@@ -184,7 +198,7 @@ export class ScalesSounds {
           synth.note('glock', out, t + i * 0.07, k + 12 + step, 0.25, 0.8, i / 5 - 0.4),
         );
         synth.drum('triangle', out, t + 0.35, 0.8);
-        sparkle(buses, t + 0.4, k, 8);
+        sparkle(bus(s), t + 0.4, k, 8);
         break;
       case 'dish':
         // A new dish for the shelf: a pop, a clink of china and a twinkle.

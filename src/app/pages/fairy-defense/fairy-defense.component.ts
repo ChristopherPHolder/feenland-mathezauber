@@ -1,8 +1,11 @@
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
-import { localQuestion, PracticeConfig, practiceLevels } from '../../core/practice';
+import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '../../core/practice';
+import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import { practiceBattle, practiceSpells, withCampaignMath } from './practice-battle';
+import { practiceBattle, withCampaignMath } from './practice-battle';
+import { TrickyFacts } from './tricky-facts';
+import { thinkingSeconds } from './thinking-time';
 import { WavePathComponent } from './wave-path/wave-path.component';
 import { CampaignStore, waveStars } from './campaign';
 import { WaveReward } from './wave-reward';
@@ -27,8 +30,18 @@ import {
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { GameHeader } from '../../shared/game-header';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
-import { advance, Battle, cast, freshBattle, resolveSpell, revealHint, timeOut } from './battle';
+import {
+  advance,
+  Battle,
+  cast,
+  freshBattle,
+  resolveSpell,
+  revealHint,
+  spellsFor,
+  timeOut,
+} from './battle';
 import { CastleOptions, CastleSettings } from './castle-settings';
 import { FuseTimer } from './fuse-timer';
 import { SlipCallout, SlipKind } from './slip-callout';
@@ -53,6 +66,7 @@ import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
     FuseTimer,
     SlipCallout,
     LostProgress,
+    LevelWinnings,
   ],
   providers: [GameAudio, GameMusic],
   templateUrl: './fairy-defense.component.html',
@@ -78,6 +92,24 @@ export class FairyDefenseComponent {
     return topics;
   }, []);
   protected readonly chosenStage = signal('');
+  /** The school-book lesson being played, if this battle is one. */
+  private readonly lesson = computed(() => lessonById(this.practiceConfig()?.lesson));
+  /** Under the title: the stage and range, or the book pages of a school-book lesson. */
+  protected readonly trainingDetail = computed(() => {
+    const training = this.training();
+    const lesson = this.lesson();
+    if (lesson)
+      return `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`;
+    if (!training) return this.t('playtest');
+    return `${this.i.t('stage')} ${training.stage} / ${this.stages.length} · ${this.i.t('upTo')} ${training.max}`;
+  });
+  /** The chip on the battlefield: the stage on the castle's path, or the book pages. */
+  protected readonly stageLabel = computed(() => {
+    const training = this.training();
+    const lesson = this.lesson();
+    if (lesson) return this.i.t('bookPages', { pages: lesson.pages });
+    return training ? `${this.i.t('stage')} ${training.stage} / ${this.stages.length}` : '';
+  });
   protected readonly training = computed(
     () =>
       this.practiceConfig() ??
@@ -87,9 +119,9 @@ export class FairyDefenseComponent {
     difficulty: 'medium',
     pace: 'relaxed',
   });
-  /** Seconds a monster waits for a spell at this pace. */
+  /** Seconds a monster waits for a spell at this pace; facts to recall get a shorter ring. */
   protected readonly thinkingTotal = computed(() =>
-    this.settingsModel().pace === 'quick' ? 20 : 45,
+    thinkingSeconds(this.settingsModel().pace, this.training()?.skill),
   );
   protected readonly thinkingTime = signal(45);
   /** What each bubble says; a right spell rotates through a few cheers so they stay fresh. */
@@ -101,6 +133,7 @@ export class FairyDefenseComponent {
     shield: ['cheerShield'],
     wave: ['goWave'],
     practice: ['goPractice'],
+    encore: ['goEncore'],
     boss: ['goBoss'],
   };
   /** The bubble over the battlefield after a spell; the id restarts its pop for a new one. */
@@ -114,23 +147,24 @@ export class FairyDefenseComponent {
     if (pace === 'relaxed') return 0;
     return 1 - this.thinkingTime() / this.thinkingTotal();
   });
-  protected readonly spells = computed(() => {
-    const question = this.encounter()?.question;
-    return question ? practiceSpells(question.answer) : this.battle().wave.spells;
-  });
+  protected readonly spells = computed(() => spellsFor(this.battle().wave, this.encounter()));
   protected readonly equation = computed(() => {
     const question = this.encounter()?.question;
     return question ? this.question(question.text) : `${this.encounter().energy} + ? = 10`;
   });
   /** "Half of" and the division sign in the child's language. */
   protected question(text: string): string {
-    return localQuestion(text, { halfOf: this.i.t('halfOf'), divide: this.i.t('divide') });
+    return localQuestion(
+      text,
+      questionWords((key) => this.i.t(key)),
+    );
   }
 
   protected readonly i = inject(LocaleService);
   protected readonly campaign = inject(CampaignStore);
   private readonly completion = inject(CompletionService);
   private readonly hatchery = inject(HatcheryStore);
+  private readonly tricky = inject(TrickyFacts);
   private readonly router = inject(Router);
   protected readonly store = inject(PlaytestStore);
   protected readonly audio = inject(GameAudio);
@@ -151,11 +185,30 @@ export class FairyDefenseComponent {
   protected readonly earnedStars = computed(() =>
     waveStars(this.battle().wave.encounters.length, this.battle().gems),
   );
+  /**
+   * The level a finished round counts for: the practice stage, or the castle once every wave
+   * of the campaign is won. Other waves only fill in the wave map.
+   */
+  protected readonly resultLevelId = computed(() => {
+    if (this.battle().phase !== 'complete') return null;
+    return this.stageId() ?? (this.campaign.finished() ? 'defend-fairy-castle' : null);
+  });
   protected readonly dots = Array.from({ length: 10 }, (_, index) => index);
   /** Where the games hub lands when leaving: this game's section, or the practice stage. */
-  protected readonly gamesAnchor = computed(() => {
+  protected readonly gamesAnchor = computed(() => this.stageId() ?? 'friends-of-ten');
+  /** The heading of the card after a round: a lost wave, a won wave or a finished stage. */
+  protected readonly outcomeTitle = computed<GameMessageKey>(() =>
+    this.battle().phase === 'lost' ? 'retryTitle' : this.training() ? 'stageComplete' : 'complete',
+  );
+  /** Facts of this stage still to come back next time. */
+  protected readonly trickyLeft = computed(() => {
+    const stage = this.stageId();
+    return stage ? this.tricky.facts(stage).length : 0;
+  });
+  /** The level id of the practice stage being played, or undefined in the campaign. */
+  private readonly stageId = computed(() => {
     const training = this.training();
-    return training ? (training.id ?? `practice-30-${training.stage}`) : 'friends-of-ten';
+    return training ? (training.id ?? `practice-30-${training.stage}`) : undefined;
   });
   private readonly dialog = viewChild.required(GamePause);
   private readonly spellBar = viewChild(SpellBar);
@@ -289,7 +342,11 @@ export class FairyDefenseComponent {
     this.timedOut.set(false);
     const training = this.training();
     let fresh = training
-      ? practiceBattle(training, this.settingsModel().difficulty)
+      ? practiceBattle(
+          training,
+          this.settingsModel().difficulty,
+          this.tricky.facts(this.stageId()!),
+        )
       : freshBattle(number);
     const difficulty = this.settingsModel().difficulty;
     if (!training && this.mathRange() !== '10')
@@ -350,6 +407,7 @@ export class FairyDefenseComponent {
   /** Sound, speech and the next step after a spell or the ring has been decided. */
   private settle(resolved: Battle) {
     if (resolved.phase === 'transforming') this.hatchery.warm();
+    this.rememberFact(resolved);
     this.audio.effect(
       resolved.phase === 'lost'
         ? 'lost'
@@ -385,17 +443,32 @@ export class FairyDefenseComponent {
               independent: state.independent.filter(Boolean).length,
               stars: this.earnedStars(),
             });
-          this.audio.speak(this.t('complete', { n: state.wave.number }) + ' ' + this.t('restored'));
+          this.audio.speak(
+            this.t(this.outcomeTitle(), { n: state.wave.number }) + ' ' + this.t('restored'),
+          );
           if (this.training() || this.campaign.finished()) this.recordCompletion();
           this.focusOutcome();
         } else {
-          if (resolved.phase === 'transforming') this.audio.speak(this.message());
+          // A fact missed earlier is back: say so, so the child knows to recall it.
+          const back = resolved.phase === 'transforming' && this.encounter().encore;
+          if (back) this.showSlip('encore');
+          if (resolved.phase === 'transforming')
+            this.audio.speak((back ? this.t('goEncore') + ' ' : '') + this.message());
           this.focusSpells();
         }
       },
       // A run-out ring holds a little longer, so the child sees the monster's step.
       resolved.phase === 'transforming' ? 2100 : this.timedOut() ? 1400 : 750,
     );
+  }
+  /** A practice stage remembers the facts the child missed, and forgets them once known. */
+  private rememberFact(resolved: Battle) {
+    const stage = this.stageId();
+    const fact = resolved.wave.encounters[resolved.encounter]?.question?.text;
+    if (!stage || !fact || this.training()?.lesson) return;
+    if (resolved.phase === 'wrong' || resolved.phase === 'lost') this.tricky.missed(stage, fact);
+    else if (resolved.phase === 'transforming' && resolved.attempts === 1)
+      this.tricky.known(stage, fact);
   }
   private showSlip(kind: SlipKind | null) {
     clearTimeout(this.slipTimer);
@@ -457,13 +530,17 @@ export class FairyDefenseComponent {
     this.audio.pause();
   }
   private recordCompletion() {
-    const training = this.training();
-    if (training)
+    const stage = this.stageId();
+    if (stage) {
+      // Stars come from first tries, like a campaign wave; two or more master the stage.
+      const stars = this.earnedStars();
       return this.completion.finish({
-        levelId: training.id ?? `practice-30-${training.stage}`,
+        levelId: stage,
         completed: true,
-        mastered: true,
+        mastered: stars >= 2,
+        stars,
       });
+    }
     const stars = this.campaign.stars();
     return (
       stars > 0 &&
@@ -475,14 +552,9 @@ export class FairyDefenseComponent {
       })
     );
   }
+  /** The castle's own celebration page once the whole campaign is won. */
   protected celebrate() {
-    if (this.recordCompletion())
-      void this.router.navigate([
-        '/complete',
-        this.training()
-          ? (this.training()!.id ?? `practice-30-${this.training()!.stage}`)
-          : 'defend-fairy-castle',
-      ]);
+    if (this.recordCompletion()) void this.router.navigate(['/complete', 'defend-fairy-castle']);
   }
   protected visibilityChanged() {
     if (this.document.hidden && this.started() && !this.paused()) this.openPause();

@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
 import { frac } from './fractions';
-import { Task } from './picnic-levels';
+import { bigger, Task } from './picnic-levels';
 import { fractionWords, picnicTranslations } from './picnic-messages';
 import { PicnicSounds } from './picnic-sounds';
 import { segments } from './picnic';
@@ -15,7 +15,13 @@ import { startTask, TaskState } from './picnic-task';
 const en = picnicTranslations.en;
 
 interface Internals {
-  round: WritableSignal<{ tasks: readonly Task[]; state: TaskState }>;
+  round: WritableSignal<{
+    tasks: readonly Task[];
+    state: TaskState;
+    index: number;
+    echoes: readonly number[];
+  }>;
+  next(): void;
 }
 
 async function setup(id: string) {
@@ -96,8 +102,12 @@ describe('Picnic', () => {
     click(fixture, '.share-button');
     expect(el(fixture).querySelector('.hint')!.textContent).toContain('same size');
     expect(el(fixture).querySelectorAll('.side-by-side path')).toHaveLength(2);
+    // The smallest and the biggest piece are marked on the pie itself, until the next cut.
+    expect(el(fixture).querySelectorAll('.cutter .piece.smallest')).toHaveLength(1);
+    expect(el(fixture).querySelectorAll('.cutter .piece.biggest')).toHaveLength(1);
     // Take that cut away and cut opposite the top.
     click(fixture, '.mark', 4);
+    expect(el(fixture).querySelector('.cutter .piece.smallest')).toBeNull();
     click(fixture, '.mark', 5);
     click(fixture, '.share-button');
     expect(status(fixture)).toContain('one half');
@@ -142,14 +152,48 @@ describe('Picnic', () => {
       covered: false,
       same: false,
     });
+    expect(el(fixture).querySelector('[data-guide]')!.getAttribute('data-guide')).toBe('choices');
     click(fixture, '.blanket-choice', 1);
     expect(el(fixture).querySelector('.hint')!.textContent).toContain(en.helpMoreFriends);
+    // Only the answer is left, so the "tap here" halo must not ring it.
+    expect(el(fixture).querySelector('[data-guide]')).toBeNull();
     const thought = el(fixture).querySelectorAll<HTMLButtonElement>('.finish-thought button');
     thought[1].click();
     fixture.detectChanges();
     expect(el(fixture).querySelector('.thought')!.textContent).toContain(en.moreRight);
     click(fixture, '.blanket-choice', 0);
     expect(status(fixture)).toContain('one third is more than one sixth');
+    // A right answer says why, too.
+    expect(status(fixture)).toContain('Fewer friends, bigger slices');
+  });
+
+  it('brings a share like a missed one back two shares later as a second helping', async () => {
+    const fixture = await setup('picnic-7');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'compare',
+      food: 'pie',
+      left: frac(1, 3),
+      right: frac(1, 6),
+      covered: false,
+      same: false,
+    });
+    const component = fixture.componentInstance as unknown as Internals;
+    click(fixture, '.blanket-choice', 1);
+    expect(component.round().echoes).toEqual([2]);
+    const again = component.round().tasks[2];
+    expect(again.kind).toBe('compare');
+    click(fixture, '.blanket-choice', 0);
+    expect(el(fixture).querySelector('.second-helping')).toBeNull();
+    component.next();
+    fixture.detectChanges();
+    const second = component.round().state.task;
+    if (second.kind !== 'compare') throw new Error('Level 7 compares');
+    click(fixture, '.blanket-choice', bigger(second) === 'left' ? 0 : 1);
+    component.next();
+    fixture.detectChanges();
+    expect(component.round().index).toBe(2);
+    expect(el(fixture).querySelector('.second-helping')!.textContent).toContain(en.secondHelping);
   });
 
   it('deals berries in handfuls, then asks for the share of the group', async () => {

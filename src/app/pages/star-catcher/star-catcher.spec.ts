@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
+import { en as app } from '../../core/messages';
 import { StarCatcher } from './star-catcher';
 import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
@@ -367,6 +368,40 @@ describe('the star catcher', () => {
     expect(status(fixture)).toContain('Yes! 61 lives further along.');
   });
 
+  it('stops hopping the answer buttons after a slip, so the one left is never pointed at', () => {
+    const fixture = setup('star-catcher-9');
+    start(fixture);
+    const line = internals(fixture).item().line;
+    internals(fixture).round.update((round) => ({
+      ...round,
+      items: [
+        { kind: 'compare', line, pair: [61, 59], finale: false },
+        { kind: 'landed', line, target: 40, options: [10, 40, 80], finale: false },
+        ...round.items.slice(2),
+      ],
+    }));
+    fixture.detectChanges();
+    const hopping = () => element(fixture).querySelectorAll('.option.is-hop').length;
+    const options = () => [...element(fixture).querySelectorAll<HTMLButtonElement>('.option')];
+    expect(hopping()).toBe(2);
+    // The wrong star of the pair leaves only the right one open: no halo on it.
+    options()[1].click();
+    fixture.detectChanges();
+    expect(hopping()).toBe(0);
+    vi.advanceTimersByTime(6000);
+    fixture.detectChanges();
+    expect(hopping()).toBe(0);
+    options()[0].click();
+    fixture.detectChanges();
+    vi.advanceTimersByTime(1600);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.ask')!.textContent).toContain(en.askLanded);
+    expect(hopping()).toBe(3);
+    options()[2].click();
+    fixture.detectChanges();
+    expect(hopping()).toBe(0);
+  });
+
   it('shows a mystery bridge with its step, and a "?" for the far end', () => {
     const fixture = setup('star-catcher-12');
     start(fixture);
@@ -380,16 +415,15 @@ describe('the star catcher', () => {
     expect(labels).toEqual(['0', String(line.unit), '?']);
   });
 
-  it('goes to the celebration from the finish card', () => {
+  it('shows the winnings over the finish card', () => {
     const fixture = setup('star-catcher-12');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     start(fixture);
     for (let star = 0; star < 13; star++) answer(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.controls .finish')!.click();
     fixture.detectChanges();
-    const buttons = [...element(fixture).querySelectorAll<HTMLButtonElement>('.outcome button')];
-    buttons.find((button) => button.textContent!.includes(en.celebrate))!.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'star-catcher-12']);
+    const winnings = element(fixture).querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.textContent).toContain(app.completedLabel);
+    expect(winnings.querySelector('.win-stars')).not.toBeNull();
   });
 
   it('speaks German', () => {

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
+import { en as app } from '../../core/messages';
 import { Gondola } from './gondola';
 import { GondolaItem, seeded, shapeOf } from './gondola-levels';
 import { gondolaTranslations } from './gondola-messages';
@@ -280,7 +281,6 @@ describe('the mountain gondola', () => {
 
   it('finishes the round, builds a house in the village and records the stars', () => {
     const fixture = setup('gondola-1');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
     for (let turn = 0; turn < 8; turn++) playTurn(fixture);
@@ -293,11 +293,12 @@ describe('the mountain gondola', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['gondola-1']).toBe(3);
     expect(progress.mastered).toContain('gondola-1');
-    const celebrate = [...outcome.querySelectorAll<HTMLButtonElement>('button')].find(
-      (b) => b.textContent!.trim() === en.celebrate,
-    )!;
-    celebrate.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'gondola-1']);
+    const winnings = outcome.querySelector('ui-winnings-dialog')!;
+    expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
+    expect(winnings.textContent).toContain(app.completedLabel);
+    winnings.querySelector<HTMLButtonElement>('.button')!.click();
+    fixture.detectChanges();
+    expect(outcome.querySelector('ui-winnings-dialog')).toBeNull();
   });
 
   it('lets the cocoa go cold when the cloud arrives, without stopping the ride', () => {

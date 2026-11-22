@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
 import { Synth } from '../../core/audio/synth';
 import { PlaytestStore } from '../../core/playtest-store';
+import { GameMusic } from '../../shared/game-music';
 import { RaceSounds } from './race-sounds';
 
 describe('the race sounds', () => {
@@ -15,7 +16,12 @@ describe('the race sounds', () => {
     localStorage.clear();
     audio = fakeAudio();
     vi.stubGlobal('AudioContext', audio.AudioContext);
-    injector = createEnvironmentInjector([RaceSounds], TestBed.inject(EnvironmentInjector));
+    injector = createEnvironmentInjector(
+      [RaceSounds, GameMusic],
+      TestBed.inject(EnvironmentInjector),
+    );
+    // The race plays its tune, so its sounds are in the tune's key.
+    injector.get(GameMusic).play('race', 0);
   });
   afterEach(() => {
     TestBed.resetTestingModule();

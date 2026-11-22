@@ -4,7 +4,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { LocaleService } from './core/locale';
 import { ProgressService } from './core/progress';
-import { WORLD_CATALOG, worlds } from './core/catalog';
+import { WORLD_CATALOG } from './core/catalog';
+import { worlds } from './game-catalog';
 import { translations, Locale } from './core/messages';
 import { navigate, openRoute } from './testing/route-harness';
 describe('Feenland navigation', () => {

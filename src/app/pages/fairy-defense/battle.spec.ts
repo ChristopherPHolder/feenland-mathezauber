@@ -1,6 +1,7 @@
 import { advance, Battle, cast, freshBattle, resolveSpell, timeOut } from './battle';
 import { applyResult } from '../../core/results';
-import { emptyProgress, worlds } from '../../core/catalog';
+import { emptyProgress } from '../../core/catalog';
+import { worlds } from '../../game-catalog';
 function answer(state: Battle, spell: number) {
   return advance(resolveSpell(cast(state, spell)));
 }
@@ -112,5 +113,57 @@ describe('Wave 1 battle rules', () => {
         },
       ),
     ).toBeUndefined();
+  });
+});
+describe('missed facts come back', () => {
+  const practice = (): Battle => {
+    const base = freshBattle(5);
+    return {
+      ...base,
+      wave: {
+        ...base.wave,
+        encores: true,
+        range: 100,
+        encounters: [3, 4, 5, 6, 7].map((n) => ({
+          energy: 0,
+          appearance: 'monster-red',
+          question: { text: `${n} × 8 = □`, answer: n * 8 },
+          choices: [n * 8 - 2, n * 8 - 1, n * 8, n * 8 + 1, n * 8 + 2],
+        })),
+      },
+      hintVisible: false,
+      helpUsed: false,
+    };
+  };
+  it('puts a fact rescued after a slip back two creatures later, with new gems', () => {
+    let state = practice();
+    state = answer(state, 23);
+    expect(state.phase).toBe('ready');
+    state = answer(state, 24);
+    expect(state.encounter).toBe(1);
+    expect(state.wave.encounters).toHaveLength(6);
+    const back = state.wave.encounters[3]!;
+    expect(back).toMatchObject({ encore: true, question: { text: '3 × 8 = □' } });
+    expect(back.choices).toContain(24);
+    expect(back.choices).not.toEqual([22, 23, 24, 25, 26]);
+  });
+  it('does not bring back first-try facts, campaign waves or more than three', () => {
+    let state = practice();
+    for (const n of [3, 4, 5, 6, 7]) state = answer(state, n * 8);
+    expect(state.phase).toBe('complete');
+    expect(state.wave.encounters).toHaveLength(5);
+    let wave = freshBattle(5);
+    wave = answer(answer(wave, 1), 10 - wave.wave.encounters[0]!.energy);
+    expect(wave.wave.encounters).toHaveLength(freshBattle(5).wave.encounters.length);
+    state = practice();
+    for (let turn = 0; turn < 40 && state.phase !== 'complete'; turn++) {
+      const { question } = state.wave.encounters[state.encounter]!;
+      const wrong = state.wave.encounters[state.encounter]!.choices!.find(
+        (c) => c !== question!.answer,
+      )!;
+      if (state.attempts === 0 && state.hearts > 1) state = answer(state, wrong);
+      state = answer(state, question!.answer);
+    }
+    expect(state.wave.encounters.filter((e) => e.encore)).toHaveLength(3);
   });
 });

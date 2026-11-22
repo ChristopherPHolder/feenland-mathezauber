@@ -12,13 +12,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -68,7 +70,7 @@ import { FireworkSky } from './firework-sky';
 import { FireworkSounds } from './firework-sounds';
 import { FireworkCoach } from './firework-coach';
 import { FireworkDemo } from './firework-demo';
-import { countGuidedFirework, GUIDED_FIREWORKS, guidedFireworks } from './firework-guide';
+import { GUIDE_KEY, GUIDED_FIREWORKS } from './firework-guide';
 
 interface Round {
   readonly patterns: readonly Pattern[];
@@ -119,6 +121,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-fireworks',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -139,8 +142,6 @@ export class Fireworks {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(FireworkSounds);
   private readonly music = inject(GameMusic);
@@ -176,13 +177,13 @@ export class Fireworks {
   });
   protected readonly status = signal<Status | null>(null);
   protected readonly banner = signal<'bigShow' | 'finale' | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newShape = signal(false);
   /** The "how to play" film is open over the game. */
   protected readonly coaching = signal(false);
   /** The first fireworks on a device show what to tap next. */
-  protected readonly guided = signal(guidedFireworks() < GUIDED_FIREWORKS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_FIREWORKS);
   /** The child has waited a while: show what to tap next again. */
   protected readonly idle = signal(false);
   protected readonly guidePad = computed(
@@ -209,6 +210,11 @@ export class Fireworks {
   protected readonly bigShow = computed(() => this.round().streak >= BIG_SHOW);
   protected readonly freePeek = computed(() => paceOf(this.pace()).freePeek);
   protected readonly stars = computed(() => roundStars(this.round().firstLooks));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.level(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly makeTen = computed(() => this.level().kinds.includes('makeTen'));
   protected readonly slots = Array.from({ length: ROUND_LENGTH + 1 }, (_, index) => index);
@@ -291,7 +297,7 @@ export class Fireworks {
     this.round.set(this.fresh());
     this.status.set(null);
     this.banner.set(null);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newShape.set(false);
     this.started.set(true);
@@ -349,7 +355,7 @@ export class Fireworks {
 
   private right() {
     this.stopTimers();
-    this.guided.set(countGuidedFirework() < GUIDED_FIREWORKS);
+    this.guided.set(this.guide.add() < GUIDED_FIREWORKS);
     const round = this.round();
     const finale = this.finale();
     const firstLook = round.misses === 0 && (!round.peeked || this.freePeek());
@@ -482,28 +488,12 @@ export class Fireworks {
   private finish() {
     const round = this.round();
     this.round.set({ ...round, done: true, phase: 'idle' });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.newShape.set(this.scores.collect(this.level().shape));
     if (this.newBest()) this.sounds.play('best', { delay: 0.3 });
     if (this.newShape()) this.sounds.play('shape', { delay: this.newBest() ? 1.2 : 0.3 });
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.level(), stars),
-      stars,
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   /** Number keys answer (two digits on a 1–20 pad) and P peeks. */

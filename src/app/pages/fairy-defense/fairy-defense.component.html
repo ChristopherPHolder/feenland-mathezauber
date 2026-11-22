@@ -10,25 +10,13 @@
     <app-game-header
       class="game-header"
       [title]="training() ? i.t(training()!.title ?? training()!.skill) : t('title')"
-      [detail]="
-        training()
-          ? i.t('stage') +
-            ' ' +
-            training()!.stage +
-            ' / ' +
-            stages.length +
-            ' · ' +
-            i.t('upTo') +
-            ' ' +
-            training()!.max
-          : t('playtest')
-      "
+      [detail]="trainingDetail()"
       [anchor]="gamesAnchor()"
     />
   }
   <app-battle-scene
     [battle]="battle()"
-    [stageLabel]="training() ? i.t('stage') + ' ' + training()!.stage + ' / ' + stages.length : ''"
+    [stageLabel]="stageLabel()"
     [paused]="paused()"
     [started]="started()"
     [fit]="playing()"
@@ -102,21 +90,22 @@
           #outcome
           class="story-panel outcome"
           tabindex="-1"
-          [attr.aria-label]="
-            t(battle().phase === 'lost' ? 'retryTitle' : 'complete', { n: battle().wave.number })
-          "
+          [attr.aria-label]="t(outcomeTitle(), { n: battle().wave.number })"
         >
           @if (battle().phase === 'lost') {
             <ui-icon kind="gem" />
           }
-          <h2>
-            {{
-              t(battle().phase === 'lost' ? 'retryTitle' : 'complete', { n: battle().wave.number })
-            }}
-          </h2>
+          <h2>{{ t(outcomeTitle(), { n: battle().wave.number }) }}</h2>
           @if (battle().phase === 'complete') {
             <app-wave-reward [stars]="earnedStars()" [gems]="battle().gems" />
-            <p class="outcome-line">{{ training() ? i.t('roundDone') : t('completeText') }}</p>
+            @if (resultLevelId(); as levelId) {
+              <app-level-winnings [levelId]="levelId" />
+            }
+            <p class="outcome-line">
+              {{
+                training() ? (trickyLeft() ? t('trickyBack') : i.t('roundDone')) : t('completeText')
+              }}
+            </p>
             @if (!training()) {
               <p class="rule-copy">{{ t('waveSaved') }}</p>
             }
@@ -138,6 +127,8 @@
               <button class="button primary" (click)="play(campaign.nextWave())">
                 {{ t('continueWave', { n: campaign.nextWave() }) }}
               </button>
+            } @else if (training()) {
+              <button class="button primary" (click)="play()">{{ i.t('playAgain') }}</button>
             } @else {
               <button class="button primary" (click)="celebrate()">{{ t('celebrate') }}</button>
             }

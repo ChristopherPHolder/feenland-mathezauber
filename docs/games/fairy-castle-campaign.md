@@ -92,3 +92,16 @@ For the child test, observe whether the wave path and Continue action are clear,
 Before Play, choose making ten, mixed addition/subtraction and missing-number sums to 30 (the default), or mixed sums to 100. The choice is remembered in `feenland.campaign-math`. Difficulty further filters the question pool; pace remains independent. The existing twenty-wave path, bosses, encounter counts and saved results are retained. Higher ranges use five answer spells; keyboard keys 1–5 choose their positions. Quantities above ten use numerals without misleading counting dots. The nine dedicated practice stages retain their own skill and range.
 
 Mixed campaign waves alternate crossing-ten addition with subtraction; Hard uses missing starting numbers for subtraction. Medium and relaxed pace remain the defaults, and explicitly saved range choices are respected.
+
+## Practice stages: choices, missed facts and stars
+
+Each of the 40 practice stages plays one round of ten facts. The five gems for a fact are fixed when the round starts (`spell-choices.ts`) and always run smallest first, with the answer able to sit in any position:
+
+- A product (7 × 8 = □) offers the facts it is mixed up with: a jump or two more or fewer in either row (49, 63, 42, 70, 48, 64, 40, 72) and the sum of the two numbers (15).
+- Every other fact offers five numbers in a row around the answer, never below 0 or above the stage's range. Sharing and missing factors stay at 12 or below.
+
+A fact rescued only after a slip (a wrong spell or a run-out ring) comes back as the same creature two creatures later, with its gems in a new order (at most three per round). The bubble says "This one is back! Remember it?". Missed facts are also saved per stage in `feenland.castle-tricky.v1` (at most six, newest first). The next round of that stage brings up to four of them back, and a fact answered on the first try drops off the list. When some are still waiting, the outcome card says so.
+
+The ring is shorter for facts that are recalled rather than worked out step by step: times tables, sharing, halves and bonds to ten get 20 s at Steady and 12 s at Quick, while the other stages keep 45 s and 20 s (`thinking-time.ts`).
+
+A finished stage saves its stars from the gems in the pouch, like a campaign wave: all first tries earn three stars, at least half earn two, and finishing earns one. Two or more stars master the stage. The games hub shows these stars on the stage cards.

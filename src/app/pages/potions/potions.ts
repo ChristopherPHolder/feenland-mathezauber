@@ -12,13 +12,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -50,11 +52,12 @@ import {
 } from './potion-puzzles';
 import { PotionCoach } from './potion-coach';
 import { PotionDemo } from './potion-demo';
-import { countGuidedBrew, GUIDED_BREWS, guidedBrews } from './potion-guide';
+import { GUIDE_KEY, GUIDED_BREWS } from './potion-guide';
 import { PotionReward, PotionRewardKind } from './potion-reward';
 import { PotionScores } from './potion-scores';
 import { PotionShelf } from './potion-shelf';
 import { PotionSounds } from './potion-sounds';
+import { saved } from '../../core/saved';
 
 interface Round {
   readonly potions: readonly PotionPuzzle[];
@@ -126,6 +129,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
 @Component({
   selector: 'app-potions',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -147,8 +151,6 @@ export class Potions {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PotionSounds);
   private readonly music = inject(GameMusic);
@@ -179,16 +181,21 @@ export class Potions {
     return false;
   });
   protected readonly paces = POTION_PACES;
-  protected readonly pace = signal<PotionPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parsePotionPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
+  private readonly levelCompletion = levelCompletion(this.levelId, () => {
+    const stars = this.round().stars;
+    return { stars: roundStars(stars), mastered: isMastered(stars) };
+  });
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly newBest = signal(false);
   protected readonly lastMix = signal<LastMix | null>(null);
   protected readonly coachOpen = signal(false);
   /** The first few potions on a device always show what to tap next. */
-  private readonly learning = signal(guidedBrews() < GUIDED_BREWS);
+  private readonly guidedBrews = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guidedBrews.count() < GUIDED_BREWS);
   /** The child has waited a while without tapping. */
   private readonly idle = signal(false);
 
@@ -336,11 +343,6 @@ export class Potions {
 
   protected selectPace(pace: PotionPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopSand();
@@ -353,7 +355,7 @@ export class Potions {
     this.stopSand();
     this.round.set(this.fresh());
     this.status.set(null);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.lastMix.set(null);
     this.coachOpen.set(false);
@@ -484,7 +486,7 @@ export class Potions {
     this.hatchery.warm();
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.learning()) this.learning.set(countGuidedBrew() < GUIDED_BREWS);
+    if (this.learning()) this.learning.set(this.guidedBrews.add() < GUIDED_BREWS);
     const extras: PotionMessageKey[] = [];
     if (moon) extras.push('moon');
     if (streak === FEVER_STREAK) extras.push('fever');
@@ -532,7 +534,7 @@ export class Potions {
     }
     this.round.set({ ...round, phase: 'complete' });
     this.lastMix.set(null);
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     const fanfare = this.music.win(roundStars(round.stars)) / 1000;
     if (this.newBest()) this.sounds.play('best', { delay: fanfare });
@@ -670,22 +672,6 @@ export class Potions {
     }
   }
 
-  private record() {
-    const stars = this.round().stars;
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(stars),
-      stars: roundStars(stars),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
-  }
-
   /** Keys 1–4 pick bottles, + − × ÷ (or * / :) pick spells, Backspace undoes a mix. */
   protected onKey(event: KeyboardEvent) {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || !this.ready()) return;
@@ -731,14 +717,6 @@ export class Potions {
         .querySelector<HTMLElement>('.bottle:not([disabled])')
         ?.focus({ preventScroll: true });
     });
-  }
-
-  private readPace(): PotionPace {
-    try {
-      return parsePotionPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private bottlesFor(potion: PotionPuzzle, firstId: number): FrameBottle[] {

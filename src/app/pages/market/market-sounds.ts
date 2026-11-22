@@ -1,7 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type Buses } from '../../core/audio/audio-engine';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { Injectable } from '@angular/core';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 import { Denomination, EURO, isNote } from './market-money';
 
 export type MarketSound =
@@ -47,44 +45,13 @@ const CLINK = 2100;
  * at sunset and Lumi's piggy bank. Component-scoped; follows the effects switch.
  */
 @Injectable()
-export class MarketSounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic, { optional: true });
-  private context?: BaseAudioContext;
-  private out?: GainNode;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.release();
-    });
-  }
-
-  /** The header's sound button: lit while music or effects play. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class MarketSounds extends SoundEffects {
   /**
    * `lift` is a coin's semitones from the 1 € coin, the streak for `chime`, or how many are
    * in the basket; `delay` (seconds) lets a sound wait for a fanfare.
    */
   play(kind: MarketSound, lift = 0, delay = 0) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.engine
-      .ready()
-      .then((buses) => {
-        if (!buses || this.destroyed || !this.settings.audio().effects) return;
-        this.voice(kind, buses, this.output(buses), buses.context.currentTime + 0.02 + delay, lift);
-      })
-      .catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, s, t, lift), delay);
   }
 
   /** A coin clinks at its own pitch; a note rustles. `back` is the softer sound of taking it back. */
@@ -93,35 +60,8 @@ export class MarketSounds {
     this.play(back ? 'back' : 'coin', clinkLift(value));
   }
 
-  private get tonic() {
-    return this.music?.tonic ?? 60;
-  }
-
-  private output(buses: Buses): AudioNode {
-    if (!this.out || this.context !== buses.context) {
-      this.context = buses.context;
-      this.out = buses.context.createGain();
-      this.out.connect(buses.effects);
-    }
-    return this.out;
-  }
-
-  /** Fades out what this game still has ringing; the shared context stays open. */
-  private release() {
-    const out = this.out;
-    const context = this.context;
-    if (!out || !context) return;
-    const now = context.currentTime;
-    out.gain.cancelScheduledValues(now);
-    out.gain.setValueAtTime(out.gain.value, now);
-    out.gain.linearRampToValueAtTime(0, now + 0.12);
-    setTimeout(() => out.disconnect(), 200);
-    this.out = undefined;
-  }
-
-  private voice(kind: MarketSound, buses: Buses, out: AudioNode, t: number, lift: number) {
-    const { synth } = buses;
-    const tonic = this.tonic;
+  private voice(kind: MarketSound, s: SoundOut, t: number, lift: number) {
+    const { synth, out, tonic } = s;
     switch (kind) {
       case 'start': {
         // The shop door's bell, then the accordion says hello.
@@ -135,16 +75,16 @@ export class MarketSounds {
         break;
       }
       case 'coin':
-        this.coin(buses, out, t, lift);
+        this.coin(s, t, lift);
         break;
       case 'back':
         // Slid off the tray: a little scrape and one quiet ring.
         synth.whoosh(out, t, 0.12, 2500, 5200, 0.05);
-        this.clink(buses, out, t + 0.07, this.clinkHz(lift) * 1.06, 0.45);
+        this.clink(s, t + 0.07, this.clinkHz(lift) * 1.06, 0.45);
         break;
       case 'note':
       case 'noteBack':
-        this.rustle(buses, out, t, kind === 'noteBack');
+        this.rustle(s, t, kind === 'noteBack');
         break;
       case 'till': {
         // Ka-ching: the key, the drawer's ratchet sliding out, the bell and the coins inside.
@@ -158,8 +98,7 @@ export class MarketSounds {
         synth.drum('triangle', out, t + 0.2, 0.7);
         for (let i = 0; i < 5; i++)
           this.clink(
-            buses,
-            out,
+            s,
             t + 0.32 + i * 0.05 + Math.random() * 0.03,
             CLINK * (1 + Math.random() * 0.8),
             0.35,
@@ -238,7 +177,7 @@ export class MarketSounds {
       case 'piggy':
         // Pocket money drops into the jar: plink, plink, plonk, and a happy oink.
         for (let i = 0; i < 4; i++) {
-          this.clink(buses, out, t + i * 0.13, CLINK * (1.3 - i * 0.1), 0.6);
+          this.clink(s, t + i * 0.13, CLINK * (1.3 - i * 0.1), 0.6);
           synth.partial(out, t + i * 0.13, 640 - i * 30, 0.06, 0.002, 0.18);
         }
         synth.slide(out, t + 0.62, 0.09, 330, 240, 0.05, 'sawtooth');
@@ -273,17 +212,17 @@ export class MarketSounds {
   }
 
   /** A coin lands on the wooden tray, bounces twice and settles. */
-  private coin(buses: Buses, out: AudioNode, t: number, lift: number) {
+  private coin(s: SoundOut, t: number, lift: number) {
     const f = this.clinkHz(lift);
-    buses.synth.drum('tock', out, t, 0.18);
-    this.clink(buses, out, t, f, 1);
-    this.clink(buses, out, t + 0.075, f * 1.012, 0.45);
-    this.clink(buses, out, t + 0.12, f * 0.994, 0.2);
+    s.synth.drum('tock', s.out, t, 0.18);
+    this.clink(s, t, f, 1);
+    this.clink(s, t + 0.075, f * 1.012, 0.45);
+    this.clink(s, t + 0.12, f * 0.994, 0.2);
   }
 
   /** One metallic ring: inharmonic partials over a short tick. */
-  private clink(buses: Buses, out: AudioNode, t: number, f: number, volume: number) {
-    const { synth } = buses;
+  private clink(s: SoundOut, t: number, f: number, volume: number) {
+    const { synth, out } = s;
     synth.hiss(out, t, 0.006, 7000, 0.09 * volume, 'highpass', 0.7, 0.001);
     synth.partial(out, t, f, 0.13 * volume, 0.001, 0.32);
     synth.partial(out, t, f * 2.76, 0.07 * volume, 0.001, 0.2);
@@ -292,8 +231,8 @@ export class MarketSounds {
   }
 
   /** A note laid down (or picked up): three paper crinkles and a soft flap. */
-  private rustle(buses: Buses, out: AudioNode, t: number, back: boolean) {
-    const { synth } = buses;
+  private rustle(s: SoundOut, t: number, back: boolean) {
+    const { synth, out } = s;
     const volume = back ? 0.07 : 0.11;
     for (let i = 0; i < 3; i++)
       synth.hiss(out, t + i * 0.045, 0.05, 2400 + Math.random() * 2200, volume, 'bandpass', 0.9);

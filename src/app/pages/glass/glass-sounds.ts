@@ -1,9 +1,6 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import type { AudioBuses } from '../../core/audio/audio-engine';
-import { AudioEngine } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
 import { midiToHz } from '../../core/audio/notes';
-import { PlaytestStore } from '../../core/playtest-store';
-import { GameMusic } from '../../shared/game-music';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type GlassSound =
   | 'start'
@@ -11,8 +8,10 @@ export type GlassSound =
   | 'clink'
   | 'pick'
   | 'turn'
+  | 'flip'
   | 'hum'
   | 'cube'
+  | 'lift'
   | 'fire'
   | 'chime'
   | 'cool'
@@ -29,8 +28,8 @@ const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.
  * A struck piece of glass: a bright fundamental with the inharmonic overtones of a glass plate,
  * a tiny click on top. `ring` stretches the tail, so a pane taps and a goblet rings.
  */
-function tink(buses: AudioBuses, at: number, midi: number, volume = 1, ring = 1) {
-  const { synth, effects: out } = buses;
+function tink(s: SoundOut, at: number, midi: number, volume = 1, ring = 1) {
+  const { synth, out } = s;
   const f = midiToHz(midi);
   synth.partial(out, at, f, 0.08 * volume, 0.002, 0.35 * ring);
   synth.partial(out, at, f * 2.32, 0.03 * volume, 0.001, 0.16 * ring);
@@ -39,67 +38,71 @@ function tink(buses: AudioBuses, at: number, midi: number, volume = 1, ring = 1)
 }
 
 /** Wind chimes: a run of glass up the pentatonic. */
-function glissando(buses: AudioBuses, at: number, from: number, notes: number, gap = 0.045) {
+function glissando(s: SoundOut, at: number, from: number, notes: number, gap = 0.045) {
   for (let n = 0; n < notes; n++)
-    buses.synth.note(
-      'harp',
-      buses.effects,
-      at + n * gap,
-      from + degree(n),
-      0.3,
-      0.45,
-      n / notes - 0.5,
-    );
+    s.synth.note('harp', s.out, at + n * gap, from + degree(n), 0.3, 0.45, n / notes - 0.5);
 }
 
-type Voice = (buses: AudioBuses, at: number, key: number, level: number) => void;
+type Voice = (s: SoundOut, at: number, key: number, level: number) => void;
 
 const VOICES: Record<GlassSound, Voice> = {
   // The kiln door swings open and the crystal tower wakes up.
-  start: (buses, at, key) => {
-    const { synth, effects: out } = buses;
+  start: (s, at, key) => {
+    const { synth, out } = s;
     synth.whoosh(out, at, 0.5, 300, 2400, 0.07);
-    glissando(buses, at + 0.05, key, 8);
+    glissando(s, at + 0.05, key, 8);
     for (const step of [12, 16, 19]) synth.note('glass', out, at + 0.42, key + step, 0.6, 0.55);
     synth.drum('triangle', out, at + 0.42, 0.6);
   },
   // Glazing a pane or dipping the brush: a light glass tap, never twice the same note.
-  tap: (buses, at, key) => tink(buses, at, key + 24 + pick(PENTATONIC), 0.9),
+  tap: (s, at, key) => tink(s, at, key + 24 + pick(PENTATONIC), 0.9),
   // Lifting a piece off the tray: a little upward swoop and a ting.
-  pick: (buses, at, key) => {
-    buses.synth.slide(buses.effects, at, 0.12, 520, 1050, 0.04);
-    tink(buses, at + 0.06, key + 31, 0.7);
+  pick: (s, at, key) => {
+    s.synth.slide(s.out, at, 0.12, 520, 1050, 0.04);
+    tink(s, at + 0.06, key + 31, 0.7);
   },
   // A piece snapping into the leading: two pieces of glass touching and the frame taking it.
-  clink: (buses, at, key) => {
-    const { synth, effects: out } = buses;
+  clink: (s, at, key) => {
+    const { synth, out } = s;
     synth.drum('snap', out, at, 0.45);
     synth.drum('tock', out, at, 0.3);
-    tink(buses, at + 0.01, key + 28, 1, 1.4);
-    tink(buses, at + 0.045, key + 31, 0.8, 1.6);
+    tink(s, at + 0.01, key + 28, 1, 1.4);
+    tink(s, at + 0.045, key + 31, 0.8, 1.6);
     synth.note('glass', out, at + 0.05, key + 19, 0.25, 0.35);
   },
   // Turning or flipping a piece, or the tower: a soft swish through the air.
-  turn: (buses, at, key) => {
-    buses.synth.whoosh(buses.effects, at, 0.22, 900, 3400, 0.07);
-    tink(buses, at + 0.16, key + 26, 0.35);
+  turn: (s, at, key) => {
+    s.synth.whoosh(s.out, at, 0.22, 900, 3400, 0.07);
+    tink(s, at + 0.16, key + 26, 0.35);
+  },
+  // Flipping a piece over like a card: a swish down, a swish up and a soft glass tap as it lands.
+  flip: (s, at, key) => {
+    const { synth, out } = s;
+    synth.whoosh(out, at, 0.12, 3000, 1200, 0.05);
+    synth.whoosh(out, at + 0.1, 0.12, 1200, 3000, 0.05);
+    tink(s, at + 0.22, key + 28, 0.5);
   },
   // Glass that does not fit: a muffled knock and a soft glass "uh-oh". Never harsh.
-  hum: (buses, at, key) => {
-    const { synth, effects: out } = buses;
+  hum: (s, at, key) => {
+    const { synth, out } = s;
     synth.drum('tock', out, at, 0.35);
     synth.hiss(out, at, 0.08, 1400, 0.05, 'bandpass', 2);
     synth.note('glass', out, at + 0.04, key + 7, 0.14, 0.5);
     synth.note('glass', out, at + 0.22, key + 2, 0.35, 0.45);
   },
   // A glass cube set on the tower: a little block knock and a crystal tick.
-  cube: (buses, at, key) => {
-    buses.synth.drum('tock', buses.effects, at, 0.45);
-    tink(buses, at + 0.01, key + 24 + pick([0, 4, 7]), 0.8, 0.7);
+  cube: (s, at, key) => {
+    s.synth.drum('tock', s.out, at, 0.45);
+    tink(s, at + 0.01, key + 24 + pick([0, 4, 7]), 0.8, 0.7);
+  },
+  // Taking a cube back off the tower: a little upward swoop and a light ting.
+  lift: (s, at, key) => {
+    s.synth.slide(s.out, at, 0.14, 700, 1150, 0.04);
+    tink(s, at + 0.08, key + 26, 0.55);
   },
   // The kiln roars: a rush of hot air, a low rumble and crackling embers.
-  fire: (buses, at) => {
-    const { synth, effects: out } = buses;
+  fire: (s, at) => {
+    const { synth, out } = s;
     synth.whoosh(out, at, 0.75, 250, 1900, 0.13);
     synth.hiss(out, at, 0.6, 420, 0.12, 'lowpass', 0.7, 0.08);
     synth.slide(out, at, 0.6, 70, 115, 0.05, 'triangle');
@@ -115,56 +118,50 @@ const VOICES: Record<GlassSound, Voice> = {
       );
   },
   // The window comes out of the kiln right: a glass-harmonica arpeggio that climbs the streak.
-  chime: (buses, at, key, streak) => {
-    const { synth, effects: out } = buses;
+  chime: (s, at, key, streak) => {
+    const { synth, out } = s;
     const t = at + 0.28;
     const root = Math.min(streak, 7);
     [0, 2, 4].forEach((step, n) => {
       const midi = key + 12 + degree(root + step);
       synth.note('celesta', out, t + n * 0.09, midi, 0.25, 0.8, n * 0.3 - 0.3);
-      tink(buses, t + n * 0.09, midi + 12, 0.45, 1.5);
+      tink(s, t + n * 0.09, midi + 12, 0.45, 1.5);
     });
     synth.note('glass', out, t + 0.18, key + 12 + degree(root + 4), 0.6, 0.6);
     synth.note('bell', out, t, key + degree(root), 0.4, 0.35);
     if (streak >= 2) synth.drum('triangle', out, t + 0.2, Math.min(1, 0.3 + streak * 0.1));
   },
   // The kiln goes cold: steam sighs out and the glass hums down. Nothing lost but the heat.
-  cool: (buses, at, key) => {
-    const { synth, effects: out } = buses;
+  cool: (s, at, key) => {
+    const { synth, out } = s;
     synth.whoosh(out, at, 0.9, 3200, 500, 0.07);
     synth.note('glass', out, at + 0.15, key + 16, 0.25, 0.45);
     synth.note('glass', out, at + 0.45, key + 12, 0.6, 0.45);
   },
   // Rainbow glass: two octaves of wind chimes with twinkles over the top.
-  rainbow: (buses, at, key) => {
-    const { synth, effects: out } = buses;
-    glissando(buses, at, key + 12, 11, 0.04);
+  rainbow: (s, at, key) => {
+    const { synth, out } = s;
+    glissando(s, at, key + 12, 11, 0.04);
     synth.drum('triangle', out, at + 0.4, 0.8);
     synth.drum('tambourine', out, at + 0.4, 0.5);
     for (let n = 0; n < 6; n++)
-      tink(
-        buses,
-        at + 0.45 + n * 0.07 + Math.random() * 0.03,
-        key + 36 + pick(PENTATONIC),
-        0.4,
-        1.4,
-      );
+      tink(s, at + 0.45 + n * 0.07 + Math.random() * 0.03, key + 36 + pick(PENTATONIC), 0.4, 1.4);
     for (const step of [0, 4, 7, 12])
       synth.note('glass', out, at + 0.42, key + 12 + step, 0.8, 0.4);
   },
   // The showpiece window: a little horn call, the last stretch begins.
-  showpiece: (buses, at, key) => {
-    const { synth, effects: out } = buses;
+  showpiece: (s, at, key) => {
+    const { synth, out } = s;
     synth.note('horn', out, at, key + 7, 0.12, 0.7);
     synth.note('horn', out, at + 0.15, key + 7, 0.12, 0.7);
     synth.note('horn', out, at + 0.3, key + 12, 0.5, 0.8);
     synth.drum('timpani', out, at + 0.3, 0.5);
     synth.drum('triangle', out, at + 0.3, 0.6);
-    tink(buses, at + 0.3, key + 31, 0.5, 2);
+    tink(s, at + 0.3, key + 31, 0.5, 2);
   },
   // A new best for the commission: a glittering run up and a ring of glass.
-  best: (buses, at, key) => {
-    const { synth, effects: out } = buses;
+  best: (s, at, key) => {
+    const { synth, out } = s;
     for (let n = 0; n < 8; n++)
       synth.note('glock', out, at + n * 0.06, key + 12 + degree(n), 0.2, 0.7, n / 8 - 0.4);
     synth.drum('tambourine', out, at, 0.6);
@@ -181,35 +178,13 @@ const VOICES: Record<GlassSound, Voice> = {
  * Everything is in the workshop tune's key. Component-scoped next to `GameMusic`.
  */
 @Injectable()
-export class GlassSounds {
-  private readonly settings = inject(PlaytestStore);
-  private readonly engine = inject(AudioEngine);
-  private readonly music = inject(GameMusic);
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
-  }
-
-  /** What the header's sound button shows: any sound on. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-  }
-
+export class GlassSounds extends SoundEffects {
   /** `level` lifts the chime with the streak; `delay` waits that many seconds first. */
   play(kind: GlassSound, level = 0, delay = 0) {
-    if (this.destroyed || !this.settings.audio().effects) return;
-    void this.schedule(kind, level, delay).catch(() => undefined);
+    this.schedule((sound, at) => this.voice(kind, sound, at, level), delay);
   }
 
-  private async schedule(kind: GlassSound, level: number, delay: number) {
-    const buses = await this.engine.ready();
-    if (!buses || this.destroyed || !this.settings.audio().effects) return;
-    VOICES[kind](buses, buses.context.currentTime + 0.02 + delay, this.music.tonic, level);
+  private voice(kind: GlassSound, sound: SoundOut, at: number, level: number) {
+    VOICES[kind](sound, at, sound.tonic, level);
   }
 }

@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { Icon } from '@feenland/ui';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { DrumChart } from './drum-chart';
 import { patternName } from './drum-intro';
 import { drumText, DrumMessageKey } from './drum-messages';
@@ -31,21 +32,23 @@ export interface DrumResult {
 
 /**
  * The finish card: the stars, the points, tiles for the best streak, on-beat hits and first
- * tries, and the hundred chart the round lit, saved to the pattern gallery.
+ * tries, and the hundred chart the round lit, saved to the pattern gallery. The winnings open
+ * over it as it appears.
  */
 @Component({
   selector: 'app-drum-outcome',
-  imports: [RouterLink, Icon, DrumChart],
+  imports: [RouterLink, Icon, DrumChart, LevelWinnings],
   templateUrl: './drum-outcome.html',
   styleUrl: './drum-outcome.css',
   host: { tabindex: '-1', '[attr.aria-label]': "t('done')" },
 })
 export class DrumOutcome {
   readonly result = input.required<DrumResult>();
+  /** The level just played, for the winnings shown over the card. */
+  readonly levelId = input.required<string>();
   readonly rows = input(10);
   readonly next = input<readonly string[] | null>(null);
   readonly again = output();
-  readonly celebrate = output();
   protected readonly i = inject(LocaleService);
   protected readonly slots = [1, 2, 3];
   protected readonly pattern = computed(() =>

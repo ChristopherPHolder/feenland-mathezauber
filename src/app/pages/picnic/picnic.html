@@ -15,7 +15,7 @@
 <section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
   <app-game-header
     [title]="t('title')"
-    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [detail]="detail()"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -174,20 +174,22 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
       </div>
     </section>
@@ -291,6 +293,9 @@
       >
         <p class="share-count">
           {{ cake() ? t('cakeShare') : t('shareCount', { n: round().index + 1, total: shares }) }}
+          @if (secondHelping()) {
+            <span class="second-helping">{{ t('secondHelping') }}</span>
+          }
         </p>
         <h2 class="ask" id="ask">
           <ng-container *ngTemplateOutlet="text; context: { $implicit: ask() }" />
@@ -321,6 +326,7 @@
                   describedBy="cut-help"
                   [disabled]="phase() === 'done'"
                   [wobble]="round().wobble"
+                  [marked]="marked()"
                   (toggle)="cutAt($event)"
                 />
                 @if (phase() !== 'done') {
@@ -358,6 +364,7 @@
                 [attr.aria-label]="drawingLabel(drawing)"
                 [food]="drawing.food"
                 [sizes]="drawing.sizes"
+                [marked]="marked()"
               />
             }
             <fieldset class="choices two" [disabled]="phase() === 'done'">

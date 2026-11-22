@@ -1,8 +1,8 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses, type Buses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { chime, sparkle, streak as streakRun } from '../../core/audio/stingers';
 import { theme } from '../../core/audio/themes';
-import { PlaytestStore } from '../../core/playtest-store';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type CrocodileSound =
   | 'start'
@@ -28,52 +28,31 @@ const FRESH: ReadonlySet<CrocodileSound> = new Set(['chomp', 'splash', 'wrong', 
  * Component-scoped; the calypso and the fanfares come from `GameMusic`. Everything goes through
  * one gain of its own, so a new answer can cut the last cue without touching the music.
  */
+/** The shared stingers draw into this game's channel. */
+const bus = (s: SoundOut): Buses => ({
+  context: s.context,
+  synth: s.synth,
+  music: s.out,
+  effects: s.out,
+});
+
 @Injectable()
-export class CrocodileSounds {
-  private readonly engine = inject(AudioEngine);
-  private readonly settings = inject(PlaytestStore);
-  private lane?: { readonly context: BaseAudioContext; readonly gain: GainNode };
+export class CrocodileSounds extends SoundEffects {
   private nextStart = 0;
-  private generation = 0;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-    });
-  }
-
-  /** The header's sound button: on while either the music or the effects are on. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-    if (!this.settings.audio().effects) this.silence();
-  }
 
   /** `streak` lifts the right-answer chime; `delay` (seconds) holds a cue back, e.g. past a fanfare. */
   play(kind: CrocodileSound, streak = 0, delay = 0) {
-    if (!this.settings.audio().effects || this.destroyed) return;
     // A new answer replaces stale feedback; reward jingles follow the answer cue.
     if (FRESH.has(kind)) this.silence();
-    void this.schedule(kind, streak, delay, this.generation).catch(() => undefined);
+    this.schedule((s, t) => {
+      const start = Math.max(t + delay, this.nextStart);
+      this.nextStart = start + Math.min(this.voice(kind, bus(s), start, streak), 0.6);
+    });
   }
 
-  private async schedule(kind: CrocodileSound, streak: number, delay: number, generation: number) {
-    const buses = await this.engine.ready();
-    if (
-      !buses ||
-      this.destroyed ||
-      !this.settings.audio().effects ||
-      generation !== this.generation
-    )
-      return;
-    const start = Math.max(buses.context.currentTime + 0.02 + delay, this.nextStart);
-    this.nextStart = start + Math.min(this.voice(kind, this.output(buses), start, streak), 0.6);
+  protected override silence() {
+    this.nextStart = 0;
+    super.silence();
   }
 
   /** The pond's key (G major), so the chimes sit in the calypso. */
@@ -216,26 +195,4 @@ export class CrocodileSounds {
   }
 
   /** This service's own gain on the effects bus. */
-  private output(buses: AudioBuses): Buses {
-    if (this.lane?.context !== buses.context) {
-      const gain = buses.context.createGain();
-      gain.connect(buses.effects);
-      this.lane = { context: buses.context, gain };
-    }
-    return { ...buses, effects: this.lane.gain };
-  }
-
-  /** Cuts this service's sounds (and only those); the next cue gets a fresh gain. */
-  private silence() {
-    this.generation++;
-    this.nextStart = 0;
-    const lane = this.lane;
-    this.lane = undefined;
-    if (!lane) return;
-    const now = lane.context.currentTime;
-    lane.gain.gain.cancelScheduledValues(now);
-    lane.gain.gain.setValueAtTime(lane.gain.gain.value, now);
-    lane.gain.gain.linearRampToValueAtTime(0, now + 0.04);
-    setTimeout(() => lane.gain.disconnect(), 200);
-  }
 }

@@ -21,6 +21,7 @@ import { GlassRoute } from './pages/glass/glass-route';
 import { ScalesRoute } from './pages/scales/scales-route';
 import { DragonDuelRoute } from './pages/dragon-duel/dragon-duel-route';
 import { MarketRoute } from './pages/market/market-route';
+import { MarketRoomRoute } from './pages/market/market-room-route';
 import { ClockRoute } from './pages/clock/clock-route';
 import { MineRoute } from './pages/mine/mine-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
@@ -64,7 +65,7 @@ export const routes: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^practice-30-(?:[1-9]|[123][0-9]|40)$/.test(segments[1].path)
+      /^(?:practice-30-(?:[1-9]|[123][0-9]|40)|zr2-\d{1,3})$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -124,7 +125,7 @@ export const routes: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^glass-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+      /^glass-(?:[1-9]|1[0-3])$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },
@@ -239,6 +240,11 @@ export const routes: Routes = [
         : null,
     data: { focusedGame: true },
     component: MineRoute,
+  },
+  {
+    path: 'adventure/market-room',
+    data: { focusedGame: true },
+    component: MarketRoomRoute,
   },
   {
     path: 'adventure/number-wall',

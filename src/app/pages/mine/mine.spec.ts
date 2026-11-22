@@ -155,6 +155,40 @@ describe('The Gem Mine', () => {
     expect(status(fixture)).toContain('38 + 5 = 43');
   });
 
+  it('writes the sum as a column that follows the fuse and keeps the answer row empty', () => {
+    const fixture = setup('mine-5');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 38, b: 5 });
+    const sheet = () => element(fixture).querySelector('app-mine-column')!;
+    const texts = (selector: string) =>
+      [...sheet().querySelectorAll(selector)].map((cell) => cell.textContent!.trim());
+    expect(texts('.digit')).toEqual(['3', '8', '', '5']);
+    expect(texts('.carry')).toEqual([]);
+    press(fixture, en.pourGems);
+    expect(texts('.carry')).toEqual([]);
+    press(fixture, en.fuseGems);
+    expect(texts('.carry')).toEqual(['1']);
+    press(fixture, en.countCart);
+    expect(texts('.answer')).toEqual(['', '']);
+    press(fixture, '43');
+    expect(texts('.answer')).toEqual(['4', '3']);
+    expect(sheet().querySelector('.answer.solved')).not.toBeNull();
+  });
+
+  it('crosses out the cracked digit in the written column', () => {
+    const fixture = setup('mine-8');
+    start(fixture);
+    useOrder(fixture, { kind: 'sub', a: 42, b: 7 });
+    const sheet = () => element(fixture).querySelector('app-mine-column')!;
+    expect(sheet().querySelector('.crossed')).toBeNull();
+    press(fixture, en.crackBars);
+    expect([...sheet().querySelectorAll('.new')].map((c) => c.textContent!.trim())).toEqual([
+      '3',
+      '12',
+    ]);
+    expect(sheet().querySelectorAll('.crossed')).toHaveLength(2);
+  });
+
   it('says a fuse needs ten when the pile is short', () => {
     const fixture = setup('mine-5');
     start(fixture);
@@ -232,7 +266,13 @@ describe('The Gem Mine', () => {
     press(fixture, en.send);
     const orders = internals(fixture).round().orders;
     expect(orders).toHaveLength(8);
-    expect(orders[6]).toMatchObject({ a: 111, comeback: true });
+    // It comes back for the same treasure with new numbers, so the answer can't be remembered.
+    expect(orders[6]).toMatchObject({
+      kind: 'build',
+      comeback: true,
+      treasure: orders[0].treasure,
+    });
+    expect(orders[6].a).not.toBe(111);
     expect(orders[7].royal).toBe(true);
     expect(status(fixture)).toContain(en.comesBack);
   });

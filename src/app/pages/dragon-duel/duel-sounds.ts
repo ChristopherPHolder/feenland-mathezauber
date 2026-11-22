@@ -1,8 +1,8 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses, type Buses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { chime, sparkle, streak as streakRun } from '../../core/audio/stingers';
 import { theme } from '../../core/audio/themes';
-import { PlaytestStore } from '../../core/playtest-store';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type DuelSound = 'start' | 'attack' | 'critical' | 'giggle' | 'zap' | 'poof' | 'nap';
 
@@ -13,49 +13,19 @@ export type DuelSound = 'start' | 'attack' | 'critical' | 'giggle' | 'zap' | 'po
  * fanfares come from `GameMusic`. Everything goes through one gain of its own, so leaving the
  * duel cuts only these sounds.
  */
+/** The shared stingers draw into this game's channel. */
+const bus = (s: SoundOut): Buses => ({
+  context: s.context,
+  synth: s.synth,
+  music: s.out,
+  effects: s.out,
+});
+
 @Injectable()
-export class DuelSounds {
-  private readonly engine = inject(AudioEngine);
-  private readonly settings = inject(PlaytestStore);
-  private lane?: { readonly context: BaseAudioContext; readonly gain: GainNode };
-  private generation = 0;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-    });
-  }
-
-  /** The header's sound button: on while either the music or the effects are on. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-    if (!this.settings.audio().effects) this.silence();
-  }
-
+export class DuelSounds extends SoundEffects {
   /** `streak` is how many hits in a row, so the chime climbs as the child keeps going. */
   play(kind: DuelSound, streak = 0) {
-    if (!this.settings.audio().effects || this.destroyed) return;
-    const generation = this.generation;
-    void this.engine
-      .ready()
-      .then((buses) => {
-        if (
-          !buses ||
-          this.destroyed ||
-          !this.settings.audio().effects ||
-          generation !== this.generation
-        )
-          return;
-        this.voice(kind, this.output(buses), buses.context.currentTime + 0.02, streak);
-      })
-      .catch(() => undefined);
+    this.schedule((s, t) => this.voice(kind, bus(s), t, streak));
   }
 
   /** The duel's key (A), so the chimes and horns sit in the battle tune. */
@@ -153,25 +123,4 @@ export class DuelSounds {
   }
 
   /** This service's own gain on the effects bus. */
-  private output(buses: AudioBuses): Buses {
-    if (this.lane?.context !== buses.context) {
-      const gain = buses.context.createGain();
-      gain.connect(buses.effects);
-      this.lane = { context: buses.context, gain };
-    }
-    return { ...buses, effects: this.lane.gain };
-  }
-
-  /** Cuts this service's sounds (and only those); the next cue gets a fresh gain. */
-  private silence() {
-    this.generation++;
-    const lane = this.lane;
-    this.lane = undefined;
-    if (!lane) return;
-    const now = lane.context.currentTime;
-    lane.gain.gain.cancelScheduledValues(now);
-    lane.gain.gain.setValueAtTime(lane.gain.gain.value, now);
-    lane.gain.gain.linearRampToValueAtTime(0, now + 0.04);
-    setTimeout(() => lane.gain.disconnect(), 200);
-  }
 }

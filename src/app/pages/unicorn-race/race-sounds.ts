@@ -1,8 +1,7 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { AudioEngine, type AudioBuses, type Buses } from '../../core/audio/audio-engine';
+import { Injectable } from '@angular/core';
+import type { Buses } from '../../core/audio/audio-engine';
 import { applause, cheer, chime, sparkle } from '../../core/audio/stingers';
-import { theme } from '../../core/audio/themes';
-import { PlaytestStore } from '../../core/playtest-store';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type RaceSound =
   | 'count'
@@ -38,65 +37,27 @@ const MAJOR = [0, 2, 4, 5, 7, 9, 11];
  * without touching the music or anyone else's sounds.
  */
 @Injectable()
-export class RaceSounds {
-  private readonly engine = inject(AudioEngine);
-  private readonly settings = inject(PlaytestStore);
-  private lane?: { readonly context: BaseAudioContext; readonly gain: GainNode };
+export class RaceSounds extends SoundEffects {
   private nextStart = 0;
-  private generation = 0;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-    });
-  }
-
-  /** The header's sound button: on while either the music or the effects are on. */
-  get enabled() {
-    const { music, effects } = this.settings.audio();
-    return music || effects;
-  }
-
-  toggle() {
-    this.settings.toggleSound();
-    if (!this.settings.audio().effects) this.silence();
-  }
-
-  /** Starts the shared context inside a tap so the countdown is allowed to sound. */
-  unlock() {
-    if (this.destroyed) return;
-    const buses = this.engine.get();
-    if (buses && buses.context.state !== 'running')
-      void buses.context.resume().catch(() => undefined);
-  }
+  /** The race tune's key (D major), so the chimes sit in it. */
+  private tonic = 62;
 
   /** `streak` lifts the right-answer chime; `delay` (seconds) holds a cue back, e.g. past a fanfare. */
   play(kind: RaceSound, streak = 0, delay = 0) {
-    if (!this.settings.audio().effects || this.destroyed) return;
     if (FRESH.has(kind)) this.silence();
-    void this.schedule(kind, streak, delay, this.generation).catch(() => undefined);
+    this.schedule((s, t) => {
+      this.tonic = s.tonic;
+      const buses: Buses = { context: s.context, synth: s.synth, music: s.out, effects: s.out };
+      const start = Math.max(t + delay, this.nextStart);
+      // Celebrations queue just behind the answer cue instead of piling onto it.
+      this.nextStart = start + Math.min(this.voice(kind, buses, start, streak), 0.6);
+    });
   }
 
-  private async schedule(kind: RaceSound, streak: number, delay: number, generation: number) {
-    const buses = await this.engine.ready();
-    if (
-      !buses ||
-      this.destroyed ||
-      !this.settings.audio().effects ||
-      generation !== this.generation
-    )
-      return;
-    const out = this.output(buses);
-    const start = Math.max(buses.context.currentTime + 0.02 + delay, this.nextStart);
-    // Celebrations queue just behind the answer cue instead of piling onto it.
-    this.nextStart = start + Math.min(this.voice(kind, out, start, streak), 0.6);
-  }
-
-  /** The race's key (D major), so the chimes sit in the tune. */
-  private get tonic() {
-    return 60 + ((((theme('race').theme.tonic - 60) % 12) + 12) % 12);
+  /** Cuts whatever race sound is still ringing, so a new answer is never drowned out. */
+  protected override silence() {
+    this.nextStart = 0;
+    super.silence();
   }
 
   /** Plays one cue and returns roughly how long it lasts, in seconds. */
@@ -249,26 +210,4 @@ export class RaceSounds {
   }
 
   /** This service's own gain on the effects bus. */
-  private output(buses: AudioBuses): Buses {
-    if (this.lane?.context !== buses.context) {
-      const gain = buses.context.createGain();
-      gain.connect(buses.effects);
-      this.lane = { context: buses.context, gain };
-    }
-    return { ...buses, effects: this.lane.gain };
-  }
-
-  /** Cuts this service's sounds (and only those); the next cue gets a fresh gain. */
-  private silence() {
-    this.generation++;
-    this.nextStart = 0;
-    const lane = this.lane;
-    this.lane = undefined;
-    if (!lane) return;
-    const now = lane.context.currentTime;
-    lane.gain.gain.cancelScheduledValues(now);
-    lane.gain.gain.setValueAtTime(lane.gain.gain.value, now);
-    lane.gain.gain.linearRampToValueAtTime(0, now + 0.04);
-    setTimeout(() => lane.gain.disconnect(), 200);
-  }
 }

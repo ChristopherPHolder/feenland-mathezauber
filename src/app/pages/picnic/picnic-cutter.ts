@@ -27,7 +27,7 @@ const RING = 54;
     [attr.aria-label]="groupLabel()"
     [attr.aria-describedby]="describedBy()"
   >
-    <app-picnic-food class="food" [food]="food()" [sizes]="sizes()" />
+    <app-picnic-food class="food" [food]="food()" [sizes]="sizes()" [marked]="marked()" />
     @if (round()) {
       <svg class="marks" viewBox="-12 -12 124 124" aria-hidden="true">
         <line class="given" x1="50" y1="50" x2="50" y2="6" />
@@ -66,6 +66,8 @@ export class PicnicCutter {
   readonly disabled = input(false);
   /** Goes up after each uneven share, to shake the pieces. */
   readonly wobble = input(0);
+  /** The smallest and the biggest piece after an uneven share, until the next cut. */
+  readonly marked = input<readonly [number, number] | null>(null);
   readonly toggle = output<number>();
 
   protected readonly ticks = TICKS;

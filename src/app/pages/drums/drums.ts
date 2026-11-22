@@ -12,8 +12,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -25,7 +26,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { DrumDemo } from './drum-demo';
-import { countGuidedAnswer, GUIDE_IDLE_MS, GUIDED_ANSWERS, guidedAnswers } from './drum-guide';
+import { GUIDE_IDLE_MS, GUIDE_KEY, GUIDED_ANSWERS } from './drum-guide';
 import { BAND, DrumFrame, FrameMushroom, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
 import { DrumIntro } from './drum-intro';
 import { drumText, DrumMessageKey } from './drum-messages';
@@ -101,7 +102,6 @@ export class Drums {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(DrumSounds);
   private readonly music = inject(GameMusic);
@@ -137,8 +137,13 @@ export class Drums {
   protected readonly tapped = signal<{ index: number; value: number; right: boolean } | null>(null);
   /** The answer buttons hop to show where to tap: the first few drums, and after a wait. */
   protected readonly guide = signal(false);
+  private readonly guidedAnswers = guideCounter(GUIDE_KEY);
   /** Wrong buttons tapped on this question: they grey out. */
   protected readonly wrongs = signal<readonly number[]>([]);
+  /** The hop stops after a slip: the buttons still open could be the answer alone. */
+  protected readonly guideAnswers = computed(
+    () => this.guide() && guideMayRingChoices(this.wrongs()),
+  );
   /** The beat grid the song is on; pauses shift it. */
   private readonly origin = signal(0);
   /** How the last right answer landed, for the scene's drum hit. */
@@ -470,7 +475,7 @@ export class Drums {
           this.hatchery.warm();
           clearTimeout(this.guideTimer);
           this.guide.set(false);
-          if (guidedAnswers() < GUIDED_ANSWERS) countGuidedAnswer();
+          if (this.guidedAnswers.count() < GUIDED_ANSWERS) this.guidedAnswers.add();
           this.sounds.roll(false);
           this.sounds.hold(false);
           this.status.set(
@@ -558,22 +563,6 @@ export class Drums {
       saveFailed: !saved,
     });
     this.finale.set(false);
-  }
-
-  protected celebrate() {
-    const result = this.result();
-    if (!result) return;
-    if (
-      this.completion.result()?.levelId === this.levelId() ||
-      this.completion.finish({
-        levelId: this.levelId(),
-        completed: true,
-        mastered: isMastered(this.stage(), result.stars),
-        stars: result.stars,
-      })
-    )
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.result.set({ ...result, saveFailed: true });
   }
 
   protected pause() {
@@ -698,7 +687,7 @@ export class Drums {
   /** The buttons hop at once for a newcomer, otherwise once the question has waited a while. */
   private armGuide() {
     clearTimeout(this.guideTimer);
-    if (guidedAnswers() < GUIDED_ANSWERS) {
+    if (this.guidedAnswers.count() < GUIDED_ANSWERS) {
       this.guide.set(true);
       return;
     }
