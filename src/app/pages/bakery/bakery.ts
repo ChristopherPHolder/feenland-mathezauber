@@ -9,6 +9,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -57,6 +58,7 @@ import {
   answerPiece,
   answerTotal,
   canCut,
+  canRecall,
   canTurn,
   cut,
   doneCutting,
@@ -68,6 +70,7 @@ import {
   orderPieces,
   OrderState,
   pieceChoices,
+  recall,
   removeGhost,
   shownFact,
   startOrder,
@@ -76,6 +79,7 @@ import {
   turn,
   uncut,
   usedTrick,
+  useKnife,
 } from './bakery-order';
 import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
@@ -113,6 +117,8 @@ interface Round {
   readonly streak: number;
   readonly bestStreak: number;
   readonly firstTries: number;
+  /** Trays said straight from memory, without a cut. */
+  readonly memories: number;
   readonly tricks: number;
   /** Menu board squares filled for the first time this round. */
   readonly squares: number;
@@ -190,7 +196,14 @@ export class Bakery {
     return next ? ['/adventure', `bakery-${next.stage}`] : null;
   });
 
-  protected readonly round = linkedSignal<Round>(() => this.fresh());
+  /**
+   * A new round whenever the level changes. Only the level: the round also reads the facts to
+   * rehearse, and a slip saves one, which must not throw the child back to the first order.
+   */
+  protected readonly round = linkedSignal<Round>(() => {
+    this.stage();
+    return untracked(() => this.fresh());
+  });
   protected readonly started = linkedSignal<boolean>(() => {
     this.stage();
     return false;
@@ -246,6 +259,7 @@ export class Bakery {
     () => this.round().streak >= GOLDEN_STREAK && this.order().slips === 0,
   );
   protected readonly canTurnTray = computed(() => this.stage().stage >= 2 && canTurn(this.order()));
+  protected readonly canKnowIt = computed(() => canRecall(this.stage(), this.order()));
   protected readonly customer = computed<Customer>(() => {
     const index = this.round().index;
     const hatched = this.hatchery.hatchery().hatched;
@@ -267,7 +281,16 @@ export class Bakery {
   protected readonly ovenShare = computed(() =>
     this.ovenTotal() ? Math.min(1, this.secondsLeft() / this.ovenTotal()) : 0,
   );
-  protected readonly stars = computed(() => roundStars(this.round().firstTries));
+  /** On the master baker's level only trays said from memory count towards the stars. */
+  protected readonly stars = computed(() =>
+    roundStars(this.stage().recall ? this.round().memories : this.round().firstTries),
+  );
+  protected readonly starsHelp = computed<BakeryMessageKey>(() => {
+    const stars = this.stars();
+    if (this.stage().recall)
+      return stars === 3 ? 'recallThreeStars' : stars === 2 ? 'recallTwoStars' : 'recallOneStar';
+    return stars === 3 ? 'threeStars' : stars === 2 ? 'twoStars' : 'oneStar';
+  });
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
@@ -506,7 +529,7 @@ export class Bakery {
     return `tip${stage}` as BakeryMessageKey;
   }
   protected paceSeconds(pace: BakeryPace) {
-    return ovenSeconds(pace, { rows: 6, cols: 7 }, this.stage().cut);
+    return ovenSeconds(pace, { rows: 6, cols: 7 }, this.stage().cut, this.stage().recall);
   }
 
   protected selectPace(pace: BakeryPace) {
@@ -620,6 +643,25 @@ export class Bakery {
       help: null,
     });
     this.focusChoices();
+  }
+
+  /** "I know it!": straight to the number pad, for the memory bonus. */
+  protected knowIt() {
+    const order = recall(this.stage(), this.order());
+    if (order === this.order()) return;
+    this.patch({ order, note: null, help: null, entry: '' });
+    this.sounds.play('pop');
+    this.focusPad();
+  }
+
+  /** From the memory pad back to the knife: work it out with the trick instead. */
+  protected cutInstead() {
+    const order = useKnife(this.order());
+    if (order === this.order()) return;
+    this.patch({ order, note: null, help: null, entry: '' });
+    this.sounds.play('slide');
+    this.resetKnife();
+    this.focusKnife();
   }
 
   protected join() {
@@ -756,6 +798,11 @@ export class Bakery {
     if (!answer.right) {
       this.slip(answer.state, answer.help);
       this.patch({ entry: '' });
+      // A memory slip hands the knife back.
+      if (answer.state.phase === 'cut') {
+        this.resetKnife();
+        this.focusKnife();
+      }
       return;
     }
     this.bake(answer.state);
@@ -768,16 +815,20 @@ export class Bakery {
     const shown = shownFact(order);
     const firstTry = order.slips === 0;
     const trick = usedTrick(stage, order);
+    // A memory answer is always a first try: a slip hands the knife back.
+    const memory = order.memory;
     const perfect = this.timed() && this.ovenTotal() > 0 && !round.crispy;
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const cake = this.cake();
-    const gain = bakePoints({ firstTry, trick, perfect, golden, cake });
+    const gain = bakePoints({ firstTry, trick, memory, perfect, golden, cake });
     const streak = firstTry ? round.streak + 1 : 0;
-    const squares = this.scores.bake(shown, trick);
+    const squares = this.scores.bake(shown, trick || memory);
     this.hatchery.warm();
     let orders = round.orders;
     let rehearsed = round.rehearsed;
-    if (firstTry) this.scores.learn(order.fact);
+    // On the master baker's level a tray that needed the knife is not known yet: it comes back.
+    const known = stage.recall ? memory : firstTry;
+    if (known) this.scores.learn(order.fact);
     else {
       this.scores.miss(order.fact);
       if (!rehearsed.includes(factKey(order.fact))) {
@@ -787,6 +838,7 @@ export class Bakery {
     }
     const tags: BakeryMessageKey[] = [];
     if (firstTry) tags.push('rewardPerfect');
+    if (memory) tags.push('memoryBonus');
     if (trick) tags.push('trickBonus');
     if (perfect) tags.push('perfectBonus');
     this.patch({
@@ -800,6 +852,7 @@ export class Bakery {
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
       firstTries: round.firstTries + (firstTry ? 1 : 0),
+      memories: round.memories + (memory ? 1 : 0),
       tricks: round.tricks + (trick ? 1 : 0),
       squares: round.squares + squares,
       counters: {
@@ -818,7 +871,7 @@ export class Bakery {
       this.sounds.play('trumpet');
       this.showBanner('goldenBanner');
     }
-    if (!stage.anotherWay) this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
+    if (!stage.anotherWay || memory) this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
     requestAnimationFrame(() =>
       this.host.nativeElement.querySelector<HTMLElement>('.after-bake .primary')?.focus({
         preventScroll: true,
@@ -1045,6 +1098,7 @@ export class Bakery {
     const order = this.order();
     const shown = this.shown();
     const values = { a: shown.rows, b: shown.cols };
+    if (order.memory) return this.t('statusMemory', values);
     if (order.ghost && order.ghostValue !== null)
       return this.t('statusTotalGhost', {
         ...values,
@@ -1095,7 +1149,12 @@ export class Bakery {
 
   private startOven() {
     this.stopOven();
-    const seconds = ovenSeconds(this.pace(), this.order().fact, this.stage().cut);
+    const seconds = ovenSeconds(
+      this.pace(),
+      this.order().fact,
+      this.stage().cut,
+      this.stage().recall,
+    );
     this.ovenTotal.set(seconds);
     if (!seconds) return;
     this.ovenRemaining = seconds * 1000;
@@ -1256,6 +1315,7 @@ export class Bakery {
       streak: 0,
       bestStreak: 0,
       firstTries: 0,
+      memories: 0,
       tricks: 0,
       squares: 0,
       crispy: false,

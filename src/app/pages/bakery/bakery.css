@@ -1,4 +1,5 @@
 :host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   display: block;
   min-height: 100dvh;
   background: linear-gradient(#fde9d2, #fff4e4 45%, #f6e7d6);
@@ -11,6 +12,39 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+/*
+ * Playing: the round fills the screen, minus the iPhone's safe areas and the host's padding, so
+ * the controls never fall below the fold. The tray takes whatever height the controls leave.
+ */
+.game.playing {
+  height: calc(100dvh - var(--safe-y) - 48px);
+  min-height: 560px;
+}
+.game.playing .play-area {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(170px, 1fr) auto;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .game.playing .play-area {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .game.playing .controls {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+/* Sideways phones are too short for both: the page scrolls, as before. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .game.playing {
+    height: auto;
+    min-height: 0;
+  }
+}
+.know-it {
+  border: 2px solid var(--sun);
+  background: #fff6d6;
 }
 .panel {
   background: var(--cream);

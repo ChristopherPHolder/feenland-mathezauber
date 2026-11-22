@@ -13,8 +13,13 @@ import { BakeryScores } from './bakery-scores';
 const en = bakeryTranslations.en;
 
 interface Internals {
-  round: WritableSignal<{ orders: readonly Fact[]; order: { fact: Fact } }>;
+  round: WritableSignal<{ orders: readonly Fact[]; order: { fact: Fact }; index: number }>;
 }
+
+const roundOf = (fixture: ComponentFixture<Bakery>) =>
+  (fixture.componentInstance as unknown as Internals).round();
+const points = (fixture: ComponentFixture<Bakery>) =>
+  Number(el(fixture).querySelector('.points strong')!.textContent);
 
 function setup(id: string) {
   TestBed.configureTestingModule({
@@ -203,6 +208,93 @@ describe('the fairy bakery', () => {
     namePieces(fixture);
     expect(status(fixture)).toBe(en.secondWayDone);
     expect(Number(el(fixture).querySelector('.points strong')!.textContent)).toBe(before + 15);
+  });
+
+  it('keeps the round going after a slip instead of starting it over', () => {
+    const fixture = setup('bakery-4');
+    start(fixture);
+    useOrder(fixture, { rows: 6, cols: 7 });
+    click(fixture, '.cut-button');
+    namePieces(fixture);
+    typeTotal(fixture, 40);
+    typeTotal(fixture, 42);
+    // The slip saved 6 × 7 to rehearse; the round must stay on its first order, not restart.
+    expect(TestBed.inject(BakeryScores).missed()).toContainEqual({ rows: 6, cols: 7 });
+    expect(roundOf(fixture).index).toBe(0);
+    expect(roundOf(fixture).orders.slice(1, 6)).toContainEqual({ rows: 6, cols: 7 });
+    click(fixture, '.after-bake .primary');
+    expect(roundOf(fixture).index).toBe(1);
+    expect(points(fixture)).toBe(10);
+  });
+
+  it('lets the child say a tray from memory for a bonus, and hands the knife back on a slip', () => {
+    const fixture = setup('bakery-4');
+    start(fixture);
+    useOrder(fixture, { rows: 6, cols: 7 });
+    click(fixture, '.know-it');
+    expect(status(fixture)).toBe('From memory: 6 × 7 = ?');
+    expect(el(fixture).querySelector('.knife-handle')).toBeNull();
+    typeTotal(fixture, 13);
+    // Adding the factors is named; then the knife is back to work the tray out.
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain('13');
+    expect(el(fixture).querySelector('.knife-handle')).not.toBeNull();
+    expect(el(fixture).querySelector('.know-it')).toBeNull();
+
+    TestBed.resetTestingModule();
+    localStorage.clear();
+    const again = setup('bakery-4');
+    start(again);
+    useOrder(again, { rows: 6, cols: 7 });
+    click(again, '.know-it');
+    typeTotal(again, 42);
+    expect(status(again)).toBe(en.bakedFirst);
+    expect(points(again)).toBe(40);
+    expect(el(again).querySelector('app-bakery-reward')!.textContent).toContain(en.memoryBonus);
+    expect(TestBed.inject(BakeryScores).board()[5 * 10 + 6]).toBe(2);
+  });
+
+  it('starts every master baker tray on the pad and brings back trays that needed the knife', () => {
+    const fixture = setup('bakery-12');
+    expect(el(fixture).textContent).toContain(en.tip12);
+    start(fixture);
+    useOrder(fixture, { rows: 7, cols: 8 });
+    expect(status(fixture)).toBe('From memory: 7 × 8 = ?');
+    expect(el(fixture).querySelector('.pad')).not.toBeNull();
+    typeTotal(fixture, 54);
+    const hint = el(fixture).querySelector('.hint')!.textContent!;
+    expect(hint).toContain(en.memoryMiss);
+    expect(hint).not.toMatch(/\b56\b/);
+    click(fixture, '.cut-button');
+    namePieces(fixture);
+    typeTotal(fixture, 56);
+    expect(roundOf(fixture).orders[2]).toEqual({ rows: 7, cols: 8 });
+    expect(TestBed.inject(BakeryScores).missed()).toContainEqual({ rows: 7, cols: 8 });
+    click(fixture, '.after-bake .primary');
+    // The next tray: cutting is still allowed, but it does not clear the fact.
+    click(fixture, '.button', en.cutInstead);
+    expect(el(fixture).querySelector('.knife-handle')).not.toBeNull();
+  });
+
+  it('counts only trays said from memory towards the master baker stars', () => {
+    const fixture = setup('bakery-12');
+    start(fixture);
+    for (let order = 0; order < 7; order++) {
+      const fact = roundOf(fixture).order.fact;
+      if (order < 4) {
+        click(fixture, '.button', en.cutInstead);
+        click(fixture, '.cut-button');
+        namePieces(fixture);
+      }
+      typeTotal(fixture, fact.rows * fact.cols);
+      // Cut trays wait for "another way?"; trays from memory move on by themselves.
+      if (order < 4) click(fixture, '.after-bake .primary');
+      else vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+    }
+    expect(el(fixture).querySelector('.outcome')).not.toBeNull();
+    expect(TestBed.inject(ProgressService).progress().stars?.['bakery-12']).toBe(1);
+    expect(el(fixture).textContent).toContain(en.recallOneStar);
+    expect(el(fixture).textContent).toContain(en.tileMemory);
   });
 
   it('turns the tray on the turnaround level for the trick bonus', () => {

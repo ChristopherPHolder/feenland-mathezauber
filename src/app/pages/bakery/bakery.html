@@ -137,8 +137,13 @@
             ><span>{{ t('tileOrders') }}</span>
           </li>
           <li [style.--i]="2">
-            <strong>{{ round().tricks }}</strong
-            ><span>{{ t('tileTricks') }}</span>
+            @if (stage().recall) {
+              <strong>{{ round().memories }}</strong
+              ><span>{{ t('tileMemory') }}</span>
+            } @else {
+              <strong>{{ round().tricks }}</strong
+              ><span>{{ t('tileTricks') }}</span>
+            }
           </li>
           <li [style.--i]="3">
             <strong>{{ round().bestStreak }}</strong
@@ -153,7 +158,7 @@
           <p class="treat-line">{{ t('treatAdded') }}</p>
         }
         <p class="outcome-help">
-          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+          {{ t(starsHelp()) }}
         </p>
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
@@ -425,6 +430,11 @@
               </button>
             </div>
             <div class="extra-row">
+              @if (canKnowIt()) {
+                <button type="button" class="button secondary know-it" (click)="knowIt()">
+                  {{ t('knowIt') }} <span class="bonus">{{ t('knowItBonus') }}</span>
+                </button>
+              }
               @if (canTurnTray()) {
                 <button type="button" class="button secondary" (click)="turnTray()">
                   {{ t('turnButton') }}
@@ -523,7 +533,13 @@
                 {{ t('bake') }}
               </button>
             </div>
-            @if (canTurnTray()) {
+            @if (order().memory) {
+              <div class="extra-row">
+                <button type="button" class="button secondary" (click)="cutInstead()">
+                  {{ t('cutInstead') }}
+                </button>
+              </div>
+            } @else if (canTurnTray()) {
               <div class="extra-row">
                 <button type="button" class="button secondary" (click)="turnTray()">
                   {{ t('turnButton') }}
@@ -533,7 +549,7 @@
           }
           @case ('baked') {
             <div class="after-bake">
-              @if (stage().anotherWay && !order().firstWay) {
+              @if (stage().anotherWay && !order().firstWay && !order().memory) {
                 <p class="ask">{{ t('secondWayAsk') }}</p>
                 <button type="button" class="button secondary another" (click)="another()">
                   {{ t('anotherWay') }} <span class="bonus">{{ t('anotherWayBonus') }}</span>

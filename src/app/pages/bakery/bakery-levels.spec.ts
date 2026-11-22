@@ -25,12 +25,14 @@ import {
   orderPieces,
   OrderState,
   pieceChoices,
+  recall,
   startOrder,
   trickCard,
   tryAnotherWay,
   turn,
   uncut,
   usedTrick,
+  useKnife,
 } from './bakery-order';
 import { fitTray, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 
@@ -295,6 +297,49 @@ describe('scoring', () => {
     );
   });
 
+  it('pays most for a tray said from memory', () => {
+    const plain = { firstTry: true, trick: false, perfect: false, golden: false, cake: false };
+    expect(bakePoints({ ...plain, memory: true })).toBe(40);
+    expect(bakePoints({ ...plain, memory: true })).toBeGreaterThan(
+      bakePoints({ ...plain, trick: true }),
+    );
+  });
+
+  it('gives a tray meant to come from memory the shortest oven time', () => {
+    const fact = { rows: 6, cols: 7 };
+    expect(ovenSeconds('fast', fact, true, true)).toBeLessThan(ovenSeconds('fast', fact, false));
+    expect(ovenSeconds('off', fact, true, true)).toBe(0);
+  });
+
+  it('never gives the answer away by where it sits among the choices', () => {
+    // Before, "a row more" and "a row less" were always offered, so the answer was the middle
+    // of three close numbers (the second biggest choice for 78 of 100 facts).
+    const ranks = [0, 0, 0];
+    const problems: string[] = [];
+    let middle = 0;
+    let secondBiggest = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 30; seed++)
+      for (let rows = 2; rows <= 10; rows++)
+        for (let cols = 2; cols <= 10; cols++) {
+          const answer = rows * cols;
+          const choices = pieceChoices({ rows, cols }, seeded(seed * 1000 + rows * 10 + cols));
+          if (new Set(choices).size !== 4 || !choices.includes(answer))
+            problems.push(`${rows}×${cols}: ${choices}`);
+          const sorted = [...choices].sort((a, b) => a - b);
+          const near = sorted.filter((value) => value !== rows + cols);
+          if (near.length === 3) ranks[near.indexOf(answer)]++;
+          if (sorted[2] === answer) secondBiggest++;
+          if (sorted.includes(answer - cols) && sorted.includes(answer + cols)) middle++;
+          total++;
+        }
+    expect(problems).toEqual([]);
+    const spread = ranks.map((count) => count / ranks.reduce((sum, n) => sum + n, 0));
+    expect(Math.min(...spread)).toBeGreaterThan(0.2);
+    expect(secondBiggest / total).toBeLessThan(0.45);
+    expect(middle / total).toBeLessThan(0.35);
+  });
+
   it('offers four different choices with the answer and the added factors', () => {
     for (let seed = 1; seed < 20; seed++) {
       const choices = pieceChoices({ rows: 5, cols: 7 }, seeded(seed));
@@ -336,5 +381,34 @@ describe('tray geometry', () => {
     expect(fit.x + fit.width).toBeLessThanOrEqual(358);
     expect(fit.y + fit.height).toBeLessThanOrEqual(440);
     expect(fit.scale).toBeGreaterThanOrEqual(24);
+  });
+});
+
+describe('from memory', () => {
+  it('starts master baker trays on the pad and hands the knife back after a memory slip', () => {
+    const order = startOrder(stage(12), { rows: 7, cols: 8 });
+    expect(order).toMatchObject({ phase: 'total', memory: true });
+    expect(turn(order)).toBe(order);
+    const slip = answerTotal(order, 54);
+    expect(slip.right).toBe(false);
+    expect(slip.state).toMatchObject({ phase: 'cut', memory: false, slips: 1 });
+    expect(slip.help).toEqual({ key: 'memoryMiss' });
+    const added = answerTotal(order, 15);
+    expect(added.help?.key).toBe('addedFactors');
+    expect(answerTotal(order, 56).state.phase).toBe('baked');
+    expect(useKnife(order)).toMatchObject({ phase: 'cut', memory: false, slips: 0 });
+  });
+
+  it('offers "I know it" on cut levels before the first cut only', () => {
+    const fresh = startOrder(stage(4), { rows: 6, cols: 7 });
+    expect(recall(stage(4), fresh)).toMatchObject({ phase: 'total', memory: true });
+    const cutState = cutAt(4, { rows: 6, cols: 7 }, 'rows', 5);
+    expect(recall(stage(4), cutState)).toBe(cutState);
+    const read = startOrder(stage(1), { rows: 3, cols: 5 });
+    expect(read.memory).toBe(false);
+    expect(recall(stage(1), read)).toBe(read);
+    // A tray said from memory has no cut to try another way.
+    const baked = answerTotal(recall(stage(9), startOrder(stage(9), { rows: 7, cols: 8 })), 56);
+    expect(tryAnotherWay(baked.state)).toBe(baked.state);
   });
 });
