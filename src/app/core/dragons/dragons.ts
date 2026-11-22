@@ -138,6 +138,11 @@ export interface Hatchery {
   readonly raising: string | null;
   /** Right answers given to the dragon being raised since it last evolved. */
   readonly growth: number;
+  /**
+   * Right answers given while the egg waited to hatch (or the dragon to evolve), saved for the
+   * next egg or form so no answer is lost. Missing in saves from before it was kept.
+   */
+  readonly spare: number;
 }
 
 /**
@@ -154,6 +159,14 @@ export const GRAND = STAGES.length - 1;
  */
 export function warmthNeeded(hatches: number): number {
   return [20, 30, 40][hatches] ?? 50;
+}
+
+/** The most answers a waiting dragon saves for its next form: the longest step between forms. */
+const SPARE_GROWTH = 50;
+
+/** How many answers can wait for the next egg or form: one full egg's or form's worth. */
+export function spareRoom(state: Hatchery): number {
+  return bookComplete(state) ? SPARE_GROWTH : warmthNeeded(state.hatches + 1);
 }
 
 export type Random = () => number;
@@ -180,6 +193,7 @@ export function freshHatchery(random: Random): Hatchery {
     stages: {},
     raising: null,
     growth: 0,
+    spare: 0,
   };
 }
 
@@ -231,22 +245,22 @@ export function canEvolve(state: Hatchery): boolean {
 }
 
 /**
- * A right answer warms the egg; once it is ready, it waits to be hatched. With the book
- * complete, it brings the dragon being raised closer to its next form instead.
+ * A right answer warms the egg; once it is ready, it waits to be hatched and further answers are
+ * saved for the next egg. With the book complete, it brings the dragon being raised closer to
+ * its next form instead. Once every dragon is in its final form, answers are only counted.
  */
 export function warm(state: Hatchery, amount = 1): Hatchery {
   const step = Math.max(0, Math.floor(amount));
-  if (bookComplete(state))
-    return {
-      ...state,
-      growth: Math.min(growthTarget(state), state.growth + step),
-      answers: state.answers + step,
-    };
-  return {
-    ...state,
-    warmth: Math.min(warmthNeeded(state.hatches), state.warmth + step),
-    answers: state.answers + step,
-  };
+  const answers = state.answers + step;
+  const growing = bookComplete(state);
+  const needed = growing ? growthTarget(state) : warmthNeeded(state.hatches);
+  if (!needed) return { ...state, answers };
+  const had = growing ? state.growth : state.warmth;
+  const now = Math.min(needed, had + step);
+  const spare = Math.min(spareRoom(state), state.spare + had + step - now);
+  return growing
+    ? { ...state, growth: now, spare, answers }
+    : { ...state, warmth: now, spare, answers };
 }
 
 export interface HatchResult {
@@ -268,10 +282,22 @@ export function hatch(state: Hatchery, random: Random): HatchResult | undefined 
     warmth: 0,
     favorite: state.favorite ?? dragon.id,
     egg: nextEgg(hatched, random),
+    spare: 0,
   };
+  // Answers saved while the egg waited warm the next egg, or the first dragon to evolve.
+  if (!bookComplete(next))
+    return {
+      dragon,
+      isNew,
+      state: { ...next, warmth: Math.min(state.spare, warmthNeeded(next.hatches)) },
+    };
   // The last egg completes the book: the favourite is the first dragon to evolve.
-  const raising = bookComplete(next) ? nextToRaise(next, next.favorite) : null;
-  return { dragon, isNew, state: { ...next, raising, growth: 0 } };
+  const raising: Hatchery = { ...next, raising: nextToRaise(next, next.favorite), growth: 0 };
+  return {
+    dragon,
+    isNew,
+    state: { ...raising, growth: Math.min(state.spare, growthTarget(raising)) },
+  };
 }
 
 export interface EvolveResult {
@@ -289,8 +315,15 @@ export function evolve(state: Hatchery): EvolveResult | undefined {
   const dragon = dragonById(state.raising);
   if (!dragon || !canEvolve(state)) return undefined;
   const stage = stageOf(state, dragon.id) + 1;
-  const grown: Hatchery = { ...state, stages: { ...state.stages, [dragon.id]: stage }, growth: 0 };
-  return { dragon, stage, state: { ...grown, raising: nextToRaise(grown, dragon.id) } };
+  const grown: Hatchery = {
+    ...state,
+    stages: { ...state.stages, [dragon.id]: stage },
+    growth: 0,
+    spare: 0,
+  };
+  const next: Hatchery = { ...grown, raising: nextToRaise(grown, dragon.id) };
+  // Answers saved while it waited help the next form along.
+  return { dragon, stage, state: { ...next, growth: Math.min(state.spare, growthTarget(next)) } };
 }
 
 export function chooseFavorite(state: Hatchery, id: string): Hatchery {
@@ -354,12 +387,17 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
     stages,
     raising: null,
     growth: 0,
+    spare: 0,
   };
-  if (!bookComplete(base)) return base;
+  const spare = (state: Hatchery) => Math.min(count(raw['spare']), spareRoom(state));
+  if (!bookComplete(base)) return { ...base, spare: spare(base) };
   const saved = typeof raw['raising'] === 'string' ? raw['raising'] : null;
   const raising = nextToRaise(base, saved ?? favorite);
   // A save from before dragons could evolve passes its egg's warmth on to the first dragon.
   const growth = 'growth' in raw ? count(raw['growth']) : warmth;
   const grown = { ...base, raising };
-  return { ...grown, growth: Math.min(growth, growthTarget(grown)) };
+  const target = growthTarget(grown);
+  // Old warmth beyond what that first form needs is saved for the one after.
+  const extra = 'growth' in raw ? spare(grown) : Math.max(0, growth - target);
+  return { ...grown, growth: Math.min(growth, target), spare: Math.min(extra, spareRoom(grown)) };
 }

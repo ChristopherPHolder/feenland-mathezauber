@@ -1,0 +1,387 @@
+@if (phase() === 'done') {
+  <section #doneCard class="day-done" tabindex="-1" aria-labelledby="stall-done-title">
+    <header class="done-head">
+      <h2 id="stall-done-title">{{ t(stars() === 3 ? 'stallPerfect' : 'stallDone') }}</h2>
+      <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+        @for (star of [1, 2, 3]; track star) {
+          <span class="star" [class.earned]="star <= stars()"><ui-icon kind="star" /></span>
+        }
+      </div>
+      <p class="score-line">
+        <strong>{{ t('score', { n: format(state().score) }) }}</strong>
+        @if (newBest()) {
+          <span class="new-best">{{ t('newBest') }}</span>
+        } @else if (best() > 0) {
+          <span class="best-line">{{ t('bestScore', { n: format(best()) }) }}</span>
+        }
+      </p>
+    </header>
+    <app-three-stage class="done-art" [world]="loadWorld" [state]="frame()">
+      <app-market-shop [frame]="frame()" />
+    </app-three-stage>
+    <section class="receipt" aria-labelledby="stall-sales-title">
+      <h3 id="stall-sales-title">{{ t('stallSales') }}</h3>
+      <ul>
+        @for (sale of sales(); track $index) {
+          <li>
+            <span class="sale-who" aria-hidden="true">{{ sale.emoji }}</span>
+            <span class="sale-goods">
+              <span class="sr-only">{{ sale.name }}:</span>
+              @for (good of sale.goods; track $index) {
+                <img
+                  [ngSrc]="'/images/market/' + good + '.webp'"
+                  width="28"
+                  height="28"
+                  [alt]="goodLabel(good)"
+                />
+              }
+            </span>
+            <span class="sale-price">{{ sale.amount }}</span>
+          </li>
+        }
+      </ul>
+      <p class="receipt-total">
+        <span>{{ t('stallTakings') }}</span>
+        <strong>{{ money(takingsAmount()) }}</strong>
+      </p>
+      <div class="jar-card">
+        <svg class="jar-art" viewBox="0 0 40 48" aria-hidden="true">
+          <path class="jar-lid" d="M10 4h20v6H10z" />
+          <path class="jar-glass" d="M8 10h24q4 0 4 6v24q0 6-6 6H10q-6 0-6-6V16q0-6 4-6z" />
+        </svg>
+        <span class="jar-name">{{ t('stallJar') }}</span>
+        <span class="jar-coins" aria-hidden="true">
+          @for (coin of state().tips; track $index) {
+            <app-market-money [value]="coin" [scale]="0.5" />
+          } @empty {
+            –
+          }
+        </span>
+        <span class="sr-only">{{ t('stallJarCount', { n: state().tips.length }) }}</span>
+      </div>
+    </section>
+    @if (pocket()) {
+      <app-market-piggy-pocket class="done-pocket" [earned]="pocket()" />
+    }
+    <p class="status sr-only" role="status" aria-live="polite">{{ statusText() }}</p>
+    <div class="done-actions">
+      <button class="button primary" type="button" (click)="newDay()">
+        {{ t('stallAgain') }}<ui-icon kind="arrow" />
+      </button>
+      <button class="button secondary" type="button" (click)="leave.emit()">
+        {{ t('backLevels') }}
+      </button>
+    </div>
+  </section>
+} @else {
+  <div class="hud">
+    <ol
+      class="customer-strip"
+      [attr.aria-label]="t('stallCustomersHud', { n: state().log.length, total: customersTotal() })"
+    >
+      @for (order of state().day.orders; track $index) {
+        <li
+          class="customer-slot"
+          [class.is-served]="$index < state().log.length"
+          [class.current]="$index === state().index && phase() !== 'takings'"
+          [class.tipped]="state().log[$index]?.tip"
+          aria-hidden="true"
+        >
+          {{ customerEmoji[order.customer] }}
+        </li>
+      }
+    </ol>
+    <button
+      type="button"
+      class="round-button"
+      [attr.aria-label]="t('stallHowTo')"
+      [title]="t('stallHowTo')"
+      (click)="openHelp()"
+    >
+      ?
+    </button>
+    @if (voice.available()) {
+      <button
+        type="button"
+        class="voice-toggle"
+        [attr.aria-pressed]="voice.on()"
+        [attr.aria-label]="v('voiceToggle')"
+        [title]="v('voiceToggle')"
+        (click)="voice.toggle()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
+          @if (voice.on()) {
+            <path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+          } @else {
+            <path class="waves" d="m16 9 5 6m0-6-5 6" />
+          }
+        </svg>
+      </button>
+    }
+    <p class="chip points">
+      <span>{{ t('points') }}</span>
+      <strong>{{ format(state().score) }}</strong>
+    </p>
+    <p class="chip jar" [attr.aria-label]="t('stallJarCount', { n: state().tips.length })">
+      <svg viewBox="0 0 40 48" aria-hidden="true">
+        <path class="jar-lid" d="M10 4h20v6H10z" />
+        <path class="jar-glass" d="M8 10h24q4 0 4 6v24q0 6-6 6H10q-6 0-6-6V16q0-6 4-6z" />
+        @for (coin of state().tips.slice(0, 6); track $index) {
+          <circle
+            class="jar-coin"
+            [attr.cx]="12 + ($index % 3) * 8"
+            [attr.cy]="40 - ($index > 2 ? 9 : 0)"
+            r="4"
+          />
+        }
+      </svg>
+      <strong aria-hidden="true">{{ state().tips.length }}</strong>
+    </p>
+    @if (timed() && serving()) {
+      <p class="chip hearts" role="img" [attr.aria-label]="t('stallPatience', { n: hearts() })">
+        @for (heart of [1, 2, 3]; track heart) {
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class.full]="heart <= hearts()">
+            <path d="M12 21 3.5 12.6A5 5 0 0 1 12 6a5 5 0 0 1 8.5 6.6z" />
+          </svg>
+        }
+      </p>
+    }
+  </div>
+
+  <div class="play-area">
+    <section class="board" [attr.aria-label]="t('stallBoard')">
+      <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-market-shop [frame]="frame()" />
+      </app-three-stage>
+      @if (serving()) {
+        <div class="bubble" role="group" [attr.aria-label]="t('stallOrder')">
+          <span class="bubble-who" aria-hidden="true">{{ customerEmoji[order().customer] }}</span>
+          <ul>
+            @for (unit of bubble(); track $index) {
+              <li [class.ticked]="unit.done">
+                <img
+                  [ngSrc]="'/images/market/' + unit.good + '.webp'"
+                  width="44"
+                  height="44"
+                  alt=""
+                />
+                @if (unit.done) {
+                  <span class="tick" aria-hidden="true"><ui-icon kind="check" /></span>
+                }
+                <span class="sr-only">{{
+                  t('stallOrderItem', {
+                    good: goodLabel(unit.good),
+                    done: t(unit.done ? 'stallOrderDone' : 'stallOrderWaiting'),
+                  })
+                }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (reward(); as reward) {
+        <ui-reward-burst
+          class="reward"
+          [kind]="reward.kind"
+          [cheer]="reward.cheer"
+          [points]="reward.points"
+          [badges]="reward.badges"
+          [wait]="rewardWait()"
+        />
+      }
+    </section>
+
+    <div class="controls">
+      <div class="question">
+        <p class="turn-name">
+          @if (phase() === 'takings') {
+            {{ t('stallTakingsTitle') }}
+          } @else {
+            {{ t('stallCustomer', { n: state().index + 1, total: customersTotal() }) }} ·
+            {{ customerName() }}
+          }
+        </p>
+        <h2 #heading class="ask" tabindex="-1">{{ askText() || t('stallNext') }}</h2>
+        @if (voice.enabled() && phase() !== 'served') {
+          <button
+            type="button"
+            class="say-again"
+            [attr.aria-label]="v('voiceAgain')"
+            [title]="v('voiceAgain')"
+            (click)="readAloud()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
+              <path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+            </svg>
+          </button>
+        }
+      </div>
+      <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
+
+      @switch (phase()) {
+        @case ('pick') {
+          <div
+            class="shelves"
+            role="group"
+            [attr.aria-label]="t('stallShelves')"
+            [class.is-guided]="guideNow() && counterCheck() !== 'ok'"
+          >
+            @for (good of goods; track good) {
+              <button
+                type="button"
+                class="ware"
+                [attr.aria-label]="t('stallAdd', { good: goodLabel(good), price: price(good) })"
+                (click)="addGood(good)"
+              >
+                <img [ngSrc]="'/images/market/' + good + '.webp'" width="40" height="40" alt="" />
+                <span class="ware-tag">{{ price(good) }}</span>
+              </button>
+            }
+          </div>
+          <section class="counter" [attr.aria-label]="t('stallCounter')">
+            <div class="counter-goods">
+              @for (item of counterItems(); track $index) {
+                <button
+                  #back
+                  type="button"
+                  class="on-counter"
+                  [attr.aria-label]="t('stallRemove', { good: item.name })"
+                  (click)="removeGood($index, back)"
+                >
+                  <img
+                    [ngSrc]="'/images/market/' + item.good + '.webp'"
+                    width="36"
+                    height="36"
+                    alt=""
+                  />
+                  <span aria-hidden="true">×</span>
+                </button>
+              } @empty {
+                <p class="counter-empty">{{ t('stallCounterEmpty') }}</p>
+              }
+            </div>
+            <button
+              class="button primary ring"
+              type="button"
+              [class.is-guided]="guideNow() && counterCheck() === 'ok'"
+              [disabled]="counterCheck() !== 'ok'"
+              (click)="ringUp()"
+            >
+              {{ t('stallRing') }}
+            </button>
+          </section>
+        }
+        @case ('give') {
+          <p class="paid-line">
+            <app-market-money [value]="order().note" [scale]="0.8" />
+            <span>{{ noteText() }}</span>
+          </p>
+          <section class="till" [attr.aria-label]="t('tillLabel')">
+            <div class="coin-row" [class.is-guided]="guideNow() && !trayCoins().length">
+              @for (coin of tillCoins(); track coin.index) {
+                <button
+                  type="button"
+                  class="coin-button"
+                  [attr.aria-label]="t('coinAdd', { value: moneyName(coin.value) })"
+                  [appDragToZone]="trayZone()?.nativeElement"
+                  (dropped)="addCoin(coin.index)"
+                  (click)="addCoin(coin.index)"
+                >
+                  <app-market-money [value]="coin.value" />
+                </button>
+              }
+            </div>
+          </section>
+          <section #dropTray class="tray" [attr.aria-label]="t('trayLabel')">
+            <div class="tray-coins">
+              @for (value of trayCoins(); track $index) {
+                <button
+                  type="button"
+                  class="coin-button on-tray"
+                  [attr.aria-label]="t('coinBack', { value: moneyName(value) })"
+                  [appDragToZone]="trayZone()?.nativeElement"
+                  dragMode="out"
+                  (dropped)="takeBack($index)"
+                  (click)="takeBack($index)"
+                >
+                  <app-market-money [value]="value" [scale]="0.86" />
+                </button>
+              } @empty {
+                <p class="tray-empty">{{ v('voiceDropHereTill') }}</p>
+              }
+            </div>
+            <button
+              class="button primary give"
+              type="button"
+              [class.is-guided]="guideNow() && trayCoins().length > 0"
+              [disabled]="!trayCoins().length"
+              (click)="giveChange()"
+            >
+              {{ t('give') }}
+            </button>
+          </section>
+        }
+        @case ('served') {
+          <button class="button primary next" type="button" (click)="advance()">
+            {{ t('stallNext') }}<ui-icon kind="arrow" />
+          </button>
+        }
+        @default {
+          <div class="sum-row">
+            @if (phase() === 'ring') {
+              <ul class="rung" [attr.aria-label]="t('stallCounter')">
+                @for (item of counterItems(); track $index) {
+                  <li>
+                    <img
+                      [ngSrc]="'/images/market/' + item.good + '.webp'"
+                      width="32"
+                      height="32"
+                      alt=""
+                    />
+                    <span class="rung-name">{{ item.name }}</span>
+                    <strong>{{ item.priceText }}</strong>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <ul class="pile" [attr.aria-label]="t('stallTakingsLabel')">
+                @for (value of pile(); track $index) {
+                  <li>
+                    <app-market-money [value]="value" [scale]="0.8" />
+                    <span class="sr-only">{{ moneyName(value) }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            <p class="typed" aria-hidden="true">
+              <span class="typed-value" [class.empty]="!state().typed">{{
+                state().typed || '?'
+              }}</span>
+              <span>€</span>
+            </p>
+          </div>
+          <div class="answer">
+            <ui-number-pad
+              [class.is-guided]="guideNow()"
+              [value]="state().typed"
+              [answerLabel]="t(phase() === 'ring' ? 'stallTotalLabel' : 'stallTakingsLabel')"
+              [padLabel]="t('keypadLabel')"
+              [deleteLabel]="t('delete')"
+              [okLabel]="t('ok')"
+              (digit)="typeDigit($event)"
+              (erase)="eraseDigit()"
+              (submit)="submitTyped()"
+            />
+          </div>
+        }
+      }
+    </div>
+  </div>
+  @if (coaching()) {
+    <ui-coach-dialog [heading]="t('stallHowTo')" [goLabel]="t('stallGo')" (done)="closeHelp()">
+      <app-market-demo [film]="film()" />
+    </ui-coach-dialog>
+  }
+}

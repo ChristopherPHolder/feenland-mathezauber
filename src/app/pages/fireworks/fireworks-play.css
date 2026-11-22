@@ -138,7 +138,7 @@
 }
 .firework-name {
   position: absolute;
-  top: 10px;
+  top: 22px;
   left: 10px;
   z-index: 2;
   margin: 0;
@@ -253,22 +253,6 @@
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
-/* The fuse: a thin glowing line that burns down while the sparks glow. */
-.fuse {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 4px;
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #ffd45c, #ff9ccf);
-  transform-origin: left;
-  transform: scaleX(0);
-}
-.fuse.is-burning {
-  transform: scaleX(1);
-}
-
 /* The pad and "how did you see it?" share one cell: the taller one sets the size. */
 .deck {
   display: grid;
@@ -462,10 +446,6 @@
     animation: gain-up 0.8s ease-out 0.5s both;
   }
 }
-/* The fuse burns down in every motion setting: it is the look time, not decoration. */
-.fuse.is-burning {
-  animation: burn var(--look) linear forwards;
-}
 @media (prefers-reduced-motion: no-preference) {
   .pad.is-guided,
   .next.is-guided {
@@ -485,11 +465,6 @@
 :host-context(.calm-motion) .pad.is-guided,
 :host-context(.calm-motion) .next.is-guided {
   animation: none;
-}
-@keyframes burn {
-  to {
-    transform: scaleX(0);
-  }
 }
 @keyframes twinkle {
   to {
