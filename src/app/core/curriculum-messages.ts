@@ -457,6 +457,10 @@ export const curriculumEn = {
   meadow9Help: 'Add bars together: two creatures, then the whole meadow.',
   meadow10: 'Ranger master',
   meadow10Help: 'Tallies, pictures and bars mixed. Three stars to master it.',
+  meadow11: 'Fern’s mix-up',
+  meadow11Help: 'One row of Fern’s chart doesn’t match her tally. Find it and fix it.',
+  meadow12: 'Two steps',
+  meadow12Help: 'How many more are two creatures together than a third? Axes in 2s, 5s and 10s.',
   // Gem mine
   mineChapter: 'The Gem Mine',
   mineChapterHelp:
@@ -950,6 +954,12 @@ export const curriculumDe: CurriculumMessages = {
   meadow9Help: 'Säulen zusammenrechnen: zwei Tiere, dann die ganze Wiese.',
   meadow10: 'Försterprofi',
   meadow10Help: 'Strichlisten, Bilder und Säulen gemischt. Drei Sterne zum Meistern.',
+  meadow11: 'Ferns Fehler',
+  meadow11Help:
+    'Eine Reihe in Ferns Diagramm passt nicht zur Strichliste. Finde und verbessere sie.',
+  meadow12: 'Zwei Schritte',
+  meadow12Help:
+    'Wie viele mehr sind zwei Tiere zusammen als ein drittes? Achsen in 2er-, 5er- und 10er-Schritten.',
   // Edelsteinmine
   mineChapter: 'Die Edelsteinmine',
   mineChapterHelp:
@@ -1441,6 +1451,11 @@ export const curriculumEs: CurriculumMessages = {
   meadow9Help: 'Suma barras: dos animales y luego todo el prado.',
   meadow10: 'Maestro guardabosques',
   meadow10Help: 'Conteos, dibujos y barras mezclados. Tres estrellas para dominarlo.',
+  meadow11: 'El error de Fern',
+  meadow11Help: 'Una fila de la gráfica de Fern no coincide con su conteo. Búscala y corrígela.',
+  meadow12: 'Dos pasos',
+  meadow12Help:
+    '¿Cuántos más son dos animales juntos que un tercero? Ejes de 2 en 2, de 5 en 5 y de 10 en 10.',
   // Mina de gemas
   mineChapter: 'La mina de gemas',
   mineChapterHelp:
@@ -1937,6 +1952,12 @@ export const curriculumFr: CurriculumMessages = {
   meadow9Help: 'Additionne les barres : deux animaux, puis toute la prairie.',
   meadow10: 'Maître garde forestier',
   meadow10Help: 'Relevés, dessins et barres mélangés. Trois étoiles pour le maîtriser.',
+  meadow11: 'L’erreur de Fern',
+  meadow11Help:
+    'Une rangée du diagramme de Fern ne correspond pas à son relevé. Trouve-la et corrige-la.',
+  meadow12: 'Deux étapes',
+  meadow12Help:
+    'Combien de plus font deux animaux ensemble qu’un troisième ? Axes de 2 en 2, de 5 en 5 et de 10 en 10.',
   // Mine de gemmes
   mineChapter: 'La mine de gemmes',
   mineChapterHelp:
