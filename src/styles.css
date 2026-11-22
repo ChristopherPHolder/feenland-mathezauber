@@ -278,6 +278,54 @@ main.focused-game {
   padding: 0;
   margin: 0;
 }
+/* <main> never moves when a game takes the whole screen or gives it back. The header, <main>
+   and the footer share one grid, and <main> starts in the header's own row (a subgrid) with the
+   page in the row below. When the header leaves, only the page moves up, and that page is the
+   new route, which the browser does not count as a layout shift. With <main> in the flow below
+   the header, the header leaving moved <main> by its height: a shift of about 0.1 on every
+   game (#401). Browsers without subgrid keep the plain flow. */
+@supports (grid-template-rows: subgrid) {
+  app-root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+  app-root > .site-header,
+  app-root > main,
+  app-root > footer,
+  app-root > main > * {
+    grid-column: 1;
+  }
+  /* Auto margins centre the header and footer, as in the flow, instead of shrinking them. */
+  app-root > .site-header,
+  app-root > footer {
+    inline-size: 100%;
+    margin-block: 0;
+  }
+  app-root > .site-header {
+    grid-row: 1;
+    position: relative;
+    z-index: 1;
+  }
+  app-root > main {
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  app-root > main > * {
+    grid-row: 2;
+  }
+  app-root > main > router-outlet {
+    display: none;
+  }
+  app-root > main > .save-warning {
+    grid-row: 3;
+  }
+  app-root > footer {
+    grid-row: 4;
+  }
+}
 @media (max-width: 540px) {
   .site-header {
     padding: 14px 16px;

@@ -20,7 +20,21 @@ import {
 } from 'three';
 import { approach, smooth } from '../../shared/three/motion';
 import type { RacerId } from './race';
-import { HairChain, HairStrands, HairTube } from './race-hair';
+import { HairChain, HairRibbons, HairStrands, HairTube } from './race-hair';
+import {
+  BONES,
+  FORELEG,
+  fromBends,
+  Ground,
+  HIND_LEG,
+  HorseLeg,
+  keyed,
+  Keys,
+  kneel as kneelOn,
+  LegAngles,
+  stride,
+  toBends,
+} from './race-legs';
 import type { Outfit } from './race-store';
 import {
   CoatPaint,
@@ -173,7 +187,6 @@ function lookFor(id: RacerId, horse: Horse): Look {
 export const RAINBOW = ['#ff6f91', '#ffb347', '#ffe066', '#7ddf9b', '#7cc7ff', '#b79bff'];
 const INK = '#26224a';
 const GOLD = '#ffd54a';
-const UP = new Vector3(0, 1, 0);
 /** One cross-section of a lofted shape: its centre on the spine and its half width and depth. */
 interface Ring {
   readonly y: number;
@@ -222,17 +235,6 @@ function loft(rings: readonly Ring[], segments = 16): BufferGeometry {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
-}
-/** A tapered limb segment from one joint to the next. */
-function limb(from: Vector3, to: Vector3, startRadius: number, endRadius: number, skin: Material) {
-  const direction = to.clone().sub(from);
-  const mesh = new Mesh(
-    new CylinderGeometry(endRadius, startRadius, direction.length(), 10, 1),
-    skin,
-  );
-  mesh.position.copy(from).addScaledVector(direction, 0.5);
-  mesh.quaternion.setFromUnitVectors(UP, direction.normalize());
-  return mesh;
 }
 /** A sphere squashed into an ellipsoid, for joints, muscles and soft details. */
 function blob(rx: number, ry: number, rz: number, skin: Material, x = 0, y = 0, z = 0) {
@@ -293,6 +295,8 @@ const HIPS = new Vector3(0, 1.05, 0.45);
 const TAIL_STIFFNESS = [240, 90, 36, 16, 9, 6, 4, 3, 2, 2, 2];
 /** Across the pony, for laying the braid's knots. */
 const KNOT_SIDE = new Vector3(1, 0, 0);
+/** Across the forehead, the way the forelock's ribbons lie flat. */
+const ACROSS = new Vector3(1, 0, 0);
 /** Flight feathers in each wing. */
 const FEATHERS = 8;
 /** The top line of the neck, ring by ring, where the mane grows. */
@@ -391,31 +395,42 @@ const HAIRCUTS: Readonly<Record<HairStyle, Haircut>> = {
   braids: { ...FLOWING, braids: true },
 };
 interface Leg {
-  readonly hip: Group;
-  readonly knee: Group;
+  readonly rig: HorseLeg;
   readonly front: boolean;
   /** -1 for the near (left) side, 1 for the right. */
   readonly side: number;
   /** Where in the stride this hoof lands at a trot and at a gallop, as a share of the stride. */
   readonly trot: number;
   readonly gallop: number;
-  /** Where this leg was in its own stride last frame, to notice the hoof landing. */
+  /** Where this leg is in its own stride, and where it was last frame, to notice it landing. */
+  at: number;
   last: number;
 }
-/** A smoothly eased track of values over time: `[seconds, value]` pairs in order. */
-type Keys = readonly (readonly [number, number])[];
-function keyed(time: number, keys: Keys): number {
-  if (time <= keys[0][0]) return keys[0][1];
-  for (let index = 1; index < keys.length; index++) {
-    const [to, value] = keys[index];
-    if (time <= to) {
-      const [from, before] = keys[index - 1];
-      return before + (value - before) * smooth((time - from) / (to - from));
-    }
-  }
-  return keys[keys.length - 1][1];
-}
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+/** The longest step a hoof takes on the ground; faster than that, strides come quicker. */
+const MAX_STEP = 0.85;
+/** Scratch poses for the legs, as slopes and as joint bends. */
+const POSE: LegAngles = [];
+const BENDS: LegAngles = [];
+const KNELT: LegAngles = [];
+const KNEEL: LegAngles = [];
+/**
+ * Leg poses laid over the stride, as bends from the blade down to the hoof. A paw lifts the
+ * foreleg with the knee folded; a kick flings a hind leg back; a tuck and a paddle are the forelegs of a rearing winner.
+ */
+const PAW = [0, -0.3, -0.45, 1.5, 0.6, 0.2];
+const KICK = [0, 0.45, 0.15, 0.35, 0.35, 0.1];
+const TUCK = [-0.2, 0.5, -1.05, 2.15, 0.5, 0.2];
+const PADDLE = [0, -0.22, 0.15, 0.35, 0.1, 0];
+/** Adds `amount` of a pose's bends. */
+function bend(bends: LegAngles, by: readonly number[], amount: number) {
+  if (amount) for (let index = 0; index < BONES; index++) bends[index] += by[index] * amount;
+}
+/** Moves the bends `amount` of the way to a pose. */
+function blendTo(bends: LegAngles, to: readonly number[], amount: number) {
+  if (amount)
+    for (let index = 0; index < BONES; index++) bends[index] += (to[index] - bends[index]) * amount;
+}
 /**
  * A stumble, second by second: the front hoof catches, the pony pitches onto its knees with
  * its nose near the ground, slides, then pushes itself up with a hop and a toss of the head.
@@ -580,11 +595,16 @@ export class Pony {
   private readonly neck = new Group();
   private readonly head = new Group();
   private readonly legs: Leg[] = [];
+  /** The body's place relative to the root, and the ground seen from it, for planting hooves. */
+  private readonly placed = new Matrix4();
+  private readonly ground = new Ground();
   private readonly ears: Group[] = [];
   private readonly wings: Group[] = [];
   private readonly ghost: boolean;
   /** Every lock of hair follows a chain: the tail, the mane along the crest and the forelock. */
   private readonly hair: HairStrands;
+  /** The mane and forelock, drawn as ribbons of hair along their chains. */
+  private readonly ribbons: HairRibbons;
   private readonly tail: HairChain;
   /** The tail's three strands, drawn as smooth tubes along its chain. */
   private readonly strands: HairTube[];
@@ -662,6 +682,7 @@ export class Pony {
     );
     const ink = skin(INK, 0.3);
     this.hair = new HairStrands(LOCK, hair);
+    this.ribbons = new HairRibbons(hair);
     // Everything hangs off a frame that rocks around the hips.
     const body = this.body;
     body.position.copy(HIPS).negate();
@@ -686,11 +707,16 @@ export class Pony {
       return strand;
     });
     this.hair.build(this.root);
+    this.ribbons.build(this.root);
+    const sock = look.marking === 'socks' ? mark : coat;
     for (const front of [true, false])
       for (const side of [-1, 1]) {
-        const leg = makeLeg(front, side, coat, hoof, look.marking === 'socks' ? mark : coat);
-        body.add(leg.hip);
-        this.legs.push(leg);
+        const rig = new HorseLeg(front ? FORELEG : HIND_LEG, side, body, { coat, sock, hoof });
+        // A trot lands diagonal pairs together. A gallop lands four beats: left hind, right
+        // hind, left fore, then the leading right fore, and the pony flies with all four tucked.
+        const trot = front === side < 0 ? 0 : 0.5;
+        const gallop = front ? (side < 0 ? 0.3 : 0.4) : side < 0 ? 0 : 0.1;
+        this.legs.push({ rig, front, side, trot, gallop, at: 0, last: 0 });
       }
     if (look.marking === 'spots') addSpots(body, skin(look.spot));
     if (look.marking === 'pinto') addPatches(body, skin(look.spot));
@@ -723,6 +749,9 @@ export class Pony {
     this.root.traverse((part) => {
       if (part instanceof Mesh) part.castShadow = !this.ghost;
     });
+    // The legs' skins are bound to their bones as built, before anything moves them.
+    this.root.updateMatrixWorld(true);
+    for (const leg of this.legs) leg.rig.bind();
     this.settle();
   }
   /** A right answer: the pony gathers itself and bursts forward, its hair whipping back. */
@@ -740,7 +769,7 @@ export class Pony {
   }
   /** Where hoof `index` (as in `strikes`) touches the ground, in world space. */
   hoof(index: number, target: Vector3): Vector3 {
-    return this.legs[index].knee.localToWorld(target.set(0, -0.5, 0));
+    return this.legs[index].rig.sole(target);
   }
   /** Moves the pony for one frame. */
   update(pose: PonyPose, hair = true) {
@@ -752,39 +781,31 @@ export class Pony {
     this.reach = approach(this.reach, moving ? 1 : 0, 6, dt);
     this.effort = approach(this.effort, moving ? Math.min(1, 0.2 + run * 0.12) : 0, 4, dt);
     const { gait, reach, effort } = this;
-    // Strides come a little quicker with speed; mostly they get longer, as a real horse's do.
-    const duty = lerp(0.5, 0.36, gait);
-    const rate = Math.min(2.6, 1.3 + run * 0.2);
-    const sweep = Math.max(0.16, Math.min(0.62, (run * duty) / (1.9 * rate))) * reach;
     const surge = now - this.surgeAt;
     const crouch = keyed(surge, SURGE.crouch);
     const stretch = keyed(surge, SURGE.stretch);
-    this.stride = (this.stride + dt * rate * (1 + stretch * 0.9)) % 1;
-    // Each leg plants and pushes back while its hoof is down, then folds and swings forward.
+    // Strides come a little quicker with speed; mostly they get longer, as a real horse's do,
+    // until the legs can reach no further and only quicker strides go faster.
+    const duty = lerp(0.5, 0.36, gait);
+    const rate = Math.max(Math.min(2.6, 1.3 + run * 0.2), (run * duty) / MAX_STEP);
+    const cadence = rate * (1 + stretch * 0.6);
+    this.stride = (this.stride + dt * cadence) % 1;
+    // A planted hoof moves back under the pony exactly as fast as the ground goes by.
+    const step = (reach * run * duty) / cadence;
+    const size = reach * Math.min(1, 0.25 + step / 0.45) * lerp(0.8, 1, gait);
+    // Which legs carry the pony this frame, and which hooves just landed.
     let frontLoad = 0;
     let hindLoad = 0;
     this.strikes = 0;
     for (let index = 0; index < this.legs.length; index++) {
       const leg = this.legs[index];
-      const offset = lerp(leg.trot, leg.gallop, gait);
-      const at = (this.stride - offset + 2) % 1;
+      const at = (this.stride - lerp(leg.trot, leg.gallop, gait) + 2) % 1;
       if (moving && at < leg.last && reach > 0.5) this.strikes |= 1 << index;
       leg.last = at;
-      let swing: number;
-      let fold = 0;
-      if (at < duty) {
-        const share = at / duty;
-        swing = sweep * (1 - 2 * share);
-        const load = Math.sin(Math.PI * share);
-        if (leg.front) frontLoad += load;
-        else hindLoad += load;
-      } else {
-        const share = (at - duty) / (1 - duty);
-        swing = -sweep + 2 * sweep * smooth(share) + sweep * 0.18 * Math.sin(Math.PI * share);
-        fold = Math.sin(Math.PI * Math.min(1, share * 1.15));
-      }
-      leg.hip.rotation.x = swing + (leg.front ? 0.1 : -0.08) * reach;
-      leg.knee.rotation.x = -fold * (leg.front ? 1.5 : 1.05) * (0.4 + 0.6 * effort) * reach;
+      leg.at = at;
+      const load = at < duty ? Math.sin((Math.PI * at) / duty) : 0;
+      if (leg.front) frontLoad += load;
+      else hindLoad += load;
     }
     // The body sinks while hooves carry it and floats when they are all off the ground; it
     // rocks forward as the front legs land and back as the hind legs push off.
@@ -809,11 +830,15 @@ export class Pony {
     flap += 0.7 * stretch * Math.sin(surge * 18);
     spread += 0.5 * stretch;
     const seed = this.root.position.x;
+    // Legs lifted off the plan of the stride, each 0 to 1: pawing, kneeling, kicking, rearing.
+    let paw = 0;
+    let cheer = 0;
+    let kneel = 0;
+    let kick = 0;
+    let rear = 0;
     if (waiting) {
       // At the line: one front hoof paws the ground and the head tosses, ears pricked forward.
-      const paw = calm ? 0 : Math.max(0, Math.sin(now * 3 + seed));
-      this.legs[0].hip.rotation.x = paw * 0.5;
-      this.legs[0].knee.rotation.x = -paw * 1.1;
+      paw = calm ? 0 : Math.max(0, Math.sin(now * 3 + seed));
       neck = calm ? 0 : Math.sin(now * 2 + seed) * 0.1;
       nod = calm ? 0 : Math.sin(now * 2.6 + seed) * 0.14;
       earBack = calm ? -0.15 : -0.15 + Math.max(0, Math.sin(now * 1.7 + seed * 2)) * 0.5;
@@ -821,8 +846,6 @@ export class Pony {
     const trip = now - this.tripAt;
     const tripping = keyed(trip, TRIP.weight);
     if (tripping > 0) {
-      const kneel = keyed(trip, TRIP.kneel);
-      const kick = keyed(trip, TRIP.kick);
       pitch = lerp(pitch, keyed(trip, TRIP.pitch), tripping);
       lift = lerp(lift, keyed(trip, TRIP.lift), tripping);
       neck = lerp(neck, keyed(trip, TRIP.neck), tripping);
@@ -834,27 +857,20 @@ export class Pony {
       carriage = lerp(carriage, 0.15, tripping);
       spread = lerp(spread, 1.1, tripping);
       flap = lerp(flap, Math.sin(trip * 22) * 0.25, tripping);
-      for (const leg of this.legs) {
-        // The front legs buckle under; the hind legs kick up behind as the rump tips over.
-        const hip = leg.front ? 0.75 : -0.35 * kick + 0.3 * kneel;
-        const knee = leg.front ? -1.7 : -0.4 * kick;
-        const weight = leg.front ? kneel : Math.max(kneel, kick);
-        leg.hip.rotation.x = lerp(leg.hip.rotation.x, hip, weight * tripping);
-        leg.knee.rotation.x = lerp(leg.knee.rotation.x, knee, weight * tripping);
-      }
+      // The front legs buckle under; the hind legs kick up behind as the rump tips over.
+      kneel = keyed(trip, TRIP.kneel) * tripping;
+      kick = keyed(trip, TRIP.kick) * tripping;
     }
     if (cheering) {
       const beat = now * 4.5 + seed * 1.3;
       const hop = calm ? 0 : Math.abs(Math.sin(beat));
-      const paw = calm ? 0 : Math.max(0, Math.sin(beat * 0.5));
+      cheer = calm ? 0 : Math.max(0, Math.sin(beat * 0.5));
       lift = hop * 0.07;
       pitch = 0.03;
       neck = 0.08;
       nod = calm ? 0.05 : Math.sin(beat) * 0.24;
       earBack = -0.1;
       carriage = 0.8;
-      this.legs[1].hip.rotation.x = paw * 0.45;
-      this.legs[1].knee.rotation.x = -paw * 1;
     }
     let squash = crouch * 0.05;
     this.reared = false;
@@ -865,25 +881,16 @@ export class Pony {
       const time = calm ? Math.min(age, REAR_SECONDS) : age % REAR_SECONDS;
       const before = calm ? Math.min(age - dt, REAR_SECONDS) : (age - dt) % REAR_SECONDS;
       this.reared = before < REAR_TOP && time >= REAR_TOP;
-      const paw = keyed(time, REAR.paw);
+      rear = keyed(time, REAR.paw);
       pitch = keyed(time, REAR.pitch);
       lift = keyed(time, REAR.lift);
       neck = keyed(time, REAR.neck);
-      nod = 0.2 * paw + (calm ? 0 : Math.sin(now * 6) * 0.15 * paw);
+      nod = 0.2 * rear + (calm ? 0 : Math.sin(now * 6) * 0.15 * rear);
       squash = keyed(time, REAR.squash) * 0.06;
       earBack = -0.1;
-      carriage = 0.9 + 0.5 * paw;
-      spread = 0.6 + 0.6 * paw;
-      flap = Math.sin(now * 9) * 0.45 * paw;
-      for (const leg of this.legs)
-        if (leg.front) {
-          const kick = Math.sin(now * 9 + (leg.side < 0 ? 0 : 1.6));
-          leg.hip.rotation.x = lerp(0.1, 0.7 + kick * 0.3, paw);
-          leg.knee.rotation.x = lerp(0, -1.3 + kick * 0.4, paw);
-        } else {
-          leg.hip.rotation.x = -pitch * 0.9;
-          leg.knee.rotation.x = 0;
-        }
+      carriage = 0.9 + 0.5 * rear;
+      spread = 0.6 + 0.6 * rear;
+      flap = Math.sin(now * 9) * 0.45 * rear;
     }
     this.wasRearing = celebrating;
     this.pitch = approach(this.pitch, pitch, tripping > 0 || celebrating ? 16 : 12, dt);
@@ -894,6 +901,31 @@ export class Pony {
     this.frame.position.y = HIPS.y + this.lift + float;
     // Squash on a gather or a landing, stretch long on a burst of speed.
     this.frame.scale.set(1 + squash * 0.5, 1 - squash - stretch * 0.04, 1 + stretch * 0.07);
+    // Now the body is placed, every leg reaches for its hoof's place on the ground.
+    this.frame.updateMatrix();
+    this.body.updateMatrix();
+    this.ground.set(this.placed.multiplyMatrices(this.frame.matrix, this.body.matrix));
+    const move = { duty, step, size, effort, floor: float };
+    for (const leg of this.legs) {
+      stride(leg.rig, leg.at, move, this.ground, POSE);
+      toBends(POSE, BENDS);
+      if (leg.front) {
+        const lifted = leg === this.legs[0] ? paw : leg === this.legs[1] ? cheer : 0;
+        bend(BENDS, PAW, lifted);
+        if (kneel)
+          blendTo(
+            BENDS,
+            toBends(kneelOn(leg.rig, move, this.pitch, this.ground, KNELT), KNEEL),
+            kneel,
+          );
+        if (rear) {
+          const beat = Math.sin(now * 9 + (leg.side < 0 ? 0 : 1.6));
+          blendTo(BENDS, TUCK, rear);
+          bend(BENDS, PADDLE, rear * beat);
+        }
+      } else bend(BENDS, KICK, kick);
+      leg.rig.apply(fromBends(BENDS, POSE));
+    }
     // The head follows the neck a beat late, so a nod rolls down the neck like a real one.
     this.neck.rotation.x = approach(this.neck.rotation.x, neck, 11, dt);
     this.head.rotation.x = approach(this.head.rotation.x, nod, 8, dt);
@@ -939,6 +971,7 @@ export class Pony {
   private drawHair() {
     this.tail.pose(0, this.dock, false);
     this.hair.update(this.root);
+    this.ribbons.update();
     this.across.setFromMatrixColumn(this.body.matrixWorld, 0).normalize();
     for (const strand of this.strands) strand.update(this.across);
   }
@@ -1037,7 +1070,7 @@ export class Pony {
         { length: cut.forelock, stiffness: [70], drag: 2.4 },
       );
       this.locks.push(chain);
-      this.hair.add(index, chain, 0, new Vector3(0.045, cut.forelock * 0.6, 0.035));
+      this.ribbons.add(index, chain, head, 0.042, 0.013, ACROSS);
     }
   }
   /**
@@ -1070,9 +1103,16 @@ export class Pony {
         },
       );
       this.locks.push(chain);
-      const color = index % hair.length;
-      cut.lockSize.forEach(([width, along, depth], segment) =>
-        this.hair.add(color, chain, segment, new Vector3(width, length * along, depth)),
+      // Each lock lies flat along the crest, overlapping the next like a real mane.
+      const [width, , depth] = cut.lockSize[0];
+      const spread = crestAt(Math.min(1, share + 0.03)).sub(crestAt(Math.max(0, share - 0.03)));
+      this.ribbons.add(
+        index % hair.length,
+        chain,
+        this.neck,
+        depth * 1.25,
+        width * 0.6,
+        spread.normalize(),
       );
     }
     this.addRidge(hair[0]);
@@ -1305,51 +1345,6 @@ export class Pony {
         return;
     }
   }
-}
-function makeLeg(
-  front: boolean,
-  side: number,
-  coat: Material,
-  hoof: Material,
-  sock: Material,
-): Leg {
-  const hip = new Group();
-  const knee = new Group();
-  const at = (y: number, z = 0) => new Vector3(0, y, z);
-  if (front) {
-    hip.position.set(side * 0.17, 0.98, -0.56);
-    hip.add(blob(0.12, 0.24, 0.17, coat, 0, 0.05, 0.01));
-    hip.add(limb(at(0), at(-0.46), 0.11, 0.07, coat));
-    knee.position.set(0, -0.46, 0);
-    knee.add(blob(0.073, 0.08, 0.073, coat));
-    knee.add(limb(at(0), at(-0.36), 0.064, 0.05, sock));
-    knee.add(blob(0.06, 0.065, 0.062, sock, 0, -0.37, 0.004));
-    const shoe = new Mesh(new CylinderGeometry(0.058, 0.08, 0.12, 12), hoof);
-    shoe.position.set(0, -0.45, -0.01);
-    knee.add(shoe);
-  } else {
-    // A hind leg zigzags: thigh forward to the stifle, back to the hock, then straight down.
-    hip.position.set(side * 0.18, 1.09, 0.5);
-    const stifle = at(-0.3, -0.12);
-    const hock = at(-0.56, 0.07);
-    hip.add(blob(0.15, 0.3, 0.27, coat, -side * 0.02, 0.0, -0.03));
-    hip.add(limb(at(0.02, 0.02), stifle, 0.16, 0.105, coat));
-    hip.add(blob(0.106, 0.11, 0.106, coat, 0, stifle.y, stifle.z));
-    hip.add(limb(stifle, hock, 0.105, 0.066, coat));
-    knee.position.copy(hock);
-    knee.add(blob(0.068, 0.075, 0.07, coat));
-    knee.add(limb(at(0), at(-0.37, -0.03), 0.062, 0.05, sock));
-    knee.add(blob(0.06, 0.065, 0.062, sock, 0, -0.38, -0.028));
-    const shoe = new Mesh(new CylinderGeometry(0.058, 0.08, 0.12, 12), hoof);
-    shoe.position.set(0, -0.46, -0.04);
-    knee.add(shoe);
-  }
-  hip.add(knee);
-  // A trot lands diagonal pairs together. A gallop lands four beats: left hind, right hind,
-  // left fore, then the leading right fore, and the pony flies with all four hooves tucked.
-  const trot = front === side < 0 ? 0 : 0.5;
-  const gallop = front ? (side < 0 ? 0.3 : 0.4) : side < 0 ? 0 : 0.1;
-  return { hip, knee, front, side, trot, gallop, last: 0 };
 }
 /**
  * A white stripe down the front of the face, from one point along the head's rings to another
