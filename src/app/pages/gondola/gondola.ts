@@ -18,6 +18,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, NumberPad } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -142,6 +143,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-gondola',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -826,10 +828,6 @@ export class Gondola {
     this.sounds.play('win');
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   // The snow cloud: it drifts in over the turn; on arrival the cocoa goes cold.

@@ -508,6 +508,7 @@ export const TOTAL_STAGES = glassStages.length;
 
 export const glassLevels: readonly Level[] = glassStages.map((stage) => ({
   id: `glass-${stage.stage}`,
+  example: stage.example,
   title: `glass${stage.stage}` as MessageKey,
   description: `glass${stage.stage}Help` as MessageKey,
   skills: [stage.topic === 'master' ? 'geometry' : `geometry-${stage.topic}`],

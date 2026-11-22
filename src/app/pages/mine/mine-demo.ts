@@ -1,13 +1,6 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { demoFilm } from '../../shared/demo-film';
 import { pileItems } from './mine-frame';
 import { Piles, pilesOf, valueOf } from './mine-math';
 import { mineText, MineMessageKey } from './mine-messages';
@@ -227,10 +220,11 @@ export class MineDemo {
     return kind === 'build' || kind === 'round' ? a === first[0] : a === first[0] && b === first[1];
   }
 
-  protected readonly step = signal(0);
-  protected readonly playing = signal(false);
   private readonly numbers = computed(() => NUMBERS[this.kind()][this.alternate() ? 1 : 0]);
   private readonly film = computed(() => shots(this.kind(), ...this.numbers()));
+  private readonly player = demoFilm(() => this.film().map(() => STEP_MS));
+  protected readonly step = this.player.step;
+  protected readonly playing = this.player.playing;
   protected readonly shot = computed(
     () => this.film()[Math.min(this.step(), this.film().length - 1)],
   );
@@ -292,41 +286,13 @@ export class MineDemo {
   });
   /** Where the cart stands: in the middle, or beside the other cart while adding. */
   protected readonly cartX = computed(() => (this.kind() === 'add' ? 104 : 55));
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    afterNextRender(() => this.play());
-  }
 
   protected t(key: MineMessageKey, values: Record<string, string | number> = {}) {
     return mineText(this.i.locale(), key, values);
   }
 
   protected toggle() {
-    if (this.playing()) {
-      clearTimeout(this.timer);
-      this.playing.set(false);
-    } else this.play();
-  }
-
-  /** Plays from the start, or from where a pause left it, and stops on the last picture. */
-  private play() {
-    clearTimeout(this.timer);
-    const last = this.film().length - 1;
-    if (this.step() >= last) this.step.set(0);
-    this.playing.set(true);
-    const next = () => {
-      if (this.step() >= this.film().length - 1) {
-        this.playing.set(false);
-        return;
-      }
-      this.timer = setTimeout(() => {
-        this.step.update((step) => step + 1);
-        next();
-      }, STEP_MS);
-    };
-    next();
+    this.player.toggle();
   }
 }
 

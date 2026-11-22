@@ -98,6 +98,9 @@
           <h2>{{ t(outcomeTitle(), { n: battle().wave.number }) }}</h2>
           @if (battle().phase === 'complete') {
             <app-wave-reward [stars]="earnedStars()" [gems]="battle().gems" />
+            @if (resultLevelId(); as levelId) {
+              <app-level-winnings [levelId]="levelId" />
+            }
             <p class="outcome-line">
               {{
                 training() ? (trickyLeft() ? t('trickyBack') : i.t('roundDone')) : t('completeText')
@@ -124,6 +127,8 @@
               <button class="button primary" (click)="play(campaign.nextWave())">
                 {{ t('continueWave', { n: campaign.nextWave() }) }}
               </button>
+            } @else if (training()) {
+              <button class="button primary" (click)="play()">{{ i.t('playAgain') }}</button>
             } @else {
               <button class="button primary" (click)="celebrate()">{{ t('celebrate') }}</button>
             }

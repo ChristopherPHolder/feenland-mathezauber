@@ -107,7 +107,6 @@ const en = {
   totalSparkles: '{n} sparkles in all',
   nextRace: 'Next race',
   playAgain: 'Race again',
-  celebrate: 'Victory party',
   saveFailed: 'This race could not be saved on this device, but you can keep racing.',
 } as const;
 export type RaceMessageKey = keyof typeof en;
@@ -221,7 +220,6 @@ const de: Messages = {
   totalSparkles: '{n} Funkeln insgesamt',
   nextRace: 'Nächstes Rennen',
   playAgain: 'Noch einmal',
-  celebrate: 'Siegesfeier',
   saveFailed:
     'Dieses Rennen konnte auf diesem Gerät nicht gespeichert werden, aber du kannst weiterrennen.',
 };
@@ -333,7 +331,6 @@ const es: Messages = {
   totalSparkles: '{n} destellos en total',
   nextRace: 'Siguiente carrera',
   playAgain: 'Correr otra vez',
-  celebrate: 'Fiesta de la victoria',
   saveFailed: 'Esta carrera no se pudo guardar en este dispositivo, pero puedes seguir corriendo.',
 };
 const fr: Messages = {
@@ -444,7 +441,6 @@ const fr: Messages = {
   totalSparkles: '{n} étincelles en tout',
   nextRace: 'Course suivante',
   playAgain: 'Recommencer',
-  celebrate: 'Fête de la victoire',
   saveFailed:
     'Cette course n’a pas pu être enregistrée sur cet appareil, mais tu peux continuer à courir.',
 };

@@ -275,6 +275,7 @@ export const TOTAL_STAGES = gondolaStages.length;
 
 export const gondolaLevels: readonly Level[] = gondolaStages.map((stage) => ({
   id: `gondola-${stage.stage}`,
+  example: stage.example,
   title: `gondola${stage.stage}` as MessageKey,
   description: `gondola${stage.stage}Help` as MessageKey,
   skills: ['bridging-ten', stage.trick],

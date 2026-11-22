@@ -20,6 +20,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import {
   answer,
@@ -102,7 +103,16 @@ const MODE_EMBLEM: Readonly<Record<RaceMode, string>> = { race: '🏁', chase: '
  */
 @Component({
   selector: 'app-unicorn-race',
-  imports: [RouterLink, Icon, GameHeader, RaceScene, RaceOverview, RacerArt, HorseStable],
+  imports: [
+    RouterLink,
+    Icon,
+    GameHeader,
+    RaceScene,
+    RaceOverview,
+    RacerArt,
+    HorseStable,
+    LevelWinnings,
+  ],
   providers: [RaceSounds],
   templateUrl: './unicorn-race.html',
   styleUrls: ['./unicorn-race.css', './race-intro.css', './race-play.css', './race-themes.css'],
@@ -619,9 +629,6 @@ export class UnicornRace {
     this.stopTimers();
     this.countdown.set(null);
     this.phase.set('intro');
-  }
-  protected celebrate() {
-    void this.router.navigate(['/complete', this.levelId()]);
   }
   protected visibilityChanged() {
     if (this.phase() !== 'racing' || this.race().done) return;

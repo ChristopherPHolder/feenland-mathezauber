@@ -263,6 +263,7 @@ export const starStages: readonly StarStage[] = [
 
 export const starLevels: readonly Level[] = starStages.map((stage) => ({
   id: `star-catcher-${stage.stage}`,
+  example: stage.example,
   title: `starCatcher${stage.stage}` as MessageKey,
   description: `starCatcher${stage.stage}Help` as MessageKey,
   skills: ['number-line', stage.trick],
