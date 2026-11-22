@@ -116,15 +116,15 @@ Every lock is checked by the solver in `lock-puzzles.ts`, which picks targets wh
 
 The same solver tells the game when Pip has hopped somewhere the keyhole can't be reached from (past it with only + spells, 1 short when +2 is the smallest hop, or behind a thorn). The status then says so and "Back to the start" lights up, without naming any hop. Before the big chest, the lock that won the fewest keys (if any won fewer than three) comes back once, and the better of the two tries counts for that chest.
 
-### The Potion Cauldron: 7 levels (`pages/potions/potion-puzzles.ts`)
+### The Potion Cauldron: 8 levels (`pages/potions/potion-puzzles.ts`)
 
-| Topic                  | Levels, easiest first                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| Plus and minus         | plus or minus? 9 − 4 → 5 · three bottles 8 + 5 − 3 → 10 · friends of ten 7 + 3 + 20 → 30 |
-| Times potions          | times potions 2 × 5 + 3 → 13 · four bottles 3 × 4 + 2 − 1 → 13                           |
-| Sharing and all spells | sharing potions 12 ÷ 3 + 2 → 6 · potion master with all four spells 8 ÷ 2 × 3 + 1 → 13   |
+| Topic                  | Levels, easiest first                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Plus and minus         | plus or minus? 9 − 4 → 5 · three bottles 8 + 5 − 3 → 10 · friends of ten 27 + 3 − 10 → 20                                     |
+| Times potions          | times potions 2 × 5 + 3 → 13 · four bottles 3 × 4 + 2 − 1 → 13                                                                |
+| Sharing and all spells | sharing potions 12 ÷ 3 + 2 → 6 · potion master with all four spells 8 ÷ 2 × 3 + 1 → 13 · five bottles 10 ÷ 2 × 6 + 3 − 1 → 32 |
 
-A potion is built by mixing random bottles with random spells, so it always brews, and the solver in `potion-puzzles.ts` then checks it: the potion never equals one of its bottles, and a level's `needs` spells (− for three bottles, × for the times levels, ÷ for sharing, × or ÷ for the master) must be part of every recipe. The built recipe keeps to table facts (no ×1, nothing past 10 × 10, sharing only within the tables), though a child may brew a potion any way that works. A bottle never goes empty or below zero, never holds more than the level's limit, and only shares evenly; a bottle the chosen spell cannot pour in is greyed out with a line saying why.
+A potion is built by mixing random bottles with random spells, so it always brews, and the solver in `potion-puzzles.ts` then checks it: the potion never equals one of its bottles, and a level's `needs` spells (− for three bottles and friends of ten, × for the times levels, ÷ for sharing, × or ÷ for the master and five bottles) must be part of every recipe. Friends of ten puts two bottles that make a full ten (7 and 3, or 27 and 3) beside tens bottles and asks for a round number; since adding everything never brews it, the two friends have to be mixed into a ten or taken away together. Five bottles is the top challenge: the first mixes are forgiving, but only a plan that works backwards from the cauldron gets the last bottles right (a child mixing at random fizzles about 16 times a potion there, against about 3 on friends of ten). The built recipe keeps to table facts (no ×1, nothing past 10 × 10, sharing only within the tables), though a child may brew a potion any way that works. A bottle never goes empty or below zero, never holds more than the level's limit, and only shares evenly; a bottle the chosen spell cannot pour in is greyed out with a line saying why.
 
 A potion brewed after a fizzle comes back before the big cauldron with the same bottles and a new number (`encorePotion`), at most twice a round. Brewing it without a fizzle wins one star back for the potion it came back for; encores add no stars of their own, so a round still counts six potions.
 
