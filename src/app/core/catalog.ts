@@ -1,8 +1,16 @@
 import { InjectionToken } from '@angular/core';
 import type { PracticeConfig } from './practice';
 import { MessageKey } from './messages';
+/** A message in the child's language; the games hub passes `LocaleService.t`. */
+export type Translate = (key: MessageKey, values?: Record<string, string | number>) => string;
+
 export interface Level {
   readonly practice?: PracticeConfig;
+  /**
+   * The worked example on the level's card in the games hub: plain text, or built from the
+   * child's language when it holds words or a division sign.
+   */
+  readonly example?: string | ((t: Translate) => string);
   readonly description: MessageKey;
   readonly id: string;
   readonly title: MessageKey;

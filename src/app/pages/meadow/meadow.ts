@@ -19,6 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ChartChange, MeadowChart } from './meadow-chart';
@@ -146,6 +147,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
 @Component({
   selector: 'app-meadow',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -891,10 +893,6 @@ export class Meadow {
     clearInterval(this.ticker);
     this.ticker = undefined;
     this.ticking.set(false);
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   private focusAnswer() {

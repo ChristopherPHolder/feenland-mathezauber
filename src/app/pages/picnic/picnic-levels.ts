@@ -1,4 +1,4 @@
-import type { Level } from '../../core/catalog';
+import type { Level, Translate } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import {
   compareFractions,
@@ -519,6 +519,7 @@ export const TOTAL_STAGES = picnicStages.length;
 
 export const picnicLevels: readonly Level[] = picnicStages.map((stage) => ({
   id: `picnic-${stage.stage}`,
+  example: (t: Translate) => picnicExample(stage, t('picnicOf')),
   title: `picnic${stage.stage}` as MessageKey,
   description: `picnic${stage.stage}Help` as MessageKey,
   skills: ['fractions', stage.skill],

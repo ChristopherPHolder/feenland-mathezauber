@@ -13,7 +13,7 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { WORLD_CATALOG } from './core/catalog';
-import { worlds } from './game-catalog';
+import { provideLevelBests, worlds } from './game-catalog';
 import { pageTransition } from './core/page-transition';
 import { isMissingChunk, reloadFresh, StaleBuildErrorHandler } from './core/stale-build';
 
@@ -21,6 +21,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: WORLD_CATALOG, useValue: worlds },
+    provideLevelBests(),
     // A tab left open across a deploy loads the next page afresh instead of showing nothing.
     { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
     provideRouter(
