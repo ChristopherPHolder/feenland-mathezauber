@@ -343,6 +343,65 @@ export function heartTexture(kind: 'full' | 'empty' | 'left' | 'right'): CanvasT
   return texture;
 }
 
+/**
+ * A sticking plaster: two crossed strips with little holes, the mark of a creature that has
+ * been here before.
+ */
+export function plasterTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext('2d')!;
+  c.translate(64, 64);
+  for (const angle of [0.7, -0.7]) {
+    c.save();
+    c.rotate(angle);
+    c.beginPath();
+    c.roundRect(-56, -17, 112, 34, 12);
+    c.fillStyle = '#f6d7b0';
+    c.strokeStyle = '#b07a48';
+    c.lineWidth = 5;
+    c.fill();
+    c.stroke();
+    // The padded middle and its holes.
+    c.fillStyle = '#e8bb8a';
+    c.fillRect(-16, -12, 32, 24);
+    c.fillStyle = '#b07a48';
+    for (const x of [-38, -28, 28, 38])
+      for (const y of [-6, 6]) {
+        c.beginPath();
+        c.arc(x, y, 2.4, 0, Math.PI * 2);
+        c.fill();
+      }
+    c.restore();
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+/** A gold lightning bolt with a white-hot core, for a spell that came in a flash. */
+export function boltTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 192;
+  canvas.height = 384;
+  const c = canvas.getContext('2d')!;
+  // A margin round the bolt, so its glow fades out before the canvas edge.
+  c.translate(32, 32);
+  const bolt = new Path2D('M78 6 26 170h40l-22 144 66-196H70Z');
+  c.shadowColor = '#ffb800';
+  c.shadowBlur = 14;
+  c.fillStyle = '#ffd34d';
+  c.fill(bolt);
+  c.shadowBlur = 0;
+  c.lineJoin = 'round';
+  c.lineWidth = 6;
+  c.strokeStyle = '#fff6c8';
+  c.stroke(bolt);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
 /** Golden cobbles like the painting's path, fading into grass along both edges. */
 function cobbleTexture(): CanvasTexture {
   const canvas = document.createElement('canvas');

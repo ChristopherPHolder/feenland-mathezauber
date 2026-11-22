@@ -41,7 +41,7 @@
     <legend>{{ t('settingsSpeed') }}</legend>
     <div class="chips">
       @for (option of paces; track option.value) {
-        @let label = parts(option.value);
+        @let label = paceParts(option.value);
         <button
           type="button"
           class="chip"

@@ -10,7 +10,7 @@ The class works through **Zahlenreise 2** (Veritas, Austria, 2nd grade): Erarbei
 
 ## What a lesson may ask
 
-`core/schoolbook/knowledge.ts` records, page by page, what the book has taught: the number range, which kinds of plus and minus (crossing a ten or not, with whole tens, two-digit numbers, …), which times tables and which divisors, halving and doubling. A lesson may only ask what is taught on or before its first page. A child on the 2 times table (pages 31–32) never sees 3 × 5, and sums to 100 do not cross a ten before page 140.
+`core/schoolbook/knowledge.ts` records, page by page, what the book has taught: the number range, which kinds of plus and minus (crossing a ten or not, with whole tens, two-digit numbers, …), which times tables and which divisors, halving and doubling, and from page 47 one step in the Hunderterfeld (± 1, ± 10, even across a ten, as in 40 − 1 or 69 + 1). A lesson may only ask what is taught on or before its first page. A child on the 2 times table (pages 31–32) never sees 3 × 5, and sums to 100 do not cross a ten before page 140.
 
 A lesson plan can narrow this further, or widen it where the book does (pages 26–30 multiply small pictures before any table, so that lesson allows products to 20).
 

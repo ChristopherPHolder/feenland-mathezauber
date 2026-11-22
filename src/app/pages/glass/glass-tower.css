@@ -6,6 +6,13 @@
 .play-area[data-task='build'] {
   grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr);
 }
+.build-bench {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .build-zone {
   flex: 1 1 0;
   min-height: 0;
@@ -185,8 +192,60 @@
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  /* Sideways phone: the two pictures stand beside the plate, not above it. */
+  .build-zone {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .view-cards {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .view-card {
+    padding: 2px 6px;
+  }
   .view-card app-tower-picture {
-    width: 64px;
-    height: 44px;
+    width: 56px;
+    height: 36px;
+  }
+  .view-card figcaption {
+    font-size: 12px;
+  }
+  .pad {
+    --gap: 6px;
+    --tile: clamp(
+      34px,
+      min(
+        (100cqw - 12px - (var(--w) - 1) * var(--gap)) / var(--w),
+        (100cqh - 30px - (var(--d) - 1) * var(--gap)) / var(--d)
+      ),
+      96px
+    );
+    padding: 6px 6px 24px;
+  }
+  .pad-front {
+    width: 18px;
+    height: 18px;
+    bottom: 3px;
+  }
+  /* …and turning and "It's finished!" stand to the right, so the plate keeps the height. */
+  .build-bench {
+    flex-direction: row;
+  }
+  .build-actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+  }
+  .build-actions .tool {
+    width: 40px;
+    height: 40px;
+  }
+  .build-actions .fire-button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 16px;
   }
 }

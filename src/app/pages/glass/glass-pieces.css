@@ -1,0 +1,231 @@
+/*
+ * Glass pieces: the tray and the cross pad. The arrows sit round "Set it in" with turn and flip
+ * in the pad's top corners, so the controls take one block beside (phone) or under (iPad) the
+ * tray and the window keeps the room.
+ */
+.piece-bench {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-top: auto;
+}
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tray-piece {
+  display: grid;
+  place-items: center;
+  width: var(--piece, 60px);
+  height: var(--piece, 60px);
+  padding: 4px;
+  border: 2px solid #d3c6ea;
+  border-radius: var(--radius-chip);
+  background: var(--cream);
+  cursor: grab;
+  touch-action: none;
+}
+.tray-piece app-piece-icon {
+  width: 100%;
+  height: 100%;
+}
+.tray-piece[aria-pressed='true'] {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px #7950b055;
+}
+.tray-piece.set {
+  opacity: 0.4;
+  border-style: dashed;
+}
+.piece-actions {
+  --key: 48px;
+  --mid: 112px;
+  display: grid;
+  flex: none;
+  grid-template-columns: var(--key) var(--mid) var(--key);
+  grid-template-rows: repeat(3, var(--key));
+  grid-template-areas:
+    'turn up flip'
+    'left place right'
+    '. down .';
+  gap: 6px;
+}
+.piece-actions .tool {
+  width: var(--key);
+  height: var(--key);
+}
+.turn-button {
+  grid-area: turn;
+}
+.flip-button {
+  grid-area: flip;
+}
+.arrow {
+  border-radius: 12px;
+}
+.arrow-up {
+  grid-area: up;
+  justify-self: center;
+}
+.arrow-down {
+  grid-area: down;
+  justify-self: center;
+}
+.arrow-left {
+  grid-area: left;
+}
+.arrow-right {
+  grid-area: right;
+}
+.place-button {
+  grid-area: place;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-size: 16px;
+  line-height: 1.1;
+}
+.place-button svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.place-button:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  transform: none;
+  cursor: default;
+}
+.floating-piece,
+.returning-piece {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 8px 10px #3a315055);
+}
+.floating-piece path,
+.returning-piece path {
+  stroke-width: 1;
+}
+/* A dropped piece glides home to its slot; calm motion never draws it at all. */
+@media (prefers-reduced-motion: no-preference) {
+  .returning-piece {
+    animation: slide-home 0.42s cubic-bezier(0.4, 0, 0.7, 1) forwards;
+  }
+}
+@keyframes slide-home {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(var(--s));
+    opacity: 0.4;
+  }
+}
+
+/* iPad landscape: the panel is tall, so the tray and the pad grow and sit in its middle. */
+@media (orientation: landscape) and (min-width: 700px) and (min-height: 521px) {
+  .piece-bench {
+    flex: 1;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .tray {
+    --piece: 76px;
+    gap: 10px;
+  }
+  .piece-actions {
+    --key: 60px;
+    --mid: 132px;
+    gap: 8px;
+  }
+  .place-button {
+    font-size: 18px;
+  }
+}
+
+/* Phone: the tray beside the pad, four pieces a row, and a check for "Set it in". */
+@media (max-width: 520px) {
+  /* The window may come further down the wall, over the floor, to stay big. */
+  [data-mode='window'] .board {
+    bottom: 16%;
+    padding: 8px;
+  }
+  [data-mode='window'] .stage {
+    --board-h: 84cqh;
+  }
+  .piece-bench {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .tray {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .tray-piece {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 3px;
+  }
+  .piece-actions {
+    --key: 40px;
+    --mid: 52px;
+    gap: 5px;
+  }
+  .turner .tool {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* A phone held sideways: the same, a little smaller, five pieces a row. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .piece-bench {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .tray {
+    --piece: 44px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--piece));
+    justify-content: center;
+    gap: 4px;
+  }
+  .tray-piece {
+    padding: 3px;
+  }
+  .piece-actions {
+    --key: 36px;
+    --mid: 48px;
+    gap: 4px;
+  }
+}
+@media (max-width: 520px), (max-height: 520px) and (orientation: landscape) {
+  .place-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .place-button svg {
+    width: 26px;
+    height: 26px;
+  }
+}

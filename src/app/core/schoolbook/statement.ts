@@ -249,15 +249,17 @@ export function beyond(text: string, answer: number, known: Knowledge): string[]
   for (const value of values)
     if (value < 0 || value > known.max || !Number.isInteger(value))
       problems.push(`${value} is outside 0–${known.max}`);
+  // One step in the Hunderterfeld is known on its own: 49 + 1, 40 − 1, 47 + 10.
+  const hundredStep = (b: number) => known.hundredSquare && (b === 1 || b === 10);
   for (const { op, a, b, result } of steps) {
     if (op === '+') {
       const kind = plusKind(a, b);
-      if (!known.plus.includes(kind)) problems.push(`${a} + ${b} is ${kind}`);
+      if (!known.plus.includes(kind) && !hundredStep(b)) problems.push(`${a} + ${b} is ${kind}`);
     } else if (op === '−') {
       if (b > a) problems.push(`${a} − ${b} is negative`);
       else {
         const kind = minusKind(a, b);
-        if (!known.minus.includes(kind)) problems.push(`${a} − ${b} is ${kind}`);
+        if (!known.minus.includes(kind) && !hundredStep(b)) problems.push(`${a} − ${b} is ${kind}`);
       }
     } else if (op === '×') {
       if (!timesFits(a, b, known)) problems.push(`${a} × ${b} is not a known fact`);
@@ -272,7 +274,13 @@ function timesFits(a: number, b: number, known: Knowledge): boolean {
   const inTable = (row: number, other: number) => known.tables.includes(row) && other <= 10;
   if (inTable(a, b) || inTable(b, a)) return true;
   if (known.smallProducts && a * b <= 20 && a <= 10 && b <= 10) return true;
-  if (known.doubling && (a === 2 || b === 2) && a * b <= 100) return true;
+  if (known.doubling !== 'none' && (a === 2 || b === 2) && a * b <= 100) {
+    const doubled = a === 2 ? b : a;
+    if (known.doubling === 'all' || doubled % 10 <= 4) return true;
+  }
+  // 5 × 20 c and 2 × 50 c make a euro.
+  if (known.coinsToEuro && a * b === 100 && (a === 20 || a === 50 || b === 20 || b === 50))
+    return true;
   // 3 × 20 dag is 3 × 2 tens.
   if (known.tensProducts) {
     if (b % 10 === 0 && b > 10 && timesFits(a, b / 10, known)) return true;

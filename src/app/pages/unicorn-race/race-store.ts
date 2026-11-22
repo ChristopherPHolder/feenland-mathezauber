@@ -108,8 +108,12 @@ export class RaceStore {
    * and a keepsake Lumi already wears must never be taken away again.
    */
   cupComplete(cup: RaceCup): boolean {
+    return this.tracksToKeepsake(cup) === 0;
+  }
+  /** How many more of a cup's tracks need a finished heat before its keepsake is earned. */
+  tracksToKeepsake(cup: RaceCup): number {
     const done = cupTracks(cup).filter((track) => this.heatsDone(track.stage) > 0).length;
-    return done >= Math.min(KEEPSAKE_TRACKS, cupTracks(cup).length);
+    return Math.max(0, Math.min(KEEPSAKE_TRACKS, cupTracks(cup).length) - done);
   }
   completedCups(): number {
     return raceCups.filter((cup) => this.cupComplete(cup)).length;
