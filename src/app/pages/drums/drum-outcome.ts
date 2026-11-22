@@ -11,6 +11,8 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { Icon } from '@feenland/ui';
 import { LevelWinnings } from '../../shared/level-winnings';
+import { BandExtra } from './drum-band';
+import { DrumBandIcon, DrumBandStrip, extraName } from './drum-band-strip';
 import { DrumChart } from './drum-chart';
 import { patternName } from './drum-intro';
 import { drumText, DrumMessageKey } from './drum-messages';
@@ -28,16 +30,22 @@ export interface DrumResult {
   readonly questions: number;
   readonly picture: PatternPicture;
   readonly saveFailed: boolean;
+  /** The band's extras: how many have joined, levels finished, and who joined with this round. */
+  readonly band: {
+    readonly joined: number;
+    readonly finished: number;
+    readonly fresh: readonly BandExtra[];
+  };
 }
 
 /**
  * The finish card: the stars, the points, tiles for the best streak, on-beat hits and first
- * tries, and the hundred chart the round lit, saved to the pattern gallery. The winnings open
- * over it as it appears.
+ * tries, the hundred chart the round lit (saved to the pattern gallery), and the forest band
+ * with whoever joined it because of this round. The winnings open over it as it appears.
  */
 @Component({
   selector: 'app-drum-outcome',
-  imports: [RouterLink, Icon, DrumChart, LevelWinnings],
+  imports: [RouterLink, Icon, DrumChart, DrumBandIcon, DrumBandStrip, LevelWinnings],
   templateUrl: './drum-outcome.html',
   styleUrl: './drum-outcome.css',
   host: { tabindex: '-1', '[attr.aria-label]': "t('done')" },
@@ -58,6 +66,10 @@ export class DrumOutcome {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => host.focus({ preventScroll: true }));
+  }
+
+  protected name(extra: BandExtra) {
+    return extraName(this.i.locale(), extra);
   }
 
   protected t(key: DrumMessageKey, values: Record<string, string | number> = {}) {

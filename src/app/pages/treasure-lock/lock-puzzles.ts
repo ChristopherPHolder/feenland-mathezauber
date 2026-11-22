@@ -346,6 +346,30 @@ export function createRound(stage: LockStage, random: Random = Math.random): Loc
   return [...locks.sort((a, b) => a.par - b.par), last];
 }
 
+/**
+ * Whether Pip can still get from `value` to the lock's keyhole with its spells, going round the
+ * thorns. Pip can hop past the keyhole with no spell that hops back (only + spells), or end up
+ * 1 short when the smallest hop is +2.
+ */
+export function canReach(
+  puzzle: Pick<LockPuzzle, 'target' | 'max' | 'spells' | 'thorns'>,
+  value: number,
+): boolean {
+  return hopDistances(value, puzzle.max, puzzle.spells, puzzle.thorns)[puzzle.target] >= 0;
+}
+
+/**
+ * The chest whose lock comes back for a second try before the big chest: the one opened with the
+ * fewest keys, the later one on a tie, or none when every chest won all three keys.
+ */
+export function encoreSlot(keys: readonly number[]): number | null {
+  let slot: number | null = null;
+  keys.forEach((won, index) => {
+    if (won < 3 && (slot === null || won <= keys[slot])) slot = index;
+  });
+  return slot;
+}
+
 /** Three keys at par, two for a couple of extra hops, one for any opened lock. */
 export function lockStars(hops: number, par: number): 1 | 2 | 3 {
   return hops <= par ? 3 : hops <= par + 2 ? 2 : 1;

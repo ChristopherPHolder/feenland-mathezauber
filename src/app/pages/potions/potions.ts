@@ -8,16 +8,18 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
@@ -28,10 +30,13 @@ import { potionText, PotionMessageKey } from './potion-messages';
 import {
   blockReason,
   createRound,
+  encorePotion,
   FEVER_STREAK,
   hourglassSeconds,
   isMastered,
   localOps,
+  MAX_ENCORES,
+  mendedStars,
   mix,
   MixStep,
   POTION_PACES,
@@ -58,8 +63,11 @@ import { PotionShelf } from './potion-shelf';
 import { PotionSounds } from './potion-sounds';
 import { saved } from '../../core/saved';
 
+/** A potion of the round; an encore names the missed potion it came back for. */
+type RoundPotion = PotionPuzzle & { readonly encoreOf?: number };
+
 interface Round {
-  readonly potions: readonly PotionPuzzle[];
+  readonly potions: readonly RoundPotion[];
   readonly index: number;
   readonly bottles: readonly FrameBottle[];
   /** The shelf before each mix, so a mix can be undone. */
@@ -71,8 +79,10 @@ interface Round {
   readonly fizzles: number;
   /** Undos and fresh starts on this cauldron: none earns a moon drop. */
   readonly undos: number;
-  /** Stars won per brewed potion. */
+  /** Stars won per brewed potion, by its place in `potions`; an encore can mend a missed one. */
   readonly stars: readonly number[];
+  /** The potion that just won a star back, for its cauldron in the HUD to glow. */
+  readonly mended: number | null;
   readonly score: number;
   /** Coins the last brewed potion paid, for the reward card. */
   readonly gain: number;
@@ -108,6 +118,14 @@ const FIZZLE_DELAY = 1900;
 const BREW_DELAY = 3000;
 /** Waiting this long without a tap makes the controls show what to tap next again. */
 const IDLE_GUIDE = 6000;
+/** In 3D the cauldron takes the last bottle this long after the mix (potion-reward.css --pour). */
+const POUR_WAIT = 1.45;
+/** A dead end fizzes on the shelf this long after the mixing glug. */
+const DEAD_END_WAIT = 0.55;
+/** The band hurries once this share of the hourglass is left. */
+const SAND_HURRY = 0.3;
+/** The clock ticks through the hourglass's last seconds. */
+const SAND_TICKS = 5;
 const OP_KEYS: Readonly<Record<string, PotionOp>> = {
   '+': '+',
   '-': '−',
@@ -130,7 +148,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
     PotionDemo,
     PotionCoach,
   ],
-  providers: [PotionSounds],
+  providers: [GameMusic, PotionSounds],
   templateUrl: './potions.html',
   styleUrls: ['./potions.css', './potions-play.css', './potions-guide.css'],
   host: {
@@ -143,6 +161,7 @@ export class Potions {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PotionSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(PotionScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -180,7 +199,7 @@ export class Potions {
   protected readonly secondsLeft = this.sand.secondsLeft;
   protected readonly status = signal<Status | null>(null);
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
-    const stars = this.round().stars;
+    const stars = this.roundPotionStars();
     return { stars: roundStars(stars), mastered: isMastered(stars) };
   });
   protected readonly saveFailed = this.levelCompletion.saveFailed;
@@ -195,9 +214,14 @@ export class Potions {
 
   protected readonly potion = computed(() => {
     const round = this.round();
-    return round.potions[Math.min(round.index, ROUND_LENGTH - 1)];
+    return round.potions[Math.min(round.index, round.potions.length - 1)];
   });
-  protected readonly big = computed(() => this.round().index === ROUND_LENGTH - 1);
+  /** The big cauldron is always the last potion; encores come back before it. */
+  protected readonly big = computed(() => {
+    const round = this.round();
+    return round.index === round.potions.length - 1;
+  });
+  protected readonly encore = computed(() => this.potion().encoreOf !== undefined);
   protected readonly ready = computed(
     () => this.started() && this.round().phase === 'ready' && !this.coachOpen(),
   );
@@ -214,6 +238,17 @@ export class Potions {
   protected readonly guide = computed(() =>
     this.learning() || this.idle() ? this.nextTap() : null,
   );
+  /**
+   * The buttons that wear the halo. A spell that greys bottles out narrows the bottles left the
+   * way a slip narrows answer choices, until the halo rings the next step of the recipe alone,
+   * so then no bottle glows and only the empty slot on the mix line says "one more bottle".
+   */
+  protected readonly halo = computed(() => {
+    const guide = this.guide();
+    if (guide !== 'second') return guide;
+    const greyed = this.round().bottles.filter((bottle) => this.blocked(bottle));
+    return guideMayRingChoices(greyed) ? guide : null;
+  });
   /** The mix line under the spells: the mix being built, or the last mix and how it went. */
   protected readonly mixLine = computed(() => {
     const last = this.lastMix();
@@ -232,10 +267,16 @@ export class Potions {
     return seconds ? Math.min(1, this.sand.secondsLeft() / seconds) : 0;
   });
   protected readonly fever = computed(() => this.round().streak >= FEVER_STREAK);
-  protected readonly cauldrons = Array.from({ length: ROUND_LENGTH }, (_, index) => index);
   protected readonly starSlots = [1, 2, 3];
-  protected readonly stars = computed(() => roundStars(this.round().stars));
-  protected readonly starsWon = computed(() => this.round().stars.reduce((sum, n) => sum + n, 0));
+  /** Stars of the six potions of the round, mended by their encores; encores add none. */
+  private readonly roundPotionStars = computed(() => {
+    const round = this.round();
+    return round.stars.filter((_, index) => round.potions[index].encoreOf === undefined);
+  });
+  protected readonly stars = computed(() => roundStars(this.roundPotionStars()));
+  protected readonly starsWon = computed(() =>
+    this.roundPotionStars().reduce((sum, n) => sum + n, 0),
+  );
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   /** After two fizzles Olli reminds the child of the level's trick, never of a recipe. */
   protected readonly showHint = computed(() => this.round().fizzles >= 2);
@@ -260,7 +301,7 @@ export class Potions {
     return {
       kind,
       stars,
-      cheer: this.t(cheers[kind]),
+      cheer: this.t(round.mended === null ? cheers[kind] : 'rewardStarBack'),
       coins: this.t('rewardCoins', { n: this.i.format(round.gain) }),
     };
   });
@@ -288,10 +329,21 @@ export class Potions {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
+  private readonly sceneStage = viewChild<ThreeStage<PotionFrame>>('scene');
 
   constructor() {
+    // The last of the sand: the band hurries and the clock ticks.
+    this.music.follow(this.sand, {
+      hurry: (total) => total * SAND_HURRY,
+      ticks: SAND_TICKS,
+      tick: (seconds) => this.music.tick(seconds <= 3),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The brew tune tiptoes quietly on the level page.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('potions', 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -312,13 +364,17 @@ export class Potions {
   protected color(bottle: FrameBottle) {
     return liquid(bottle.id);
   }
-  /** Why a bottle cannot be poured in with the chosen spell, or '' when it can. */
-  protected blockedText(bottle: FrameBottle) {
+  /** Why a bottle cannot be poured in with the chosen spell, or null when it can. */
+  private blocked(bottle: FrameBottle) {
     const round = this.round();
     const first = this.first();
-    if (!first || round.op === null || bottle.id === first.id) return '';
-    const reason = blockReason(first.value, round.op, bottle.value, this.potion().max);
-    return reason ? this.t(reason, { a: first.value, b: bottle.value }) : '';
+    if (!first || round.op === null || bottle.id === first.id) return null;
+    return blockReason(first.value, round.op, bottle.value, this.potion().max);
+  }
+  /** Why a bottle cannot be poured in with the chosen spell, or '' when it can. */
+  protected blockedText(bottle: FrameBottle) {
+    const reason = this.blocked(bottle);
+    return reason ? this.t(reason, { a: this.first()!.value, b: bottle.value }) : '';
   }
   protected paceSeconds(pace: PotionPace) {
     return hourglassSeconds(pace, this.stage().bottles);
@@ -343,6 +399,7 @@ export class Potions {
     this.lastMix.set(null);
     this.coachOpen.set(false);
     this.started.set(true);
+    this.music.play('potions', 1);
     this.sounds.play('start');
     this.startSand();
     this.armIdle();
@@ -371,6 +428,7 @@ export class Potions {
     this.armIdle();
     this.round.set({ ...round, op: round.op === op ? null : op });
     this.status.set(null);
+    if (round.op !== op) this.sounds.play('spell');
   }
 
   private pour(round: Round, firstId: number, op: PotionOp, secondId: number) {
@@ -410,6 +468,7 @@ export class Potions {
     } else if (outcome === 'brewed') {
       this.brew(updated);
     } else {
+      if (updated.bottles.length > 1) this.sounds.play('pour');
       this.fizzle(updated, result);
     }
   }
@@ -426,7 +485,8 @@ export class Potions {
       key: round.bottles.length > 1 ? 'deadEnd' : 'fizzle',
       values: { n: result, target: this.potion().target },
     });
-    this.sounds.play('fizzle');
+    if (round.bottles.length > 1) this.sounds.play('fizzle', { delay: DEAD_END_WAIT });
+    else this.sounds.play('fizzle', { pour: this.pourWait() });
     this.timer = setTimeout(() => {
       this.round.update((r) => ({
         ...r,
@@ -444,6 +504,7 @@ export class Potions {
   private brew(round: Round) {
     this.sand.stop();
     const stars = potionStars(round.fizzles);
+    const { potions, stars: brewed, mended, comesBack } = this.encores(round, stars);
     const streak = stars === 3 ? round.streak + 1 : 0;
     const moon = round.undos === 0 && round.fizzles === 0;
     const coins = potionCoins({
@@ -455,8 +516,10 @@ export class Potions {
     });
     this.round.set({
       ...round,
+      potions,
       phase: 'brewed',
-      stars: [...round.stars, stars],
+      stars: brewed,
+      mended,
       streak,
       score: round.score + coins,
       gain: coins,
@@ -468,10 +531,51 @@ export class Potions {
     if (this.learning()) this.learning.set(this.guidedBrews.add() < GUIDED_BREWS);
     const extras: PotionMessageKey[] = [];
     if (moon) extras.push('moon');
+    if (mended !== null) extras.push('starBack');
+    if (comesBack) extras.push('encoreComing');
     if (streak === FEVER_STREAK) extras.push('fever');
     this.status.set({ key: stars === 3 ? 'brewedPerfect' : 'brewed', extras });
-    this.sounds.play(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'brew');
+    const pour = this.pourWait();
+    this.sounds.play(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'brew', {
+      pour,
+      stars,
+    });
+    if (moon) this.sounds.play('moon', { delay: pour + 0.25 });
+    if (streak === FEVER_STREAK) this.music.streak(streak);
+    this.music.intensity(this.excited());
     this.timer = setTimeout(() => this.advance(), BREW_DELAY);
+  }
+
+  /**
+   * A potion brewed after a fizzle comes back before the big cauldron with the same bottles and a
+   * new number, at most twice a round. Brewing the encore without a fizzle wins one star back.
+   */
+  private encores(round: Round, stars: number) {
+    const current = round.potions[round.index];
+    const brewed = [...round.stars, stars];
+    let mended: number | null = null;
+    if (current.encoreOf !== undefined) {
+      const before = brewed[current.encoreOf];
+      brewed[current.encoreOf] = mendedStars(before, stars);
+      if (brewed[current.encoreOf] > before) mended = current.encoreOf;
+    }
+    const encored = round.potions.filter((potion) => potion.encoreOf !== undefined).length;
+    const comesBack =
+      round.fizzles > 0 &&
+      current.encoreOf === undefined &&
+      round.index < round.potions.length - 1 &&
+      encored < MAX_ENCORES;
+    if (!comesBack) return { potions: round.potions, stars: brewed, mended, comesBack };
+    const again: RoundPotion = {
+      ...encorePotion(
+        this.stage(),
+        current,
+        round.potions.map((potion) => potion.target),
+      ),
+      encoreOf: round.index,
+    };
+    const potions = [...round.potions.slice(0, -1), again, round.potions.at(-1)!];
+    return { potions, stars: brewed, mended, comesBack };
   }
 
   /** Moves on to the next potion now instead of waiting. */
@@ -479,7 +583,7 @@ export class Potions {
     clearTimeout(this.timer);
     const round = this.round();
     if (round.phase !== 'brewed') return;
-    if (round.index + 1 < ROUND_LENGTH) {
+    if (round.index + 1 < round.potions.length) {
       const index = round.index + 1;
       const bottles = this.bottlesFor(round.potions[index], round.nextId);
       this.round.set({
@@ -492,12 +596,14 @@ export class Potions {
         op: null,
         fizzles: 0,
         undos: 0,
+        mended: null,
         sparkle: 'none',
         phase: 'ready',
         nextId: round.nextId + bottles.length,
       });
       this.status.set(null);
       this.lastMix.set(null);
+      this.music.intensity(this.excited());
       this.startSand();
       this.armIdle();
       this.focusBottles();
@@ -507,7 +613,8 @@ export class Potions {
     this.lastMix.set(null);
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
-    this.sounds.play('win');
+    const fanfare = this.music.win(roundStars(round.stars)) / 1000;
+    if (this.newBest()) this.sounds.play('best', { delay: fanfare });
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -525,6 +632,7 @@ export class Potions {
     });
     this.status.set(null);
     this.lastMix.set(null);
+    this.sounds.play('undo');
     this.armIdle();
   }
 
@@ -542,6 +650,7 @@ export class Potions {
     });
     this.status.set(null);
     this.lastMix.set(null);
+    this.sounds.play('undo');
     this.armIdle();
   }
 
@@ -552,11 +661,13 @@ export class Potions {
     this.idle.set(false);
     this.sand.hold('coach');
     this.coachOpen.set(true);
+    this.music.pause();
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     this.sand.release('coach');
     this.armIdle();
     requestAnimationFrame(() =>
@@ -576,6 +687,16 @@ export class Potions {
     if (!seconds) return;
     this.round.update((round) => ({ ...round, sparkle: 'shining' }));
     this.sand.start(seconds);
+  }
+
+  /** The last potion and rainbow fever play with the whole band; otherwise it just plays. */
+  private excited() {
+    return this.big() || this.fever() ? 2 : 1;
+  }
+
+  /** How long the 3D cauldron takes to receive the last bottle; the flat picture has no wait. */
+  private pourWait() {
+    return this.sceneStage()?.ready() ? POUR_WAIT : 0;
   }
 
   /** Keys 1–4 pick bottles, + − × ÷ (or * / :) pick spells, Backspace undoes a mix. */
@@ -643,6 +764,7 @@ export class Potions {
       fizzles: 0,
       undos: 0,
       stars: [],
+      mended: null,
       score: 0,
       gain: 0,
       streak: 0,

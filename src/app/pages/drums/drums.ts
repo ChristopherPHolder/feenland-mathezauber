@@ -19,9 +19,11 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { extrasJoined, finishedLevels, newlyJoined } from './drum-band';
 import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { DrumDemo } from './drum-demo';
@@ -39,6 +41,7 @@ import {
   drumStages,
   drumStars,
   DrumTempo,
+  encoreSolo,
   FREE_BPM,
   GRACE_SECONDS,
   greyedOut,
@@ -60,6 +63,7 @@ import {
   skip,
   startPlay,
   tick,
+  withEncore,
 } from './drum-round';
 import { DrumScores } from './drum-scores';
 import { DrumSounds } from './drum-sounds';
@@ -88,7 +92,7 @@ interface Answered {
 @Component({
   selector: 'app-drums',
   imports: [Icon, GameHeader, ThreeStage, DrumPath, DrumChart, DrumIntro, DrumOutcome, DrumDemo],
-  providers: [DrumSounds],
+  providers: [DrumSounds, GameMusic],
   templateUrl: './drums.html',
   styleUrls: ['./drums.css', './drums-play.css'],
   host: {
@@ -103,6 +107,7 @@ export class Drums {
   private readonly completion = inject(CompletionService);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(DrumSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(DrumScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -117,6 +122,10 @@ export class Drums {
     return next ? ['/adventure', `drums-${next.stage}`] : null;
   });
   protected readonly rows = computed(() => Math.ceil(Math.max(100, this.stage().max) / 10));
+
+  /** Drums levels finished so far, and the band extras they brought: they play in every song. */
+  private readonly finishedCount = computed(() => finishedLevels(this.p.progress().completed));
+  protected readonly extras = computed(() => extrasJoined(this.finishedCount()));
 
   protected readonly tempo = signal<DrumTempo>(this.readTempo());
   protected readonly timed = computed(() => this.tempo() !== 'free');
@@ -268,7 +277,7 @@ export class Drums {
       title: verse === VERSES ? this.t('soloTitle') : this.t('verseTitle', { n: verse + 1 }),
       help:
         verse === VERSES
-          ? this.t('soloHelp')
+          ? this.t(play.encore ? 'soloEncore' : 'soloHelp')
           : spec?.kind === 'call'
             ? this.t('verseCall')
             : this.t('versePath', { n: this.i.format(play.mushrooms[firstIndex].value) }),
@@ -328,6 +337,7 @@ export class Drums {
       held: play.held,
       stepHint: ask !== null && play.misses > 0 ? stepLabel(play.mushrooms[index].step) : null,
       layers: play.stats.layers,
+      extras: this.extras(),
       hits: play.stats.hits,
       bonks: play.stats.bonks,
       solo: play.mushrooms[index]?.verse === VERSES,
@@ -396,6 +406,7 @@ export class Drums {
     this.play.set(step.play);
     this.sounds.play('start');
     this.sounds.setLayers(1);
+    this.sounds.setExtras(this.extras());
     this.apply(step.events);
     this.ticker = setInterval(() => this.advance(), TICK_MS);
     this.watchBeat();
@@ -482,6 +493,7 @@ export class Drums {
           break;
         }
         case 'wrong':
+          this.encore(event.index);
           this.tapped.set({ index: event.index, value: event.value, right: false });
           this.wrongs.update((list) => [...list, event.value]);
           this.sounds.play('bonk');
@@ -517,7 +529,9 @@ export class Drums {
     this.finale.set(true);
     this.sounds.roll(false);
     this.sounds.stopSong();
-    this.sounds.play('win');
+    // The song is over: the winner's fanfare by the stars it earned (drums keeps its own band).
+    const play = this.play();
+    if (play) this.music.win(drumStars(play.stats.firstTry, verseQuestions(play.mushrooms)));
     this.status.set(this.t('done'));
     this.finaleTimer = setTimeout(() => this.complete(), this.calm() ? CALM_FINALE_MS : FINALE_MS);
   }
@@ -538,6 +552,7 @@ export class Drums {
       step: play.mushrooms[1].step,
       start: first.value,
     };
+    const before = this.finishedCount();
     const saved = this.completion.finish({
       levelId: this.levelId(),
       completed: true,
@@ -557,6 +572,11 @@ export class Drums {
       questions,
       picture,
       saveFailed: !saved,
+      band: {
+        joined: this.extras(),
+        finished: this.finishedCount(),
+        fresh: newlyJoined(before, this.finishedCount()),
+      },
     });
     this.finale.set(false);
   }
@@ -640,6 +660,21 @@ export class Drums {
     if (open && typeof dialog.showModal === 'function') dialog.showModal();
     else if (!open && typeof dialog.close === 'function') dialog.close();
     else dialog.toggleAttribute('open', open);
+  }
+
+  /**
+   * A first miss on a verse drum brings it back: the drum solo is rebuilt to run through that
+   * step, so the child meets it again a few beats later. Calls that ask for the number before
+   * run the other way, so they keep the solo as it is.
+   */
+  private encore(index: number) {
+    const play = this.play();
+    const mushroom = play?.mushrooms[index];
+    if (!play || !mushroom || mushroom.verse >= VERSES || mushroom.before || play.misses !== 1)
+      return;
+    const previous = play.mushrooms[index - 1].value;
+    const solo = encoreSolo(this.stage(), previous, mushroom.value, mushroom.seed);
+    if (solo) this.play.set(withEncore(play, solo));
   }
 
   private verseScore(verse: number) {
@@ -772,6 +807,7 @@ export class Drums {
       held: false,
       stepHint: null,
       layers: 1,
+      extras: this.extras(),
       hits: 0,
       bonks: 0,
       solo: false,

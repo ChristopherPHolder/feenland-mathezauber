@@ -1,9 +1,10 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Market } from './market';
-import { MarketTurn, seeded } from './market-levels';
+import { MarketTurn } from './market-levels';
 import { MarketPiggy } from './market-piggy';
 import { piggyTranslations } from './market-piggy-messages';
 import { PiggyStore } from './piggy-store';

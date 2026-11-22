@@ -5,6 +5,7 @@ import {
   drumStage,
   drumStages,
   drumStars,
+  encoreSolo,
   greyedOut,
   Mushroom,
   ruleFor,
@@ -126,5 +127,18 @@ describe('mushroom drums patterns', () => {
     expect(drumStars(24, 36)).toBe(2);
     expect(drumStars(23, 36)).toBe(1);
     expect(drumStars(27, 30)).toBe(3);
+  });
+
+  it('builds an encore solo through the missed step, inside the range', () => {
+    const twos = drumStage('drums-3')!;
+    const solo = encoreSolo(twos, 28, 30, 5)!;
+    expect(solo.map((m) => m.value)).toEqual([24, 26, 28, 30, 32]);
+    expect(solo.map((m) => m.given)).toEqual([true, false, false, false, false]);
+    expect(solo.every((m) => m.verse === 3)).toBe(true);
+    // Near the end of the range the missed drum moves earlier in the run.
+    const back = drumStage('drums-9')!;
+    expect(encoreSolo(back, 2, 1, 5)!.map((m) => m.value)).toEqual([4, 3, 2, 1, 0]);
+    expect(encoreSolo(back, 1, 0, 5)!.map((m) => m.value)).toEqual([4, 3, 2, 1, 0]);
+    expect(encoreSolo(twos, 30, 30, 5)).toBeNull();
   });
 });

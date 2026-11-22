@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -6,15 +7,7 @@ import { of } from 'rxjs';
 import { LocaleService } from '../../core/locale';
 import { PlaytestStore } from '../../core/playtest-store';
 import { Market } from './market';
-import {
-  affordable,
-  changeDue,
-  leftAfter,
-  MarketTurn,
-  purseTotal,
-  seeded,
-  Step,
-} from './market-levels';
+import { affordable, changeDue, leftAfter, MarketTurn, purseTotal, Step } from './market-levels';
 import { marketTranslations } from './market-messages';
 import { Denomination, total } from './market-money';
 import { MarketVoice, pickVoice } from './market-voice';
