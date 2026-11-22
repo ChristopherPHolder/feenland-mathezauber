@@ -100,7 +100,7 @@ export const lessons: readonly Lesson[] = [
   // Chapter 8, pages 151–165: doubling and halving, ×6 and ×8, mental maths.
   lesson(151, '151–153', 8, '2 × 34 = □'),
   lesson(154, '154–156', 8, 'Half of 46 = □'),
-  lesson(157, '157–158', 8, '6 × 7 = □'),
+  lesson(157, '157–158', 8, '7 × 6 = □'),
   lesson(159, '159–161', 8, '7 × 8 = □'),
   lesson(162, '162–164', 8, '54, 58, 62, □'),
   lesson(165, '165', 8, '48 ÷ 8 = □'),
