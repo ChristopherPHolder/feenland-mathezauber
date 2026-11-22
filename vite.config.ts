@@ -72,6 +72,51 @@ export default defineConfig(({ mode }) => ({
         },
       },
       {
+        // Each game keeps to its own folder: what two games share lives in shared/ or core/.
+        files: ['src/app/pages/**/*.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: 'packages/',
+                  message: "Import the design system from '@feenland/ui', not by path.",
+                },
+                {
+                  regex: '^\\.\\./[a-z][a-z-]*/',
+                  message:
+                    "A page must not import another page's folder; move what they share to shared/ or core/.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Home, the games hub and the completion screen summarise other games on purpose, and
+        // specs may wire pages together.
+        files: [
+          'src/app/pages/welcome/**/*.ts',
+          'src/app/pages/games/**/*.ts',
+          'src/app/pages/completion/**/*.ts',
+          'src/app/pages/**/*.spec.ts',
+        ],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: 'packages/',
+                  message: "Import the design system from '@feenland/ui', not by path.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         // Specs may wire the real catalog and pages together.
         files: ['src/app/core/**/*.spec.ts', 'src/app/shared/**/*.spec.ts'],
         rules: {

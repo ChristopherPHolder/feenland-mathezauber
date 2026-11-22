@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { DragonFace, Icon } from '@feenland/ui';
-import { DragonPortraits } from './dragon-portraits';
+import { DragonPortraits } from '../../shared/dragon-portraits';
 import {
   DAY_DRAGONS,
   Dragon,
