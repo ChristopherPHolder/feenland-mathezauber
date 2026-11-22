@@ -45,4 +45,16 @@ describe('crocodile scoring and rewards', () => {
       }),
     ).toEqual({ 'crocodile-1': 240 });
   });
+  it('keeps the best scores of every level and of heron races after a reload', () => {
+    const best = {
+      'crocodile-9': 120,
+      'crocodile-17': 310,
+      'crocodile-1/race': 260,
+      'crocodile-12/race': 405,
+    };
+    expect(parseBestScores({ version: 1, best })).toEqual(best);
+    expect(
+      parseBestScores({ version: 1, best: { 'crocodile-170': 5, 'crocodile-3/slow': 5 } }),
+    ).toEqual({});
+  });
 });
