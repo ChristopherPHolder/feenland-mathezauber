@@ -6,6 +6,7 @@ import {
   checkCrack,
   classifyAnswer,
   comeBack,
+  comebackOrder,
   crack,
   cracksFor,
   createRound,
@@ -32,6 +33,7 @@ import {
   unfused,
   valueOf,
   wrongPile,
+  writtenColumns,
 } from './mine-math';
 
 /** Every order a level can ask, from many seeded rounds. */
@@ -252,6 +254,75 @@ describe('orders', () => {
     expect(next).toHaveLength(8);
     expect(next[6]).toMatchObject({ a: round[1].a, comeback: true });
     expect(next[7].royal).toBe(true);
+  });
+
+  it('brings a missed order back with new numbers for the same treasure', () => {
+    const round = createRound(mineLevels[0], seeded(3));
+    const next = comeBack(round, round[1], { kind: 'build', a: 58, b: 0 });
+    expect(next[6]).toMatchObject({ a: 58, treasure: round[1].treasure, comeback: true });
+  });
+
+  it('draws comeback numbers that ask for the same regroup and were not asked yet', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const random = seeded(seed);
+      for (const stage of [5, 7, 8, 10]) {
+        const level = mineLevel(`mine-${stage}`)!;
+        const round = createRound(level, random);
+        for (let index = 0; index < 6; index++) {
+          const missed = round[index];
+          const back = comebackOrder(level, round, index, random);
+          expect(round.some((o) => o.kind === back.kind && o.a === back.a && o.b === back.b)).toBe(
+            false,
+          );
+          if (missed.kind === 'add')
+            expect(fusesFor(back.a, back.b)).toEqual(fusesFor(missed.a, missed.b));
+          if (missed.kind === 'sub') {
+            expect(cracksFor(back.a, back.b).length > 0).toBe(true);
+            const zero = (n: number) => Math.floor(n / 10) % 10 === 0;
+            expect(zero(back.a)).toBe(zero(missed.a));
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('the written column', () => {
+  it('lines the digits up by place and leaves the answer out', () => {
+    const columns = writtenColumns({ kind: 'add', a: 38, b: 5 }, [0, 0, 0], [0, 0, 0]);
+    expect(columns).toEqual([
+      { place: 0, top: 8, bottom: 5, carry: 0, rewritten: null },
+      { place: 1, top: 3, bottom: null, carry: 0, rewritten: null },
+    ]);
+  });
+
+  it('writes the carried 1 over the next column only after the child fuses', () => {
+    const order = { kind: 'add', a: 456, b: 278 } as const;
+    expect(writtenColumns(order, [1, 0, 0], [0, 0, 0]).map((c) => c.carry)).toEqual([0, 1, 0]);
+    expect(writtenColumns(order, [1, 1, 0], [0, 0, 0]).map((c) => c.carry)).toEqual([0, 1, 1]);
+  });
+
+  it('gives a sum that carries into a new place a column of its own', () => {
+    const columns = writtenColumns({ kind: 'add', a: 95, b: 8 }, [1, 1, 0], [0, 0, 0]);
+    expect(columns).toHaveLength(3);
+    expect(columns[2]).toMatchObject({ top: null, bottom: null, carry: 1 });
+  });
+
+  it('crosses out and rewrites digits as the child cracks, through a zero too', () => {
+    const order = { kind: 'sub', a: 403, b: 128 } as const;
+    expect(writtenColumns(order, [0, 0, 0], [0, 0, 0]).map((c) => c.rewritten)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    // A block cracked: 4 becomes 3 and the empty tens become 10.
+    expect(writtenColumns(order, [0, 0, 0], [0, 0, 1]).map((c) => c.rewritten)).toEqual([
+      null,
+      10,
+      3,
+    ]);
+    // Then a bar: the tens become 9 and the ones 13.
+    expect(writtenColumns(order, [0, 0, 0], [0, 1, 1]).map((c) => c.rewritten)).toEqual([13, 9, 3]);
   });
 });
 

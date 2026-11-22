@@ -12,7 +12,7 @@ import {
   skyLevel,
   skyLight,
 } from './firework-shells';
-import { sparkFade } from './firework-sparks';
+import { particleFade } from '../../shared/three/particles';
 
 const sample = (from: number, to: number, step: number) =>
   Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
@@ -121,10 +121,10 @@ describe('the finale', () => {
 
 describe('a spark fading', () => {
   it('glows up, holds and dims away to nothing', () => {
-    expect(sparkFade(-0.1, 1, 0.1, 0.4)).toBe(0);
-    expect(sparkFade(0.05, 1, 0.1, 0.4)).toBeCloseTo(0.5, 5);
-    expect(sparkFade(0.3, 1, 0.1, 0.4)).toBe(1);
-    expect(sparkFade(0.7, 1, 0.1, 0.4)).toBeCloseTo(0.5, 5);
-    expect(sparkFade(1, 1, 0.1, 0.4)).toBe(0);
+    expect(particleFade(-0.1, 1, 0.1, 0.4)).toBe(0);
+    expect(particleFade(0.05, 1, 0.1, 0.4)).toBeCloseTo(0.5, 5);
+    expect(particleFade(0.3, 1, 0.1, 0.4)).toBe(1);
+    expect(particleFade(0.7, 1, 0.1, 0.4)).toBeCloseTo(0.5, 5);
+    expect(particleFade(1, 1, 0.1, 0.4)).toBe(0);
   });
 });

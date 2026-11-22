@@ -21,6 +21,7 @@ import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { MineColumn } from './mine-column';
 import { DemoKind, MineDemo } from './mine-demo';
 import { MineFrame, MineHelp, MinePhase, NO_HELP } from './mine-frame';
 import {
@@ -29,6 +30,7 @@ import {
   checkCrack,
   classifyAnswer,
   comeBack,
+  comebackOrder,
   COMEBACKS,
   crack,
   createRound,
@@ -62,6 +64,7 @@ import {
   TreasureKind,
   unfused,
   wrongPile,
+  writtenColumns,
 } from './mine-math';
 import { mineText, MineMessageKey } from './mine-messages';
 import { MineScene } from './mine-scene';
@@ -87,6 +90,9 @@ interface Round {
   readonly other: Piles;
   /** Taking away: what is still to pay, pile by pile. */
   readonly owe: Piles;
+  /** This order's fuses and cracks per pile, which the written column follows. */
+  readonly fusedAt: Piles;
+  readonly crackedAt: Piles;
   /** Slips on this order: none makes it a first try. */
   readonly slips: number;
   readonly typed: string;
@@ -149,6 +155,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
     MineScene,
     MineDemo,
     MineTreasure,
+    MineColumn,
   ],
   providers: [MineSounds],
   templateUrl: './mine.html',
@@ -240,6 +247,19 @@ export class Mine {
   protected readonly demoClash = computed(() => {
     const order = this.order();
     return MineDemo.clashes(this.demoKind(), order.a, order.b);
+  });
+  /** Adding and taking away: the sum as a written column that follows the fuses and cracks. */
+  protected readonly written = computed(() => {
+    const order = this.order();
+    if (order.kind !== 'add' && order.kind !== 'sub') return null;
+    const round = this.round();
+    return writtenColumns(order, round.fusedAt, round.crackedAt);
+  });
+  /** The answer row of the written column: empty until typed, the answer once sent. */
+  protected readonly writtenAnswer = computed(() => {
+    const round = this.round();
+    if (round.phase === 'sent') return this.answerText();
+    return this.answering() ? round.typed : '';
   });
   protected readonly turns = computed(() => this.round().orders.length);
   protected readonly orderSlots = computed(() =>
@@ -549,6 +569,7 @@ export class Mine {
     this.round.set({
       ...round,
       cart: fuse(round.cart, place),
+      fusedAt: this.withPile(round.fusedAt, place, round.fusedAt[place] + 1),
       help: NO_HELP,
       fuses: round.fuses + 1,
       regroups: round.regroups + 1,
@@ -610,6 +631,7 @@ export class Mine {
     this.round.set({
       ...round,
       cart: crack(round.cart, place),
+      crackedAt: this.withPile(round.crackedAt, place, round.crackedAt[place] + 1),
       help: NO_HELP,
       cracks: round.cracks + 1,
       regroups: round.regroups + 1,
@@ -723,7 +745,13 @@ export class Mine {
     const comes = !firstTry && !order.comeback && !order.royal && round.comebacks < COMEBACKS;
     this.round.set({
       ...round,
-      orders: comes ? comeBack(round.orders, order) : round.orders,
+      orders: comes
+        ? comeBack(
+            round.orders,
+            order,
+            comebackOrder(this.level(), round.orders, round.index, this.random),
+          )
+        : round.orders,
       comebacks: round.comebacks + (comes ? 1 : 0),
       phase: 'sent',
       help: NO_HELP,
@@ -765,6 +793,7 @@ export class Mine {
       extras,
     });
     this.sounds.play('chime', streak * 2);
+    this.sounds.play('roll');
     if (lodeStarts) this.sounds.play('lode');
     this.timer = setTimeout(() => this.advance(), SEND_DELAY);
   }
@@ -924,6 +953,12 @@ export class Mine {
     this.idle.set(false);
   }
 
+  /** The status only repeats what the scroll and the step line show: the order or "count". */
+  protected statusRepeats() {
+    const key = this.status()?.key;
+    return !!key && (key.startsWith('order') || key === 'askCount');
+  }
+
   protected statusText() {
     const status = this.status();
     if (!status) return '';
@@ -964,6 +999,8 @@ export class Mine {
       cart: startPiles(order),
       other: order.kind === 'add' ? pilesOf(order.b) : EMPTY,
       owe: order.kind === 'sub' ? pilesOf(order.b) : EMPTY,
+      fusedAt: EMPTY,
+      crackedAt: EMPTY,
       slips: 0,
       typed: '',
       choices: [],
@@ -984,6 +1021,8 @@ export class Mine {
       cart: EMPTY,
       other: EMPTY,
       owe: EMPTY,
+      fusedAt: EMPTY,
+      crackedAt: EMPTY,
       slips: 0,
       typed: '',
       choices: [],
