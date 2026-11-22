@@ -1,10 +1,13 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { CrocodileArt } from './crocodile-art';
 import { crocodileText, CrocodileMessageKey } from './crocodile-messages';
 import { comparisonStage } from './comparison';
-import { Hat, hats } from './crocodile-score';
-/** Kiki’s hat collection: one hat per level, earned with two stars. */
+import { Hat, HatId, hats } from './crocodile-score';
+/**
+ * Kiki’s hat collection: one hat per level, earned with two stars, listed in level order. A hat
+ * she owns is a button that puts it on her.
+ */
 @Component({
   selector: 'app-hat-wardrobe',
   imports: [CrocodileArt],
@@ -12,22 +15,42 @@ import { Hat, hats } from './crocodile-score';
     <h3 id="hats-title">{{ t('hats') }}</h3>
     <ul class="hat-list">
       @for (entry of hats; track entry.id) {
-        <li class="hat-slot" [class.owned]="owns(entry)" [class.new]="fresh()?.id === entry.id">
-          <span class="hat-art">
-            <app-crocodile kind="hat" [hat]="entry.id" />
-            @if (!owns(entry)) {
+        <li
+          class="hat-slot"
+          [class.owned]="owns(entry)"
+          [class.worn]="worn() === entry.id"
+          [class.new]="fresh()?.id === entry.id"
+        >
+          @if (owns(entry)) {
+            <button
+              class="hat-pick"
+              type="button"
+              [attr.aria-pressed]="worn() === entry.id"
+              [attr.aria-label]="label(entry)"
+              (click)="wear.emit(entry.id)"
+            >
+              <span class="hat-art"><app-crocodile kind="hat" [hat]="entry.id" /></span>
+              <span class="hat-name" aria-hidden="true">{{ t(entry.name) }}</span>
+            </button>
+          } @else {
+            <span class="hat-art">
+              <app-crocodile kind="hat" [hat]="entry.id" />
               <span class="hat-level">{{ t('hatLevel', { n: position(entry.stage) }) }}</span>
-            }
-          </span>
-          <span class="hat-name" aria-hidden="true">{{ t(entry.name) }}</span>
-          <span class="sr-only">{{ label(entry) }}</span>
+            </span>
+            <span class="hat-name" aria-hidden="true">{{ t(entry.name) }}</span>
+            <span class="sr-only">{{ label(entry) }}</span>
+          }
         </li>
       }
     </ul>
     <p class="hats-help">{{ t('hatsHelp') }}</p>
   </section>`,
   styles: `
+    :host {
+      display: block;
+    }
     .wardrobe {
+      container-type: inline-size;
       margin-top: 28px;
       padding-top: 20px;
       border-top: 2px dashed #cfe1d4;
@@ -37,9 +60,11 @@ import { Hat, hats } from './crocodile-score';
       font-size: 20px;
       margin: 0 0 12px;
     }
+    /* Seventeen hats in rows that end evenly (5, 6 or 9 a row), sized to the wardrobe itself,
+       which is narrower in the outcome column than on the start page. */
     .hat-list {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: repeat(var(--columns, 5), minmax(0, 1fr));
       gap: 8px;
       list-style: none;
       margin: 0;
@@ -54,10 +79,35 @@ import { Hat, hats } from './crocodile-score';
       border-radius: 14px;
       background: #fff;
     }
+    .hat-slot.owned {
+      padding: 0;
+      box-shadow: inset 0 0 0 2px #f2d27a;
+    }
+    .hat-pick {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      inline-size: 100%;
+      block-size: 100%;
+      min-block-size: 44px;
+      padding: 8px 4px;
+      border: 0;
+      border-radius: inherit;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .hat-pick:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
     .hat-art {
       position: relative;
       display: block;
-      width: 56px;
+      inline-size: min(56px, 100%);
     }
     /* A hat still to win is a soft silhouette with the level that wins it, not a padlock. */
     .hat-slot:not(.owned) {
@@ -66,9 +116,6 @@ import { Hat, hats } from './crocodile-score';
     .hat-slot:not(.owned) app-crocodile {
       filter: brightness(0);
       opacity: 0.16;
-    }
-    .owned {
-      box-shadow: inset 0 0 0 2px #f2d27a;
     }
     .hat-level {
       position: absolute;
@@ -82,6 +129,14 @@ import { Hat, hats } from './crocodile-score';
       font-size: 11px;
       font-weight: 600;
       white-space: nowrap;
+    }
+    /* The hat Kiki has on stands out with a gold ring, and pops a little when picked. */
+    .hat-slot.worn {
+      background: #fff6d6;
+      box-shadow: inset 0 0 0 3px #a86f00;
+    }
+    .hat-slot.worn app-crocodile {
+      scale: 1.12;
     }
     .hat-slot.new {
       background: #ffe3ee;
@@ -111,12 +166,40 @@ import { Hat, hats } from './crocodile-score';
       white-space: nowrap;
       border: 0;
     }
-    @media (max-width: 640px) {
-      .hat-list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+    @media (prefers-reduced-motion: no-preference) {
+      .hat-slot app-crocodile {
+        transition: scale 0.2s ease-out;
       }
     }
-    /* A phone on its side: the seven hats in one row, names left out (each has a label). */
+    @container (min-width: 400px) {
+      .hat-list {
+        --columns: 6;
+      }
+    }
+    @container (min-width: 620px) {
+      .hat-list {
+        --columns: 9;
+      }
+    }
+    @media (max-width: 640px) {
+      .hat-list {
+        gap: 6px;
+      }
+      .hat-slot,
+      .hat-pick {
+        padding: 6px 2px;
+      }
+      .hat-slot.owned {
+        padding: 0;
+      }
+      .hat-art {
+        inline-size: min(44px, 100%);
+      }
+      .hat-name {
+        font-size: 11px;
+      }
+    }
+    /* A phone on its side: small hats in two rows, names left out (each has a label). */
     @media (orientation: landscape) and (max-height: 500px) {
       .wardrobe {
         margin-top: 6px;
@@ -127,18 +210,25 @@ import { Hat, hats } from './crocodile-score';
         margin-bottom: 4px;
       }
       .hat-list {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
+        --columns: 9;
         gap: 4px;
       }
-      .hat-slot {
+      .hat-slot,
+      .hat-pick {
         padding: 6px 2px;
       }
-      .hat-art {
-        width: 34px;
+      .hat-slot.owned {
+        padding: 0;
       }
-      .hat-name,
-      .hats-help {
+      .hat-art {
+        inline-size: 30px;
+      }
+      .hat-name {
         display: none;
+      }
+      .hats-help {
+        font-size: 12px;
+        margin-top: 4px;
       }
     }
   `,
@@ -146,6 +236,9 @@ import { Hat, hats } from './crocodile-score';
 export class HatWardrobe {
   readonly owned = input.required<readonly Hat[]>();
   readonly fresh = input<Hat | null>(null);
+  /** The hat Kiki has on. */
+  readonly worn = input<HatId | 'none'>('none');
+  readonly wear = output<HatId>();
   protected readonly hats = hats;
   private readonly i = inject(LocaleService);
   protected t(key: CrocodileMessageKey, values: Record<string, string | number> = {}) {

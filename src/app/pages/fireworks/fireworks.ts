@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
@@ -135,7 +137,7 @@ const IDLE_MS = 6000;
     FireworkCoach,
     FireworkFuse,
   ],
-  providers: [FireworkSounds],
+  providers: [GameMusic, FireworkSounds],
   templateUrl: './fireworks.html',
   styleUrls: ['./fireworks.css', './fireworks-play.css'],
   host: {
@@ -148,6 +150,7 @@ export class Fireworks {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(FireworkSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(FireworkScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -256,6 +259,10 @@ export class Fireworks {
     effect(() => {
       if (this.started()) this.p.explore('numbers');
     });
+    // The festival band plays softly on the level page.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('fireworks', 0));
+    });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
 
@@ -300,6 +307,7 @@ export class Fireworks {
     this.newBest.set(false);
     this.newShape.set(false);
     this.started.set(true);
+    this.music.play('fireworks', 1);
     this.sounds.play('start');
     this.launch();
   }
@@ -388,13 +396,14 @@ export class Fireworks {
       blooms: round.blooms + 1,
     });
     this.hatchery.warm();
-    this.sounds.play('aah');
+    this.sounds.play('aah', { streak: firstLook ? streak : 0 });
     const extras: FireworkMessageKey[] = [];
     if (firstLook) extras.push('rightFirst');
     if (startsBigShow) {
       extras.push('bigShowBanner');
       this.showBanner('bigShow');
-      this.sounds.play('bigShow');
+      this.sounds.play('bigShow', { delay: 0.4 });
+      this.music.intensity(2);
     }
     this.status.set({ key: 'right', values: { sentence: this.sentence() }, extras });
     if (finale) this.later(() => this.show(), BLOOM * 1000);
@@ -420,6 +429,7 @@ export class Fireworks {
       fizzles: round.fizzles + 1,
     });
     this.sounds.play('fizzle');
+    this.music.intensity(this.finale() ? 2 : 1);
     this.status.set({ key: hint });
     this.later(() => this.glow(), FIZZLE * 1000);
   }
@@ -471,6 +481,7 @@ export class Fireworks {
     if (index === FINALE) {
       this.showBanner('finale');
       this.sounds.play('finale');
+      this.music.intensity(2);
       this.status.set({ key: 'finaleBanner' });
       this.later(() => this.launch(), BANNER_MS);
     } else this.launch();
@@ -479,7 +490,9 @@ export class Fireworks {
   /** Every firework of the round goes up together, then the finish card. */
   private show() {
     this.round.update((r) => ({ ...r, phase: 'show', shows: r.shows + 1 }));
+    // The whole sky goes up to the winner's fanfare.
     this.sounds.play('show');
+    this.music.win(this.stars());
     this.status.set({ key: 'showTitle', extras: ['showHelp'] });
     this.later(() => this.finish(), (this.calm() ? SHOW / 2 : SHOW) * 1000);
   }
@@ -490,6 +503,8 @@ export class Fireworks {
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.newShape.set(this.scores.collect(this.level().shape));
+    if (this.newBest()) this.sounds.play('best', { delay: 0.3 });
+    if (this.newShape()) this.sounds.play('shape', { delay: this.newBest() ? 1.2 : 0.3 });
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -605,11 +620,13 @@ export class Fireworks {
     this.stopTimers();
     this.banner.set(null);
     this.coaching.set(true);
+    this.music.pause();
   }
 
   /** Picks the show up again; a burst that was glowing glows again, for free. */
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
     const phase = this.phase();
     if (phase === 'launch' || phase === 'look' || phase === 'fade' || phase === 'fizzle')
       this.glow();

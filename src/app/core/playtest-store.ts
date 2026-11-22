@@ -27,6 +27,12 @@ export class PlaytestStore {
       this.saveFailed.set(true);
     }
   }
+  /** The sound button in every game: switches music and effects off together, or both on. */
+  toggleSound() {
+    const on = this.audio().music || this.audio().effects;
+    this.audio.update((settings) => ({ ...settings, music: !on, effects: !on }));
+    this.write('audio', JSON.stringify(this.audio()));
+  }
   toggle(key: keyof AudioSettings) {
     this.audio.update((settings) => ({ ...settings, [key]: !settings[key] }));
     this.write('audio', JSON.stringify(this.audio()));

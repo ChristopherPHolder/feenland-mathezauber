@@ -49,6 +49,7 @@ import { SlipCallout, SlipKind } from './slip-callout';
 import { LostProgress } from './lost-progress';
 import { ruleHint } from './rule-hint';
 import { GameAudio } from '../../shared/game-audio';
+import { GameMusic } from '../../shared/game-music';
 import { gameText, GameMessageKey } from './game-messages';
 import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
 @Component({
@@ -68,7 +69,7 @@ import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
     LostProgress,
     LevelWinnings,
   ],
-  providers: [GameAudio],
+  providers: [GameAudio, GameMusic],
   templateUrl: './fairy-defense.component.html',
   styleUrl: './fairy-defense.component.css',
   host: {
@@ -335,6 +336,7 @@ export class FairyDefenseComponent {
       const timer = setInterval(() => {
         const left = Math.max(0, this.thinkingTime() - 1);
         this.thinkingTime.set(left);
+        if (left > 0 && left <= 5) this.audio.tick(left <= 3);
         if (left === 0) this.runOutOfTime();
       }, 1000);
       cleanup(() => clearInterval(timer));
@@ -342,6 +344,16 @@ export class FairyDefenseComponent {
     effect(() => {
       this.audio.updateVoice(this.i.locale());
     });
+    // The band speeds up while the ring is nearly empty, and plays fuller on a streak.
+    effect(() =>
+      this.audio.hurry(
+        this.started() &&
+          !this.paused() &&
+          this.battle().phase === 'ready' &&
+          this.settingsModel().pace !== 'relaxed' &&
+          this.thinkingTime() <= 8,
+      ),
+    );
     inject(DestroyRef).onDestroy(() => {
       this.clearTurn();
       clearTimeout(this.slipTimer);
@@ -385,7 +397,7 @@ export class FairyDefenseComponent {
     this.fullExplanation.set(number === 1 && !this.hasPlayed());
     this.hasPlayed.set(true);
     this.store.write('tutorial-seen', 'true');
-    this.audio.start();
+    this.audio.start('castle');
     this.audio.speak(this.message());
     this.showSlip(training ? 'practice' : this.battle().wave.boss ? 'boss' : 'wave');
     this.focusSpells();
@@ -429,11 +441,15 @@ export class FairyDefenseComponent {
     if (resolved.phase === 'transforming') this.hatchery.warm();
     this.rememberFact(resolved);
     this.audio.effect(
-      resolved.phase === 'lost' || resolved.damaged
-        ? 'damage'
-        : resolved.phase === 'transforming'
-          ? 'correct'
-          : 'wrong',
+      resolved.phase === 'lost'
+        ? 'lost'
+        : resolved.damaged
+          ? 'damage'
+          : resolved.phase === 'transforming'
+            ? 'correct'
+            : 'wrong',
+      // A run of first tries lifts the chime, and a lightning spell lifts it a little more.
+      { streak: resolved.streak + (struckLightning(resolved) ? 2 : 0) },
     );
     this.audio.speak(this.message());
     if (resolved.phase === 'transforming')
@@ -455,7 +471,7 @@ export class FairyDefenseComponent {
         this.battle.update((state) => advance(state));
         this.thinkingTime.set(this.thinkingTotal());
         if (this.battle().phase === 'complete') {
-          this.audio.effect('complete');
+          this.audio.effect('complete', { stars: this.earnedStars() });
           const state = this.battle();
           if (!this.training())
             this.campaign.complete({
@@ -539,7 +555,7 @@ export class FairyDefenseComponent {
     this.paused.set(false);
     if (this.pausedAt) this.turnStarted += Date.now() - this.pausedAt;
     this.pausedAt = 0;
-    if (this.started()) this.audio.start();
+    if (this.started()) this.audio.start('castle');
     if (this.pending) this.armTimer();
     this.returnFocus?.focus();
   }

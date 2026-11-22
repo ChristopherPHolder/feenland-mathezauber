@@ -19,6 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
@@ -139,6 +140,10 @@ interface Round {
 const PACE_KEY = 'feenland.bakery-pace.v1';
 const ADVANCE_DELAY = 4200;
 const BANNER_TIME = 2600;
+/** The band speeds up for the oven timer's last seconds (at most its last third). */
+const HURRY_MS = 5000;
+/** The oven door shuts before its bell rings, in seconds. */
+const BELL_AFTER_DOOR = 0.45;
 const NO_COUNTERS: Counters = {
   chops: 0,
   turns: 0,
@@ -164,7 +169,7 @@ const NO_COUNTERS: Counters = {
     BakeryDemo,
     BakeryCoach,
   ],
-  providers: [BakerySounds],
+  providers: [GameMusic, BakerySounds],
   templateUrl: './bakery.html',
   styleUrls: ['./bakery.css', './bakery-play.css', './bakery-guide.css'],
   host: {
@@ -176,6 +181,7 @@ export class Bakery {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(BakerySounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(BakeryScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -504,6 +510,16 @@ export class Bakery {
     };
   });
 
+  /**
+   * How hard the band plays: calm on the level card, playing during a round, everything for a
+   * golden streak or the cake. Null once the round is done, when the fanfare has the stage.
+   */
+  private readonly musicLevel = computed(() => {
+    if (!this.started()) return 0;
+    if (this.round().complete) return null;
+    return this.golden() || this.cake() ? 2 : 1;
+  });
+
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly boardRef = viewChild<ElementRef<HTMLElement>>('board');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -514,8 +530,20 @@ export class Bakery {
   private drag: { pointer: number; dir: CutDir | null } | null = null;
 
   constructor() {
+    // The band hurries for the oven's last seconds, and the timer ticks the last three.
+    this.music.follow(this.oven, {
+      hurry: (total) => Math.min(HURRY_MS / 1000, total / 3),
+      tick: (seconds) => this.sounds.play('tick', seconds),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    effect(() => {
+      const level = this.musicLevel();
+      untracked(() => {
+        if (level === 0) this.music.play('bakery', 0);
+        else if (level !== null) this.music.intensity(level);
+      });
     });
     // Measure the board so the knife and piece targets sit on the tray, in 3D and flat.
     effect(() => {
@@ -563,6 +591,7 @@ export class Bakery {
     this.newBest.set(false);
     this.treatAdded.set(false);
     this.started.set(true);
+    this.music.play('bakery', 1);
     this.sounds.play('start');
     this.beginOrder();
     this.armIdle();
@@ -793,7 +822,7 @@ export class Bakery {
       help: null,
       entry: '',
     });
-    this.sounds.play('ding', round.streak);
+    this.sounds.play('ding', round.streak, 0.1);
     // A little longer than a plain bake: there are two sums to compare.
     this.timer = setTimeout(() => this.next(), ADVANCE_DELAY + 1500);
   }
@@ -887,9 +916,9 @@ export class Bakery {
     });
     if (this.guidedBakes.add() >= GUIDED_BAKES) this.learning.set(false);
     this.sounds.play('oven');
-    this.sounds.play('ding', streak);
+    this.sounds.play('ding', streak, BELL_AFTER_DOOR);
     if (streak === GOLDEN_STREAK) {
-      this.sounds.play('trumpet');
+      this.sounds.play('trumpet', 0, BELL_AFTER_DOOR + 0.3);
       this.showBanner('goldenBanner');
     }
     if (!stage.anotherWay || memory) this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
@@ -926,7 +955,10 @@ export class Bakery {
         note: null,
         help: null,
       });
-      if (index === ROUND_LENGTH - 1) this.showBanner('cakeBanner');
+      if (index === ROUND_LENGTH - 1) {
+        this.showBanner('cakeBanner');
+        this.sounds.play('cake');
+      }
       this.beginOrder();
       return;
     }
@@ -936,9 +968,14 @@ export class Bakery {
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.treatAdded.set(result.treat);
-    this.sounds.play('jingle');
+    // The winner's fanfare by stars, then the new best and the treat once it has played.
+    let after = this.music.win(stars) / 1000;
+    if (result.best) {
+      this.sounds.play('best', 0, after);
+      after += 0.9;
+    }
+    if (result.treat) this.sounds.play('treat', 0, after);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-    void stars;
   }
 
   private slip(order: OrderState, help: Help | undefined) {
@@ -1190,12 +1227,14 @@ export class Bakery {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.oven.hold('coach');
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     this.oven.release('coach');
     this.armIdle();
     requestAnimationFrame(() =>

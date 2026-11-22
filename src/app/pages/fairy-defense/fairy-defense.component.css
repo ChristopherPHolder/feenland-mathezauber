@@ -107,7 +107,7 @@
 .tricky-facts li {
   padding: 2px 10px;
   border-radius: var(--radius-button);
-  background: #fff1cb;
+  background: var(--warm-ground);
   color: var(--ink);
   font-size: 20px;
   font-weight: 600;

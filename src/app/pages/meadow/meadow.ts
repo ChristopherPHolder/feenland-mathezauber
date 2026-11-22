@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,6 +19,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -52,6 +54,7 @@ import {
   meadowPosition,
   meadowStage,
   meadowStages,
+  mixUp,
   POINTS,
   Question,
   questionHelp,
@@ -160,7 +163,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
     MeadowDemo,
     MeadowScene,
   ],
-  providers: [MeadowSounds],
+  providers: [GameMusic, MeadowSounds],
   templateUrl: './meadow.html',
   styleUrls: ['./meadow.css', './meadow-play.css', './meadow-fit.css'],
   host: {
@@ -175,6 +178,7 @@ export class Meadow {
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sounds = inject(MeadowSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(MeadowScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped for a seeded random in tests and screenshots. */
@@ -318,6 +322,17 @@ export class Meadow {
     };
   });
 
+  /**
+   * How hard the band plays: calm on the level card, playing during a round, everything while
+   * the fireflies are lit or on the last page. Null once the round is done, for the fanfare.
+   */
+  private readonly musicLevel = computed(() => {
+    if (!this.started()) return 0;
+    const round = this.round();
+    if (round.complete) return null;
+    return this.fireflies() || round.index === round.sheets.length - 1 ? 2 : 1;
+  });
+
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly ticking = signal(false);
   private ticker?: ReturnType<typeof setInterval>;
@@ -330,6 +345,13 @@ export class Meadow {
   constructor() {
     effect(() => {
       if (this.started()) this.p.explore('numbers');
+    });
+    effect(() => {
+      const level = this.musicLevel();
+      untracked(() => {
+        if (level === 0) this.music.play('meadow', 0);
+        else if (level !== null) this.music.intensity(level);
+      });
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -356,6 +378,7 @@ export class Meadow {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('meadow', 1);
     this.sounds.play('start');
     this.startSheet(0);
     this.armIdle();
@@ -365,6 +388,7 @@ export class Meadow {
 
   private startSheet(index: number) {
     const sheet = this.round().sheets[index];
+    if (index > 0 && index === this.round().sheets.length - 1) this.sounds.play('last');
     if (sheet.plan.count) {
       this.clockBase = 0;
       this.now.set(0);
@@ -387,6 +411,25 @@ export class Meadow {
       });
       this.startClock();
       this.focus('.tally-button');
+    } else if (sheet.plan.fix) {
+      this.patch({
+        index,
+        phase: 'chart',
+        count: null,
+        values: sheet.values,
+        drawn: mixUp(sheet.values, sheet.plan, this.random),
+        questions: [],
+        question: 0,
+        missed: null,
+        encored: false,
+        entry: '',
+        slips: 0,
+        help: null,
+        wrong: [],
+        reward: null,
+        note: { key: 'fixIntro' },
+      });
+      this.focusChart();
     } else {
       this.patch({
         index,
@@ -461,7 +504,7 @@ export class Meadow {
     if (result.result === 'counted') {
       const n = result.state.tally[category];
       const fresh = this.scores.see(result.walker.kind);
-      this.sounds.play(n % 5 === 0 ? 'bundle' : 'tick');
+      this.sounds.play(n % 5 === 0 ? 'bundle' : 'tick', n);
       this.patch({
         count: result.state,
         score: round.score + POINTS.counted,
@@ -519,9 +562,14 @@ export class Meadow {
       top: axisTop(plan, values),
     };
     this.patch({ made });
-    if (plan.draw) {
+    if (plan.fix) {
+      // Fern draws this chart from the child's tally, with one mistake to find.
+      const drawn = mixUp(values, plan, this.random);
+      this.patch({ phase: 'chart', count, values, drawn, note: { key: 'fixIntro' } });
+      this.focusChart();
+    } else if (plan.draw) {
       this.patch({ phase: 'chart', count, values, drawn: values.map(() => 0), note });
-      this.focus(plan.chart === 'bar' ? '.track' : '.tool:not([disabled])');
+      this.focusChart();
     } else {
       this.patch({
         phase: 'ask',
@@ -550,6 +598,19 @@ export class Meadow {
     const round = this.round();
     if (round.phase !== 'chart' || round.reward) return;
     const mistakes = chartMistakes(round.drawn, round.values);
+    if (mistakes.length && this.plan().fix) {
+      // Finding Fern's mistake is the task: the help names the rule, never the row.
+      this.sounds.play('oops');
+      this.patch({
+        slips: round.slips + 1,
+        streak: 0,
+        wrong: [],
+        help: null,
+        counters: { ...round.counters, slips: round.counters.slips + 1 },
+        note: { key: round.slips ? 'fixWrongAgain' : 'fixWrong' },
+      });
+      return;
+    }
     if (mistakes.length) {
       const first = mistakes[0];
       this.sounds.play('oops');
@@ -586,7 +647,7 @@ export class Meadow {
   protected type(digit: number) {
     if (this.phase() !== 'ask' || this.picking() || this.round().reward) return;
     const entry = this.round().entry;
-    if (entry.length >= 2) return;
+    if (entry.length >= 3) return;
     this.patch({ entry: entry === '0' ? String(digit) : entry + digit });
   }
 
@@ -651,7 +712,15 @@ export class Meadow {
       wrong: [],
       entry: '',
       counters: { ...round.counters, rights: round.counters.rights + 1 },
-      note: { key: chart ? 'chartRight' : firstTry ? 'right' : 'rightAgain' },
+      note: {
+        key: chart
+          ? this.plan().fix
+            ? 'fixRight'
+            : 'chartRight'
+          : firstTry
+            ? 'right'
+            : 'rightAgain',
+      },
     });
     if (this.guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
     this.sounds.play('right', streak);
@@ -718,8 +787,11 @@ export class Meadow {
     }
     this.patch({ complete: true, reward: null });
     this.levelCompletion.record();
-    this.newBest.set(this.scores.finish(this.levelId(), this.round().score));
-    this.sounds.play('jingle');
+    const best = this.scores.finish(this.levelId(), this.round().score);
+    this.newBest.set(best);
+    // The winner's fanfare by stars, then the new best once it has played.
+    const ms = this.music.win(this.stars());
+    if (best) this.sounds.play('best', 0, ms / 1000);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -745,11 +817,14 @@ export class Meadow {
     const kinds = this.kinds();
     const a = kinds[question.a];
     const b = kinds[question.b];
+    const c = kinds[question.c ?? -1];
     const values = {
       a: a ? this.of(a) : '',
       b: b ? this.of(b) : '',
+      c: c ? this.of(c) : '',
       pa: a ? this.plural(a) : '',
       pb: b ? this.plural(b) : '',
+      pc: c ? this.plural(c) : '',
     };
     const keys: Record<Question['kind'], MeadowMessageKey> = {
       howMany: 'qHowMany',
@@ -758,6 +833,8 @@ export class Meadow {
       more: 'qMore',
       pair: 'qPair',
       total: 'qTotal',
+      together: 'qTogether',
+      fewer: 'qFewer',
     };
     return this.t(keys[question.kind], values);
   }
@@ -785,8 +862,17 @@ export class Meadow {
     const help = this.round().help;
     const question = this.question();
     if (!help || !question) return '';
-    const a = this.kinds()[question.a];
-    return this.t(help.key, { pa: a ? this.plural(a) : '', n: this.plan().scale });
+    const name = (index: number | undefined) => {
+      const kind = this.kinds()[index ?? -1];
+      return kind ? this.plural(kind) : '';
+    };
+    return this.t(help.key, {
+      pa: name(question.a),
+      pb: name(question.b),
+      pc: name(question.c),
+      px: name(help.forgot),
+      n: this.plan().scale,
+    });
   }
 
   protected tallyLabel(index: number) {
@@ -854,12 +940,14 @@ export class Meadow {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.stopClock();
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     if (this.phase() === 'count' && !this.document.hidden) this.startClock();
     this.armIdle();
     requestAnimationFrame(() =>
@@ -893,6 +981,10 @@ export class Meadow {
     clearInterval(this.ticker);
     this.ticker = undefined;
     this.ticking.set(false);
+  }
+
+  private focusChart() {
+    this.focus(this.plan().chart === 'bar' ? '.track' : '.tool:not([disabled])');
   }
 
   private focusAnswer() {

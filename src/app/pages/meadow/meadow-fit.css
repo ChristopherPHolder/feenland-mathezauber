@@ -18,6 +18,25 @@
     height: calc(var(--rows, 3) * 46px + 36px);
   }
 }
+/* Picture rows being drawn are as tall as the + and − stack beside them. */
+@media (orientation: portrait), (min-height: 521px) {
+  .play-area[data-phase='chart'][data-chart='picture'] .draw-chart {
+    height: calc(var(--rows, 3) * 68px + 54px);
+  }
+}
+/* Reading bars on an upright screen: the chart gets a fixed share and the meadow keeps the
+   rest, instead of shrinking to a strip above a chart taller than it needs. */
+@media (orientation: portrait) {
+  .play-area[data-chart='bar'][data-phase='ask'],
+  .play-area[data-chart='bar'][data-phase='page'] {
+    grid-template-rows: minmax(84px, 1fr) auto;
+  }
+  .play-area[data-chart='bar'][data-phase='ask'] .read-chart,
+  .play-area[data-chart='bar'][data-phase='page'] .read-chart {
+    flex: none;
+    height: clamp(170px, calc(52dvh - 262px), 400px);
+  }
+}
 
 /* Upright tablets: tall buttons with big creatures and marks under the meadow. */
 @media (orientation: portrait) and (min-width: 700px) {
@@ -95,5 +114,43 @@
   }
   .outcome-help {
     display: none;
+  }
+}
+
+/* Sideways phones: a picture chart being drawn gets the wider half, so its pictures stay big
+   next to the −, + and ½ buttons; the tally beside it needs less room. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .play-area[data-phase='chart'][data-chart='picture'] .controls {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  /* A two-line hint above the tally still leaves room for Finished. */
+  .play-area[data-phase='chart'] .tally-card {
+    height: calc(var(--rows, 3) * 32px + 28px);
+  }
+  .play-area[data-phase='chart'] .check {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  /* Fern's hint goes under the chart, so a long question and the hint never push the number
+     pad off the screen. */
+  .play-area[data-phase='ask'] .ask {
+    display: contents;
+  }
+  .play-area[data-phase='ask'] .read-chart {
+    grid-row: 1 / span 3;
+    height: calc(100dvh - var(--safe-y) - 196px);
+  }
+  .play-area[data-phase='ask'] .ask .status {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .play-area[data-phase='ask'] .question {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .play-area[data-phase='ask'] ui-number-pad,
+  .play-area[data-phase='ask'] .choices {
+    grid-column: 2;
+    grid-row: 2 / span 3;
   }
 }

@@ -16,27 +16,25 @@ import {
   Shape,
   SphereGeometry,
   SRGBColorSpace,
+  TorusGeometry,
   Vector3,
 } from 'three';
 import { approach, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { AntLine } from './picnic-ants';
 import { ball, Critter, paint } from './picnic-critters';
 import type { FoodOnBlanket, PicnicFrame } from './picnic-frame';
 import type { FriendKind } from './picnic-friends';
+import { SEAT_OVAL, seatsRound } from './picnic-seats';
 
 const FOV = 38;
 /** The main blanket, centred on the origin. */
 const BLANKET = { width: 6.4, depth: 4.2 };
-/** Where the guests sit (behind the blanket) and their plates. */
-const GUEST_Z = -2.45;
-const PLATE_Z = -1.55;
 /** The back blanket where the friends who joined the picnic stay. */
 const BACK = { x: 0, z: -4.6, width: 7.4, depth: 1.5 };
 const MAX_BERRIES = 64;
 const SERVE_TIME = 0.8;
-const ANT_COUNT = 6;
-const ANT_START = new Vector3(7.5, 0, 2.6);
 /** Where the two pies of a comparison sit, left and right of the middle. */
 const SIDE_X = 1.85;
 const FOOD_Z = 0.45;
@@ -47,7 +45,15 @@ const RING_PLATE = 1.08;
 const RING_ARC = 2;
 /** A round blanket under each pie of a comparison. */
 const MAT_RADIUS = 1.75;
-const ANT_END = new Vector3(3.35, 0, 1.2);
+/** Where the ant line stops: on the blanket's free front corner, just right of the food. */
+const ANT_END = new Vector3(1.75, 0, 1.8);
+/** A plate's radius before a crowd shrinks it. */
+const PLATE_RADIUS = 0.4;
+/** A friend takes three bites of its piece, this long apart, and leaves crumbs on the plate. */
+const BITES = [0.25, 0.75, 1.25];
+const BITTEN = 0.18;
+const CRUMBS_PER_BITE = 3;
+const MAX_CRUMBS = 96;
 
 /** A flat wedge from `start` to `end` (shares of a turn, clockwise from the far side). */
 function wedgeShape(radius: number, start: number, end: number) {
@@ -105,7 +111,7 @@ interface Heart {
 /**
  * The picnic in 3D: a sunny meadow with trees, a checked blanket in the middle with the share
  * on it (a pie or cake in wedges, a honey bar or ribbon in slices, or the berry basket), the
- * guests sitting behind it with their plates, the ant line marching in from the right, the
+ * guests sitting round it with their plates, the ant line marching down its trail, the
  * golden spoon during a streak, and the friends who joined the picnic on a blanket at the back.
  * It only draws: the game decides everything and hands it a `PicnicFrame`.
  */
@@ -131,10 +137,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly basket = new Group();
   private readonly basketBerries: InstancedMesh;
   private readonly plateBerries: InstancedMesh;
-  private readonly ants = new Group();
-  private readonly antList: Group[] = [];
-  private readonly crumb: Mesh;
+  private readonly antLine: AntLine;
+  private readonly crumbs: InstancedMesh;
   private crumbAt = -10;
+  /** Bites shown as crumbs on the plates, so they are only laid out again when it changes. */
+  private crumbBites = -1;
   private readonly spoon = new Group();
   private spoonShow = 0;
   private readonly hearts: Heart[] = [];
@@ -161,7 +168,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly ribbon = paint('#7fc4ef', { roughness: 0.5 });
   private readonly ribbonJam = paint('#b06ad9', { roughness: 0.5 });
   private readonly cloth = paint('#8fbfea', { roughness: 0.9 });
-  private readonly plateMaterial = paint('#ffffff', { roughness: 0.4 });
+  private readonly plateMaterial = paint('#ffffff', { roughness: 0.35 });
+  private readonly plateRim = paint('#8fc6ec', { roughness: 0.4 });
   private readonly cherry = paint('#d81e45', { roughness: 0.25 });
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -234,27 +242,13 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.basketBerries.castShadow = this.plateBerries.castShadow = true;
     this.scene.add(this.basketBerries, this.plateBerries);
 
-    // The ant line, and the crumb the leader carries off when it arrives.
-    const antPaint = paint('#2b1d14', { roughness: 0.4 });
-    for (let i = 0; i < ANT_COUNT; i++) {
-      const ant = new Group();
-      ant.add(ball(antPaint, 0.06, -0.09, 0.07, 0, [1.2, 1, 1], 8));
-      ant.add(ball(antPaint, 0.045, 0, 0.07, 0, [1, 1, 1], 8));
-      ant.add(ball(antPaint, 0.055, 0.08, 0.08, 0, [1, 1, 1], 8));
-      for (const side of [-1, 1])
-        for (const at of [-0.04, 0, 0.04]) {
-          const leg = new Mesh(new BoxGeometry(0.01, 0.01, 0.14), antPaint);
-          leg.position.set(at, 0.04, side * 0.05);
-          ant.add(leg);
-        }
-      ant.scale.setScalar(1.5);
-      this.antList.push(ant);
-      this.ants.add(ant);
-    }
-    this.crumb = new Mesh(new BoxGeometry(0.14, 0.08, 0.12), this.filling);
-    this.crumb.position.set(0, 0.24, 0);
-    this.antList[0].add(this.crumb);
-    this.scene.add(this.ants);
+    // The ant line on its trail, and the crumb the leader carries off when it arrives.
+    this.antLine = new AntLine(ANT_END, BLANKET.width / 2, this.filling);
+    this.scene.add(this.antLine.root);
+    // Crumbs the friends leave on their plates.
+    this.crumbs = new InstancedMesh(new BoxGeometry(0.05, 0.035, 0.045), this.crust, MAX_CRUMBS);
+    this.crumbs.count = 0;
+    this.scene.add(this.crumbs);
 
     // The golden spoon.
     const gold = paint('#ffd23f', {
@@ -382,35 +376,49 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     }
   }
 
+  /**
+   * The guests sit round the food, each facing it with a plate of its own in front of it, so
+   * "everyone gets one piece" is a plate per friend.
+   */
   private buildGuests(kinds: readonly FriendKind[]) {
     this.clear(this.guests, true);
     this.clear(this.plates);
     this.critters = [];
     this.plateSpots = [];
     this.sideSpots = [];
-    const count = kinds.length;
-    const span = Math.min(BLANKET.width - 0.6, 0.95 * Math.max(1, count - 1));
-    const scale = count > 8 ? 0.72 : count > 6 ? 0.85 : 1;
+    const seats = seatsRound(kinds.length, FOOD_Z);
     kinds.forEach((kind, index) => {
-      const x = count === 1 ? 0 : -span / 2 + (span * index) / (count - 1);
-      // A gentle arc: the ends sit a little closer.
-      const bend = count > 2 ? Math.abs(x / (span / 2 || 1)) ** 2 * 0.45 : 0;
+      const seat = seats[index];
       const critter = new Critter(kind, index);
-      critter.root.position.set(x, 0, GUEST_Z + bend);
-      critter.root.rotation.y = -x * 0.08;
-      critter.root.scale.setScalar(scale);
+      critter.root.position.set(seat.x, 0, seat.z);
+      critter.root.rotation.y = seat.facing;
+      critter.root.scale.setScalar(seat.scale);
       this.critters.push(critter);
       this.guests.add(critter.root);
-      const plate = new Mesh(
-        new CylinderGeometry(0.36 * scale + 0.04, 0.3 * scale, 0.05, 24),
-        this.plateMaterial,
-      );
-      const spot = new Vector3(x, 0.03, PLATE_Z + bend);
-      plate.position.copy(spot);
-      plate.receiveShadow = true;
-      this.plates.add(plate);
+      const spot = new Vector3(seat.plateX, 0.03, seat.plateZ);
+      this.plates.add(this.plate(PLATE_RADIUS * seat.scale, spot));
       this.plateSpots.push(spot);
     });
+  }
+
+  /** A picnic plate: a white well with a raised blue rim. */
+  private plate(radius: number, spot: Vector3) {
+    const plate = new Group();
+    const well = new Mesh(
+      new CylinderGeometry(radius * 0.86, radius * 0.72, 0.035, 28),
+      this.plateMaterial,
+    );
+    well.position.y = -0.005;
+    well.receiveShadow = true;
+    const rim = new Mesh(new TorusGeometry(radius * 0.9, radius * 0.11, 8, 32), this.plateRim);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.02;
+    rim.scale.z = 0.55;
+    rim.castShadow = true;
+    rim.receiveShadow = true;
+    plate.add(well, rim);
+    plate.position.copy(spot);
+    return plate;
   }
 
   /**
@@ -449,13 +457,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
           0.03,
           FOOD_Z - Math.cos(angle) * RING_PLATE,
         );
-        const plate = new Mesh(
-          new CylinderGeometry(plateRadius + 0.03, plateRadius * 0.85, 0.05, 20),
-          this.plateMaterial,
-        );
-        plate.position.copy(spot);
-        plate.receiveShadow = true;
-        this.plates.add(plate);
+        this.plates.add(this.plate(plateRadius + 0.03, spot));
         return spot;
       });
     });
@@ -488,7 +490,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       const made =
         food.food === 'pie' || food.food === 'cake'
           ? this.roundPieces(food, centre, foods.length > 1 ? 0.85 : 1.15)
-          : this.stripPieces(food, centre, foods.length > 1 ? 2.5 : 4.2);
+          : this.stripPieces(food, centre, foods.length > 1 ? 2.5 : 3.8);
       // On a comparison with friends round each pie, every friend gets a slice of their own pie.
       const spots = this.sideSpots[foodIndex];
       made.forEach((piece, index) => {
@@ -691,13 +693,15 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     const points = [
       new Vector3(-BLANKET.width / 2, 0, BLANKET.depth / 2),
       new Vector3(BLANKET.width / 2, 0, BLANKET.depth / 2),
-      new Vector3(-BLANKET.width / 2 - 0.2, 1.4, GUEST_Z),
-      new Vector3(BLANKET.width / 2 + 0.2, 1.4, GUEST_Z),
+      new Vector3(-SEAT_OVAL.x - 0.2, 1.3, FOOD_Z),
+      new Vector3(SEAT_OVAL.x + 0.2, 1.3, FOOD_Z),
+      new Vector3(0, 1.4, FOOD_Z - SEAT_OVAL.z),
       new Vector3(-BACK.width / 2 + 0.6, 0.9, BACK.z),
       new Vector3(BACK.width / 2 - 0.6, 0.9, BACK.z),
     ];
-    // Wide boxes look across the meadow; tall ones look down more and keep the sky in view.
-    const pitch = aspect > 1.6 ? 0.62 : aspect < 1 ? 0.6 : 0.72;
+    // Wide boxes look across the meadow; tall ones look down on the blanket so it fills the
+    // height instead of leaving a band of empty grass above the friends.
+    const pitch = aspect > 1.6 ? 0.62 : aspect < 1 ? 0.78 : 0.72;
     let distance = 6;
     for (let tries = 0; tries < 80; tries++) {
       this.aim(distance, pitch);
@@ -737,6 +741,9 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     // Pieces: parted while cutting, carried to the plates once served.
     const served = this.servedAt >= 0 ? smooth((t - this.servedAt) / SERVE_TIME) : 0;
     const cutPop = t - this.cutAt < 0.3 ? Math.sin(((t - this.cutAt) / 0.3) * Math.PI) * 0.05 : 0;
+    // Once on the plates, the friends eat: each bite leaves the piece smaller and crumbs about.
+    const bites = this.bitesTaken(t);
+    this.layoutCrumbs(bites);
     this.pieces.forEach((piece, index) => {
       const lift = served > 0 && served < 1 && piece.plate ? Math.sin(served * Math.PI) * 0.8 : 0;
       const target = piece.plate && served > 0 ? piece.plate : piece.home;
@@ -748,7 +755,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         from.z + (target.z - from.z) * s,
       );
       const shrink = piece.plate ? 1 - s * (1 - ON_PLATE) : 1;
-      piece.mesh.scale.setScalar(shrink);
+      const eaten = piece.plate ? 1 - bites * BITTEN : 1;
+      piece.mesh.scale.set(shrink * eaten, shrink, shrink * eaten);
       piece.mesh.rotation.y = piece.turn * s;
       // A slip makes the pieces wobble.
       const frown = t - this.frownAt;
@@ -772,7 +780,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         frown < 0.8 && !calm ? Math.sin(frown * 26 + index) * 0.12 * (1 - frown / 0.8) : 0;
     });
     // The ant line.
-    this.layoutAnts(t, frame.ants, calm);
+    this.antLine.update(t, frame.ants, this.crumbAt >= 0 ? t - this.crumbAt : -1, calm);
     // The golden spoon.
     this.spoonShow = approach(this.spoonShow, frame.golden ? 1 : 0, 6, dt);
     this.spoon.visible = this.spoonShow > 0.02;
@@ -796,29 +804,35 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     }
   }
 
-  private layoutAnts(t: number, walk: number | null, calm: boolean) {
-    this.ants.visible = walk !== null;
-    if (walk === null) return;
-    const gone = this.crumbAt >= 0 ? t - this.crumbAt : -1;
-    this.crumb.visible = gone >= 0;
-    this.antList.forEach((ant, index) => {
-      // The line walks toward the blanket; once there, the leader turns and carries a crumb away.
-      const behind = index * 0.32;
-      const along = Math.max(0, Math.min(1, walk)) * ANT_START.distanceTo(ANT_END) - behind;
-      const direction = this.probe.copy(ANT_END).sub(ANT_START).normalize();
-      let x = ANT_START.x + direction.x * along;
-      let z = ANT_START.z + direction.z * along;
-      let heading = Math.atan2(-direction.z, direction.x);
-      if (gone >= 0 && index === 0) {
-        const back = Math.min(gone * 0.6, 4);
-        x = ANT_END.x - direction.x * back + 0.2;
-        z = ANT_END.z - direction.z * back + 0.25;
-        heading += Math.PI;
+  /** How many bites each friend has taken of its piece: none until the share is served. */
+  private bitesTaken(t: number) {
+    if (this.servedAt < 0) return 0;
+    const munch = t - this.munchAt;
+    return BITES.filter((at) => munch >= at).length;
+  }
+
+  /** Crumbs round every eaten piece: a few more at each bite. */
+  private layoutCrumbs(bites: number) {
+    if (bites === this.crumbBites) return;
+    this.crumbBites = bites;
+    let count = 0;
+    this.pieces.forEach((piece, plate) => {
+      if (!piece.plate) return;
+      for (let i = 0; i < bites * CRUMBS_PER_BITE && count < MAX_CRUMBS; i++, count++) {
+        const angle = plate * 1.9 + i * 2.39996;
+        const radius = 0.16 + ((i * 7 + plate * 3) % 5) * 0.035;
+        this.dummy.position.set(
+          piece.plate.x + Math.cos(angle) * radius,
+          0.06,
+          piece.plate.z + Math.sin(angle) * radius * 0.8,
+        );
+        this.dummy.rotation.set(0, angle, (i % 3) * 0.3);
+        this.dummy.updateMatrix();
+        this.crumbs.setMatrixAt(count, this.dummy.matrix);
       }
-      const wiggle = calm ? 0 : Math.sin(t * 18 + index) * 0.02;
-      ant.position.set(x, 0.01 + Math.abs(wiggle), z + wiggle);
-      ant.rotation.y = heading;
     });
+    this.crumbs.count = count;
+    this.crumbs.instanceMatrix.needsUpdate = true;
   }
 
   override dispose() {

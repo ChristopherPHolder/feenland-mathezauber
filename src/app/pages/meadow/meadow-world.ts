@@ -355,7 +355,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       );
       glow.visible = false;
       const mini = buildCritter(kind);
-      mini.root.scale.setScalar(frame.chart === 'bar' ? 0.36 : 0.42);
+      mini.root.scale.setScalar(frame.chart === 'bar' ? 0.46 : 0.54);
       mini.root.rotation.y = -Math.PI / 2;
       group.add(glow, mini.root);
       const part: ChartPart = { group, glow, height: 0, target: 0 };
@@ -420,7 +420,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       const { whole, half } = pictureCount(value, frame.scale);
       const slots = Math.ceil(frame.top / frame.scale);
       const step = Math.min(0.38, (PLOT.right - start) / Math.max(1, slots));
-      const radius = Math.min(0.15, row * 0.36, step * 0.42);
+      const radius = Math.min(0.17, row * 0.38, step * 0.44);
       const color = paint(
         ['#f4a0c0', '#ffd23f', '#b9a3e3', '#8ec5ee', '#ff9a6a'][this.parts.indexOf(part) % 5],
       );
@@ -444,23 +444,24 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       return;
     }
     const groups = tallyGroups(value);
-    const stick = Math.min(0.48, row * 0.72);
+    // Thick dark sticks and a bold crossing line, so a bundle reads at phone size.
+    const stick = Math.min(0.5, row * 0.74);
     let x = start;
     for (const marks of groups) {
       for (let m = 0; m < Math.min(4, marks); m++) {
-        const line = new Mesh(new BoxGeometry(0.05, stick, 0.01), paint('#3b2a1c'));
-        line.position.set(x + m * 0.12, y, 0.1);
+        const line = new Mesh(new BoxGeometry(0.085, stick, 0.01), paint('#2a1c10'));
+        line.position.set(x + m * 0.14, y, 0.1);
         line.userData['mark'] = true;
         group.add(line);
       }
       if (marks === 5) {
-        const cross = new Mesh(new BoxGeometry(0.56, 0.05, 0.012), paint('#c0392b'));
-        cross.position.set(x + 0.18, y, 0.11);
+        const cross = new Mesh(new BoxGeometry(0.64, 0.08, 0.012), paint('#c0392b'));
+        cross.position.set(x + 0.21, y, 0.11);
         cross.rotation.z = 0.5;
         cross.userData['mark'] = true;
         group.add(cross);
       }
-      x += 0.66;
+      x += 0.76;
     }
     void count;
   }

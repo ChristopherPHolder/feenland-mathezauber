@@ -114,15 +114,15 @@ A right spell on the first try within the first third of the ring is a lightning
 
 `ring-balance.spec.ts` plays the ×6, ×7, ×8, ×9 and mixed big-rows stages through the real battle rules with three modelled children: log-normal think times around 8 s (still learning the rows), 5 s (typical) and 2.5 s (fluent), longer for facts with bigger numbers, with 72%, 85% and 95% right on the first try. Run it with `BALANCE=1` to print the table. Results with the current 20 s / 12 s rings:
 
-| Child | Pace | Ring ran out | Lightning | Round lost | Minutes |
-| --- | --- | --- | --- | --- | --- |
-| learning | Steady | 7% | 21% | 0% | 3.1 |
-| learning | Quick | 31% | 5% | 3% | 3.1 |
-| typical | Relaxed | 0% | 55% | 0% | 1.7 |
-| typical | Steady | 1% | 54% | 0% | 1.8 |
-| typical | Quick | 7% | 24% | 0% | 1.8 |
-| fluent | Steady | 0% | 91% | 0% | 0.9 |
-| fluent | Quick | 0% | 74% | 0% | 0.9 |
+| Child    | Pace    | Ring ran out | Lightning | Round lost | Minutes |
+| -------- | ------- | ------------ | --------- | ---------- | ------- |
+| learning | Steady  | 7%           | 21%       | 0%         | 3.1     |
+| learning | Quick   | 31%          | 5%        | 3%         | 3.1     |
+| typical  | Relaxed | 0%           | 55%       | 0%         | 1.7     |
+| typical  | Steady  | 1%           | 54%       | 0%         | 1.8     |
+| typical  | Quick   | 7%           | 24%       | 0%         | 1.8     |
+| fluent   | Steady  | 0%           | 91%       | 0%         | 0.9     |
+| fluent   | Quick   | 0%           | 74%       | 0%         | 0.9     |
 
 Quick bites a typical child about once a round without running out on most facts, and leaves a fluent child alone; a child still learning the rows belongs on Steady. A 10 s Quick ring doubled the typical child's run-outs (14%) and pushed a learner to 43%, so 12 s stays. The spec fails if these drift out of range.
 

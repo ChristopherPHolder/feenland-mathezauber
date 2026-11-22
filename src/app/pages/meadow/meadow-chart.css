@@ -96,7 +96,7 @@
 }
 .pictures {
   display: grid;
-  grid-template-columns: repeat(var(--slots, 10), minmax(0, 44px));
+  grid-template-columns: repeat(var(--slots, 10), minmax(0, 48px));
   align-items: center;
   gap: 2px;
   min-width: 0;
@@ -152,6 +152,33 @@
 .tool:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+/* Drawing a picture row: + over −, and the ½ beside them, so the pictures keep the width. Not on a
+   sideways phone, where height is short and the row keeps them side by side. The order in the
+   page stays −, +, ½. */
+@media (orientation: portrait), (min-height: 521px) {
+  :host(.is-drawing) .row-tools {
+    display: grid;
+    grid-template-columns: 42px;
+    grid-auto-columns: 40px;
+    grid-template-rows: 28px 28px;
+    gap: 4px;
+  }
+  :host(.is-drawing) .tool {
+    width: auto;
+    height: auto;
+    font-size: 22px;
+    line-height: 1;
+  }
+  :host(.is-drawing) .tool:first-child {
+    grid-area: 2 / 1;
+  }
+  :host(.is-drawing) .tool:nth-child(2) {
+    grid-area: 1 / 1;
+  }
+  :host(.is-drawing) .tool.half {
+    grid-area: 1 / 2 / 3;
+  }
 }
 .key {
   display: flex;
