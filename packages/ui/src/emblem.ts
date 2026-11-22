@@ -333,6 +333,24 @@ import { Component, input } from '@angular/core';
         <path d="M2 60h60" />
       </svg>
     }
+    @case ('zahlenreise-2') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />
+        <path d="M32 16c8-6 18-6 26-4v38c-8-2-18-2-26 4z" fill="#e2e8f5" />
+        <path d="M32 16v38" stroke-width="3" />
+        <path d="M13 22h12M13 29h9M13 36h12M39 22h12M39 29h12M39 36h7" stroke-width="2" />
+        <path d="M40 43h10" class="violet-line" stroke-width="3" />
+        <path d="m53 2 1.4 3.6L58 7l-3.6 1.4L53 12l-1.4-3.6L48 7l3.6-1.4z" class="gold" />
+      </svg>
+    }
+    @case ('school') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M14 10h34a4 4 0 0 1 4 4v40H18a4 4 0 0 1-4-4z" fill="#3c64b4" />
+        <path d="M14 50a4 4 0 0 1 4-4h34" stroke-width="3" />
+        <path d="M18 46v8M14 14v36" />
+        <path d="m33 18 3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" class="gold" />
+      </svg>
+    }
     @case ('numbers') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 58V30" class="stem" stroke-width="5" />

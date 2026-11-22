@@ -13,7 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Chapter, Level, levelStars, WORLD_CATALOG, World } from '../../core/catalog';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
-import { localQuestion } from '../../core/practice';
+import { localQuestion, questionWords } from '../../core/practice';
 import { Emblem, Icon, StarRating } from '@feenland/ui';
 import { CampaignStore } from '../fairy-defense/campaign';
 import { TOTAL_WAVES } from '../fairy-defense/waves';
@@ -71,6 +71,8 @@ export interface LevelCard {
   readonly help: MessageKey;
   /** Castle stages show their number range instead of a help line. */
   readonly upTo?: number;
+  /** School-book lessons show their book pages instead. */
+  readonly pages?: string;
   readonly stars: number;
   readonly best: number;
   readonly state: 'mastered' | 'completed' | null;
@@ -128,9 +130,12 @@ export class Games {
   protected readonly totalWaves = TOTAL_WAVES;
   protected readonly nextId = computed(() => this.p.next()?.id);
   protected readonly games = computed<readonly GameEntry[]>(() =>
-    this.catalog.flatMap((world) =>
-      world.chapters.map((chapter) => ({ world, chapter, topics: this.topicsOf(chapter) })),
-    ),
+    // The school book comes first on the hub, though it is last in the catalog.
+    [...this.catalog]
+      .sort((a, b) => Number(b.id === 'school') - Number(a.id === 'school'))
+      .flatMap((world) =>
+        world.chapters.map((chapter) => ({ world, chapter, topics: this.topicsOf(chapter) })),
+      ),
   );
   /** The topic each game shows; until a child picks one, the topic they are working on. */
   private readonly picked = signal<Readonly<Record<string, MessageKey>>>({});
@@ -268,7 +273,11 @@ export class Games {
       example: this.example(level),
       title: level.title,
       help: level.description,
-      ...(level.practice ? { upTo: level.practice.max } : {}),
+      ...(level.pages
+        ? { pages: level.pages }
+        : level.practice
+          ? { upTo: level.practice.max }
+          : {}),
       stars: levelStars(level, progress),
       best:
         this.scores.best()[level.id] ??
@@ -316,7 +325,11 @@ export class Games {
   private example(level: Level) {
     const divide = this.i.t('divide');
     const castle = level.practice?.example;
-    if (castle) return localQuestion(castle, { halfOf: this.i.t('halfOf'), divide });
+    if (castle)
+      return localQuestion(
+        castle,
+        questionWords((key) => this.i.t(key)),
+      );
     const race = raceStage(level.id)?.example;
     if (race) return raceSumText(race, (n) => this.i.t('raceHalfOf', { n }), divide);
     const crocodile = comparisonStage(level.id)?.example;
