@@ -141,7 +141,10 @@ const seatAt = (seat: number) => ({
       </g>
     </svg>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(caption(), { n: fill() }) }}</p>
+      <!-- A fresh caption per step: changing centred text in place reads as a layout shift. -->
+      @for (caption of [caption()]; track caption) {
+        <p class="caption" aria-hidden="true">{{ t(caption, { n: fill() }) }}</p>
+      }
       <button
         type="button"
         class="replay"

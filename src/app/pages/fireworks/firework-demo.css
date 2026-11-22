@@ -23,6 +23,17 @@
   aspect-ratio: 16 / 11;
   overflow: hidden;
 }
+/* The rocket rides a sky-sized layer that moves by translate (in sky units), so its rise never
+   counts as a layout shift. */
+.flight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.film[data-step='1'] .flight {
+  translate: 31% -65%;
+  transition: translate 0.9s cubic-bezier(0.3, 0.7, 0.5, 1);
+}
 .rocket {
   position: absolute;
   left: 15%;
@@ -35,12 +46,7 @@
   opacity: 0;
 }
 .film[data-step='1'] .rocket {
-  left: 46%;
-  bottom: 55%;
   opacity: 1;
-  transition:
-    left 0.9s cubic-bezier(0.3, 0.7, 0.5, 1),
-    bottom 0.9s cubic-bezier(0.3, 0.7, 0.5, 1);
 }
 .burst {
   position: relative;

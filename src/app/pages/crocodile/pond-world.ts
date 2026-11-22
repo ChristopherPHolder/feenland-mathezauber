@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  Box3,
   CanvasTexture,
   Color,
   Fog,
@@ -201,6 +202,7 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
   private readonly v1 = new Vector3();
   private readonly v2 = new Vector3();
   private readonly v3 = new Vector3();
+  private readonly kikiBox = new Box3();
   private readonly mouthAt = new Vector3();
   private readonly beakAt = new Vector3();
   private readonly glintTint = new Color();
@@ -421,6 +423,7 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
     this.kikiScale =
       (Math.min(center.w * 1.15, center.h * 1.3) * this.perPixel(this.kikiHome)) / 1.25;
     this.kiki.root.scale.setScalar(this.kikiScale);
+    this.fitKiki();
     if (snap) this.kiki.root.position.copy(this.kikiHome);
     for (const side of ['left', 'right'] as const)
       this.placeRaft(this.rafts[side], anchors[side], snap);
@@ -441,6 +444,46 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
 
     this.heronScale = unit * 0.11;
     this.heron.root.scale.setScalar(this.heronScale);
+  }
+
+  /**
+   * On a wide, short pond (iPad landscape) the middle button is short, and Kiki sized to it
+   * still reached past the top edge with the tip of her tail crest. Shrink her until all of her,
+   * standing at home, sits below the top with a little room for her sway.
+   */
+  private fitKiki() {
+    const root = this.kiki.root;
+    const room = 8 + this.height * 0.03;
+    for (let pass = 0; pass < 3; pass++) {
+      root.updateMatrixWorld(true);
+      this.kikiBox.setFromObject(root);
+      this.kikiBox.translate(this.v1.subVectors(this.kikiHome, root.position));
+      const top = this.screenTop(this.kikiBox);
+      if (top >= room) return;
+      const home = this.screenY(this.v1.copy(this.kikiHome));
+      // She grows from her home on the water, so her top comes down in proportion.
+      this.kikiScale *= Math.max(0.7, (home - room) / Math.max(1, home - top));
+      root.scale.setScalar(this.kikiScale);
+    }
+  }
+
+  /** The highest pixel row (smallest y) of a box's corners on screen. */
+  private screenTop(box: Box3): number {
+    let top = Infinity;
+    for (let corner = 0; corner < 8; corner++) {
+      this.v2.set(
+        corner & 1 ? box.max.x : box.min.x,
+        corner & 2 ? box.max.y : box.min.y,
+        corner & 4 ? box.max.z : box.min.z,
+      );
+      top = Math.min(top, this.screenY(this.v2));
+    }
+    return top;
+  }
+
+  /** The pixel row of a world point; changes `point`. */
+  private screenY(point: Vector3): number {
+    return ((1 - point.project(this.camera).y) / 2) * this.height;
   }
 
   private placeRaft(raft: Raft, anchor: Anchor, snap: boolean) {

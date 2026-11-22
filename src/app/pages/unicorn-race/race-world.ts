@@ -13,22 +13,20 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   OctahedronGeometry,
-  PerspectiveCamera,
-  Scene,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
   Vector3,
-  WebGLRenderer,
 } from 'three';
 import { approach, shake } from '../../shared/three/motion';
+import { Stage } from '../../shared/three/stage';
 import { MAX_SPEED, RacerId, RacerState } from './race';
 import { Particles } from './race-particles';
 import type { RaceCup, Sky } from './race-questions';
 import type { Outfit } from './race-store';
 import type { Horse } from './horse';
 import { Pony, RAINBOW } from './race-pony';
-import { INK, LANE_X, Scenery, UNIT } from './race-scenery';
+import { horizonFor, INK, LANE_X, Scenery, UNIT } from './race-scenery';
 /** Everything the scene needs to know per frame; the page owns the race, this only draws it. */
 export interface WorldFrame {
   readonly racers: readonly RacerState[];
@@ -77,6 +75,10 @@ const TRAIL_STEPS = 16;
 const FLARE_SECONDS = 0.9;
 /** How far round the camera tries to swing when a pony is in the way, from all to none. */
 const SWINGS = [1, 0.65, 0.35, 0];
+/** How far the camera rises to look over a pony standing between it and Lumi, in metres. */
+const LIFT = 1.2;
+/** How far along its way round the camera looks ahead for a pony in the way. */
+const LOOK_AHEAD = 0.4;
 /** Spots along a pony, chest to rump, that may stand between the camera and Lumi. */
 const BODY_SPOTS = [-0.8, 0, 0.8];
 function smooth(value: number): number {
@@ -149,17 +151,17 @@ function ribbonGeometry(width: number): BufferGeometry {
   return geometry;
 }
 const random = (spread: number) => (Math.random() - 0.5) * spread;
-export class RaceWorld {
-  private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
-  private readonly camera: PerspectiveCamera;
+/**
+ * The race on the shared Stage, which brings adaptive quality, soft shadows, sleeping while the
+ * tab is hidden and redrawing at once on a resize. The scenery's sun is the Stage's key light, so
+ * the governor can also shrink its shadow map on a slow tablet.
+ */
+export class RaceWorld extends Stage {
   private readonly runners: readonly Runner[];
   private readonly lumi: Runner;
   private readonly scenery: Scenery;
   private readonly trail = new Group();
   private readonly ribbons: Ribbon[] = [];
-  private readonly observer: ResizeObserver;
-  private readonly motionQuery?: MediaQueryList;
   private readonly finishZ: number;
   private readonly rainbowColors = RAINBOW.map((color) => new Color(color));
   private readonly gold = new Color('#ffe27a');
@@ -213,7 +215,9 @@ export class RaceWorld {
   /** The camera's place round Lumi, eased toward where frameShot wants it. */
   private orbit = 0;
   private reach = 6;
-  private height = 3;
+  private rise = 3;
+  /** From 0 to 1 as the camera rises over a pony in the way. */
+  private lift = 0;
   private lookZ = -5;
   /** Where the camera follows along the track; it lags a little when Lumi bursts ahead. */
   private followZ = 0;
@@ -223,25 +227,20 @@ export class RaceWorld {
   /** The field of view that fits the lanes into this scene, and how far to step back if it cannot. */
   private fov = 58;
   private stepBack = 1;
-  private handle = 0;
-  private last = 0;
   constructor(
-    private readonly canvas: HTMLCanvasElement,
-    private readonly host: HTMLElement,
+    canvas: HTMLCanvasElement,
+    host: HTMLElement,
     private readonly course: Course,
   ) {
+    super(canvas, host, { shadows: true, fov: 58, background: horizonFor(course) });
     this.finishZ = -course.length * UNIT;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.motionQuery = host.ownerDocument.defaultView?.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    );
-    this.scenery = new Scenery(course);
+    // The scenery lights the track itself: a sky-and-meadow hemisphere and the Stage's sun.
+    this.scene.remove(this.fill);
+    this.scenery = new Scenery(course, this.sun);
     this.scene.background = this.scenery.horizon;
     this.scene.fog = new Fog(this.scenery.horizon, ...this.scenery.fog);
     this.scene.add(this.scenery.group, this.sparks.mesh, this.dust.mesh);
-    this.camera = new PerspectiveCamera(58, 1, 0.1, 180);
+    this.camera.far = 180;
     this.runners = course.racers.map((id) => {
       const pony = new Pony(id, id === 'player' ? course.outfit : null, course.horse);
       pony.root.position.x = LANE_X[id];
@@ -274,10 +273,6 @@ export class RaceWorld {
       lumi.root.add(mesh);
       this.dizzy.push(mesh);
     }
-    this.observer = new ResizeObserver(() => this.resize());
-    this.observer.observe(host);
-    this.resize();
-    this.handle = requestAnimationFrame((time) => this.loop(time));
   }
   setFrame(frame: WorldFrame) {
     this.frame = frame;
@@ -285,34 +280,18 @@ export class RaceWorld {
   setNames(names: Readonly<Record<RacerId, string>>) {
     for (const runner of this.runners) paintTag(runner.tag, names[runner.id]);
   }
-  dispose() {
-    cancelAnimationFrame(this.handle);
-    this.observer.disconnect();
+  override dispose() {
+    // The Stage frees geometries, materials and textures; instanced meshes also hold buffers.
     this.scene.traverse((object) => {
-      if (object instanceof Mesh || object instanceof Sprite) {
-        object.geometry.dispose();
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) {
-          if ('map' in material && material.map) material.map.dispose();
-          material.dispose();
-        }
-      }
       if (object instanceof InstancedMesh) object.dispose();
     });
-    this.renderer.dispose();
+    super.dispose();
   }
-  /** True while motion should be kept to what carries meaning. */
-  private get calm(): boolean {
-    return (
-      !!this.motionQuery?.matches ||
-      this.host.ownerDocument.documentElement.classList.contains('calm-motion')
-    );
+  /** Draws on a resize only once the camera has been placed, never from its starting spot. */
+  protected override draw() {
+    if (this.framed) super.draw();
   }
-  private resize() {
-    const width = Math.max(1, this.host.clientWidth);
-    const height = Math.max(1, this.host.clientHeight);
-    this.renderer.setSize(width, height, false);
-    const aspect = width / height;
+  protected override layout(aspect: number) {
     this.camera.aspect = aspect;
     // Fit every lane across the picture at Lumi's distance: widen the lens on a narrow scene,
     // and step back once it is as wide as looks natural.
@@ -347,14 +326,7 @@ export class RaceWorld {
     });
     this.trail.visible = false;
   }
-  private loop(time: number) {
-    this.handle = requestAnimationFrame((next) => this.loop(next));
-    const dt = this.last ? Math.min(0.1, (time - this.last) / 1000) : 0.016;
-    this.last = time;
-    this.animate(dt, time / 1000);
-    this.renderer.render(this.scene, this.camera);
-  }
-  private animate(dt: number, now: number) {
+  protected update(dt: number, now: number) {
     const { racers, running, stumbling, rainbow, finished, won, pulse, stumbles } = this.frame;
     const calm = this.calm;
     const lumi = this.lumi;
@@ -577,6 +549,7 @@ export class RaceWorld {
     let reach: number;
     let height: number;
     let lookZ: number;
+    let crowd = 0;
     if (!running && !finished) {
       // The line-up, seen from in front so every face shows.
       orbit = 2.45;
@@ -596,7 +569,7 @@ export class RaceWorld {
       reach = 6 - turn * 0.6;
       // A pony between the camera and Lumi would fill the picture: swing round less until the
       // view is clear, and look down over it from higher up if it never is.
-      let crowd = 1;
+      crowd = 1;
       for (const share of SWINGS) {
         const tried = 0.12 + (orbit - 0.12) * share;
         if (!this.blocked(tried, reach * this.stepBack, playerZ)) {
@@ -608,30 +581,39 @@ export class RaceWorld {
       if (crowd) orbit = 0.12 + (orbit - 0.12) * 0.35;
       // A little lower at full speed, so the ground rushes by; higher over a pony alongside.
       const pace = Math.min(1, Math.max(0, playerSpeed) / TOP_SPEED);
-      height = 3 - turn * 1.2 - pace * 0.3 + crowd * 1.2;
+      height = 3 - turn * 1.2 - pace * 0.3;
       lookZ = -5 + turn * (5.6 + pack * 0.14);
     }
     if (!this.framed) {
       this.framed = true;
       this.orbit = orbit;
       this.reach = reach;
-      this.height = height;
+      this.rise = height;
       this.lookZ = lookZ;
       this.followZ = playerZ;
     }
     const ease = Math.min(1, dt * 1.7);
     this.orbit += (orbit - this.orbit) * ease;
     this.reach += (reach - this.reach) * ease;
-    this.height += (height - this.height) * ease;
+    this.rise += (height - this.rise) * ease;
     this.lookZ += (lookZ - this.lookZ) * ease;
     // The camera chases Lumi down the track: a burst of speed pulls her ahead for a moment.
     this.followZ = approach(this.followZ, playerZ, 5, dt);
     this.followZ = Math.max(playerZ - MAX_LAG, Math.min(playerZ + MAX_LAG, this.followZ));
     if (finished) this.followZ = playerZ;
     const span = this.reach * this.stepBack;
+    // The shot it heads for may be clear while the camera on its way there, or lagging behind a
+    // burst of speed, still looks at Lumi past a rival: rise over the rival as soon as the view,
+    // now or a moment ahead, is blocked, and come down once it is clear.
+    const hidden =
+      running &&
+      !finished &&
+      (this.blocked(this.orbit, span, playerZ, this.followZ) ||
+        this.blocked(this.orbit + (orbit - this.orbit) * LOOK_AHEAD, span, playerZ, this.followZ));
+    this.lift = approach(this.lift, hidden || crowd ? 1 : 0, hidden ? 7 : 1.7, dt);
     this.camera.position.set(
       CAMERA_X - Math.sin(this.orbit) * span,
-      this.height,
+      this.rise + this.lift * LIFT,
       this.followZ + Math.cos(this.orbit) * span,
     );
     if (!calm) {
@@ -656,10 +638,13 @@ export class RaceWorld {
       this.camera.updateProjectionMatrix();
     }
   }
-  /** Whether a rival would stand in the way of Lumi for a camera at `orbit` and `span`. */
-  private blocked(orbit: number, span: number, playerZ: number): boolean {
+  /**
+   * Whether a rival would stand in the way of Lumi for a camera at `orbit` and `span` round the
+   * point `centreZ` along the track (where the camera follows, Lumi herself by default).
+   */
+  private blocked(orbit: number, span: number, playerZ: number, centreZ = playerZ): boolean {
     const eyeX = CAMERA_X - Math.sin(orbit) * span;
-    const eyeZ = playerZ + Math.cos(orbit) * span;
+    const eyeZ = centreZ + Math.cos(orbit) * span;
     const toX = LANE_X.player - eyeX;
     const toZ = playerZ - eyeZ;
     const reach = toX * toX + toZ * toZ;

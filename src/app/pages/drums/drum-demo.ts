@@ -54,7 +54,10 @@ const now = () => Date.now() / 1000;
       </div>
     </div>
     <div class="bar">
-      <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+      <!-- A fresh caption per step: changing centred text in place reads as a layout shift. -->
+      @for (caption of [caption()]; track caption) {
+        <p class="caption" aria-hidden="true">{{ t(caption) }}</p>
+      }
       <button
         type="button"
         class="replay"

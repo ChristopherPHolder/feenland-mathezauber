@@ -28,7 +28,7 @@ const SPARKS = 7;
   template: `
     <div class="film" [attr.data-step]="step()" aria-hidden="true">
       <div class="sky">
-        <span class="rocket"></span>
+        <span class="flight"><span class="rocket"></span></span>
         <div class="burst">
           <span class="frame"></span>
           @for (cell of cells; track cell) {
@@ -53,7 +53,10 @@ const SPARKS = 7;
       </div>
     </div>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+      <!-- A fresh caption per step: changing centred text in place reads as a layout shift. -->
+      @for (caption of [caption()]; track caption) {
+        <p class="caption" aria-hidden="true">{{ t(caption) }}</p>
+      }
       <button
         type="button"
         class="replay"
