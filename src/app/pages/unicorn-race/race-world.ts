@@ -76,6 +76,8 @@ const TRAIL_STEPS = 16;
 const FLARE_SECONDS = 0.9;
 /** How far round the camera tries to swing when a pony is in the way, from all to none. */
 const SWINGS = [1, 0.65, 0.35, 0];
+/** A pony nearer the camera than this, in metres, hides its name tag. */
+const TAG_NEAR = 3.5;
 /** How far along its way round the camera looks ahead for a pony in the way. */
 const LOOK_AHEAD = 0.4;
 /** Spots along a pony, chest to rump, that may stand between the camera and Lumi. */
@@ -380,8 +382,10 @@ export class RaceWorld extends Stage {
       // Place the pony before it moves, so its hair lags behind where it really is.
       root.position.z = runner.shownZ;
       const celebrating = runner.turn >= 1 && isPlayer && won;
-      // The winner's name would cover her as she rears; everyone knows who won by then.
-      runner.tag.visible = !celebrating;
+      // The winner's name would cover her as she rears; everyone knows who won by then. A pony
+      // galloping right past the lens would carry a name as big as the picture: hide it then.
+      runner.tag.visible =
+        !celebrating && root.position.distanceToSquared(this.camera.position) > TAG_NEAR ** 2;
       runner.pony.update({
         now,
         dt,
