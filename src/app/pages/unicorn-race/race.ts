@@ -68,6 +68,8 @@ export interface RaceState {
   readonly streak: number;
   readonly correct: number;
   readonly mistakes: number;
+  /** The sum on screen has already been missed once; it is answered until it is right. */
+  readonly slipped: boolean;
   readonly sparkles: number;
   readonly done: boolean;
 }
@@ -92,7 +94,10 @@ const RHYTHM: Readonly<Record<RacerId, { hz: number; phase: number }>> = {
   storm: { hz: 0.1, phase: 1.3 },
   shadow: { hz: 0, phase: 0 },
 };
-/** Later cups mean slower sums, so the rivals ease off a touch to keep races close. */
+/**
+ * Later cups mean slower sums, so the rivals ease off a touch to keep races close. The rainbow
+ * cup's sums are as slow as the castle's, but its rivals ease off less: it is the top of the race.
+ */
 const CUP_EASE: Readonly<Record<RaceStage['cup'], number>> = {
   meadow: 1,
   sky: 0.86,
@@ -128,6 +133,7 @@ export function createRace(pace: Pace, stage: RaceStage, bestMs?: number): RaceS
     streak: 0,
     correct: 0,
     mistakes: 0,
+    slipped: false,
     sparkles: 0,
     done: false,
   };
@@ -211,7 +217,9 @@ export function answer(state: RaceState, correct: boolean): RaceState {
       return {
         ...current,
         dash: 0,
-        target: Math.max(MIN_SPEED, current.target * 0.55),
+        // Another slip on the same sum stumbles again but does not cut the gallop twice, so
+        // one hard sum costs a few seconds instead of the whole race.
+        target: state.slipped ? current.target : Math.max(MIN_SPEED, current.target * 0.55),
         speed: Math.max(MIN_SPEED * 0.5, current.speed * 0.3),
       };
     return {
@@ -227,6 +235,7 @@ export function answer(state: RaceState, correct: boolean): RaceState {
     sinceAnswerMs: 0,
     correct: state.correct + (correct ? 1 : 0),
     mistakes: state.mistakes + (correct ? 0 : 1),
+    slipped: !correct,
     sparkles: state.sparkles + (correct ? (rainbow ? SPARKLES_RAINBOW : SPARKLES_PER_ANSWER) : 0),
     stumbleMs: correct ? state.stumbleMs : STUMBLE_MS,
   };

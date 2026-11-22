@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   answerPoints,
@@ -9,25 +10,30 @@ import {
   isMastered,
   makeQuestions,
   meadowLevels,
+  mixUp,
   meadowStage,
   meadowStages,
   pictureCount,
   pictureValue,
   questionHelp,
   roundStars,
-  seeded,
   sheetValues,
   tallyGroups,
+  twoStepTriples,
 } from './meadow-levels';
 
 describe('meadow levels', () => {
-  it('has ten levels in four topics with stable ids', () => {
-    expect(meadowLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 10 }, (_, i) => `meadow-${i + 1}`),
-    );
+  it('has twelve levels in four topics with stable ids, Ranger master last', () => {
+    expect(meadowLevels.map((level) => level.id)).toEqual([
+      ...Array.from({ length: 9 }, (_, i) => `meadow-${i + 1}`),
+      'meadow-11',
+      'meadow-12',
+      'meadow-10',
+    ]);
     expect(new Set(meadowStages.map((stage) => stage.group)).size).toBe(4);
     expect(meadowStage('meadow-10')?.masteryStars).toBe(3);
-    expect(meadowStage('meadow-11')).toBeUndefined();
+    expect(meadowStage('meadow-12')?.group).toBe('meadowQuestionTopic');
+    expect(meadowStage('meadow-13')).toBeUndefined();
     expect(meadowStage('bakery-1')).toBeUndefined();
   });
 
@@ -194,6 +200,92 @@ describe('questions', () => {
   });
 });
 
+describe('Fern’s mix-up and the two-step questions', () => {
+  it('has Fern draw every chart of level 11 with one row a step off', () => {
+    const stage = meadowStage('meadow-11')!;
+    expect(stage.sheets.every((plan) => plan.fix)).toBe(true);
+    const random = seeded(4);
+    for (const plan of stage.sheets)
+      for (let i = 0; i < 40; i++) {
+        const values = sheetValues(plan, random);
+        const top = axisTop(plan, values);
+        const drawn = mixUp(values, plan, random, top);
+        const wrong = chartMistakes(drawn, values);
+        expect(wrong).toHaveLength(1);
+        const off = Math.abs(drawn[wrong[0]] - values[wrong[0]]);
+        expect(plan.scale > 1 ? [plan.scale] : [1, 2]).toContain(off);
+        expect(drawn[wrong[0]]).toBeGreaterThanOrEqual(0);
+        expect(drawn[wrong[0]]).toBeLessThanOrEqual(top);
+      }
+  });
+
+  it('asks two-step questions on bars in 2s, 5s and 10s in level 12', () => {
+    const stage = meadowStage('meadow-12')!;
+    expect(stage.sheets.map((plan) => plan.scale)).toEqual([2, 5, 10]);
+    expect(axisTop(stage.sheets[2])).toBe(100);
+    for (const plan of stage.sheets)
+      expect(plan.questions.filter((kind) => kind === 'together' || kind === 'fewer')).toHaveLength(
+        2,
+      );
+    const random = seeded(8);
+    for (const round of Array.from({ length: 20 }, () => createRound(stage, random)))
+      for (const sheet of round) {
+        const questions = makeQuestions(sheet.plan.questions, sheet.values, random);
+        for (const question of questions.filter((q) => q.kind === 'together')) {
+          const { a, b, c = -1 } = question;
+          expect(new Set([a, b, c]).size).toBe(3);
+          expect(c).toBeGreaterThanOrEqual(0);
+          expect(question.answer).toBe(sheet.values[a] + sheet.values[b] - sheet.values[c]);
+          expect(question.answer).toBeGreaterThan(0);
+        }
+      }
+  });
+
+  it('mixes the mix-up and the two-step questions into Ranger master', () => {
+    const plans = meadowStage('meadow-10')!.sheets;
+    expect(plans.some((plan) => plan.fix)).toBe(true);
+    const kinds = plans.flatMap((plan) => plan.questions);
+    expect(kinds).toContain('together');
+    expect(kinds).toContain('fewer');
+  });
+
+  it('only pairs two creatures against a third they outnumber together', () => {
+    expect(twoStepTriples([0, 0, 0])).toEqual([]);
+    // 4 and 2 together are fewer than the 7, so that one is never asked.
+    expect(twoStepTriples([4, 7, 2])).toEqual([
+      [0, 1, 2],
+      [1, 2, 0],
+    ]);
+    // A sloppy count can leave nothing to compare: then Fern asks how many.
+    const [question] = makeQuestions(['fewer'], [0, 0, 0], seeded(1));
+    expect(question.kind).toBe('howMany');
+  });
+
+  it('names the step a two-step answer missed, never its result', () => {
+    const values = [30, 20, 40];
+    const together = { kind: 'together' as const, a: 0, b: 1, c: 2, answer: 10 };
+    // 50 is the two together: step one done.
+    expect(questionHelp(together, 'bar', 50, values, 10)).toEqual({
+      key: 'helpTwoStepAdded',
+      highlight: [0, 1, 2],
+      gap: false,
+    });
+    // 10 = 40 − 30 leaves out the 20.
+    const fewer = { ...together, kind: 'fewer' as const, answer: 10 };
+    expect(questionHelp(fewer, 'bar', 20, values, 10)).toMatchObject({
+      key: 'helpTwoStepForgot',
+      forgot: 0,
+    });
+    expect(questionHelp(together, 'bar', 70, values, 10).key).toBe('helpTwoStep');
+    for (let seed = 1; seed < 20; seed++) {
+      const encore = encoreQuestion(together, [30, 20, 40, 10], seeded(seed));
+      expect(encore.kind).toBe('together');
+      expect([encore.a, encore.b, encore.c]).not.toEqual([0, 1, 2]);
+      expect(encore.answer).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('charts and scoring', () => {
   it('bundles tally marks in fives', () => {
     expect(tallyGroups(0)).toEqual([]);
@@ -231,7 +323,7 @@ describe('charts and scoring', () => {
     expect(roundStars(11, 12)).toBe(3);
     expect(roundStars(9, 12)).toBe(2);
     expect(roundStars(6, 12)).toBe(1);
-    expect(isMastered(meadowStages[9], 2)).toBe(false);
+    expect(isMastered(meadowStage('meadow-10')!, 2)).toBe(false);
     expect(isMastered(meadowStages[0], 2)).toBe(true);
   });
 });

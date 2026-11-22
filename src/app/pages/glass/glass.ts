@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,7 +18,9 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -142,6 +145,8 @@ const BANNER_TIME = 2600;
 const GUIDED = 3;
 /** How long a child may wait before the next controls hop again. */
 const IDLE_GUIDE = 6000;
+/** The kiln's last seconds: the workshop tune hurries. */
+const HURRY_MS = 5000;
 /** Pixels a finger may wobble on a tray piece and still count as a tap, not a drag. */
 const TAP_SLOP = 8;
 const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogram', 'rectangle'];
@@ -165,12 +170,11 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     TowerPicture,
     TowerSketch,
   ],
-  providers: [GlassSounds],
+  providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',
   styleUrls: ['./glass.css', './glass-play.css', './glass-board.css', './glass-tower.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
     '(document:pointermove)': 'dragMove($event)',
     '(document:pointerup)': 'dragEnd($event)',
     '(document:pointercancel)': 'dragCancel()',
@@ -180,8 +184,8 @@ export class Glass {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GlassSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(GlassScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -215,8 +219,12 @@ export class Glass {
   protected readonly paces = GLASS_PACES;
   protected readonly pace = saved(PACE_KEY, parseGlassPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  protected readonly secondsLeft = signal(0);
-  protected readonly kilnTotal = signal(0);
+  private readonly kiln = countdown(() => {
+    this.patch({ cooled: true, note: this.round().help ? this.round().note : { key: 'cooled' } });
+    this.sounds.play('cool');
+  });
+  protected readonly secondsLeft = this.kiln.secondsLeft;
+  protected readonly kilnTotal = this.kiln.total;
   /** Quarter turns of the tower, so a child can look from another side. */
   protected readonly turn = signal(0);
   protected readonly banner = signal<GlassMessageKey | null>(null);
@@ -282,9 +290,7 @@ export class Glass {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  protected readonly kilnShare = computed(() =>
-    this.kilnTotal() ? Math.min(1, this.secondsLeft() / this.kilnTotal()) : 0,
-  );
+  protected readonly kilnShare = this.kiln.share;
 
   // ---- Mirror ---------------------------------------------------------------------------------
 
@@ -509,19 +515,19 @@ export class Glass {
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private kilnDue = 0;
-  private kilnRemaining = 0;
 
   constructor() {
+    // The kiln's last seconds: the tune hurries.
+    this.music.follow(this.kiln, { hurry: () => HURRY_MS / 1000 });
     effect(() => {
       if (this.started()) this.p.explore('shapes');
+      // The level picker: the workshop tune, calm.
+      else untracked(() => this.music.play('glass', 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
     });
   }
 
@@ -540,19 +546,17 @@ export class Glass {
 
   protected selectPace(pace: GlassPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') {
-      this.stopKiln();
-      this.kilnTotal.set(0);
-    }
+    if (this.started() && pace === 'off') this.kiln.clear();
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopKiln();
+    this.kiln.stop();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('glass', 1);
     this.sounds.play('start');
     this.beginTask();
     this.armIdle();
@@ -987,7 +991,7 @@ export class Glass {
   // ---- Firing, slips and the next window ------------------------------------------------------
 
   private fire() {
-    this.stopKiln();
+    this.kiln.stop();
     const round = this.round();
     const task = this.task();
     const firstTry = cleanTask(task, round.slips);
@@ -1035,6 +1039,7 @@ export class Glass {
       this.sounds.play('rainbow');
       this.showBanner('rainbowBanner');
     }
+    this.mood();
     this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
     this.focus('.next-button');
   }
@@ -1051,6 +1056,7 @@ export class Glass {
       lineGlow: lineGlow || round.lineGlow,
       note: null,
     });
+    this.mood();
   }
 
   protected next() {
@@ -1071,7 +1077,11 @@ export class Glass {
         lineGlow: false,
         hop: null,
       });
-      if (index === round.tasks.length - 1) this.showBanner('showpieceBanner');
+      if (index === round.tasks.length - 1) {
+        this.showBanner('showpieceBanner');
+        this.sounds.play('showpiece');
+      }
+      this.mood();
       this.beginTask();
       return;
     }
@@ -1079,7 +1089,8 @@ export class Glass {
     this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score, round.showpiece);
     this.newBest.set(result.best);
-    this.sounds.play('jingle');
+    const fanfare = this.music.win(this.stars());
+    if (result.best) this.sounds.play('best', 0, fanfare / 1000 + 0.2);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -1243,7 +1254,7 @@ export class Glass {
   private beginTask() {
     this.turn.set(0);
     this.focusCell.set(-1);
-    this.startKiln();
+    this.kiln.start(kilnSeconds(this.pace(), this.task()));
     const kind = this.task().kind;
     this.focus(
       kind === 'mirror'
@@ -1256,51 +1267,11 @@ export class Glass {
     );
   }
 
-  private startKiln() {
-    this.stopKiln();
-    const seconds = kilnSeconds(this.pace(), this.task());
-    this.kilnTotal.set(seconds);
-    if (!seconds) return;
-    this.kilnRemaining = seconds * 1000;
-    this.armKiln();
-  }
-
-  private armKiln() {
-    clearInterval(this.tick);
-    this.kilnDue = Date.now() + this.kilnRemaining;
-    const count = () => {
-      const left = Math.max(0, this.kilnDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
-      if (left > 0) return;
-      this.stopKiln();
-      this.patch({ cooled: true, note: this.round().help ? this.round().note : { key: 'cooled' } });
-      this.sounds.play('cool');
-    };
-    count();
-    this.tick = setInterval(count, 250);
-  }
-
-  private stopKiln() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-  }
-
-  protected visibilityChanged() {
+  /** The band plays everything on a hot streak and for the showpiece. */
+  private mood() {
     const round = this.round();
-    if (
-      !this.started() ||
-      this.coachOpen() ||
-      round.complete ||
-      round.cooled ||
-      round.phase === 'fired'
-    )
-      return;
-    if (this.document.hidden && this.tick) {
-      this.kilnRemaining = Math.max(0, this.kilnDue - Date.now());
-      this.stopKiln();
-    } else if (!this.document.hidden && !this.tick && this.kilnTotal()) {
-      this.armKiln();
-    }
+    if (round.complete) return;
+    this.music.intensity(this.showpiece() || round.streak >= RAINBOW_STREAK ? 2 : 1);
   }
 
   // ---- Helpers --------------------------------------------------------------------------------
@@ -1325,19 +1296,16 @@ export class Glass {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.kilnRemaining = Math.max(0, this.kilnDue - Date.now());
-      this.stopKiln();
-    }
+    this.kiln.hold('coach');
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
-    const round = this.round();
-    if (this.kilnTotal() && !round.cooled && round.phase !== 'fired' && !this.document.hidden)
-      this.armKiln();
+    this.music.resume();
+    this.kiln.release('coach');
     this.armIdle();
     this.focus('.help');
   }

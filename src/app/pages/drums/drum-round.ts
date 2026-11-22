@@ -34,6 +34,8 @@ export interface DrumPlay {
   readonly held: boolean;
   /** Past the landing beat without an answer: Pom waits on the edge. */
   readonly waiting: boolean;
+  /** The drum solo was swapped for a run through a drum the child missed. */
+  readonly encore?: boolean;
   readonly stats: DrumStats;
 }
 
@@ -304,6 +306,18 @@ export function skip(play: DrumPlay, now: number): Step {
   events.push({ kind: 'regrid', origin: now });
   const moved = { ...play, at, hop: null };
   return { play: nextAfterLanding(moved, now, events, false), events };
+}
+
+/**
+ * Swaps the drum solo for `solo`, a run through a drum the child missed, so it comes back. Only
+ * while Pom has not reached the solo, and only for a solo of the same length, so the path keeps
+ * its shape and nothing he has stood on changes.
+ */
+export function withEncore(play: DrumPlay, solo: readonly Mushroom[]): DrumPlay {
+  const from = play.mushrooms.findIndex((mushroom) => mushroom.verse === VERSES);
+  const reached = Math.max(play.at, play.hop?.to ?? 0);
+  if (from < 0 || reached >= from || play.mushrooms.length - from !== solo.length) return play;
+  return { ...play, mushrooms: [...play.mushrooms.slice(0, from), ...solo], encore: true };
 }
 
 /** Shifts every time in the round by `delta` seconds, after a pause. */

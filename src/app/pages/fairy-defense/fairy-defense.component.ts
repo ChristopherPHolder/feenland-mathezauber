@@ -3,9 +3,9 @@ import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '..
 import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import { practiceBattle, withCampaignMath } from './practice-battle';
+import { practiceBattle, TRICKY_PER_ROUND, withCampaignMath } from './practice-battle';
 import { TrickyFacts } from './tricky-facts';
-import { thinkingSeconds } from './thinking-time';
+import { lightningSeconds, thinkingSeconds } from './thinking-time';
 import { WavePathComponent } from './wave-path/wave-path.component';
 import { CampaignStore, waveStars } from './campaign';
 import { WaveReward } from './wave-reward';
@@ -40,6 +40,7 @@ import {
   resolveSpell,
   revealHint,
   spellsFor,
+  struckLightning,
   timeOut,
 } from './battle';
 import { CastleOptions, CastleSettings } from './castle-settings';
@@ -48,6 +49,7 @@ import { SlipCallout, SlipKind } from './slip-callout';
 import { LostProgress } from './lost-progress';
 import { ruleHint } from './rule-hint';
 import { GameAudio } from '../../shared/game-audio';
+import { GameMusic } from '../../shared/game-music';
 import { gameText, GameMessageKey } from './game-messages';
 import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
 
@@ -75,7 +77,7 @@ const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+�
     LostProgress,
     LevelWinnings,
   ],
-  providers: [GameAudio],
+  providers: [GameAudio, GameMusic],
   templateUrl: './fairy-defense.component.html',
   styleUrl: './fairy-defense.component.css',
   host: {
@@ -131,12 +133,27 @@ export class FairyDefenseComponent {
     thinkingSeconds(this.settingsModel().pace, this.training()?.skill),
   );
   protected readonly thinkingTime = signal(45);
+  /**
+   * Seconds for a lightning spell: the first third of the ring. Campaign waves of ten are bonds
+   * to recall, like the Make ten stage.
+   */
+  private readonly lightningLimit = computed(() =>
+    lightningSeconds(
+      this.settingsModel().pace,
+      this.training()?.skill ?? (this.mathRange() === '10' ? 'makeTen' : undefined),
+    ),
+  );
+  /** When the creature in front started waiting for its first spell (Date.now()). */
+  private turnStarted = 0;
+  /** When the pause dialog opened, so a pause does not count as thinking time. */
+  private pausedAt = 0;
   /** What each bubble says; a right spell rotates through a few cheers so they stay fresh. */
   protected readonly calloutText: Record<SlipKind, readonly GameMessageKey[]> = {
     wrong: ['slipWrong'],
     time: ['slipTime'],
     heart: ['slipHeart'],
     cheer: ['cheerFriend', 'cheerSparkle', 'cheerBrilliant'],
+    lightning: ['cheerLightning', 'cheerZap'],
     shield: ['cheerShield'],
     wave: ['goWave'],
     practice: ['goPractice'],
@@ -209,6 +226,18 @@ export class FairyDefenseComponent {
   protected readonly outcomeTitle = computed<GameMessageKey>(() =>
     this.battle().phase === 'lost' ? 'retryTitle' : this.training() ? 'stageComplete' : 'complete',
   );
+  /**
+   * The facts this stage's next round brings back, as the child will see them ("7 × 8 = □"):
+   * never their answers. A school-book lesson has its own questions, so none.
+   */
+  protected readonly trickyComing = computed(() => {
+    const stage = this.stageId();
+    if (!stage || this.training()?.lesson) return [];
+    return this.tricky
+      .facts(stage)
+      .slice(0, TRICKY_PER_ROUND)
+      .map((fact) => this.question(fact));
+  });
   /** Facts of this stage still to come back next time. */
   protected readonly trickyLeft = computed(() => {
     const stage = this.stageId();
@@ -246,7 +275,9 @@ export class FairyDefenseComponent {
         (state.phase === 'wrong'
           ? '. ' + this.i.t('tryAgain') + (this.ruleHintText() ? ' ' + this.ruleHintText() : '')
           : state.phase === 'transforming'
-            ? '. ' + this.i.t('correctAnswer')
+            ? '. ' +
+              this.i.t('correctAnswer') +
+              (struckLightning(state) ? ' ' + this.t('cheerLightning') : '')
             : '')
       );
     if (state.phase === 'complete') return this.t('completeText');
@@ -315,6 +346,7 @@ export class FairyDefenseComponent {
       const timer = setInterval(() => {
         const left = Math.max(0, this.thinkingTime() - 1);
         this.thinkingTime.set(left);
+        if (left > 0 && left <= 5) this.audio.tick(left <= 3);
         if (left === 0) this.runOutOfTime();
       }, 1000);
       cleanup(() => clearInterval(timer));
@@ -322,6 +354,16 @@ export class FairyDefenseComponent {
     effect(() => {
       this.audio.updateVoice(this.i.locale());
     });
+    // The band speeds up while the ring is nearly empty, and plays fuller on a streak.
+    effect(() =>
+      this.audio.hurry(
+        this.started() &&
+          !this.paused() &&
+          this.battle().phase === 'ready' &&
+          this.settingsModel().pace !== 'relaxed' &&
+          this.thinkingTime() <= 8,
+      ),
+    );
     inject(DestroyRef).onDestroy(() => {
       this.clearTurn();
       clearTimeout(this.slipTimer);
@@ -360,11 +402,12 @@ export class FairyDefenseComponent {
         : fresh,
     );
     this.thinkingTime.set(this.thinkingTotal());
+    this.turnStarted = Date.now();
     this.started.set(true);
     this.fullExplanation.set(number === 1 && !this.hasPlayed());
     this.hasPlayed.set(true);
     this.store.write('tutorial-seen', 'true');
-    this.audio.start();
+    this.audio.start('castle');
     this.audio.speak(this.message());
     this.showSlip(training ? 'practice' : this.battle().wave.boss ? 'boss' : 'wave');
     this.focusSpells();
@@ -376,7 +419,8 @@ export class FairyDefenseComponent {
   }
   protected castSpell(spell: number) {
     if (!this.started() || this.paused()) return;
-    const next = cast(this.battle(), spell);
+    const quick = Date.now() - this.turnStarted <= this.lightningLimit() * 1000;
+    const next = cast(this.battle(), spell, quick);
     if (next === this.battle()) return;
     this.instructionOverride.set(null);
     this.timedOut.set(false);
@@ -407,18 +451,24 @@ export class FairyDefenseComponent {
     if (resolved.phase === 'transforming') this.hatchery.warm();
     this.rememberFact(resolved);
     this.audio.effect(
-      resolved.phase === 'lost' || resolved.damaged
-        ? 'damage'
-        : resolved.phase === 'transforming'
-          ? 'correct'
-          : 'wrong',
+      resolved.phase === 'lost'
+        ? 'lost'
+        : resolved.damaged
+          ? 'damage'
+          : resolved.phase === 'transforming'
+            ? 'correct'
+            : 'wrong',
+      // A run of first tries lifts the chime, and a lightning spell lifts it a little more.
+      { streak: resolved.streak + (struckLightning(resolved) ? 2 : 0) },
     );
     this.audio.speak(this.message());
     if (resolved.phase === 'transforming')
       this.showSlip(
         resolved.wave.boss && resolved.encounter < resolved.wave.encounters.length - 1
           ? 'shield'
-          : 'cheer',
+          : struckLightning(resolved)
+            ? 'lightning'
+            : 'cheer',
       );
     else if (resolved.phase !== 'lost')
       this.showSlip(resolved.damaged ? 'heart' : this.timedOut() ? 'time' : 'wrong');
@@ -431,7 +481,7 @@ export class FairyDefenseComponent {
         this.battle.update((state) => advance(state));
         this.thinkingTime.set(this.thinkingTotal());
         if (this.battle().phase === 'complete') {
-          this.audio.effect('complete');
+          this.audio.effect('complete', { stars: this.earnedStars() });
           const state = this.battle();
           if (!this.training())
             this.campaign.complete({
@@ -445,6 +495,7 @@ export class FairyDefenseComponent {
           if (this.training() || this.campaign.finished()) this.recordCompletion();
           this.focusOutcome();
         } else {
+          if (resolved.phase === 'transforming') this.turnStarted = Date.now();
           // A fact missed earlier is back: say so, so the child knows to recall it.
           const back = resolved.phase === 'transforming' && this.encounter().encore;
           if (back) this.showSlip('encore');
@@ -500,6 +551,7 @@ export class FairyDefenseComponent {
     this.returnFocus =
       this.document.activeElement instanceof HTMLElement ? this.document.activeElement : undefined;
     this.paused.set(true);
+    this.pausedAt = Date.now();
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = undefined;
@@ -511,7 +563,9 @@ export class FairyDefenseComponent {
   protected resume() {
     this.dialog().close();
     this.paused.set(false);
-    if (this.started()) this.audio.start();
+    if (this.pausedAt) this.turnStarted += Date.now() - this.pausedAt;
+    this.pausedAt = 0;
+    if (this.started()) this.audio.start('castle');
     if (this.pending) this.armTimer();
     this.returnFocus?.focus();
   }

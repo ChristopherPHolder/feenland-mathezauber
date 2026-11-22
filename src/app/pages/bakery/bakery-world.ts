@@ -30,7 +30,7 @@ import { approach, EventCounter, shake, smooth } from '../../shared/three/motion
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { DragonModel } from '../hatchery/dragon-model';
+import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { dragonById, DAY_DRAGONS } from '../../core/dragons/dragons';
 import { Animal, AnimalKind, ball, Bruno, paint } from './bakery-characters';
 import { BakeryFrame, cookieColor, dragonCustomer } from './bakery-frame';

@@ -103,6 +103,9 @@ describe('race questions', () => {
     ['halves', (answer, text) => answer >= 2 && answer <= 50 && text.startsWith('half of ')],
     ['shareEasy', (answer, text) => answer >= 2 && answer <= 10 && text.includes('÷')],
     ['shareHard', (answer, text) => answer >= 2 && answer <= 10 && text.includes('÷')],
+    ['bigTimes', (answer, text) => answer >= 2 && answer <= 100 && text.includes('×')],
+    ['bigMix', (answer) => answer >= 1 && answer <= 99],
+    ['grandMix', (answer) => answer >= 1 && answer <= 100],
   ])('keeps %s questions in range with four distinct choices', (skill, inRange) => {
     const random = seeded(7);
     for (let n = 0; n < 200; n++) {
@@ -114,6 +117,29 @@ describe('race questions', () => {
       expect(question.choices).toContain(question.answer);
       expect(question.choices.every((choice) => choice >= 0)).toBe(true);
     }
+  });
+  it('makes the rainbow cup the top of the race: big tables, carrying and filling up to a ten', () => {
+    expect(cupTracks('rainbow').map((track) => track.skill)).toEqual([
+      'bigTimes',
+      'bigMix',
+      'grandMix',
+    ]);
+    const random = seeded(21);
+    const big = Array.from({ length: 300 }, () => raceQuestion('bigTimes', random));
+    // Products past the castle's 30, from the 6 to 9 rows, and some with a factor hidden.
+    expect(big.filter((question) => question.answer > 30).length).toBeGreaterThan(100);
+    expect(big.some((question) => question.text.includes('?'))).toBe(true);
+    const mix = Array.from({ length: 300 }, () => raceQuestion('bigMix', random).text);
+    const fills = mix.filter((text) => text.includes('?'));
+    expect(fills.length).toBeGreaterThan(50);
+    for (const text of fills) {
+      const [a, , , , total] = text.split(' ');
+      expect(Number(total) % 10, text).toBe(0);
+      expect(Number(a) % 10, text).not.toBe(0);
+    }
+    const grand = Array.from({ length: 300 }, () => raceQuestion('grandMix', random).text);
+    for (const sign of ['×', '÷', '+', '?'])
+      expect(grand.some((text) => text.includes(sign))).toBe(true);
   });
   it('keeps easy times tables in the 2, 5 and 10 rows', () => {
     const random = seeded(3);

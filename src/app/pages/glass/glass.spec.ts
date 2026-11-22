@@ -3,13 +3,23 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { PlaytestStore } from '../../core/playtest-store';
 import { ProgressService } from '../../core/progress';
+import { GameMusic } from '../../shared/game-music';
 import { Glass } from './glass';
 import { FIRST_OUTLINES, FIRST_WINDOWS, outlineSolution } from './glass-designs';
 import { Task } from './glass-levels';
 import { glassTranslations } from './glass-messages';
 import { GlassScores } from './glass-scores';
 import { cubeCount, parseTower, turnPose } from './glass-shapes';
+
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
 
 const en = glassTranslations.en;
 
@@ -33,6 +43,7 @@ function setup(id: string) {
 }
 
 const el = (fixture: ComponentFixture<Glass>) => fixture.nativeElement as HTMLElement;
+const music = (fixture: ComponentFixture<Glass>) => fixture.debugElement.injector.get(GameMusic);
 
 function start(fixture: ComponentFixture<Glass>) {
   el(fixture).querySelector<HTMLButtonElement>('.start-dock button')!.click();
@@ -300,6 +311,7 @@ describe('the glass workshop', () => {
 
   it('finishes the commission with stars, a note and a showpiece for the gallery', () => {
     const fixture = setup('glass-9');
+    const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
     const tower = parseTower(['1']);
     const task: Task = { kind: 'count', tower, choices: [1, 2, 3, 4] };
@@ -311,6 +323,7 @@ describe('the glass workshop', () => {
     expect(el(fixture).querySelector('.outcome')).not.toBeNull();
     expect(el(fixture).textContent).toContain(en.perfectRound);
     expect(el(fixture).querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
+    expect(win).toHaveBeenCalledWith(3);
     expect(TestBed.inject(ProgressService).progress().mastered).toContain('glass-9');
     expect(
       TestBed.inject(GlassScores)
@@ -322,6 +335,11 @@ describe('the glass workshop', () => {
   it('holds the kiln while the how-to film is open, and loses only the bonus when it cools', () => {
     localStorage.setItem('feenland.glass-pace.v1', 'fast');
     const fixture = setup('glass-9');
+    const { pause, resume, hurry } = {
+      pause: vi.spyOn(music(fixture), 'pause'),
+      resume: vi.spyOn(music(fixture), 'resume'),
+      hurry: vi.spyOn(music(fixture), 'hurry'),
+    };
     start(fixture);
     const tower = parseTower(['1']);
     useTasks(fixture, [
@@ -330,12 +348,24 @@ describe('the glass workshop', () => {
     ]);
     click(fixture, '.help');
     expect(el(fixture).querySelector('ui-coach-dialog')).not.toBeNull();
+    expect(pause).toHaveBeenCalled();
     click(fixture, 'ui-coach-dialog .button');
     expect(el(fixture).querySelector('ui-coach-dialog')).toBeNull();
-    vi.advanceTimersByTime(60_000);
+    expect(resume).toHaveBeenCalled();
+    step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cooled);
+    // The tune hurried for the kiln's last seconds and calmed once it cooled.
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
     click(fixture, '.number-choice', '1');
     expect(el(fixture).querySelector('.points strong')!.textContent).toBe('20');
+  });
+
+  it('switches music and effects together from the header', () => {
+    const fixture = setup('glass-1');
+    el(fixture).querySelector<HTMLButtonElement>('ui-sound-toggle button')!.click();
+    fixture.detectChanges();
+    expect(TestBed.inject(PlaytestStore).audio()).toMatchObject({ music: false, effects: false });
   });
 });

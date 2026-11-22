@@ -45,7 +45,19 @@
             <p>{{ t('briefing') }}</p>
           }
           @if (training(); as config) {
-            <p class="intro-example">{{ question(config.example) }}</p>
+            @if (trickyComing().length) {
+              <!-- Facts missed last time open this round: the facts only, never their answers. -->
+              <div class="tricky-coming">
+                <h3 class="tricky-title">{{ t('trickyComing') }}</h3>
+                <ul class="tricky-facts">
+                  @for (fact of trickyComing(); track fact) {
+                    <li>{{ fact }}</li>
+                  }
+                </ul>
+              </div>
+            } @else {
+              <p class="intro-example">{{ question(config.example) }}</p>
+            }
           } @else {
             <p class="rule-copy">{{ mathRange() === '10' ? t('rules') : i.t('mixedMathHelp') }}</p>
           }
@@ -97,7 +109,11 @@
           }
           <h2>{{ t(outcomeTitle(), { n: battle().wave.number }) }}</h2>
           @if (battle().phase === 'complete') {
-            <app-wave-reward [stars]="earnedStars()" [gems]="battle().gems" />
+            <app-wave-reward
+              [stars]="earnedStars()"
+              [gems]="battle().gems"
+              [lightning]="battle().lightning"
+            />
             @if (resultLevelId(); as levelId) {
               <app-level-winnings [levelId]="levelId" />
             }
@@ -202,7 +218,12 @@
     }
   }
   @if (!started()) {
-    <app-castle-settings [waves]="!training()" [(range)]="mathRange" [(options)]="settingsModel" />
+    <app-castle-settings
+      [waves]="!training()"
+      [skill]="training()?.skill"
+      [(range)]="mathRange"
+      [(options)]="settingsModel"
+    />
     @if (!practiceConfig()) {
       <section class="level-picker" aria-labelledby="level-picker-title">
         <h2 id="level-picker-title">{{ i.t('chooseGame') }}</h2>

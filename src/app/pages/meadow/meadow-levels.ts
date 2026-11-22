@@ -1,5 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, shuffle, type Random } from '../../core/random';
 
 /**
  * The Meadow Count: Fern the ranger counts the creatures crossing the meadow. The child keeps a
@@ -9,8 +12,6 @@ import type { MessageKey } from '../../core/messages';
  * child's own tally), the answer check and its help, points and stars. The page and the scenes
  * only draw what it says.
  */
-
-export type Random = () => number;
 
 /** The creatures that cross the meadow and go on the chart. */
 export type Species = 'frog' | 'snail' | 'butterfly' | 'hedgehog' | 'ladybird' | 'rabbit';
@@ -30,7 +31,21 @@ export const STICKERS: readonly Visitor[] = [...SPECIES, 'moth'];
 
 /** How a sheet's numbers are shown: tally marks, a picture chart or a bar chart. */
 export type ChartKind = 'tally' | 'picture' | 'bar';
-export type QuestionKind = 'howMany' | 'most' | 'least' | 'more' | 'pair' | 'total';
+/**
+ * `together` and `fewer` are the two-step questions: how many more two creatures together are
+ * than a third, and how many fewer the third is than the two together.
+ */
+export type QuestionKind =
+  | 'howMany'
+  | 'most'
+  | 'least'
+  | 'more'
+  | 'pair'
+  | 'total'
+  | 'together'
+  | 'fewer';
+/** How many creatures one picture stands for, or the step between the bar axis labels. */
+export type ChartScale = 1 | 2 | 5 | 10;
 
 /** One page of Fern's notebook: a count (or Fern's finished sheet), a chart and questions. */
 export interface SheetPlan {
@@ -40,7 +55,9 @@ export interface SheetPlan {
   /** The child draws the chart from the tally before the questions. */
   readonly draw: boolean;
   /** How many creatures one picture stands for, or the step between the bar axis labels. */
-  readonly scale: 1 | 2 | 5;
+  readonly scale: ChartScale;
+  /** Fern draws the chart from the tally with one row wrong, and the child finds and fixes it. */
+  readonly fix?: boolean;
   /** Categories on the sheet. */
   readonly kinds: number;
   /** Smallest and biggest number per category. */
@@ -71,7 +88,7 @@ export const MOTH_CHANCE = 0.28;
 
 const count = (
   chart: ChartKind,
-  scale: 1 | 2 | 5,
+  scale: ChartScale,
   kinds: number,
   min: number,
   max: number,
@@ -88,7 +105,7 @@ const count = (
 });
 const read = (
   chart: ChartKind,
-  scale: 1 | 2 | 5,
+  scale: ChartScale,
   kinds: number,
   min: number,
   max: number,
@@ -105,6 +122,8 @@ const read = (
   step,
   questions,
 });
+/** Fern's mix-up: she draws this sheet's chart herself, with one row wrong. */
+const fix = (plan: SheetPlan): SheetPlan => ({ ...plan, draw: plan.chart !== 'tally', fix: true });
 
 export const meadowStages: readonly MeadowStage[] = [
   {
@@ -215,6 +234,31 @@ export const meadowStages: readonly MeadowStage[] = [
       read('bar', 2, 3, 3, 16, ['pair', 'total', 'more']),
     ],
   },
+  // Fern's mix-up and the two-step questions come before Ranger master, which mixes them in.
+  {
+    stage: 11,
+    group: 'meadowQuestionTopic',
+    example: '✗ → ✓',
+    species: ['frog', 'snail', 'butterfly', 'hedgehog', 'ladybird', 'rabbit'],
+    masteryStars: 2,
+    sheets: [
+      fix(count('picture', 2, 3, 3, 9, ['howMany', 'most', 'more'])),
+      fix(read('bar', 2, 4, 3, 16, ['howMany', 'least', 'more'])),
+      fix(read('picture', 2, 4, 2, 12, ['most', 'howMany', 'pair'])),
+    ],
+  },
+  {
+    stage: 12,
+    group: 'meadowQuestionTopic',
+    example: '40 + 30 − 50',
+    species: ['frog', 'snail', 'butterfly', 'hedgehog', 'ladybird', 'rabbit'],
+    masteryStars: 2,
+    sheets: [
+      count('bar', 2, 3, 3, 9, ['more', 'together', 'fewer']),
+      read('bar', 5, 4, 5, 40, ['together', 'howMany', 'fewer'], 5),
+      read('bar', 10, 4, 10, 100, ['howMany', 'together', 'fewer'], 10),
+    ],
+  },
   {
     stage: 10,
     group: 'meadowQuestionTopic',
@@ -223,8 +267,8 @@ export const meadowStages: readonly MeadowStage[] = [
     masteryStars: 3,
     sheets: [
       count('picture', 2, 3, 3, 9, ['most', 'more', 'total']),
-      count('bar', 2, 4, 2, 7, ['pair', 'more', 'least']),
-      read('bar', 5, 4, 5, 35, ['howMany', 'more', 'pair'], 5),
+      count('bar', 2, 4, 2, 7, ['pair', 'together', 'least']),
+      fix(read('bar', 5, 4, 5, 20, ['howMany', 'fewer', 'more'], 5)),
     ],
   },
 ];
@@ -248,30 +292,6 @@ export function meadowStage(id: string | null | undefined): MeadowStage | undefi
 
 export function meadowPosition(stage: MeadowStage): number {
   return meadowStages.indexOf(stage) + 1;
-}
-
-/** A small seeded random, so tests and screenshots can replay one round. */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-
-export function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 /** A sheet as it is played: which creatures, and the true number of each. */
@@ -298,7 +318,7 @@ export function sheetValues(plan: SheetPlan, random: Random): number[] {
   const low = Math.ceil(plan.min / step);
   const high = Math.floor(plan.max / step);
   for (let attempt = 0; attempt < 200; attempt++) {
-    const values = Array.from({ length: plan.kinds }, () => int(random, low, high) * step);
+    const values = Array.from({ length: plan.kinds }, () => randomInt(random, low, high) * step);
     const sorted = [...values].sort((a, b) => a - b);
     const distinct = new Set(values).size === values.length;
     const clear = sorted[0] < sorted[1] && sorted.at(-1)! > sorted.at(-2)!;
@@ -334,7 +354,9 @@ export function createRound(stage: MeadowStage, random: Random = Math.random): S
     const values = sheetValues(plan, random);
     const order = plan.count ? crossingOrder(values, random) : [];
     const moth =
-      plan.count && random() < MOTH_CHANCE ? int(random, 2, Math.max(2, order.length - 3)) : -1;
+      plan.count && random() < MOTH_CHANCE
+        ? randomInt(random, 2, Math.max(2, order.length - 3))
+        : -1;
     return { plan, kinds, values, order, moth };
   });
 }
@@ -342,10 +364,12 @@ export function createRound(stage: MeadowStage, random: Random = Math.random): S
 /** One of Fern's questions, worked out from the numbers on the chart. */
 export interface Question {
   readonly kind: QuestionKind;
-  /** The category asked about (howMany, more, pair). */
+  /** The category asked about (howMany, more, pair; together and fewer: the first of the two). */
   readonly a: number;
-  /** The second category (more: the smaller one; pair). */
+  /** The second category (more: the smaller one; pair; together and fewer: the second). */
   readonly b: number;
+  /** together and fewer: the creature the two together are compared with. */
+  readonly c?: number;
   /** The number to type, or for most/least the category to pick. */
   readonly answer: number;
 }
@@ -370,7 +394,7 @@ export function makeQuestions(
       random,
       values.map((_, i) => i).filter((i) => !asked.has(i)),
     );
-    const pick = free[0] ?? int(random, 0, n - 1);
+    const pick = free[0] ?? randomInt(random, 0, n - 1);
     asked.add(pick);
     return pick;
   };
@@ -392,7 +416,7 @@ export function makeQuestions(
           .flatMap((x, i) => values.map((y, j) => [i, j, x - y] as const))
           .filter(([, , gap]) => gap > 0);
         if (!pairs.length) return howMany();
-        const [a, b, gap] = pairs[int(random, 0, pairs.length - 1)];
+        const [a, b, gap] = pairs[randomInt(random, 0, pairs.length - 1)];
         asked.add(a);
         asked.add(b);
         return { kind, a, b, answer: gap };
@@ -408,10 +432,32 @@ export function makeQuestions(
       }
       case 'total':
         return { kind, a: -1, b: -1, answer: values.reduce((sum, value) => sum + value, 0) };
+      case 'together':
+      case 'fewer': {
+        const triples = twoStepTriples(values);
+        if (!triples.length) return howMany();
+        const [a, b, c] = triples[randomInt(random, 0, triples.length - 1)];
+        [a, b, c].forEach((i) => asked.add(i));
+        return { kind, a, b, c, answer: values[a] + values[b] - values[c] };
+      }
       default:
         return howMany();
     }
   });
+}
+
+/**
+ * Every way to ask a two-step question about a chart: two creatures (a before b) together against
+ * a third, c, where the two together are more than c.
+ */
+export function twoStepTriples(values: readonly number[]): [number, number, number][] {
+  const n = values.length;
+  const triples: [number, number, number][] = [];
+  for (let a = 0; a < n; a++)
+    for (let b = a + 1; b < n; b++)
+      for (let c = 0; c < n; c++)
+        if (c !== a && c !== b && values[a] + values[b] > values[c]) triples.push([a, b, c]);
+  return triples;
 }
 
 /** What a wrong answer lights up, and the hint that goes with it. Never the number itself. */
@@ -429,11 +475,16 @@ export interface Help {
     | 'helpMoreAdded'
     | 'helpMoreBigger'
     | 'helpPair'
-    | 'helpTotal';
+    | 'helpTotal'
+    | 'helpTwoStep'
+    | 'helpTwoStepAdded'
+    | 'helpTwoStepForgot';
   /** Categories to light on the chart. */
   readonly highlight: readonly number[];
   /** Show the gap marker between two bars (how many more). */
   readonly gap: boolean;
+  /** helpTwoStepForgot: the creature left out of the "together" step. */
+  readonly forgot?: number;
 }
 
 /**
@@ -489,6 +540,19 @@ export function questionHelp(
       };
     case 'pair':
       return { key: 'helpPair', highlight: [question.a, question.b], gap: false };
+    case 'together':
+    case 'fewer': {
+      // Step one done but not step two, or one of the two creatures left out: name the step,
+      // never its result.
+      const [a, b, c] = [values[question.a], values[question.b], values[question.c ?? -1] ?? 0];
+      const highlight = [question.a, question.b, question.c ?? -1].filter((i) => i >= 0);
+      if (given === a + b) return { key: 'helpTwoStepAdded', highlight, gap: false };
+      if (given === Math.abs(a - c) && given !== question.answer)
+        return { key: 'helpTwoStepForgot', highlight, gap: false, forgot: question.b };
+      if (given === Math.abs(b - c) && given !== question.answer)
+        return { key: 'helpTwoStepForgot', highlight, gap: false, forgot: question.a };
+      return { key: 'helpTwoStep', highlight, gap: false };
+    }
     default:
       return { key: 'helpTotal', highlight: values.map((_, i) => i), gap: false };
   }
@@ -525,8 +589,17 @@ export function encoreQuestion(
         .flatMap((x, i) => values.map((y, j) => [i, j, x - y] as const))
         .filter(([i, j, gap]) => gap > 0 && !(i === missed.a && j === missed.b));
       if (!pairs.length) return encoreQuestion({ ...missed, kind: 'howMany' }, values, random);
-      const [a, b, gap] = pairs[int(random, 0, pairs.length - 1)];
+      const [a, b, gap] = pairs[randomInt(random, 0, pairs.length - 1)];
       return { kind: 'more', a, b, answer: gap };
+    }
+    case 'together':
+    case 'fewer': {
+      const triples = twoStepTriples(values).filter(
+        ([a, b, c]) => !(a === missed.a && b === missed.b && c === missed.c),
+      );
+      if (!triples.length) return encoreQuestion({ ...missed, kind: 'howMany' }, values, random);
+      const [a, b, c] = triples[randomInt(random, 0, triples.length - 1)];
+      return { kind: missed.kind, a, b, c, answer: values[a] + values[b] - values[c] };
     }
     default: {
       const pairs = values
@@ -540,7 +613,7 @@ export function encoreQuestion(
               [missed.a, missed.b].includes(j)
             ),
         );
-      const [a, b] = pairs[int(random, 0, pairs.length - 1)] ?? [0, 1];
+      const [a, b] = pairs[randomInt(random, 0, pairs.length - 1)] ?? [0, 1];
       return { kind: 'pair', a, b, answer: values[a] + values[b] };
     }
   }
@@ -603,6 +676,26 @@ export function pictureCount(n: number, scale: number): { whole: number; half: b
 /** Snaps a value set on a picture chart: whole pictures, plus a half when the scale allows it. */
 export function pictureValue(whole: number, half: boolean, scale: number): number {
   return whole * scale + (half && scale > 1 ? scale / 2 : 0);
+}
+
+/**
+ * Fern's chart with one mistake, for the child to find: one row a step off (one picture, or one
+ * line of the axis, too many or too few), never below 0 or past the top of the chart.
+ */
+export function mixUp(
+  values: readonly number[],
+  plan: SheetPlan,
+  random: Random,
+  top = axisTop(plan, values),
+): number[] {
+  const step = plan.scale > 1 ? plan.scale : random() < 0.5 ? 1 : 2;
+  const options = values.flatMap((value, index) =>
+    [value + step, value - step]
+      .filter((wrong) => wrong >= 0 && wrong <= top)
+      .map((wrong) => [index, wrong] as const),
+  );
+  const [index, wrong] = options[randomInt(random, 0, options.length - 1)];
+  return values.map((value, i) => (i === index ? wrong : value));
 }
 
 /** The categories whose drawn bar or row differs from the tally. */

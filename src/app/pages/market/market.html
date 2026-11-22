@@ -1,21 +1,25 @@
 <section
   class="game"
-  [class.playing]="started() && round().phase !== 'complete'"
+  [class.playing]="(started() && round().phase !== 'complete') || shopDay()"
   aria-labelledby="game-title"
 >
   <app-game-header
     [title]="t('title')"
     [detail]="
-      freeTrip()
-        ? t('freeTrip')
-        : t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))
+      shopDay()
+        ? shopDayLabel()
+        : freeTrip()
+          ? t('freeTrip')
+          : t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))
     "
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
   />
 
-  @if (!started() && !freeTrip()) {
+  @if (shopDay()) {
+    <app-market-stall [pace]="pace()" (leave)="leaveShopDay()" />
+  } @else if (!started() && !freeTrip()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
       <nav class="level-strip" [attr.aria-label]="t('allLevels')">
@@ -84,6 +88,9 @@
         </button>
         <button #freeStart class="button secondary" type="button" (click)="freeTrip.set(true)">
           {{ t('freeTrip') }}
+        </button>
+        <button #shopDayStart class="button secondary" type="button" (click)="shopDay.set(true)">
+          {{ shopDayLabel() }}
         </button>
       </div>
       <section class="shelf" aria-labelledby="shelf-title">
@@ -407,7 +414,13 @@
             </button>
           }
         </div>
-        <p class="status" role="status" aria-live="polite" aria-atomic="true">
+        <p
+          class="status"
+          [class.is-empty]="!statusText()"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           {{ statusText() }}
         </p>
 
