@@ -10,25 +10,13 @@
     <app-game-header
       class="game-header"
       [title]="training() ? i.t(training()!.title ?? training()!.skill) : t('title')"
-      [detail]="
-        training()
-          ? i.t('stage') +
-            ' ' +
-            training()!.stage +
-            ' / ' +
-            stages.length +
-            ' · ' +
-            i.t('upTo') +
-            ' ' +
-            training()!.max
-          : t('playtest')
-      "
+      [detail]="trainingDetail()"
       [anchor]="gamesAnchor()"
     />
   }
   <app-battle-scene
     [battle]="battle()"
-    [stageLabel]="training() ? i.t('stage') + ' ' + training()!.stage + ' / ' + stages.length : ''"
+    [stageLabel]="stageLabel()"
     [paused]="paused()"
     [started]="started()"
     [fit]="playing()"

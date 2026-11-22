@@ -27,6 +27,7 @@ import {
   Vector3,
 } from 'three';
 import { easeOut, easeOutBack, EventCounter, smooth } from '../../shared/three/motion';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { FADE_OUT, FireworkFrame, FireworkPhase, RISE, SHOW, sparkGlow } from './firework-frame';
@@ -45,7 +46,6 @@ import {
   skyLevel,
 } from './firework-shells';
 import { BookShape, shapePoints } from './firework-shapes';
-import { Cell, FireworkSparks } from './firework-sparks';
 import { buildTown, seededRandom } from './firework-town';
 
 const DEG = Math.PI / 180;
@@ -250,7 +250,16 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   });
   private readonly patternParts: Mesh[] = [];
   private outlines: { mesh: Mesh; material: MeshBasicMaterial }[] = [];
-  private readonly sparks = new FireworkSparks(PINNED + FREE_SPARKS, PINNED);
+  /**
+   * Every spark of the show in one draw call: the pattern's stars and their lake reflections, the
+   * rocket's head and trail, burst flashes, crackle, glitter and smoke. The first `PINNED`
+   * slots are placed each frame, the rest fly free; glows add light while smoke covers a little.
+   */
+  private readonly sparks = new ParticleSystem({
+    capacity: PINNED + FREE_SPARKS,
+    pinned: PINNED,
+    renderOrder: 6,
+  });
   /** Where each pattern spark was last frame, for its comet tail. */
   private readonly tailFrom = new Float32Array(MAX_SPARKS * 2);
   private readonly hue = new Color();
@@ -352,7 +361,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
 
     this.burst.position.set(0, BURST_Y, 0);
     this.scene.add(this.burst);
-    this.scene.add(this.sparks.points);
+    this.scene.add(this.sparks);
 
     this.buildBank();
     this.buildJetty();
@@ -575,8 +584,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     for (let index = 0; index < MAX_SPARKS; index++) {
       const at = pattern.sparks[index];
       if (!at || glow <= 0.002) {
-        this.sparks.pin(PATTERN_SLOT + index, 0, 0, 0, 0, tint, 0, Cell.Glow);
-        this.sparks.pin(MIRROR_SLOT + index, 0, 0, 0, 0, tint, 0, Cell.Streak);
+        this.sparks.pin(PATTERN_SLOT + index, 0, 0, 0, 0, tint, 0, ParticleShape.Glow);
+        this.sparks.pin(MIRROR_SLOT + index, 0, 0, 0, 0, tint, 0, ParticleShape.Streak);
         continue;
       }
       const star = pattern.shapes[at.burst] === 'star';
@@ -594,7 +603,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         size,
         tint,
         glow,
-        star ? Cell.Star : Cell.Glow,
+        star ? ParticleShape.Star : ParticleShape.Glow,
       );
       this.sparks.pin(
         MIRROR_SLOT + index,
@@ -604,7 +613,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         size * 1.3,
         tint,
         glow * 0.32,
-        Cell.Streak,
+        ParticleShape.Streak,
       );
       if (tails) this.tail(t, index, x, y);
       this.tailFrom[index * 2] = x;
@@ -625,13 +634,27 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   }
 
   /** A comet tail behind a pattern spark flying out to its place: sparks laid along its path. */
+  /** The spark spec put back to a plain glowing dot that glows up quickly and holds a while. */
+  private sparkSpec() {
+    const spec = this.sparks.spec.reset();
+    spec.fadeIn = 0.04;
+    spec.hold = 0.4;
+    return spec;
+  }
+
+  /** Starts a free spark with the current spec at scene time `at` (now or a little later). */
+  private spark(at: number, x: number, y: number, z: number, vx: number, vy: number) {
+    this.sparks.spec.delay = Math.max(0, at - this.elapsed);
+    this.sparks.emit(x, y, z, vx, vy);
+  }
+
   private tail(t: number, index: number, x: number, y: number) {
     const fromX = this.tailFrom[index * 2];
     const fromY = this.tailFrom[index * 2 + 1];
     const length = Math.hypot(x - fromX, y - fromY);
     const steps = Math.min(16, Math.floor(length / TRAIL_STEP));
     if (!steps) return;
-    const spec = this.sparks.spec.reset();
+    const spec = this.sparkSpec();
     spec.life = 0.4;
     spec.size = 0.2 * this.scale;
     spec.grow = -0.7;
@@ -640,7 +663,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.color.copy(this.hue).lerp(this.white, 0.45);
     for (let step = 1; step <= steps; step++) {
       const k = step / steps;
-      this.sparks.emit(t, mix(fromX, x, k), mix(fromY, y, k), -0.02, 0, -0.15);
+      this.spark(t, mix(fromX, x, k), mix(fromY, y, k), -0.02, 0, -0.15);
     }
     this.tailFrom[index * 2] = x;
     this.tailFrom[index * 2 + 1] = y;
@@ -658,8 +681,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     if (this.calm) return;
     const x = this.rocketFrom.x;
     const y = this.rocketFrom.y - 0.1;
-    const spec = this.sparks.spec.reset();
-    spec.cell = Cell.Puff;
+    const spec = this.sparkSpec();
+    spec.shape = ParticleShape.Smoke;
     spec.cover = 0.6;
     spec.life = 1.8;
     spec.size = 0.7;
@@ -669,19 +692,18 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.hold = 0.1;
     spec.drag = 1.5;
     spec.color.copy(this.smoke);
-    for (let i = 0; i < 3; i++)
-      this.sparks.emit(t + i * 0.05, x, y + 0.1, 0.35, (i - 1) * 0.3, 0.5);
-    spec.reset();
-    spec.cell = Cell.Glint;
+    for (let i = 0; i < 3; i++) this.spark(t + i * 0.05, x, y + 0.1, 0.35, (i - 1) * 0.3, 0.5);
+    this.sparkSpec();
+    spec.shape = ParticleShape.Sparkle;
     spec.life = 0.35;
     spec.size = 0.16;
-    spec.gravity = 3;
+    spec.fall = 3;
     spec.twinkle = 0.6;
     spec.color.copy(frame.bigShow ? this.gold : this.warm);
     for (let i = 0; i < 10; i++) {
       const a = Math.PI / 2 + (i / 9 - 0.5) * 1.6;
       const speed = 1.2 + (i % 3) * 0.5;
-      this.sparks.emit(t, x, y + 0.15, 0.4, Math.cos(a) * speed, Math.sin(a) * speed);
+      this.spark(t, x, y + 0.15, 0.4, Math.cos(a) * speed, Math.sin(a) * speed);
     }
     this.addLight(t, 0.12, this.warm, x, y);
   }
@@ -703,8 +725,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.addLight(t, calm ? 0.3 : 0.6, this.hue, 0, BURST_Y);
     if (calm) return;
     // Crackle: glints pop round the edge of the burst once its stars have landed.
-    const spec = this.sparks.spec.reset();
-    spec.cell = Cell.Glint;
+    const spec = this.sparkSpec();
+    spec.shape = ParticleShape.Sparkle;
     spec.life = 0.3;
     spec.size = 0.36;
     spec.hold = 0.2;
@@ -714,7 +736,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2 + random() * 0.4;
       const r = radius * (1.05 + random() * 0.3);
-      this.sparks.emit(
+      this.spark(
         t + 0.42 + random() * 0.35,
         Math.cos(a) * r,
         BURST_Y + Math.sin(a) * r * 0.85,
@@ -736,7 +758,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
 
   /** A shell's white-hot core: one bright swelling glow, then gone. Calm motion keeps it soft. */
   private flash(t: number, x: number, y: number, color: Color, radius: number, calm: boolean) {
-    const spec = this.sparks.spec.reset();
+    const spec = this.sparkSpec();
     spec.life = calm ? 0.9 : 0.45;
     spec.size = Math.max(1.6, radius * 1.4);
     spec.grow = calm ? 0.2 : 0.6;
@@ -744,19 +766,19 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.hold = 0.05;
     spec.alpha = calm ? 0.3 : 0.55;
     spec.color.copy(color).lerp(this.white, 0.5);
-    this.sparks.emit(t, x, y, -0.1, 0, 0);
+    this.spark(t, x, y, -0.1, 0, 0);
     if (calm) return;
     spec.size = Math.max(0.45, radius * 0.35);
     spec.alpha = 0.9;
     spec.life = 0.18;
     spec.color.copy(this.white);
-    this.sparks.emit(t, x, y, -0.05, 0, 0);
+    this.spark(t, x, y, -0.05, 0, 0);
   }
 
   /** Smoke left by a burst, lit from inside by its colour, drifting slowly away. */
   private puffs(t: number, x: number, y: number, radius: number, color: Color, count: number) {
-    const spec = this.sparks.spec.reset();
-    spec.cell = Cell.Puff;
+    const spec = this.sparkSpec();
+    spec.shape = ParticleShape.Smoke;
     spec.cover = 0.35;
     spec.life = 3.4;
     spec.size = Math.max(1.2, radius * 0.9);
@@ -769,7 +791,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + 0.4;
       const r = radius * 0.45;
-      this.sparks.emit(
+      this.spark(
         t + i * 0.04,
         x + Math.cos(a) * r,
         y + Math.sin(a) * r * 0.7,
@@ -789,11 +811,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     life: number,
     color: Color,
   ) {
-    const spec = this.sparks.spec.reset();
-    spec.cell = Cell.Glint;
+    const spec = this.sparkSpec();
+    spec.shape = ParticleShape.Sparkle;
     spec.life = life;
     spec.size = size * Math.max(1, this.scale);
-    spec.gravity = 0.9;
+    spec.fall = 0.9;
     spec.drag = 1.4;
     spec.twinkle = 0.8;
     spec.hold = 0.35;
@@ -802,7 +824,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     pattern.sparks.forEach((spark, index) => {
       for (let k = 0; k < each; k++) {
         spec.color.copy(k % 2 ? this.gold : color).lerp(this.white, 0.3);
-        this.sparks.emit(
+        this.spark(
           t + random() * 0.5 + k * 0.12,
           spark.x * this.scale + (random() - 0.5) * 0.2,
           BURST_Y + spark.y * this.scale - 0.1,
@@ -822,11 +844,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const radius = this.patternRadius(pattern) * 1.15;
     this.addLight(t, calm ? 0.35 : 0.7, this.hue, 0, BURST_Y);
     // A golden willow drips from every star of the re-bloom.
-    const spec = this.sparks.spec.reset();
-    spec.cell = Cell.Glint;
+    const spec = this.sparkSpec();
+    spec.shape = ParticleShape.Sparkle;
     spec.life = calm ? 1.6 : 2.4;
     spec.size = 0.15 * Math.max(1, this.scale);
-    spec.gravity = calm ? 0 : 0.7;
+    spec.fall = calm ? 0 : 0.7;
     spec.drag = 1.5;
     spec.twinkle = calm ? 0 : 0.6;
     spec.hold = 0.45;
@@ -837,7 +859,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         const angle = random() * Math.PI * 2;
         const speed = calm ? 0.15 : 0.6 + random() * 1.1;
         spec.color.copy(colors[(index + k) % colors.length]);
-        this.sparks.emit(
+        this.spark(
           t + 0.12 + k * 0.08,
           spark.x * this.scale * 1.15,
           BURST_Y + spark.y * this.scale * 1.15,
@@ -849,8 +871,8 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     });
     if (!calm) {
       // A ring of crackle bursts round the whole pattern.
-      spec.reset();
-      spec.cell = Cell.Glint;
+      this.sparkSpec();
+      spec.shape = ParticleShape.Sparkle;
       spec.life = 0.35;
       spec.size = 0.42;
       spec.twinkle = 0.4;
@@ -858,7 +880,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       for (let i = 0; i < 18; i++) {
         const a = (i / 18) * Math.PI * 2;
         const r = radius * (1.08 + random() * 0.25);
-        this.sparks.emit(
+        this.spark(
           t + 0.3 + random() * 0.45,
           Math.cos(a) * r,
           BURST_Y + Math.sin(a) * r * 0.85,
@@ -868,18 +890,18 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         );
       }
       // A soft halo of the firework's colour rolls out behind it.
-      spec.reset();
+      this.sparkSpec();
       spec.life = 1.1;
       spec.size = 0.3;
       spec.drag = 2.4;
-      spec.gravity = 0.4;
+      spec.fall = 0.4;
       spec.hold = 0.3;
       spec.alpha = 0.8;
       spec.color.copy(this.hue).lerp(this.white, 0.25);
       for (let i = 0; i < 36; i++) {
         const a = (i / 36) * Math.PI * 2;
         const speed = radius * 2.6;
-        this.sparks.emit(
+        this.spark(
           t + 0.05,
           Math.cos(a) * radius * 0.6,
           BURST_Y + Math.sin(a) * radius * 0.6,
@@ -900,10 +922,10 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     const pattern = this.pattern;
     if (!pattern) return;
     const calm = this.calm;
-    const spec = this.sparks.spec.reset();
+    const spec = this.sparkSpec();
     const random = seededRandom(43 + pattern.sparks.length);
     // Pfft: a small grey puff where each star was.
-    spec.cell = Cell.Puff;
+    spec.shape = ParticleShape.Smoke;
     spec.cover = 0.5;
     spec.life = 1.6;
     spec.size = 0.55 * this.scale;
@@ -914,7 +936,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.drag = 1;
     spec.color.copy(this.ash);
     for (const spark of pattern.sparks)
-      this.sparks.emit(
+      this.spark(
         t + 0.12 + random() * 0.25,
         spark.x * this.scale,
         BURST_Y + spark.y * this.scale,
@@ -923,11 +945,11 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         calm ? 0 : 0.25,
       );
     // Embers drift down from every star, slowly, never alarming.
-    spec.reset();
-    spec.cell = Cell.Glint;
+    this.sparkSpec();
+    spec.shape = ParticleShape.Sparkle;
     spec.life = 1.5;
     spec.size = 0.14;
-    spec.gravity = calm ? 0 : 0.35;
+    spec.fall = calm ? 0 : 0.35;
     spec.drag = 0.6;
     spec.hold = 0.45;
     spec.alpha = 0.8;
@@ -935,7 +957,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     spec.color.copy(this.ember);
     for (const spark of pattern.sparks)
       for (let k = 0; k < 2; k++)
-        this.sparks.emit(
+        this.spark(
           t + 0.15 + k * 0.25,
           spark.x * this.scale + (random() - 0.5) * 0.3,
           BURST_Y + spark.y * this.scale,
@@ -1015,7 +1037,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
           calm || index % 5 ? 1 : 0.75 + 0.25 * Math.sin(age * 9 + index * 1.7) * smooth(age - 1);
         const color = this.paint.copy(burst.colors[index]);
         if (!calm) color.lerp(this.white, 0.6 * (1 - smooth(age / 0.6)));
-        this.sparks.pin(base + index, x, y, 0.15, size, color, glow * twinkle, Cell.Glow);
+        this.sparks.pin(base + index, x, y, 0.15, size, color, glow * twinkle, ParticleShape.Glow);
         this.sparks.pin(
           base + SHAPE_SPARKS + index,
           x,
@@ -1024,22 +1046,22 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
           size * 1.4,
           color,
           glow * 0.25,
-          Cell.Streak,
+          ParticleShape.Streak,
         );
       }
       // Once the outline has drawn itself, glitter falls from it.
       if (!burst.glittered && age > 0.9) {
         burst.glittered = true;
-        const spec = this.sparks.spec.reset();
-        spec.cell = Cell.Glint;
+        const spec = this.sparkSpec();
+        spec.shape = ParticleShape.Sparkle;
         spec.life = 1.8;
         spec.size = 0.13;
-        spec.gravity = 0.8;
+        spec.fall = 0.8;
         spec.drag = 1.2;
         spec.twinkle = 0.8;
         for (let index = 0; index < SHAPE_SPARKS; index += 3) {
           spec.color.copy(burst.colors[index]).lerp(this.white, 0.4);
-          this.sparks.emit(
+          this.spark(
             t + (index / SHAPE_SPARKS) * 0.6,
             burst.x + burst.points[index * 2] * burst.size,
             burst.y + burst.points[index * 2 + 1] * burst.size,
@@ -1057,7 +1079,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
   // ------------------------------------------------------------------------------------------
 
   private shell(t: number, kind: ShellKind, x: number, y: number, color: Color, calm: boolean) {
-    const spec = this.sparks.spec.reset();
+    const spec = this.sparkSpec();
     const random = seededRandom(Math.round(x * 100 + y * 1000) + 7);
     switch (kind) {
       case 'peony':
@@ -1069,7 +1091,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
         spec.life = calm ? 1.8 : 1.6;
         spec.size = 0.26;
         spec.drag = 2.4;
-        spec.gravity = calm ? 0 : 0.7;
+        spec.fall = calm ? 0 : 0.7;
         spec.hold = 0.4;
         spec.fadeIn = calm ? 0.35 : 0.04;
         spec.twinkle = calm ? 0 : 0.25;
@@ -1083,7 +1105,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
           const ry = dx * Math.sin(tilt) + dy * Math.cos(tilt);
           spec.color.copy(color).lerp(this.white, i % 4 ? 0 : 0.5);
           if (calm) {
-            this.sparks.emit(t, x + rx * radius, y + ry * radius, -0.1, 0, 0);
+            this.spark(t, x + rx * radius, y + ry * radius, -0.1, 0, 0);
             continue;
           }
           const speed = radius * 2.4;
@@ -1092,20 +1114,13 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
             spec.size = 0.26 * (1 - k * 0.3);
             spec.alpha = 1 - k * 0.35;
             // They leave from a small ring, so the shell's first frame is not one white blob.
-            this.sparks.emit(
-              t + k * 0.035,
-              x + rx * 0.15,
-              y + ry * 0.15,
-              -0.1,
-              rx * speed,
-              ry * speed,
-            );
+            this.spark(t + k * 0.035, x + rx * 0.15, y + ry * 0.15, -0.1, rx * speed, ry * speed);
           }
         }
         break;
       }
       case 'crackle': {
-        spec.cell = Cell.Glint;
+        spec.shape = ParticleShape.Sparkle;
         spec.life = 0.55;
         spec.size = 0.34;
         spec.drag = 3;
@@ -1115,23 +1130,16 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
           const a = random() * Math.PI * 2;
           const speed = 1 + random() * 2.2;
           spec.color.copy(i % 3 ? this.warm : color);
-          this.sparks.emit(
-            t + random() * 0.25,
-            x,
-            y,
-            -0.05,
-            Math.cos(a) * speed,
-            Math.sin(a) * speed,
-          );
+          this.spark(t + random() * 0.25, x, y, -0.05, Math.cos(a) * speed, Math.sin(a) * speed);
         }
         break;
       }
       case 'willow': {
-        spec.cell = Cell.Glint;
+        spec.shape = ParticleShape.Sparkle;
         spec.life = calm ? 2 : 3;
         spec.size = 0.2;
         spec.drag = 1.1;
-        spec.gravity = calm ? 0 : 1.5;
+        spec.fall = calm ? 0 : 1.5;
         spec.hold = 0.5;
         spec.twinkle = calm ? 0 : 0.45;
         for (let i = 0; i < 44; i++) {
@@ -1142,7 +1150,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
             spec.alpha = 1 - k * 0.2;
             spec.size = 0.2 * (1 - k * 0.12);
             spec.color.copy(this.gold).lerp(this.white, k ? 0 : 0.3);
-            this.sparks.emit(
+            this.spark(
               t + k * 0.09,
               x,
               y,
@@ -1180,13 +1188,13 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
           this.rocketPoint,
         );
         this.rocketTrail(t, index, point.x, point.y, false, 0.6);
-        const spec = this.sparks.spec.reset();
+        const spec = this.sparkSpec();
         spec.life = 0.05;
         spec.size = 0.22 * point.glow;
         spec.hold = 0.8;
         spec.fadeIn = 0;
         spec.color.copy(this.warm);
-        this.sparks.emit(t, point.x, point.y, 0, 0, 0);
+        this.spark(t, point.x, point.y, 0, 0, 0);
         return;
       }
       this.cueDone[index] = 1;
@@ -1231,27 +1239,27 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       const px = mix(fromX, x, k);
       const py = mix(fromY, y, k);
       // The streak: a fading line of warm light.
-      spec.reset();
+      this.sparkSpec();
       spec.life = 0.6;
       spec.size = 0.16 * strength + 0.04;
       spec.grow = -0.6;
       spec.hold = 0.05;
       spec.alpha = 0.85;
       spec.color.copy(big ? this.gold : this.warm);
-      this.sparks.emit(t, px, py - 0.12, 0.12, 0, -0.1);
+      this.spark(t, px, py - 0.12, 0.12, 0, -0.1);
       // Glitter shed along the way, falling and twinkling.
       if (step % (big ? 2 : 4)) continue;
-      spec.cell = Cell.Glint;
+      spec.shape = ParticleShape.Sparkle;
       spec.life = big ? 1.1 : 0.8;
       spec.size = 0.13;
       spec.grow = -0.3;
-      spec.gravity = 1;
+      spec.fall = 1;
       spec.drag = 0.8;
       spec.twinkle = 0.9;
       spec.hold = 0.3;
       spec.alpha = 0.9;
       const side = Math.sin(t * 37 + step * 2.1);
-      this.sparks.emit(t, px, py - 0.15, 0.12, side * 0.45, -0.2);
+      this.spark(t, px, py - 0.15, 0.12, side * 0.45, -0.2);
     }
   }
 
@@ -1329,8 +1337,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     this.updateCrowd(t, frame, calm);
     this.updateLights(t, calm);
     // Spark sizes are in device pixels, and the stage may change the pixel ratio any frame.
-    this.sparks.setScale((this.height * this.renderer.getPixelRatio()) / (2 * TAN));
-    this.sparks.update(t, dt);
+    this.sparks.update(dt);
   }
 
   private updateRocket(t: number, frame: FireworkFrame, calm: boolean) {
@@ -1358,7 +1365,16 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     // Its burning head, and a soft halo that swells in the breath before the burst.
     const headX = point.x + Math.sin(-point.lean) * -0.22;
     const headY = point.y - Math.cos(point.lean) * 0.22;
-    this.sparks.pin(ROCKET_SLOT, headX, headY, 0.25, 0.34 * point.glow, this.warm, 1, Cell.Glow);
+    this.sparks.pin(
+      ROCKET_SLOT,
+      headX,
+      headY,
+      0.25,
+      0.34 * point.glow,
+      this.warm,
+      1,
+      ParticleShape.Glow,
+    );
     this.sparks.pin(
       ROCKET_SLOT + 1,
       point.x,
@@ -1367,7 +1383,7 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
       1.3 * point.glow * point.glow,
       this.warm,
       0.22 * point.glow,
-      Cell.Glow,
+      ParticleShape.Glow,
     );
     this.rocketTrail(t, -1, headX, headY, frame.bigShow, 1);
   }
@@ -1422,16 +1438,16 @@ export class FireworkWorld extends Stage implements StateWorld<FireworkFrame> {
     if (show && !calm) {
       this.sparkler.updateMatrixWorld(true);
       const tip = this.sparkler.localToWorld(this.probe.set(0, 0.42, 0));
-      const spec = this.sparks.spec.reset();
-      spec.cell = Cell.Glint;
+      const spec = this.sparkSpec();
+      spec.shape = ParticleShape.Sparkle;
       spec.life = 0.35;
       spec.size = 0.14;
-      spec.gravity = 1;
+      spec.fall = 1;
       spec.twinkle = 0.7;
       spec.color.copy(this.gold);
       for (let i = 0; i < 2; i++) {
         const a = t * 23 + i * 2.4;
-        this.sparks.emit(t, tip.x, tip.y, tip.z, Math.cos(a) * 0.7, Math.sin(a) * 0.7);
+        this.spark(t, tip.x, tip.y, tip.z, Math.cos(a) * 0.7, Math.sin(a) * 0.7);
       }
     }
   }
