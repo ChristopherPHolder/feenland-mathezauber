@@ -198,7 +198,7 @@ interface Flight {
   readonly keep?: boolean;
   /** Coins and notes keep their face to the child instead of spinning. */
   readonly flat?: boolean;
-  /** A treat on its way into someone's basket. */
+  /** A treat (or, at Lumi's till, the change) on its way into someone's basket. */
   readonly into?: 'lumi' | 'customer';
   /** Runs once when it lands. */
   readonly land?: () => void;
@@ -786,6 +786,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
         end: start + 0.6,
         lift: 0.5,
         flat: true,
+        into: 'customer',
       });
     });
     this.pieces = [];
@@ -921,6 +922,13 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
         for (const child of [...this.customer.basketItems.children]) child.removeFromParent();
       return;
     }
+    // Goods still flying to a customer who has gone (a slow device) go with them.
+    if (this.customer)
+      this.flights = this.flights.filter((flight) => {
+        if (flight.into !== 'customer') return true;
+        flight.object.removeFromParent();
+        return false;
+      });
     this.customer?.root.removeFromParent();
     this.customer = null;
     this.step.visible = !!kind;

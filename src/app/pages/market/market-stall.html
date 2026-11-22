@@ -1,37 +1,6 @@
 @if (phase() === 'done') {
   <section #doneCard class="day-done" tabindex="-1" aria-labelledby="stall-done-title">
-    <div class="done-side">
-      <app-three-stage class="done-art" [world]="loadWorld" [state]="frame()">
-        <app-market-shop [frame]="frame()" />
-      </app-three-stage>
-      <section class="receipt" aria-labelledby="stall-sales-title">
-        <h3 id="stall-sales-title">{{ t('stallSales') }}</h3>
-        <ul>
-          @for (sale of sales(); track $index) {
-            <li>
-              <span class="sale-who" aria-hidden="true">{{ sale.emoji }}</span>
-              <span class="sale-goods">
-                <span class="sr-only">{{ sale.name }}:</span>
-                @for (good of sale.goods; track $index) {
-                  <img
-                    [ngSrc]="'/images/market/' + good + '.webp'"
-                    width="28"
-                    height="28"
-                    [alt]="goodLabel(good)"
-                  />
-                }
-              </span>
-              <span class="sale-price">{{ sale.amount }}</span>
-            </li>
-          }
-        </ul>
-        <p class="receipt-total">
-          <span>{{ t('stallTakings') }}</span>
-          <strong>{{ money(takingsAmount()) }}</strong>
-        </p>
-      </section>
-    </div>
-    <div class="done-copy">
+    <header class="done-head">
       <h2 id="stall-done-title">{{ t(stars() === 3 ? 'stallPerfect' : 'stallDone') }}</h2>
       <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
         @for (star of [1, 2, 3]; track star) {
@@ -46,35 +15,62 @@
           <span class="best-line">{{ t('bestScore', { n: format(best()) }) }}</span>
         }
       </p>
+    </header>
+    <app-three-stage class="done-art" [world]="loadWorld" [state]="frame()">
+      <app-market-shop [frame]="frame()" />
+    </app-three-stage>
+    <section class="receipt" aria-labelledby="stall-sales-title">
+      <h3 id="stall-sales-title">{{ t('stallSales') }}</h3>
+      <ul>
+        @for (sale of sales(); track $index) {
+          <li>
+            <span class="sale-who" aria-hidden="true">{{ sale.emoji }}</span>
+            <span class="sale-goods">
+              <span class="sr-only">{{ sale.name }}:</span>
+              @for (good of sale.goods; track $index) {
+                <img
+                  [ngSrc]="'/images/market/' + good + '.webp'"
+                  width="28"
+                  height="28"
+                  [alt]="goodLabel(good)"
+                />
+              }
+            </span>
+            <span class="sale-price">{{ sale.amount }}</span>
+          </li>
+        }
+      </ul>
+      <p class="receipt-total">
+        <span>{{ t('stallTakings') }}</span>
+        <strong>{{ money(takingsAmount()) }}</strong>
+      </p>
       <div class="jar-card">
         <svg class="jar-art" viewBox="0 0 40 48" aria-hidden="true">
           <path class="jar-lid" d="M10 4h20v6H10z" />
           <path class="jar-glass" d="M8 10h24q4 0 4 6v24q0 6-6 6H10q-6 0-6-6V16q0-6 4-6z" />
         </svg>
-        <div>
-          <h3>{{ t('stallJar') }}</h3>
-          <div class="jar-coins">
-            @for (coin of state().tips; track $index) {
-              <app-market-money [value]="coin" [scale]="0.7" />
-            } @empty {
-              <span>–</span>
-            }
-          </div>
-          <p class="sr-only">{{ t('stallJarCount', { n: state().tips.length }) }}</p>
-        </div>
+        <span class="jar-name">{{ t('stallJar') }}</span>
+        <span class="jar-coins" aria-hidden="true">
+          @for (coin of state().tips; track $index) {
+            <app-market-money [value]="coin" [scale]="0.5" />
+          } @empty {
+            –
+          }
+        </span>
+        <span class="sr-only">{{ t('stallJarCount', { n: state().tips.length }) }}</span>
       </div>
-      @if (pocket()) {
-        <app-market-piggy-pocket [earned]="pocket()" />
-      }
-      <p class="status" role="status" aria-live="polite">{{ statusText() }}</p>
-      <div class="done-actions">
-        <button class="button primary" type="button" (click)="newDay()">
-          {{ t('stallAgain') }}<ui-icon kind="arrow" />
-        </button>
-        <button class="button secondary" type="button" (click)="leave.emit()">
-          {{ t('backLevels') }}
-        </button>
-      </div>
+    </section>
+    @if (pocket()) {
+      <app-market-piggy-pocket class="done-pocket" [earned]="pocket()" />
+    }
+    <p class="status sr-only" role="status" aria-live="polite">{{ statusText() }}</p>
+    <div class="done-actions">
+      <button class="button primary" type="button" (click)="newDay()">
+        {{ t('stallAgain') }}<ui-icon kind="arrow" />
+      </button>
+      <button class="button secondary" type="button" (click)="leave.emit()">
+        {{ t('backLevels') }}
+      </button>
     </div>
   </section>
 } @else {

@@ -1,50 +1,72 @@
-/* Closing time: the receipt, stars and the tip jar. */
+/* Closing time: stars, the receipt with the tip jar, pocket money and the buttons, all on one
+   screen. Upright it is one column; wide screens put the stall and the receipt beside the rest. */
 .day-done {
+  flex: 1 1 auto;
   display: grid;
-  gap: 16px;
-  padding: clamp(14px, 3vw, 24px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'receipt' 'pocket' 'actions';
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  padding: clamp(12px, 3vw, 24px);
   border-radius: var(--radius-panel);
   background: var(--cream);
   box-shadow: var(--shadow-panel);
 }
-.done-side,
-.done-copy {
-  display: grid;
-  gap: 12px;
-  align-content: start;
+.done-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  column-gap: 14px;
+  row-gap: 4px;
+}
+.done-head h2 {
+  flex: 1 0 100%;
+  font-size: clamp(24px, 5vw, 34px);
+  color: var(--pink-deep);
 }
 .done-art {
+  grid-area: art;
+  display: none;
   position: relative;
-  display: block;
-  height: clamp(150px, 28dvh, 260px);
   border-radius: var(--radius-surface);
   overflow: hidden;
 }
 .receipt {
-  padding: 10px 14px;
+  grid-area: receipt;
+  align-self: start;
+  padding: 8px 14px;
   border-radius: var(--radius-surface);
   background: var(--paper);
   border: 2px dashed #d9b88f;
 }
 .receipt h3 {
-  font-size: 17px;
+  font-size: 16px;
 }
 .receipt ul {
   display: grid;
-  gap: 2px;
-  margin: 6px 0;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  column-gap: 18px;
+  margin: 4px 0;
   padding: 0;
   list-style: none;
 }
 .receipt li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 30px;
 }
 .sale-goods {
   flex: 1 1 auto;
   display: flex;
   gap: 2px;
+}
+.sale-goods img {
+  width: 26px;
+  height: 26px;
 }
 .sale-price,
 .receipt-total strong {
@@ -54,21 +76,43 @@
 .receipt-total {
   display: flex;
   justify-content: space-between;
-  padding-top: 6px;
+  padding-top: 4px;
   border-top: 2px solid #ecc98f;
   font-size: 18px;
 }
-.done-copy h2 {
-  font-size: clamp(24px, 5vw, 34px);
-  color: var(--pink-deep);
+.jar-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-tile);
+  background: #fff8d6;
+}
+.jar-art {
+  flex: none;
+  width: 22px;
+  height: 26px;
+}
+.jar-name {
+  font-weight: 600;
+}
+.jar-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.done-pocket {
+  grid-area: pocket;
+  margin: 0;
 }
 .stars {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 .star {
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   color: var(--star-empty);
 }
 .star ui-icon {
@@ -91,24 +135,8 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-.jar-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: var(--radius-surface);
-  background: #fff8d6;
-}
-.jar-art {
-  width: 40px;
-  height: 48px;
-}
-.jar-coins {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
 .done-actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -125,8 +153,86 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Tall upright tablets have room for the stall itself, closed for the night. */
+@media (orientation: portrait) and (min-height: 1000px) {
+  .day-done {
+    grid-template-areas: 'head' 'art' 'receipt' 'pocket' 'actions';
+    gap: 14px;
+  }
+  .done-art {
+    display: block;
+    height: clamp(140px, 18dvh, 240px);
+  }
+}
+/* Wide screens: the stall and the receipt on one side, stars, pocket money and buttons on the other. */
 @media (orientation: landscape) and (min-width: 640px) {
   .day-done {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'art head'
+      'receipt pocket'
+      'receipt actions';
+    column-gap: clamp(14px, 3vw, 28px);
+  }
+  .done-art {
+    display: block;
+    height: clamp(120px, 24dvh, 220px);
+  }
+  .done-actions {
+    align-self: start;
+  }
+  .receipt ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A phone on its side: no stall picture, the receipt beside a compact column. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .day-done {
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'receipt head'
+      'receipt pocket'
+      'actions pocket';
+    row-gap: 8px;
+    padding: 10px 14px;
+  }
+  .done-art {
+    display: none;
+  }
+  .done-head h2 {
+    flex: 0 1 auto;
+    font-size: 22px;
+  }
+  .star {
+    width: 28px;
+    height: 28px;
+  }
+  .score-line {
+    font-size: 17px;
+  }
+  .receipt ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .receipt li {
+    min-height: 26px;
+  }
+  .done-actions {
+    align-self: end;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .done-actions .button {
+    flex: 1 1 auto;
+    min-height: 48px;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 520px) {
+  .sale-goods img {
+    width: 22px;
+    height: 22px;
   }
 }

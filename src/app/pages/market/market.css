@@ -359,6 +359,16 @@
   .start-dock {
     margin-top: 10px;
   }
+  /* Start on its own row, errands and Shop Day side by side under it. */
+  .start-dock .button.primary {
+    flex: 1 0 100%;
+  }
+  .start-dock .button.secondary {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 12px;
+    text-wrap: balance;
+  }
 }
 /* A phone on its side: film and choices side by side, Start always in reach. */
 @media (orientation: landscape) and (max-height: 520px) {
