@@ -7,6 +7,7 @@ import { Market } from './market';
 import { affordable, leftAfter, MarketTurn, seeded } from './market-levels';
 import { marketTranslations } from './market-messages';
 import { MarketScores } from './market-scores';
+import { RoomStore } from './market-room-store';
 import { Denomination } from './market-money';
 
 const en = marketTranslations.en;
@@ -191,6 +192,11 @@ describe('The Fairy Market', () => {
       en.errandThanks.replace('{friend}', 'Bruno'),
     );
     expect(localStorage.getItem('feenland.market-errands.v1')).toContain('bruno');
+    // Both cookies come into Lumi's room as their own copies.
+    expect(TestBed.inject(RoomStore).owned()).toEqual(
+      expect.arrayContaining(['cookie-1', 'cookie-2']),
+    );
+    expect(root.querySelector('.outcome .room-link')).toBeTruthy();
     click(fixture, '.outcome-actions .primary');
     expect(root.querySelector('#errand-bruno .sticker')).toBeTruthy();
   });
