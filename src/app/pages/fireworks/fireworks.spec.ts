@@ -18,7 +18,15 @@ const en = fireworkTranslations.en;
 interface Internals {
   pattern(): Pattern;
   frame(): FireworkFrame;
-  round: WritableSignal<{ index: number; score: number; phase: string; firstLooks: number }>;
+  round: WritableSignal<{
+    index: number;
+    score: number;
+    phase: string;
+    firstLooks: number;
+    patterns: readonly Pattern[];
+    encores: number;
+    look: { seconds: number };
+  }>;
 }
 
 function setup(id: string) {
@@ -208,10 +216,60 @@ describe('the firework show', () => {
     tap(fixture, internals(fixture).pattern().answer);
     const ways = [...element(fixture).querySelectorAll<HTMLButtonElement>('.ways .way')];
     expect(ways.at(-1)!.textContent!.trim()).toBe(en.wayCounted);
+    const look = internals(fixture).round().look.seconds;
     ways.at(-1)!.click();
     fixture.detectChanges();
     expect(internals(fixture).round().score).toBe(25);
     expect(internals(fixture).round().index).toBe(1);
+    // Saying "I counted" is honest, but it does not buy a longer look.
+    expect(internals(fixture).round().look.seconds).toBe(look);
+  });
+
+  it('burns a fuse across the sky while the sparks glow', () => {
+    const fixture = setup('fireworks-12');
+    start(fixture);
+    expect(element(fixture).querySelector('.board app-firework-fuse')).toBeNull();
+    tick(fixture, RISE + 0.01);
+    const fuse = element(fixture).querySelector<HTMLElement>('.board app-firework-fuse')!;
+    expect(fuse.getAttribute('aria-hidden')).toBe('true');
+    expect(fuse.querySelector<HTMLElement>('.burn')!.style.animationDuration).toBe(
+      `${internals(fixture).frame().look}s`,
+    );
+    tick(fixture, internals(fixture).frame().look + 0.01);
+    expect(element(fixture).querySelector('.board app-firework-fuse')).toBeNull();
+  });
+
+  it('brings a number that needed a second try back later in the round', () => {
+    const fixture = setup('fireworks-4');
+    start(fixture);
+    watch(fixture);
+    const missed = internals(fixture).pattern();
+    tap(fixture, missed.answer === 1 ? 2 : 1);
+    tick(fixture, FIZZLE + 0.01);
+    tick(fixture, internals(fixture).frame().look + FADE_OUT + 0.1);
+    tap(fixture, missed.answer);
+    const round = internals(fixture).round();
+    expect(round.encores).toBe(1);
+    const encore = round.patterns.find((pattern) => pattern.encore)!;
+    expect(encore.answer).toBe(missed.answer);
+    expect(round.patterns.indexOf(encore)).toBeGreaterThan(1);
+  });
+
+  it('keeps the gold halo on the whole pad after wrong picks, never on the right key', () => {
+    const fixture = setup('fireworks-1');
+    start(fixture);
+    watch(fixture);
+    const answer = internals(fixture).pattern().answer;
+    for (const wrong of [answer === 1 ? 2 : 1, answer === 10 ? 9 : 10]) {
+      tap(fixture, wrong);
+      tick(fixture, FIZZLE + 0.01);
+      tick(fixture, internals(fixture).frame().look + FADE_OUT + 0.1);
+      tick(fixture, 6.1);
+      expect(element(fixture).querySelector('.pad')!.classList).toContain('is-guided');
+      expect(element(fixture).querySelectorAll('.pad .is-guided, .pad .key[class*="guide"]')).toHaveLength(0);
+      // Every key stays a choice; none is singled out or taken away.
+      expect(element(fixture).querySelectorAll('.pad .key:not([disabled])')).toHaveLength(10);
+    }
   });
 
   it('answers from the keyboard and peeks with P', () => {
@@ -325,6 +383,8 @@ describe('the firework show', () => {
       stars: 3,
     });
     expect(TestBed.inject(FireworkScores).book()).toContain('clover');
+    // The new shape bursts open across the finish card.
+    expect(outcome.querySelectorAll('app-firework-reward .bloom .spark').length).toBeGreaterThan(20);
     expect(TestBed.inject(FireworkScores).best()['fireworks-6']).toBeGreaterThan(0);
     [...outcome.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => b.textContent!.includes(en.celebrate))!
