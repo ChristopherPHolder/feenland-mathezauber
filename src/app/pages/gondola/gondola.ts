@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -50,7 +51,6 @@ import {
   POINTS,
   queueEncore,
   quickSplit,
-  Random,
   roundStars,
   RuleCard,
   ruleCard,

@@ -9,6 +9,9 @@ import {
   sortCoins,
   total,
 } from './market-money';
+import { pick, randomInt, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Fairy Market: Lumi shops at Olli the otter's little shop with a purse of coins. A level
@@ -18,8 +21,6 @@ import {
  * Everything here is pure: the goods, the levels, the round generators, the checks, scoring
  * and stars. The page and the scenes only draw what it says.
  */
-
-export type Random = () => number;
 
 /**
  * What the child does on a turn, in order: add up a shopping list ("total"), pay with coins,
@@ -115,21 +116,6 @@ export interface MarketStage {
   readonly round: (random: Random) => MarketTurn[];
 }
 
-/** A small seeded random source, so tests and demos replay the same round. */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
 const euros = (n: number) => n * EURO;
 
 /** A treat that may cost `price`, never the same as the one before it. */
@@ -158,10 +144,10 @@ function randomSplit(
 
 /** Level 1: pay with 1 € and 2 € coins, prices up to 10 €. */
 function coinByCoinTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
-  const price = euros(big ? int(random, 9, 12) : int(random, 2, 10));
+  const price = euros(big ? randomInt(random, 9, 12) : randomInt(random, 2, 10));
   const pay = randomSplit(random, price, [200, 100]);
   // A coin or two to spare, so the child has to stop at the price.
-  const spare = randomSplit(random, euros(int(random, 1, 3)), [200, 100]);
+  const spare = randomSplit(random, euros(randomInt(random, 1, 3)), [200, 100]);
   return {
     good: pickGood(random, price, previous),
     price,
@@ -180,12 +166,12 @@ const BREAK_UP: Record<200 | 500 | 1000, Denomination[]> = {
 
 /** Level 2: notes join in. The purse holds the fewest-coins way and a longer one. */
 function notesTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
-  const price = euros(big ? int(random, 16, 20) : int(random, 6, 18));
+  const price = euros(big ? randomInt(random, 16, 20) : randomInt(random, 6, 18));
   const tidy = fewestCoins(price, [1000, 500, 200, 100])!;
   // One big coin of the tidy way also comes as smaller ones, so both ways are in the purse.
   const bigCoins = tidy.filter((coin) => coin >= 200);
   const broken = bigCoins.length ? BREAK_UP[pick(random, bigCoins) as 200 | 500 | 1000] : [];
-  const spare = randomSplit(random, euros(int(random, 1, 3)), [200, 100]);
+  const spare = randomSplit(random, euros(randomInt(random, 1, 3)), [200, 100]);
   const purse = sortCoins([...tidy, ...broken, ...spare]);
   return { good: pickGood(random, price, previous), price, purse, steps: ['pay'], look: 'coins' };
 }
@@ -195,7 +181,7 @@ const tidyPurse = (amount: number) => sortCoins(fewestCoins(amount, [1000, 500, 
 
 /** Level 3: is there enough money? Half the time there isn't; sometimes it is just enough. */
 function enoughTurn(random: Random, index: number, big: boolean, previous?: GoodId): MarketTurn {
-  const purse = euros(big ? int(random, 14, 20) : int(random, 4, 16));
+  const purse = euros(big ? randomInt(random, 14, 20) : randomInt(random, 4, 16));
   const deltas = big ? [-1, 1] : [-4, -3, -2, -1, 0, 1, 2, 3, 4];
   let price = purse + euros(pick(random, deltas));
   price = Math.max(euros(1), Math.min(euros(20), price));
@@ -210,8 +196,8 @@ function enoughTurn(random: Random, index: number, big: boolean, previous?: Good
 
 /** Level 4: buy one treat and say what is left, purse up to 10 €. */
 function leftTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
-  const purse = euros(big ? 10 : int(random, 5, 10));
-  const price = euros(int(random, 1, purse / EURO - 1));
+  const purse = euros(big ? 10 : randomInt(random, 5, 10));
+  const price = euros(randomInt(random, 1, purse / EURO - 1));
   return {
     good: pickGood(random, price, previous),
     price,
@@ -236,8 +222,8 @@ function spreeRound(random: Random, turns: number): MarketTurn[] {
     const tryShort = forceShort || (purse <= euros(9) && random() < 0.35);
     const price =
       tryShort && purse < euros(17)
-        ? purse + euros(int(random, 1, 3))
-        : euros(int(random, 2, Math.min(9, purse / EURO)));
+        ? purse + euros(randomInt(random, 1, 3))
+        : euros(randomInt(random, 2, Math.min(9, purse / EURO)));
     const enough = price <= purse;
     round.push({
       good: pickGood(random, price, round.at(-1)?.good),
@@ -251,7 +237,7 @@ function spreeRound(random: Random, turns: number): MarketTurn[] {
     purse = refill ? euros(20) : purse - price;
     if (!enough) short++;
   }
-  const price = euros(int(random, 11, 19));
+  const price = euros(randomInt(random, 11, 19));
   round.push({
     good: pickGood(random, price, round.at(-1)?.good),
     price,
@@ -281,13 +267,13 @@ function twoTreatsTurn(random: Random, big: boolean, previous?: GoodId): MarketT
   let a = 0;
   let b = 0;
   do {
-    a = big ? int(random, 5, 12) : int(random, 1, 9);
-    b = big ? int(random, 4, 10) : int(random, 1, 9);
+    a = big ? randomInt(random, 5, 12) : randomInt(random, 1, 9);
+    b = big ? randomInt(random, 4, 10) : randomInt(random, 1, 9);
   } while (big ? a + b < 14 || a + b > 20 : a + b < 5 || a + b > 18);
   const items = listItems(random, [euros(a), euros(b)], previous);
   const price = euros(a + b);
   const tidy = fewestCoins(price, [1000, 500, 200, 100])!;
-  const spare = randomSplit(random, euros(int(random, 1, 3)), [200, 100]);
+  const spare = randomSplit(random, euros(randomInt(random, 1, 3)), [200, 100]);
   return {
     good: items[0].good,
     price,
@@ -302,7 +288,7 @@ function twoTreatsTurn(random: Random, big: boolean, previous?: GoodId): MarketT
 function listTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
   let prices: number[] = [];
   do {
-    prices = [0, 1, 2].map(() => (big ? int(random, 3, 9) : int(random, 1, 7)));
+    prices = [0, 1, 2].map(() => (big ? randomInt(random, 3, 9) : randomInt(random, 1, 7)));
   } while (
     big
       ? prices.reduce((a, b) => a + b) < 15 || prices.reduce((a, b) => a + b) > 19
@@ -321,7 +307,7 @@ function listTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
 
 /** Level 8: Lumi pays with a 10 € note. How much change comes back? */
 function change10Turn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
-  const price = euros(big ? int(random, 1, 3) : int(random, 2, 9));
+  const price = euros(big ? randomInt(random, 1, 3) : randomInt(random, 2, 9));
   return {
     good: pickGood(random, price, previous),
     price,
@@ -336,7 +322,7 @@ function change10Turn(random: Random, big: boolean, previous?: GoodId): MarketTu
 function change20Turn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
   const teens = [11, 12, 13, 14, 15, 16, 17, 18, 19];
   const price = euros(
-    big ? int(random, 3, 7) : random() < 0.6 ? pick(random, teens) : int(random, 3, 9),
+    big ? randomInt(random, 3, 7) : random() < 0.6 ? pick(random, teens) : randomInt(random, 3, 9),
   );
   return {
     good: pickGood(random, price, previous),
@@ -353,7 +339,7 @@ const TILL: readonly Denomination[] = [1000, 500, 200, 200, 100, 100, 100];
 
 /** Level 10: Lumi works the till. A customer pays with a note; Lumi counts out the change. */
 function tillTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
-  const price = euros(big ? int(random, 2, 8) : int(random, 1, 18));
+  const price = euros(big ? randomInt(random, 2, 8) : randomInt(random, 1, 18));
   const note: Denomination = big ? 2000 : price < 500 ? 500 : price < 1000 ? 1000 : 2000;
   return {
     good: pickGood(random, price, previous),
@@ -374,7 +360,7 @@ function tillTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
  */
 function partyTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
   const budget = euros(big ? 15 : 10);
-  const need: Item = { good: 'cupcake', price: euros(int(random, 2, 4)) };
+  const need: Item = { good: 'cupcake', price: euros(randomInt(random, 2, 4)) };
   const wantGoods = GOODS.filter(
     (good) => good.id !== 'cupcake' && good.id !== previous && good.from <= 6,
   );
@@ -382,7 +368,10 @@ function partyTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn 
   while (offers.length < 3) {
     const good = pick(random, wantGoods);
     if (offers.some((item) => item.good === good.id)) continue;
-    offers.push({ good: good.id, price: euros(int(random, good.from, Math.min(good.to, 6))) });
+    offers.push({
+      good: good.id,
+      price: euros(randomInt(random, good.from, Math.min(good.to, 6))),
+    });
   }
   return {
     good: need.good,
@@ -402,7 +391,7 @@ function partyTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn 
 function jarRound(random: Random, turns: number): MarketTurn[] {
   const pocket = euros(pick(random, [2, 3]));
   const wish = pocket === euros(2) ? pick(random, ['wand', 'kite'] as const) : 'kite';
-  const goal = pocket * turns - euros(int(random, 0, 1));
+  const goal = pocket * turns - euros(randomInt(random, 0, 1));
   const coins = (amount: number) =>
     sortCoins(Array.from({ length: amount / pocket }, () => fewestCoins(pocket)!).flat());
   return Array.from({ length: turns }, (_, day) => {
