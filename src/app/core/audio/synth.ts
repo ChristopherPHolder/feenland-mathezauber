@@ -58,6 +58,7 @@ type Pan = number;
 export class Synth {
   private readonly plucks = new Map<string, AudioBuffer>();
   private noiseBuffer?: AudioBuffer;
+  private readonly panners = new WeakMap<AudioNode, Map<number, StereoPannerNode>>();
 
   constructor(private readonly context: BaseAudioContext) {}
 
@@ -85,7 +86,7 @@ export class Synth {
   ) {
     const f = midiToHz(midi);
     const v = Math.max(0, Math.min(1.5, velocity));
-    const dest = this.panned(out, pan, time, duration + 3);
+    const dest = this.panned(out, pan);
     switch (instrument) {
       case 'marimba':
         this.partial(dest, time, f, 0.42 * v, 0.004, Math.min(0.9, 0.35 + duration), 'sine');
@@ -324,7 +325,7 @@ export class Synth {
   /** Plays one percussion hit. */
   drum(kind: Drum, out: AudioNode, time: number, velocity = 1, pan: Pan = 0) {
     const v = Math.max(0, Math.min(1.5, velocity));
-    const dest = this.panned(out, pan, time, 2.5);
+    const dest = this.panned(out, pan);
     switch (kind) {
       case 'kick':
         this.sweep(dest, time, 150, 42, 0.13, 0.75 * v, 0.32);
@@ -685,25 +686,21 @@ export class Synth {
     return buffer;
   }
 
-  private panned(out: AudioNode, pan: Pan, time: number, life: number): AudioNode {
+  /** One shared panner per output and position, so panned notes cost no extra nodes. */
+  private panned(out: AudioNode, pan: Pan): AudioNode {
     if (!pan || typeof this.context.createStereoPanner !== 'function') return out;
-    const panner = this.context.createStereoPanner();
-    panner.pan.value = Math.max(-1, Math.min(1, pan));
-    panner.connect(out);
-    // The panner outlives its notes by `life`; release it then.
-    const timer = this.context.createConstantSource?.();
-    if (timer) {
-      timer.offset.value = 0;
-      const silent = this.context.createGain();
-      silent.gain.value = 0;
-      timer.connect(silent).connect(panner);
-      timer.onended = () => {
-        timer.disconnect();
-        silent.disconnect();
-        panner.disconnect();
-      };
-      timer.start(time);
-      timer.stop(time + life);
+    const position = Math.round(Math.max(-1, Math.min(1, pan)) * 10) / 10;
+    let byPan = this.panners.get(out);
+    if (!byPan) {
+      byPan = new Map();
+      this.panners.set(out, byPan);
+    }
+    let panner = byPan.get(position);
+    if (!panner) {
+      panner = this.context.createStereoPanner();
+      panner.pan.value = position;
+      panner.connect(out);
+      byPan.set(position, panner);
     }
     return panner;
   }

@@ -54,6 +54,14 @@ export class GameAudio {
   intensity(level: number) {
     this.music.intensity(level);
   }
+  /** The troll is close or the ring is nearly empty: the band speeds up. */
+  hurry(on: boolean) {
+    this.music.hurry(on && this.started && !this.paused);
+  }
+  /** One clock tick in the last seconds of a timer. */
+  tick(urgent = false) {
+    if (this.started && !this.paused) this.music.tick(urgent);
+  }
   speak(text: string, whilePaused = false) {
     const voice = this.voice();
     if (!this.started || (this.paused && !whilePaused) || !this.settings.audio().speech || !voice)

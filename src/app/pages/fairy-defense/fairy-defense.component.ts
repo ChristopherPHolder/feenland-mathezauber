@@ -253,6 +253,7 @@ export class FairyDefenseComponent {
       const timer = setInterval(() => {
         const left = Math.max(0, this.thinkingTime() - 1);
         this.thinkingTime.set(left);
+        if (left > 0 && left <= 5) this.audio.tick(left <= 3);
         if (left === 0) this.runOutOfTime();
       }, 1000);
       cleanup(() => clearInterval(timer));
@@ -260,6 +261,16 @@ export class FairyDefenseComponent {
     effect(() => {
       this.audio.updateVoice(this.i.locale());
     });
+    // The band speeds up while the ring is nearly empty, and plays fuller on a streak.
+    effect(() =>
+      this.audio.hurry(
+        this.started() &&
+          !this.paused() &&
+          this.battle().phase === 'ready' &&
+          this.settingsModel().pace !== 'relaxed' &&
+          this.thinkingTime() <= 8,
+      ),
+    );
     inject(DestroyRef).onDestroy(() => {
       this.clearTurn();
       clearTimeout(this.slipTimer);

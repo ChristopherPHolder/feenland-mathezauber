@@ -264,6 +264,12 @@ export class NumberWallComponent {
     );
     if (isWallLevel(requested)) this.start(requested);
     effect(() => this.audio.updateVoice(this.i.locale()));
+    // The band speeds up as the troll nears the wall and plays fuller on a golden streak.
+    effect(() => {
+      const playing = this.phase() === 'playing' && !this.locked();
+      this.audio.hurry(playing && (this.trollProgress() ?? 0) > 0.72);
+      this.audio.intensity(playing && this.streak() >= DUST_EVERY ? 2 : 1);
+    });
     effect(() => {
       if (this.locked()) this.nextButton()?.nativeElement.focus();
     });
