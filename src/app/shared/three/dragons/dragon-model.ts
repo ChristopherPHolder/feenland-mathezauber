@@ -1,16 +1,9 @@
 import { Group, InstancedMesh, Object3D, OctahedronGeometry } from 'three';
-import {
-  clamp01,
-  FollowChain,
-  impactSquash,
-  smooth,
-  Spring,
-  squashStretch,
-} from '../../shared/three/motion';
-import type { Dragon } from '../../core/dragons/dragons';
+import { clamp01, FollowChain, impactSquash, smooth, Spring, squashStretch } from '../motion';
+import type { Dragon } from '../../../core/dragons/dragons';
 import { buildBaby, buildGrand, buildYoung } from './dragon-forms';
 import { DragonRig, paint, paints } from './dragon-parts';
-import { mergeStatic } from './merge-static';
+import { mergeStatic } from '../merge-static';
 
 export { RAINBOW } from './dragon-parts';
 
