@@ -263,6 +263,7 @@ export const TOTAL_STAGES = clockStages.length;
 
 export const clockLevels: readonly Level[] = clockStages.map((stage) => ({
   id: `clock-${stage.stage}`,
+  example: stage.example,
   title: `clock${stage.stage}` as MessageKey,
   description: `clock${stage.stage}Help` as MessageKey,
   skills: ['telling-time', stage.trick],

@@ -1,4 +1,4 @@
-import type { Level } from '../../core/catalog';
+import type { Level, Translate } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 export type RaceSkill =
   | 'bonds10'
@@ -206,6 +206,8 @@ export function cupTracks(cup: RaceCup): readonly RaceTrack[] {
 /** Every race is open from the start; stars only reward where you finish. */
 export const raceLevelEntries: readonly Level[] = raceTracks.map((config) => ({
   id: `unicorn-race-${config.stage}`,
+  example: (t: Translate) =>
+    raceSumText(config.example, (n) => t('raceHalfOf', { n }), t('divide')),
   title: `race${config.stage}` as MessageKey,
   description: `race${config.stage}Help` as MessageKey,
   skills: ['fluency', config.skill],
