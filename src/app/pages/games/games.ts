@@ -66,7 +66,6 @@ export interface Topic {
   readonly id: string;
   readonly cards: readonly LevelCard[];
   /** Other games' levels that practise this school-book chapter's pages, after its lessons. */
-  readonly links: readonly LevelCard[];
   readonly stars: number;
   readonly maxStars: number;
 }
@@ -162,9 +161,7 @@ export class Games {
   /** Selects the topic holding the card with this id, so a deep link lands on a visible card. */
   protected reveal(cardId: string) {
     for (const { chapter, topics } of this.games()) {
-      const topic = topics.find((entry) =>
-        [...entry.cards, ...entry.links].some((card) => card.id === cardId),
-      );
+      const topic = topics.find((entry) => entry.cards.some((card) => card.id === cardId));
       if (topic) this.choose(chapter.id, topic.key);
     }
   }
@@ -223,13 +220,20 @@ export class Games {
       if (topic) topic.cards.push(card);
       else topics.push({ key, cards: [card] });
     }
-    return topics.map((topic) => ({
-      ...topic,
-      id: `${chapter.id}-${topic.key}`,
-      links: this.linkCards(topic.key),
-      stars: topic.cards.reduce((sum, card) => sum + card.stars, 0),
-      maxStars: topic.cards.length * 3,
-    }));
+    return topics.map((topic) => {
+      // A school-book chapter is one list in book order: its lessons and the other games'
+      // levels for the same pages side by side, each card showing its game.
+      const cards = [...topic.cards, ...this.linkCards(topic.key)].sort(
+        (a, b) => firstPage(a.pages) - firstPage(b.pages),
+      );
+      return {
+        ...topic,
+        cards,
+        id: `${chapter.id}-${topic.key}`,
+        stars: cards.reduce((sum, card) => sum + card.stars, 0),
+        maxStars: cards.length * 3,
+      };
+    });
   }
   private card(level: Level, index: number): LevelCard {
     const progress = this.p.progress();
@@ -243,7 +247,7 @@ export class Games {
       ...(level.pages ? { game: lessonGameInfo(suggestedGame(level.id)) } : {}),
       query: null,
       number: level.practice?.stage ?? index + 1,
-      example: this.example(level),
+      example: (this.example(level) ?? '').replaceAll('×', this.i.t('timesSign')),
       title: level.title,
       help: level.description,
       ...(level.pages
@@ -323,4 +327,9 @@ export class Games {
   private wallHelp(level: WallLevel): MessageKey {
     return `wallLevel${level}Help` as MessageKey;
   }
+}
+
+/** The first book page of a card ("46, 156" → 46); cards without pages keep their place. */
+function firstPage(pages: string | undefined): number {
+  return pages ? Number.parseInt(pages, 10) : 0;
 }
