@@ -98,7 +98,7 @@ const RHYTHM: Readonly<Record<RacerId, { hz: number; phase: number }>> = {
  * Later cups mean slower sums, so the rivals ease off a touch to keep races close. The rainbow
  * cup's sums are as slow as the castle's, but its rivals ease off less: it is the top of the race.
  */
-const CUP_EASE: Readonly<Record<RaceStage['cup'], number>> = {
+export const CUP_EASE: Readonly<Record<RaceStage['cup'], number>> = {
   meadow: 1,
   sky: 0.86,
   star: 0.78,

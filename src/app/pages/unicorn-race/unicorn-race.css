@@ -129,6 +129,17 @@ app-race-overview {
     max-height: 100%;
   }
 }
+/* Book sums can be long (45 c + □ c = 1 €): smaller, and they may wrap between terms. */
+.equation.is-long {
+  white-space: normal;
+  text-wrap: balance;
+  font-size: clamp(26px, 6.4vw, 46px);
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .equation.is-long {
+    font-size: 22px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :host * {
     animation: none !important;

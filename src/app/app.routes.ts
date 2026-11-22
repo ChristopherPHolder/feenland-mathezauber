@@ -94,6 +94,18 @@ export const routes: Routes = [
     data: { focusedGame: true },
     component: RaceRoute,
   },
+  // A school-book lesson run as a unicorn race: /lesson/zr2-31/race.
+  {
+    matcher: (segments) =>
+      segments.length === 3 &&
+      segments[0].path === 'lesson' &&
+      /^zr2-\d{1,3}$/.test(segments[1].path) &&
+      segments[2].path === 'race'
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: RaceRoute,
+  },
   {
     matcher: (segments) =>
       segments.length === 2 &&

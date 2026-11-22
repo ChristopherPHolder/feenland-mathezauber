@@ -18,6 +18,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
+import { localQuestion, questionWords } from '../../core/practice';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
@@ -66,6 +67,7 @@ import {
   trackAfter,
   trackPosition,
 } from './race-questions';
+import { lessonDeck, lessonRaceQuestion, lessonStage, raceLesson } from './race-lesson';
 import { RaceOverview } from './race-overview';
 import { MissedSum, missSum, takeDue } from './race-retry';
 import { RaceScene } from './race-scene';
@@ -148,23 +150,35 @@ export class UnicornRace {
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly cups = raceCups;
   protected readonly heats = heats;
-  protected readonly detail = computed(
-    () =>
-      `${this.t('level', { n: trackPosition(this.level()) })} · ${this.i.t(this.levelTitle(this.level()))} · ${this.t('heatLabel', { n: this.heat() })}`,
-  );
+  /** Under the title: track and heat, or the book pages of a school-book lesson. */
+  protected readonly detail = computed(() => {
+    const lesson = this.lesson();
+    if (lesson)
+      return `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`;
+    return `${this.t('level', { n: trackPosition(this.level()) })} · ${this.i.t(this.levelTitle(this.level()))} · ${this.t('heatLabel', { n: this.heat() })}`;
+  });
+  protected readonly title = computed(() => {
+    const lesson = this.lesson();
+    return lesson ? this.i.t(lesson.title) : this.t('title');
+  });
   protected readonly totalHeats = TOTAL_HEATS;
   protected readonly paces = paces;
   protected readonly stars = [1, 2, 3] as const;
   protected readonly total = TOTAL_STAGES;
   protected readonly levelId = computed(() => this.params()?.get('id') ?? 'unicorn-race-1');
+  /** A school-book lesson played as one race; its questions come from the lesson. */
+  protected readonly lesson = computed(() => raceLesson(this.levelId()));
   protected readonly track = computed<RaceTrack>(() => raceTrack(this.levelId()) ?? raceTracks[0]);
   protected readonly level = computed<RaceLevel>(() => this.track().stage);
-  /** The heat being run; a new track opens on its first unfinished heat. */
-  protected readonly heat = linkedSignal<RaceLevel, HeatNumber>({
-    source: this.level,
-    computation: (level) => untracked(() => this.store.nextHeat(level)),
+  /** The heat being run; a new track opens on its first unfinished heat, a lesson has one. */
+  protected readonly heat = linkedSignal<string, HeatNumber>({
+    source: this.levelId,
+    computation: () => untracked(() => (this.lesson() ? 1 : this.store.nextHeat(this.level()))),
   });
-  protected readonly stage = computed<RaceStage>(() => stageFor(this.track(), this.heat()));
+  protected readonly stage = computed<RaceStage>(() => {
+    const lesson = this.lesson();
+    return lesson ? lessonStage(lesson) : stageFor(this.track(), this.heat());
+  });
   protected readonly sky = computed<Sky>(() => this.stage().sky);
   protected readonly cup = computed<RaceCup>(() => this.stage().cup);
   protected readonly mode = computed<RaceMode>(() => this.stage().mode);
@@ -211,6 +225,8 @@ export class UnicornRace {
   /** Missed sums waiting to come back, and how many questions have been shown. */
   private missed: readonly MissedSum[] = [];
   private asked = 0;
+  /** A lesson's sums, drawn round after round for as long as the race runs. */
+  private lessonSums?: () => RaceQuestion | undefined;
   protected readonly feedback = signal<Feedback>({ kind: 'idle' });
   protected readonly countdown = signal<string | null>(null);
   protected readonly announcement = signal('');
@@ -269,10 +285,12 @@ export class UnicornRace {
   protected readonly equation = computed(() => this.withAnswerSlot(this.question().text));
   protected readonly exampleEquation = computed(() => this.withAnswerSlot(this.stage().example));
   protected readonly questionLabel = computed(() =>
-    this.t(this.question().text.includes('=') ? 'missing' : 'question', {
-      text: this.sumText(this.question().text),
+    this.t(/[=□]/.test(this.question().text) ? 'missing' : 'question', {
+      text: this.sumText(this.question().text).replaceAll('□', '?'),
     }),
   );
+  /** Book sums can be long (`45 c + □ c = 1 €`), so they get a smaller size that may wrap. */
+  protected readonly longEquation = computed(() => this.equation().length > 11);
   protected readonly names = computed<Readonly<Record<RacerId, string>>>(() => ({
     player: this.horseName(),
     cloud: this.t('racerCloud'),
@@ -347,13 +365,16 @@ export class UnicornRace {
     if (mode === 'shadow') return place === 1 ? 'beatShadow' : 'shadowWon';
     return place === 1 ? 'won' : place === 2 ? 'second' : place === 3 ? 'third' : 'fourth';
   });
+  /** A lesson is one race: the finish offers it again rather than another heat or track. */
   protected readonly nextHeat = computed<HeatNumber | undefined>(() =>
-    this.heat() < TOTAL_HEATS ? ((this.heat() + 1) as HeatNumber) : undefined,
+    !this.lesson() && this.heat() < TOTAL_HEATS ? ((this.heat() + 1) as HeatNumber) : undefined,
   );
   protected position(level: RaceLevel): number {
     return trackPosition(level);
   }
-  protected readonly nextLevel = computed<RaceLevel | undefined>(() => trackAfter(this.level()));
+  protected readonly nextLevel = computed<RaceLevel | undefined>(() =>
+    this.lesson() ? undefined : trackAfter(this.level()),
+  );
   protected readonly cupsComplete = computed(() => {
     this.store.save();
     return this.store.completedCups();
@@ -465,13 +486,23 @@ export class UnicornRace {
   protected example(track: RaceTrack): string {
     return this.withAnswerSlot(track.example);
   }
-  /** Halves are worded, so they read in the child's language. */
+  /**
+   * Halves are worded, so they read in the child's language. A book sum is written the way the
+   * child's school writes it (`7 · 2`, `35 : 5`, `4 Z 7 E`), and a number keeps its unit on its
+   * line, so a long sum never wraps between "20" and "dag".
+   */
   private sumText(text: string): string {
+    if (this.lesson())
+      return localQuestion(
+        text,
+        questionWords((key) => this.i.t(key)),
+      ).replace(/([\d□]) (?=[^\s\d□+−×÷·:=<>≈(),])/gu, '$1 ');
     return raceSumText(text, (n) => this.i.t('raceHalfOf', { n }), this.i.t('divide'));
   }
+  /** A book sum already shows its box, wherever it sits (`54, 58, 62, □`). */
   private withAnswerSlot(text: string): string {
     const shown = this.sumText(text);
-    return text.includes('=') ? shown : `${shown} = ?`;
+    return text.includes('=') || text.includes('□') ? shown : `${shown} = ?`;
   }
   protected choosePace(pace: Pace) {
     this.store.setPace(pace);
@@ -480,8 +511,14 @@ export class UnicornRace {
     this.stopTimers();
     this.sounds.unlock();
     this.race.set(
-      createRace(this.pace(), this.stage(), this.store.record(this.level(), this.heat())?.bestMs),
+      createRace(
+        this.pace(),
+        this.stage(),
+        this.lesson() ? undefined : this.store.record(this.level(), this.heat())?.bestMs,
+      ),
     );
+    const lesson = this.lesson();
+    this.lessonSums = lesson ? lessonDeck(lesson.id, this.pace()) : undefined;
     this.struck.set([]);
     this.missed = [];
     this.asked = 0;
@@ -544,8 +581,11 @@ export class UnicornRace {
     const { sum, queue } = takeDue(this.missed, this.asked);
     this.missed = queue;
     this.comeback.set(sum ?? null);
+    // A lesson asks its own sums with near-miss choices; a track draws from its skill.
+    const lessonSum = this.lessonSums && (sum ? lessonRaceQuestion(sum) : this.lessonSums());
     this.question.set(
-      sum ? questionFor(sum, skill) : raceQuestion(skill, Math.random, this.question().text),
+      lessonSum ??
+        (sum ? questionFor(sum, skill) : raceQuestion(skill, Math.random, this.question().text)),
     );
     this.struck.set([]);
   }
@@ -634,21 +674,27 @@ export class UnicornRace {
     this.finishPlace.set(place);
     this.finishStars.set(stars);
     const sparkles = finalSparkles(race);
-    const level = this.level();
-    const cup = this.cup();
-    const hadCup = this.store.cupComplete(cup);
-    this.newBest.set(
-      this.store.recordRace(level, this.heat(), cupFor(place), sparkles, race.elapsedMs),
-    );
-    if (!hadCup && this.store.cupComplete(cup)) {
-      const keepsake = outfits.find((outfit) => OUTFIT_CUP[outfit] === cup) ?? null;
-      this.newOutfit.set(keepsake);
-      // The new keepsake goes straight on, so the next race shows it off.
-      this.store.wear(keepsake);
+    if (this.lesson()) {
+      // A lesson is not one of the race's tracks: its sparkles go to the Stable, while its stars
+      // and cups count for the lesson's own card.
+      this.store.earnSparkles(sparkles);
+    } else {
+      const level = this.level();
+      const cup = this.cup();
+      const hadCup = this.store.cupComplete(cup);
+      this.newBest.set(
+        this.store.recordRace(level, this.heat(), cupFor(place), sparkles, race.elapsedMs),
+      );
+      if (!hadCup && this.store.cupComplete(cup)) {
+        const keepsake = outfits.find((outfit) => OUTFIT_CUP[outfit] === cup) ?? null;
+        this.newOutfit.set(keepsake);
+        // The new keepsake goes straight on, so the next race shows it off.
+        this.store.wear(keepsake);
+      }
+      const left = this.store.tracksToKeepsake(cup);
+      const prize = outfits.find((outfit) => OUTFIT_CUP[outfit] === cup);
+      this.keepsakeLeft.set(left > 0 && prize ? { outfit: prize, n: left } : null);
     }
-    const left = this.store.tracksToKeepsake(cup);
-    const prize = outfits.find((outfit) => OUTFIT_CUP[outfit] === cup);
-    this.keepsakeLeft.set(left > 0 && prize ? { outfit: prize, n: left } : null);
     const recorded = this.completion.finish({
       levelId: this.levelId(),
       completed: true,
