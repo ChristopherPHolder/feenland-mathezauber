@@ -178,20 +178,22 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
       </div>
     </section>
@@ -274,7 +276,12 @@
         }
       </section>
       <div class="controls">
-        <div class="scroll" [attr.aria-label]="t('scrollLabel')" role="group">
+        <div
+          class="scroll"
+          [class.has-column]="!!written()"
+          [attr.aria-label]="t('scrollLabel')"
+          role="group"
+        >
           <app-mine-treasure class="scroll-treasure" [kind]="order().treasure" />
           <div class="scroll-copy">
             <p class="turn-name">
@@ -286,192 +293,212 @@
                     : t('orderCount', { n: round().index + 1, total: turns() })
               }}
             </p>
-            <p class="sum">
-              {{ orderLine() }}
-              @if (kind() === 'add' || kind() === 'sub' || kind() === 'step') {
-                =
-                <span class="unknown" [class.solved]="round().phase === 'sent'">{{
-                  round().phase === 'sent'
-                    ? answerText()
-                    : answering() && round().typed
-                      ? round().typed
-                      : '?'
-                }}</span>
-              }
-            </p>
+            @if (written(); as columns) {
+              <p class="sr-only">
+                {{ orderLine() }} =
+                {{ round().phase === 'sent' ? answerText() : writtenAnswer() || '?' }}
+              </p>
+              <app-mine-column
+                class="written"
+                aria-hidden="true"
+                [columns]="columns"
+                [op]="kind() === 'add' ? '+' : '−'"
+                [answer]="writtenAnswer()"
+                [solved]="round().phase === 'sent'"
+              />
+            } @else {
+              <p class="sum">
+                {{ orderLine() }}
+                @if (kind() === 'step') {
+                  =
+                  <span class="unknown" [class.solved]="round().phase === 'sent'">{{
+                    round().phase === 'sent'
+                      ? answerText()
+                      : answering() && round().typed
+                        ? round().typed
+                        : '?'
+                  }}</span>
+                }
+              </p>
+            }
           </div>
         </div>
-        <p class="step">{{ stepText() }}</p>
-        <p
-          class="status"
-          [class.is-order]="status()?.key?.startsWith('order')"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {{ statusText() }}
-        </p>
-        <p class="sr-only" aria-live="polite">
-          {{ cartText() }}
-          @if (kind() === 'add' && pourPlace() !== null) {
-            {{ otherText() }}
-          }
-        </p>
+        <div class="zone">
+          <p class="step">{{ stepText() }}</p>
+          <p
+            class="status"
+            [class.is-order]="statusRepeats()"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {{ statusText() }}
+          </p>
+          <p class="sr-only" aria-live="polite">
+            {{ cartText() }}
+            @if (kind() === 'add' && pourPlace() !== null) {
+              {{ otherText() }}
+            }
+          </p>
 
-        @if (round().phase === 'work') {
-          @switch (kind()) {
-            @case ('round') {
-              <div
-                class="work-zone shelves"
-                [class.is-guided]="guide()"
-                role="group"
-                [attr.aria-label]="t('shelvesLabel')"
-              >
-                @for (shelf of shelves(); track shelf) {
-                  <button type="button" class="shelf-button" (click)="pickShelf(shelf)">
-                    {{ shelf }}
-                  </button>
-                }
-              </div>
-            }
-            @case ('add') {
-              <div class="work-zone" [class.is-guided]="guide()">
-                <div class="piles" [style.--n]="pileOrder().length">
-                  @for (place of pileOrder(); track place) {
-                    <div class="pile" [attr.data-place]="place">
-                      <p class="pile-name">
-                        {{ t(pileKey(place, 'name')) }} <span>{{ t(pileKey(place, 'unit')) }}</span>
-                      </p>
-                      @if (place < places() - 1) {
-                        <button
-                          type="button"
-                          class="regroup fuse"
-                          [class.is-shimmer]="
-                            round().help.kind === 'shimmer' && round().help.place === place
-                          "
-                          (click)="fusePile(place)"
-                        >
-                          {{ t(pileKey(place, 'fuse')) }}
-                        </button>
-                      }
-                    </div>
+          @if (round().phase === 'work') {
+            @switch (kind()) {
+              @case ('round') {
+                <div
+                  class="work-zone shelves"
+                  [class.is-guided]="guide()"
+                  role="group"
+                  [attr.aria-label]="t('shelvesLabel')"
+                >
+                  @for (shelf of shelves(); track shelf) {
+                    <button type="button" class="shelf-button" (click)="pickShelf(shelf)">
+                      {{ shelf }}
+                    </button>
                   }
                 </div>
-                <button class="button primary main" type="button" (click)="mainAction()">
-                  {{ mainLabel() }}
-                </button>
-              </div>
-            }
-            @case ('sub') {
-              <div class="work-zone" [class.is-guided]="guide()">
-                <div class="piles" [style.--n]="pileOrder().length">
-                  @for (place of pileOrder(); track place) {
-                    <div class="pile" [attr.data-place]="place">
-                      <p class="pile-name">
-                        {{ t(pileKey(place, 'name')) }} <span>{{ t(pileKey(place, 'unit')) }}</span>
-                      </p>
-                      @if (place > 0) {
-                        <button
-                          type="button"
-                          class="regroup crack"
-                          [class.is-shimmer]="
-                            round().help.kind === 'shimmer' && round().help.place === place
-                          "
-                          (click)="crackPile(place)"
-                        >
-                          {{ t(pileKey(place, 'crack')) }}
-                        </button>
-                      }
-                    </div>
-                  }
-                </div>
-                <button class="button primary main" type="button" (click)="mainAction()">
-                  {{ mainLabel() }}
-                </button>
-              </div>
-            }
-            @default {
-              <div
-                class="work-zone"
-                [class.is-guided]="guide()"
-                role="group"
-                [attr.aria-label]="t('binsLabel')"
-              >
-                <div class="piles" [style.--n]="pileOrder().length">
-                  @for (place of pileOrder(); track place) {
-                    <div
-                      class="pile bin"
-                      [attr.data-place]="place"
-                      [class.is-wobble]="
-                        round().help.kind === 'wobble' && round().help.place === place
-                      "
-                    >
-                      <p class="pile-name">
-                        {{ t(pileKey(place, 'name')) }} <span>{{ t(pileKey(place, 'unit')) }}</span>
-                      </p>
-                      <div class="steppers">
-                        <button
-                          type="button"
-                          class="stepper"
-                          [attr.aria-label]="t(pileKey(place, 'take'))"
-                          [disabled]="round().cart[place] <= 0"
-                          (click)="takeFrom(place)"
-                        >
-                          −
-                        </button>
-                        <button
-                          type="button"
-                          class="stepper plus"
-                          [attr.aria-label]="t(pileKey(place, 'add'))"
-                          [disabled]="round().cart[place] >= 9"
-                          (click)="addTo(place)"
-                        >
-                          +
-                        </button>
+              }
+              @case ('add') {
+                <div class="work-zone" [class.is-guided]="guide()">
+                  <div class="piles" [style.--n]="pileOrder().length">
+                    @for (place of pileOrder(); track place) {
+                      <div class="pile" [attr.data-place]="place">
+                        <p class="pile-name">
+                          {{ t(pileKey(place, 'name')) }}
+                          <span>{{ t(pileKey(place, 'unit')) }}</span>
+                        </p>
+                        @if (place < places() - 1) {
+                          <button
+                            type="button"
+                            class="regroup fuse"
+                            [class.is-shimmer]="
+                              round().help.kind === 'shimmer' && round().help.place === place
+                            "
+                            (click)="fusePile(place)"
+                          >
+                            {{ t(pileKey(place, 'fuse')) }}
+                          </button>
+                        }
                       </div>
-                    </div>
+                    }
+                  </div>
+                  <button class="button primary main" type="button" (click)="mainAction()">
+                    {{ mainLabel() }}
+                  </button>
+                </div>
+              }
+              @case ('sub') {
+                <div class="work-zone" [class.is-guided]="guide()">
+                  <div class="piles" [style.--n]="pileOrder().length">
+                    @for (place of pileOrder(); track place) {
+                      <div class="pile" [attr.data-place]="place">
+                        <p class="pile-name">
+                          {{ t(pileKey(place, 'name')) }}
+                          <span>{{ t(pileKey(place, 'unit')) }}</span>
+                        </p>
+                        @if (place > 0) {
+                          <button
+                            type="button"
+                            class="regroup crack"
+                            [class.is-shimmer]="
+                              round().help.kind === 'shimmer' && round().help.place === place
+                            "
+                            (click)="crackPile(place)"
+                          >
+                            {{ t(pileKey(place, 'crack')) }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                  <button class="button primary main" type="button" (click)="mainAction()">
+                    {{ mainLabel() }}
+                  </button>
+                </div>
+              }
+              @default {
+                <div
+                  class="work-zone"
+                  [class.is-guided]="guide()"
+                  role="group"
+                  [attr.aria-label]="t('binsLabel')"
+                >
+                  <div class="piles" [style.--n]="pileOrder().length">
+                    @for (place of pileOrder(); track place) {
+                      <div
+                        class="pile bin"
+                        [attr.data-place]="place"
+                        [class.is-wobble]="
+                          round().help.kind === 'wobble' && round().help.place === place
+                        "
+                      >
+                        <p class="pile-name">
+                          {{ t(pileKey(place, 'name')) }}
+                          <span>{{ t(pileKey(place, 'unit')) }}</span>
+                        </p>
+                        <div class="steppers">
+                          <button
+                            type="button"
+                            class="stepper"
+                            [attr.aria-label]="t(pileKey(place, 'take'))"
+                            [disabled]="round().cart[place] <= 0"
+                            (click)="takeFrom(place)"
+                          >
+                            −
+                          </button>
+                          <button
+                            type="button"
+                            class="stepper plus"
+                            [attr.aria-label]="t(pileKey(place, 'add'))"
+                            [disabled]="round().cart[place] >= 9"
+                            (click)="addTo(place)"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                  <button class="button primary main" type="button" (click)="mainAction()">
+                    {{ t('send') }}<ui-icon kind="arrow" />
+                  </button>
+                </div>
+              }
+            }
+          } @else if (round().phase === 'answer') {
+            <div class="answer-zone">
+              @if (level().answer === 'choices') {
+                <div
+                  class="choices"
+                  [class.is-guided]="guide()"
+                  role="group"
+                  [attr.aria-label]="t('choicesLabel')"
+                >
+                  @for (choice of round().choices; track choice) {
+                    <button type="button" class="choice" (click)="answer(choice)">
+                      {{ choice }}
+                    </button>
                   }
                 </div>
-                <button class="button primary main" type="button" (click)="mainAction()">
-                  {{ t('send') }}<ui-icon kind="arrow" />
-                </button>
-              </div>
-            }
+              } @else {
+                <ui-number-pad
+                  [class.is-guided]="guide()"
+                  [value]="round().typed"
+                  [answerLabel]="t('answerLabel')"
+                  [padLabel]="t('keypadLabel')"
+                  [deleteLabel]="t('delete')"
+                  [okLabel]="t('ok')"
+                  (digit)="typeDigit($event)"
+                  (erase)="eraseDigit()"
+                  (submit)="submitTyped()"
+                />
+              }
+            </div>
+          } @else {
+            <button class="button primary next" type="button" (click)="advance()">
+              {{ t('next') }}<ui-icon kind="arrow" />
+            </button>
           }
-        } @else if (round().phase === 'answer') {
-          <div class="answer-zone">
-            @if (level().answer === 'choices') {
-              <div
-                class="choices"
-                [class.is-guided]="guide()"
-                role="group"
-                [attr.aria-label]="t('choicesLabel')"
-              >
-                @for (choice of round().choices; track choice) {
-                  <button type="button" class="choice" (click)="answer(choice)">
-                    {{ choice }}
-                  </button>
-                }
-              </div>
-            } @else {
-              <ui-number-pad
-                [class.is-guided]="guide()"
-                [value]="round().typed"
-                [answerLabel]="t('answerLabel')"
-                [padLabel]="t('keypadLabel')"
-                [deleteLabel]="t('delete')"
-                [okLabel]="t('ok')"
-                (digit)="typeDigit($event)"
-                (erase)="eraseDigit()"
-                (submit)="submitTyped()"
-              />
-            }
-          </div>
-        } @else {
-          <button class="button primary next" type="button" (click)="advance()">
-            {{ t('next') }}<ui-icon kind="arrow" />
-          </button>
-        }
+        </div>
       </div>
     </div>
     @if (coaching()) {

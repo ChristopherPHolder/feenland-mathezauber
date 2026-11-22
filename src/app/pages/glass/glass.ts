@@ -11,14 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { guideCounter } from '../../core/guide-counter';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { outlineSolution } from './glass-designs';
@@ -148,6 +149,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 @Component({
   selector: 'app-glass',
   imports: [
+    LevelWinnings,
     RouterLink,
     NgTemplateOutlet,
     Icon,
@@ -178,8 +180,6 @@ export class Glass {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GlassSounds);
   protected readonly scores = inject(GlassScores);
@@ -220,7 +220,6 @@ export class Glass {
   /** Quarter turns of the tower, so a child can look from another side. */
   protected readonly turn = signal(0);
   protected readonly banner = signal<GlassMessageKey | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly coachOpen = signal(false);
   private readonly learning = signal(this.guide.count() < GUIDED);
@@ -277,6 +276,11 @@ export class Glass {
   protected readonly stars = computed(() =>
     commissionStars(this.round().firstTries, this.length()),
   );
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly kilnShare = computed(() =>
     this.kilnTotal() ? Math.min(1, this.secondsLeft() / this.kilnTotal()) : 0,
@@ -546,7 +550,7 @@ export class Glass {
     clearTimeout(this.timer);
     this.stopKiln();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
     this.sounds.play('start');
@@ -1072,7 +1076,7 @@ export class Glass {
       return;
     }
     this.patch({ complete: true, reward: null });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score, round.showpiece);
     this.newBest.set(result.best);
     this.sounds.play('jingle');
@@ -1342,21 +1346,6 @@ export class Glass {
     clearTimeout(this.bannerTimer);
     this.banner.set(key);
     this.bannerTimer = setTimeout(() => this.banner.set(null), BANNER_TIME);
-  }
-
-  private record() {
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), this.stars()),
-      stars: this.stars(),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   private focus(selector: string) {

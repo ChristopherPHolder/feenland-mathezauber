@@ -9,8 +9,12 @@ Feenland has one rule for getting around: **every game and every level is open, 
 | `/`                     | Home       | Hero with Continue/Start (the catalog recommendation), an **All games** button, one card per game with its own Play button and an "All levels" link, and the cumulative journey counts.                                                                  |
 | `/games`                | Games hub  | Every game as a section, every level as a card that links straight into play. Sections carry the chapter id (`#compare-crocodile`), cards carry the level id (`#crocodile-3`), so links from games, completion and old bookmarks land on the right spot. |
 | `/adventure/<level-id>` | A game     | The game itself. Each game opens with the shared game header (see below).                                                                                                                                                                                |
-| `/complete/<level-id>`  | Completion | Shown only after a game recorded a real result. Offers Next adventure, Play again, All games and Home.                                                                                                                                                   |
+| `/complete/<level-id>`  | Completion | Shown only after a game recorded a real result; today only the fairy castle links here, as its campaign finale. Offers Next adventure, Play again, All games and Home.                                                                                   |
 | `/settings`             | Settings   | Language and notes. Its back link returns to the screen it was opened from.                                                                                                                                                                              |
+
+## How a level ends
+
+Every game ends a level on its own finish card (its score tiles, keepsakes and the way on). The moment that card appears, the winnings open over it by themselves: `app-level-winnings` (`src/app/shared/level-winnings.ts`) reads the result the game just recorded through `levelCompletion` and shows `ui-winnings-dialog` with the stars won and not won and the awards (Adventure completed, Mastery earned, the game's chapter award). Continue closes it and puts focus back on the card. A game adds it with one line inside its finish card, `<app-level-winnings [levelId]="levelId()" />`; it stays shut when the round could not be saved. Magic Walls has its own full-screen star celebration instead.
 
 The shared site header (Home · Games · Settings gear) is shown on every screen except inside a game. Game routes declare `data: { focusedGame: true }` in `app.routes.ts`, and the shell reads that flag from the activated route instead of matching URLs.
 
@@ -51,7 +55,7 @@ Switching levels never requires leaving the game:
 - **The Mountain Gondola** has twelve level routes (`/adventure/gondola-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, and the finish offers the next level.
 - **The Fairy Picnic** has twelve level routes (`/adventure/picnic-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, and the finish offers the next level.
 - **The Giant’s Scales** has twelve level routes (`/adventure/scales-1` … `-12`); its intro has a level strip 1–12 in two rows of six on a phone with the current level marked `aria-current="page"`, and the finish offers the next level.
-- **The Fairy Market** has twelve level routes (`/adventure/market-1` … `-12`); its intro has a level strip 1–12 and a how-to film with the current level marked `aria-current="page"`, Lumi's shelf of bought treats and a piggy-bank chip that opens Lumi's piggy bank as a modal dialog (wish list, jar, "how much more?", sticker and wish books, unwrapping), and the finish shows a receipt, the round's pocket money with save or spend, and offers the next level. The level card's Shop Day button swaps the card for Lumi's stall in place (no route change; the header detail reads Shop Day): six customers, then the takings and a closing card with Another shop day and Back to levels, which returns focus to the Shop Day button.
+- **The Fairy Market** has twelve level routes (`/adventure/market-1` … `-12`); its intro has a level strip 1–12 and a how-to film with the current level marked `aria-current="page"`, Lumi's shelf of bought treats with a "Lumi's room" button, a piggy-bank chip that opens Lumi's piggy bank as a modal dialog (wish list, jar, "how much more?", sticker and wish books, unwrapping), and the finish shows a receipt, the round's pocket money with save or spend, and offers the next level (and "Put it in your room" when the trip added treats to her room). The level card's Shop Day button swaps the card for Lumi's stall in place (no route change; the header detail reads Shop Day): six customers, then the takings and a closing card with Another shop day and Back to levels, which returns focus to the Shop Day button. **Lumi's room** (`/adventure/market-room?from=market-N`) is Lumi's treehouse room, decorated with what she bought; its bar has the usual way back to the games hub plus "To the market", which returns to level N (level 1 without `from`).
 - **The Meadow Count** has ten level routes (`/adventure/meadow-1` … `-10`); its intro has a level strip 1–10 with the current level marked `aria-current="page"` and Fern's field guide of stickers, and the finish shows Fern's notebook page with the child's chart and offers the next level.
 - **Dragon Duels** has eight level routes (`/adventure/dragon-duel-1` … `-8`), one per sprite; its intro has a level strip 1–8 with the current duel marked `aria-current="page"`, the child's hatched dragons to pick from, and the finish offers the next duel.
 - **The Clock Tower** has twelve level routes (`/adventure/clock-1` … `-12`); its intro has a level strip 1–12 with the current level marked `aria-current="page"`, the tower balcony of woken friends, and the finish shows Pip's day planner and offers the next level.
@@ -68,7 +72,7 @@ Games handle keys on `document`. A handler that cancels Enter or Space must let 
 
 ## Where the data comes from
 
-`core/catalog.ts` is the single source: World → Chapter → Level. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
+`game-catalog.ts` (in `src/app`) is the single source: World → Chapter → Level, typed by `core/catalog.ts`. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
 
 - `levelState(level, progress)` is `open` or `completed`; there is no locked state.
 - `levelStars(level, progress)` is the best star count recorded, `0` until played.
@@ -80,7 +84,7 @@ Game-specific extras on the hub cards come from the games' own stores: the castl
 
 ## Adding a game
 
-1. Add a chapter (id, title, description, emblem) with its levels to `core/catalog.ts`, and message keys for its titles in all four languages.
+1. Add a chapter (id, title, description, emblem) with its levels to `src/app/game-catalog.ts`, and message keys for its titles in all four languages. Give each level an `example` for its hub card (a string, or a function of `t` when it holds words or a division sign), and add the game's score store to `provideLevelBests()` in the same file so the card shows its best points.
 2. Add the game's route under `/adventure/...` with `data: { focusedGame: true }`.
 3. Put `<app-game-header>` at the top of the game with its title and the chapter id (or level id) as `anchor`.
 4. If the hub should show something beyond stars, add a `@case` for the level format in `pages/games/games.html`; the default card already shows the level number, title, example, description and stars.

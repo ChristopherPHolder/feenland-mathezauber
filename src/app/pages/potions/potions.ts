@@ -11,13 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -118,6 +119,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
 @Component({
   selector: 'app-potions',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -139,8 +141,6 @@ export class Potions {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PotionSounds);
   protected readonly scores = inject(PotionScores);
@@ -174,7 +174,11 @@ export class Potions {
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
+  private readonly levelCompletion = levelCompletion(this.levelId, () => {
+    const stars = this.round().stars;
+    return { stars: roundStars(stars), mastered: isMastered(stars) };
+  });
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly newBest = signal(false);
   protected readonly lastMix = signal<LastMix | null>(null);
   protected readonly coachOpen = signal(false);
@@ -333,7 +337,7 @@ export class Potions {
     this.stopSand();
     this.round.set(this.fresh());
     this.status.set(null);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.lastMix.set(null);
     this.coachOpen.set(false);
@@ -500,7 +504,7 @@ export class Potions {
     }
     this.round.set({ ...round, phase: 'complete' });
     this.lastMix.set(null);
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
     this.sounds.play('win');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
@@ -609,22 +613,6 @@ export class Potions {
     } else if (!this.document.hidden && !this.tick && this.round().phase !== 'brewed') {
       this.armSand();
     }
-  }
-
-  private record() {
-    const stars = this.round().stars;
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(stars),
-      stars: roundStars(stars),
-    });
-  }
-
-  protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
   }
 
   /** Keys 1–4 pick bottles, + − × ÷ (or * / :) pick spells, Backspace undoes a mix. */

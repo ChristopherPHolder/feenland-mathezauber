@@ -1,6 +1,13 @@
 import { curriculumDe, curriculumEn, curriculumEs, curriculumFr } from './curriculum-messages';
+import {
+  schoolbookDe,
+  schoolbookEn,
+  schoolbookEs,
+  schoolbookFr,
+} from './schoolbook/schoolbook-messages';
 export const en = {
   ...curriculumEn,
+  ...schoolbookEn,
   practicePath: 'Your path to 30',
   practiceHelp: 'Choose any stage. Follow the recommended path or practise a specific skill.',
   placeValue: 'Tens and ones',
@@ -64,6 +71,7 @@ export const en = {
   recommended: 'Your next step',
   masteryEarned: 'Mastery earned',
   wellDone: 'Well done!',
+  winningsGo: 'Continue',
   completionHelp: 'Every discovery is a step on your magical journey.',
   nextLevel: 'Next adventure',
   completedLabel: 'Adventure completed',
@@ -306,6 +314,9 @@ export const en = {
   wallHintAdd: 'Trick: {a} + {b} = ? Add the two bricks below.',
   wallHintComplete: 'Trick: {a} + ? = {t}. Count up from {a} to {t}.',
   wallHintOther: 'Fill the other glowing brick first.',
+  wallStuck:
+    'Not this one yet: it needs two numbers around it. Find a glowing brick you can work out now.',
+  wallFindStart: 'Which brick can you work out first? Tap it.',
   wallBuilt: 'Wall built!',
   wallPerfect: 'Every brick on the first try. Magical!',
   wallNext: 'Next wall',
@@ -356,6 +367,7 @@ export const translations: Record<Locale, Messages> = {
   en,
   de: {
     ...curriculumDe,
+    ...schoolbookDe,
     crocodileChapter: 'Das hungrige Krokodil',
     crocodileChapterHelp:
       'Lerne den Krokodil-Trick für größer, kleiner und gleich. Dann vergleiche Zahlen, Rechnungen, Einmaleins und Teilen.',
@@ -422,6 +434,7 @@ export const translations: Record<Locale, Messages> = {
     recommended: 'Dein nächster Schritt',
     masteryEarned: 'Gemeistert',
     wellDone: 'Gut gemacht!',
+    winningsGo: 'Weiter',
     completionHelp: 'Jede Entdeckung ist ein Schritt auf deiner magischen Reise.',
     nextLevel: 'Nächstes Abenteuer',
     completedLabel: 'Abenteuer abgeschlossen',
@@ -666,6 +679,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Trick: {a} + {b} = ? Rechne die zwei Steine darunter zusammen.',
     wallHintComplete: 'Trick: {a} + ? = {t}. Zähle von {a} bis {t} weiter.',
     wallHintOther: 'Fülle zuerst den anderen leuchtenden Stein.',
+    wallStuck:
+      'Dieser Stein geht noch nicht: Ihm fehlen zwei Zahlen drumherum. Such einen leuchtenden Stein, den du jetzt ausrechnen kannst.',
+    wallFindStart: 'Welchen Stein kannst du zuerst ausrechnen? Tippe ihn an.',
     wallBuilt: 'Mauer gebaut!',
     wallPerfect: 'Jeder Stein beim ersten Versuch. Zauberhaft!',
     wallNext: 'Nächste Mauer',
@@ -710,6 +726,7 @@ export const translations: Record<Locale, Messages> = {
   },
   es: {
     ...curriculumEs,
+    ...schoolbookEs,
     crocodileChapter: 'El cocodrilo hambriento',
     crocodileChapterHelp:
       'Aprende el truco del cocodrilo para mayor, menor e igual. Luego compara números, cuentas, tablas de multiplicar y repartos.',
@@ -775,6 +792,7 @@ export const translations: Record<Locale, Messages> = {
     recommended: 'Tu próximo paso',
     masteryEarned: 'Dominio conseguido',
     wellDone: '¡Bien hecho!',
+    winningsGo: 'Continuar',
     completionHelp: 'Cada descubrimiento es un paso en tu viaje mágico.',
     nextLevel: 'Próxima aventura',
     completedLabel: 'Aventura completada',
@@ -1018,6 +1036,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Truco: {a} + {b} = ? Suma los dos ladrillos de abajo.',
     wallHintComplete: 'Truco: {a} + ? = {t}. Cuenta desde {a} hasta {t}.',
     wallHintOther: 'Rellena primero el otro ladrillo que brilla.',
+    wallStuck:
+      'Este todavía no: le faltan dos números alrededor. Busca un ladrillo que brille y que puedas calcular ya.',
+    wallFindStart: '¿Qué ladrillo puedes calcular primero? Tócalo.',
     wallBuilt: '¡Muro construido!',
     wallPerfect: 'Todos los ladrillos a la primera. ¡Mágico!',
     wallNext: 'Siguiente muro',
@@ -1063,6 +1084,7 @@ export const translations: Record<Locale, Messages> = {
   },
   fr: {
     ...curriculumFr,
+    ...schoolbookFr,
     crocodileChapter: 'Le crocodile affamé',
     crocodileChapterHelp:
       'Apprends l’astuce du crocodile pour plus grand, plus petit et égal. Puis compare des nombres, des calculs, des tables de multiplication et des partages.',
@@ -1128,6 +1150,7 @@ export const translations: Record<Locale, Messages> = {
     recommended: 'Ta prochaine étape',
     masteryEarned: 'Maîtrise obtenue',
     wellDone: 'Bravo !',
+    winningsGo: 'Continuer',
     completionHelp: 'Chaque découverte est un pas dans ton voyage magique.',
     nextLevel: 'Prochaine aventure',
     completedLabel: 'Aventure terminée',
@@ -1372,6 +1395,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Astuce : {a} + {b} = ? Additionne les deux briques en dessous.',
     wallHintComplete: 'Astuce : {a} + ? = {t}. Compte de {a} jusqu’à {t}.',
     wallHintOther: 'Remplis d’abord l’autre brique qui brille.',
+    wallStuck:
+      'Pas encore celle-ci : il lui manque deux nombres autour. Cherche une brique qui brille que tu peux trouver maintenant.',
+    wallFindStart: 'Quelle brique peux-tu trouver en premier ? Touche-la.',
     wallBuilt: 'Mur construit !',
     wallPerfect: 'Toutes les briques du premier coup. Magique !',
     wallNext: 'Mur suivant',

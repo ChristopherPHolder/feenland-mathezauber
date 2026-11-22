@@ -86,6 +86,8 @@ const BASE: ScalesFrame = {
   golden: false,
   feast: false,
   dishes: [],
+  dish: 'pumpkin',
+  bowls: [],
   finished: false,
   mood: 'wait',
   cooks: 0,

@@ -102,6 +102,20 @@
   }
 }
 
+/* An iPad on its side is wide but not tall: lower answer cards and a three-line help card keep
+   the answers on screen under the heron strip instead of below the fold. */
+@media (min-width: 641px) and (min-height: 780px) and (orientation: landscape) {
+  .playing .instruction {
+    min-block-size: max(calc(4.35em + 16px), 92px);
+  }
+  .playing .choice {
+    min-height: 140px;
+  }
+  .playing .choice-croc {
+    width: 110px;
+  }
+}
+
 @media (max-width: 640px) {
   :host {
     padding: 12px 12px 24px;

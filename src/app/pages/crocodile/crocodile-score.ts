@@ -68,7 +68,8 @@ export function parseBestScores(value: unknown): Readonly<Record<string, number>
   return Object.fromEntries(
     Object.entries(raw).filter(
       ([id, score]) =>
-        /^crocodile-\d$/.test(id) &&
+        // Every level id, up to crocodile-17, with or without the heron race.
+        /^crocodile-\d{1,2}(\/race)?$/.test(id) &&
         typeof score === 'number' &&
         Number.isInteger(score) &&
         score >= 0,

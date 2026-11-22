@@ -49,6 +49,46 @@ export default defineConfig(({ mode }) => ({
         },
       },
       {
+        // Layers: core and shared sit below the games, so they never import a page or the app
+        // root (docs/architecture/layers.md). The app assembles them in app.config.ts.
+        files: ['src/app/core/**/*.ts', 'src/app/shared/**/*.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: 'packages/',
+                  message: "Import the design system from '@feenland/ui', not by path.",
+                },
+                {
+                  regex: '/pages/|^\\.\\./(\\.\\./)*(app|app\\.config|app\\.routes|game-catalog)$',
+                  message:
+                    'core and shared must not import a page or the app root; pass it in or provide it from app.config.ts.',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Specs may wire the real catalog and pages together.
+        files: ['src/app/core/**/*.spec.ts', 'src/app/shared/**/*.spec.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: 'packages/',
+                  message: "Import the design system from '@feenland/ui', not by path.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         // @feenland/ui holds dumb components only: no app code, services, routing, forms or 3D.
         files: ['packages/ui/**/*.ts'],
         rules: {

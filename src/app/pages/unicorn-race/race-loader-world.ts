@@ -3,20 +3,23 @@ import {
   BufferGeometry,
   CanvasTexture,
   CircleGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
-  Group,
   HemisphereLight,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   NoColorSpace,
-  OctahedronGeometry,
   PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
 } from 'three';
+import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Pony, RAINBOW } from './race-pony';
@@ -39,7 +42,13 @@ const BAND = 0.085;
 /** Trackside posts drift past behind the lane and wrap round. */
 const POSTS = 3;
 const POST_SPACING = STRIP_LENGTH / POSTS;
-const SPARKLES = 6;
+/** Sparkles shed off the ribbon each second, and their colours. */
+const SHED = 14;
+const SPARKLE_COLORS = ['#ffe27a', '#ffffff', '#ffc4dc', '#bfe9ff'].map((hex) => new Color(hex));
+const SHED_BURST = { speed: 0.35, life: 0.9 } as const;
+const HOOF_BURST = { speed: 0.8, spread: 0.4, life: 0.45 } as const;
+/** The meadow round the lane, and how many times its grass repeats along it. */
+const MEADOW = { width: 30, depth: 22, repeat: 8 };
 /** Seconds of gallop run before the first frame, so Lumi is mid-stride the moment she shows. */
 const PRIME_SECONDS = 1.1;
 /** What the picture must hold: the pony, the ribbon behind her and a little room round both. */
@@ -66,10 +75,23 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
   private readonly lane: CanvasTexture;
   private readonly ribbon: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly ribbonRest: Float32Array;
-  private readonly posts: Group[] = [];
-  private readonly sparkles: Mesh[] = [];
+  private readonly poles: InstancedMesh;
+  private readonly flags: InstancedMesh;
+  private readonly sparkles = new ParticleBurst({
+    capacity: 64,
+    size: 0.11,
+    glow: true,
+    gravity: 0.25,
+    drag: 0.9,
+  });
+  private readonly grass: CanvasTexture;
   private readonly shadow: Mesh;
+  private readonly matrix = new Matrix4();
+  private readonly at = new Vector3();
   private travelled = 0;
+  private shed = 0;
+  private lifted = 0;
+  private colour = 0;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 36 });
@@ -104,31 +126,42 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     this.shadow.scale.set(1.15, 0.5, 1);
     this.scene.add(this.shadow);
 
-    const curb = new MeshLambertMaterial({ color: '#ff9fc6' });
-    const pennant = new MeshLambertMaterial({ color: '#ffffff' });
-    const pole = new CylinderGeometry(0.05, 0.06, 0.8, 8).translate(0, 0.4, 0);
-    const flag = new ConeGeometry(0.13, 0.26, 4).translate(0, 0.95, 0);
-    for (let index = 0; index < POSTS; index++) {
-      const post = new Group();
-      post.add(new Mesh(pole, curb), new Mesh(flag, pennant));
-      post.position.z = -STRIP_WIDTH / 2 + 0.05;
-      this.posts.push(post);
-      this.scene.add(post);
-    }
+    // The meadow the lane runs through: its grass and flowers slide back with the lane, and it
+    // fades out at its rim, so the ground runs on down the screen under the loader's pill.
+    this.grass = meadowTexture();
+    const meadow = new Mesh(
+      new PlaneGeometry(MEADOW.width, MEADOW.depth),
+      new MeshLambertMaterial({
+        map: this.grass,
+        alphaMap: meadowFade(),
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    meadow.rotation.x = -Math.PI / 2;
+    meadow.position.set(STRIP_CENTRE, -0.01, MEADOW.depth / 2 - 6);
+    meadow.renderOrder = -1;
+    this.scene.add(meadow);
+
+    // Trackside posts, one instanced mesh for the poles and one for the pennants.
+    this.poles = new InstancedMesh(
+      new CylinderGeometry(0.05, 0.06, 0.8, 8).translate(0, 0.4, 0),
+      new MeshLambertMaterial({ color: '#ff9fc6' }),
+      POSTS,
+    );
+    this.flags = new InstancedMesh(
+      new ConeGeometry(0.13, 0.26, 4).translate(0, 0.95, 0),
+      new MeshLambertMaterial({ color: '#ffffff' }),
+      POSTS,
+    );
+    this.scene.add(this.poles, this.flags);
 
     this.ribbon = rainbowRibbon();
     this.ribbonRest = Float32Array.from(this.ribbon.geometry.getAttribute('position').array);
     this.ribbon.position.set(RIBBON_START, RIBBON_HEIGHT, -0.32);
     this.scene.add(this.ribbon);
 
-    const star = new OctahedronGeometry(0.055, 0);
-    const gold = new MeshBasicMaterial({ color: '#ffe27a' });
-    const white = new MeshBasicMaterial({ color: '#ffffff' });
-    for (let index = 0; index < SPARKLES; index++) {
-      const sparkle = new Mesh(star, index % 2 ? white : gold);
-      this.sparkles.push(sparkle);
-      this.scene.add(sparkle);
-    }
+    this.scene.add(this.sparkles);
 
     // Run the gallop on for a moment before anything is drawn, so the very first frame is
     // already mid-stride with the mane streaming, never a pony standing still.
@@ -187,21 +220,35 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     });
     this.travelled += dt * GROUND_SPEED;
 
-    // The lane's arrows slide back under the hooves.
+    // The lane's arrows and the meadow's grass slide back under the hooves.
     this.lane.offset.x = (this.travelled / (STRIP_LENGTH / 2)) % 1;
+    this.grass.offset.x = (this.travelled / (MEADOW.width / MEADOW.repeat)) % 1;
 
     // A soft shadow that tightens as she lifts off the ground.
     const lift = Math.max(0, Math.sin(now * GALLOP * 2.4 + 1.2));
     this.shadow.scale.set(1.15 - lift * 0.08, 0.5 - lift * 0.04, 1);
 
+    // A puff of sparkles where a hoof strikes the lane, each time she lands.
+    if (this.lifted > 0.05 && lift <= 0.05) {
+      this.at.set(0.15, 0.04, 0.1);
+      this.sparkles.burst(this.at, SPARKLE_COLORS[1]!, 3, HOOF_BURST);
+    }
+    this.lifted = lift;
+
     // Posts drift past and wrap round, growing in and shrinking out at the strip's ends.
     const half = STRIP_LENGTH / 2;
-    this.posts.forEach((post, index) => {
+    for (let index = 0; index < POSTS; index++) {
       const along = (index * POST_SPACING - this.travelled) % STRIP_LENGTH;
       const x = ((along + STRIP_LENGTH) % STRIP_LENGTH) - half;
-      post.position.x = STRIP_CENTRE + x;
-      post.scale.setScalar(Math.max(0.001, Math.min(1, (half - Math.abs(x)) / 0.8)));
-    });
+      const size = Math.max(0.001, Math.min(1, (half - Math.abs(x)) / 0.8));
+      this.matrix
+        .makeScale(size, size, size)
+        .setPosition(STRIP_CENTRE + x, 0, -STRIP_WIDTH / 2 + 0.05);
+      this.poles.setMatrixAt(index, this.matrix);
+      this.flags.setMatrixAt(index, this.matrix);
+    }
+    this.poles.instanceMatrix.needsUpdate = true;
+    this.flags.instanceMatrix.needsUpdate = true;
 
     // The ribbon ripples, still where it leaves her and freer toward its tail.
     const positions = this.ribbon.geometry.getAttribute('position') as BufferAttribute;
@@ -217,20 +264,70 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     positions.needsUpdate = true;
     this.ribbon.position.y = RIBBON_HEIGHT + lift * 0.06;
 
-    // Sparkles shed from the ribbon drift back, twinkle and fade out.
-    this.sparkles.forEach((sparkle, index) => {
-      const life = (now * 0.55 + index / SPARKLES) % 1;
-      const x = RIBBON_START - 0.3 - life * RIBBON_LENGTH * 0.95;
-      const band = (index * 7) % 6;
-      sparkle.position.set(
-        x,
-        RIBBON_HEIGHT + 0.4 - band * BAND + Math.sin(now * 7 + x * 2.4) * 0.16 * life + life * 0.15,
-        -0.2 + (index % 3) * 0.06,
+    // Sparkles shed off the ribbon drift back in the wind of her gallop and fade out.
+    this.shed += dt * SHED;
+    while (this.shed >= 1) {
+      this.shed -= 1;
+      this.colour = (this.colour + 1) % SPARKLE_COLORS.length;
+      const along = 0.15 + ((this.colour * 0.37 + now * 0.61) % 1) * 0.6;
+      const x = -along * RIBBON_LENGTH;
+      this.at.set(
+        RIBBON_START + x,
+        RIBBON_HEIGHT + lift * 0.06 + (((now * 3.7) % 1) - 0.5) * BAND * 5,
+        -0.25,
       );
-      sparkle.rotation.set(now * 2 + index, now * 3, 0);
-      sparkle.scale.setScalar(Math.sin(life * Math.PI) * (0.8 + 0.4 * Math.sin(now * 12 + index)));
-    });
+      this.sparkles.burst(this.at, SPARKLE_COLORS[this.colour]!, 1, SHED_BURST);
+    }
+    this.sparkles.update(dt);
+    const pool = this.sparkles.pool;
+    for (let index = 0; index < pool.capacity; index++) {
+      if (pool.remaining(index) > 0) pool.position[index * 3]! -= dt * GROUND_SPEED * 0.3;
+    }
   }
+}
+
+/** The meadow's grass: soft stripes of green with little flowers dotted through it. */
+function meadowTexture(): CanvasTexture {
+  const texture = painted(256, 256, (context) => {
+    context.fillStyle = '#c6ecd2';
+    context.fillRect(0, 0, 256, 256);
+    context.fillStyle = '#bde7c9';
+    for (let row = 0; row < 256; row += 32) context.fillRect(0, row, 256, 14);
+    let seed = 5;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const flowers = ['#ffffff', '#ffc4dc', '#ffe27a', '#d9c9ff'];
+    for (let index = 0; index < 70; index++) {
+      const x = random() * 256;
+      const y = random() * 256;
+      if (index % 3) {
+        context.fillStyle = '#a9dcb6';
+        context.fillRect(x, y, 2, 5);
+        context.fillRect(x + 3, y + 1, 2, 4);
+      } else {
+        context.fillStyle = flowers[index % flowers.length]!;
+        context.beginPath();
+        context.arc(x, y, 3, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  });
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.repeat.set(MEADOW.repeat, (MEADOW.repeat * MEADOW.depth) / MEADOW.width);
+  return texture;
+}
+
+/** An alpha oval that softens the meadow's edges into the loader's colour. */
+function meadowFade(): CanvasTexture {
+  const texture = painted(64, 64, (context) => {
+    const fade = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fade.addColorStop(0, '#fff');
+    fade.addColorStop(0.62, '#ddd');
+    fade.addColorStop(1, '#000');
+    context.fillStyle = fade;
+    context.fillRect(0, 0, 64, 64);
+  });
+  texture.colorSpace = NoColorSpace;
+  return texture;
 }
 
 /** The pink lane with its white edges and arrows pointing the way she runs. */

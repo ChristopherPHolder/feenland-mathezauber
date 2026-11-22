@@ -122,7 +122,9 @@
                     <span class="level-name">{{ i.t(card.title) }}</span>
                   }
                   <span class="level-help">
-                    @if (card.upTo) {
+                    @if (card.pages) {
+                      {{ i.t('bookPages', { pages: card.pages }) }}
+                    } @else if (card.upTo) {
                       {{ i.t('upTo') }} {{ i.format(card.upTo) }}
                     } @else {
                       {{ i.t(card.help) }}

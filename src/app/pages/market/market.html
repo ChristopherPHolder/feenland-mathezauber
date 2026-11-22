@@ -114,6 +114,12 @@
             </li>
           }
         </ol>
+        <a
+          class="button secondary room-link"
+          routerLink="/adventure/market-room"
+          [queryParams]="{ from: levelId() }"
+          >{{ roomT('roomOpen') }}<ui-icon kind="home"
+        /></a>
       </section>
       <app-market-piggy class="piggy" />
     </section>
@@ -205,11 +211,22 @@
         @if (newTreats()) {
           <p class="treats-line">{{ t('newTreats', { n: newTreats() }) }}</p>
         }
+        @if (roomAdded()) {
+          <a
+            class="button secondary room-link"
+            routerLink="/adventure/market-room"
+            [queryParams]="{ from: levelId() }"
+            >{{ roomT('roomPutAway') }}<ui-icon kind="home"
+          /></a>
+        }
         <p class="outcome-help">
           {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
         </p>
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        @if (!freeTrip()) {
+          <app-level-winnings [levelId]="levelId()" />
         }
         <div class="outcome-actions">
           @if (freeTrip()) {
@@ -223,16 +240,15 @@
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
           @if (!freeTrip()) {
-            <button class="button secondary" type="button" (click)="play()">
+            <button
+              class="button"
+              [class.primary]="!nextLink()"
+              [class.secondary]="!!nextLink()"
+              type="button"
+              (click)="play()"
+            >
               {{ t('again') }}
             </button>
           }

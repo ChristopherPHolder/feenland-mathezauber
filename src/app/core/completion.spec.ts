@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { routes } from '../app.routes';
-import { emptyProgress, nextLevel, World, worlds } from './catalog';
+import { emptyProgress, nextLevel, World } from './catalog';
+import { worlds } from '../game-catalog';
 import { ProgressService } from './progress';
 import { CompletionService } from './completion';
 import { applyResult, LevelResult } from './results';
