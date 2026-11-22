@@ -57,8 +57,10 @@ const GUIDE_KEY = 'feenland.duel-guided.v1';
 const TICK_MS = 100;
 /** After a right answer the answered sum stays a moment while the attack flies and lands. */
 const LOCK_MS = 950;
-/** The knock-out plays, the beaten sprite pops and the reward shows before the result panel. */
-const WIN_MS = 3600;
+/** The knock-out plays out (hit-stop, slow-motion punch-in, the sprite pops) before the reward. */
+const REWARD_MS = 1500;
+/** The reward shows for a while before the result panel. */
+const WIN_MS = 4400;
 const NAP_MS = 1800;
 /** How long a callout stays over the arena. */
 const CALLOUT_MS = 1500;
@@ -188,6 +190,8 @@ export class DragonDuel {
     null,
   );
   protected readonly stars = signal(0);
+  /** The reward card waits until the knock-out has played, so it never hides it. */
+  private readonly rewardShown = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly coachOpen = signal(false);
   /** Wrong tries on the sum on screen. */
@@ -210,7 +214,7 @@ export class DragonDuel {
   protected readonly energyShare = computed(() => this.duel().energy / this.sprite().energy);
   protected readonly reward = computed(() => {
     const duel = this.duel();
-    if (duel.phase !== 'won' || this.phase() === 'intro') return null;
+    if (duel.phase !== 'won' || this.phase() === 'intro' || !this.rewardShown()) return null;
     const stars = this.stars();
     const badges = [this.t('badgeEgg', { n: EGG_BONUS })];
     if (duel.hearts === HEARTS && this.timed()) badges.push(this.t('badgeHearts'));
@@ -315,6 +319,7 @@ export class DragonDuel {
     this.saveFailed.set(false);
     this.coachOpen.set(false);
     this.flash.set(null);
+    this.rewardShown.set(false);
     this.shownAt = Date.now();
     this.p.explore('tens');
     this.sounds.play('start');
@@ -423,6 +428,7 @@ export class DragonDuel {
     this.stars.set(duelStars(this.duel()));
     this.hatchery.warm(EGG_BONUS);
     this.saveFailed.set(!this.record());
+    this.later(() => this.rewardShown.set(true), REWARD_MS);
     this.later(() => this.finish(), WIN_MS);
   }
 

@@ -109,10 +109,10 @@ function plusMinus20(random: Random, tier: Tier): Fact {
   return { text: `${a} − ${b}`, answer: a - b, slips: [10 + b - ones, a + b] };
 }
 
-/** Doubles and near doubles: 4 + 4, then 8 + 8 and 5 + 6, then 7 + 8 and 7 + 9. */
+/** Doubles and near doubles: 3 + 3 to 6 + 6, then 8 + 8 and 5 + 6, then 7 + 8 and 7 + 9. */
 function doubles(random: Random, tier: Tier): Fact {
   if (tier === 0) {
-    const a = int(random, 2, 6);
+    const a = int(random, 3, 6);
     return { text: `${a} + ${a}`, answer: a + a, slips: [a + a + 1, a + 1] };
   }
   const near = (a: number, gap: number): Fact => {

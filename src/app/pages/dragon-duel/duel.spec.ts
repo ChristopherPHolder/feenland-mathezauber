@@ -49,7 +49,7 @@ describe('duel questions', () => {
     add10: [2, 10],
     take10: [1, 9],
     plusMinus20: [1, 20],
-    doubles: [4, 21],
+    doubles: [6, 21],
     tens100: [10, 100],
     times: [1, 100],
     missing: [1, 20],

@@ -185,8 +185,12 @@ describe('Dragon Duels', () => {
     }
     expect(duel(fixture)().phase).toBe('won');
     expect(duel(fixture)().lastHit!.ko).toBe(true);
+    // The knock-out plays first; the reward card must not hide it.
+    expect(el(fixture).querySelector('ui-reward-burst')).toBeNull();
+    vi.advanceTimersByTime(600);
+    fixture.detectChanges();
     expect(el(fixture).querySelector('ui-reward-burst')).not.toBeNull();
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(3000);
     fixture.detectChanges();
     expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectTitle);
     expect(completion.result()).toMatchObject({ levelId: 'dragon-duel-1', stars: 3 });

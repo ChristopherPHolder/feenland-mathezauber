@@ -404,7 +404,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
         `−${hit.damage}`,
         hit.power ? '#d8b4ff' : big ? '#ffd43f' : '#fffefc',
         this.tmp,
-        big ? 1.35 : 1,
+        big ? 1.8 : 1.35,
         this.clock,
         0.25,
       );
@@ -426,10 +426,10 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     const dragonAt = this.tmp.copy(DRAGON_AT).setY(0.75);
     this.sparks.burst(dragonAt, '#ffe27a', IMPACTS.zap.sparks, { speed: 3, life: 0.6 });
     this.sparks.burst(dragonAt, '#fffefc', 10, { speed: 2, life: 0.35 });
-    this.pops.show('−♥', '#ff6f91', dragonAt.setY(1.5), 1.1, this.clock, -0.2);
+    this.pops.show('−♥', '#ff6f91', dragonAt.setY(1.5), 1.4, this.clock, -0.2);
     // The sprite wins a little energy back.
     this.spriteTop(this.tmp2);
-    this.pops.show(`+${ZAP_HEAL}`, '#7ddf9b', this.tmp2, 0.85, this.clock, 0.2);
+    this.pops.show(`+${ZAP_HEAL}`, '#7ddf9b', this.tmp2, 1.1, this.clock, 0.2);
   }
 
   private kick(strength: number) {
