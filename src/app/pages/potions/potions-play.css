@@ -142,6 +142,38 @@
 .sand.urgent span {
   background: var(--pink);
 }
+/* The sand ran out: the sparkle puffs away and a grey, crossed-out star says it is gone. */
+.sparkle-lost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-width: 0;
+  padding: 2px 12px 2px 6px;
+  border-radius: var(--radius-pill);
+  background: #ece6ff;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sparkle-lost svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+}
+.lost-star {
+  fill: #b7aed0;
+}
+.lost-poof {
+  fill: var(--sun);
+  opacity: 0;
+}
+.lost-cross {
+  stroke: #6d6489;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
 .seconds {
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -252,6 +284,10 @@
     0 0 0 4px var(--gold),
     0 8px 0 #4b2c7833;
 }
+/* Five bottles keep a gap, so their gold rings don't run into each other. */
+.bottles:has(> .bottle:nth-of-type(5)) {
+  gap: 10px;
+}
 .bottle[disabled] {
   cursor: not-allowed;
   opacity: 0.45;
@@ -356,6 +392,14 @@
   .coins.bump strong {
     animation: bump 0.5s ease-out;
   }
+  .lost-poof {
+    transform-origin: 12px 12px;
+    animation: poof 0.9s ease-out;
+  }
+  .lost-cross {
+    stroke-dasharray: 20;
+    animation: cross-out 0.4s 0.5s ease-out backwards;
+  }
   .sand.urgent span {
     animation: urgent 0.5s ease-in-out infinite alternate;
   }
@@ -365,13 +409,30 @@
     transform: scale(1.3);
   }
 }
+@keyframes poof {
+  from {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.3) rotate(90deg);
+  }
+}
+@keyframes cross-out {
+  from {
+    stroke-dashoffset: 20;
+  }
+}
 @keyframes urgent {
   to {
     opacity: 0.55;
   }
 }
 :host-context(.calm-motion) .coins.bump strong,
-:host-context(.calm-motion) .sand.urgent span {
+:host-context(.calm-motion) .sand.urgent span,
+:host-context(.calm-motion) .lost-poof,
+:host-context(.calm-motion) .lost-cross {
   animation: none;
 }
 :host-context(.calm-motion) .bottle {

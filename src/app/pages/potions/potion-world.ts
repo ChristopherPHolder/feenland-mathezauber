@@ -167,6 +167,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   private readonly sign: Sprite;
   private readonly signPop = new Spring(1, { frequency: 3, damping: 0.3 });
   private readonly sparkle: Mesh;
+  private sparkleWas: PotionFrame['sparkle'] = 'none';
   private readonly owl = new Owl();
   private readonly workshop = new Workshop();
   private readonly stream = new PourStream();
@@ -349,7 +350,17 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     this.signLabel.update(String(frame.target));
     this.cauldron.group.scale.setScalar(frame.big ? 1.12 : 1);
     this.sparkle.visible = frame.sparkle !== 'none';
-    (this.sparkle.material as MeshStandardMaterial).opacity = frame.sparkle === 'faded' ? 0.2 : 1;
+    const sparkle = this.sparkle.material as MeshStandardMaterial;
+    if (frame.sparkle === 'faded' && this.sparkleWas === 'shining') {
+      // The sand ran out: the sparkle goes off in a grey puff and stays dull.
+      const { x, y, z } = this.sparkle.position;
+      this.steam.puff(x, y, z, '#b7aed0', 10, 0.35, 0.7, { speed: 0.6 });
+      this.sparkles.burst({ x, y, z }, '#d8d2ea', 10, { speed: 1.4, life: 0.6 });
+    }
+    this.sparkleWas = frame.sparkle;
+    sparkle.opacity = frame.sparkle === 'faded' ? 0.35 : 1;
+    sparkle.color.set(frame.sparkle === 'faded' ? '#9a93b0' : '#ff9ad5');
+    sparkle.emissiveIntensity = frame.sparkle === 'faded' ? 0 : 0.8;
     this.draw();
   }
 
