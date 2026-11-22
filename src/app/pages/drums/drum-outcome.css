@@ -126,3 +126,53 @@ h2 {
 :host-context(.calm-motion) .star.earned {
   animation: none;
 }
+.band {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed #d9d1f2;
+}
+.band h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.joined-title {
+  color: var(--pink-deep);
+}
+.joined {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.joined-icon {
+  width: clamp(64px, 14vw, 88px);
+  flex: none;
+}
+.joined p {
+  display: grid;
+  margin: 0;
+  font-size: 17px;
+}
+.joined strong {
+  font-size: 20px;
+}
+@media (max-width: 700px) {
+  .picture {
+    max-width: 170px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .joined-icon {
+    animation: joined-pop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) 0.4s both;
+  }
+}
+@keyframes joined-pop {
+  from {
+    transform: scale(0.2) rotate(-25deg);
+    opacity: 0;
+  }
+}
+:host-context(.calm-motion) .joined-icon {
+  animation: none;
+}

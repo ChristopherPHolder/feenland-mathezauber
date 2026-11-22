@@ -186,6 +186,8 @@ export class DrumSounds {
   private nextStep = 0;
   private bars = 0;
   private layers = 1;
+  /** Band extras who joined as levels were finished; each adds its own part to every song. */
+  private extras = 0;
   private held = false;
   private heldVoices: { gain: GainNode; sources: AudioScheduledSourceNode[] } | null = null;
   private rolling = false;
@@ -284,6 +286,10 @@ export class DrumSounds {
 
   setLayers(layers: number) {
     this.layers = Math.max(1, Math.min(5, Math.round(layers)));
+  }
+
+  setExtras(extras: number) {
+    this.extras = Math.max(0, Math.min(6, Math.round(extras)));
   }
 
   hold(on: boolean) {
@@ -458,6 +464,60 @@ export class DrumSounds {
     }
     // Layer 5, a choir-like pad holding the bar's chord.
     if (this.layers >= 5 && beat === 0) this.pad(chord, time, half * STEPS);
+    if (this.extras > 0) this.extraParts(tune, chord, bar, beat, time, half);
+  }
+
+  /**
+   * The band extras, quiet and in the gaps the core band leaves: the cricket's fiddle chirps on
+   * the off-beats of 2 and 4, the snail's triangle rings in bars 1 and 3, the woodpecker drums a
+   * fill at the end of every other bar, the squirrel shakes its maracas, the fireflies chime as
+   * the loop comes round, and the owl hoots it home.
+   */
+  private extraParts(
+    tune: DrumTune,
+    chord: readonly number[],
+    bar: number,
+    beat: number,
+    time: number,
+    half: number,
+  ) {
+    const extras = this.extras;
+    if (extras >= 1 && (beat === 3 || beat === 7)) {
+      const hz = midiToHz(chord[2] + 12);
+      this.tone('music', 'triangle', hz, time, 0.06, 0.018, 0.004);
+      this.tone('music', 'triangle', hz * 1.12, time + half * 0.22, 0.06, 0.014, 0.004);
+    }
+    if (extras >= 2 && beat === 0 && bar % 2 === 0) {
+      this.tone('music', 'sine', 2637, time, 1.1, 0.012, 0.002);
+      this.tone('music', 'sine', 2637 * 2.4, time, 0.5, 0.004, 0.002);
+    }
+    if (extras >= 3 && beat === 7 && bar % 2 === 1)
+      for (let k = 0; k < 4; k++)
+        this.tone('music', 'sine', 980 - k * 40, time + (k * half) / 4, 0.04, 0.03, 0.001, 520);
+    if (extras >= 4 && beat % 2 === 1)
+      this.noise('music', time, 0.06, beat === 7 ? 0.018 : 0.011, 'bandpass', 5200);
+    if (extras >= 5 && bar === 0 && beat === 0)
+      [0, 4, 7, 12].forEach((step, index) =>
+        this.tone(
+          'music',
+          'sine',
+          midiToHz(tune.root + 36 + step),
+          time + index * 0.07,
+          0.5,
+          0.008,
+          0.003,
+        ),
+      );
+    if (extras >= 6 && bar === LOOP_BARS - 1 && (beat === 4 || beat === 6))
+      this.tone(
+        'music',
+        'sine',
+        midiToHz(tune.root - 5 + (beat === 4 ? 12 : 9)),
+        time,
+        half * 1.6,
+        0.03,
+        0.06,
+      );
   }
 
   /** The sustained chord of a held beat, until `release`. */
