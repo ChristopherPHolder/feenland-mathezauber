@@ -215,7 +215,7 @@ export const routes: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^clock-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+      /^clock-(?:[1-9]|1[0-4])$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },

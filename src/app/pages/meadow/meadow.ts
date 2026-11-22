@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,6 +19,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -161,7 +163,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
     MeadowDemo,
     MeadowScene,
   ],
-  providers: [MeadowSounds],
+  providers: [GameMusic, MeadowSounds],
   templateUrl: './meadow.html',
   styleUrls: ['./meadow.css', './meadow-play.css', './meadow-fit.css'],
   host: {
@@ -176,6 +178,7 @@ export class Meadow {
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sounds = inject(MeadowSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(MeadowScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped for a seeded random in tests and screenshots. */
@@ -319,6 +322,17 @@ export class Meadow {
     };
   });
 
+  /**
+   * How hard the band plays: calm on the level card, playing during a round, everything while
+   * the fireflies are lit or on the last page. Null once the round is done, for the fanfare.
+   */
+  private readonly musicLevel = computed(() => {
+    if (!this.started()) return 0;
+    const round = this.round();
+    if (round.complete) return null;
+    return this.fireflies() || round.index === round.sheets.length - 1 ? 2 : 1;
+  });
+
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly ticking = signal(false);
   private ticker?: ReturnType<typeof setInterval>;
@@ -331,6 +345,13 @@ export class Meadow {
   constructor() {
     effect(() => {
       if (this.started()) this.p.explore('numbers');
+    });
+    effect(() => {
+      const level = this.musicLevel();
+      untracked(() => {
+        if (level === 0) this.music.play('meadow', 0);
+        else if (level !== null) this.music.intensity(level);
+      });
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -357,6 +378,7 @@ export class Meadow {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('meadow', 1);
     this.sounds.play('start');
     this.startSheet(0);
     this.armIdle();
@@ -366,6 +388,7 @@ export class Meadow {
 
   private startSheet(index: number) {
     const sheet = this.round().sheets[index];
+    if (index > 0 && index === this.round().sheets.length - 1) this.sounds.play('last');
     if (sheet.plan.count) {
       this.clockBase = 0;
       this.now.set(0);
@@ -481,7 +504,7 @@ export class Meadow {
     if (result.result === 'counted') {
       const n = result.state.tally[category];
       const fresh = this.scores.see(result.walker.kind);
-      this.sounds.play(n % 5 === 0 ? 'bundle' : 'tick');
+      this.sounds.play(n % 5 === 0 ? 'bundle' : 'tick', n);
       this.patch({
         count: result.state,
         score: round.score + POINTS.counted,
@@ -764,8 +787,11 @@ export class Meadow {
     }
     this.patch({ complete: true, reward: null });
     this.levelCompletion.record();
-    this.newBest.set(this.scores.finish(this.levelId(), this.round().score));
-    this.sounds.play('jingle');
+    const best = this.scores.finish(this.levelId(), this.round().score);
+    this.newBest.set(best);
+    // The winner's fanfare by stars, then the new best once it has played.
+    const ms = this.music.win(this.stars());
+    if (best) this.sounds.play('best', 0, ms / 1000);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -914,12 +940,14 @@ export class Meadow {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.stopClock();
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     if (this.phase() === 'count' && !this.document.hidden) this.startClock();
     this.armIdle();
     requestAnimationFrame(() =>

@@ -27,16 +27,12 @@
   .playing .score strong {
     min-inline-size: 4ch;
   }
+  /* One line wide enough for "Combo ×3 12 in a row!", so the pill is no taller than the
+     score beside it at ×1 and keeps its size when a streak joins in. */
   .playing .combo {
-    display: grid;
-    grid-template-rows: repeat(2, 1lh);
-    inline-size: 16ch;
+    inline-size: 23ch;
     text-align: center;
     font-variant-numeric: tabular-nums;
-  }
-  .playing .combo .streak {
-    grid-row: 2;
-    margin: 0;
   }
   .playing .banner {
     position: absolute;

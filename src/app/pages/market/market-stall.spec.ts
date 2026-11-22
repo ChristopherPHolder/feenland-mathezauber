@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Market } from './market';
-import { seeded } from './market-levels';
+import { seeded } from '../../core/random';
 import { marketTranslations } from './market-messages';
 import { Denomination } from './market-money';
 import { MarketScores } from './market-scores';

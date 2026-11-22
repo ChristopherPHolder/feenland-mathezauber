@@ -39,7 +39,8 @@ const en = {
   tip9: '7 rows is 5 rows and 2 rows. Cut at the five line.',
   tip10: 'No glowing line today. Cut where it makes two trays you know.',
   tip11: 'The cookies turn into a rectangle. The numbers on the sides tell you the rows.',
-  tip12: 'The trickiest trays, and the ones you missed before. Pick your best cut!',
+  tip12:
+    'The trickiest trays, and the ones you missed before. Say them from memory, and cut only when you need to!',
   start: 'Open the bakery',
   paceTitle: 'Do you want an oven timer?',
   paceHelp:
@@ -168,6 +169,19 @@ const en = {
   save: 'Your stars could not be saved on this device, but the round still counts for now.',
   nextLevel: 'Next level',
   again: 'Bake again',
+  knowIt: 'I know it!',
+  knowItBonus: '+20 points',
+  cutInstead: 'Cut the tray instead',
+  statusMemory: 'Say it from memory for a star and +20 points!',
+  questionSolved: '{a} × {b} = {n}',
+  sameTotal: 'Two ways, the same tray!',
+  hudMemory: '{n} of {total} trays baked, {m} from memory',
+  memoryMiss: 'Not quite! Cut the tray into trays you know and work it out.',
+  memoryBonus: 'From memory!',
+  tileMemory: 'From memory',
+  recallThreeStars: 'Master baker! Almost every tray came straight from memory.',
+  recallTwoStars: 'Lovely baking! Say more trays from memory for the third star.',
+  recallOneStar: 'Every tray is sold! The trays you cut come back: say them from memory next time.',
 };
 
 type Messages = { readonly [K in keyof typeof en]: string };
@@ -216,7 +230,7 @@ const de: Messages = {
   tip11:
     'Die Plätzchen werden zu einem Rechteck. Die Zahlen an den Seiten verraten dir die Reihen.',
   tip12:
-    'Die kniffligsten Bleche und die, die du schon mal verpasst hast. Such dir deinen besten Schnitt aus!',
+    'Die kniffligsten Bleche und die, die du schon mal verpasst hast. Sag sie auswendig und schneide nur, wenn du musst!',
   start: 'Bäckerei öffnen',
   paceTitle: 'Möchtest du einen Ofenwecker?',
   paceHelp:
@@ -354,6 +368,20 @@ const de: Messages = {
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden, aber die Runde zählt vorerst trotzdem.',
   nextLevel: 'Nächstes Level',
   again: 'Noch einmal backen',
+  knowIt: 'Weiß ich!',
+  knowItBonus: '+20 Punkte',
+  cutInstead: 'Doch lieber schneiden',
+  statusMemory: 'Sag es auswendig für einen Stern und +20 Punkte!',
+  questionSolved: '{a} × {b} = {n}',
+  sameTotal: 'Zwei Wege, dasselbe Blech!',
+  hudMemory: '{n} von {total} Blechen gebacken, {m} auswendig',
+  memoryMiss: 'Nicht ganz! Schneide das Blech in Bleche, die du kennst, und rechne es aus.',
+  memoryBonus: 'Auswendig!',
+  tileMemory: 'Auswendig',
+  recallThreeStars: 'Meisterbäcker! Fast jedes Blech kam direkt aus dem Kopf.',
+  recallTwoStars: 'Schön gebacken! Sag mehr Bleche auswendig für den dritten Stern.',
+  recallOneStar:
+    'Alle Bleche verkauft! Die Bleche, die du geschnitten hast, kommen wieder: Sag sie nächstes Mal auswendig.',
 };
 const es: Messages = {
   help: 'Cómo hornear',
@@ -395,7 +423,8 @@ const es: Messages = {
   tip9: '7 filas son 5 filas y 2 filas. Corta en la línea del cinco.',
   tip10: 'Hoy no hay línea brillante. Corta donde salgan dos bandejas que conozcas.',
   tip11: 'Las galletas forman un rectángulo. Los números de los lados te dicen las filas.',
-  tip12: 'Las bandejas más difíciles y las que fallaste antes. ¡Elige tu mejor corte!',
+  tip12:
+    'Las bandejas más difíciles y las que fallaste antes. ¡Dilas de memoria y corta solo cuando lo necesites!',
   start: 'Abrir la pastelería',
   paceTitle: '¿Quieres un temporizador de horno?',
   paceHelp:
@@ -528,6 +557,20 @@ const es: Messages = {
   save: 'No se pudieron guardar tus estrellas en este dispositivo, pero la ronda cuenta por ahora.',
   nextLevel: 'Siguiente nivel',
   again: 'Hornear otra vez',
+  knowIt: '¡Me lo sé!',
+  knowItBonus: '+20 puntos',
+  cutInstead: 'Mejor cortar la bandeja',
+  statusMemory: '¡Dilo de memoria para ganar una estrella y +20 puntos!',
+  questionSolved: '{a} × {b} = {n}',
+  sameTotal: '¡Dos maneras, la misma bandeja!',
+  hudMemory: '{n} de {total} bandejas horneadas, {m} de memoria',
+  memoryMiss: '¡Casi! Corta la bandeja en bandejas que conoces y calcúlalo.',
+  memoryBonus: '¡De memoria!',
+  tileMemory: 'De memoria',
+  recallThreeStars: '¡Maestro pastelero! Casi todas las bandejas salieron de memoria.',
+  recallTwoStars: '¡Qué bien horneado! Di más bandejas de memoria para la tercera estrella.',
+  recallOneStar:
+    '¡Todas las bandejas vendidas! Las que cortaste vuelven: la próxima vez dilas de memoria.',
 };
 const fr: Messages = {
   help: 'Comment cuire',
@@ -570,7 +613,7 @@ const fr: Messages = {
   tip10: 'Pas de ligne lumineuse aujourd’hui. Coupe là où tu obtiens deux plaques que tu connais.',
   tip11: 'Les biscuits forment un rectangle. Les nombres sur les côtés te donnent les rangées.',
   tip12:
-    'Les plaques les plus difficiles et celles que tu as manquées avant. Choisis ta meilleure coupe !',
+    'Les plaques les plus difficiles et celles que tu as manquées avant. Dis-les de mémoire et ne coupe que si tu en as besoin !',
   start: 'Ouvrir la boulangerie',
   paceTitle: 'Veux-tu un minuteur de four ?',
   paceHelp:
@@ -706,6 +749,20 @@ const fr: Messages = {
   save: 'Tes étoiles n’ont pas pu être enregistrées sur cet appareil, mais la partie compte pour l’instant.',
   nextLevel: 'Niveau suivant',
   again: 'Cuire encore',
+  knowIt: 'Je sais !',
+  knowItBonus: '+20 points',
+  cutInstead: 'Plutôt couper la plaque',
+  statusMemory: 'Dis-le de mémoire pour une étoile et +20 points !',
+  questionSolved: '{a} × {b} = {n}',
+  sameTotal: 'Deux façons, la même plaque !',
+  hudMemory: '{n} plaques cuites sur {total}, dont {m} de mémoire',
+  memoryMiss: 'Pas tout à fait ! Coupe la plaque en plaques que tu connais et calcule.',
+  memoryBonus: 'De mémoire !',
+  tileMemory: 'De mémoire',
+  recallThreeStars: 'Maître boulanger ! Presque chaque plaque est venue de mémoire.',
+  recallTwoStars: 'Belle cuisson ! Dis plus de plaques de mémoire pour la troisième étoile.',
+  recallOneStar:
+    'Toutes les plaques sont vendues ! Celles que tu as coupées reviennent : dis-les de mémoire la prochaine fois.',
 };
 
 export const bakeryTranslations: Record<Locale, Messages> = { en, de, es, fr };

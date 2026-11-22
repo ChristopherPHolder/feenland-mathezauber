@@ -70,7 +70,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
 
 /**
  * A tiny "how to share" film in the picnic's own pieces with made-up numbers: friends sit down
- * and a finger cuts a pie and taps Share, or taps a fraction, a blanket, or deals berries and
+ * and a finger slices a pie like a knife and taps Share, or taps a fraction, a blanket, or deals berries and
  * counts a plate. It plays once by itself and waits on the last picture; the button plays it
  * again or pauses it.
  */
@@ -154,11 +154,22 @@ export function demoSteps(card: DemoCard): readonly Step[] {
         }
       }
       @if (finger(); as finger) {
-        <svg class="finger" viewBox="0 0 48 50" [style.left.%]="finger.x" [style.top.%]="finger.y">
-          <path
-            d="M15 25V7a4.5 4.5 0 0 1 9 0v13l9.5 2.2A5 5 0 0 1 37 27.6L35 40a9 9 0 0 1-9 7.5h-8.6a9 9 0 0 1-7.3-3.8L4 35.4a4 4 0 0 1 6-5.2l5 4.3z"
-          />
-        </svg>
+        <!-- A knife stroke starts afresh at every cut. -->
+        @for (key of [step()]; track key) {
+          <svg
+            class="finger"
+            viewBox="0 0 48 50"
+            [class.swipe]="!!finger.from"
+            [style.left.%]="finger.x"
+            [style.top.%]="finger.y"
+            [style.--from-x.%]="finger.from?.x"
+            [style.--from-y.%]="finger.from?.y"
+          >
+            <path
+              d="M15 25V7a4.5 4.5 0 0 1 9 0v13l9.5 2.2A5 5 0 0 1 37 27.6L35 40a9 9 0 0 1-9 7.5h-8.6a9 9 0 0 1-7.3-3.8L4 35.4a4 4 0 0 1 6-5.2l5 4.3z"
+            />
+          </svg>
+        }
       }
       @if (yum()) {
         <span class="heart">♥</span>
@@ -284,18 +295,27 @@ export class PicnicDemo {
     return card.kind === 'deal' ? [...card.others, this.dealAnswer()].sort((a, b) => a - b) : [];
   });
 
-  /** Where the finger points, in percent of the film. */
-  protected readonly finger = computed(() => {
+  /** Where the finger points, in percent of the film, and where a knife stroke starts. */
+  protected readonly finger = computed<{
+    x: number;
+    y: number;
+    from?: { x: number; y: number };
+  } | null>(() => {
     const card = this.card();
     const caption = this.caption();
     if (card.kind === 'cut') {
       if (caption === 'demoTapCut') {
         const mark = (this.cutsMade() * TICKS) / card.parts / TICKS;
+        // The finger slides like a knife: from the middle out to the rim, or down the bar.
         if (this.round()) {
           const angle = mark * Math.PI * 2 - Math.PI / 2;
-          return { x: 46 + Math.cos(angle) * 26, y: 50 + Math.sin(angle) * 34 };
+          return {
+            x: 46 + Math.cos(angle) * 26,
+            y: 50 + Math.sin(angle) * 34,
+            from: { x: 46, y: 50 },
+          };
         }
-        return { x: 14 + mark * 70, y: 54 };
+        return { x: 14 + mark * 70, y: 64, from: { x: 14 + mark * 70, y: 36 } };
       }
       if (caption === 'demoShare') return { x: 70, y: 84 };
       return null;

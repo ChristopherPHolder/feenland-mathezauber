@@ -1,3 +1,4 @@
+import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import { GondolaFrame, layoutTotal, sceneLayout } from './gondola-frame';
 import {
@@ -21,7 +22,6 @@ import {
   queueEncore,
   roundStars,
   ruleCard,
-  seeded,
   shapeOf,
   swapped,
   turnPoints,

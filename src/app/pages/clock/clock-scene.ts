@@ -103,6 +103,7 @@ const STARS = [
       @for (n of numbers; track n) {
         <text
           class="number"
+          [class.gold]="frame().golden"
           [attr.x]="70 * sin(n * 30)"
           [attr.y]="-70 * cos(n * 30) + 8"
           text-anchor="middle"
@@ -255,6 +256,9 @@ const STARS = [
     .number {
       font: 600 19px var(--font-sans);
       fill: ${INK};
+    }
+    .number.gold {
+      fill: #9a5c00;
     }
     .five-light {
       fill: ${GOLD};
