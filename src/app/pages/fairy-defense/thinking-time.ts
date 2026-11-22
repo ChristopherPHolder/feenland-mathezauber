@@ -20,3 +20,12 @@ export function thinkingSeconds(pace: Pace, skill?: Skill): number {
   if (pace === 'quick') return recall ? 12 : 20;
   return recall ? 20 : 45;
 }
+
+/**
+ * Seconds within which a right first try counts as a lightning spell: the first third of the
+ * ring. Relaxed has no ring, so it uses the Steady one; lightning is a bonus and never changes
+ * the stars, so a child who takes their time loses nothing.
+ */
+export function lightningSeconds(pace: Pace, skill?: Skill): number {
+  return thinkingSeconds(pace, skill) / 3;
+}

@@ -104,4 +104,26 @@ A fact rescued only after a slip (a wrong spell or a run-out ring) comes back as
 
 The ring is shorter for facts that are recalled rather than worked out step by step: times tables, sharing, halves and bonds to ten get 20 s at Steady and 12 s at Quick, while the other stages keep 45 s and 20 s (`thinking-time.ts`).
 
+Before a round, the start card lists the facts that are coming back ("8 × 7 = □"), never their answers, so a parent can see what to practise. A creature coming back wears a plaster on its head, in 3D and in the painted 2D scene. The speed cards show the stage's own ring length, so a times stage says "Quick · 12 seconds".
+
+### Lightning spells
+
+A right spell on the first try within the first third of the ring is a lightning spell: a gold bolt strikes the creature, the bubble says "Lightning fast!", a bolt chip counts them in the HUD and the finish card shows the total. Relaxed has no ring, so it uses the Steady ring's third. Lightning never adds gems, so the stars stay the same for everyone (`lightningSeconds` in `thinking-time.ts`, `lightning` in `battle.ts`).
+
+### Ring lengths by simulation
+
+`ring-balance.spec.ts` plays the ×6, ×7, ×8, ×9 and mixed big-rows stages through the real battle rules with three modelled children: log-normal think times around 8 s (still learning the rows), 5 s (typical) and 2.5 s (fluent), longer for facts with bigger numbers, with 72%, 85% and 95% right on the first try. Run it with `BALANCE=1` to print the table. Results with the current 20 s / 12 s rings:
+
+| Child | Pace | Ring ran out | Lightning | Round lost | Minutes |
+| --- | --- | --- | --- | --- | --- |
+| learning | Steady | 7% | 21% | 0% | 3.1 |
+| learning | Quick | 31% | 5% | 3% | 3.1 |
+| typical | Relaxed | 0% | 55% | 0% | 1.7 |
+| typical | Steady | 1% | 54% | 0% | 1.8 |
+| typical | Quick | 7% | 24% | 0% | 1.8 |
+| fluent | Steady | 0% | 91% | 0% | 0.9 |
+| fluent | Quick | 0% | 74% | 0% | 0.9 |
+
+Quick bites a typical child about once a round without running out on most facts, and leaves a fluent child alone; a child still learning the rows belongs on Steady. A 10 s Quick ring doubled the typical child's run-outs (14%) and pushed a learner to 43%, so 12 s stays. The spec fails if these drift out of range.
+
 A finished stage saves its stars from the gems in the pouch, like a campaign wave: all first tries earn three stars, at least half earn two, and finishing earns one. Two or more stars master the stage. The games hub shows these stars on the stage cards.
