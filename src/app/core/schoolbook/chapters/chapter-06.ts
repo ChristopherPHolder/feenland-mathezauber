@@ -1,5 +1,5 @@
-import { format, Format, int, LessonPlan, pick, q, Random } from '../formats';
-import { Knowledge, knowledgeAt, minusKind, plusKind } from '../knowledge';
+import { factor, format, Format, int, LessonPlan, pick, q, Random } from '../formats';
+import { knowledgeAt, minusKind, plusKind } from '../knowledge';
 
 /**
  * Chapter 6, pages 117–134: cents and euros, the 3 times table, every table learnt so far mixed
@@ -28,9 +28,9 @@ function chainFits(parts: readonly number[]): boolean {
 /** Cent coins, the bigger ones more often so a purse is worth counting. */
 const COINS = [50, 50, 20, 20, 20, 10, 10, 10, 5, 5, 2, 2, 1] as const;
 
-/** 2 to `most` coins, largest first, as a purse is counted: 50 c, 20 c, 5 c, 2 c. */
-function purse(random: Random, most: number): number[] | null {
-  const count = int(random, 2, most);
+/** `fewest` to `most` coins, largest first, as a purse is counted: 50 c, 20 c, 5 c, 2 c. */
+function purse(random: Random, most: number, fewest = 2): number[] | null {
+  const count = int(random, fewest, most);
   const coins = Array.from({ length: count }, () => pick(random, COINS)).sort((a, b) => b - a);
   const sum = total(coins);
   // Not 5 c + 1 c, not 20 c + 20 c, and below a euro.
@@ -57,26 +57,40 @@ const purseSum = format((r) => {
   return coins ? q(`${cents(coins)} = □ c`, total(coins)) : null;
 });
 
-/** Which coins are missing to a euro: 50 c + 20 c + □ c = 1 €. */
-const purseToEuro = format((r) => {
-  const coins = purse(r, 3);
-  if (!coins) return null;
-  const sum = total(coins);
-  return plusFits(sum, 100 - sum) ? q(`${cents(coins)} + □ c = 1 €`, 100 - sum) : null;
-}, 'medium');
+/** Which coins are missing to a euro: 50 c + 20 c + □ c = 1 €; on hard rounds 3 or 4 coins. */
+function purseToEuroOf(fewest: number, most: number) {
+  return (r: Random) => {
+    const coins = purse(r, most, fewest);
+    if (!coins) return null;
+    const sum = total(coins);
+    return plusFits(sum, 100 - sum) ? q(`${cents(coins)} + □ c = 1 €`, 100 - sum) : null;
+  };
+}
+const purseToEuro = format(purseToEuroOf(2, 3), 'medium');
+const longPurseToEuro = format(purseToEuroOf(3, 4), 'hard');
 
-/** Coins times a count, as on p. 117: 10 × 10 c, 5 × 20 c, and the tables in cents. */
+/**
+ * Coins times a count, as on p. 117: 10 × 10 c, 5 × 20 c and 2 × 50 c make a euro, and the 2 c,
+ * 5 c and 10 c coins go along their tables. Other whole-ten products (4 × 20 c) wait for p. 147.
+ */
 const coinTimes = format((r) => {
-  const coin = pick(r, [10, 5, 2, 20, 50]);
-  const most = coin === 50 ? 2 : coin === 20 ? 5 : 10;
-  const count = int(r, 2, most);
-  // 3 × 20 c needs the 3 table, which starts on p. 120.
-  if (coin === 20 && count === 3) return null;
-  const total = count * coin;
-  if (total === 100 && r() < 0.6) return q(`□ × ${coin} c = 1 €`, count);
+  if (r() < 0.35) {
+    const [count, coin] = pick(r, [
+      [10, 10],
+      [5, 20],
+      [2, 50],
+    ] as const);
+    return pick(r, [
+      q(`□ × ${coin} c = 1 €`, count),
+      q(`1 € = □ × ${coin} c`, count),
+      q(`${count} × ${coin} c = □ c`, 100),
+    ]);
+  }
+  const coin = pick(r, [2, 5, 10]);
+  const count = int(r, 2, 10);
   return r() < 0.5
-    ? q(`${count} × ${coin} c = □ c`, total)
-    : q(`□ × ${coin} c = ${total} c`, count);
+    ? q(`${count} × ${coin} c = □ c`, count * coin)
+    : q(`□ × ${coin} c = ${count * coin} c`, count);
 }, 'medium');
 
 /** Whole euros to 100: 45 € + 30 € = □ €, 100 € = 64 € + □ €, 80 € − 35 €. */
@@ -98,46 +112,55 @@ const euros = format((r) => {
 
 const money: LessonPlan = {
   distinct: 500,
-  formats: [centsToEuro, purseSum, purseToEuro, coinTimes, euros],
-  // p. 117 makes a euro from coins: 10 × 10 c, 5 × 20 c, 2 × 50 c.
-  knowledge: (k) => ({ ...k, tensProducts: true }),
+  formats: [centsToEuro, purseSum, purseToEuro, coinTimes, euros, longPurseToEuro],
 };
 
 // ---------------------------------------------------------------------------------------------
 // Malreihe von 3 (120–121).
 
 const timesThree = format((r) => {
-  const n = int(r, 0, 10);
+  const n = factor(r);
   return q(`${n} × 3 = □`, n * 3);
 });
 // Tauschaufgaben: 3 × 5 is 5 × 3.
 const threeTimes = format((r) => {
-  const n = int(r, 1, 10);
+  const n = factor(r, 1);
   return q(`3 × ${n} = □`, n * 3);
 });
 const missingThree = format((r) => {
-  const n = int(r, 0, 10);
+  const n = factor(r);
   return q(`□ × 3 = ${n * 3}`, n);
 });
 const shareThree = format((r) => {
-  const n = int(r, 0, 10);
+  const n = factor(r);
   return q(`${n * 3} ÷ 3 = □`, n);
 });
 const missingThreeRight = format((r) => {
-  const n = int(r, 1, 10);
+  const n = factor(r, 1);
   return q(`${n * 3} = □ × 3`, n);
 }, 'medium');
 const dividendThree = format((r) => {
-  const n = int(r, 1, 10);
+  const n = factor(r, 1);
   return q(`□ ÷ 3 = ${n}`, n * 3);
 }, 'medium');
+
+/**
+ * Neighbours of the key facts as p. 121 groups them: 0 from 1, 3 from 2, 4 and 6 from 5, 9 from
+ * 10. Never one key fact from another (2 × 3 from 1 × 3 + 3).
+ */
+const NEIGHBOURS = [
+  [1, 0],
+  [2, 3],
+  [5, 4],
+  [5, 6],
+  [10, 9],
+] as const;
 
 /** Löse zuerst die Schlüsselaufgabe: 5 × 3 + 3 = □, 6 × 3 = □ × 3 + 3. */
 function neighbour(table: number): Format {
   return format((r) => {
-    const key = pick(r, [1, 2, 5, 10]);
-    const up = key === 10 ? false : key === 1 ? true : r() < 0.5;
-    const next = up ? key + 1 : key - 1;
+    const [key, next] = pick(r, NEIGHBOURS);
+    const up = next > key;
     const keyValue = key * table;
     if (up ? !plusFits(keyValue, table) : !minusFits(keyValue, table)) return null;
     const sign = up ? '+' : '−';
@@ -194,28 +217,28 @@ const DIVISORS = [2, 3, 4, 5, 10] as const;
 /** Rechenpäckchen: 8 × 4 = □, now and then with 0 (0 × 4 = 0 and 4 × 0 = 0). */
 const mixedTimes = format((r) => {
   const table = r() < 0.05 ? 0 : tableOf(r);
-  const n = int(r, 0, 10);
+  const n = factor(r, table === 0 ? 1 : 0);
   return r() < 0.5 ? q(`${n} × ${table} = □`, n * table) : q(`${table} × ${n} = □`, n * table);
 });
 
 /** Rechenräder: 32 ÷ 4 = □. */
 const mixedShare = format((r) => {
   const by = pick(r, DIVISORS);
-  const n = int(r, r() < 0.05 ? 0 : 1, 10);
+  const n = factor(r);
   return q(`${n * by} ÷ ${by} = □`, n);
 });
 
 /** Rechenhäuser read backwards: □ × 3 = 18, 4 × □ = 20. */
 const mixedMissing = format((r) => {
   const table = tableOf(r);
-  const n = int(r, 1, 10);
+  const n = factor(r, 1);
   return r() < 0.5 ? q(`□ × ${table} = ${n * table}`, n) : q(`${n} × □ = ${n * table}`, table);
 });
 
 /** Teilen mit Lösungshilfe: □ ÷ 4 = 9, because 9 × 4 = 36. */
 const mixedDividend = format((r) => {
   const by = pick(r, DIVISORS);
-  const n = int(r, 1, 10);
+  const n = factor(r, 1);
   return q(`□ ÷ ${by} = ${n}`, n * by);
 }, 'medium');
 
@@ -277,15 +300,6 @@ const timesAndSharing: LessonPlan = {
 // ---------------------------------------------------------------------------------------------
 // Zeit (129–132): 1 h = 60 min, minutes to the full hour, half and quarter hours, 1 min = 60 s.
 
-/**
- * p. 129 completes minutes to the hour (35 min + 25 min = 1 h) before two-digit sums across a
- * ten are taught on p. 168. Only such complements to 60 and the quarter steps are asked.
- */
-const withHourComplements = (k: Knowledge): Knowledge => ({
-  ...k,
-  plus: [...k.plus, 'mixed+mixed carry'],
-});
-
 const unitFacts = format((r) =>
   pick(r, [
     q('1 h = □ min', 60),
@@ -306,26 +320,35 @@ function toFull(random: Random, unit: 'min' | 's', part: number) {
     q(`${whole} = ${part} ${unit} + □ ${unit}`, 60 - part),
   ]);
 }
-/** Easy rounds: 5-minute steps, like the clock's numbers (40, 35, 55 min). */
-const toHourInFives = format((r) => toFull(r, 'min', int(r, 1, 11) * 5));
-/** Any minute, like 51 min or 58 min on p. 129. */
+/**
+ * Easy rounds: 5-minute steps, like the clock's numbers (40, 35, 55 min), and now and then the
+ * fact itself (1 h = 60 min), which on its own would come round every other question.
+ */
+const toHourInFives = format((r) =>
+  r() < 0.15 ? unitFacts.make(r) : toFull(r, 'min', int(r, 1, 11) * 5),
+);
+/** Any minute, like 51 min or 58 min on p. 129: complements to 60 (`to60` in the knowledge). */
 const toHourAnyMinute = format((r) => toFull(r, 'min', int(r, 1, 59)), 'medium');
-const toMinute = format((r) => toFull(r, 's', int(r, 1, 59)), 'medium');
+/** Seconds to a minute in 5-second steps, as on the stopwatch of p. 132. */
+const toMinute = format((r) => toFull(r, 's', int(r, 1, 11) * 5), 'medium');
 
-/** Halbe Stunde and Viertelstunde. */
+/**
+ * Halbe Stunde and Viertelstunde (pp. 130–131). Not 15 min + 15 min: two-digit sums landing on a
+ * ten (15 + 15) are only taught on p. 168; complements to the hour (45 + 15) are p. 129.
+ */
 const halvesAndQuarters = format((r) =>
   pick(r, [
     q('30 min + 30 min = □ h', 1),
     q('1 h = 30 min + □ min', 30),
-    q('15 min + 15 min = □ min', 30),
-    q('15 min + 15 min + 15 min = □ min', 45),
-    q('15 min + 15 min + 15 min + 15 min = □ h', 1),
-    q('1 h = 15 min + 15 min + □ min', 30),
+    q('□ min + 30 min = 1 h', 30),
     q('1 h = 15 min + □ min', 45),
     q('1 h = 45 min + □ min', 15),
+    q('1 h = □ min + 15 min', 45),
     q('30 min + 15 min = □ min', 45),
+    q('45 min = 30 min + □ min', 15),
     q('45 min + 15 min = □ h', 1),
-    q('30 min = 15 min + □ min', 15),
+    q('1 h = 30 min + 15 min + □ min', 15),
+    q('30 min + 15 min + 15 min = □ h', 1),
     q('30 s + 30 s = □ min', 1),
   ]),
 );
@@ -351,27 +374,15 @@ const hourAndMinutes = format((r) => {
 }, 'hard');
 
 const time: LessonPlan = {
-  distinct: 320,
-  formats: [
-    unitFacts,
-    toHourInFives,
-    halvesAndQuarters,
-    toHourAnyMinute,
-    toMinute,
-    hourMinus,
-    hourAndMinutes,
-  ],
-  knowledge: withHourComplements,
+  distinct: 250,
+  formats: [toHourInFives, halvesAndQuarters, toHourAnyMinute, toMinute, hourMinus, hourAndMinutes],
 };
 
 // ---------------------------------------------------------------------------------------------
 // Mathe-Check 6 (133–134), with the Kryptogramme of p. 133 as chains.
 
-/** Minutes to the hour without the p. 129 widening: 40 + 20, 55 + 5, 58 + 2. */
-const toHourPlain = format((r) => {
-  const part = r() < 0.4 ? int(r, 1, 5) * 10 : int(r, 51, 59);
-  return toFull(r, r() < 0.8 ? 'min' : 's', part);
-});
+/** Minutes to the hour, as on p. 129: 40 + 20, 35 + 25, 58 + 2. */
+const toHourAny = format((r) => toFull(r, 'min', int(r, 1, 59)));
 
 /** Kryptogramm chains: 2 × 4 = dog, dog − 3 = cat: 2 × 4 − 3 = □. */
 const chains = format((r) => {
@@ -388,7 +399,7 @@ const chains = format((r) => {
 
 /** The :4 mushroom: 32 ÷ 4 = □ and □ ÷ 4 = 9. */
 const mushroom = format((r) => {
-  const n = int(r, 1, 10);
+  const n = factor(r, 1);
   return r() < 0.5 ? q(`${n * 4} ÷ 4 = □`, n) : q(`□ ÷ 4 = ${n}`, n * 4);
 }, 'medium');
 
@@ -403,7 +414,7 @@ const check: LessonPlan = {
     mixedTimes,
     mushroom,
     unitFacts,
-    toHourPlain,
+    toHourAny,
     chains,
   ],
 };
