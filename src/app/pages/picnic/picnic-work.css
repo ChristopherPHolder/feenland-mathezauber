@@ -419,10 +419,18 @@
   }
 }
 @media (max-width: 520px) {
-  /* The hint takes the place of the share count and the status line, which say nothing new. */
-  .has-help .share-count:not(:has(.second-helping)),
-  .has-help .status {
+  /* The hint takes the place of the share count and the status line, which say nothing new
+     on screen; the status stays in the accessibility tree so the piece counts are still read. */
+  .has-help .share-count:not(:has(.second-helping)) {
     display: none;
+  }
+  .has-help .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .has-help .ask {
     font-size: 16px;
@@ -471,9 +479,14 @@
     --cut-size: min(30cqh, 100cqw);
   }
   /* With help, the hint sits in one row beside its pieces or buttons, and the status steps
-     aside, so nothing scrolls. */
+     aside, so nothing scrolls (still read out, so the piece counts are heard). */
   .has-help .status {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .hint {
     display: flex;
