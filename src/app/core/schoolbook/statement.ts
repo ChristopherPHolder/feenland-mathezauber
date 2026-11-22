@@ -249,15 +249,17 @@ export function beyond(text: string, answer: number, known: Knowledge): string[]
   for (const value of values)
     if (value < 0 || value > known.max || !Number.isInteger(value))
       problems.push(`${value} is outside 0–${known.max}`);
+  // One step in the Hunderterfeld is known on its own: 49 + 1, 40 − 1, 47 + 10.
+  const hundredStep = (b: number) => known.hundredSquare && (b === 1 || b === 10);
   for (const { op, a, b, result } of steps) {
     if (op === '+') {
       const kind = plusKind(a, b);
-      if (!known.plus.includes(kind)) problems.push(`${a} + ${b} is ${kind}`);
+      if (!known.plus.includes(kind) && !hundredStep(b)) problems.push(`${a} + ${b} is ${kind}`);
     } else if (op === '−') {
       if (b > a) problems.push(`${a} − ${b} is negative`);
       else {
         const kind = minusKind(a, b);
-        if (!known.minus.includes(kind)) problems.push(`${a} − ${b} is ${kind}`);
+        if (!known.minus.includes(kind) && !hundredStep(b)) problems.push(`${a} − ${b} is ${kind}`);
       }
     } else if (op === '×') {
       if (!timesFits(a, b, known)) problems.push(`${a} × ${b} is not a known fact`);
