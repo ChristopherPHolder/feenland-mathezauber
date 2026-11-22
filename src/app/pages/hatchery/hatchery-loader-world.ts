@@ -13,10 +13,10 @@ import {
 } from 'three';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { RAINBOW } from './dragon-model';
+import { RAINBOW } from '../../shared/three/dragons/dragon-model';
 import type { Dragon } from '../../core/dragons/dragons';
 import { buildNest, EGG_HEIGHT, EggModel, SPLIT } from './egg-model';
-import { mergeStatic } from './merge-static';
+import { mergeStatic } from '../../shared/three/merge-static';
 
 /** A warm, speckled ember egg: the colours only, the loader never touches the hatchery's rules. */
 const EMBER_EGG: Dragon = {

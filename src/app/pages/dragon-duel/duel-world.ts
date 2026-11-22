@@ -21,7 +21,7 @@ import { easeOut, EventCounter } from '../../shared/three/motion';
 import { TextLabel } from '../../shared/three/labels';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { DragonModel } from '../hatchery/dragon-model';
+import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import type { DragonElement } from '../../core/dragons/dragons';
 import type { ArenaFrame, DuelSky } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';

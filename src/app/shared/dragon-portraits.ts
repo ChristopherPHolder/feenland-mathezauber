@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Service, signal, untracked } from '@angular/core';
-import { Dragon, DRAGONS } from '../../core/dragons/dragons';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { Dragon, DRAGONS } from '../core/dragons/dragons';
+import { HatcheryStore } from '../core/dragons/hatchery-store';
 
 /**
  * Pictures of every dragon at its current stage, rendered once in 3D and kept as images, so
@@ -41,7 +41,7 @@ export class DragonPortraits {
 
   private async render(dragons: readonly Dragon[]) {
     try {
-      const { renderPortraits } = await import('./hatchery-world');
+      const { renderPortraits } = await import('./three/dragons/dragon-portrait-render');
       const stages = new Map(dragons.map((dragon) => [dragon.id, this.store.stage(dragon)]));
       const pictures = renderPortraits(dragons, (dragon) => stages.get(dragon.id) ?? 0);
       for (const [id, stage] of stages) this.drawn.set(id, stage);
