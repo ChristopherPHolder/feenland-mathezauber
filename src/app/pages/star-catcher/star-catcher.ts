@@ -18,6 +18,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -103,6 +104,7 @@ const BIG_STEP = 1 / 10;
 @Component({
   selector: 'app-star-catcher',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -671,10 +673,6 @@ export class StarCatcher {
   /* ---------------------------------------------------------------------------------------- */
   /* Finishing                                                                                  */
   /* ---------------------------------------------------------------------------------------- */
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
-  }
 
   protected statusText() {
     const status = this.status();

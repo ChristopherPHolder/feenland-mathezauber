@@ -19,6 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { piecePaths, foodBox } from './food-geometry';
@@ -161,6 +162,7 @@ export function segments(
 @Component({
   selector: 'app-picnic',
   imports: [
+    LevelWinnings,
     NgTemplateOutlet,
     RouterLink,
     Icon,
@@ -986,10 +988,6 @@ export class Picnic {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   private fresh(): Round {
