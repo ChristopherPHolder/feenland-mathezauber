@@ -1,28 +1,36 @@
 import {
   AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  DynamicDrawUsage,
   Group,
   IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   NormalBlending,
   OctahedronGeometry,
   PlaneGeometry,
+  Points,
+  PointsMaterial,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
   Vector3,
 } from 'three';
+import { Spring } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { fairyPath, LAP, twinkle } from './castle-loader-path';
-import { buildGate, COLOURS, GEM_COLOURS, glowTexture, Sparks } from './castle-models';
+import { fairyPath, fairyHeading, LAP, twinkle } from './castle-loader-path';
+import { Billboard, buildGate, COLOURS, GEM_COLOURS, glowTexture, Sparks } from './castle-models';
 
 const GATE_SCALE = 0.78;
 const ISLAND_RADIUS = 2.5;
@@ -50,6 +58,29 @@ const AIM_Y = 1.4;
 const PITCH = 0.24;
 /** Where the fairy rests on a calm screen: front right, clear of the gate. */
 const CALM_PHASE = 0.18;
+/** The painted fairy's height, and where her wand's star sits on the painting. */
+const FAIRY_HEIGHT = 1.2;
+const WAND = new Vector3(0.37, 0.78, 0.02);
+const FIREFLIES = 36;
+/** The trail's sparkles: every gem colour, and a warm cream (picked twice as often). */
+const TRAIL_COLOURS = [...GEM_COLOURS, '#fff7c2'].map((hex) => new Color(hex));
+/** A small random offset for a sparkle leaving the wand. */
+const spread = () => (Math.random() - 0.5) * 0.35;
+/** Cloud puffs by the island's edge: x, y, z, size. */
+const PUFFS: readonly [number, number, number, number][] = [
+  [-3.05, -0.55, 0.9, 0.8],
+  [-2.7, -0.43, 0.9, 1],
+  [-2.32, -0.55, 0.9, 0.75],
+  [2.57, 0.15, -0.6, 0.64],
+  [2.85, 0.25, -0.6, 0.8],
+  [3.15, 0.15, -0.6, 0.6],
+];
+/** Soft banks of mist drifting far below the island: x, y, z, size. */
+const MISTS: readonly [number, number, number, number][] = [
+  [-2.2, -3, 1.5, 4.5],
+  [1.8, -3.4, 2.2, 5],
+  [-0.4, -4.4, 3.2, 6],
+];
 
 /** A four-pointed twinkle, white so each sparkle tints it with its own gem colour. */
 function starTexture(): CanvasTexture {
@@ -110,13 +141,21 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
   private readonly glow = glowTexture();
   private readonly island = new Group();
   private readonly fairy = new Group();
+  /** The game's own painted fairy; the little modelled one stands in until it has loaded. */
+  private readonly painted = new Billboard('fairy', FAIRY_HEIGHT);
+  private readonly model = new Group();
   private readonly wings: Mesh[] = [];
   private readonly halo: Sprite;
   private readonly gems: { mesh: Mesh; light: Sprite; offset: number }[] = [];
-  private readonly clouds: Group[] = [];
+  private readonly clouds: InstancedMesh;
+  private readonly mists: Sprite[] = [];
+  private readonly fireflies: Points<BufferGeometry, PointsMaterial>;
   private readonly trail: Sparks;
-  private readonly colour = new Color();
   private readonly scratch = new Vector3();
+  private readonly wand = new Vector3();
+  private readonly matrix = new Matrix4();
+  /** Which way she faces, 1 right and -1 left; it swings through 0 as she turns round. */
+  private readonly facing = new Spring(1, { frequency: 1.8, damping: 0.75 });
   /** The world's own clock: it stands still while calm. */
   private clock = 0;
   private emitted = 0;
@@ -130,7 +169,8 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     this.buildIsland();
     this.halo = this.buildFairy();
     this.buildGems();
-    this.buildClouds();
+    this.clouds = this.buildClouds();
+    this.fireflies = this.buildFireflies();
     this.trail = new Sparks(220, 0.3, starTexture(), NormalBlending);
     this.scene.add(this.island, this.fairy, this.trail.points);
 
@@ -149,7 +189,7 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
       this.clock += dt;
       this.fly(this.clock, dt);
     }
-    this.pose(this.clock, calm ? this.elapsed : 0);
+    this.pose(this.clock, calm ? this.elapsed : 0, dt);
   }
 
   /**
@@ -208,15 +248,13 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     return { left, right, bottom, top };
   }
 
-  /** Moves the fairy along her lap and sprinkles the trail behind her. */
+  /** Moves the fairy along her lap and sprinkles the trail behind her, from her wand. */
   private fly(t: number, dt: number) {
-    const { x, y, z } = fairyPath(t / LAP);
+    const { x, y, z } = this.wandAt(t);
     this.emitted += dt * 85;
     while (this.emitted >= 1) {
       this.emitted -= 1;
       const gem = Math.floor(Math.random() * (GEM_COLOURS.length + 2));
-      this.colour.set(gem < GEM_COLOURS.length ? GEM_COLOURS[gem] : '#fff7c2');
-      const spread = () => (Math.random() - 0.5) * 0.35;
       this.trail.emit(
         x + spread() * 0.4,
         y + spread() * 0.4,
@@ -224,7 +262,7 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
         spread(),
         spread() + 0.1,
         spread(),
-        this.colour,
+        TRAIL_COLOURS[Math.min(gem, GEM_COLOURS.length)]!,
         0.9 + Math.random() * 0.6,
         0.45,
         0.95,
@@ -233,14 +271,47 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     this.trail.update(dt);
   }
 
+  /** Where her wand's star is at clock `t`: on the painting once it shows, else her hand. */
+  private wandAt(t: number): Vector3 {
+    const { x, y, z } = fairyPath(t / LAP);
+    if (!this.painted.mesh.material.visible) return this.wand.set(x + 0.2, y + 0.15, z);
+    this.placePainting(t, 0);
+    const mesh = this.painted.mesh;
+    mesh.updateMatrixWorld();
+    return mesh.localToWorld(this.wand.copy(WAND));
+  }
+
+  /** Puts the painted fairy at her place on the lap, facing the camera and the way she flies. */
+  private placePainting(t: number, dt: number) {
+    const calm = this.calm;
+    const phase = t / LAP;
+    const { x, y, z, lean } = fairyPath(phase);
+    const mesh = this.painted.mesh;
+    if (dt > 0) this.facing.step(dt, calm ? 1 : fairyHeading(phase));
+    const turn = this.facing.value;
+    mesh.position.set(x, y - FAIRY_HEIGHT * 0.5, z);
+    const camera = this.camera.position;
+    mesh.rotation.set(0, Math.atan2(camera.x - x, camera.z - z), calm ? 0.06 : lean * turn);
+    // A turn reads as her swinging round: she narrows through edge-on and back out.
+    const width = FAIRY_HEIGHT * this.painted.aspect;
+    mesh.scale.set(
+      width * (Math.abs(turn) < 0.08 ? Math.sign(turn || 1) * 0.08 : turn),
+      FAIRY_HEIGHT,
+      1,
+    );
+  }
+
   /**
    * Places everything for the clock `t`. On a calm screen `breath` (seconds) only swells the
    * fairy's glow, very slowly; otherwise she flaps and the gems twinkle.
    */
-  private pose(t: number, breath: number) {
+  private pose(t: number, breath: number, dt = 0) {
     const calm = this.calm;
     const phase = t / LAP;
     const { x, y, z, lean } = fairyPath(phase);
+    const painted = this.painted.mesh.material.visible;
+    this.model.visible = !painted;
+    if (painted) this.placePainting(t, dt);
     this.fairy.position.set(x, y, z);
     this.fairy.rotation.set(0, 0, calm ? 0.12 : lean);
     const flap = calm ? 0.55 : 0.55 + Math.sin(t * Math.PI * 2 * 5) * 0.55;
@@ -248,7 +319,9 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     const swell = calm
       ? 1 + Math.sin(breath * 0.6) * 0.05
       : 1 + Math.sin(t * Math.PI * 2 * 2.5) * 0.08;
-    this.halo.scale.setScalar(1.25 * swell);
+    // Behind the painting the glow is a soft aura; round the little model it is her light.
+    this.halo.scale.setScalar((painted ? 1 : 1.25) * swell);
+    this.halo.material.opacity = painted ? 0.4 : 0.85;
 
     for (const gem of this.gems) {
       const shine = calm ? 0.35 : twinkle(phase * 2, gem.offset);
@@ -256,11 +329,39 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
       gem.light.material.opacity = 0.45 + shine * 0.55;
       gem.mesh.rotation.y = calm ? 0.4 : phase * Math.PI * 2;
     }
-    this.clouds.forEach((cloud, i) => {
-      cloud.position.y =
-        cloud.userData['y'] + (calm ? 0 : Math.sin(phase * Math.PI * 2 + i * 2) * 0.08);
+    PUFFS.forEach(([px, py, pz, size], i) => {
+      const bob = calm ? 0 : Math.sin(phase * Math.PI * 2 + (i < 3 ? 0 : 2)) * 0.08;
+      this.matrix.makeScale(size * 0.4, size * 0.32, size * 0.32).setPosition(px, py + bob, pz);
+      this.clouds.setMatrixAt(i, this.matrix);
+    });
+    this.clouds.instanceMatrix.needsUpdate = true;
+    this.mists.forEach((mist, i) => {
+      mist.position.x = MISTS[i]![0] + (calm ? 0 : Math.sin(phase * Math.PI * 2 + i * 2.1) * 0.3);
     });
     this.island.position.y = calm ? 0 : Math.sin(phase * Math.PI * 2) * 0.05;
+    this.drift(t, calm);
+  }
+
+  /** The fireflies drift round the island and glow up and down; on a calm screen they rest. */
+  private drift(t: number, calm: boolean) {
+    const geometry = this.fireflies.geometry;
+    const position = geometry.getAttribute('position') as BufferAttribute;
+    const color = geometry.getAttribute('color') as BufferAttribute;
+    const home = geometry.userData['home'] as Float32Array;
+    const clock = calm ? 0 : t;
+    for (let i = 0; i < FIREFLIES; i++) {
+      const seed = i * 1.37;
+      position.setXYZ(
+        i,
+        home[i * 3]! + Math.sin(clock * 0.45 + seed) * 0.4,
+        home[i * 3 + 1]! + Math.sin(clock * 0.7 + seed * 1.9) * 0.3,
+        home[i * 3 + 2]! + Math.cos(clock * 0.35 + seed) * 0.3,
+      );
+      const pulse = 0.5 + 0.5 * Math.sin(clock * 2 + seed * 2.3);
+      color.setW(i, 0.25 + pulse * pulse * 0.75);
+    }
+    position.needsUpdate = true;
+    color.needsUpdate = true;
   }
 
   /** A grassy disc with an earthy underside, the gate on top and a bush either side. */
@@ -300,11 +401,15 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     }
   }
 
-  /** A tiny fairy: a pink dress, a head, flapping wings and a warm glow around her. */
+  /**
+   * The fairy: the game's painted figure, with a tiny modelled stand-in dressed the same (a mint
+   * leaf dress, golden hair, a star wand) for the moment before the painting has loaded, flapping
+   * wings and a warm glow around her.
+   */
   private buildFairy(): Sprite {
     const dress = new Mesh(
       new ConeGeometry(0.15, 0.36, 8),
-      new MeshLambertMaterial({ color: COLOURS.roof }),
+      new MeshLambertMaterial({ color: '#9fe3c6' }),
     );
     const head = new Mesh(
       new SphereGeometry(0.09, 10, 8),
@@ -341,8 +446,23 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
       }),
     );
     halo.position.y = 0.1;
-    this.fairy.add(halo, dress, head, hair, ...this.wings);
-    this.fairy.scale.setScalar(1.3);
+    halo.renderOrder = -1;
+    const wand = new Mesh(
+      new CylinderGeometry(0.008, 0.008, 0.3, 5),
+      new MeshLambertMaterial({ color: '#c99a4b' }),
+    );
+    wand.position.set(0.16, 0.14, 0.04);
+    wand.rotation.z = -0.9;
+    const star = new Mesh(
+      new OctahedronGeometry(0.045, 0),
+      new MeshBasicMaterial({ color: COLOURS.gold }),
+    );
+    star.position.set(0.28, 0.23, 0.04);
+    this.model.add(dress, head, hair, wand, star, ...this.wings);
+    this.model.scale.setScalar(1.3);
+    this.fairy.add(halo);
+    this.fairy.add(this.model);
+    this.scene.add(this.painted.mesh);
     return halo;
   }
 
@@ -371,34 +491,64 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     });
   }
 
-  /** Two soft clouds drifting by the island's edge. */
-  private buildClouds() {
-    const puff = new IcosahedronGeometry(0.4, 1);
-    const white = new MeshLambertMaterial({
-      color: '#ffffff',
-      emissive: '#e8f2ff',
-      emissiveIntensity: 0.4,
+  /**
+   * Soft clouds as one instanced mesh: two by the island's edge and a bank drifting far below
+   * it, so the night under the island is not empty.
+   */
+  private buildClouds(): InstancedMesh {
+    const clouds = new InstancedMesh(
+      new IcosahedronGeometry(1, 1),
+      new MeshLambertMaterial({ color: '#ffffff', emissive: '#bcd8e8', emissiveIntensity: 0.35 }),
+      PUFFS.length,
+    );
+    this.scene.add(clouds);
+    const mist = new SpriteMaterial({
+      map: this.glow,
+      color: '#cfe8e0',
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
     });
-    for (const [x, y, z, size] of [
-      [-2.7, -0.55, 0.9, 1],
-      [2.85, 0.15, -0.6, 0.8],
-    ]) {
-      const cloud = new Group();
-      for (const [dx, dy, s] of [
-        [-0.35, 0, 0.8],
-        [0, 0.12, 1],
-        [0.38, 0, 0.75],
-      ]) {
-        const ball = new Mesh(puff, white);
-        ball.position.set(dx, dy, 0);
-        ball.scale.set(s, s * 0.8, s * 0.8);
-        cloud.add(ball);
-      }
-      cloud.scale.setScalar(size);
-      cloud.position.set(x, y, z);
-      cloud.userData['y'] = y;
-      this.clouds.push(cloud);
-      this.scene.add(cloud);
+    for (const [x, y, z, size] of MISTS) {
+      const sprite = new Sprite(mist);
+      sprite.position.set(x, y, z);
+      sprite.scale.set(size, size * 0.45, 1);
+      this.mists.push(sprite);
+      this.scene.add(sprite);
     }
+    return clouds;
+  }
+
+  /** Fireflies scattered round the island, above it and below, in the night air. */
+  private buildFireflies(): Points<BufferGeometry, PointsMaterial> {
+    const home = new Float32Array(FIREFLIES * 3);
+    const color = new Float32Array(FIREFLIES * 4);
+    for (let i = 0; i < FIREFLIES; i++) {
+      home[i * 3] = (((i * 0.618) % 1) * 2 - 1) * 4.2;
+      home[i * 3 + 1] = -3.6 + ((i * 0.377) % 1) * 7.6;
+      home[i * 3 + 2] = -2 + ((i * 0.713) % 1) * 5;
+      color.set(i % 4 ? [1, 0.92, 0.6, 1] : [1, 0.75, 0.88, 1], i * 4);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(Float32Array.from(home), 3).setUsage(DynamicDrawUsage),
+    );
+    geometry.setAttribute('color', new BufferAttribute(color, 4).setUsage(DynamicDrawUsage));
+    geometry.userData['home'] = home;
+    const points = new Points(
+      geometry,
+      new PointsMaterial({
+        size: 0.3,
+        map: this.glow,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    points.frustumCulled = false;
+    this.scene.add(points);
+    return points;
   }
 }

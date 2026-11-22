@@ -1,6 +1,6 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
 import type { DragonElement } from '../../core/dragons/dragons';
+import { SoundEffects } from '../../shared/sound-effects';
 import { IMPACT_SECONDS } from './duel-frame';
 
 export type DuelSound = 'start' | 'giggle' | 'zap' | 'win' | 'nap' | 'storm';
@@ -15,43 +15,23 @@ export type ImpactSound = 'plain' | 'big' | 'power' | 'ko';
  * Component-scoped; shares the sound-effects switch.
  */
 @Injectable()
-export class DuelSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
+export class DuelSounds extends SoundEffects {
   private noiseBuffer?: AudioBuffer;
-  private readonly voices = new Set<AudioScheduledSourceNode>();
   private humVoice?: {
+    context: AudioContext;
     oscillator: OscillatorNode;
     wobble: OscillatorNode;
     gain: GainNode;
     filter: BiquadFilterNode;
   };
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
 
   play(kind: DuelSound) {
-    void this.run((c, at) => this.sound(c, kind, at));
+    this.schedule((c, at) => this.sound(c, kind, at));
   }
 
   /** The element's whoosh now and its impact when the attack lands. */
   attack(element: DragonElement, impact: ImpactSound) {
-    void this.run((c, at) => {
+    this.schedule((c, at) => {
       this.whoosh(c, element, at);
       this.impact(c, impact, at + IMPACT_SECONDS);
     });
@@ -60,30 +40,17 @@ export class DuelSounds {
   /** The charge hum follows the charge from 0 (silent) to 1 (a high, fast buzz). */
   hum(level: number) {
     if (level <= 0.02 || !this.enabled) {
-      if (this.humVoice && this.context)
-        this.humVoice.gain.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
+      const voice = this.humVoice;
+      voice?.gain.gain.setTargetAtTime(0, voice.context.currentTime, 0.05);
       return;
     }
-    void this.run((c, at) => {
+    this.schedule((c, at) => {
       const voice = (this.humVoice ??= this.startHum(c));
       voice.oscillator.frequency.setTargetAtTime(70 + level * 190, at, 0.08);
       voice.filter.frequency.setTargetAtTime(300 + level * 1400, at, 0.08);
       voice.wobble.frequency.setTargetAtTime(3 + level * 13, at, 0.08);
       voice.gain.gain.setTargetAtTime(0.012 + level * level * 0.05, at, 0.08);
     });
-  }
-
-  private async run(play: (context: AudioContext, at: number) => void) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    try {
-      this.context ??= new AudioContext();
-      const context = this.context;
-      if (context.state !== 'running') await context.resume();
-      if (this.destroyed || !this.enabled || context.state !== 'running') return;
-      play(context, context.currentTime + 0.02);
-    } catch {
-      /* No sound on this device. */
-    }
   }
 
   private startHum(c: AudioContext) {
@@ -101,11 +68,9 @@ export class DuelSounds {
     level.gain.value = 0.6;
     wobble.connect(depth).connect(level.gain);
     oscillator.connect(filter).connect(level).connect(gain).connect(c.destination);
-    oscillator.start();
-    wobble.start();
-    this.voices.add(oscillator);
-    this.voices.add(wobble);
-    return { oscillator, wobble, gain, filter };
+    this.track(oscillator).start();
+    this.track(wobble).start();
+    return { context: c, oscillator, wobble, gain, filter };
   }
 
   private sound(c: AudioContext, kind: DuelSound, at: number) {
@@ -211,7 +176,7 @@ export class DuelSounds {
     gain.gain.linearRampToValueAtTime(volume, at + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0008, at + duration);
     oscillator.connect(gain).connect(c.destination);
-    this.track(oscillator, gain);
+    this.release(oscillator, gain);
     oscillator.start(at);
     oscillator.stop(at + duration + 0.02);
   }
@@ -239,7 +204,7 @@ export class DuelSounds {
     gain.gain.linearRampToValueAtTime(volume, at + Math.min(0.03, duration / 4));
     gain.gain.exponentialRampToValueAtTime(0.0008, at + duration);
     source.connect(filter).connect(gain).connect(c.destination);
-    this.track(source, gain);
+    this.release(source, gain);
     source.start(at, Math.random() * 0.5);
     source.stop(at + duration + 0.02);
   }
@@ -251,24 +216,20 @@ export class DuelSounds {
     return buffer;
   }
 
-  private track(source: AudioScheduledSourceNode, gain: GainNode) {
-    this.voices.add(source);
-    source.onended = () => {
-      this.voices.delete(source);
-      source.disconnect();
-      gain.disconnect();
-    };
+  private release(source: AudioScheduledSourceNode, gain: GainNode) {
+    this.track(source).addEventListener(
+      'ended',
+      () => {
+        source.disconnect();
+        gain.disconnect();
+      },
+      { once: true },
+    );
   }
 
-  private silence() {
-    for (const voice of this.voices) {
-      try {
-        voice.stop();
-      } catch {
-        /* Already stopped. */
-      }
-    }
-    this.voices.clear();
+  /** Silencing also stops the charge hum, so the next charge starts a fresh one. */
+  protected override silence() {
+    super.silence();
     this.humVoice = undefined;
   }
 }

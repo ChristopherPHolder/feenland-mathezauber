@@ -11,15 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
@@ -61,6 +61,8 @@ import { Denomination, fewestCoins, formatMoney, isNote, total } from './market-
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
+import { RoomMessageKey, roomText } from './market-room-messages';
+import { RoomStore } from './market-room-store';
 import { MarketBasket, ShoppingTrip } from './market-basket';
 import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
@@ -170,12 +172,11 @@ export class Market {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
   protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
+  private readonly room = inject(RoomStore);
   private readonly piggy = inject(PiggyStore);
   /** Pocket money the last finished round put into Lumi's piggy bank, in cents. */
   protected readonly pocket = signal(0);
@@ -225,9 +226,10 @@ export class Market {
   /** How far the sun has gone down this round, 0 to 1. */
   protected readonly sunset = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
+  /** Treats this trip added to Lumi's room. */
+  protected readonly roomAdded = signal(0);
   private readonly guide = guideCounter(GUIDE_KEY);
   protected readonly guided = signal(this.guide.count() < GUIDED_TURNS);
   protected readonly idle = signal(false);
@@ -370,6 +372,11 @@ export class Market {
   );
   protected readonly guideNow = computed(() => this.shopping() && (this.guided() || this.idle()));
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.turnsTotal()));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   private readonly scoreId = computed(() => (this.freeTrip() ? 'market-basket' : this.levelId()));
   protected readonly best = computed(() => this.scores.best()[this.scoreId()] ?? 0);
   protected readonly turnSlots = computed(() =>
@@ -462,6 +469,11 @@ export class Market {
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     return marketText(this.i.locale(), key, values);
   }
+
+  /** Lumi's room's words, for the ways into her room. */
+  protected roomT(key: RoomMessageKey) {
+    return roomText(this.i.locale(), key);
+  }
   protected v(key: VoiceMessageKey) {
     return voiceText(this.i.locale(), key);
   }
@@ -516,7 +528,7 @@ export class Market {
     this.stopTimers();
     this.round.set(this.fresh(turns));
     this.started.set(true);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newTreats.set(0);
     this.sounds.play('start');
@@ -853,7 +865,10 @@ export class Market {
   private finish(round: Round) {
     this.stopTimers();
     this.round.set({ ...round, phase: 'complete', cheers: round.cheers + 1 });
-    this.saveFailed.set(!this.freeTrip() && !this.record());
+    if (this.freeTrip()) this.levelCompletion.reset();
+    else this.levelCompletion.record();
+    // The room counts the copies first, while the shelf still shows what Lumi had before.
+    this.roomAdded.set(this.room.collect(round.bought.map((item) => item.good)));
     const errand = this.errand();
     if (this.freeTrip() && errand) this.errandStickers.mark(errand.id);
     const result = this.scores.record(
@@ -869,20 +884,8 @@ export class Market {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
 
   protected rewardWait() {

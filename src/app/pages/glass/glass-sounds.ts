@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type GlassSound =
   | 'start'
@@ -25,102 +25,79 @@ export type GlassSound =
  * frees the audio. Shares the sound-effects switch with the other games.
  */
 @Injectable()
-export class GlassSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
+export class GlassSounds extends SoundEffects {
   private noise?: AudioBuffer;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-  }
 
   /** `level` lifts the chime with the streak. */
   play(kind: GlassSound, level = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, level).catch(() => undefined);
+    this.schedule((c, t) => this.cue(c, t, kind, level));
   }
 
-  private async schedule(kind: GlassSound, level: number) {
-    this.context ??= new AudioContext();
-    const c = this.context;
-    if (c.state !== 'running') await c.resume();
-    if (this.destroyed || !this.enabled || c.state !== 'running') return;
-    const t = c.currentTime + 0.02;
+  private cue(c: AudioContext, t: number, kind: GlassSound, level: number) {
     switch (kind) {
       case 'start':
-        [659, 784, 988].forEach((f, i) => this.bell(f, t + i * 0.1));
+        [659, 784, 988].forEach((f, i) => this.bell(c, f, t + i * 0.1));
         break;
       case 'tap':
-        this.tone(2093, t, 0.08, 'sine', 0.04);
-        this.tone(3136, t, 0.05, 'sine', 0.015);
+        this.tone(c, 2093, t, 0.08, 'sine', 0.04);
+        this.tone(c, 3136, t, 0.05, 'sine', 0.015);
         break;
       case 'clink':
-        this.bell(1760, t);
-        this.tone(2637, t + 0.04, 0.12, 'triangle', 0.025);
+        this.bell(c, 1760, t);
+        this.tone(c, 2637, t + 0.04, 0.12, 'triangle', 0.025);
         break;
       case 'pick':
-        this.tone(880, t, 0.08, 'sine', 0.04, 1175);
+        this.tone(c, 880, t, 0.08, 'sine', 0.04, 1175);
         break;
       case 'turn':
-        this.hiss(t, 0.16, 1400, 0.05, 3200);
-        this.tone(1568, t + 0.16, 0.12, 'sine', 0.02);
+        this.hiss(c, t, 0.16, 1400, 0.05, 3200);
+        this.tone(c, 1568, t + 0.16, 0.12, 'sine', 0.02);
         break;
       case 'flip':
         // A card turning over: a swish down, then a swish up and a soft tap as it lands.
-        this.hiss(t, 0.1, 3000, 0.045, 1200);
-        this.hiss(t + 0.1, 0.1, 1200, 0.045, 3000);
-        this.tone(1318, t + 0.2, 0.1, 'triangle', 0.025);
+        this.hiss(c, t, 0.1, 3000, 0.045, 1200);
+        this.hiss(c, t + 0.1, 0.1, 1200, 0.045, 3000);
+        this.tone(c, 1318, t + 0.2, 0.1, 'triangle', 0.025);
         break;
       case 'hum':
-        this.tone(147, t, 0.45, 'triangle', 0.07, 139);
-        this.tone(294, t, 0.4, 'sine', 0.025, 277);
+        this.tone(c, 147, t, 0.45, 'triangle', 0.07, 139);
+        this.tone(c, 294, t, 0.4, 'sine', 0.025, 277);
         break;
       case 'cube': {
         // It drops, then clinks onto its stack: the higher the stack, the higher the clink.
         const lift = 2 ** ((Math.min(level, 4) * 2) / 12);
-        this.hiss(t, 0.14, 2400, 0.025, 900);
-        this.bell(1318 * lift, t + 0.16);
-        this.tone(1976 * lift, t + 0.17, 0.08, 'triangle', 0.02);
+        this.hiss(c, t, 0.14, 2400, 0.025, 900);
+        this.bell(c, 1318 * lift, t + 0.16);
+        this.tone(c, 1976 * lift, t + 0.17, 0.08, 'triangle', 0.02);
         break;
       }
       case 'lift':
-        this.tone(988, t, 0.14, 'sine', 0.035, 1568);
-        this.hiss(t, 0.12, 900, 0.02, 2600);
+        this.tone(c, 988, t, 0.14, 'sine', 0.035, 1568);
+        this.hiss(c, t, 0.12, 900, 0.02, 2600);
         break;
       case 'fire':
-        this.hiss(t, 0.5, 400, 0.09, 1600);
-        this.tone(98, t, 0.5, 'sawtooth', 0.02, 147);
+        this.hiss(c, t, 0.5, 400, 0.09, 1600);
+        this.tone(c, 98, t, 0.5, 'sawtooth', 0.02, 147);
         break;
       case 'chime': {
         const lift = 2 ** (Math.min(level, 6) / 12);
-        [1046, 1318, 1568].forEach((f, i) => this.bell(f * lift, t + 0.25 + i * 0.1));
+        [1046, 1318, 1568].forEach((f, i) => this.bell(c, f * lift, t + 0.25 + i * 0.1));
         break;
       }
       case 'cool':
-        this.tone(523, t, 0.4, 'sine', 0.05, 330);
+        this.tone(c, 523, t, 0.4, 'sine', 0.05, 330);
         break;
       case 'rainbow':
-        [1046, 1175, 1318, 1568, 1760, 2093].forEach((f, i) => this.bell(f, t + i * 0.07));
+        [1046, 1175, 1318, 1568, 1760, 2093].forEach((f, i) => this.bell(c, f, t + i * 0.07));
         break;
       case 'jingle':
-        [784, 988, 1175, 1568, 1318, 1568].forEach((f, i) => this.bell(f, t + i * 0.12));
+        [784, 988, 1175, 1568, 1318, 1568].forEach((f, i) => this.bell(c, f, t + i * 0.12));
         break;
     }
   }
 
   private tone(
+    c: AudioContext,
     frequency: number,
     time: number,
     duration: number,
@@ -128,7 +105,6 @@ export class GlassSounds {
     volume = 0.07,
     slideTo?: number,
   ) {
-    const c = this.context!;
     const oscillator = c.createOscillator();
     const gain = c.createGain();
     oscillator.type = type;
@@ -147,14 +123,20 @@ export class GlassSounds {
   }
 
   /** A glassy bell: a pure tone with a high overtone and a long ring. */
-  private bell(frequency: number, time: number) {
-    this.tone(frequency, time, 0.7, 'sine', 0.05);
-    this.tone(frequency * 2.76, time, 0.3, 'sine', 0.014);
+  private bell(c: AudioContext, frequency: number, time: number) {
+    this.tone(c, frequency, time, 0.7, 'sine', 0.05);
+    this.tone(c, frequency * 2.76, time, 0.3, 'sine', 0.014);
   }
 
   /** Filtered noise: the kiln's whoosh and the swish of a turning piece. */
-  private hiss(time: number, duration: number, frequency: number, volume: number, to?: number) {
-    const c = this.context!;
+  private hiss(
+    c: AudioContext,
+    time: number,
+    duration: number,
+    frequency: number,
+    volume: number,
+    to?: number,
+  ) {
     this.noise ??= (() => {
       const buffer = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate);
       const data = buffer.getChannelData(0);
