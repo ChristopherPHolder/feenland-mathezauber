@@ -14,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -24,7 +25,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { DrumDemo } from './drum-demo';
-import { countGuidedAnswer, GUIDE_IDLE_MS, GUIDED_ANSWERS, guidedAnswers } from './drum-guide';
+import { GUIDE_IDLE_MS, GUIDE_KEY, GUIDED_ANSWERS } from './drum-guide';
 import { BAND, DrumFrame, FrameMushroom, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
 import { DrumIntro } from './drum-intro';
 import { drumText, DrumMessageKey } from './drum-messages';
@@ -135,6 +136,7 @@ export class Drums {
   protected readonly tapped = signal<{ index: number; value: number; right: boolean } | null>(null);
   /** The answer buttons hop to show where to tap: the first few drums, and after a wait. */
   protected readonly guide = signal(false);
+  private readonly guidedAnswers = guideCounter(GUIDE_KEY);
   /** Wrong buttons tapped on this question: they grey out. */
   protected readonly wrongs = signal<readonly number[]>([]);
   /** The beat grid the song is on; pauses shift it. */
@@ -468,7 +470,7 @@ export class Drums {
           this.hatchery.warm();
           clearTimeout(this.guideTimer);
           this.guide.set(false);
-          if (guidedAnswers() < GUIDED_ANSWERS) countGuidedAnswer();
+          if (this.guidedAnswers.count() < GUIDED_ANSWERS) this.guidedAnswers.add();
           this.sounds.roll(false);
           this.sounds.hold(false);
           this.status.set(
@@ -694,7 +696,7 @@ export class Drums {
   /** The buttons hop at once for a newcomer, otherwise once the question has waited a while. */
   private armGuide() {
     clearTimeout(this.guideTimer);
-    if (guidedAnswers() < GUIDED_ANSWERS) {
+    if (this.guidedAnswers.count() < GUIDED_ANSWERS) {
       this.guide.set(true);
       return;
     }

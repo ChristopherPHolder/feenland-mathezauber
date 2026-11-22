@@ -70,6 +70,7 @@ import { MarketPiggyPocket } from './market-piggy-pocket';
 import { PiggyStore, pocketFor } from './piggy-store';
 import { MarketVoice } from './market-voice';
 import { VoiceMessageKey, voiceText } from './market-voice-messages';
+import { saved } from '../../core/saved';
 
 interface Bought {
   readonly good: GoodId;
@@ -116,7 +117,7 @@ interface Status {
 const PACE_KEY = 'feenland.market-pace.v1';
 /** Turns finished on a device before the "tap here next" halo only comes back when idle. */
 const GUIDED_TURNS = 3;
-const guide = guideCounter('feenland.market-guided.v1');
+const GUIDE_KEY = 'feenland.market-guided.v1';
 /** The 3D till rings and the treat flies to the basket before the reward card. */
 const REWARD_WAIT_3D = 1;
 /** How long the reward shows before the next treat comes. */
@@ -219,7 +220,7 @@ export class Market {
   }
 
   protected readonly paces = MARKET_PACES;
-  protected readonly pace = signal<MarketPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseMarketPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** How far the sun has gone down this round, 0 to 1. */
   protected readonly sunset = signal(0);
@@ -227,7 +228,8 @@ export class Market {
   protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
-  protected readonly guided = signal(guide.count() < GUIDED_TURNS);
+  private readonly guide = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guide.count() < GUIDED_TURNS);
   protected readonly idle = signal(false);
   /** The "how to shop" film is open over the game; the sun waits. */
   protected readonly coaching = signal(false);
@@ -485,11 +487,6 @@ export class Market {
 
   protected selectPace(pace: MarketPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice lasts for this visit. */
-    }
   }
 
   protected checkout({ items, purse, errand }: ShoppingTrip) {
@@ -822,7 +819,7 @@ export class Market {
         : this.v(VOICE_CHEERS[round.index % VOICE_CHEERS.length]),
     );
     this.hatchery.warm();
-    if (guide.add() >= GUIDED_TURNS) this.guided.set(false);
+    if (this.guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
     this.sounds.play('chime', streak * 2);
@@ -986,14 +983,6 @@ export class Market {
     } else if (event.key === 'Enter' && !target?.closest('button')) {
       event.preventDefault();
       this.submitTyped();
-    }
-  }
-
-  private readPace(): MarketPace {
-    try {
-      return parseMarketPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
     }
   }
 }
