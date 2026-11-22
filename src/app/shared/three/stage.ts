@@ -14,6 +14,7 @@ import {
   PerspectiveCamera,
   Points,
   Scene,
+  SkinnedMesh,
   Sprite,
   SRGBColorSpace,
   Texture,
@@ -263,6 +264,8 @@ export function disposeTree(root: Object3D) {
       object instanceof Points ||
       object instanceof Line;
     if (!drawn) return;
+    // A skinned mesh keeps its bones' matrices in a texture of their own.
+    if (object instanceof SkinnedMesh) object.skeleton.dispose();
     object.geometry.dispose();
     const materials: Material[] = Array.isArray(object.material)
       ? object.material
