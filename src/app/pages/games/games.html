@@ -95,69 +95,76 @@
         >
           <ol class="level-list">
             @for (card of topic.cards; track card.id) {
-              <li [class.hero-item]="card.hero">
-                <a
-                  class="level-card"
-                  [class.hero-card]="card.hero"
-                  [id]="card.id"
-                  [class.recommended]="card.recommended"
-                  [class.mastered]="card.state === 'mastered' && !card.hero"
-                  [routerLink]="card.link"
-                  [queryParams]="card.query"
-                >
-                  @if (card.hero) {
-                    <span class="level-number">{{
-                      i.t('castleWaves', { n: campaign.completed().length, total: totalWaves })
-                    }}</span>
-                    <span class="level-name">{{
-                      campaign.finished()
-                        ? i.t('playAgain')
-                        : i.t('continueWave', { n: campaign.nextWave() })
-                    }}</span>
-                  } @else {
-                    <span class="level-number">{{ i.t('levelLabel', { n: card.number }) }}</span>
-                    @if (card.example) {
-                      <span class="level-example">{{ card.example }}</span>
-                    }
-                    <span class="level-name">{{ i.t(card.title) }}</span>
-                  }
-                  <span class="level-help">
-                    @if (card.pages) {
-                      {{ i.t('bookPages', { pages: card.pages }) }}
-                    } @else if (card.upTo) {
-                      {{ i.t('upTo') }} {{ i.format(card.upTo) }}
-                    } @else {
-                      {{ i.t(card.help) }}
-                    }
-                  </span>
-                  <span class="level-foot">
-                    <ui-star-rating
-                      [stars]="card.stars"
-                      [label]="i.t('starsOf', { n: card.stars })"
-                    />
-                    @if (card.best > 0) {
-                      <span class="level-state">{{ i.t('bestPoints', { n: card.best }) }}</span>
-                    } @else if (card.state === 'mastered') {
-                      <span class="level-state"
-                        ><ui-icon kind="cup" />{{ i.t('masteryEarned') }}</span
-                      >
-                    } @else if (card.state === 'completed') {
-                      <span class="level-state"
-                        ><ui-icon kind="check" />{{ i.t('completedLabel') }}</span
-                      >
-                    }
-                    @if (card.recommended) {
-                      <span class="level-badge">{{ i.t('recommended') }}</span>
-                    }
-                  </span>
-                  <span class="level-go" aria-hidden="true"><ui-icon kind="play" /></span>
-                </a>
-              </li>
+              <ng-container *ngTemplateOutlet="levelCard; context: { $implicit: card }" />
             }
           </ol>
+          @if (topic.links.length) {
+            <h3 class="links-title" [id]="topic.id + '-links'">{{ i.t('bookOtherGames') }}</h3>
+            <ol class="level-list" [attr.aria-labelledby]="topic.id + '-links'">
+              @for (card of topic.links; track card.id) {
+                <ng-container *ngTemplateOutlet="levelCard; context: { $implicit: card }" />
+              }
+            </ol>
+          }
         </div>
       }
     </section>
   }
+  <ng-template #levelCard let-card>
+    <li [class.hero-item]="card.hero">
+      <a
+        class="level-card"
+        [class.hero-card]="card.hero"
+        [id]="card.id"
+        [class.recommended]="card.recommended"
+        [class.mastered]="card.state === 'mastered' && !card.hero"
+        [routerLink]="card.link"
+        [queryParams]="card.query"
+      >
+        @if (card.hero) {
+          <span class="level-number">{{
+            i.t('castleWaves', { n: campaign.completed().length, total: totalWaves })
+          }}</span>
+          <span class="level-name">{{
+            campaign.finished() ? i.t('playAgain') : i.t('continueWave', { n: campaign.nextWave() })
+          }}</span>
+        } @else {
+          <span class="level-number">
+            @if (card.game) {
+              {{ i.t(card.game.title) }} ·
+            }
+            {{ i.t('levelLabel', { n: card.number }) }}</span
+          >
+          @if (card.example) {
+            <span class="level-example">{{ card.example }}</span>
+          }
+          <span class="level-name">{{ i.t(card.title) }}</span>
+        }
+        <span class="level-help">
+          @if (card.pages) {
+            {{ i.t('bookPages', { pages: card.pages }) }}
+          } @else if (card.upTo) {
+            {{ i.t('upTo') }} {{ i.format(card.upTo) }}
+          } @else {
+            {{ i.t(card.help) }}
+          }
+        </span>
+        <span class="level-foot">
+          <ui-star-rating [stars]="card.stars" [label]="i.t('starsOf', { n: card.stars })" />
+          @if (card.best > 0) {
+            <span class="level-state">{{ i.t('bestPoints', { n: card.best }) }}</span>
+          } @else if (card.state === 'mastered') {
+            <span class="level-state"><ui-icon kind="cup" />{{ i.t('masteryEarned') }}</span>
+          } @else if (card.state === 'completed') {
+            <span class="level-state"><ui-icon kind="check" />{{ i.t('completedLabel') }}</span>
+          }
+          @if (card.recommended) {
+            <span class="level-badge">{{ i.t('recommended') }}</span>
+          }
+        </span>
+        <span class="level-go" aria-hidden="true"><ui-icon kind="play" /></span>
+      </a>
+    </li>
+  </ng-template>
   <p class="games-end">{{ i.t('invitation') }}</p>
 </section>
