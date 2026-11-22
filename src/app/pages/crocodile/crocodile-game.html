@@ -188,6 +188,7 @@
               [class.eaten]="snack < round().index"
               [class.current]="snack === round().index"
               [class.golden]="round().golden.has(snack)"
+              [class.back]="round().back.has(snack)"
               [class.boss]="snack === roundLength() - 1"
               aria-hidden="true"
             ></li>
