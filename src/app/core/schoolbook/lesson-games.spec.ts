@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Random } from './formats';
-import { lessonChoices, lessonComparisons, lessonGames, suggestedGame } from './lesson-games';
+import {
+  LESSON_SNACKS,
+  lessonChoices,
+  lessonComparisons,
+  lessonGames,
+  suggestedGame,
+} from './lesson-games';
 import { lessonKnowledge, playableLessons } from './schoolbook';
-import { read } from './statement';
+import { beyond, read } from './statement';
 
 function seeded(seed: number): Random {
   let state = seed >>> 0;
@@ -46,7 +52,42 @@ describe('lesson games', () => {
         const statement = `${left.text} ${answer} ${right.text}`;
         expect(read(statement).ok, statement).toBe(true);
         expect(left.value <= max && right.value <= max, statement).toBe(true);
+        // Nothing the class has not learnt: `12 T` is 120 and `4 kg` is 400 dag.
+        expect(beyond(statement, 0, lessonKnowledge(lesson)), statement).toEqual([]);
+        // Short enough for a lily pad: three numbers at most on a side.
+        for (const side of [left, right])
+          expect((side.text.match(/\d+/g) ?? []).length, side.text).toBeLessThanOrEqual(3);
       }
+    },
+  );
+
+  it('feeds the crocodile only lessons with sums to work out, and then a whole round', () => {
+    const fed = playableLessons.filter((lesson) =>
+      lessonGames(lesson.id).some((entry) => entry.game === 'crocodile'),
+    );
+    // Reading, bundling, completing to 100 and rounding have no worked-out sums.
+    expect(
+      playableLessons.filter((lesson) => !fed.includes(lesson)).map((lesson) => lesson.id),
+    ).toEqual(['zr2-18', 'zr2-19', 'zr2-33', 'zr2-74', 'zr2-113', 'zr2-177']);
+    for (const lesson of fed)
+      expect(lessonComparisons(lesson.id, LESSON_SNACKS, seeded(1)), lesson.id).toHaveLength(
+        LESSON_SNACKS,
+      );
+    // A chapter tab is a mix: the castle and the crocodile take turns.
+    const suggested = new Set(playableLessons.map((lesson) => suggestedGame(lesson.id)));
+    expect(suggested).toContain('crocodile');
+    expect(suggested).toContain('castle');
+  });
+
+  // Spot checks on lessons that know little: only the two-times table, or up to the threes.
+  it.each(['zr2-31', 'zr2-120', 'zr2-154', 'zr2-191'])(
+    'keeps every snack of %s inside what the class knows',
+    (id) => {
+      const lesson = playableLessons.find((entry) => entry.id === id)!;
+      const known = lessonKnowledge(lesson);
+      for (let seed = 1; seed <= 30; seed++)
+        for (const { left, right, answer } of lessonComparisons(id, LESSON_SNACKS, seeded(seed)))
+          expect(beyond(`${left.text} ${answer} ${right.text}`, 0, known)).toEqual([]);
     },
   );
 });

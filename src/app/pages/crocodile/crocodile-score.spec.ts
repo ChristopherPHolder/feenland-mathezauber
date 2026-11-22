@@ -55,6 +55,9 @@ describe('crocodile scoring and rewards', () => {
       'crocodile-17': 310,
       'crocodile-1/race': 260,
       'crocodile-12/race': 405,
+      // School-book lessons played in the pond.
+      'zr2-31': 180,
+      'zr2-120/race': 230,
     };
     expect(parseBestScores({ version: 1, best })).toEqual(best);
     expect(

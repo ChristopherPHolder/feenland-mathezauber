@@ -2,6 +2,7 @@ import type { MessageKey } from '../messages';
 import type { Question } from '../practice';
 import { Random, shuffle } from './formats';
 import { lessonKnowledge, lessonPlan, lessonRound } from './schoolbook';
+import { beyond } from './statement';
 import { lessonById, lessons } from './syllabus';
 
 /**
@@ -24,7 +25,7 @@ export const LESSON_GAMES: readonly LessonGameInfo[] = [
   { game: 'castle', chapter: 'friends-of-ten', title: 'fairyCastle', ready: true },
   { game: 'race', chapter: 'unicorn-race', title: 'raceChapter', ready: false },
   { game: 'duel', chapter: 'dragon-duel', title: 'duelChapter', ready: false },
-  { game: 'crocodile', chapter: 'compare-crocodile', title: 'crocodileChapter', ready: false },
+  { game: 'crocodile', chapter: 'compare-crocodile', title: 'crocodileChapter', ready: true },
 ];
 
 /** The game's emblem and name. */
@@ -99,8 +100,16 @@ const WORKED = /^(.*[+−×÷].*|Half of .*) = □(?: (\S+))?$/;
 
 function sides(question: Question): { side: LessonSide; unit: string } | null {
   const match = WORKED.exec(question.text);
-  if (!match || match[1]!.includes('□')) return null;
+  if (!match || match[1]!.includes('□') || !fitsPad(match[1]!)) return null;
   return { side: { text: match[1]!, value: question.answer }, unit: match[2] ?? '' };
+}
+
+/**
+ * A side the crocodile's lily pad can hold, read at a glance on a phone: three numbers at most
+ * and short. `30 cm + 20 cm + 40 cm + 2 cm` stays in the castle; `50 kg + 3 kg` comes along.
+ */
+function fitsPad(text: string): boolean {
+  return (text.match(/\d+/g) ?? []).length <= 3 && text.length <= 16;
 }
 
 /** Worked-out sides a lesson can give, drawn from its plan. */
@@ -116,14 +125,22 @@ function sidePool(id: string, random: Random, draws = 300) {
   return pool;
 }
 
+/** Snacks in a crocodile round for a lesson, like the pond's own levels with sums. */
+export const LESSON_SNACKS = 12;
+
 const comparableCache = new Map<string, boolean>();
-/** The lesson has enough sums with a result to feed the crocodile. */
+/**
+ * The lesson has enough short sums with a result to feed the crocodile a whole round. Lessons
+ * that only read, order or place numbers (no sums to work out) stay with the other games.
+ */
 function comparable(id: string): boolean {
   let known = comparableCache.get(id);
   if (known === undefined) {
     let seed = 7;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    known = sidePool(id, random).size >= 12;
+    known =
+      sidePool(id, random).size >= LESSON_SNACKS &&
+      lessonComparisons(id, LESSON_SNACKS, random).length === LESSON_SNACKS;
     comparableCache.set(id, known);
   }
   return known;
@@ -141,7 +158,8 @@ export function lessonComparisons(
 ): readonly LessonComparison[] {
   const lesson = lessonById(id);
   if (!lesson) return [];
-  const max = lessonKnowledge(lesson).max;
+  const known = lessonKnowledge(lesson);
+  const max = known.max;
   const pool = [...sidePool(id, random).values()];
   if (!pool.length) return [];
   const round: LessonComparison[] = [];
@@ -165,6 +183,9 @@ export function lessonComparisons(
     }
     const key = `${left.text}|${right.text}`;
     if (seen.has(key)) continue;
+    // The whole comparison stays inside what the class knows: `12 T` is 120, and `4 kg` is 400 dag.
+    if (beyond(`${left.text} ${relation(left.value, right.value)} ${right.text}`, 0, known).length)
+      continue;
     seen.add(key);
     // Half the time the sum sits on the right, as in the book.
     round.push(

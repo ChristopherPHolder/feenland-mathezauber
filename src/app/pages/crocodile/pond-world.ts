@@ -682,7 +682,8 @@ export class PondWorld extends Stage implements StateWorld<PondFrame> {
     const golden = kind === 'golden';
     const border = golden ? '#e09a00' : kind === 'boss' ? '#1f5fa8' : '#d6e8db';
     raft.tokens = text.split(' ').map((value) => {
-      const operator = value === '+' || value === '−' || value === '×';
+      // Every language's signs: × or ·, and ÷ or :.
+      const operator = ['+', '−', '×', '·', '÷', ':'].includes(value);
       const chars = [...value].length;
       const aspect = operator ? 1 : Math.max(0.8, 0.28 + 0.31 * chars);
       const label = new TextLabel(value, {

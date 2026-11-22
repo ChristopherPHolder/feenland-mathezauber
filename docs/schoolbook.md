@@ -7,6 +7,7 @@ The class works through **Zahlenreise 2** (Veritas, Austria, 2nd grade): Erarbei
 - **Chapters** are the book's own division: each one ends with a Mathe-Check (pages 21, 41, 68, 84, 116, 134, 150, 165, 180, 197), and chapter 11 is "Fit für die 3. Klasse" (198–203). On the hub each chapter is a topic tab of the _Zahlenreise 2_ game.
 - **Lessons** follow the table of contents. A lesson covers one topic, sometimes two or three pages that belong together, and its card shows the book pages. Ids are `zr2-<first page>` and never change (progress uses them).
 - A lesson plays as a castle battle of ten questions, drawn fresh from the lesson's plan every time.
+- The hungry crocodile plays a lesson at `/lesson/<id>/crocodile`: twelve snacks that compare the lesson's own worked-out sums with a number close to their result or with another of its sums. Only short sides go on a lily pad (three numbers at most), and every comparison passes the same `beyond()` check as a castle question. Lessons with no sums to work out (pages 18, 19, 33, 74, 113, 177) stay with the other games. Halves read the pond's way, `½ von 16 €`.
 
 ## What a lesson may ask
 
