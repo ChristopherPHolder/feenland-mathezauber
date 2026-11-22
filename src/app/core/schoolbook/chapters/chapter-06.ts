@@ -4,10 +4,11 @@ import { knowledgeAt, minusKind, plusKind } from '../knowledge';
 /**
  * Chapter 6, pages 117–134: cents and euros, the 3 times table, every table learnt so far mixed
  * with sharing, and time (hours, minutes, seconds). Plus and minus stay as in chapter 5: no
- * crossing a ten except Ergänzen auf 100, so every chain below checks its steps.
+ * crossing a ten except Ergänzen auf 100 (and, from p. 129, to the full hour: 35 min + 25 min),
+ * so every chain below checks its steps.
  */
 
-/** Plus and minus are the same from page 117 to 134. */
+/** Plus and minus as on page 117; only the hour complements of p. 129 come later. */
 const known = knowledgeAt(117);
 const plusFits = (a: number, b: number) => known.plus.includes(plusKind(a, b));
 const minusFits = (a: number, b: number) => b <= a && known.minus.includes(minusKind(a, b));
