@@ -76,6 +76,45 @@
   box-shadow: var(--shadow-rest);
   animation: hint-bob 1.6s ease-in-out infinite;
 }
+/* Petting the dragon: a few hearts float up from it. */
+.pet-hearts {
+  position: absolute;
+  inset: 34% 0 auto;
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  font-size: 30px;
+  pointer-events: none;
+}
+.pet-hearts span {
+  opacity: 0;
+  animation: heart-rise 1.2s ease-out forwards;
+}
+.pet-hearts span:nth-child(2) {
+  font-size: 22px;
+  animation-delay: 0.12s;
+}
+.pet-hearts span:nth-child(3) {
+  animation-delay: 0.24s;
+}
+@keyframes heart-rise {
+  from {
+    transform: translateY(24px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-80px);
+  }
+}
+@keyframes heart-fade {
+  30% {
+    opacity: 1;
+  }
+}
 @keyframes hint-bob {
   50% {
     transform: translateY(-6px);
@@ -383,5 +422,8 @@ button.dragon-card:hover {
 @media (prefers-reduced-motion: reduce) {
   .tap-hint {
     animation: none;
+  }
+  .pet-hearts span {
+    animation-name: heart-fade;
   }
 }

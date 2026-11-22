@@ -3,14 +3,17 @@ import { LocaleService } from '../../core/locale';
 import { Icon } from '@feenland/ui';
 import { Flick } from './firework-flick';
 import { fireworkText, FireworkMessageKey } from './firework-messages';
-import { BookShape, shapePath } from './firework-shapes';
+import { BookShape, shapePath, shapePoints } from './firework-shapes';
 
+/** Sparks in the shape that bursts across the hero. */
+const BLOOM_SPARKS = 30;
 /** When the first star pops in, and the gap to the next, in seconds. */
 const STAR_START = 0.3;
 const STAR_STEP = 0.3;
 
 /**
- * The finish card of a show: Flick waving a sparkler, the stars popping in one by one, then tiles
+ * The finish card of a show: Flick waving a sparkler, the level's book shape bursting open as a
+ * rainbow firework behind the stars, the stars popping in one by one, then tiles
  * for the fireworks launched, the first looks, the best streak and the shape the level adds to the
  * firework book. It only shows; the game decides.
  */
@@ -21,6 +24,18 @@ const STAR_STEP = 0.3;
   template: `
     <div class="hero">
       <span class="rays" aria-hidden="true"></span>
+      <svg class="bloom" viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle class="flash" r="14" />
+        @for (spark of sparks(); track $index) {
+          <circle
+            class="spark"
+            r="3.4"
+            [style.fill]="spark.color"
+            [style.transform]="spark.transform"
+            [style.--at]="spark.at + 's'"
+          />
+        }
+      </svg>
       <app-flick class="flick" pose="cheer" />
       <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
         @for (slot of slots; track slot) {
@@ -65,6 +80,14 @@ export class FireworkReward {
 
   protected readonly slots = [1, 2, 3];
   protected readonly path = computed(() => shapePath(this.shape()));
+  /** The shape's sparks, each flying out from the middle to its place on the outline. */
+  protected readonly sparks = computed(() =>
+    shapePoints(this.shape(), BLOOM_SPARKS).map(({ x, y, t }) => ({
+      color: `hsl(${Math.round(t * 360)} 95% 72%)`,
+      transform: `translate(${(x * 48).toFixed(1)}px, ${(-y * 48).toFixed(1)}px)`,
+      at: STAR_START + (t % 0.2) * 0.6,
+    })),
+  );
   protected t(key: FireworkMessageKey, values: Record<string, string | number> = {}) {
     return fireworkText(this.i.locale(), key, values);
   }

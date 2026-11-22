@@ -309,6 +309,8 @@ export type StarItem =
       /** For a middle star, the two numbers it sits halfway between. */
       readonly between?: readonly [number, number];
       readonly finale: boolean;
+      /** A close neighbour of a star that took several tries, back for another go. */
+      readonly encore?: boolean;
     }
   | {
       readonly kind: 'landed';
@@ -316,12 +318,14 @@ export type StarItem =
       readonly target: number;
       readonly options: readonly number[];
       readonly finale: false;
+      readonly encore?: boolean;
     }
   | {
       readonly kind: 'compare';
       readonly line: StarLine;
       readonly pair: readonly [number, number];
       readonly finale: false;
+      readonly encore?: boolean;
     };
 
 const int = (random: Random, min: number, max: number) =>
@@ -620,6 +624,97 @@ export function createRound(stage: StarStage, random: Random = Math.random): Sta
 }
 
 /* ------------------------------------------------------------------------------------------ */
+/* Stars that come back                                                                         */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Stars that took more than one try come back as a close neighbour: this many per round. */
+export const MAX_ENCORES = 2;
+/** How many stars come in between before a missed star comes back. */
+export const ENCORE_GAP = 2;
+
+/** The numbers a level's stars may carry and the step between them, for a neighbour. */
+function neighbourRange(stage: StarStage, line: StarLine, target: number) {
+  if (line.mystery)
+    return { low: line.unit / 2, high: line.max - line.unit / 2, step: line.unit / 2 };
+  if (stage.trick === 'sums20') return { low: 3, high: 18, step: 1 };
+  if (stage.trick === 'tensSums')
+    return target % 10 === 0 ? { low: 20, high: 90, step: 10 } : { low: 14, high: 95, step: 1 };
+  if (stage.trick === 'estimate') return { low: 22, high: 95, step: 1 };
+  if (stage.trick === 'tens') return { low: 10, high: 90, step: 10 };
+  const [low, high] = range(stage, line);
+  return { low, high, step: line.max >= 1000 ? 10 : 1 };
+}
+
+/**
+ * A number close to `target` on the same bridge, never `target` itself: within 6% of the bridge
+ * (at least two steps), in the level's own range and steps. A teen stays a teen, and "47 + 5"
+ * results stay off the tens.
+ */
+export function neighbour(
+  stage: StarStage,
+  line: StarLine,
+  target: number,
+  random: Random,
+): number {
+  const { low, high, step } = neighbourRange(stage, line, target);
+  const reach = Math.max(2 * step, Math.round((line.max * 0.06) / step) * step);
+  const candidates: number[] = [];
+  for (let value = target - reach; value <= target + reach; value += step) {
+    if (value === target || value < low || value > high) continue;
+    if (stage.trick === 'teens' && (value < 11 || value > 19) && target > 10 && target < 20)
+      continue;
+    if (stage.trick === 'tensSums' && target % 10 !== 0 && value % 10 === 0) continue;
+    candidates.push(value);
+  }
+  return candidates.length ? pick(random, candidates) : target;
+}
+
+/** A star like `item`, for another go at the same part of the bridge. */
+export function encoreItem(
+  stage: StarStage,
+  item: StarItem,
+  random: Random = Math.random,
+): StarItem {
+  const line = item.line;
+  if (item.kind === 'compare') {
+    let pair = comparePair(line, random);
+    for (let attempt = 0; attempt < 20 && pair.every((v) => item.pair.includes(v)); attempt++)
+      pair = comparePair(line, random);
+    return { kind: 'compare', line, pair, finale: false, encore: true };
+  }
+  if (item.kind === 'landed') {
+    const target = neighbour(stage, line, item.target, random);
+    return {
+      kind: 'landed',
+      line,
+      target,
+      options: landedOptions(line, target, random),
+      finale: false,
+      encore: true,
+    };
+  }
+  if (item.between) return { ...middleItem(stage, line, random), encore: true };
+  const target = neighbour(stage, line, item.target, random);
+  const label = stage.sums ? sumFor(stage, target, random) : String(target);
+  return { kind: 'place', line, target, label, finale: false, encore: true };
+}
+
+/**
+ * The round with `encore` slotted in a couple of stars after `index`, and always before the
+ * shooting-star finale.
+ */
+export function withEncore(
+  items: readonly StarItem[],
+  index: number,
+  encore: StarItem,
+): StarItem[] {
+  const finale = items.findIndex((item) => item.finale);
+  const end = finale < 0 ? items.length : finale;
+  const at = Math.min(index + 1 + ENCORE_GAP, end);
+  return [...items.slice(0, at), encore, ...items.slice(at)];
+}
+
+/* ------------------------------------------------------------------------------------------ */
 /* Catching                                                                                     */
 /* ------------------------------------------------------------------------------------------ */
 
@@ -638,7 +733,10 @@ export function catchWindow(stage: StarStage, misses: number): number {
 
 export type CatchResult =
   | { readonly caught: true; readonly golden: boolean; readonly closeness: number }
-  | { readonly caught: false; readonly direction: 'further' | 'back' };
+  | { readonly caught: false; readonly direction: 'further' | 'back'; readonly far: boolean };
+
+/** A miss within this many catch windows of the spot is "nearly"; anything further is "much". */
+export const NEAR_MISS = 2;
 
 /** Whether Nova's net at `net` (0 to 1) catches a star that belongs at `target`. */
 export function tryCatch(
@@ -657,7 +755,11 @@ export function tryCatch(
       closeness: 1 - Math.abs(off) / window,
     };
   }
-  return { caught: false, direction: off < 0 ? 'further' : 'back' };
+  return {
+    caught: false,
+    direction: off < 0 ? 'further' : 'back',
+    far: Math.abs(off) > window * NEAR_MISS + 1e-9,
+  };
 }
 
 /* ------------------------------------------------------------------------------------------ */

@@ -25,6 +25,26 @@
   background: repeating-conic-gradient(#ffd45c33 0 10deg, transparent 10deg 30deg);
   mask-image: radial-gradient(circle, #000 20%, transparent 62%);
 }
+/* The level's book shape, burst open as a rainbow firework in the free end of the band. */
+.bloom {
+  position: absolute;
+  top: 50%;
+  right: 3%;
+  width: auto;
+  height: 94%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px #ffd45c88);
+}
+.flash {
+  fill: #fff7d6;
+  opacity: 0;
+}
+.flick,
+.stars {
+  position: relative;
+}
 .flick {
   width: clamp(88px, 28cqi, 150px);
   aspect-ratio: 1;
@@ -108,6 +128,35 @@
   .flick {
     animation: wave 1.2s ease-in-out infinite alternate;
   }
+  .spark {
+    animation:
+      fly 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) var(--at) both,
+      glimmer 1.6s ease-in-out calc(var(--at) + 0.9s) infinite alternate;
+  }
+  .flash {
+    animation: flash 0.8s ease-out 0.3s;
+  }
+}
+@keyframes fly {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+}
+@keyframes glimmer {
+  to {
+    opacity: 0.6;
+  }
+}
+@keyframes flash {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
 }
 @keyframes spin {
   to {
@@ -134,12 +183,18 @@
 :host-context(.calm-motion) .rays,
 :host-context(.calm-motion) .star.won,
 :host-context(.calm-motion) .tiles li,
-:host-context(.calm-motion) .flick {
+:host-context(.calm-motion) .flick,
+:host-context(.calm-motion) .spark,
+:host-context(.calm-motion) .flash {
   animation: none;
 }
 @container (max-width: 360px) {
   .hero {
     grid-template-columns: 1fr;
     justify-items: center;
+  }
+  .bloom {
+    right: -6%;
+    opacity: 0.8;
   }
 }
