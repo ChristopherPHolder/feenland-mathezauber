@@ -1,7 +1,7 @@
 :host {
   --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   display: block;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-y));
   background: linear-gradient(#fde9d2, #fff4e4 45%, #f6e7d6);
   padding: 16px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
   color: var(--ink);

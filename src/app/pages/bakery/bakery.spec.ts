@@ -210,21 +210,23 @@ describe('the fairy bakery', () => {
     expect(Number(el(fixture).querySelector('.points strong')!.textContent)).toBe(before + 15);
   });
 
-  it('keeps the round going after a slip instead of starting it over', () => {
+  it('keeps the round going after slips instead of starting it over', () => {
     const fixture = setup('bakery-4');
     start(fixture);
-    useOrder(fixture, { rows: 6, cols: 7 });
-    click(fixture, '.cut-button');
-    namePieces(fixture);
-    typeTotal(fixture, 40);
-    typeTotal(fixture, 42);
-    // The slip saved 6 × 7 to rehearse; the round must stay on its first order, not restart.
-    expect(TestBed.inject(BakeryScores).missed()).toContainEqual({ rows: 6, cols: 7 });
-    expect(roundOf(fixture).index).toBe(0);
-    expect(roundOf(fixture).orders.slice(1, 6)).toContainEqual({ rows: 6, cols: 7 });
-    click(fixture, '.after-bake .primary');
-    expect(roundOf(fixture).index).toBe(1);
-    expect(points(fixture)).toBe(10);
+    // Two trays in a row with a slip on the total: each saves its fact to rehearse.
+    for (let order = 0; order < 2; order++) {
+      const fact = roundOf(fixture).order.fact;
+      click(fixture, '.cut-button');
+      namePieces(fixture);
+      typeTotal(fixture, fact.rows * fact.cols + 1);
+      typeTotal(fixture, fact.rows * fact.cols);
+      expect(TestBed.inject(BakeryScores).missed()).toContainEqual(fact);
+      // Saving the fact must not throw the child back to the first order.
+      expect(roundOf(fixture).index).toBe(order);
+      click(fixture, '.after-bake .primary');
+      expect(roundOf(fixture).index).toBe(order + 1);
+    }
+    expect(points(fixture)).toBe(20);
   });
 
   it('lets the child say a tray from memory for a bonus, and hands the knife back on a slip', () => {
