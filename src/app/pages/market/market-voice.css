@@ -41,6 +41,8 @@
 }
 .question:has(.say-again) {
   position: relative;
+  /* Tall enough for the speaker, so it never hangs over the answer below on short screens. */
+  min-height: 48px;
   padding-inline-end: 52px;
 }
 .say-again {

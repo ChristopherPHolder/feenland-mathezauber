@@ -18,6 +18,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
@@ -67,6 +68,8 @@ import { RoomStore } from './market-room-store';
 import { MarketBasket, ShoppingTrip } from './market-basket';
 import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
+import { MarketStall } from './market-stall';
+import { stallText } from './market-stall-messages';
 import { MarketSounds } from './market-sounds';
 import { MarketPiggy } from './market-piggy';
 import { MarketPiggyPocket } from './market-piggy-pocket';
@@ -156,6 +159,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     ThreeStage,
     MarketShop,
     MarketBasket,
+    MarketStall,
     MarketMoney,
     MarketDemo,
     MarketPiggy,
@@ -216,6 +220,16 @@ export class Market {
   protected readonly friendEmoji = FRIEND_EMOJI;
   private readonly errandStickers = inject(ErrandStickers);
 
+  /** Shop Day: Lumi runs her own stall (`market-stall.ts`). */
+  protected readonly shopDay = linkedSignal({ source: this.stage, computation: () => false });
+  protected readonly shopDayLabel = computed(() => stallText(this.i.locale(), 'stallOpen'));
+  private readonly shopDayStart = viewChild<ElementRef<HTMLButtonElement>>('shopDayStart');
+
+  protected leaveShopDay() {
+    this.shopDay.set(false);
+    requestAnimationFrame(() => this.shopDayStart()?.nativeElement.focus());
+  }
+
   protected leaveFreeTrip() {
     this.started.set(false);
     this.freeTrip.set(false);
@@ -225,8 +239,13 @@ export class Market {
   protected readonly paces = MARKET_PACES;
   protected readonly pace = saved(PACE_KEY, parseMarketPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
+  // The sun goes down over the whole round; once it sets, only the sunset bonus is gone.
+  private readonly sun = countdown(() => {
+    this.sounds.play('sunset');
+    if (this.round().phase === 'shop') this.status.set({ key: 'sunsetNow' });
+  });
   /** How far the sun has gone down this round, 0 to 1. */
-  protected readonly sunset = signal(0);
+  protected readonly sunset = computed(() => (this.sun.total() ? 1 - this.sun.share() : 0));
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
@@ -456,10 +475,6 @@ export class Market {
   private readonly sceneStage = viewChild<ThreeStage<MarketFrame>>('scene');
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private daylight = 0;
-  private sunLeft = 0;
-  private sunDue = 0;
 
   constructor() {
     effect(() => {
@@ -890,56 +905,25 @@ export class Market {
     return this.sceneStage()?.ready() ? REWARD_WAIT_3D : 0;
   }
 
-  // The sun goes down over the whole round; once it sets, only the sunset bonus is gone.
   private startSun() {
-    this.sunset.set(0);
-    this.daylight = daylightSeconds(this.pace(), this.stage()) * 1000;
-    if (!this.daylight) return;
-    this.sunLeft = this.daylight;
-    this.armSun();
-  }
-
-  private armSun() {
-    clearInterval(this.tick);
-    this.sunDue = Date.now() + this.sunLeft;
-    this.tick = setInterval(() => {
-      const left = Math.max(0, this.sunDue - Date.now());
-      this.sunset.set(1 - left / this.daylight);
-      if (left > 0) return;
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.sounds.play('sunset');
-      if (this.round().phase === 'shop') this.status.set({ key: 'sunsetNow' });
-    }, 250);
+    this.sun.start(daylightSeconds(this.pace(), this.stage()));
   }
 
   protected visibilityChanged() {
     if (this.document.visibilityState === 'hidden') this.voice.stop();
-    if (!this.daylight || !this.started() || this.round().phase === 'complete') return;
-    if (this.document.visibilityState === 'hidden') {
-      if (!this.tick) return;
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.sunLeft = Math.max(0, this.sunDue - Date.now());
-    } else if (!this.tick && this.sunLeft > 0 && this.sunset() < 1) this.armSun();
   }
 
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
     this.voice.stop();
-    if (this.tick) {
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.sunLeft = Math.max(0, this.sunDue - Date.now());
-    }
+    this.sun.hold('coach');
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
-    if (this.daylight && this.sunLeft > 0 && this.sunset() < 1 && this.round().phase !== 'complete')
-      this.armSun();
+    this.sun.release('coach');
     if (this.round().phase === 'shop') this.armIdle();
   }
 
@@ -959,8 +943,7 @@ export class Market {
 
   private stopTimers() {
     clearTimeout(this.timer);
-    clearInterval(this.tick);
-    this.tick = undefined;
+    this.sun.stop();
     this.stopIdle();
   }
 
