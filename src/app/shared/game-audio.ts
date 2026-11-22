@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { Locale } from '../../core/messages';
-import { PlaytestStore } from './playtest-store';
+import { Locale } from '../core/messages';
+import { PlaytestStore } from '../core/playtest-store';
 /** Component-scoped so leaving the game always releases audio and speech. */
 @Injectable()
 export class GameAudio {

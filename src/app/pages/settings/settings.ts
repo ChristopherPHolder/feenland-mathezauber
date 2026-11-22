@@ -6,7 +6,7 @@ import { LocaleService } from '../../core/locale';
 import { Locale } from '../../core/messages';
 import { Icon } from '@feenland/ui';
 import { MotionPreference } from '../../core/motion';
-import { PlaytestStore } from '../fairy-defense/playtest-store';
+import { PlaytestStore } from '../../core/playtest-store';
 @Component({
   selector: 'app-settings',
   imports: [NgOptimizedImage, RouterLink, Icon],

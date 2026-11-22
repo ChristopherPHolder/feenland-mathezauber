@@ -1,0 +1,117 @@
+/* Olli reads aloud: the switch in the HUD and the "hear it again" speaker by the question. */
+.voice-toggle,
+.say-again {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--bronze);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.voice-toggle svg,
+.say-again svg {
+  width: 24px;
+  height: 24px;
+}
+.voice-toggle .speaker,
+.say-again .speaker {
+  fill: currentColor;
+}
+.voice-toggle .waves,
+.say-again .waves {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.voice-toggle[aria-pressed='false'] {
+  color: var(--muted);
+}
+.voice-toggle:focus-visible,
+.say-again:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.question:has(.say-again) {
+  position: relative;
+  padding-inline-end: 52px;
+}
+.say-again {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 48px;
+  height: 48px;
+  background: #ffe7c2;
+  color: var(--pink-deep);
+}
+.say-again svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Coins and notes can be dragged to the tray (and off it) as well as tapped. */
+.coin-button {
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.coin-button[disabled] {
+  cursor: default;
+}
+.coin-button.is-drag-source {
+  opacity: 0.3;
+  cursor: grabbing;
+}
+.tray.is-drop-ready {
+  box-shadow:
+    inset 0 2px 6px #7a4a1c33,
+    0 0 0 4px var(--gold);
+}
+.tray.is-drop-over {
+  background: #f6e2bf;
+  box-shadow:
+    inset 0 2px 6px #7a4a1c33,
+    0 0 0 4px var(--gold),
+    0 0 18px 6px #ffd76a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tray.is-drop-ready {
+    animation: drop-glow 0.9s ease-in-out infinite alternate;
+  }
+  .tray.is-drop-over {
+    animation: none;
+  }
+  .coin-button.on-tray app-market-money {
+    animation: snap 0.22s ease-out;
+  }
+}
+:host-context(.calm-motion) .tray.is-drop-ready,
+:host-context(.calm-motion) .coin-button.on-tray app-market-money {
+  animation: none;
+}
+@keyframes drop-glow {
+  to {
+    box-shadow:
+      inset 0 2px 6px #7a4a1c33,
+      0 0 0 4px var(--gold),
+      0 0 14px 4px #ffd76a;
+  }
+}
+@keyframes snap {
+  from {
+    transform: translateY(-10px) scale(1.15);
+  }
+  70% {
+    transform: translateY(1px) scale(0.97);
+  }
+}

@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, Service } from '@angular/core';
+import { saved } from '../../core/saved';
 import { DrumTempo, parseDrumTempo } from './drum-patterns';
 
 const KEY = 'feenland.drum-scores.v1';
@@ -58,8 +58,11 @@ export function parseDrumRecords(value: unknown): DrumRecords {
 /** Best points per level and tempo, and the pattern gallery. Kept apart from stars. */
 @Service()
 export class DrumScores {
-  private readonly document = inject(DOCUMENT);
-  private readonly records = signal<DrumRecords>(this.restore());
+  /** Stored as `{ version: 1, best, gallery }`. */
+  private readonly records = saved(KEY, (stored) => ({
+    version: 1 as const,
+    ...parseDrumRecords(stored),
+  }));
   readonly gallery = computed(() => this.records().gallery);
   /** The best points per level over every tempo, for the games hub. */
   readonly best = computed(() => {
@@ -80,27 +83,10 @@ export class DrumScores {
     const key = `${levelId}:${tempo}`;
     const beaten = score > (this.records().best[key] ?? 0);
     this.records.update((records) => ({
+      ...records,
       best: beaten ? { ...records.best, [key]: score } : records.best,
       gallery: { ...records.gallery, [levelId]: picture },
     }));
-    try {
-      this.document.defaultView?.localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, ...this.records() }),
-      );
-    } catch {
-      /* The scores stay for this visit. */
-    }
     return beaten;
-  }
-
-  private restore(): DrumRecords {
-    try {
-      return parseDrumRecords(
-        JSON.parse(this.document.defaultView?.localStorage.getItem(KEY) ?? 'null'),
-      );
-    } catch {
-      return { best: {}, gallery: {} };
-    }
   }
 }

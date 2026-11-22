@@ -19,14 +19,24 @@ import {
   wrapDial,
 } from './clock-time';
 
-type Hand = 'hour' | 'minute';
+export type Hand = 'hour' | 'minute';
 
 /**
  * The hands' handles, laid exactly over the clock face of the scene below (3D or flat). Each
  * hand is a slider: drag it round, or focus it and use the arrow keys (Page keys jump a quarter
  * or three hours). The minute hand carries the hour hand along like a real clock. It never
  * decides anything: it reports the new dial position and the game keeps it.
+ *
+ * The short hand's knob sits partway along it and the long hand's near its tip, so the two never
+ * cover each other, not even when both hands point at the 12. A touch in the inner ring takes
+ * the hand it is closer to (the short one when they point the same way); the outer ring is the
+ * long hand's alone.
  */
+/** Knob distances from the centre, in face units (radius 100). */
+const HOUR_KNOB = 38;
+const MINUTE_KNOB = 80;
+/** Touches nearer the centre than this may take the short hand. */
+const INNER_RING = 60;
 @Component({
   selector: 'app-clock-dial',
   template: `<svg
@@ -54,8 +64,8 @@ type Hand = 'hour' | 'minute';
       [attr.aria-disabled]="disabled() || null"
       (keydown)="key($event, 'hour')"
     >
-      <circle class="focus-ring" [attr.cx]="hourTip().x" [attr.cy]="hourTip().y" r="15" />
-      <circle class="knob" [attr.cx]="hourTip().x" [attr.cy]="hourTip().y" r="8" />
+      <circle class="focus-ring" [attr.cx]="hourTip().x" [attr.cy]="hourTip().y" r="14" />
+      <circle class="knob" [attr.cx]="hourTip().x" [attr.cy]="hourTip().y" r="9" />
     </g>
     <g
       class="handle minute"
@@ -70,7 +80,7 @@ type Hand = 'hour' | 'minute';
       [attr.aria-disabled]="disabled() || null"
       (keydown)="key($event, 'minute')"
     >
-      <circle class="focus-ring" [attr.cx]="minuteTip().x" [attr.cy]="minuteTip().y" r="15" />
+      <circle class="focus-ring" [attr.cx]="minuteTip().x" [attr.cy]="minuteTip().y" r="14" />
       <circle class="knob" [attr.cx]="minuteTip().x" [attr.cy]="minuteTip().y" r="8" />
     </g>
   </svg>`,
@@ -158,8 +168,8 @@ export class ClockDial {
     return dialBox(width, height);
   });
   private readonly angles = computed(() => handAngles(this.dial()));
-  protected readonly hourTip = computed(() => tip(this.angles().hour, 52));
-  protected readonly minuteTip = computed(() => tip(this.angles().minute, 80));
+  protected readonly hourTip = computed(() => tip(this.angles().hour, HOUR_KNOB));
+  protected readonly minuteTip = computed(() => tip(this.angles().minute, MINUTE_KNOB));
   protected readonly hourValue = computed(() => Math.floor(wrapDial(this.dial()) / 60) || 12);
   protected readonly minuteValue = computed(() => wrapDial(this.dial()) % 60);
   private dragging: Hand | null = null;
@@ -201,12 +211,7 @@ export class ClockDial {
     if (this.disabled()) return;
     const point = this.point(event);
     if (!point) return;
-    const minute = this.minuteTip();
-    const hour = this.hourTip();
-    const near = (p: { x: number; y: number }) => Math.hypot(point.x - p.x, point.y - p.y);
-    // The hand whose tip is closer, or the long hand when the touch is far out on the face.
-    this.dragging =
-      near(hour) < near(minute) && Math.hypot(point.x, point.y) < 66 ? 'hour' : 'minute';
+    this.dragging = grabbedHand(point, this.angles());
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     this.host
       .querySelector<SVGGElement>(`.handle.${this.dragging}`)
@@ -243,6 +248,20 @@ export class ClockDial {
       y: ((event.clientY - rect.top) / rect.height) * 200 - 100,
     };
   }
+}
+
+/**
+ * Which hand a touch at `point` (face units, centre 0,0) takes: the long hand in the outer ring,
+ * otherwise the hand pointing closer to the touch, the short one on a tie.
+ */
+export function grabbedHand(
+  point: { x: number; y: number },
+  angles: { hour: number; minute: number },
+): Hand {
+  if (Math.hypot(point.x, point.y) >= INNER_RING) return 'minute';
+  const touch = (Math.atan2(point.x, -point.y) * 180) / Math.PI;
+  const off = (angle: number) => Math.abs(((touch - angle + 540) % 360) - 180);
+  return off(angles.minute) < off(angles.hour) - 10 ? 'minute' : 'hour';
 }
 
 function tip(degrees: number, length: number) {

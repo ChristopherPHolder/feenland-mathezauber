@@ -1,4 +1,4 @@
-import type { DragonElement } from '../hatchery/dragons';
+import type { DragonElement } from '../../core/dragons/dragons';
 import type { SpriteId } from './duel';
 
 /** Each sprite's colours, shared by the 3D model, the flat arena and the loader. */
