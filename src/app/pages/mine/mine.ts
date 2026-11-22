@@ -11,14 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { DemoKind, MineDemo } from './mine-demo';
@@ -162,8 +162,6 @@ export class Mine {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MineSounds);
   protected readonly scores = inject(MineScores);
@@ -198,7 +196,6 @@ export class Mine {
   /** The lantern's oil left on this order, 1 to 0. */
   protected readonly oil = signal(1);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly freshTreasures = signal<readonly TreasureKind[]>([]);
   protected readonly coaching = signal(false);
@@ -249,6 +246,11 @@ export class Mine {
     this.round().orders.map((order, i) => ({ order, i })),
   );
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.level(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly treasureKinds = TREASURES;
@@ -418,7 +420,7 @@ export class Mine {
   protected play() {
     this.stopTimers();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.freshTreasures.set([]);
     this.started.set(true);
@@ -782,7 +784,7 @@ export class Mine {
 
   private finish(round: Round) {
     this.round.set({ ...round, phase: 'complete' });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const made = round.log.map((entry) => entry.treasure);
     const result = this.scores.record(this.levelId(), round.score, made);
     this.newBest.set(result.best);
@@ -792,20 +794,8 @@ export class Mine {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.level(), stars),
-      stars,
-    });
-  }
-
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
 
   // The lantern: its oil burns down over the order; when it goes out Moss lights a new one.
