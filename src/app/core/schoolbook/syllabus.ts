@@ -62,7 +62,7 @@ export const lessons: readonly Lesson[] = [
   lesson(41, '41', 2, '5 × 2 = □'),
   // Chapter 3, pages 42–68: ×10, tens and ones, the hundred square, ×5, lengths.
   lesson(42, '42–44', 3, '6 × 10 = □'),
-  lesson(45, '45–46', 3, '40 + 6 = □'),
+  lesson(45, '45–46', 3, '5 T 3 O = □'),
   lesson(47, '47–48', 3, '47 + 10 = □'),
   lesson(49, '49–50', 3, '46 − 6 = □'),
   lesson(60, '60', 3, '8 × 5 = □'),
@@ -70,7 +70,7 @@ export const lessons: readonly Lesson[] = [
   lesson(68, '67–68', 3, '9 × 10 = □'),
   // Chapter 4, pages 69–84: ×1 and ×0, plus and minus to 100 without crossing, sharing.
   lesson(69, '69', 4, '7 × 1 = □'),
-  lesson(71, '71', 4, '0 × 6 = □'),
+  lesson(71, '71', 4, '8 × 0 = □'),
   lesson(72, '72–73', 4, '25 + 4 = □'),
   lesson(74, '74', 4, '46 + □ = 49'),
   lesson(75, '75–76', 4, '34 + 20 = □'),
