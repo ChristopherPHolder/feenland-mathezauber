@@ -1,0 +1,274 @@
+/* Lumi's treehouse room: the room on the left (or on top), the toy box beside (or under) it. */
+:host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  /* Room left for the room and the toy box under the game bar. */
+  --room-space: calc(100dvh - var(--safe-y) - 96px);
+  display: block;
+  min-height: calc(100dvh - var(--safe-y));
+  background: linear-gradient(#fde7c8, #fff4e2 45%, #fffaf0);
+  padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+  color: var(--ink);
+}
+.room-page {
+  max-width: 1320px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.room-layout {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+/* The stage keeps the room camera's shape, so the spot buttons sit on the 3D spots. */
+.stage-box {
+  position: relative;
+  width: min(100%, (var(--room-space) - 250px) * 1.2);
+  aspect-ratio: 6 / 5;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  box-shadow: var(--shadow-panel);
+  background: #2e1c12;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.spots {
+  position: absolute;
+  inset: 0;
+}
+.spot {
+  position: absolute;
+  width: clamp(40px, 11%, 88px);
+  aspect-ratio: 1;
+  padding: 0;
+  translate: -50% -78%;
+  border: 3px dashed transparent;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: 0.2s;
+  transition-property: border-color, background, scale;
+}
+.spot.is-surface-floor {
+  width: clamp(44px, 13%, 100px);
+}
+.spot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+/* Free spots show faintly, and glow while a treat is in the child's hand. */
+.spot.is-free {
+  border-color: #fff6dc80;
+  background: #fff6dc1f;
+}
+.holding .spot.is-free {
+  border-style: solid;
+  border-color: #ffe08a;
+  background: radial-gradient(#fff3c2cc, #ffd56b55 60%, transparent 72%);
+  animation: glow 1.4s ease-in-out infinite;
+}
+.spot.is-hover,
+.holding .spot.is-free.is-hover {
+  border-color: var(--paper);
+  scale: 1.15;
+}
+.spot.filled {
+  cursor: grab;
+}
+.spot.filled:hover {
+  border-color: #fff6dccc;
+}
+.spot.is-lifted {
+  border-style: solid;
+  border-color: var(--gold);
+  background: #ffe08a40;
+}
+@keyframes glow {
+  50% {
+    scale: 1.08;
+    box-shadow: 0 0 18px 4px #ffd56b99;
+  }
+}
+
+/* The toy box. */
+.toy-box {
+  width: 100%;
+  padding: clamp(14px, 2.4vw, 22px);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.toy-box h2 {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: clamp(20px, 2.4vw, 26px);
+}
+.toy-count {
+  color: var(--pink-deep);
+  font-size: 16px;
+  font-weight: 600;
+}
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.put-back {
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 17px;
+}
+.toys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.toy {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  color: var(--ink);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.toy:hover {
+  transform: translateY(-2px);
+}
+.toy img {
+  width: 56px;
+  height: 56px;
+  pointer-events: none;
+}
+.toy-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.toy.is-held {
+  border-color: var(--gold-deep);
+  background: #fff3c2;
+  transform: translateY(-3px);
+}
+.badge {
+  position: absolute;
+  top: -6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--paper);
+}
+.copies {
+  top: 4px;
+  left: 4px;
+  background: var(--sky-deep);
+}
+.fresh {
+  right: -4px;
+  background: var(--pink-deep);
+}
+.fresh::after {
+  content: '✦';
+  position: absolute;
+  top: -9px;
+  right: -5px;
+  color: var(--gold-deep);
+  font-size: 14px;
+  animation: twinkle 1.6s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.3;
+    scale: 0.7;
+  }
+}
+.toy-box .button {
+  align-self: start;
+}
+
+/* The picture under a dragging finger. */
+.ghost {
+  position: fixed;
+  z-index: 30;
+  width: 76px;
+  height: 76px;
+  translate: -50% -60%;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px #3a241666);
+}
+
+/* Wide screens: the room on the left, the toy box beside it. */
+@media (min-aspect-ratio: 1 / 1) {
+  .room-layout {
+    grid-template-columns: auto minmax(260px, 1fr);
+    align-items: start;
+  }
+  .stage-box {
+    width: min(100vw - 340px, var(--room-space) * 1.2);
+  }
+  .toy-box {
+    max-height: var(--room-space);
+    overflow: auto;
+  }
+}
+
+/* Short screens (a phone on its side): smaller toys without their names. */
+@media (max-height: 520px) {
+  :host {
+    --room-space: calc(100dvh - var(--safe-y) - 80px);
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .room-page {
+    gap: 6px;
+  }
+  .toys {
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    gap: 6px;
+  }
+  .toy {
+    padding: 5px 2px;
+  }
+  .toy img {
+    width: 44px;
+    height: 44px;
+  }
+  .toy-name {
+    display: none;
+  }
+  .hint {
+    font-size: 15px;
+  }
+}
