@@ -16,7 +16,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../hatchery/hatchery-store';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MarketDemo, Film } from './market-demo';
 import { MarketFrame } from './market-frame';
 import { capitalise, MarketMessageKey } from './market-messages';
