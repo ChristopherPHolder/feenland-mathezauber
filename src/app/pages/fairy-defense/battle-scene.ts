@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
-import { localQuestion } from '../../core/practice';
+import { localQuestion, questionWords } from '../../core/practice';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { Battle, gemsFor } from './battle';
@@ -89,10 +89,10 @@ export class BattleScene {
     const spell = String(this.battle().spell ?? '');
     const { question, energy } = this.encounter();
     return question
-      ? localQuestion(question.text, {
-          halfOf: this.i.t('halfOf'),
-          divide: this.i.t('divide'),
-        }).replace('□', spell)
+      ? localQuestion(
+          question.text,
+          questionWords((key) => this.i.t(key)),
+        ).replace('□', spell)
       : `${energy} + ${spell} = 10`;
   });
   /** The 3D battlefield loads on demand, so Three.js stays out of the first download. */

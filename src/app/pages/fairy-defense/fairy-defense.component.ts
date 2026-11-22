@@ -441,7 +441,7 @@ export class FairyDefenseComponent {
   private rememberFact(resolved: Battle) {
     const stage = this.stageId();
     const fact = resolved.wave.encounters[resolved.encounter]?.question?.text;
-    if (!stage || !fact) return;
+    if (!stage || !fact || this.training()?.lesson) return;
     if (resolved.phase === 'wrong' || resolved.phase === 'lost') this.tricky.missed(stage, fact);
     else if (resolved.phase === 'transforming' && resolved.attempts === 1)
       this.tricky.known(stage, fact);

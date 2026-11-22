@@ -22,7 +22,8 @@ export function practiceBattle(
   tricky: readonly string[] = [],
   random: () => number = Math.random,
 ): Battle {
-  const pool = questionPool(config, difficulty);
+  // A school-book lesson draws its own questions, so only castle stages bring facts back.
+  const pool = config.lesson ? [] : questionPool(config, difficulty);
   const returning = tricky
     .map((text) => pool.find((question) => question.text === text))
     .filter((question): question is Question => !!question)

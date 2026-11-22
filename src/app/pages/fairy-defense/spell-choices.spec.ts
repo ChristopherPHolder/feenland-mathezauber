@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { practiceLevels, questionPool } from '../../core/practice';
+import { schoolbookLevels } from '../../core/schoolbook/schoolbook';
+import { practiceBattle } from './practice-battle';
 import { CHOICES, spellChoices } from './spell-choices';
 import { thinkingSeconds } from './thinking-time';
 
@@ -25,6 +27,17 @@ describe('spell choices', () => {
             Math.max(question.answer, level.practice!.max),
           );
           expect([...choices].sort((a, b) => a - b)).toEqual(choices);
+        }
+  });
+  it('offers five fair gems for every school-book lesson played in the castle', () => {
+    for (const level of schoolbookLevels)
+      for (let seed = 1; seed <= 5; seed++)
+        for (const encounter of practiceBattle(level.practice!, 'medium', [], seeded(seed)).wave
+          .encounters) {
+          const choices = encounter.choices!;
+          expect(new Set(choices).size).toBe(CHOICES);
+          expect(choices).toContain(encounter.question!.answer);
+          expect(Math.min(...choices)).toBeGreaterThanOrEqual(0);
         }
   });
   it('puts the answer in every position, also once it is 30 or more', () => {
