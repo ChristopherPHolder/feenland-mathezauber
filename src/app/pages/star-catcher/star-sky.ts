@@ -71,7 +71,7 @@ export class NightSky {
   private sy = 1;
   private px = 0.01;
 
-  constructor(backdrop: Group, spark: Texture, trail: Texture, pixelRatio: number) {
+  constructor(backdrop: Group, spark: Texture, trail: Texture) {
     const random = seeded(2024);
     const total = LAYERS.reduce((sum, layer) => sum + layer.count, 0);
     const position = new Float32Array(total * 3);
@@ -109,7 +109,7 @@ export class NightSky {
         time: { value: 0 },
         motion: { value: 1 },
         shift: { value: 0 },
-        ratio: { value: pixelRatio },
+        ratio: { value: 1 },
       },
       vertexShader: `
         attribute vec3 tint;
@@ -157,6 +157,10 @@ export class NightSky {
     });
     this.field = new Points(geometry, this.fieldMaterial);
     this.field.frustumCulled = false;
+    // Star sizes are in screen pixels: follow the pixel ratio the stage may change between frames.
+    this.field.onBeforeRender = (renderer) => {
+      this.fieldMaterial.uniforms['ratio'].value = renderer.getPixelRatio();
+    };
 
     this.milkyTexture = milkyWay();
     const band = new PlaneGeometry(3.2, 0.62);

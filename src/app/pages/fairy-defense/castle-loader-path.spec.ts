@@ -1,4 +1,4 @@
-import { fairyPath, twinkle } from './castle-loader-path';
+import { fairyHeading, fairyPath, twinkle } from './castle-loader-path';
 
 describe('castle loader motion', () => {
   it('brings the fairy back to where she started after one lap, so the loop has no seam', () => {
@@ -25,5 +25,13 @@ describe('castle loader motion', () => {
     expect(Math.min(...cycle)).toBe(0);
     expect(twinkle(0.2, 0.3)).toBeCloseTo(twinkle(1.2, 0.3), 6);
     expect(twinkle(-0.4, 0)).toBeCloseTo(twinkle(0.6, 0), 6);
+  });
+
+  it('turns her to face the way she flies across the screen', () => {
+    for (let i = 0; i < 48; i++) {
+      const phase = i / 48 + 0.001;
+      const step = fairyPath(phase + 0.002).x - fairyPath(phase).x;
+      if (Math.abs(step) > 1e-4) expect(fairyHeading(phase)).toBe(step > 0 ? 1 : -1);
+    }
   });
 });

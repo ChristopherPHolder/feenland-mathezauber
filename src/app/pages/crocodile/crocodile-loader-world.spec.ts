@@ -1,4 +1,5 @@
-import { SNAP_SECONDS, sinceSnap, snapJaw } from './crocodile-loader-world';
+import { Vector3 } from 'three';
+import { dragonflyAt, SNAP_SECONDS, sinceSnap, snapJaw } from './crocodile-loader-world';
 
 describe('crocodile loader beat', () => {
   it('starts and ends the beat with the jaws shut, so the loop has no jump', () => {
@@ -24,5 +25,23 @@ describe('crocodile loader beat', () => {
     expect(sinceSnap(0.72)).toBeCloseTo(0);
     expect(sinceSnap(0.82)).toBeCloseTo(0.1);
     expect(sinceSnap(0.62)).toBeCloseTo(SNAP_SECONDS - 0.1);
+  });
+
+  it('teases her with the dragonfly, which is always away before the jaws clap', () => {
+    const hover = dragonflyAt(0.5, new Vector3()).clone();
+    // Hovering while she opens wide...
+    expect(dragonflyAt(0.4, new Vector3()).distanceTo(hover)).toBeLessThan(0.1);
+    // ...and well clear by the time they shut.
+    expect(dragonflyAt(0.72, new Vector3()).distanceTo(hover)).toBeGreaterThan(0.6);
+  });
+
+  it('flies one closed loop per beat, so it zips but never jumps', () => {
+    // 0.2 units in 5 ms is a quick dart; a jump across the pond would be ten times that.
+    const step = 0.005;
+    for (let phase = 0; phase < SNAP_SECONDS; phase += step) {
+      const a = dragonflyAt(phase, new Vector3());
+      const b = dragonflyAt(phase + step, new Vector3());
+      expect(a.distanceTo(b)).toBeLessThan(0.2);
+    }
   });
 });

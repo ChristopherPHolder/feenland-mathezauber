@@ -25,6 +25,11 @@ export interface PicnicFrame {
   } | null;
   /** The friends at the blanket, left to right. */
   readonly guests: readonly FriendKind[];
+  /**
+   * "Who gets more?" with one piece each: the friends round the left pie and round the right
+   * one, so more friends and smaller slices show at a glance. Null otherwise.
+   */
+  readonly sides: readonly (readonly FriendKind[])[] | null;
   /** How far the ant line has walked toward the blanket, 0 to 1; null without ants. */
   readonly ants: number | null;
   /** The ants reached the blanket and carry off a crumb. */

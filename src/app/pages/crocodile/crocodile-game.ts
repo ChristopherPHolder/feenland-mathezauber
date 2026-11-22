@@ -12,12 +12,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { Icon } from '@feenland/ui';
 import {
   Comparison,
@@ -140,8 +140,6 @@ export class CrocodileGame {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(CrocodileSounds);
   protected readonly scores = inject(CrocodileScores);
@@ -169,7 +167,11 @@ export class CrocodileGame {
   protected readonly heron = signal<HeronFlight | null>(null);
   /** Whole seconds until the heron lands, shown beside its flight strip. */
   protected readonly secondsLeft = signal(0);
-  protected readonly saveFailed = signal(false);
+  private readonly levelCompletion = levelCompletion(this.levelId, () => {
+    const mistakes = this.round().mistakes;
+    return { stars: roundStars(mistakes), mastered: isMastered(mistakes) };
+  });
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly wrongPick = signal<Comparison | null>(null);
   /** The choice a child hovers or focuses: Kiki turns toward it before they commit. */
   protected readonly peek = signal<Comparison | null>(null);
@@ -363,7 +365,7 @@ export class CrocodileGame {
     clearTimeout(this.bannerTimer);
     this.stopHeron();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.wrongPick.set(null);
     this.banner.set(null);
     this.floats.set([]);
@@ -585,7 +587,7 @@ export class CrocodileGame {
     }
     const hatsBefore = this.ownedHats();
     this.round.set({ ...round, phase: 'complete' });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.bestKey(), round.score));
     const unlocked = this.ownedHats().find((hat) => !hatsBefore.includes(hat)) ?? null;
     this.newHat.set(unlocked);
@@ -594,28 +596,17 @@ export class CrocodileGame {
   }
   /**
    * A snack the child needed help with, or lost to the heron, swims back a little later with its
-   * sides swapped, so the round only ends once they have seen it through on their own.
+   * sides swapped, so they meet it again and answer it on their own.
    */
   private missedComesBack(round: Round): Round {
     const missed = round.attempts > 0 || round.phase === 'stolen';
     if (!missed || round.returns >= MAX_RETURNS) return round;
     const line = returnSnack(round, round.index);
-    if (line === round || line.questions.length === round.questions.length) return round;
+    if (line.questions.length === round.questions.length) return round;
     return { ...round, ...line, returns: round.returns + 1 };
   }
-  private record() {
-    const mistakes = this.round().mistakes;
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(mistakes),
-      stars: roundStars(mistakes),
-    });
-  }
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
   protected onKey(event: KeyboardEvent) {
     if (
