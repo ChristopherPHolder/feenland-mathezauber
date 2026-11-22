@@ -347,6 +347,7 @@
                 <div
                   class="work-zone shelves"
                   [class.is-guided]="guide()"
+                  [style.--n]="shelves()?.length"
                   role="group"
                   [attr.aria-label]="t('shelvesLabel')"
                 >
@@ -359,8 +360,8 @@
               }
               @case ('add') {
                 <div class="work-zone" [class.is-guided]="guide()">
-                  <div class="piles" [style.--n]="pileOrder().length">
-                    @for (place of pileOrder(); track place) {
+                  <div class="piles" [style.--n]="padOrder().length">
+                    @for (place of padOrder(); track place) {
                       <div class="pile" [attr.data-place]="place">
                         <p class="pile-name">
                           {{ t(pileKey(place, 'name')) }}
@@ -388,8 +389,8 @@
               }
               @case ('sub') {
                 <div class="work-zone" [class.is-guided]="guide()">
-                  <div class="piles" [style.--n]="pileOrder().length">
-                    @for (place of pileOrder(); track place) {
+                  <div class="piles" [style.--n]="padOrder().length">
+                    @for (place of padOrder(); track place) {
                       <div class="pile" [attr.data-place]="place">
                         <p class="pile-name">
                           {{ t(pileKey(place, 'name')) }}

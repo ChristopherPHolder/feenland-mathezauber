@@ -10,6 +10,7 @@ import {
   comebackOrder,
   crack,
   cracksFor,
+  farShelf,
   createRound,
   fuse,
   fusesFor,
@@ -27,6 +28,7 @@ import {
   roundStars,
   roundTo,
   settled,
+  SHELVES,
   shelvesFor,
   startPiles,
   target,
@@ -44,27 +46,28 @@ function ordersOf(stage: number, rounds = 60) {
 
 describe('piles', () => {
   it('splits a number into gems, bars and blocks and back', () => {
-    expect(pilesOf(347)).toEqual([7, 4, 3]);
-    expect(pilesOf(406)).toEqual([6, 0, 4]);
-    expect(pilesOf(58)).toEqual([8, 5, 0]);
-    expect(valueOf([13, 4, 0])).toBe(53);
-    expect(settled([13, 4, 0])).toBe(false);
-    expect(settled([3, 5, 0])).toBe(true);
+    expect(pilesOf(347)).toEqual([7, 4, 3, 0]);
+    expect(pilesOf(406)).toEqual([6, 0, 4, 0]);
+    expect(pilesOf(58)).toEqual([8, 5, 0, 0]);
+    expect(valueOf([13, 4, 0, 0])).toBe(53);
+    expect(settled([13, 4, 0, 0])).toBe(false);
+    expect(settled([3, 5, 0, 0])).toBe(true);
   });
 
   it('fuses ten gems into a bar and ten bars into a block, never on its own', () => {
-    expect(canFuse([9, 4, 0], 0)).toBe(false);
-    expect(fuse([9, 4, 0], 0)).toEqual([9, 4, 0]);
-    expect(fuse([13, 4, 0], 0)).toEqual([3, 5, 0]);
-    expect(fuse([3, 12, 2], 1)).toEqual([3, 2, 3]);
-    expect(canFuse([3, 3, 12], 2)).toBe(false);
+    expect(canFuse([9, 4, 0, 0], 0)).toBe(false);
+    expect(fuse([9, 4, 0, 0], 0)).toEqual([9, 4, 0, 0]);
+    expect(fuse([13, 4, 0, 0], 0)).toEqual([3, 5, 0, 0]);
+    expect(fuse([3, 12, 2, 0], 1)).toEqual([3, 2, 3, 0]);
+    expect(canFuse([3, 3, 12, 0], 2)).toBe(true);
+    expect(canFuse([3, 3, 3, 12], 3)).toBe(false);
   });
 
   it('cracks a bar into ten gems and a block into ten bars, never gems', () => {
-    expect(crack([2, 4, 0], 1)).toEqual([12, 3, 0]);
-    expect(crack([3, 0, 4], 2)).toEqual([3, 10, 3]);
-    expect(canCrack([3, 0, 4], 1)).toBe(false);
-    expect(canCrack([3, 4, 4], 0)).toBe(false);
+    expect(crack([2, 4, 0, 0], 1)).toEqual([12, 3, 0, 0]);
+    expect(crack([3, 0, 4, 0], 2)).toEqual([3, 10, 3, 0]);
+    expect(canCrack([3, 0, 4, 0], 1)).toBe(false);
+    expect(canCrack([3, 4, 4, 0], 0)).toBe(false);
     expect(valueOf(crack(pilesOf(403), 2))).toBe(403);
   });
 });
@@ -90,12 +93,15 @@ describe('regrouping', () => {
 });
 
 describe('level generators', () => {
-  it('has twelve levels in five topics with stable ids', () => {
-    expect(mineLevels.map((level) => level.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('has thirteen levels in six topics with stable ids, the thousand after cracking', () => {
+    expect(mineLevels.map((level) => level.stage)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 11, 12,
+    ]);
     expect(mineCatalog[0].id).toBe('mine-1');
-    expect(new Set(mineLevels.map((level) => level.group)).size).toBe(5);
+    expect(new Set(mineLevels.map((level) => level.group)).size).toBe(6);
     expect(mineLevel('mine-12')?.strict).toBe(true);
-    expect(mineLevel('mine-13')).toBeUndefined();
+    expect(mineLevel('mine-13')?.places).toBe(4);
+    expect(mineLevel('mine-14')).toBeUndefined();
     expect(mineLevel('gondola-1')).toBeUndefined();
   });
 
@@ -122,7 +128,7 @@ describe('level generators', () => {
   it('builds numbers to 1000 (level 2) and numbers with an empty pile (level 3)', () => {
     for (const order of ordersOf(2)) {
       expect(order.a).toBeGreaterThanOrEqual(111);
-      expect(pilesOf(order.a)).not.toContain(0);
+      expect(pilesOf(order.a).slice(0, 3)).not.toContain(0);
     }
     for (const order of ordersOf(3)) {
       expect(order.a).toBeGreaterThanOrEqual(101);
@@ -214,11 +220,77 @@ describe('level generators', () => {
       expect(order.kind).toBe('round');
       expect(order.a % order.b).not.toBe(0);
       tos.add(order.b);
-      const [low, high] = shelvesFor(order);
-      expect([low, high]).toContain(target(order));
-      expect(high - low).toBe(order.b);
+      const shelves = shelvesFor(order);
+      expect(shelves).toHaveLength(SHELVES);
+      expect(shelves).toContain(target(order));
+      // Four tens (or hundreds) in a row, the number between two of them.
+      shelves.slice(1).forEach((shelf, index) => expect(shelf - shelves[index]).toBe(order.b));
+      expect(shelves[0]).toBeLessThan(order.a);
+      expect(shelves[SHELVES - 1]).toBeGreaterThan(order.a);
+      expect(shelves[0]).toBeGreaterThanOrEqual(0);
+      expect(shelves[SHELVES - 1]).toBeLessThanOrEqual(order.a < 100 ? 100 : 1000);
     }
     expect([...tos].sort((x, y) => x - y)).toEqual([10, 100]);
+  });
+
+  it('puts the right shelf in every spot of the row, so its place gives nothing away', () => {
+    const spots = [0, 0, 0, 0];
+    for (const order of ordersOf(11, 120)) spots[shelvesFor(order).indexOf(target(order))]++;
+    const total = spots.reduce((sum, count) => sum + count, 0);
+    for (const count of spots) expect(count / total).toBeGreaterThan(0.12);
+  });
+
+  it('tells a far shelf from the two the number sits between', () => {
+    const order = { kind: 'round', a: 347, b: 10 } as const;
+    expect(farShelf(order, 340)).toBe(false);
+    expect(farShelf(order, 350)).toBe(false);
+    expect(farShelf(order, 330)).toBe(true);
+    expect(farShelf(order, 360)).toBe(true);
+    expect(shelvesFor({ kind: 'round', a: 96, b: 10 })).toEqual([70, 80, 90, 100]);
+    expect(shelvesFor({ kind: 'round', a: 949, b: 100 })).toEqual([700, 800, 900, 1000]);
+    expect(shelvesFor({ kind: 'round', a: 12, b: 10 })[0]).toBeGreaterThanOrEqual(0);
+  });
+
+  it('fuses ten blocks into a giant crystal or cracks it on every thousand order (level 13)', () => {
+    const orders = ordersOf(13);
+    for (const order of orders) {
+      if (order.kind === 'add') {
+        expect(target(order)).toBe(1000);
+        expect(fusesFor(order.a, order.b)).toContain(2);
+      } else {
+        expect(order.kind).toBe('sub');
+        expect(order.a).toBe(1000);
+        expect(cracksFor(order.a, order.b)[0]).toBe(3);
+        expect(target(order)).toBeGreaterThan(0);
+      }
+    }
+    // One-digit, ten and three-digit second numbers, adding and taking away.
+    const sizes = new Set(orders.map((order) => `${order.kind}${String(order.b).length}`));
+    expect([...sizes].sort()).toEqual(['add1', 'add2', 'add3', 'sub1', 'sub2', 'sub3']);
+    const level = mineLevel('mine-13')!;
+    for (let seed = 1; seed <= 30; seed++) {
+      const round = createRound(level, seeded(seed));
+      round.forEach((order, index) => {
+        const again = comebackOrder(level, round, index, seeded(seed * 31));
+        expect(again.kind).toBe(order.kind);
+        expect(String(again.b).length).toBe(String(order.b).length);
+      });
+    }
+  });
+
+  it('works 999 + 1 and 1000 − 1 pile by pile with a giant crystal', () => {
+    expect(pilesOf(1000)).toEqual([0, 0, 0, 1]);
+    expect(fusesFor(999, 1)).toEqual([0, 1, 2]);
+    expect(cracksFor(1000, 1)).toEqual([3, 2, 1]);
+    expect(fuse([0, 0, 10, 0], 2)).toEqual([0, 0, 0, 1]);
+    expect(crack([0, 0, 0, 1], 3)).toEqual([0, 0, 10, 0]);
+    expect(valueOf([0, 0, 10, 0])).toBe(1000);
+    const columns = writtenColumns({ kind: 'sub', a: 1000, b: 1 }, [0, 0, 0, 0], [0, 1, 1, 1]);
+    expect(columns.map((c) => c.top)).toEqual([0, 0, 0, 1]);
+    expect(columns.map((c) => c.rewritten)).toEqual([10, 9, 9, 0]);
+    const sum = writtenColumns({ kind: 'add', a: 999, b: 1 }, [1, 1, 1, 0], [0, 0, 0, 0]);
+    expect(sum.map((c) => c.carry)).toEqual([0, 1, 1, 1]);
+    expect(sum.map((c) => c.bottom)).toEqual([1, null, null, null]);
   });
 
   it('mixes every kind of order on the master level, shown as digits', () => {
@@ -235,8 +307,8 @@ describe('level generators', () => {
 
 describe('orders', () => {
   it('starts empty to build and full to step or take away', () => {
-    expect(startPiles({ kind: 'build', a: 347, b: 0 })).toEqual([0, 0, 0]);
-    expect(startPiles({ kind: 'sub', a: 42, b: 7 })).toEqual([2, 4, 0]);
+    expect(startPiles({ kind: 'build', a: 347, b: 0 })).toEqual([0, 0, 0, 0]);
+    expect(startPiles({ kind: 'sub', a: 42, b: 7 })).toEqual([2, 4, 0, 0]);
     expect(orderText({ kind: 'step', a: 357, b: -100 })).toBe('357 − 100');
     expect(orderText({ kind: 'sub', a: 42, b: 7 })).toBe('42 − 7');
   });
@@ -289,7 +361,7 @@ describe('orders', () => {
 
 describe('the written column', () => {
   it('lines the digits up by place and leaves the answer out', () => {
-    const columns = writtenColumns({ kind: 'add', a: 38, b: 5 }, [0, 0, 0], [0, 0, 0]);
+    const columns = writtenColumns({ kind: 'add', a: 38, b: 5 }, [0, 0, 0, 0], [0, 0, 0, 0]);
     expect(columns).toEqual([
       { place: 0, top: 8, bottom: 5, carry: 0, rewritten: null },
       { place: 1, top: 3, bottom: null, carry: 0, rewritten: null },
@@ -298,57 +370,64 @@ describe('the written column', () => {
 
   it('writes the carried 1 over the next column only after the child fuses', () => {
     const order = { kind: 'add', a: 456, b: 278 } as const;
-    expect(writtenColumns(order, [1, 0, 0], [0, 0, 0]).map((c) => c.carry)).toEqual([0, 1, 0]);
-    expect(writtenColumns(order, [1, 1, 0], [0, 0, 0]).map((c) => c.carry)).toEqual([0, 1, 1]);
+    expect(writtenColumns(order, [1, 0, 0, 0], [0, 0, 0, 0]).map((c) => c.carry)).toEqual([
+      0, 1, 0,
+    ]);
+    expect(writtenColumns(order, [1, 1, 0, 0], [0, 0, 0, 0]).map((c) => c.carry)).toEqual([
+      0, 1, 1,
+    ]);
   });
 
   it('gives a sum that carries into a new place a column of its own', () => {
-    const columns = writtenColumns({ kind: 'add', a: 95, b: 8 }, [1, 1, 0], [0, 0, 0]);
+    const columns = writtenColumns({ kind: 'add', a: 95, b: 8 }, [1, 1, 0, 0], [0, 0, 0, 0]);
     expect(columns).toHaveLength(3);
     expect(columns[2]).toMatchObject({ top: null, bottom: null, carry: 1 });
   });
 
   it('crosses out and rewrites digits as the child cracks, through a zero too', () => {
     const order = { kind: 'sub', a: 403, b: 128 } as const;
-    expect(writtenColumns(order, [0, 0, 0], [0, 0, 0]).map((c) => c.rewritten)).toEqual([
+    expect(writtenColumns(order, [0, 0, 0, 0], [0, 0, 0, 0]).map((c) => c.rewritten)).toEqual([
       null,
       null,
       null,
     ]);
     // A block cracked: 4 becomes 3 and the empty tens become 10.
-    expect(writtenColumns(order, [0, 0, 0], [0, 0, 1]).map((c) => c.rewritten)).toEqual([
+    expect(writtenColumns(order, [0, 0, 0, 0], [0, 0, 1, 0]).map((c) => c.rewritten)).toEqual([
       null,
       10,
       3,
     ]);
     // Then a bar: the tens become 9 and the ones 13.
-    expect(writtenColumns(order, [0, 0, 0], [0, 1, 1]).map((c) => c.rewritten)).toEqual([13, 9, 3]);
+    expect(writtenColumns(order, [0, 0, 0, 0], [0, 1, 1, 0]).map((c) => c.rewritten)).toEqual([
+      13, 9, 3,
+    ]);
   });
 });
 
 describe('checking moves', () => {
   it('points at the biggest wrong pile of a built cart, never at a count', () => {
-    expect(wrongPile([7, 4, 3], 347)).toBeNull();
-    expect(wrongPile([7, 3, 3], 347)).toBe(1);
-    expect(wrongPile([7, 3, 2], 347)).toBe(2);
-    expect(wrongPile([6, 0, 4], 406)).toBeNull();
+    expect(wrongPile([7, 4, 3, 0], 347)).toBeNull();
+    expect(wrongPile([7, 3, 3, 0], 347)).toBe(1);
+    expect(wrongPile([7, 3, 2, 0], 347)).toBe(2);
+    expect(wrongPile([6, 0, 4, 0], 406)).toBeNull();
   });
 
   it('finds a pile of ten still waiting to fuse, and what to pour or pay next', () => {
-    expect(unfused([13, 4, 0])).toBe(0);
-    expect(unfused([13, 4, 0], 0)).toBeNull();
-    expect(unfused([3, 10, 4])).toBe(1);
-    expect(unfused([3, 5, 12])).toBeNull();
-    expect(nextPour([0, 2, 1])).toBe(1);
-    expect(nextPour([0, 0, 0])).toBeNull();
-    expect(nextPay([8, 2, 1])).toBe(0);
+    expect(unfused([13, 4, 0, 0])).toBe(0);
+    expect(unfused([13, 4, 0, 0], 0)).toBeNull();
+    expect(unfused([3, 10, 4, 0])).toBe(1);
+    expect(unfused([3, 5, 12, 0])).toBe(2);
+    expect(unfused([3, 5, 9, 1])).toBeNull();
+    expect(nextPour([0, 2, 1, 0])).toBe(1);
+    expect(nextPour([0, 0, 0, 0])).toBeNull();
+    expect(nextPay([8, 2, 1, 0])).toBe(0);
   });
 
   it('cracks only the nearest pile above a short one', () => {
     const owe = pilesOf(128);
     expect(checkCrack(pilesOf(403), owe, 0, 1)).toBe('empty');
     expect(checkCrack(pilesOf(403), owe, 0, 2)).toBe('ok');
-    expect(checkCrack([3, 10, 3], owe, 0, 1)).toBe('ok');
+    expect(checkCrack([3, 10, 3, 0], owe, 0, 1)).toBe('ok');
     expect(checkCrack(pilesOf(442), owe, 0, 2)).toBe('nearer');
     expect(checkCrack(pilesOf(449), owe, 0, 1)).toBe('enough');
     expect(checkCrack(pilesOf(449), owe, 1, 1)).toBe('below');
@@ -400,12 +479,21 @@ describe('score and pace', () => {
     expect(roundStars(4)).toBe(2);
     expect(roundStars(3)).toBe(1);
     expect(isMastered(mineLevels[0], 2)).toBe(true);
-    expect(isMastered(mineLevels[11], 2)).toBe(false);
+    expect(isMastered(mineLevel('mine-12')!, 2)).toBe(false);
   });
 
-  it('burns the lantern longer for adding and taking away', () => {
-    expect(oilSeconds('off', 'add')).toBe(0);
-    expect(oilSeconds('normal', 'add')).toBeGreaterThan(oilSeconds('normal', 'build'));
+  it('burns the lantern as long as the order takes, longest when relaxed', () => {
+    const level = mineLevel('mine-7')!;
+    const two = { kind: 'add', a: 456, b: 278 } as const;
+    const none = { kind: 'add', a: 321, b: 456 } as const;
+    expect(oilSeconds('off', two, level)).toBe(0);
+    expect(oilSeconds('normal', two, level)).toBeGreaterThan(oilSeconds('normal', none, level));
+    expect(oilSeconds('relaxed', two, level)).toBeGreaterThan(oilSeconds('normal', two, level));
+    expect(oilSeconds('normal', two, level)).toBeGreaterThan(oilSeconds('fast', two, level));
+    const build = mineLevel('mine-2')!;
+    expect(oilSeconds('normal', { kind: 'build', a: 999, b: 0 }, build)).toBeGreaterThan(
+      oilSeconds('normal', { kind: 'build', a: 111, b: 0 }, build),
+    );
     expect(parseMinePace('fast')).toBe('fast');
     expect(parseMinePace('nope')).toBe('off');
   });

@@ -5,6 +5,8 @@ import type { Place } from './mine-math';
 
 /** The cart's box in SVG units: its piles stand on the floor at `y`. */
 const CART = { width: 246, height: 64, y: 206 };
+/** Where shelf `index` of `count` stands across the cave wall, in SVG units. */
+const shelfX = (index: number, count: number) => 200 + (index - (count - 1) / 2) * 88;
 const CRYSTALS = [
   [34, 40, 0.9, -12],
   [72, 18, 0.6, 8],
@@ -68,8 +70,8 @@ const CRYSTALS = [
     @if (shelves(); as shelves) {
       @for (shelf of shelves; track shelf.value) {
         <g class="shelf" [class.is-picked]="frame().shelf === shelf.value">
-          <rect [attr.x]="shelf.x - 56" y="74" width="112" height="10" rx="3" />
-          <path [attr.d]="'M' + (shelf.x - 46) + ' 84v18M' + (shelf.x + 46) + ' 84v18'" />
+          <rect [attr.x]="shelf.x - 40" y="74" width="80" height="10" rx="3" />
+          <path [attr.d]="'M' + (shelf.x - 32) + ' 84v18M' + (shelf.x + 32) + ' 84v18'" />
           <rect class="tag" [attr.x]="shelf.x - 34" y="44" width="68" height="28" rx="8" />
           <text [attr.x]="shelf.x" y="64">{{ shelf.value }}</text>
         </g>
@@ -165,6 +167,16 @@ const CRYSTALS = [
                 <path class="bar-lines" d="M-3-34h6.5M-3-25.5h6.5M-3-17h6.5M-3-8.5h6.5" />
               </g>
             }
+            @case ('crystal') {
+              <rect
+                class="crystal-block"
+                [attr.x]="item.x - 22"
+                [attr.y]="cart.y - 48 + item.y"
+                width="44"
+                height="44"
+                rx="5"
+              />
+            }
             @case ('block') {
               <rect
                 class="block"
@@ -234,17 +246,14 @@ export class MineScene {
   protected readonly shelves = computed(() => {
     const shelves = this.frame().shelves;
     return shelves
-      ? [
-          { value: shelves[0], x: 112 },
-          { value: shelves[1], x: 300 },
-        ]
+      ? shelves.map((value, index) => ({ value, x: shelfX(index, shelves.length) }))
       : null;
   });
   protected readonly mainAt = computed(() => {
     const frame = this.frame();
     let x = frame.other ? 140 : 90;
     if (frame.phase === 'sent' && frame.shelves && frame.shelf !== null)
-      x += frame.shelf === frame.shelves[0] ? -40 : 40;
+      x += (shelfX(frame.shelves.indexOf(frame.shelf), frame.shelves.length) - 200) * 0.4;
     return `translate(${x} 0)`;
   });
   protected readonly flame = computed(() => {

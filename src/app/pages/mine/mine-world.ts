@@ -28,7 +28,7 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { MineFrame } from './mine-frame';
-import type { Piles, Place, TreasureKind } from './mine-math';
+import { SHELVES, type Piles, type Place, type TreasureKind } from './mine-math';
 import { Cart, CART, MineKit, Moss, treasureModel } from './mine-models';
 
 const DEG = Math.PI / 180;
@@ -36,7 +36,13 @@ const DEG = Math.PI / 180;
 const TREASURE_Y = CART.height + 1.0;
 /** How far a sent cart rolls off to the right before the next one comes in. */
 const ROLL_OFF = 10;
-const PLACES: readonly Place[] = [0, 1, 2];
+const PLACES: readonly Place[] = [0, 1, 2, 3];
+/** The bins only ever hold gems, bars and blocks: the giant crystal is always fused. */
+const BIN_PLACES: readonly Place[] = [0, 1, 2];
+/** Space between the rounding shelves, centre to centre. */
+const SHELF_GAP = 1.12;
+/** Where shelf `index` of `count` stands, from the cart's spot. */
+const shelfX = (index: number, count: number) => (index - (count - 1) / 2) * SHELF_GAP;
 
 /** A pile item on its way somewhere: an arc from one point to another, then it rests. */
 interface Flight {
@@ -79,14 +85,16 @@ const BACK_SCALE = 0.8;
  * puts it on a track behind, like the second line of a written sum, so the main cart can
  * fill the width.
  */
-function layoutFor(places: 2 | 3, adding: boolean, narrow: boolean) {
+function layoutFor(places: 2 | 3 | 4, adding: boolean, narrow: boolean) {
   if (adding && !narrow)
-    return places === 3
-      ? { moss: -4.05, other: -1.75, otherZ: 0, main: 1.45, otherScale: 0.66 }
-      : { moss: -3.2, other: -1.35, otherZ: 0, main: 1.25, otherScale: 0.7 };
-  const main = places === 3 ? 0.55 : 0.5;
+    return places === 4
+      ? { moss: -4.75, other: -2.15, otherZ: 0, main: 1.75, otherScale: 0.6 }
+      : places === 3
+        ? { moss: -4.05, other: -1.75, otherZ: 0, main: 1.45, otherScale: 0.66 }
+        : { moss: -3.2, other: -1.35, otherZ: 0, main: 1.25, otherScale: 0.7 };
+  const main = places === 2 ? 0.5 : 0.55;
   return {
-    moss: places === 3 ? -2.75 : -2.2,
+    moss: places === 4 ? -3.25 : places === 3 ? -2.75 : -2.2,
     other: adding ? main : -6,
     otherZ: adding ? BACK_Z : 0,
     main,
@@ -420,7 +428,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const ledge = kit.block(dark, 1, 0.12, 1.1, 0, 0.62, 0);
     ledge.name = 'ledge';
     this.bins.add(ledge);
-    for (const place of PLACES) {
+    for (const place of BIN_PLACES) {
       const bin = new Group();
       bin.add(
         kit.block(wood, 0.86, 0.08, 0.66, 0, 0.04, 0),
@@ -456,12 +464,12 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
   private buildShelves() {
     const kit = this.kit;
     const wood = kit.mat('#8a5a32', { roughness: 0.9 });
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < SHELVES; i++) {
       const shelf = new Group();
       shelf.add(
-        kit.block(wood, 1.3, 0.1, 0.4, 0, 0, 0),
-        kit.block(wood, 0.08, 0.3, 0.08, -0.5, -0.18, -0.12),
-        kit.block(wood, 0.08, 0.3, 0.08, 0.5, -0.18, -0.12),
+        kit.block(wood, 1.0, 0.1, 0.4, 0, 0, 0),
+        kit.block(wood, 0.08, 0.3, 0.08, -0.38, -0.18, -0.12),
+        kit.block(wood, 0.08, 0.3, 0.08, 0.38, -0.18, -0.12),
       );
       const label = new TextLabel('', {
         fill: '#fff4dc',
@@ -497,7 +505,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.scene.add(this.roomShelf);
   }
 
-  private makeCarts(places: 2 | 3) {
+  private makeCarts(places: 2 | 3 | 4) {
     for (const cart of [this.main, this.other]) if (cart) this.scene.remove(cart.root);
     this.main = new Cart(this.kit, places);
     this.other = new Cart(this.kit, places);
@@ -573,7 +581,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.spots = layoutFor(this.main.places, kind === 'add', narrow);
     this.other.root.scale.setScalar(this.spots.otherScale);
     const right = this.spots.main + this.main.width / 2;
-    this.lantern.position.set(right - 0.1, kind === 'round' ? 2.45 : 2.05, -1.0);
+    this.lantern.position.set(right - 0.1, 2.05, -1.0);
     this.bins.position.x = this.spots.main;
     this.roomShelf.position.set(this.spots.moss + 0.1, 1.9, -2.0);
   }
@@ -642,7 +650,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       0.1,
     );
     const ten = pile.meshes.splice(pile.meshes.length - 10, 10);
-    const radius = place === 0 ? 0.42 : 0.5;
+    const radius = place === 0 ? 0.42 : place === 1 ? 0.5 : 0.62;
     ten.forEach((mesh, index) => {
       const angle = (index / 10) * Math.PI * 2 + Math.PI / 2;
       const spot = centre
@@ -679,10 +687,11 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       grow: true,
       land: true,
     });
-    const color = place === 0 ? '#ff9ec0' : '#9fd0ff';
-    this.flashAt(centre, this.main, snap, color, place === 0 ? 1 : 1.4);
-    this.burst(centre, this.main, snap, color, place === 0 ? 18 : 26);
-    this.nudge(centre, this.main, snap, place === 0 ? 0.35 : 0.5, 0);
+    // The bigger the piece, the bigger the moment: a giant crystal is a thousand.
+    const color = ['#ff9ec0', '#9fd0ff', '#ffe08a'][place];
+    this.flashAt(centre, this.main, snap, color, [1, 1.4, 2][place]);
+    this.burst(centre, this.main, snap, color, [18, 26, 40][place]);
+    this.nudge(centre, this.main, snap, [0.35, 0.5, 0.6][place], place === 2 ? 0.06 : 0);
   }
 
   /**
@@ -699,7 +708,8 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       CART.height + 0.7,
       0.1,
     );
-    const block = place === 2;
+    const block = place >= 2;
+    const giant = place === 3;
     const mesh = pile.meshes.pop();
     if (mesh)
       this.fly({
@@ -710,7 +720,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         duration: 0.6,
         arc: 0.25,
         vanish: true,
-        shake: block ? 0.07 : 0.045,
+        shake: giant ? 0.09 : block ? 0.07 : 0.045,
       });
     const split = t + 0.55;
     const target = this.mainPiles[down];
@@ -727,10 +737,10 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         land: i === 9,
       });
     }
-    const color = block ? '#d6c2ff' : '#9fd0ff';
-    this.flashAt(point, this.main, split, color, block ? 1.6 : 1.1);
-    this.burst(point, this.main, split, color, block ? 30 : 18);
-    this.nudge(point, this.main, split, 0.2, block ? 0.1 : 0.06);
+    const color = giant ? '#ffe08a' : block ? '#d6c2ff' : '#9fd0ff';
+    this.flashAt(point, this.main, split, color, giant ? 2 : block ? 1.6 : 1.1);
+    this.burst(point, this.main, split, color, giant ? 40 : block ? 30 : 18);
+    this.nudge(point, this.main, split, 0.2, giant ? 0.14 : block ? 0.1 : 0.06);
   }
 
   /** The second cart's pile tips over into the main cart, piece by piece. */
@@ -789,7 +799,9 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const t = this.elapsed;
     this.cheerAt = t;
     const toShelf = frame.shelves && frame.shelf !== null;
-    const shift = toShelf ? (frame.shelf === frame.shelves![0] ? -1.25 : 1.25) : ROLL_OFF;
+    const shelves = frame.shelves ?? [];
+    // Toward its shelf, not all the way: the cart stays in the frame under the treasure.
+    const shift = toShelf ? shelfX(shelves.indexOf(frame.shelf!), shelves.length) * 0.5 : ROLL_OFF;
     if (!this.calm)
       this.ride = {
         from: 0,
@@ -886,9 +898,12 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     });
     this.shelves.visible = !!frame.shelves;
     if (frame.shelves) {
-      frame.shelves.forEach((value, index) => {
-        this.shelfLabels[index].update(String(value));
-        this.shelfPlanks[index].position.set(this.spots.main + (index ? 1.2 : -1.2), 1.45, -1.5);
+      const count = frame.shelves.length;
+      this.shelfPlanks.forEach((plank, index) => {
+        plank.visible = index < count;
+        if (index >= count) return;
+        this.shelfLabels[index].update(String(frame.shelves![index]));
+        plank.position.set(this.spots.main + shelfX(index, count), 1.45, -1.5);
       });
     }
     const room = Math.min(24, frame.room);
@@ -925,8 +940,9 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const camera = this.camera;
     camera.clearViewOffset();
     const aspect = this.width / this.height;
-    // A narrow board (an upright phone) frames the carts only: Moss steps behind them.
-    const narrow = aspect < 1.6;
+    // A narrow board (an upright phone) frames the carts only: Moss steps behind them. A
+    // four-pile cart is so long that the second cart rides behind it on all but the widest.
+    const narrow = aspect < (this.main.places === 4 ? 2.3 : 1.6);
     this.placeSet(narrow);
     const kind = this.frame?.kind;
     const beside = kind === 'add' && !narrow;
@@ -941,7 +957,11 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
       this.moss.root.rotation.y = 0.35;
       this.sack.position.set(mossBack.x + 0.3, 0, mossBack.z + 0.75);
       this.lantern.position.set(this.spots.main + this.main.width / 2 - 0.2, 1.8, -2.0);
-    } else {
+    }
+    // Rounding: the lantern hangs past the last shelf, so it never covers a shelf's number.
+    if (kind === 'round')
+      this.lantern.position.set(this.spots.main + shelfX(SHELVES - 1, SHELVES) + 0.8, 2.2, -1.5);
+    if (!narrow) {
       this.moss.root.position.set(this.spots.moss, 0, 0.25);
       this.moss.root.rotation.y = 0.45;
       this.sack.position.set(this.spots.moss + 0.75, 0, 0.75);
@@ -976,7 +996,10 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         new Vector3(main + this.main.width / 2, 1.25, -1.9),
       );
     if (kind === 'round')
-      points.push(new Vector3(main - 1.9, 2.05, -1.5), new Vector3(main + 1.9, 2.05, -1.5));
+      points.push(
+        new Vector3(main + shelfX(0, SHELVES) - 0.55, 2.05, -1.5),
+        new Vector3(main + shelfX(SHELVES - 1, SHELVES) + 1.0, 2.5, -1.5),
+      );
     const centre = (Math.min(left, ...points.map((p) => p.x)) + right) / 2;
     // 40° on a wide board, steeper as it gets taller: about 52° on a phone, 62° when square.
     const pitch = (40 + 22 * clamp01((1.8 - aspect) / 0.6)) * DEG;

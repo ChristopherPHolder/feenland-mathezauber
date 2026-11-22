@@ -103,7 +103,7 @@ describe('The Gem Mine', () => {
   it('opens on the level card with the film, the lantern choice and the treasure room', () => {
     const fixture = setup('mine-5');
     const host = element(fixture);
-    expect(host.querySelectorAll('.level-pill')).toHaveLength(12);
+    expect(host.querySelectorAll('.level-pill')).toHaveLength(13);
     expect(host.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('5');
     expect(host.querySelector('app-mine-demo')).not.toBeNull();
     expect(host.querySelectorAll('.pace-choice')).toHaveLength(4);
@@ -121,7 +121,7 @@ describe('The Gem Mine', () => {
     press(fixture, en.addBlocks, 2);
     press(fixture, en.addBars, 4);
     press(fixture, en.addGems, 3);
-    expect(cart(fixture)).toEqual([3, 4, 2]);
+    expect(cart(fixture)).toEqual([3, 4, 2, 0]);
     press(fixture, en.send);
     expect(internals(fixture).round().phase).toBe('sent');
     expect(status(fixture)).toContain('Sent!');
@@ -148,15 +148,15 @@ describe('The Gem Mine', () => {
     start(fixture);
     useOrder(fixture, { kind: 'add', a: 38, b: 5 });
     press(fixture, en.pourGems);
-    expect(cart(fixture)).toEqual([13, 3, 0]);
+    expect(cart(fixture)).toEqual([13, 3, 0, 0]);
     vi.advanceTimersByTime(20000);
     fixture.detectChanges();
-    expect(cart(fixture)).toEqual([13, 3, 0]);
+    expect(cart(fixture)).toEqual([13, 3, 0, 0]);
     press(fixture, en.countCart);
     expect(status(fixture)).toBe(en.forgotFuseGems);
     expect(element(fixture).querySelector('.regroup.is-shimmer')).not.toBeNull();
     press(fixture, en.fuseGems);
-    expect(cart(fixture)).toEqual([3, 4, 0]);
+    expect(cart(fixture)).toEqual([3, 4, 0, 0]);
     press(fixture, en.countCart);
     expect(internals(fixture).round().phase).toBe('answer');
     press(fixture, '43');
@@ -204,7 +204,7 @@ describe('The Gem Mine', () => {
     useOrder(fixture, { kind: 'add', a: 38, b: 5 });
     press(fixture, en.fuseGems);
     expect(status(fixture)).toBe(en.notTenGems);
-    expect(cart(fixture)).toEqual([8, 3, 0]);
+    expect(cart(fixture)).toEqual([8, 3, 0, 0]);
   });
 
   it('cracks a bar when the gems run short, only when the child taps it', () => {
@@ -213,11 +213,11 @@ describe('The Gem Mine', () => {
     useOrder(fixture, { kind: 'sub', a: 42, b: 7 });
     press(fixture, 'Pay 7 gems');
     expect(status(fixture)).toBe(en.shortGems);
-    expect(cart(fixture)).toEqual([2, 4, 0]);
+    expect(cart(fixture)).toEqual([2, 4, 0, 0]);
     press(fixture, en.crackBars);
-    expect(cart(fixture)).toEqual([12, 3, 0]);
+    expect(cart(fixture)).toEqual([12, 3, 0, 0]);
     press(fixture, 'Pay 7 gems');
-    expect(cart(fixture)).toEqual([5, 3, 0]);
+    expect(cart(fixture)).toEqual([5, 3, 0, 0]);
     expect(internals(fixture).round().phase).toBe('answer');
     press(fixture, '45');
     expect(status(fixture)).toBe(en.noCrack);
@@ -232,13 +232,13 @@ describe('The Gem Mine', () => {
     press(fixture, en.crackBars);
     expect(status(fixture)).toBe(en.crackEmptyBars);
     press(fixture, en.crackBlocks);
-    expect(cart(fixture)).toEqual([3, 10, 3]);
+    expect(cart(fixture)).toEqual([3, 10, 3, 0]);
     press(fixture, en.crackBars);
-    expect(cart(fixture)).toEqual([13, 9, 3]);
+    expect(cart(fixture)).toEqual([13, 9, 3, 0]);
     press(fixture, 'Pay 8 gems');
     press(fixture, 'Pay 2 bars');
     press(fixture, 'Pay 1 block');
-    expect(cart(fixture)).toEqual([5, 7, 2]);
+    expect(cart(fixture)).toEqual([5, 7, 2, 0]);
     expect(internals(fixture).round().phase).toBe('answer');
     for (const digit of ['2', '7', '5']) press(fixture, digit);
     press(fixture, en.ok);
@@ -251,16 +251,67 @@ describe('The Gem Mine', () => {
     useOrder(fixture, { kind: 'sub', a: 48, b: 7 });
     press(fixture, en.crackBars);
     expect(status(fixture)).toBe(en.crackEnough);
-    expect(cart(fixture)).toEqual([8, 4, 0]);
+    expect(cart(fixture)).toEqual([8, 4, 0, 0]);
   });
 
-  it('rolls a number to the nearer shelf, with the rule as the only hint', () => {
+  it('rolls a number to the nearer of four shelves, with the rule as the only hint', () => {
     const fixture = setup('mine-11');
     start(fixture);
     useOrder(fixture, { kind: 'round', a: 347, b: 10 });
+    const shelves = [...element(fixture).querySelectorAll('.shelf-button')].map((b) =>
+      b.textContent!.trim(),
+    );
+    expect(shelves).toEqual(['320', '330', '340', '350']);
+    press(fixture, '320');
+    expect(status(fixture)).toBe(`${en.bumped} ${en.roundFar}`);
     press(fixture, '340');
     expect(status(fixture)).toBe(`${en.bumped} ${en.roundTen}`);
+    // A slip never takes a shelf away, so the halo can't end up on the answer alone.
+    expect(element(fixture).querySelectorAll('.shelf-button:not([disabled])')).toHaveLength(4);
     press(fixture, '350');
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('fuses 999 + 1 all the way into a giant crystal, one tap at a time', () => {
+    const fixture = setup('mine-13');
+    start(fixture);
+    useOrder(fixture, { kind: 'add', a: 999, b: 1 });
+    // The giant crystal never fuses, so its pad stays out and three pads keep their room.
+    expect(element(fixture).querySelectorAll('.pile')).toHaveLength(3);
+    press(fixture, en.pourGems);
+    expect(cart(fixture)).toEqual([10, 9, 9, 0]);
+    press(fixture, en.fuseGems);
+    press(fixture, en.countCart);
+    expect(status(fixture)).toBe(en.forgotFuseBars);
+    press(fixture, en.fuseBars);
+    press(fixture, en.countCart);
+    expect(status(fixture)).toBe(en.forgotFuseBlocks);
+    press(fixture, en.fuseBlocks);
+    expect(cart(fixture)).toEqual([0, 0, 0, 1]);
+    press(fixture, en.countCart);
+    expect(status(fixture)).toBe(en.askCount4);
+    for (const digit of ['1', '0', '0', '0']) press(fixture, digit);
+    press(fixture, en.ok);
+    expect(internals(fixture).round().phase).toBe('sent');
+  });
+
+  it('cracks the giant crystal for 1000 − 1, asking about each pile above', () => {
+    const fixture = setup('mine-13');
+    start(fixture);
+    useOrder(fixture, { kind: 'sub', a: 1000, b: 1 });
+    press(fixture, 'Pay 1 gem');
+    expect(status(fixture)).toBe(en.shortGems);
+    press(fixture, en.crackBars);
+    expect(status(fixture)).toBe(en.crackEmptyBars);
+    press(fixture, en.crackBlocks);
+    expect(status(fixture)).toBe(en.crackEmptyBlocksUp);
+    press(fixture, en.crackCrystals);
+    press(fixture, en.crackBlocks);
+    press(fixture, en.crackBars);
+    expect(cart(fixture)).toEqual([10, 9, 9, 0]);
+    press(fixture, 'Pay 1 gem');
+    for (const digit of ['9', '9', '9']) press(fixture, digit);
+    press(fixture, en.ok);
     expect(internals(fixture).round().phase).toBe('sent');
   });
 
@@ -339,12 +390,12 @@ describe('The Gem Mine', () => {
     const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     expect(element(fixture).querySelector('.lantern-chip')).not.toBeNull();
-    step(fixture, 17000);
+    // The oil lasts as long as the order takes on Fast: about 15 s for a first-level build.
+    step(fixture, 30000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.lanternOut);
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
-    step(fixture, 1500);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.lantern-chip.relit')).not.toBeNull();
   });
