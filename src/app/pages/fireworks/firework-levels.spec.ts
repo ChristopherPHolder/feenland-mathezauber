@@ -4,6 +4,8 @@ import {
   adaptLook,
   createPattern,
   createRound,
+  ENCORE_GAP,
+  FINALE,
   fireworkLevel,
   fireworkLevels,
   fireworkPoints,
@@ -20,6 +22,7 @@ import {
   SLOW_LOOK,
   startLook,
   waysToSee,
+  withEncore,
 } from './firework-levels';
 import { BOOK_SHAPES, shapePoints } from './firework-shapes';
 
@@ -184,14 +187,25 @@ describe('firework patterns', () => {
 });
 
 describe('the look time', () => {
-  const level = fireworkLevel('fireworks-3')!;
+  const level = fireworkLevel('fireworks-1')!;
 
-  it('starts at the pace’s base, shorter on the grand show levels', () => {
+  it('starts at the pace’s base on level 1', () => {
     expect(startLook('gentle', level).seconds).toBe(3);
     expect(startLook('glow', level).seconds).toBe(2);
     expect(startLook('pop', level).seconds).toBe(1.5);
-    expect(startLook('glow', fireworkLevel('fireworks-11')!).seconds).toBe(1.7);
-    expect(startLook('glow', fireworkLevel('fireworks-12')!).seconds).toBe(1.5);
+  });
+
+  it('gets quicker level by level, too short to count one by one on the grand show', () => {
+    for (const pace of PACES) {
+      const looks = fireworkLevels.map((l) => startLook(pace.id, l).seconds);
+      for (let i = 1; i < looks.length; i++) expect(looks[i]).toBeLessThanOrEqual(looks[i - 1]);
+      expect(looks.at(-1)).toBeLessThan(looks[0]);
+      // A strong child can still go quicker than the last level starts.
+      expect(looks.at(-1)).toBeGreaterThan(pace.min);
+    }
+    expect(startLook('gentle', fireworkLevel('fireworks-12')!).seconds).toBe(1.9);
+    expect(startLook('glow', fireworkLevel('fireworks-12')!).seconds).toBe(1.3);
+    expect(startLook('pop', fireworkLevel('fireworks-12')!).seconds).toBe(0.9);
   });
 
   it('shortens after three first looks in a row, and lengthens after a miss or a peek', () => {
@@ -300,6 +314,56 @@ describe('points, stars and help', () => {
           if (way.kind === 'parts')
             expect(sum(way.parts)).toBe(kind === 'makeTen' ? 10 : pattern.answer);
       }
+  });
+
+  it('offers each way once, whatever the order of its parts', () => {
+    for (const kind of KINDS)
+      for (const pattern of many(kind, 60)) {
+        const parts = waysToSee(pattern, seeded(4))
+          .filter((way) => way.kind === 'parts')
+          .map((way) => [...way.parts].sort((a, b) => a - b).join('+'));
+        expect(new Set(parts).size).toBe(parts.length);
+      }
+  });
+});
+
+describe('encores', () => {
+  const level = fireworkLevel('fireworks-10')!;
+
+  it('brings a missed number back a few fireworks later, in a fresh picture', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const round = createRound(level, seeded(seed));
+      const after = withEncore(round, 2, level.jitter, seeded(seed + 100));
+      const changed = after.flatMap((pattern, i) => (pattern === round[i] ? [] : [i]));
+      expect(changed).toHaveLength(1);
+      const [at] = changed;
+      expect(at).toBeGreaterThanOrEqual(4);
+      expect(at).toBeLessThan(FINALE);
+      expect(Math.abs(at - 2 - ENCORE_GAP)).toBeLessThanOrEqual(3);
+      expect(after[at].encore).toBe(true);
+      expect(after[at].kind).toBe(round[2].kind);
+      expect(after[at].answer).toBe(round[2].answer);
+      // Never right next to the same answer.
+      expect(after[at - 1].answer).not.toBe(round[2].answer);
+      expect(after[at + 1].answer).not.toBe(round[2].answer);
+    }
+  });
+
+  it('never touches the finale, and leaves a round alone with no room left', () => {
+    const round = createRound(level, seeded(9));
+    expect(withEncore(round, FINALE - 2, true, seeded(1))).toBe(round);
+    expect(withEncore(round, FINALE - 1, true, seeded(1))).toBe(round);
+    const after = withEncore(round, 8, true, seeded(1));
+    expect(after[FINALE]).toBe(round[FINALE]);
+  });
+
+  it('does not replace an encore with another one', () => {
+    let round: readonly Pattern[] = createRound(level, seeded(11));
+    round = withEncore(round, 0, true, seeded(2));
+    const first = round.findIndex((pattern) => pattern.encore);
+    round = withEncore(round, 1, true, seeded(3));
+    expect(round[first].encore).toBe(true);
+    expect(round.filter((pattern) => pattern.encore)).toHaveLength(2);
   });
 });
 
