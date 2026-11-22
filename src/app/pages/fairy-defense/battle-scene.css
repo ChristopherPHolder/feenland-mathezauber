@@ -608,6 +608,10 @@
   .wave {
     padding-inline: 9px;
   }
+  /* A missed fact that comes back adds a dot, so the dots sit closer on a phone. */
+  .encounter-track {
+    gap: 4px;
+  }
   .battle-actions {
     gap: 4px;
   }
