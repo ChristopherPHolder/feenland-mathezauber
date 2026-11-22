@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
 import { RacerId, RacerState } from './race';
@@ -54,6 +55,11 @@ import { sameHorse } from './horse';
       width: 100%;
       height: 100%;
       display: block;
+    }
+    /* A lost GL context (memory pressure on a tablet) shows the plain track colours until the
+       browser restores it and the world draws again. */
+    :host(.is-lost) canvas {
+      visibility: hidden;
     }
     .sr-only {
       position: absolute;
@@ -133,6 +139,7 @@ import { sameHorse } from './horse';
     '[class.finished]': 'finished()',
     '[class.rainbow]': 'rainbow()',
     '[class.stumbling]': 'stumbling()',
+    '[class.is-lost]': 'lost()',
   },
 })
 export class RaceScene {
@@ -151,6 +158,7 @@ export class RaceScene {
   readonly stumbles = input(0);
   readonly countdown = input<string | null>(null);
   protected readonly confetti = Array.from({ length: 16 }, (_, index) => index);
+  protected readonly lost = signal(false);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
@@ -230,6 +238,9 @@ export class RaceScene {
       return;
     }
     this.built = course;
+    this.lost.set(false);
+    this.canvasEl.addEventListener('webglcontextlost', () => this.lost.set(true));
+    this.canvasEl.addEventListener('webglcontextrestored', () => this.lost.set(false));
     this.world.setNames(this.names());
     this.world.setFrame(this.frame);
   }

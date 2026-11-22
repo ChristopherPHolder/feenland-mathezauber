@@ -6,12 +6,14 @@ import {
   Euler,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Quaternion,
   SphereGeometry,
   TorusGeometry,
   Vector3,
@@ -1456,30 +1458,34 @@ function addPatches(body: Group, mark: Material) {
     body.add(patch);
   }
 }
-/** Tiny glowing stars scattered all round a galaxy coat's body. */
-function addStars(body: Group) {
-  const star = new MeshBasicMaterial({ color: '#fff6d8' });
+/** How many stars glow on a galaxy coat. */
+export const GALAXY_STARS = 46;
+/** Tiny glowing stars scattered all round a galaxy coat's body, drawn as one instanced mesh. */
+function addStars(body: Group): InstancedMesh {
+  const stars = new InstancedMesh(BALL, new MeshBasicMaterial({ color: '#fff6d8' }), GALAXY_STARS);
+  const place = new Matrix4();
+  const at = new Vector3();
+  const scale = new Vector3();
+  const upright = new Quaternion();
   // A fixed scatter, so a galaxy horse looks the same in every race.
   let seed = 7;
   const next = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  for (let index = 0; index < 46; index++) {
+  for (let index = 0; index < GALAXY_STARS; index++) {
     // The middle rings only, where the barrel is round and a star sits flush on it.
     const ring = BODY[2 + Math.floor(next() * (BODY.length - 5))];
     const angle = next() * Math.PI * 2;
     const size = 0.012 + next() * 0.014;
-    body.add(
-      blob(
-        size,
-        size,
-        size,
-        star,
-        Math.cos(angle) * ring.rx * 1.005,
-        ring.y + Math.sin(angle) * ring.ry * 1.005,
-        ring.z + (next() - 0.5) * 0.12,
-      ),
+    at.set(
+      Math.cos(angle) * ring.rx * 1.005,
+      ring.y + Math.sin(angle) * ring.ry * 1.005,
+      ring.z + (next() - 0.5) * 0.12,
     );
+    stars.setMatrixAt(index, place.compose(at, upright, scale.setScalar(size)));
   }
+  stars.computeBoundingSphere();
+  body.add(stars);
+  return stars;
 }
