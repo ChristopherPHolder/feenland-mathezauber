@@ -363,28 +363,59 @@ function chooseMissing(
     }
   }
 }
+/** A wall of numbers that fits the level, or undefined when this roll breaks a rule. */
+function rollRows(rules: LevelRules, random: Random): number[][] | undefined {
+  const scale = rules.tens ? 10 : 1;
+  const bottom = Array.from(
+    { length: rules.rowCount },
+    () => randomInt(random, rules.minBottom, rules.maxBottom) * scale,
+  );
+  if (
+    bottom.filter((value) => value === 0).length > 1 ||
+    bottom.every((value) => value < 2 * scale)
+  )
+    return undefined;
+  const rows = buildRows(bottom);
+  return rows[rows.length - 1]![0]! > rules.maxTop ? undefined : rows;
+}
 /** Deterministic for a given random source; always returns a uniquely solvable wall. */
 export function generateWall(level: WallLevel, random: Random = Math.random): Wall {
   const rules = rulesFor(level);
-  const scale = rules.tens ? 10 : 1;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const bottom = Array.from(
-      { length: rules.rowCount },
-      () => randomInt(random, rules.minBottom, rules.maxBottom) * scale,
-    );
-    if (
-      bottom.filter((value) => value === 0).length > 1 ||
-      bottom.every((value) => value < 2 * scale)
-    )
-      continue;
-    const rows = buildRows(bottom);
-    if (rows[rows.length - 1]![0]! > rules.maxTop) continue;
+    const rows = rollRows(rules, random);
+    if (!rows) continue;
     const wall: Wall = { level, rows, missing: chooseMissing(rules, rows, random) };
     if (isSolvable(wall) && deepEnough(rules, wall)) return wall;
   }
   // Every level has plenty of valid walls; this fallback keeps the type honest.
   const rows = buildRows([3, 4, 5, 2].slice(0, rules.rowCount));
   return { level, rows, missing: [{ row: rows.length - 1, col: 0 }] };
+}
+/**
+ * A fix-up wall: the same bricks hidden as in `missed`, so the child meets the same puzzle
+ * again, but with new numbers. Which bricks can be worked out, and in which order, depends only
+ * on where the gaps are, so the new wall needs the same steps as the one the child got wrong.
+ */
+export function fixUpWall(missed: Wall, random: Random = Math.random): Wall {
+  const rules = rulesFor(missed.level);
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const rows = rollRows(rules, random);
+    if (!rows || rows[0]!.join() === missed.rows[0]!.join()) continue;
+    const wall: Wall = { level: missed.level, rows, missing: missed.missing };
+    if (isSolvable(wall)) return wall;
+  }
+  return missed;
+}
+/**
+ * The wall to bring back at the end of a run: the one the child missed most often (the earlier
+ * one on a tie), or undefined after a run without mistakes. `misses` counts misses per wall.
+ */
+export function wallToFixUp(walls: readonly Wall[], misses: readonly number[]): Wall | undefined {
+  let worst: number | undefined;
+  misses.forEach((count, index) => {
+    if (count > 0 && walls[index] && (worst === undefined || count > misses[worst]!)) worst = index;
+  });
+  return worst === undefined ? undefined : walls[worst];
 }
 /** Avoid showing the same wall twice in a row within a world. */
 export function generateWorld(level: WallLevel, random: Random = Math.random): readonly Wall[] {
@@ -400,7 +431,33 @@ export function generateWorld(level: WallLevel, random: Random = Math.random): r
 export type Hint =
   | { readonly kind: 'add'; readonly left: number; readonly right: number }
   | { readonly kind: 'complete'; readonly known: number; readonly target: number }
-  | { readonly kind: 'fillOther' };
+  | { readonly kind: 'fillOther' }
+  /** The child added the brick above and its neighbour instead of taking one from the other. */
+  | { readonly kind: 'addedInstead'; readonly known: number; readonly target: number }
+  /** The child took one brick below from the other instead of adding them. */
+  | { readonly kind: 'tookAway'; readonly left: number; readonly right: number };
+/**
+ * Reads a wrong answer for a known slip: on a brick found by taking away (12 + ? = 22), 34 means
+ * the child added 12 and 22; on a brick found by adding (5 + 3), 2 means they took 3 from 5.
+ * The hint it returns names the rule and the bricks again, never the brick's value.
+ */
+export function slipFor(
+  wall: Wall,
+  brick: BrickId,
+  filled: readonly BrickId[],
+  answer: number,
+): Hint | undefined {
+  const hint = hintFor(wall, brick, filled);
+  if (hint.kind === 'complete' && answer === hint.known + hint.target)
+    return { kind: 'addedInstead', known: hint.known, target: hint.target };
+  if (
+    hint.kind === 'add' &&
+    answer === Math.abs(hint.left - hint.right) &&
+    answer !== hint.left + hint.right
+  )
+    return { kind: 'tookAway', left: hint.left, right: hint.right };
+  return undefined;
+}
 /**
  * Explain how to find one brick from the bricks that are currently visible. A hint names the
  * rule and the two bricks it uses, never the brick's own value: the child does the maths.

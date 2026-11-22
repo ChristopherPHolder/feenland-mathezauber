@@ -15,13 +15,17 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
-import { Icon } from '@feenland/ui';
+import { CoachDialog, Icon } from '@feenland/ui';
+import { saved } from '../../core/saved';
 import { GameAudio } from '../../shared/game-audio';
 import { GameMusic } from '../../shared/game-music';
 import { PlaytestStore } from '../../core/playtest-store';
 import {
   BrickId,
   canWorkOut,
+  fixUpWall,
+  slipFor,
+  wallToFixUp,
   DUST_EVERY,
   firstBrick,
   FREEZE_MS,
@@ -59,6 +63,7 @@ import { WallTroll } from './wall-troll';
 import { WallTrollTrack } from './wall-troll-track';
 import { wallText } from './wall-text';
 import { WallReward } from './wall-reward';
+import { WallStartDemo } from './wall-start-demo';
 type Feedback =
   | { readonly kind: 'idle' }
   | { readonly kind: 'correct'; readonly value: number; readonly streak: number }
@@ -75,6 +80,8 @@ type Feedback =
       readonly perfect: boolean;
     };
 const TICK_MS = 100;
+/** Set once the "where do I start?" film has been shown on this device. */
+const START_DEMO_KEY = 'feenland.number-wall.start-demo';
 @Component({
   selector: 'app-number-wall',
   imports: [
@@ -86,6 +93,8 @@ const TICK_MS = 100;
     WallTroll,
     WallTrollTrack,
     WallReward,
+    WallStartDemo,
+    CoachDialog,
     ThreeStage,
     NgOptimizedImage,
   ],
@@ -119,7 +128,7 @@ export class NumberWallComponent {
   );
   protected readonly stars = [1, 2, 3] as const;
   protected readonly confetti = Array.from({ length: 12 }, (_, index) => index);
-  /** Walls in the current level's run. */
+  /** Walls in the current level's run, not counting a fix-up wall at the end. */
   protected readonly total = computed(() => wallsFor(this.level()));
   protected readonly maxDust = MAX_DUST;
   protected readonly maxHearts = MAX_HEARTS;
@@ -129,6 +138,23 @@ export class NumberWallComponent {
   protected readonly walls = signal<readonly Wall[]>([]);
   protected readonly wallIndex = signal(0);
   protected readonly wall = computed(() => this.walls()[this.wallIndex()]);
+  /** Misses per wall in this run, by wall index; a wall the troll knocked down keeps its count. */
+  private readonly wallMissCounts = signal<readonly number[]>([]);
+  /** The wall on screen is the fix-up wall: a missed wall's shape again, after the run. */
+  protected readonly fixingUp = computed(() => this.wallIndex() >= this.total());
+  /** The run's last wall is built and a missed wall's shape comes back next. */
+  protected readonly fixUpNext = computed(
+    () =>
+      this.built() &&
+      !this.fixingUp() &&
+      this.wallIndex() + 1 >= this.walls().length &&
+      !!wallToFixUp(this.walls(), this.wallMissCounts()),
+  );
+  /** The levels that hide bricks above and below: finding where to start is the new step. */
+  protected readonly findsStart = computed(() => rulesFor(this.level()).pattern === 'mixed');
+  /** The "where do I start?" film is open; the troll waits and the keys rest. */
+  protected readonly coaching = signal(false);
+  private readonly startDemoSeen = saved(START_DEMO_KEY, (stored) => stored === true);
   /** Every brick the child had to find in this level, for the first-try reward. */
   protected readonly totalBricks = computed(() =>
     this.walls().reduce((sum, wall) => sum + wall.missing.length, 0),
@@ -174,6 +200,8 @@ export class NumberWallComponent {
   /** Nothing can be typed while the wall is celebrated or lies in pieces. */
   protected readonly locked = computed(() => this.built() || this.crumbled());
   protected readonly wallsDone = computed(() => this.wallIndex() + (this.built() ? 1 : 0));
+  /** Walls the castle shows as built: a fix-up wall rebuilds a wall, it adds no tower floor. */
+  protected readonly castleDone = computed(() => Math.min(this.wallsDone(), this.total()));
   protected readonly combo = computed(() => (this.streak() >= DUST_EVERY ? this.streak() : 0));
   protected readonly trollAsleep = computed(() => this.frozenMs() > 0);
   /** How much of the fairy-dust nap is left, from 1 down to 0, for the troll's sleep timer. */
@@ -234,7 +262,7 @@ export class NumberWallComponent {
         return this.t('wallTrollCrumbled');
       case 'built':
         return [
-          this.t('wallBuilt'),
+          this.fixingUp() ? this.t('wallFixUpBuilt') : this.t('wallBuilt'),
           feedback.gems === 1 ? this.t('wallGemWon') : this.t('wallGemsWon', { n: feedback.gems }),
           feedback.fast ? this.t('wallFast') : '',
           feedback.perfect ? this.t('wallPerfect') : '',
@@ -263,7 +291,7 @@ export class NumberWallComponent {
       combo: this.combo() > 0,
       built: this.built(),
       crumbled: this.crumbled(),
-      wallsDone: this.wallsDone(),
+      wallsDone: this.castleDone(),
       total: this.total(),
       troll: this.trollProgress(),
       trollAsleep: this.trollAsleep(),
@@ -329,8 +357,23 @@ export class NumberWallComponent {
     this.streak.set(0);
     this.hearts.set(MAX_HEARTS);
     this.knockedDown.set(0);
+    this.wallMissCounts.set([]);
     this.phase.set('playing');
+    // The first wall of a find-where-to-start level opens with the film, once per device.
+    this.coaching.set(this.findsStart() && !this.startDemoSeen());
     this.beginWall();
+  }
+  protected openStartDemo() {
+    if (this.coaching() || this.phase() !== 'playing') return;
+    this.coaching.set(true);
+    this.stopTroll();
+  }
+  protected closeStartDemo() {
+    if (!this.coaching()) return;
+    this.coaching.set(false);
+    this.startDemoSeen.set(true);
+    this.startTroll();
+    this.scene()?.nativeElement.focus({ preventScroll: true });
   }
   private beginWall() {
     const wall = this.wall();
@@ -354,7 +397,7 @@ export class NumberWallComponent {
     this.stopTroll();
     const wall = this.wall();
     const seconds = wall && trollSeconds(this.pace(), wall.missing.length);
-    if (!seconds || this.locked() || this.phase() !== 'playing') return;
+    if (!seconds || this.locked() || this.coaching() || this.phase() !== 'playing') return;
     this.tick = setInterval(() => {
       if (this.trollBump()) return;
       if (this.frozenMs() > 0) {
@@ -466,10 +509,20 @@ export class NumberWallComponent {
     this.misses.update((count) => count + 1);
     this.brickMissed = true;
     this.wallMisses++;
+    const index = this.wallIndex();
+    this.wallMissCounts.update((counts) => {
+      const next = [...counts];
+      next[index] = (next[index] ?? 0) + 1;
+      return next;
+    });
     this.streak.set(0);
+    const slip = slipFor(wall, brick, this.filled(), Number(this.entry()));
     this.entry.set('');
-    const hint = hintFor(wall, brick, this.filled());
-    this.feedback.set(this.misses() >= 2 ? { kind: 'hint', hint } : { kind: 'wrong', hint });
+    // A known slip (adding where the wall takes away) gets its own hint and picture at once.
+    const hint = slip ?? hintFor(wall, brick, this.filled());
+    this.feedback.set(
+      slip || this.misses() >= 2 ? { kind: 'hint', hint } : { kind: 'wrong', hint },
+    );
     this.flash(this.wobbling, 500);
   }
   protected useDust() {
@@ -528,6 +581,11 @@ export class NumberWallComponent {
   }
   protected next() {
     if (!this.built()) return;
+    if (this.fixUpNext()) {
+      // One missed wall comes back with new numbers, for bonus gems; it never comes back twice.
+      const missed = wallToFixUp(this.walls(), this.wallMissCounts())!;
+      this.walls.update((walls) => [...walls, fixUpWall(missed)]);
+    }
     if (this.wallIndex() + 1 < this.walls().length) {
       this.wallIndex.update((index) => index + 1);
       this.beginWall();
@@ -564,7 +622,14 @@ export class NumberWallComponent {
     this.audio.sync();
   }
   protected onKey(event: KeyboardEvent) {
-    if (this.phase() !== 'playing' || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (
+      this.phase() !== 'playing' ||
+      this.coaching() ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    )
+      return;
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
     if (/^\d$/.test(event.key)) {
@@ -596,6 +661,10 @@ export class NumberWallComponent {
         return this.t('wallHintComplete', { a: hint.known, t: hint.target });
       case 'fillOther':
         return this.t('wallHintOther');
+      case 'addedInstead':
+        return this.t('wallHintAddedInstead', { a: hint.known, t: hint.target });
+      case 'tookAway':
+        return this.t('wallHintTookAway', { a: hint.left, b: hint.right });
     }
   }
 }
