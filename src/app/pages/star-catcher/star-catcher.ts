@@ -13,7 +13,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -174,7 +174,9 @@ export class StarCatcher {
   /** What hops next: Nova's handle, then Catch!, or the answer buttons. Never one answer. */
   protected readonly guide = computed<'handle' | 'catch' | 'options' | null>(() => {
     if (!(this.learning() || this.idle()) || !this.falling() || this.howToOpen()) return null;
-    if (this.item().kind !== 'place') return 'options';
+    // After a slip the buttons left could be just the answer, so they stop hopping.
+    if (this.item().kind !== 'place')
+      return guideMayRingChoices(this.round().wrong) ? 'options' : null;
     return this.round().moved ? 'catch' : 'handle';
   });
 
