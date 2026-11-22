@@ -7,7 +7,10 @@
 .board {
   position: relative;
   margin: auto;
-  touch-action: manipulation;
+  /* A finger on the food is a knife, not a scroll. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 :host(.round) .board {
   aspect-ratio: 1;
@@ -35,6 +38,24 @@
   stroke: #7a4a1c;
   stroke-width: 1.6;
   stroke-dasharray: 3 2;
+}
+/* The knife line while a finger cuts: from the middle out past the rim, or down across a bar. */
+.knife {
+  stroke: var(--pink-deep);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 1.5px #fff);
+}
+.knife-line {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 5px;
+  translate: -50% 0;
+  border-radius: 3px;
+  background: var(--pink-deep);
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
 }
 .mark {
   position: absolute;
@@ -85,12 +106,14 @@
   transform: scaleX(1.5);
   background: repeating-linear-gradient(#7a4a1c 0 6px, transparent 6px 11px);
 }
+.mark.aimed .notch,
 .mark.cut .notch {
   border-color: var(--pink-deep);
   background: var(--pink);
   transform: scale(1.25);
 }
-:host(:not(.round)) .mark.cut .notch {
+:host(:not(.round)) .mark.aimed .notch,
+.mark.cut .notch {
   width: 5px;
   background: var(--pink-deep);
   transform: none;
