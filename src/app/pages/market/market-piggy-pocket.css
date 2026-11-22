@@ -116,3 +116,21 @@ h3 strong {
     opacity: 0;
   }
 }
+/* Phones, upright or on their side: a slimmer card, the two choices side by side. */
+@media (max-width: 520px), (orientation: landscape) and (max-height: 520px) {
+  .pocket {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .pocket-jar {
+    width: 48px;
+  }
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .choice {
+    min-height: 48px;
+    padding: 6px 10px;
+  }
+}

@@ -1,0 +1,564 @@
+/* Shop Day fills the screen under the game header: the stall scene takes the room the
+   controls leave. Upright screens stack scene over controls; wide ones put them side by side. */
+:host {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+p,
+h2,
+h3 {
+  margin: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* HUD: the day's customers, back, help, points, the tip jar and patience hearts */
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.customer-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.customer-slot {
+  display: grid;
+  place-items: center;
+  flex: 0 1 32px;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  line-height: 1;
+  border-radius: 50%;
+  border: 2px solid #d2b48c;
+  background: #ffffffb3;
+  font-size: 18px;
+  opacity: 0.55;
+}
+.customer-slot.current {
+  border-color: var(--pink);
+  background: var(--paper);
+  opacity: 1;
+}
+.customer-slot.is-served {
+  border-color: var(--bronze);
+  background: #ffe3b8;
+  opacity: 1;
+}
+.customer-slot.tipped {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.round-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--bronze);
+  font: 600 22px var(--font-sans);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  white-space: nowrap;
+}
+.points span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.chip strong {
+  font-size: 20px;
+  color: var(--amber-ink);
+  font-variant-numeric: tabular-nums;
+}
+.chip svg {
+  width: 24px;
+  height: 26px;
+}
+.jar-lid {
+  fill: var(--bronze);
+}
+.jar-glass {
+  fill: #dff3fbcc;
+  stroke: #6aa6bf;
+  stroke-width: 2;
+}
+.jar-coin {
+  fill: var(--gold);
+  stroke: var(--gold-deep);
+}
+.hearts svg {
+  width: 20px;
+  height: 20px;
+  fill: #f1d6dc;
+  transition: fill 0.3s;
+}
+.hearts svg.full {
+  fill: var(--pink-deep);
+}
+
+/* The stall and the controls. Upright, the stall grows to about half the screen and the
+   controls take the rest, so the stall keeps its size from one step to the next. */
+.play-area {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.board {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 150px;
+  max-height: 52dvh;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(#f3dcb8, #fdf1de);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.reward {
+  --burst-edge: var(--bronze);
+  --burst-ground: #fff1dc;
+  --burst-shadow: #7a4a1c;
+  --burst-cheer: var(--pink-deep);
+}
+/* The customer's picture order, in a speech bubble over the stall. */
+.bubble {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 6px 10px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--paper);
+  border: 2px solid var(--bronze);
+  box-shadow: 0 4px 0 #7a4a1c33;
+}
+.bubble-who {
+  font-size: 26px;
+}
+.bubble ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bubble li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px dashed #d9b88f;
+  background: #fff8ec;
+}
+.bubble li.ticked {
+  border: 2px solid var(--success-strong);
+  background: var(--success-ground);
+}
+.bubble img {
+  width: 40px;
+  height: 40px;
+}
+.tick {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--success-strong);
+  color: var(--paper);
+  font-size: 13px;
+}
+.controls {
+  flex: 0.001 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.controls > * {
+  flex-shrink: 0;
+}
+.turn-name {
+  color: var(--bronze);
+  font-weight: 600;
+  font-size: 15px;
+}
+.ask {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--pink-deep);
+}
+.ask:focus {
+  outline: none;
+}
+.status {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.status:empty {
+  display: none;
+}
+
+/* The shelves: every good with today's price tag. */
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  border-radius: var(--radius-tile);
+}
+.ware,
+.on-counter,
+.coin-button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: var(--ink);
+}
+.ware {
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #ecc98f,
+    0 3px 0 #d9b88f;
+}
+.ware img {
+  width: 34px;
+  height: 34px;
+}
+.ware-tag {
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #fff4c4;
+  font: 600 14px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.ware:active,
+.on-counter:active,
+.coin-button:active {
+  transform: translateY(2px);
+}
+
+/* The counter: what is down so far (tap to put back), then Ring it up. Also the change tray. */
+.counter,
+.tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-surface);
+  background: #ead2ad;
+  box-shadow: inset 0 2px 6px #7a4a1c33;
+}
+.counter-goods,
+.tray-coins {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+}
+.on-counter {
+  grid-auto-flow: column;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px 6px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 18px;
+}
+.on-counter span {
+  color: var(--muted);
+}
+.counter-empty,
+.tray-empty {
+  color: #6f5435;
+  font-size: 15px;
+}
+.ring,
+.give {
+  flex: none;
+  min-width: 112px;
+}
+
+/* Change: the note handed over, the till's coins, the tray. */
+.paid-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.till {
+  padding: 6px 8px;
+  border-radius: var(--radius-surface);
+  background: #fff8d6;
+  border: 2px solid var(--gold);
+}
+.coin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius-tile);
+}
+.coin-button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px;
+  border-radius: 14px;
+  background: transparent;
+}
+
+/* Ringing up and counting the takings: what to add, the typed amount, the number pad. */
+.rung,
+.pile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rung li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 4px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  font-size: 17px;
+}
+.rung-name {
+  font-size: 15px;
+}
+.rung strong {
+  font-variant-numeric: tabular-nums;
+}
+.pile li {
+  display: flex;
+}
+.sum-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.answer {
+  display: grid;
+  gap: 6px;
+}
+.typed {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  margin-inline-start: auto;
+  gap: 6px;
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.typed-value {
+  min-width: 2ch;
+  padding: 0 10px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  border: 3px solid var(--bronze);
+  text-align: center;
+}
+.typed-value.empty {
+  border-style: dashed;
+  color: var(--muted);
+}
+.next {
+  align-self: stretch;
+  margin-top: auto;
+}
+
+/* Focus rings */
+.round-button:focus-visible,
+.ware:focus-visible,
+.on-counter:focus-visible,
+.coin-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* What to tap next wears a gold halo: the first customers, and after six quiet seconds. */
+.is-guided {
+  box-shadow: 0 0 0 4px var(--gold);
+}
+ui-number-pad.is-guided,
+.shelves.is-guided,
+.coin-row.is-guided {
+  border-radius: var(--radius-tile);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-guided {
+    animation: hop 1.2s ease-in-out infinite;
+  }
+}
+:host-context(.calm-motion) .is-guided {
+  animation: none;
+}
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Wide screens: the stall on the left, the controls in a column beside it. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .play-area {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+  }
+  .board {
+    min-height: 0;
+    max-height: none;
+  }
+  .controls {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* A phone on its side: everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :host {
+    gap: 6px;
+  }
+  .round-button {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  /* The note is in the question and on the counter; the money gets a little smaller. */
+  .paid-line {
+    display: none;
+  }
+  .till app-market-money,
+  .tray app-market-money,
+  .pile app-market-money {
+    zoom: 0.8;
+  }
+  .coin-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .status {
+    font-size: 14px;
+  }
+  .chip {
+    padding: 2px 10px;
+  }
+  .points span,
+  .turn-name {
+    display: none;
+  }
+  .controls {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .ask {
+    font-size: 15px;
+  }
+  .ware {
+    min-height: 48px;
+  }
+  .ware img {
+    width: 26px;
+    height: 26px;
+  }
+  .bubble li {
+    width: 40px;
+    height: 40px;
+  }
+  .bubble img {
+    width: 32px;
+    height: 32px;
+  }
+  .typed {
+    font-size: 22px;
+  }
+}
+/* Upright phones: a little less chrome so the stall keeps its room. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .points span {
+    display: none;
+  }
+  .chip {
+    padding: 4px 8px;
+  }
+  .customer-slot {
+    font-size: 15px;
+  }
+  .ask {
+    font-size: 17px;
+  }
+  .status {
+    font-size: 15px;
+  }
+}
