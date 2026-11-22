@@ -15,19 +15,24 @@ function seeded(seed: number): () => number {
 
 describe('spell choices', () => {
   it('offers five different gems with the answer, inside the stage range, on every stage', () => {
+    // Checked plainly and asserted once: a few thousand facts, kept fast on a slow runner.
+    const problems: string[] = [];
     for (const level of practiceLevels)
       for (const difficulty of ['easy', 'medium', 'hard'] as const)
         for (const question of questionPool(level.practice!, difficulty)) {
+          const top = Math.max(question.answer, level.practice!.max);
           const choices = spellChoices(question, level.practice!.max, seeded(question.answer + 7));
-          expect(choices).toHaveLength(CHOICES);
-          expect(new Set(choices).size).toBe(CHOICES);
-          expect(choices).toContain(question.answer);
-          expect(Math.min(...choices)).toBeGreaterThanOrEqual(0);
-          expect(Math.max(...choices)).toBeLessThanOrEqual(
-            Math.max(question.answer, level.practice!.max),
-          );
-          expect([...choices].sort((a, b) => a - b)).toEqual(choices);
+          const fair =
+            choices.length === CHOICES &&
+            new Set(choices).size === CHOICES &&
+            choices.includes(question.answer) &&
+            choices.every(
+              (choice, index) =>
+                choice >= 0 && choice <= top && (index === 0 || choice > choices[index - 1]!),
+            );
+          if (!fair) problems.push(`${level.id} ${question.text}: ${choices.join(' ')}`);
         }
+    expect(problems).toEqual([]);
   });
   it('offers five fair gems for every school-book lesson played in the castle', () => {
     for (const level of schoolbookLevels)
