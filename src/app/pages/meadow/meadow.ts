@@ -11,14 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ChartChange, MeadowChart } from './meadow-chart';
@@ -170,8 +170,6 @@ export class Meadow {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sounds = inject(MeadowSounds);
@@ -209,7 +207,6 @@ export class Meadow {
   protected readonly now = signal(0);
   protected readonly coachOpen = signal(false);
   protected readonly banner = signal<MeadowMessageKey | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   /** The first answers on a device always show what to tap next. */
   private readonly guide = guideCounter(GUIDE_KEY);
@@ -238,6 +235,11 @@ export class Meadow {
   protected readonly stars = computed(() =>
     roundStars(this.round().firstTries, this.round().tries),
   );
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly tipKey = computed(() => `tip${this.stage().stage}` as MeadowMessageKey);
   /** The chart in the controls: the one being drawn, the one being read, or the tally. */
@@ -349,7 +351,7 @@ export class Meadow {
   protected play() {
     this.stopTimers();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
     this.sounds.play('start');
@@ -713,7 +715,7 @@ export class Meadow {
       return;
     }
     this.patch({ complete: true, reward: null });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     this.newBest.set(this.scores.finish(this.levelId(), this.round().score));
     this.sounds.play('jingle');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
@@ -891,20 +893,8 @@ export class Meadow {
     this.ticking.set(false);
   }
 
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
 
   private focusAnswer() {
