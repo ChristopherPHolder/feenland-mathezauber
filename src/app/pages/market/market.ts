@@ -68,6 +68,8 @@ import { RoomStore } from './market-room-store';
 import { MarketBasket, ShoppingTrip } from './market-basket';
 import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
+import { MarketStall } from './market-stall';
+import { stallText } from './market-stall-messages';
 import { MarketSounds } from './market-sounds';
 import { MarketPiggy } from './market-piggy';
 import { MarketPiggyPocket } from './market-piggy-pocket';
@@ -157,6 +159,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     ThreeStage,
     MarketShop,
     MarketBasket,
+    MarketStall,
     MarketMoney,
     MarketDemo,
     MarketPiggy,
@@ -216,6 +219,16 @@ export class Market {
   protected readonly errand = signal<Errand | null>(null);
   protected readonly friendEmoji = FRIEND_EMOJI;
   private readonly errandStickers = inject(ErrandStickers);
+
+  /** Shop Day: Lumi runs her own stall (`market-stall.ts`). */
+  protected readonly shopDay = linkedSignal({ source: this.stage, computation: () => false });
+  protected readonly shopDayLabel = computed(() => stallText(this.i.locale(), 'stallOpen'));
+  private readonly shopDayStart = viewChild<ElementRef<HTMLButtonElement>>('shopDayStart');
+
+  protected leaveShopDay() {
+    this.shopDay.set(false);
+    requestAnimationFrame(() => this.shopDayStart()?.nativeElement.focus());
+  }
 
   protected leaveFreeTrip() {
     this.started.set(false);

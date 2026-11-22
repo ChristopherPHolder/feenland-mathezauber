@@ -196,6 +196,11 @@
         <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
           <app-firework-sky [frame]="frame()" />
         </app-three-stage>
+        @if (phase() === 'look') {
+          @for (burst of [round().bursts]; track burst) {
+            <app-firework-fuse [seconds]="round().lookNow" />
+          }
+        }
         @if (banner(); as kind) {
           <p class="banner" [class.is-finale]="kind === 'finale'" aria-hidden="true">
             {{ t(kind === 'finale' ? 'finaleBanner' : 'bigShowBanner') }}
@@ -232,14 +237,6 @@
               [attr.aria-label]="t('peekLabel')"
               (click)="peek()"
             >
-              @for (burst of [round().bursts]; track burst) {
-                <span
-                  class="fuse"
-                  [class.is-burning]="phase() === 'look'"
-                  [style.--look]="round().lookNow + 's'"
-                  aria-hidden="true"
-                ></span>
-              }
               <svg class="scope" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 15l12-7 2 4-12 7z" />
                 <path d="M15 8l4-2 2 4-4 2" />

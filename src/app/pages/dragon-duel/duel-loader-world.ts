@@ -2,7 +2,7 @@ import { CircleGeometry, Group, HemisphereLight, Mesh, MeshBasicMaterial, Vector
 import { smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { DragonModel } from '../hatchery/dragon-model';
+import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { dragonById } from '../../core/dragons/dragons';
 import { ball, paint, SpriteModel } from './duel-models';
 
