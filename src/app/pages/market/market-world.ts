@@ -198,7 +198,7 @@ interface Flight {
   readonly keep?: boolean;
   /** Coins and notes keep their face to the child instead of spinning. */
   readonly flat?: boolean;
-  /** A treat on its way into someone's basket. */
+  /** A treat (or, at Lumi's till, the change) on its way into someone's basket. */
   readonly into?: 'lumi' | 'customer';
   /** Runs once when it lands. */
   readonly land?: () => void;
@@ -654,7 +654,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     if (this.cheerCount.take(frame.cheers)) this.startCheer(now);
 
     // New treats on the counter for a new turn (or a new level card).
-    const goods = [{ good: frame.good, priceText: frame.priceText }, ...frame.extras].slice(0, 3);
+    const goods = frame.empty
+      ? []
+      : [{ good: frame.good, priceText: frame.priceText }, ...frame.extras].slice(0, 3);
     const key = `${frame.turn}|${goods.map((item) => item.good).join(',')}|${frame.big}|${frame.phase === 'intro' || frame.phase === 'complete'}`;
     const paidThisTurn = this.paidTurn === frame.turn && frame.phase !== 'intro';
     if (key !== this.goodKey && !(paidThisTurn && previous?.turn === frame.turn)) {
@@ -732,9 +734,10 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.sparkles.position.set(row[0], GOOD_AT.y, GOOD_AT.z);
     this.sparkles.scale.setScalar(ids.length > 1 ? 0.75 : 1);
     this.popAt = popAt;
-    if (ids.length !== this.goodCount) {
+    // An empty counter (Shop Day, before picking) keeps the one-treat framing.
+    if (Math.max(1, ids.length) !== this.goodCount) {
       // Lumi makes room for a row of treats, so the camera reframes.
-      this.goodCount = ids.length;
+      this.goodCount = Math.max(1, ids.length);
       if (this.width > 1) this.layout(this.width / this.height);
     }
   }
@@ -783,6 +786,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
         end: start + 0.6,
         lift: 0.5,
         flat: true,
+        into: 'customer',
       });
     });
     this.pieces = [];
@@ -918,6 +922,13 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
         for (const child of [...this.customer.basketItems.children]) child.removeFromParent();
       return;
     }
+    // Goods still flying to a customer who has gone (a slow device) go with them.
+    if (this.customer)
+      this.flights = this.flights.filter((flight) => {
+        if (flight.into !== 'customer') return true;
+        flight.object.removeFromParent();
+        return false;
+      });
     this.customer?.root.removeFromParent();
     this.customer = null;
     this.step.visible = !!kind;

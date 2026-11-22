@@ -60,16 +60,15 @@ Reach for these before writing the same thing again in a game folder:
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.
 
-## Where things still cross the lines
+## Enforced by lint
 
-These imports go against the arrows above. They work, but each one couples two features, so
-new code should not add more, and the next refactors remove them:
+`no-restricted-imports` overrides in `vite.config.ts` keep the arrows pointing down:
 
-- **Moved modules keep a re-export at their old path.** `pages/hatchery/hatchery-store.ts`,
-  `pages/hatchery/dragons.ts` and `pages/fairy-defense/playtest-store.ts` only re-export from
-  `core/` so branches opened before the move still compile. Import from `core/` in new code.
-- **The hatchery imports the crocodile game** (`crocodile-game`, `coach-memory`) and Home
-  imports hatchery and number-wall internals.
+- `core/` and `shared/` never import a page or the app root.
+- A page never imports another page's folder. What two games share moves to `shared/` (the
+  3D dragon model, its portraits, the egg chip) or `core/` (the dragon egg's rules and store).
+- Home (`welcome`), the games hub (`games`) and the completion screen summarise other games on
+  purpose and are the only exceptions; specs may also wire pages together.
 
 ## Repeated per-game pieces
 

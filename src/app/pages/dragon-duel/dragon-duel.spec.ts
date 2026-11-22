@@ -114,7 +114,7 @@ describe('Dragon Duels', () => {
     expect(hatchery.hatchery().warmth).toBe(warmth + 1);
     expect(button.classList).toContain('is-right');
     expect(el(fixture).querySelector('[role="status"]')!.textContent).toContain('Fire ball!');
-    vi.advanceTimersByTime(800);
+    vi.advanceTimersByTime(1000);
     fixture.detectChanges();
     expect(el(fixture).querySelector('.answer.is-right')).toBeNull();
   });
@@ -152,13 +152,22 @@ describe('Dragon Duels', () => {
     const fixture = setup();
     start(fixture);
     expect(el(fixture).querySelector('.charge')).not.toBeNull();
-    vi.advanceTimersByTime(9_500);
+    vi.advanceTimersByTime(10_500);
     fixture.detectChanges();
     expect(duel(fixture)().hearts).toBe(2);
     expect(el(fixture).querySelectorAll('.hearts .is-empty')).toHaveLength(1);
   });
 
+  it('charges at a relaxed pace for a new player', () => {
+    const fixture = setup();
+    start(fixture);
+    expect(el(fixture).querySelector('.charge')).not.toBeNull();
+    vi.advanceTimersByTime(12_000);
+    expect(duel(fixture)().charge).toBeCloseTo(0.5, 1);
+  });
+
   it('never charges with no zaps', () => {
+    localStorage.setItem('feenland.duel-pace.v1', 'off');
     const fixture = setup();
     start(fixture);
     expect(el(fixture).querySelector('.charge')).toBeNull();
@@ -173,7 +182,7 @@ describe('Dragon Duels', () => {
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup();
     start(fixture);
-    vi.advanceTimersByTime(30_000);
+    vi.advanceTimersByTime(35_000);
     fixture.detectChanges();
     expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain('needs a nap');
     // The band hurried while the zap charged, and the lost duel gets the sad trombone.
@@ -197,12 +206,17 @@ describe('Dragon Duels', () => {
     expect(play).not.toHaveBeenCalledWith('duel', 1);
     start(fixture);
     expect(play).toHaveBeenLastCalledWith('duel', 1);
-    for (let turn = 0; turn < 20 && duel(fixture)().phase === 'fighting'; turn++) {
+    for (let turn = 0; turn < 40 && duel(fixture)().phase === 'fighting'; turn++) {
       tap(fixture, true);
-      vi.advanceTimersByTime(800);
+      vi.advanceTimersByTime(1000);
       fixture.detectChanges();
     }
     expect(duel(fixture)().phase).toBe('won');
+    expect(duel(fixture)().lastHit!.ko).toBe(true);
+    // The knock-out plays first; the reward card must not hide it.
+    expect(el(fixture).querySelector('ui-reward-burst')).toBeNull();
+    vi.advanceTimersByTime(600);
+    fixture.detectChanges();
     expect(el(fixture).querySelector('ui-reward-burst')).not.toBeNull();
     vi.advanceTimersByTime(3000);
     fixture.detectChanges();
@@ -226,6 +240,39 @@ describe('Dragon Duels', () => {
     vi.advanceTimersByTime(30_000);
     expect(duel(fixture)().charge).toBe(0);
     expect(duel(fixture)().hearts).toBe(3);
+  });
+
+  it('picks answers with keys 1 to 4', () => {
+    const fixture = setup();
+    start(fixture);
+    const question = duel(fixture)().question;
+    const index = question.choices.indexOf(question.answer);
+    const before = duel(fixture)().energy;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: String(index + 1) }));
+    fixture.detectChanges();
+    expect(duel(fixture)().energy).toBeLessThan(before);
+    // Other keys and keys while the attack flies do nothing.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '7' }));
+    expect(duel(fixture)().hits).toBe(1);
+  });
+
+  it('fills the power streak with first tries and shows the sum level', () => {
+    const fixture = setup();
+    start(fixture);
+    expect(el(fixture).querySelectorAll('.streak .pip.is-on')).toHaveLength(0);
+    tap(fixture, true);
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    tap(fixture, true);
+    fixture.detectChanges();
+    expect(el(fixture).querySelectorAll('.streak .pip.is-on')).toHaveLength(2);
+    // Two quick first tries step the sums up.
+    expect(el(fixture).querySelector('.tier')!.getAttribute('aria-label')).toBe('Sum level 2 of 3');
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    tap(fixture, true);
+    expect(el(fixture).querySelector('[role="status"]')!.textContent).toContain(en.powerHit);
   });
 
   it('shows the flat arena where WebGL is missing', () => {

@@ -50,6 +50,7 @@ import {
   isMastered,
   Look,
   lookSeconds,
+  MAX_ENCORES,
   PACES,
   padNumbers,
   paceOf,
@@ -61,6 +62,7 @@ import {
   TOTAL_LEVELS,
   Way,
   waysToSee,
+  withEncore,
 } from './firework-levels';
 import { fireworkText, FireworkMessageKey } from './firework-messages';
 import { FireworkReward } from './firework-reward';
@@ -70,6 +72,7 @@ import { FireworkSky } from './firework-sky';
 import { FireworkSounds } from './firework-sounds';
 import { FireworkCoach } from './firework-coach';
 import { FireworkDemo } from './firework-demo';
+import { FireworkFuse } from './firework-fuse';
 import { GUIDE_KEY, GUIDED_FIREWORKS } from './firework-guide';
 
 interface Round {
@@ -102,6 +105,8 @@ interface Round {
   readonly fizzles: number;
   readonly peeks: number;
   readonly shows: number;
+  /** Missed fireworks brought back later in this round. */
+  readonly encores: number;
   readonly done: boolean;
 }
 
@@ -130,6 +135,7 @@ const IDLE_MS = 6000;
     FireworkReward,
     FireworkDemo,
     FireworkCoach,
+    FireworkFuse,
   ],
   providers: [GameMusic, FireworkSounds],
   templateUrl: './fireworks.html',
@@ -366,8 +372,15 @@ export class Fireworks {
     });
     const streak = firstLook ? round.streak + 1 : round.streak;
     const startsBigShow = streak === BIG_SHOW;
+    // A number that needed a second try comes back later in a fresh picture.
+    const patterns =
+      firstLook || finale || round.encores >= MAX_ENCORES
+        ? round.patterns
+        : withEncore(round.patterns, round.index, this.level().jitter);
     this.round.set({
       ...round,
+      patterns,
+      encores: round.encores + (patterns === round.patterns ? 0 : 1),
       phase: 'bloom',
       score: round.score + points,
       gain: points,
@@ -445,7 +458,6 @@ export class Fireworks {
         ...round,
         score: round.score + SPOTTER_BONUS,
         spotted: true,
-        look: way.kind === 'counted' ? adaptLook(this.pace(), round.look, 'counted') : round.look,
       });
       this.sounds.play('spotter');
     }
@@ -703,6 +715,7 @@ export class Fireworks {
       fizzles: 0,
       peeks: 0,
       shows: 0,
+      encores: 0,
       done: false,
     };
   }

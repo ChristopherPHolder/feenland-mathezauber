@@ -21,8 +21,8 @@ describe('the duel sounds', () => {
     vi.unstubAllGlobals();
   });
 
-  it('roars and breathes fire on the shared engine, and never closes it', async () => {
-    sounds().play('critical', 4);
+  it('breathes fire and lands a knock-out on the shared engine, and never closes it', async () => {
+    sounds().attack('fire', 'ko', 4);
     await vi.waitFor(() => expect(audio.started().length).toBeGreaterThan(20));
     expect(audio.contexts).toHaveLength(1);
     injector.destroy();
@@ -35,10 +35,20 @@ describe('the duel sounds', () => {
     expect(Math.max(...audio.frequencies())).toBeLessThan(1300);
   });
 
+  it('hums with the charge and stops the hum when the duel is left', async () => {
+    const duel = sounds();
+    duel.hum(0.8);
+    await vi.waitFor(() => expect(audio.started().length).toBe(2));
+    injector.destroy();
+    duel.hum(0.9);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(audio.started()).toHaveLength(2);
+  });
+
   it('stays quiet with the effects switched off', async () => {
     TestBed.inject(PlaytestStore).toggle('effects');
     expect(sounds().enabled).toBe(true);
-    sounds().play('attack');
+    sounds().attack('water', 'plain');
     await new Promise((resolve) => setTimeout(resolve));
     expect(audio.started()).toHaveLength(0);
   });
