@@ -1,0 +1,229 @@
+/**
+ * Zahlenreise 2 pages that other games practise. Many pages of the book are not sums to work
+ * out (clock times, money, weights, charts, shapes, number walls, place value) and many times
+ * tables are better drilled by derivation than in the castle. Each entry links one existing game
+ * level to the chapter whose pages it practises; the hub shows it in that chapter's tab after
+ * the lessons, and it plays as the game's own level with its own stars and best score.
+ *
+ * A level is listed only when everything it asks has been taught by the last page it names
+ * (`book-links.spec.ts` checks every sum it can ask against `knowledgeAt`), and only in one
+ * chapter. docs/schoolbook.md lists the pages that no game fits yet.
+ */
+export interface BookLink {
+  /** 1 to 10, or 11 for "Fit für die 3. Klasse": the tab the card sits in. */
+  readonly chapter: number;
+  /** The book pages it practises, as the card shows them: "128", "144–145", "46, 156". */
+  readonly pages: string;
+  /**
+   * The level as the hub knows it: a catalog level id, or `number-wall-<n>` for one level of
+   * the magic walls (one catalog level whose levels open with `?level=n`).
+   */
+  readonly levelId: string;
+}
+
+const link = (chapter: number, pages: string, levelId: string): BookLink => ({
+  chapter,
+  pages,
+  levelId,
+});
+
+export const bookLinks: readonly BookLink[] = [
+  // Chapter 1, pages 7–21: back to numbers to 20.
+  // Counting the class and making tally lists; numbers to 9, no sums.
+  link(1, '7', 'meadow-1'),
+  // The Rechenmauer of page 8: two bricks to 5, the top to 10.
+  link(1, '8', 'number-wall-5'),
+  // "Zerlege und rechne": fill the ten, then the rest (8 + 5 = 8 + 2 + 3).
+  link(1, '14', 'gondola-4'),
+  // "Rechne wie Zahra": down to the ten, then the rest (13 − 5 = 13 − 3 − 2).
+  link(1, '15', 'gondola-5'),
+  // Mirror pictures continued across a red line on squared paper.
+  link(1, '17', 'glass-1'),
+  // Tally lists of what was counted; adding two tallies crosses ten at most to 14.
+  link(1, '17', 'meadow-2'),
+  // The 0–100 number line in tens: only whole tens, posts at every ten.
+  link(1, '18', 'star-catcher-4'),
+  // Tens towers and loose ones make a two-digit number: 4 tens 9 ones is 49.
+  link(1, '19', 'mine-1'),
+  // Amounts laid with euro coins, to 12 € (the book uses 10-€ notes and 1-€ coins).
+  link(1, '19', 'market-1'),
+
+  // Chapter 2, pages 22–41: missing numbers, comparing, ×2, whole tens.
+  // Missing numbers to 20: 15 − ? = 9 is the book's Minusergänzung.
+  link(2, '22', 'dragon-duel-7'),
+  // > and < between numbers to 20.
+  link(2, '23–25', 'crocodile-1'),
+  // A sum against a number: 7 + 2 < 10, 14 + 5 = 19.
+  link(2, '25', 'crocodile-3'),
+  // A difference against a number: 14 − 2 > 13, 20 − 7 = 13.
+  link(2, '25', 'crocodile-4'),
+  // "Jedes Bild steht für eine Zahl": picture charts, one picture for one animal.
+  link(2, '38', 'meadow-3'),
+  // Picture charts where one picture stands for 2 (the 2 times table is page 31).
+  link(2, '38', 'meadow-4'),
+  // Paying an amount exactly with notes and coins, several ways (whole euros to 20).
+  link(2, '39', 'market-2'),
+  // Adding prices, then paying the total, like the circus families.
+  link(2, '39', 'market-6'),
+  // "Wie viel Geld bekommt jede Familie zurück?": change from a 10-€ note.
+  link(2, '39', 'market-8'),
+  // Change from a 20-€ note.
+  link(2, '39', 'market-9'),
+
+  // Chapter 3, pages 42–68: ×10, tens and ones, shapes and solids, ×5.
+  // < and > to 100 with the digit-swap pairs (69 ○ 96).
+  link(3, '46', 'crocodile-2'),
+  // Numbers on the 0–100 number line with every ten labelled.
+  link(3, '46', 'star-catcher-5'),
+  // Laying out an outline with triangles, squares and rectangles.
+  link(3, '53', 'glass-5'),
+  // The same, turning the pieces to fit.
+  link(3, '53', 'glass-6'),
+  // "Zähle die Würfel!": cube buildings, hidden cubes included.
+  link(3, '58', 'glass-9'),
+  // Trays of rows of 2, 5 and 10: the tables known by page 60.
+  link(3, '60', 'bakery-1'),
+  // The 2, 5 and 10 times tables.
+  link(3, '60', 'dragon-duel-6'),
+  link(3, '60', 'unicorn-race-7'),
+  // A 2, 5 or 10 times fact against a number.
+  link(3, '60', 'crocodile-13'),
+
+  // Chapter 4, pages 69–84: tens and ones to 100 without crossing, charts, sharing.
+  // Counting on in tens from any number: 3, 13, 23 is page 75's 34 + 20.
+  link(4, '75–76', 'drums-4'),
+  // Counting back in tens: 97, 87, 77 is page 76's 67 − 30.
+  link(4, '76', 'drums-7'),
+  // Adding and taking whole tens: 34 + 20, 76 − 30.
+  link(4, '75–76', 'dragon-duel-5'),
+  // Comparing sums and differences with whole tens: 40 + 8 ○ 50.
+  link(4, '75–76', 'crocodile-6'),
+  // Bar charts: reading and drawing, most and least.
+  link(4, '77', 'meadow-5'),
+  link(4, '77', 'meadow-6'),
+  // "In welchem Monat …?": how many more on a bar chart, numbers to 18.
+  link(4, '77', 'meadow-8'),
+  // Sharing by 2, 5 and 10 with the sharing sign.
+  link(4, '81–82', 'unicorn-race-21'),
+  link(4, '81–82', 'crocodile-16'),
+
+  // Chapter 5, pages 85–116: grouping, key and swap facts, ×4.
+  // Swap facts: rows of 7 turned round into rows of 5 (5 × 7 = 7 × 5).
+  link(5, '94', 'bakery-2'),
+  // ×4 as double ×2, as the book builds it.
+  link(5, '95–96', 'bakery-5'),
+
+  // Chapter 6, pages 117–134: money, ×3, clock times.
+  // "Kann David … kaufen?": is the money enough? (whole euros; cents are a gap)
+  link(6, '119', 'market-3'),
+  // Enough? and what is left, from 20 € pocket money.
+  link(6, '119', 'market-5'),
+  // ×3 as ×2 and one more row.
+  link(6, '120–121', 'bakery-3'),
+  // The 3 and 4 times tables.
+  link(6, '120–121', 'unicorn-race-8'),
+  // Full hours, then half hours ("halb 3" is 2:30), then quarter hours.
+  link(6, '128', 'clock-1'),
+  link(6, '130', 'clock-2'),
+  link(6, '131', 'clock-3'),
+  link(6, '131', 'clock-4'),
+  // The second half of the day: 15:00, 22:15.
+  link(6, '128, 131', 'clock-8'),
+  link(6, '128, 131', 'clock-9'),
+
+  // Chapter 7, pages 135–150: two-digit sums, crossing a ten, weights.
+  // Ten ones change into a ten: 48 + 5 with notes and coins, bars and gems.
+  link(7, '140', 'mine-5'),
+  // "Rechne wie Zahra": to the next ten first (47 + 8 = 47 + 3 + 5).
+  link(7, '140–141', 'gondola-7'),
+  // 37 + 5 on the number line.
+  link(7, '141', 'star-catcher-9'),
+  // + 9 is + 10 − 1: the lock's +10 and −1 spells.
+  link(7, '143', 'treasure-lock-4'),
+  // Heavier or lighter on the balance, in kg.
+  link(7, '144', 'scales-1'),
+  // Laying a weight with a set of weights (10, 5, 2, 1 kg), like page 145's dag weights.
+  link(7, '144–145', 'scales-3'),
+  // "Verteile alle Gewichte so, dass die Waagen im Gleichgewicht sind": 7 + □ = 4 + 5.
+  link(7, '146', 'scales-7'),
+  // Balance puzzles: what does the box weigh?
+  link(7, '147', 'scales-8'),
+  // "Mit Gewichten rechnen": three sacks of 4 kg.
+  link(7, '147', 'scales-9'),
+
+  // Chapter 8, pages 151–165: doubling and halving, ×6, ×8.
+  // Doubling as ×2 to 40: 2 × 17 crosses a ten, which the book doubles from page 157 on
+  // (9 × 6 as double 27); page 152 only doubles 41, 22, 34.
+  link(8, '151–152, 157', 'treasure-lock-6'),
+  // Halving whole tens and two-digit numbers.
+  link(8, '154–156', 'treasure-lock-8'),
+  // Doubling and halving to 100 on one dial.
+  link(8, '151–157', 'treasure-lock-9'),
+  link(8, '154–156', 'unicorn-race-20'),
+  link(8, '154–156', 'crocodile-15'),
+  // "Trage am Zahlenstrahl ungefähr die Hälfte ein": an unmarked 0–100 line, halfway stars.
+  link(8, '46, 156', 'star-catcher-7'),
+  // ×6 as ×5 and one more row, and as double ×3.
+  link(8, '157', 'bakery-4'),
+  link(8, '157–158', 'bakery-7'),
+  // ×8 as double ×4.
+  link(8, '159–160', 'bakery-6'),
+
+  // Chapter 9, pages 166–180: crossing a ten with two-digit numbers, ×9, ×7, walls.
+  // "Rechne wie Zahra": down to the ten first (43 − 7 = 43 − 3 − 4).
+  link(9, '166', 'gondola-8'),
+  // − 9 is − 10 + 1, and the same with two-digit numbers.
+  link(9, '167, 169', 'gondola-11'),
+  // Two-digit plus two-digit across a ten: 38 + 25.
+  link(9, '168', 'mine-6'),
+  // Two-digit minus two-digit across a ten: 62 − 27.
+  link(9, '169', 'mine-9'),
+  // Two-digit sums on the number line, estimated.
+  link(9, '168–169', 'star-catcher-10'),
+  // ×9 as ×10 less one row.
+  link(9, '174–175', 'bakery-8'),
+  // ×7 as ×5 and ×2.
+  link(9, '176', 'bakery-9'),
+  // "Kopfnüsse: Rechenmauern": where to start, hidden bricks up and down.
+  link(9, '179', 'number-wall-4'),
+  link(9, '179', 'number-wall-10'),
+
+  // Chapter 10, pages 181–197: symmetry, all the tables, numbers to 1000.
+  // A mirror line across the middle, like the pattern of page 181.
+  link(10, '181', 'glass-2'),
+  // Ways to work out any times fact.
+  link(10, '182–185', 'bakery-10'),
+  link(10, '182–185', 'bakery-11'),
+  // Sharing by every number.
+  link(10, '182–185', 'unicorn-race-22'),
+  link(10, '182–185', 'crocodile-17'),
+  // Equal jumps of 3 and 4 on the number line, forwards and back.
+  link(10, '184', 'drums-10'),
+  link(10, '184', 'drums-11'),
+  // Hundreds plates, tens bars and ones: 253 is 2 H 5 T 3 O.
+  link(10, '192–193', 'mine-2'),
+  // Zeros in the tens or ones: 108, 830.
+  link(10, '194–195', 'mine-3'),
+
+  // Fit für die 3. Klasse, pages 198–203: the whole year mixed.
+  link(11, '198–203', 'unicorn-race-19'),
+  link(11, '198–203', 'unicorn-race-15'),
+  link(11, '198–203', 'dragon-duel-8'),
+  link(11, '198–203', 'bakery-12'),
+];
+
+/** The last page a link names: everything the level asks is taught by then. */
+export function linkPage(link: Pick<BookLink, 'pages'>): number {
+  return Math.max(...(link.pages.match(/\d+/g) ?? []).map(Number));
+}
+
+/** The links shown in a chapter's tab, in the order listed. */
+export function chapterLinks(chapter: number): readonly BookLink[] {
+  return bookLinks.filter((link) => link.chapter === chapter);
+}
+
+/** The magic-walls level a link opens, or undefined when it links an ordinary level. */
+export function wallLevelOf(levelId: string): number | undefined {
+  const match = /^number-wall-(\d+)$/.exec(levelId);
+  return match ? Number(match[1]) : undefined;
+}
