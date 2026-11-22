@@ -2,22 +2,67 @@ import type { Progress } from '../../core/catalog';
 import { comparisonStages, ROUND_LENGTH } from './comparison';
 import type { CrocodileMessageKey } from './crocodile-messages';
 export type SnackKind = 'plain' | 'golden' | 'boss';
-export type HatId = 'party' | 'crown' | 'pirate' | 'wizard' | 'flower' | 'gold' | 'top';
+export type HatId =
+  | 'party'
+  | 'crown'
+  | 'pirate'
+  | 'wizard'
+  | 'flower'
+  | 'gold'
+  | 'top'
+  | 'lily'
+  | 'explorer'
+  | 'bobble'
+  | 'sailor'
+  | 'viking'
+  | 'chef'
+  | 'jester'
+  | 'cowboy'
+  | 'cake'
+  | 'unicorn';
 export interface Hat {
   readonly id: HatId;
   readonly stage: number;
   readonly name: CrocodileMessageKey;
 }
-/** One hat per level; two stars in that level put it in Kiki’s wardrobe for good. */
-export const hats: readonly Hat[] = [
-  { id: 'party', stage: 1, name: 'hatParty' },
-  { id: 'crown', stage: 2, name: 'hatCrown' },
-  { id: 'pirate', stage: 3, name: 'hatPirate' },
-  { id: 'wizard', stage: 4, name: 'hatWizard' },
-  { id: 'flower', stage: 5, name: 'hatFlower' },
-  { id: 'gold', stage: 6, name: 'hatGold' },
-  { id: 'top', stage: 7, name: 'hatTop' },
-];
+/**
+ * One hat per level; two stars in that level put it in Kiki’s wardrobe for good. Hats belong to
+ * level ids (stages), so a saved star keeps its hat; the list runs in the order the levels are
+ * played, easiest first.
+ */
+const hatOfStage: Readonly<Record<number, Omit<Hat, 'stage'>>> = {
+  1: { id: 'party', name: 'hatParty' },
+  2: { id: 'crown', name: 'hatCrown' },
+  3: { id: 'pirate', name: 'hatPirate' },
+  4: { id: 'wizard', name: 'hatWizard' },
+  5: { id: 'flower', name: 'hatFlower' },
+  6: { id: 'gold', name: 'hatGold' },
+  7: { id: 'top', name: 'hatTop' },
+  8: { id: 'lily', name: 'hatLily' },
+  9: { id: 'explorer', name: 'hatExplorer' },
+  10: { id: 'bobble', name: 'hatBobble' },
+  11: { id: 'sailor', name: 'hatSailor' },
+  12: { id: 'viking', name: 'hatViking' },
+  13: { id: 'chef', name: 'hatChef' },
+  14: { id: 'jester', name: 'hatJester' },
+  15: { id: 'cowboy', name: 'hatCowboy' },
+  16: { id: 'cake', name: 'hatCake' },
+  17: { id: 'unicorn', name: 'hatUnicorn' },
+};
+export const hats: readonly Hat[] = comparisonStages.flatMap(({ stage }) => {
+  const hat = hatOfStage[stage];
+  return hat ? [{ ...hat, stage }] : [];
+});
+export function isHatId(value: unknown): value is HatId {
+  return hats.some((hat) => hat.id === value);
+}
+/**
+ * The hat Kiki wears: the one the child picked, while it is still theirs, or else the hat from
+ * the hardest level they have won.
+ */
+export function wornHat(owned: readonly Hat[], picked: HatId | null): HatId | 'none' {
+  return owned.find((hat) => hat.id === picked)?.id ?? owned.at(-1)?.id ?? 'none';
+}
 export const GOLDEN_SNACKS = 2;
 const basePoints: Record<SnackKind, number> = { plain: 10, golden: 30, boss: 50 };
 /** Three first-try answers in a row double the points, six triple them: a feeding frenzy. */

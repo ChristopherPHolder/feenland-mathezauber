@@ -120,6 +120,8 @@ describe('the hungry crocodile game', () => {
     expect(JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!).best).toEqual({
       'crocodile-1': expectedScore,
     });
+    // The hat just won goes straight on.
+    expect(JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!).worn).toBe('party');
     expect(element.querySelectorAll('.stars .earned').length).toBe(3);
     expect(element.querySelector('a.button.primary')!.getAttribute('href')).toBe(
       '/adventure/crocodile-2',
@@ -131,6 +133,60 @@ describe('the hungry crocodile game', () => {
     const winnings = element.querySelector('.outcome ui-winnings-dialog')!;
     expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
     expect(winnings.textContent).toContain(app.masteryEarned);
+  });
+  it('lets the child pick which won hat Kiki wears, and keeps the pick and the best scores', () => {
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        ...emptyProgress,
+        completed: ['crocodile-1', 'crocodile-17'],
+        stars: { 'crocodile-1': 2, 'crocodile-17': 3 },
+      }),
+    );
+    localStorage.setItem(
+      'feenland.crocodile-scores.v1',
+      JSON.stringify({ version: 1, best: { 'crocodile-1': 120 } }),
+    );
+    let fixture = TestBed.createComponent(CrocodileGame);
+    fixture.detectChanges();
+    let element = fixture.nativeElement as HTMLElement;
+    const picks = () => [...element.querySelectorAll<HTMLButtonElement>('.hat-pick')];
+    expect(picks().map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Party hat, from level 2',
+      'Unicorn horn, from level 17',
+    ]);
+    // Without a pick Kiki wears the hat of the hardest level won.
+    expect(picks().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    // Fifteen hats are still to win, each saying which level wins it.
+    const locked = [...element.querySelectorAll('.hat-slot:not(.owned) .sr-only')];
+    expect(locked).toHaveLength(15);
+    expect(locked[0]?.textContent).toBe('Still to win: Lily pad hat. Earn two stars in level 1.');
+    picks()[0]!.click();
+    fixture.detectChanges();
+    expect(picks().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!)).toEqual({
+      version: 1,
+      best: { 'crocodile-1': 120 },
+      worn: 'party',
+    });
+    // After a reload the pick still holds.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [CrocodileGame],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ id: 'crocodile-1' })) },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(CrocodileGame);
+    fixture.detectChanges();
+    element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.hat-slot.worn .hat-pick')?.getAttribute('aria-label')).toBe(
+      'Party hat, from level 2',
+    );
   });
   it('shows help after a wrong pick, counts one mistake per snack and still offers the next level', () => {
     const fixture = TestBed.createComponent(CrocodileGame);

@@ -42,8 +42,10 @@ import { crocodileText, CrocodileMessageKey } from './crocodile-messages';
 import {
   comboFor,
   earnedHats,
+  wornHat,
   goldenSnacks,
   Hat,
+  HatId,
   quickBonus,
   snackKind,
   snackPoints,
@@ -221,9 +223,9 @@ export class CrocodileGame {
     const round = this.round();
     return snackPoints('golden', round.attempts === 0 ? round.streak + 1 : 0);
   });
-  /** Kiki wears the newest hat she has earned; the wardrobe shows the whole collection. */
+  /** Kiki wears the hat the child picks in the wardrobe, or else the newest one she has earned. */
   protected readonly ownedHats = computed(() => earnedHats(this.p.progress()));
-  protected readonly hat = computed(() => this.ownedHats().at(-1)?.id ?? 'none');
+  protected readonly hat = computed(() => wornHat(this.ownedHats(), this.scores.worn()));
   protected readonly bestKey = computed(() =>
     this.timed() ? this.levelId() + '/race' : this.levelId(),
   );
@@ -371,6 +373,12 @@ export class CrocodileGame {
         .querySelector<HTMLElement>('.choices')
         ?.focus({ preventScroll: true }),
     );
+  }
+  /** A hat picked in the wardrobe goes on Kiki at once, in the demo and in the pond. */
+  protected wear(hat: HatId) {
+    if (hat === this.hat()) return;
+    this.scores.wear(hat);
+    this.sounds.play('combo');
   }
   protected play() {
     clearTimeout(this.timer);
@@ -618,6 +626,8 @@ export class CrocodileGame {
     this.newBest.set(this.scores.record(this.bestKey(), round.score));
     const unlocked = this.ownedHats().find((hat) => !hatsBefore.includes(hat)) ?? null;
     this.newHat.set(unlocked);
+    // A hat just won goes straight on, so the child sees Kiki wear it.
+    if (unlocked) this.scores.wear(unlocked.id);
     // The winner's fanfare by stars; a new hat and a new best ring out once it has had its moment.
     const after = Math.min(this.music.win(roundStars(round.mistakes)), 2200) / 1000;
     if (unlocked) this.sounds.play('hat', 0, after);
