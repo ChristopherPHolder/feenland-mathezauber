@@ -516,6 +516,21 @@ ui-number-pad.is-guided {
   .board {
     min-height: 170px;
   }
+  /* The cabins of the round get their own row, big enough to read; the chips sit below. */
+  .hud {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .cabin-strip {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .cabin-slot {
+    max-width: 26px;
+  }
+  .cloud-meter {
+    width: 44px;
+  }
   /* Up to nine tap buttons stay on one row. */
   .taps {
     grid-template-columns: repeat(auto-fit, minmax(28px, 1fr));
