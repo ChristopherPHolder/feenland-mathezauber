@@ -66,6 +66,8 @@ export class Hatchery {
   protected readonly cheers = signal(0);
   /** Pets given this visit: the hint to pet the dragon goes once the child has found it. */
   protected readonly pets = signal(0);
+  /** One burst of hearts per pet: a new key restarts the animation on every tap. */
+  protected readonly hearts = computed(() => (this.pets() ? [{ pet: this.pets() }] : []));
   protected readonly announcement = signal('');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('dragonHeading');
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');

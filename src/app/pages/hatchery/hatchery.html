@@ -35,12 +35,10 @@
           [attr.aria-label]="t('pet', { name: name(dragon) })"
           (click)="pet()"
         >
-          @for (pet of [pets()]; track pet) {
-            @if (pet) {
-              <span class="pet-hearts" aria-hidden="true"
-                ><span>💖</span><span>💗</span><span>💖</span></span
-              >
-            }
+          @for (burst of hearts(); track burst.pet) {
+            <span class="pet-hearts" aria-hidden="true"
+              ><span>💖</span><span>💗</span><span>💖</span></span
+            >
           }
           @if (!pets() && (view() === 'home' || view() === 'dragon')) {
             <span class="tap-hint" aria-hidden="true">{{

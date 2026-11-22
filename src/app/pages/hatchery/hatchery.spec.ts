@@ -144,8 +144,14 @@ describe('the dragon hatchery', () => {
     expect(element.querySelector('.pet-hearts')).toBeNull();
     pet.click();
     fixture.detectChanges();
-    expect(element.querySelector('.pet-hearts')).not.toBeNull();
+    const hearts = element.querySelector('.pet-hearts');
+    expect(hearts).not.toBeNull();
     expect(pet.textContent).not.toContain('Tap Ember to pet');
+    // Every pet sends a fresh burst of hearts, so the animation plays again.
+    pet.click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('.pet-hearts')).toHaveLength(1);
+    expect(element.querySelector('.pet-hearts')).not.toBe(hearts);
     expect(element.querySelector('[role="status"]')!.textContent).toContain('Ember loves that!');
     const duel = element.querySelector<HTMLAnchorElement>('.panel a[href^="/adventure"]')!;
     expect(duel.textContent).toContain('Take Ember to Dragon Duels');
