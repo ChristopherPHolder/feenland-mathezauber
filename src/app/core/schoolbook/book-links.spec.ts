@@ -1,0 +1,529 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { findLevel } from '../catalog';
+import { worlds } from '../../game-catalog';
+import { practiceConfig, questionPool } from '../practice';
+import { bakeryStage, createRound as bakeryRound } from '../../pages/bakery/bakery-levels';
+import { clockStage, createRound as clockRound } from '../../pages/clock/clock-levels';
+import { comparisonStage, createComparisonRound } from '../../pages/crocodile/comparison';
+import { duelSprite } from '../../pages/dragon-duel/duel';
+import { duelQuestion } from '../../pages/dragon-duel/duel-questions';
+import { buildRound, drumStage } from '../../pages/drums/drum-patterns';
+import { createCommission, glassStage } from '../../pages/glass/glass-levels';
+import { gondolaStage } from '../../pages/gondola/gondola-levels';
+import { fewestCoins } from '../../pages/market/market-money';
+import { marketStage, MarketTurn } from '../../pages/market/market-levels';
+import {
+  createRound as meadowRound,
+  makeQuestions,
+  meadowStage,
+} from '../../pages/meadow/meadow-levels';
+import { createRound as mineRound, mineLevel, target } from '../../pages/mine/mine-math';
+import { generateWorld, isWallLevel } from '../../pages/number-wall/number-wall';
+import { createRound as scalesRound, scalesStage, Load } from '../../pages/scales/scales-levels';
+import { fewestWeights } from '../../pages/scales/scales-math';
+import {
+  createRound as starRound,
+  starStage,
+  sumValue,
+} from '../../pages/star-catcher/star-levels';
+import { cast, lockStage } from '../../pages/treasure-lock/lock-puzzles';
+import { raceQuestion, raceStage } from '../../pages/unicorn-race/race-questions';
+import { BookLink, bookLinks, linkPage, wallLevelOf } from './book-links';
+import { Knowledge, knowledgeAt } from './knowledge';
+import { beyond } from './statement';
+import { lessons } from './syllabus';
+
+type Random = () => number;
+
+/** A repeatable random sequence (mulberry32). */
+function seeded(seed: number): Random {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A sum a level asks, in the castle's form: `7 + □ = 12`, `Half of 18 = □`, `9 > 4`. */
+interface Ask {
+  readonly text: string;
+  readonly answer: number;
+}
+const ask = (text: string, answer = 0): Ask => ({ text, answer });
+/** `a + b + c = □` or `a − b − c = □`, with its answer. */
+const chain = (op: '+' | '−', numbers: readonly number[]) =>
+  ask(
+    `${numbers.join(` ${op} `)} = □`,
+    numbers.reduce((total, n, index) => (index === 0 ? n : op === '+' ? total + n : total - n), 0),
+  );
+/** A number the level shows: it must be in the class's number range. */
+const shown = (n: number) => ask(`${n} = □`, n);
+const times = (a: number, b: number) => ask(`${a} × ${b} = □`, a * b);
+
+/** A sum written as a game shows it ("7 + ? = 12", "half of 18", "42 ÷ 6") in castle form. */
+function castleForm(text: string, answer: number): Ask {
+  const halving = /^half of (\d+)$/.exec(text);
+  if (halving) return ask(`Half of ${halving[1]} = □`, answer);
+  if (text.includes('?')) return ask(text.replace('?', '□'), answer);
+  return ask(`${text} = □`, answer);
+}
+
+/** Every sum one round of the level can ask, and the rules beyond sums it breaks at `page`. */
+interface Round {
+  readonly asks: readonly Ask[];
+  readonly problems: readonly string[];
+}
+const sums = (asks: readonly Ask[]): Round => ({ asks, problems: [] });
+
+/** The minute marks the book has taught by a page: o'clock (128), half past (130), quarters. */
+function bookMinutes(page: number): readonly number[] {
+  if (page < 128) return [];
+  if (page < 130) return [0];
+  if (page < 131) return [0, 30];
+  return [0, 15, 30, 45];
+}
+
+const euros = (cents: number) => cents / 100;
+
+function marketRound(turns: readonly MarketTurn[], page: number): Round {
+  const asks: Ask[] = [];
+  const problems: string[] = [];
+  for (const turn of turns) {
+    const purse = turn.purse.reduce((total, coin) => total + coin, 0);
+    const amounts = [
+      turn.price,
+      purse,
+      ...(turn.paid ?? []),
+      ...(turn.items ?? []).map((item) => item.price),
+    ];
+    // Cents come on page 117: before it, every price and purse is whole euros.
+    if (page < 117 && amounts.some((amount) => amount % 100 !== 0))
+      problems.push(`cents before page 117: ${amounts.join(', ')}`);
+    if (amounts.every((amount) => amount % 100 === 0)) {
+      if (turn.items && turn.items.length > 1)
+        asks.push(
+          chain(
+            '+',
+            turn.items.map((item) => euros(item.price)),
+          ),
+        );
+      for (const step of turn.steps) {
+        if (step === 'pay') asks.push(chain('+', (fewestCoins(turn.price) ?? []).map(euros)));
+        if (step === 'enough') {
+          const relation = purse > turn.price ? '>' : purse < turn.price ? '<' : '=';
+          asks.push(ask(`${euros(purse)} ${relation} ${euros(turn.price)}`));
+        }
+        if (step === 'left' && purse >= turn.price)
+          asks.push(chain('−', [purse, turn.price].map(euros)));
+        if (step === 'need' && turn.price > purse)
+          asks.push(chain('−', [turn.price, purse].map(euros)));
+        if (step === 'change' || step === 'give') {
+          const paid = (turn.paid ?? []).reduce((total, coin) => total + coin, 0);
+          asks.push(chain('−', [paid, turn.price].map(euros)));
+        }
+        if (step === 'plan')
+          for (const offer of turn.offers ?? [])
+            asks.push(chain('+', [turn.price, offer.price].map(euros)));
+      }
+    }
+  }
+  return { asks, problems };
+}
+
+/** One pan as a sum: weights and boxes added, three sacks of 4 kg as 3 × 4. */
+function panText(loads: readonly Load[]): string {
+  const sacks = loads.filter((load) => load.kind === 'sack');
+  const rest = loads
+    .filter((load) => load.kind !== 'sack')
+    .map((load) => (load.kind === 'mystery' ? '□' : `${load.amount}`));
+  return [...(sacks.length ? [`${sacks.length} × ${sacks[0]!.amount}`] : []), ...rest].join(' + ');
+}
+
+/** One round of a level as sums, by game. Undefined for games without sums (shapes). */
+function roundOf(levelId: string, page: number, random: Random): Round | undefined {
+  const wall = wallLevelOf(levelId) ?? (levelId === 'number-wall' ? 1 : undefined);
+  if (wall !== undefined && isWallLevel(wall)) {
+    const asks: Ask[] = [];
+    for (const { rows } of generateWorld(wall, random))
+      rows.forEach((row, index) => {
+        if (index === 0) return;
+        row.forEach((brick, col) =>
+          asks.push(chain('+', [rows[index - 1]![col]!, rows[index - 1]![col + 1]!]), shown(brick)),
+        );
+      });
+    return sums(asks);
+  }
+  const practice = practiceConfig(levelId);
+  if (practice)
+    return sums(
+      (['easy', 'medium', 'hard'] as const).flatMap((difficulty) =>
+        questionPool(practice, difficulty),
+      ),
+    );
+  const croc = comparisonStage(levelId);
+  if (croc)
+    return sums(
+      createComparisonRound(croc, random).map((question) =>
+        ask(
+          `${question.left.text} ${question.answer} ${question.right.text}`.replaceAll(
+            '½ of ',
+            'Half of ',
+          ),
+        ),
+      ),
+    );
+  const race = raceStage(levelId);
+  if (race)
+    return sums(
+      Array.from({ length: 30 }, () => raceQuestion(race.skill, random)).map((q) =>
+        castleForm(q.text, q.answer),
+      ),
+    );
+  const duel = duelSprite(levelId);
+  if (duel)
+    return sums(
+      // A duel climbs through all three steps of its topic as the child gets them right.
+      ([0, 1, 2] as const).flatMap((tier) =>
+        Array.from({ length: 20 }, () => duelQuestion(duel.skill, tier, random)).map((q) =>
+          castleForm(q.text, q.answer),
+        ),
+      ),
+    );
+  const bakery = bakeryStage(levelId);
+  if (bakery) {
+    const asks = bakeryRound(bakery, [], random).map((fact) => times(fact.rows, fact.cols));
+    // The row the trick builds on and the table it builds are both times tables to know.
+    if (bakery.table) asks.push(times(bakery.table, 7));
+    return sums(asks);
+  }
+  const drums = drumStage(levelId);
+  if (drums) {
+    const round = buildRound(drums, random);
+    return sums(
+      round.flatMap((mushroom, index) =>
+        mushroom.fresh
+          ? [shown(mushroom.value)]
+          : [
+              chain(mushroom.step > 0 ? '+' : '−', [
+                round[index - 1]!.value,
+                Math.abs(mushroom.step),
+              ]),
+            ],
+      ),
+    );
+  }
+  const mine = mineLevel(levelId);
+  if (mine)
+    return sums(
+      mineRound(mine, random).map((order) =>
+        order.kind === 'build'
+          ? shown(order.a)
+          : order.kind === 'round'
+            ? ask(order.b === 10 ? `${order.a} ≈ □` : `rounding to ${order.b}`, target(order))
+            : chain(order.kind === 'sub' || order.b < 0 ? '−' : '+', [order.a, Math.abs(order.b)]),
+      ),
+    );
+  const gondola = gondolaStage(levelId);
+  if (gondola)
+    return sums(
+      [...gondola.pool(), ...gondola.bigPool()].map((item) =>
+        chain(item.kind === 'add' ? '+' : '−', [item.a, item.b]),
+      ),
+    );
+  const lock = lockStage(levelId);
+  if (lock) {
+    // Any hop from any number on the dial: the child chooses the way.
+    const asks: Ask[] = [];
+    for (let value = 0; value <= lock.max; value++)
+      for (const spell of lock.spells) {
+        const next = cast(value, spell, lock.max);
+        if (next !== null) asks.push(ask(`${value} ${spell.op} ${spell.n} = □`, next));
+      }
+    return sums(asks);
+  }
+  const meadow = meadowStage(levelId);
+  if (meadow)
+    return sums(
+      meadowRound(meadow, random).flatMap(({ plan, values }) => [
+        ...values.map((value) =>
+          // Pictures and bar marks worth 2 or 5 are counted in twos or fives.
+          plan.scale > 1 ? times(Math.floor(value / plan.scale), plan.scale) : shown(value),
+        ),
+        ...makeQuestions(plan.questions, values, random).flatMap((question) =>
+          question.kind === 'pair'
+            ? [chain('+', [values[question.a]!, values[question.b]!])]
+            : question.kind === 'total'
+              ? [chain('+', values)]
+              : question.kind === 'more'
+                ? [chain('−', [values[question.a]!, values[question.b]!])]
+                : [],
+        ),
+      ]),
+    );
+  const scales = scalesStage(levelId);
+  if (scales) {
+    const asks: Ask[] = [];
+    const problems: string[] = [];
+    for (const task of scalesRound(scales, random)) {
+      // The book weighs in kg and dag only; grams and millilitres are not in it.
+      if (task.unit !== 'kg' && task.unit !== 'block') problems.push(`weighs in ${task.unit}`);
+      if (task.kind === 'compare')
+        asks.push(
+          ask(
+            `${task.left.amount} ${task.left.amount > task.right.amount ? '>' : '<'} ${task.right.amount}`,
+          ),
+        );
+      if (task.kind === 'dial') problems.push('reads a dial, which the book does not');
+      if (task.kind === 'balance') {
+        // 7 + □ = 4 + 5: the pan the child fills holds one weight, the other pan two.
+        const own = task.side === 'left' ? task.left : task.right;
+        const other = task.side === 'left' ? task.right : task.left;
+        if (task.equation) asks.push(ask(`${panText(own)} + □ = ${panText(other)}`, task.need));
+        else asks.push(chain('+', fewestWeights(task.need, task.sizes) ?? []));
+      }
+      if (task.kind === 'missing') {
+        const boxes = [...task.left, ...task.right].filter(
+          (load) => load.kind === 'mystery',
+        ).length;
+        const whole = [...task.left, ...task.right].find((load) => load.kind === 'weight')!.amount;
+        asks.push(
+          boxes === 1
+            ? ask(`${panText(task.left)} = ${panText(task.right)}`, task.answer)
+            : boxes === 2
+              ? ask(`Half of ${whole} = □`, task.answer)
+              : ask(`${boxes} × □ = ${whole}`, task.answer),
+        );
+      }
+    }
+    return { asks, problems };
+  }
+  const market = marketStage(levelId);
+  if (market) return marketRound(market.round(random), page);
+  const clock = clockStage(levelId);
+  if (clock) {
+    const problems: string[] = [];
+    const minutes = bookMinutes(page);
+    for (const item of clockRound(clock, random)) {
+      for (const time of [item.time, item.start ?? item.time])
+        if (!minutes.includes(time % 60))
+          problems.push(`${time % 60} minutes past by page ${page}`);
+      if (item.task === 'until') problems.push('how long between two times is not in the book');
+      if (item.hours) problems.push('hours later is not in the book');
+      if (item.show === 'digital24' && page < 128) problems.push('24-hour times before page 128');
+    }
+    return { asks: [], problems };
+  }
+  const star = starStage(levelId);
+  if (star)
+    return sums(
+      starRound(star, random).flatMap((item) => {
+        const line = shown(item.line.max);
+        if (item.kind !== 'place') return [line];
+        if (item.between) {
+          const [from, to] = item.between;
+          // Halfway between two posts: half the gap, on from the first.
+          return [
+            line,
+            chain('−', [to, from]),
+            ask(`Half of ${to - from} = □`, (to - from) / 2),
+            chain('+', [from, (to - from) / 2]),
+          ];
+        }
+        return [line, ask(`${item.label} = □`, sumValue(item.label))];
+      }),
+    );
+  const glass = glassStage(levelId);
+  if (glass) {
+    // The book mirrors across and down (pages 17, 51, 181), lays rectangles, squares and
+    // triangles (page 53) and counts cubes in buildings (page 58). It has no diagonal mirror
+    // lines, no parallelograms, no building plans and no views from the side or above.
+    const problems: string[] = [];
+    for (const task of createCommission(glass, random)) {
+      if (task.kind === 'mirror' && task.window.line === 'diagonal')
+        problems.push('diagonal mirror line');
+      if (task.kind === 'spot' && task.line === 'diagonal') problems.push('diagonal mirror line');
+      if (task.kind === 'line' && task.options.includes('diagonal'))
+        problems.push('diagonal mirror line');
+      if (task.kind === 'pieces' && task.outline.kinds.includes('para'))
+        problems.push('parallelogram');
+      if (task.kind === 'build' || task.kind === 'view') problems.push(`tower ${task.kind}`);
+    }
+    return { asks: [], problems };
+  }
+  return undefined;
+}
+
+/** Why the level asks more than the class knows by `page`, over several rounds. */
+function problemsAt(levelId: string, page: number, rounds = 40): string[] {
+  const known: Knowledge = knowledgeAt(page);
+  const random = seeded(page * 7919 + levelId.length);
+  const problems = new Set<string>();
+  for (let round = 0; round < rounds; round++) {
+    const played = roundOf(levelId, page, random);
+    if (!played) break;
+    for (const problem of played.problems) problems.add(problem);
+    for (const { text, answer } of played.asks)
+      for (const problem of beyond(text, answer, known)) problems.add(`${text}: ${problem}`);
+  }
+  return [...problems];
+}
+
+/** The first and last page of each chapter, from the lessons. */
+function chapterPages(chapter: number): readonly [number, number] {
+  const firsts = [7, 22, 42, 69, 85, 117, 135, 151, 166, 181, 198, 204];
+  return [firsts[chapter - 1]!, firsts[chapter]! - 1];
+}
+
+const exists = (link: BookLink) => {
+  const wall = wallLevelOf(link.levelId);
+  if (wall !== undefined) return isWallLevel(wall) && !!findLevel(worlds, 'number-wall');
+  return !!findLevel(worlds, link.levelId) && !link.levelId.startsWith('zr2-');
+};
+
+describe('book links', () => {
+  it('point at existing game levels, never at a lesson', () => {
+    for (const link of bookLinks) expect(exists(link), link.levelId).toBe(true);
+  });
+
+  it('list each level once', () => {
+    const ids = bookLinks.map((link) => link.levelId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('sit in the chapter of the last page they name', () => {
+    for (const link of bookLinks) {
+      const [first, last] = chapterPages(link.chapter);
+      const page = linkPage(link);
+      expect(page >= first && page <= last, `${link.levelId} p. ${link.pages}`).toBe(true);
+    }
+  });
+
+  it('name book pages the way lesson cards do', () => {
+    for (const link of bookLinks)
+      expect(link.pages, link.levelId).toMatch(/^\d+(–\d+)?(, \d+(–\d+)?)*$/);
+    // Every chapter of the book has lessons, so a link always lands in a real tab.
+    for (const link of bookLinks)
+      expect(lessons.some((lesson) => lesson.chapter === link.chapter)).toBe(true);
+  });
+});
+
+/**
+ * The times tables and sharing rows a level is built on, as its game names them: the race's
+ * "3 and 4" track, the bakery's ×6 trick, the castle's row stages. Each must be taught by the
+ * page a link names, whichever facts a round happens to draw.
+ */
+function rowsOf(levelId: string): {
+  readonly tables: readonly number[];
+  readonly divisors: readonly number[];
+} {
+  const all = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const race = raceStage(levelId);
+  if (race) {
+    const rows: Partial<Record<string, readonly [readonly number[], readonly number[]]>> = {
+      easyTimes: [[2, 5, 10], []],
+      times34: [[3, 4], []],
+      missingFactor: [[2, 3, 4, 5, 10], []],
+      times6789: [[6, 7, 8, 9], []],
+      hardTimes: [[3, 4, 6, 7, 8, 9], []],
+      shareEasy: [[], [2, 5, 10]],
+      shareHard: [[], [3, 4, 5, 6, 7, 8, 9]],
+      mixed: [all, []],
+    };
+    const [tables, divisors] = rows[race.skill] ?? [[], []];
+    return { tables, divisors };
+  }
+  const duel = duelSprite(levelId);
+  if (duel)
+    return {
+      tables: duel.skill === 'times' || duel.skill === 'mixed' ? [2, 5, 10] : [],
+      divisors: [],
+    };
+  const bakery = bakeryStage(levelId);
+  if (bakery) return { tables: bakery.table ? [bakery.table] : [], divisors: [] };
+  const croc = comparisonStage(levelId);
+  if (croc) {
+    const easy = croc.skill === 'easyTimes' || croc.skill === 'share';
+    const times = ['easyTimes', 'times', 'times100', 'timesOrShare'].includes(croc.skill);
+    const share = ['share', 'timesOrShare'].includes(croc.skill);
+    return {
+      tables: times ? (easy ? [2, 5, 10] : all) : [],
+      divisors: share ? (easy ? [2, 5, 10] : all) : [],
+    };
+  }
+  const drums = ({ 'drums-10': 3, 'drums-11': 4 } as Partial<Record<string, number>>)[levelId];
+  if (drums) return { tables: [drums], divisors: [] };
+  const castle = practiceConfig(levelId);
+  if (castle && ['times', 'missingFactor', 'division', 'timesSharing'].includes(castle.skill)) {
+    const rows = castle.rows ?? all;
+    return castle.skill === 'division'
+      ? { tables: [], divisors: rows }
+      : { tables: rows, divisors: [] };
+  }
+  return { tables: [], divisors: [] };
+}
+
+describe.each(bookLinks.map((link) => [link.levelId, link] as const))(
+  'book link %s',
+  (id, link) => {
+    it(`asks only what the book has taught by page ${linkPage(link)}`, () => {
+      expect(problemsAt(id, linkPage(link))).toEqual([]);
+    });
+
+    it('uses only times tables and sharing rows taught by then', () => {
+      const known = knowledgeAt(linkPage(link));
+      const { tables, divisors } = rowsOf(id);
+      for (const row of tables) expect(known.tables, `×${row}`).toContain(row);
+      for (const row of divisors) expect(known.divisors, `÷${row}`).toContain(row);
+    });
+  },
+);
+
+describe('the knowledge checks', () => {
+  it('catch a times table before the book teaches it', () => {
+    expect(problemsAt('bakery-3', 119).some((problem) => problem.includes('× 7'))).toBe(true);
+    expect(problemsAt('unicorn-race-8', 95).length).toBeGreaterThan(0);
+    expect(problemsAt('dragon-duel-6', 59).length).toBeGreaterThan(0);
+  });
+
+  it('catch clock times before their page', () => {
+    expect(problemsAt('clock-3', 130).length).toBeGreaterThan(0);
+    expect(problemsAt('clock-2', 129).length).toBeGreaterThan(0);
+    expect(problemsAt('clock-5', 203).length).toBeGreaterThan(0);
+  });
+
+  it('catch grams, which the book does not use', () => {
+    expect(problemsAt('scales-5', 203).length).toBeGreaterThan(0);
+  });
+
+  it('catch shapes the book does not teach', () => {
+    expect(problemsAt('glass-3', 203)).toContain('diagonal mirror line');
+    expect(problemsAt('glass-8', 203)).toContain('parallelogram');
+    expect(problemsAt('glass-11', 203)).toContain('tower view');
+  });
+
+  it('catch cents before page 117', () => {
+    const turn: MarketTurn = {
+      good: 'cookie',
+      price: 150,
+      purse: [200],
+      steps: ['enough'],
+      look: 'tag',
+    };
+    expect(marketRound([turn], 116).problems).toHaveLength(1);
+    expect(marketRound([turn], 117).problems).toEqual([]);
+  });
+
+  it('know which times tables a level is built on', () => {
+    expect(rowsOf('unicorn-race-8').tables).toEqual([3, 4]);
+    expect(rowsOf('bakery-6').tables).toEqual([8]);
+    expect(rowsOf('practice-30-36').tables).toEqual([6]);
+    expect(rowsOf('crocodile-16').divisors).toEqual([2, 5, 10]);
+  });
+
+  it('catch halving before the book teaches it', () => {
+    expect(problemsAt('unicorn-race-20', 150).length).toBeGreaterThan(0);
+  });
+});

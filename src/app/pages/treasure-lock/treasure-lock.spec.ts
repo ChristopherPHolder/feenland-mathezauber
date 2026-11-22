@@ -8,6 +8,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
 import { lockTranslations } from './lock-messages';
 import { bestPath, cast, LockPuzzle, spellText } from './lock-puzzles';
+import { CAST_STEP } from './treasure-lock';
 import { LockScores } from './lock-scores';
 import { TreasureLock } from './treasure-lock';
 
@@ -30,6 +31,8 @@ interface Internals {
     value: number;
     keys: readonly number[];
     encore: boolean;
+    misses: number;
+    stepByStep: boolean;
   }>;
 }
 
@@ -87,16 +90,32 @@ function spellButton(fixture: ComponentFixture<TreasureLock>, text: string) {
   ].find((button) => button.textContent!.trim() === text)!;
 }
 
-/** Walks the current lock's best way, one button press per hop. */
+function castButton(fixture: ComponentFixture<TreasureLock>) {
+  return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.cast');
+}
+
+/** Casts the plan on the scroll and lets Pip hop it to the end. */
+function castPlan(fixture: ComponentFixture<TreasureLock>, length: number) {
+  castButton(fixture)!.click();
+  fixture.detectChanges();
+  step(fixture, CAST_STEP * (length + 1) + 600);
+}
+
+/**
+ * Walks the current lock's best way, one button press per hop. On a planning level the spells go
+ * on the scroll and are cast in one go.
+ */
 function solve(fixture: ComponentFixture<TreasureLock>) {
   const lock = internals(fixture).lock();
   let value = lock.start;
-  for (const step of bestPath(lock)) {
+  const path = bestPath(lock);
+  for (const step of path) {
     const spell = lock.spells.find((candidate) => cast(value, candidate, lock.max) === step)!;
     spellButton(fixture, spellText(spell)).click();
     fixture.detectChanges();
     value = step;
   }
+  if (castButton(fixture)) castPlan(fixture, path.length);
 }
 
 describe('the treasure lock game', () => {
@@ -284,9 +303,12 @@ describe('the treasure lock game', () => {
       gem: null,
       par: 3,
     };
+    // Halving is only greyed out when hopping one spell at a time: a plan is checked on casting.
+    expect(spellButton(fixture, '÷2').disabled).toBe(false);
     internals(fixture).round.update((round) => ({
       ...round,
       locks: [lock, ...round.locks.slice(1)],
+      stepByStep: true,
     }));
     fixture.detectChanges();
     expect(element.querySelector('.halve-note')).toBeNull();
@@ -313,7 +335,6 @@ describe('the treasure lock game', () => {
     start(fixture);
     for (let chest = 0; chest < 6; chest++) {
       solve(fixture);
-      vi.advanceTimersByTime(600);
       element.querySelector<HTMLButtonElement>('.lock-actions .primary')!.click();
       fixture.detectChanges();
     }
@@ -437,8 +458,20 @@ describe('the treasure lock game', () => {
     hops(fixture, '+5', '+5', '−1');
     expect(internals(fixture).round().keys).toEqual([3, 3, 3, 3, 3]);
     expect(element.querySelector('.status')!.textContent).toContain(
-      'This chest has 3 golden keys now.',
+      'Keys won back! This chest has 3 golden keys now.',
     );
+    // The won-back moment: the chest's HUD slot flashes and the card shows one key becoming three.
+    expect(element.querySelectorAll('.chest-slot.won-back')).toHaveLength(1);
+    expect(element.querySelector('.chest-slot.won-back')).toBe(
+      element.querySelectorAll('.chest-slot')[1],
+    );
+    const card = element.querySelector('app-lock-reward')!;
+    expect(card.textContent).toContain(en.rewardWonBack);
+    expect(card.querySelector('.back-count')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      '1 → 3',
+    );
+    expect(card.querySelectorAll('.key.had')).toHaveLength(1);
+    expect(card.querySelectorAll('.key.back')).toHaveLength(2);
     expect(element.querySelector('.lock-actions .primary')!.textContent).toContain(en.next);
     nextChest(fixture);
     expect(internals(fixture).round().index).toBe(5);
@@ -472,8 +505,169 @@ describe('the treasure lock game', () => {
     expect(internals(fixture).round().index).toBe(3);
     hops(fixture, '+1', '+1', '+1', '+1', '+1', '+1', '+1', '+1', '+1');
     expect(internals(fixture).round().keys).toEqual([3, 3, 3, 2, 3]);
+    // Nothing was won back, so nothing flashes.
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.chest-slot.won-back')).toBeNull();
+    expect(element.querySelector('app-lock-reward .back-count')).toBeNull();
+    expect(element.querySelector('app-lock-reward')!.textContent).not.toContain(en.rewardWonBack);
     nextChest(fixture);
     expect(internals(fixture).round().index).toBe(5);
     expect(internals(fixture).round().encore).toBe(false);
+  });
+
+  it('plans the hops on a scroll on the later levels and opens the lock with one cast', () => {
+    const fixture = setup('treasure-lock-6');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain(en.planRule);
+    start(fixture);
+    useLock(fixture, {
+      start: 1,
+      target: 10,
+      max: 40,
+      spells: internals(fixture).lock().spells,
+      thorns: [],
+      gem: 6,
+      par: 4,
+    });
+    // Four gold slots for the fewest hops and two to spare; nothing is greyed out.
+    expect(element.querySelectorAll('.scroll-slot')).toHaveLength(6);
+    expect(element.querySelectorAll('.scroll-slot.par-slot')).toHaveLength(4);
+    expect([...element.querySelectorAll<HTMLButtonElement>('.spell')].some((b) => b.disabled)).toBe(
+      false,
+    );
+    expect(spellButton(fixture, '×2').getAttribute('aria-label')).toBe('Put ×2 on the scroll');
+    expect(castButton(fixture)!.disabled).toBe(true);
+    // Planning moves nothing: Pip waits on the start until the cast.
+    hops(fixture, '+1', '×2', '−1');
+    expect(internals(fixture).round().value).toBe(1);
+    // A spell tapped on the scroll comes off again.
+    element.querySelectorAll<HTMLButtonElement>('.scroll-spell')[2].click();
+    fixture.detectChanges();
+    hops(fixture, '×2', '+1');
+    expect(
+      [...element.querySelectorAll('.scroll-spell')].map((b) => b.textContent!.trim()),
+    ).toEqual(['+1', '×2', '×2', '+1']);
+    expect(element.querySelector('.status')!.textContent).toContain('Your plan: +1 ×2 ×2 +1');
+    castButton(fixture)!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.status')!.textContent).toContain(en.planCasting);
+    // Pip hops the plan one spell at a time: 2, 4, 8, 9 … and that misses 10.
+    step(fixture, CAST_STEP);
+    expect(internals(fixture).round().value).toBe(2);
+    step(fixture, CAST_STEP * 5);
+    expect(internals(fixture).round().value).toBe(9);
+    expect(element.querySelector('.status .landed')!.textContent).toBe('1 → 2 → 4 → 8 → 9');
+    expect(element.querySelector('.status')!.textContent).toContain(
+      'Not 10 yet. Change your plan and cast again!',
+    );
+    expect(element.querySelector('.hop-count')!.textContent).toContain('Try 2');
+    // The scroll stays for changing; the next cast starts from the start again.
+    element.querySelectorAll<HTMLButtonElement>('.scroll-spell')[3].click();
+    fixture.detectChanges();
+    expect(internals(fixture).round().value).toBe(1);
+    // A missed plan brings back the trick, never the route.
+    expect(element.querySelector('.status')!.textContent).toContain(en.hintLead);
+    expect(element.querySelector('.status')!.textContent).toContain(en.doubles);
+    element.querySelectorAll<HTMLButtonElement>('.scroll-spell')[2].click();
+    fixture.detectChanges();
+    hops(fixture, '+1', '×2');
+    castPlan(fixture, 4);
+    // +1 ×2 +1 ×2 lands on 2, 4, 5 and 10 on the second try: two keys.
+    expect(internals(fixture).round().keys).toEqual([2]);
+    expect(element.querySelector('app-lock-reward')).not.toBeNull();
+    expect(element.querySelector('.lock-actions .primary')!.textContent).toContain(en.next);
+  });
+
+  it('stops a plan on a thorn or a spell that cannot work, and offers hopping after two misses', () => {
+    const fixture = setup('treasure-lock-8');
+    const element = fixture.nativeElement as HTMLElement;
+    start(fixture);
+    useLock(fixture, {
+      start: 40,
+      target: 9,
+      max: 50,
+      spells: internals(fixture).lock().spells,
+      thorns: [20],
+      gem: null,
+      par: 5,
+    });
+    hops(fixture, '÷2');
+    castPlan(fixture, 1);
+    expect(internals(fixture).round().value).toBe(40);
+    expect(element.querySelector('.status .landed')!.textContent).toBe('40 → 20');
+    expect(element.querySelector('.status')!.textContent).toContain('Ouch, thorns!');
+    expect(element.querySelector('.step-by-step')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.scroll-spell')!.click();
+    fixture.detectChanges();
+    hops(fixture, '−1', '÷2');
+    castPlan(fixture, 2);
+    expect(internals(fixture).round().value).toBe(39);
+    expect(element.querySelector('.status')!.textContent).toContain(
+      'Pip can’t hop ÷2 from 39. Change your plan and cast again!',
+    );
+    expect(internals(fixture).round().misses).toBe(2);
+    element.querySelector<HTMLButtonElement>('.step-by-step')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.scroll')).toBeNull();
+    expect(element.querySelector('.cast')).toBeNull();
+    hops(fixture, '−1', '−1', '÷2', '−1', '÷2');
+    // Hopped step by step after two misses: the chest opens with one key.
+    expect(internals(fixture).round().keys).toEqual([1]);
+  });
+
+  it('plans with the keyboard and stays out of the way of focused buttons', () => {
+    const fixture = setup('treasure-lock-7');
+    const element = fixture.nativeElement as HTMLElement;
+    start(fixture);
+    const press = (key: string) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      fixture.detectChanges();
+    };
+    press('1');
+    press('2');
+    press('2');
+    expect(
+      [...element.querySelectorAll('.scroll-spell')].map((b) => b.textContent!.trim()),
+    ).toEqual(['+10', '×2', '×2']);
+    press('Backspace');
+    press('0');
+    expect(element.querySelectorAll('.scroll-spell')).toHaveLength(2);
+    expect(element.querySelector('.scroll')!.getAttribute('aria-label')).toContain('2 of');
+    expect(internals(fixture).round().value).toBe(0);
+  });
+
+  it('shows a made-up demo film on the level card and again behind the ? button', () => {
+    const fixture = setup('treasure-lock-1');
+    const element = fixture.nativeElement as HTMLElement;
+    const film = element.querySelector('.intro app-lock-demo')!;
+    expect(film).not.toBeNull();
+    expect(film.textContent).toContain(en.demoSummaryHop);
+    expect(film.textContent).toContain(en.demoGoal);
+    // The film plays by itself: +5 is tapped next.
+    step(fixture, 1500);
+    expect(film.querySelector('.demo-spell.tap')!.textContent!.trim()).toBe('+5');
+    expect(element.querySelector('.intro .trick-card')).not.toBeNull();
+    start(fixture);
+    expect(element.querySelector('ui-coach-dialog')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.help')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('ui-coach-dialog app-lock-demo')).not.toBeNull();
+    // The film holds play: number keys do nothing behind it.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+    fixture.detectChanges();
+    expect(internals(fixture).round().value).toBe(0);
+    element.querySelector<HTMLButtonElement>('ui-coach-dialog .button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('ui-coach-dialog')).toBeNull();
+  });
+
+  it('shows the scroll film on the planning levels', () => {
+    const fixture = setup('treasure-lock-9');
+    const film = (fixture.nativeElement as HTMLElement).querySelector('.intro app-lock-demo')!;
+    expect(film.textContent).toContain(en.demoSummaryPlan);
+    step(fixture, 5000);
+    expect(
+      [...film.querySelectorAll('.demo-scroll li[data-op]')].map((li) => li.textContent!.trim()),
+    ).toEqual(['×2', '×2', '+1']);
   });
 });

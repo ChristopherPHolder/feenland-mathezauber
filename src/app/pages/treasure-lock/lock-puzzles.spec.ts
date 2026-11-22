@@ -6,6 +6,7 @@ import {
   chestCoins,
   createRound,
   encoreSlot,
+  gemSpots,
   hopDistances,
   hourglassSeconds,
   isMastered,
@@ -13,10 +14,13 @@ import {
   lockPosition,
   lockStage,
   lockStages,
+  lockKeys,
   lockStars,
   parseLockPace,
   ROUND_LENGTH,
   roundStars,
+  runPlan,
+  scrollSize,
   Spell,
   unsplittable,
 } from './lock-puzzles';
@@ -76,7 +80,7 @@ describe('treasure lock puzzles', () => {
       const without = stage.spells.filter((spell) => spell.op !== '÷');
       for (let seed = 1; seed <= 40; seed++)
         for (const lock of createRound(stage, seeded(seed))) {
-          const slower = hopDistances(lock.start, lock.max, without)[lock.target];
+          const slower = hopDistances(lock.start, lock.max, without, lock.thorns)[lock.target];
           expect(slower === -1 || slower > lock.par, `${id} → ${lock.target}`).toBe(true);
         }
     }
@@ -124,10 +128,11 @@ describe('treasure lock puzzles', () => {
           );
           expect(lock.thorns).not.toContain(lock.target);
           expect(lock.thorns).not.toContain(lock.start);
-          expect(stage.fits?.(lock.target) ?? true).toBe(true);
+          expect(stage.fits?.(lock.target, lock.thorns) ?? true).toBe(true);
           if (lock.gem !== null) {
             expect(lock.thorns).not.toContain(lock.gem);
             expect(lock.gem).not.toBe(lock.target);
+            expect(gemSpots(lock)).toContain(lock.gem);
           }
         }
         // The big chest is never easier than the locks before it.
@@ -222,5 +227,71 @@ describe('treasure lock puzzles', () => {
     expect(encoreSlot([3, 1, 3, 2, 3])).toBe(1);
     expect(encoreSlot([2, 3, 2, 3, 3])).toBe(2);
     expect(encoreSlot([])).toBeNull();
+  });
+
+  it('lays gems within one spare hop, and not only on a best way', () => {
+    let offTheWay = 0;
+    let onTheWay = 0;
+    for (const stage of lockStages)
+      for (let seed = 1; seed <= 30; seed++)
+        for (const lock of createRound(stage, seeded(seed * 104729 + stage.stage))) {
+          if (lock.gem === null) continue;
+          const there = hopDistances(lock.start, lock.max, lock.spells, lock.thorns)[lock.gem];
+          const onward = hopDistances(lock.gem, lock.max, lock.spells, lock.thorns)[lock.target];
+          expect(there).toBeGreaterThan(0);
+          expect(onward).toBeGreaterThan(0);
+          expect(there + onward).toBeLessThanOrEqual(lock.par + 1);
+          if (there + onward > lock.par) offTheWay++;
+          else onTheWay++;
+        }
+    expect(offTheWay).toBeGreaterThan(50);
+    expect(onTheWay).toBeGreaterThan(50);
+    // From 5 to 40 with ×2 +10 −1, 20 is on the only best way; 15 and 30 are a hop off it.
+    const spells: Spell[] = [
+      { op: '×', n: 2 },
+      { op: '+', n: 10 },
+      { op: '−', n: 1 },
+    ];
+    const spots = gemSpots({ start: 5, target: 40, max: 100, spells, thorns: [], par: 2 });
+    expect(spots).toEqual(expect.arrayContaining([10, 15, 20]));
+    expect(spots).not.toContain(40);
+  });
+
+  it('hops a planned scroll until the keyhole, a thorn or a spell that cannot work', () => {
+    const spells: Spell[] = [{ op: '×', n: 2 }, half, { op: '+', n: 1 }];
+    const [double, halve, one] = spells;
+    const lock = { start: 3, target: 13, max: 30, thorns: [] as number[] };
+    expect(runPlan(lock, [double, double, one])).toEqual({
+      landings: [6, 12, 13],
+      cast: [double, double, one],
+      end: 'open',
+    });
+    // The chest opens as soon as Pip lands on the keyhole; the rest of the scroll is not cast.
+    expect(runPlan(lock, [double, double, one, one]).cast).toHaveLength(3);
+    expect(runPlan(lock, [double, one]).end).toBe('short');
+    expect(runPlan(lock, [double, one]).landings).toEqual([6, 7]);
+    expect(runPlan({ ...lock, thorns: [12] }, [double, double, one])).toEqual({
+      landings: [6, 12],
+      cast: [double, double],
+      end: 'thorn',
+    });
+    expect(runPlan(lock, [halve, double])).toEqual({ landings: [], cast: [], end: 'blocked' });
+    expect(runPlan({ ...lock, max: 20 }, [double, double, double])).toEqual({
+      landings: [6, 12],
+      cast: [double, double],
+      end: 'blocked',
+    });
+    expect(runPlan(lock, []).end).toBe('short');
+  });
+
+  it('takes a key for every missed plan and keeps two spare slots on the scroll', () => {
+    expect(lockKeys(4, 4)).toBe(3);
+    expect(lockKeys(4, 4, 1)).toBe(2);
+    expect(lockKeys(5, 4, 1)).toBe(1);
+    expect(lockKeys(4, 4, 5)).toBe(1);
+    expect(scrollSize(4)).toBe(6);
+    expect(lockStages.filter((stage) => stage.plan).map((stage) => stage.stage)).toEqual([
+      6, 8, 7, 9,
+    ]);
   });
 });

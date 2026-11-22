@@ -1,0 +1,248 @@
+/* Planning levels: the scroll of spells, the cast button, and the ? film over the game. */
+.plan-rule {
+  font-weight: 600;
+  color: var(--violet);
+}
+.intro-demo {
+  width: 100%;
+}
+.intro-copy .pace {
+  margin-top: 14px;
+}
+
+/* A phone: the level card fits one screen, insets included, so nothing hides under Play. */
+@media (max-width: 700px) {
+  .intro .level-strip {
+    flex-wrap: nowrap;
+    gap: 3px;
+    max-width: none;
+    margin-bottom: 8px;
+  }
+  .intro .level-pill {
+    width: 33px;
+    min-width: 33px;
+    height: 33px;
+    min-height: 33px;
+    font-size: 16px;
+  }
+  .intro .intro-grid {
+    gap: 8px;
+  }
+  .intro-demo {
+    --demo-dial: 118px;
+    --demo-steps: none;
+    --demo-controls-position: absolute;
+  }
+  /* The header already names the level, and the film shows the planning. */
+  .intro h2,
+  .plan-rule,
+  #pace-help,
+  .pace-rule {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .intro .trick-card {
+    margin: 0;
+    padding: 6px 14px;
+  }
+  .intro .trick-card p {
+    margin: 2px 0;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .intro .trick-card .example {
+    font-size: 19px;
+  }
+  .intro-copy .pace {
+    margin-top: 10px;
+  }
+  .intro .pace legend {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  .intro .pace-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .intro .pace-choice {
+    padding: 10px 2px;
+  }
+  .intro .pace-choice strong {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .intro .pace-choice span {
+    display: none;
+  }
+  /* The whole chip is the radio button; its colour shows which one is picked. */
+  .intro .pace-choice input {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* The card fits without scrolling here, so the dock needs no room for the home bar. */
+  .intro .start-dock {
+    margin-top: 0;
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+}
+.help {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--violet);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--violet);
+  font: 600 24px var(--font-sans);
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.help:focus-visible,
+.scroll-spell:focus-visible,
+.cast:focus-visible,
+.step-by-step:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The scroll: the first slots (as many as the fewest hops) are edged in gold, two spare after. */
+.scroll {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border-radius: var(--radius-chip);
+  background: linear-gradient(#fff6dc, #f6e6bf);
+  box-shadow: inset 0 0 0 2px #e2c98a;
+  list-style: none;
+}
+.scroll-slot {
+  display: grid;
+  min-height: 48px;
+  border: 2px dashed #c9b27a;
+  border-radius: 10px;
+}
+.scroll-slot.par-slot {
+  border-color: var(--gold-deep);
+}
+.scroll-spell {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--violet);
+  color: var(--paper);
+  font: 600 22px var(--font-sans);
+  cursor: pointer;
+}
+.scroll-spell[data-op='−'] {
+  background: var(--lagoon);
+}
+.scroll-spell[data-op='×'] {
+  background: var(--pink);
+}
+.scroll-spell[data-op='÷'] {
+  background: var(--success-strong);
+}
+/* While Pip hops the plan, each spell lights up once it has been cast. */
+.scroll-slot.cast .scroll-spell {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.scroll.casting .scroll-slot:not(.cast) .scroll-spell {
+  opacity: 0.7;
+}
+.spell.full {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.status .landed {
+  color: var(--violet);
+}
+.scroll-slot:has(.scroll-spell) {
+  border-style: solid;
+}
+.plan-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.plan-actions .button ui-icon {
+  margin-inline-start: 6px;
+}
+
+@media (max-width: 860px) {
+  .scroll {
+    order: 1;
+  }
+  /* A long message scrolls the page a little rather than slide the controls under the dial. */
+  .play-area {
+    grid-template-rows: minmax(200px, 1fr) auto;
+  }
+}
+@media (max-width: 520px) {
+  /* Six chests of three keys, the coins and the ? share one row on a phone. */
+  .chests {
+    gap: 4px;
+  }
+  .chest-slot {
+    gap: 0;
+  }
+  .chest-slot .key {
+    width: 7px;
+    height: 16px;
+  }
+  .scroll {
+    padding: 6px;
+    gap: 4px;
+  }
+  .scroll-slot {
+    min-height: 42px;
+  }
+  .scroll-spell {
+    font-size: 19px;
+  }
+}
+
+/* A second try that won keys back: the chest's slot in the HUD flashes pink and gold. */
+@media (prefers-reduced-motion: no-preference) {
+  .chest-slot.won-back {
+    animation: won-back 0.6s ease-in-out 4 alternate;
+  }
+  .chest-slot.won-back .key.won {
+    animation: key-glint 0.6s ease-in-out 4 alternate;
+  }
+}
+.chest-slot.won-back {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 4px #ff7eb066;
+}
+@keyframes won-back {
+  to {
+    transform: scale(1.18);
+    background: #ffe3f0;
+    box-shadow: 0 0 0 8px #ff7eb088;
+  }
+}
+@keyframes key-glint {
+  to {
+    stroke: var(--pink-deep);
+  }
+}
+:host-context(.calm-motion) .chest-slot.won-back,
+:host-context(.calm-motion) .chest-slot.won-back .key.won {
+  animation: none;
+}

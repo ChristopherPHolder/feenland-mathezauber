@@ -6,6 +6,7 @@ export const schoolbookEn = {
   zahlenreiseChapterHelp:
     'Your school maths book, chapter by chapter. Pick the pages your class is doing this week.',
   bookPages: 'Book p. {pages}',
+  bookOtherGames: 'These pages in other games',
   lessonPickGame: 'Choose a game',
   lessonSuggested: 'Today’s pick',
   timesSign: '×',
@@ -102,6 +103,7 @@ export const schoolbookDe: SchoolbookMessages = {
   zahlenreiseChapterHelp:
     'Dein Mathebuch, Kapitel für Kapitel. Wähle die Seiten, die ihr diese Woche in der Schule macht.',
   bookPages: 'Buch S. {pages}',
+  bookOtherGames: 'Diese Seiten in anderen Spielen',
   lessonPickGame: 'Wähle ein Spiel',
   lessonSuggested: 'Tipp für heute',
   timesSign: '·',
@@ -196,6 +198,7 @@ export const schoolbookEs: SchoolbookMessages = {
   zahlenreiseChapterHelp:
     'Tu libro de mates del cole, capítulo a capítulo. Elige las páginas que hacéis esta semana.',
   bookPages: 'Libro p. {pages}',
+  bookOtherGames: 'Estas páginas en otros juegos',
   lessonPickGame: 'Elige un juego',
   lessonSuggested: 'Sugerencia de hoy',
   timesSign: '×',
@@ -290,6 +293,7 @@ export const schoolbookFr: SchoolbookMessages = {
   zahlenreiseChapterHelp:
     'Ton manuel de maths, chapitre par chapitre. Choisis les pages que ta classe fait cette semaine.',
   bookPages: 'Livre p. {pages}',
+  bookOtherGames: 'Ces pages dans d’autres jeux',
   lessonPickGame: 'Choisis un jeu',
   lessonSuggested: 'Idée du jour',
   timesSign: '×',
