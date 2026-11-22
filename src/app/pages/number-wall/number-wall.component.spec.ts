@@ -390,6 +390,55 @@ describe('Number wall game', () => {
     expect(rows[1]?.classList).not.toContain('is-earned');
   });
 
+  it('lets the child find where to start, and costs nothing for a brick that cannot be known yet', () => {
+    const { fixture, element, click, key, status, openBricks, gems } = setup();
+    click('Level 7');
+    const game = fixture.componentInstance;
+    // 3 4 5 → 7 9 → 16 with the left bottom brick and the brick above it hidden.
+    game['walls'].set([
+      {
+        level: 4,
+        rows: [[3, 4, 5], [7, 9], [16]],
+        missing: [
+          { row: 0, col: 0 },
+          { row: 1, col: 0 },
+        ],
+      },
+    ]);
+    game['beginWall']();
+    fixture.detectChanges();
+    expect(openBricks().every((brick) => brick.getAttribute('aria-pressed') === 'false')).toBe(
+      true,
+    );
+    expect(status()).toBe('Which brick can you work out first? Tap it.');
+    // A digit with no brick lit wiggles the line asking for a brick.
+    key('3');
+    expect(element.querySelector('.status.nudge')).toBeTruthy();
+    const bottom = openBricks().find((brick) => brick.dataset['row'] === '0')!;
+    bottom.click();
+    fixture.detectChanges();
+    expect(status()).toMatch(/^Not this one yet: it needs two numbers around it\./);
+    expect(element.querySelector('.dust')?.hasAttribute('disabled')).toBe(true);
+    // A guess on it is no mistake: no miss, no troll cheer, the streak and the gem stay.
+    key('8');
+    key('Enter');
+    expect(status()).toMatch(/^Not this one yet/);
+    expect(game['misses']()).toBe(0);
+    expect(game['frame']().misses).toBe(0);
+    const above = openBricks().find((brick) => brick.dataset['row'] === '1')!;
+    above.click();
+    fixture.detectChanges();
+    expect(status()).toBe('Tap a glowing brick, then type its number.');
+    key('7');
+    key('Enter');
+    // The next brick lit is one the child can work out now.
+    expect(openBricks()[0]?.getAttribute('aria-pressed')).toBe('true');
+    key('3');
+    key('Enter');
+    expect(status()).toMatch(/Every brick on the first try/);
+    expect(gems()).toBe('3');
+  });
+
   it('lets the child choose which glowing brick to fill in level 4, in German and without a troll', () => {
     localStorage.setItem(
       'feenland.number-wall.v1',
