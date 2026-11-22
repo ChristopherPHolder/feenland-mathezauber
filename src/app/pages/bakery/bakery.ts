@@ -14,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
+import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -25,7 +26,7 @@ import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BakeryCard } from './bakery-card';
 import { BakeryCoach } from './bakery-coach';
 import { BakeryDemo, DemoKind } from './bakery-demo';
-import { countGuidedBake, GUIDED_BAKES, guidedBakes, IDLE_GUIDE } from './bakery-guide';
+import { GUIDE_KEY, GUIDED_BAKES, IDLE_GUIDE } from './bakery-guide';
 import { ANIMALS, BakeryFrame, Customer, dragonCustomer } from './bakery-frame';
 import {
   BAKERY_PACES,
@@ -81,6 +82,7 @@ import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
 import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { saved } from '../../core/saved';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
 
@@ -196,7 +198,7 @@ export class Bakery {
     return false;
   });
   protected readonly paces = BAKERY_PACES;
-  protected readonly pace = signal<BakeryPace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseBakeryPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   protected readonly secondsLeft = signal(0);
   protected readonly ovenTotal = signal(0);
@@ -212,7 +214,8 @@ export class Bakery {
 
   protected readonly coachOpen = signal(false);
   /** The first few trays on a device always show what to tap next. */
-  private readonly learning = signal(guidedBakes() < GUIDED_BAKES);
+  private readonly guidedBakes = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guidedBakes.count() < GUIDED_BAKES);
   /** The child has waited a while without tapping. */
   private readonly idle = signal(false);
   /** The film on the level card and in the ? dialog: the level's trick with made-up numbers. */
@@ -506,11 +509,6 @@ export class Bakery {
 
   protected selectPace(pace: BakeryPace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The choice stays for this visit. */
-    }
     if (this.started() && pace === 'off') {
       this.stopOven();
       this.ovenTotal.set(0);
@@ -811,7 +809,7 @@ export class Bakery {
       help: null,
       entry: '',
     });
-    if (countGuidedBake() >= GUIDED_BAKES) this.learning.set(false);
+    if (this.guidedBakes.add() >= GUIDED_BAKES) this.learning.set(false);
     this.sounds.play('oven');
     this.sounds.play('ding', streak);
     if (streak === GOLDEN_STREAK) {
@@ -1249,14 +1247,6 @@ export class Bakery {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): BakeryPace {
-    try {
-      return parseBakeryPace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private fresh(): Round {
