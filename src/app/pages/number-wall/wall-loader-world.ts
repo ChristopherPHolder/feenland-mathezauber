@@ -258,8 +258,8 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
     // The top brick shines gold once the fairy taps it, and fades back before it pops away.
     const top = this.bricks[this.bricks.length - 1]!;
     const glow = smooth((t - SHINE) / 0.3) * (1 - smooth((t - CLEAR + 0.2) / 0.3));
-    top.brick.glowTo(GOLD_GLOW, glow * (0.25 + 0.12 * Math.sin((t - SHINE) * 9)));
-    top.brick.shine(glow * 0.75);
+    top.brick.glowTo(GOLD_GLOW, glow * (0.12 + 0.08 * Math.sin((t - SHINE) * 9)));
+    top.brick.shine(glow * 0.4);
     top.brick.block.rotation.z = Math.sin(clamp01((t - SHINE) / 0.6) * Math.PI * 2) * 0.06;
     if (t >= SHINE && this.shoneLoop !== loop) {
       // The tap: a fountain of sparkles from the golden brick.
@@ -318,8 +318,8 @@ export class WallLoaderWorld extends Stage implements StateWorld<null> {
       brick.face.scale.setScalar(1);
     }
     const top = this.bricks[this.bricks.length - 1]!.brick;
-    top.glowTo(GOLD_GLOW, 0.25);
-    top.shine(0.6);
+    top.glowTo(GOLD_GLOW, 0.12);
+    top.shine(0.35);
     this.fairy.position.copy(this.fairyHome);
     this.fairy.material.rotation = 0;
   }

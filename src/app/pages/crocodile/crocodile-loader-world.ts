@@ -56,6 +56,8 @@ const FRAME_POINTS = [
     return new Vector3(Math.sin(angle), 0, Math.cos(angle)).multiplyScalar(POND_RADIUS + 0.22);
   }),
   new Vector3(0.5, 1.2, 0.7),
+  // The top of the dragonfly's getaway, so it never flies out of the picture.
+  new Vector3(-0.9, 2.2, 0.2),
 ];
 
 /**
@@ -275,7 +277,7 @@ export class CrocodileLoaderWorld extends Stage implements StateWorld<null> {
       kiki.animate(t, dt, true, 0, 0.4);
       this.splash.stop();
       // The dragonfly rests on the near lily pad's rim, wings still.
-      this.fly.root.position.set(-0.55, 0.32, 1.6);
+      this.fly.root.position.set(-1.45, 0.18, 0.62);
       this.fly.root.rotation.set(0, 0.9, 0);
       this.reeds.update(t, 0);
       return;
