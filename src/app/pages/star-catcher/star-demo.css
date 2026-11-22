@@ -1,7 +1,5 @@
 /* The film draws the game small: the night sky, a bridge with three posts, Nova and a star.
-   Every piece is placed in percent of the film, and each step moves them with a transition.
-   The pieces that move sit in the top left corner and travel by `translate` in film units
-   (1cqw is a hundredth of its width, 0.625cqw of its height), so a step never shifts layout. */
+   Every piece is placed in percent of the film, and each step moves them with a transition. */
 :host {
   display: grid;
   justify-items: center;
@@ -15,12 +13,11 @@
   border-radius: var(--radius-surface);
   background: linear-gradient(#0b1440, #1d2a6b 70%, #234a4a);
   overflow: hidden;
-  container-type: inline-size;
-  --nova: 50cqw;
+  --nova: 50%;
   --gold-glow: #ffd23fcc;
 }
 .film:is([data-step='2'], [data-step='3'], [data-step='4'], [data-step='5']) {
-  --nova: 74cqw;
+  --nova: 74%;
 }
 
 /* Three points of the picture in the corner; the caught star lights the third. */
@@ -116,11 +113,11 @@
 /* Nova slides along the bridge */
 .nova {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 74%;
+  left: var(--nova);
   width: 15%;
-  translate: calc(var(--nova) - 40%) calc(74 * 0.625cqw - 98%);
-  transition: translate 1.2s ease-in-out 0.25s;
+  translate: -40% -98%;
+  transition: left 1.2s ease-in-out 0.25s;
 }
 .nova svg {
   display: block;
@@ -161,19 +158,15 @@
 }
 
 /* The star: high up, then lower over Nova, into the net, then up into the picture */
-/* .star slides across with Nova, .fall drops and shrinks on its own timing. */
 .star {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 2%;
+  left: var(--nova);
   width: 11%;
-  translate: calc(var(--nova) - 50%) 0;
-  transition: translate 1.2s ease-in-out 0.25s;
-}
-.fall {
-  translate: 0 calc(2 * 0.625cqw);
+  translate: -50% 0;
   transition:
-    translate 0.9s ease-in-out,
+    top 0.9s ease-in-out,
+    left 1.2s ease-in-out 0.25s,
     scale 0.5s,
     opacity 0.5s;
 }
@@ -197,13 +190,11 @@
   font-weight: 600;
   white-space: nowrap;
 }
-[data-step='1'] .fall,
-[data-step='2'] .fall,
-[data-step='3'] .fall {
-  translate: 0 calc(20 * 0.625cqw);
+.film:is([data-step='1'], [data-step='2'], [data-step='3']) .star {
+  top: 20%;
 }
-[data-step='4'] .fall {
-  translate: 0 calc(38 * 0.625cqw);
+[data-step='4'] .star {
+  top: 38%;
   scale: 0.5;
 }
 [data-step='4'] .label,
@@ -211,19 +202,18 @@
   opacity: 0;
 }
 [data-step='5'] .star {
-  translate: calc(25cqw - 50%) 0;
-}
-[data-step='5'] .fall {
-  translate: 0 calc(9 * 0.625cqw - 50%);
+  top: 9%;
+  left: 25%;
   scale: 0.3;
   opacity: 0;
+  translate: -50% -50%;
 }
 
 .gain {
   position: absolute;
-  top: 0;
+  top: 34%;
   left: 74%;
-  translate: -50% calc(34 * 0.625cqw);
+  translate: -50% 0;
   padding: 0 8px;
   border-radius: 999px;
   background: var(--gold);
@@ -233,10 +223,10 @@
   opacity: 0;
   transition:
     opacity 0.3s,
-    translate 0.8s;
+    top 0.8s;
 }
 [data-step='4'] .gain {
-  translate: -50% calc(26 * 0.625cqw);
+  top: 26%;
   opacity: 1;
 }
 
@@ -262,26 +252,29 @@
 /* The finger slides Nova, then taps Catch! */
 .finger {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 84%;
+  left: var(--nova);
   width: 9%;
   fill: #fff;
   stroke: #16264f;
   stroke-width: 2;
-  translate: calc(var(--nova) - 30%) calc(84 * 0.625cqw);
+  translate: -30% 0;
   opacity: 0;
   transition:
-    translate 1.2s ease-in-out 0.25s,
+    left 1.2s ease-in-out 0.25s,
+    top 0.5s,
     opacity 0.3s;
 }
 [data-step='2'] .finger {
   opacity: 1;
 }
 [data-step='3'] .finger {
-  translate: calc(86cqw - 30%) calc(12 * 0.625cqw);
+  top: 12%;
+  left: 86%;
   opacity: 1;
   transition:
-    translate 0.5s,
+    left 0.5s,
+    top 0.5s,
     opacity 0.3s;
 }
 

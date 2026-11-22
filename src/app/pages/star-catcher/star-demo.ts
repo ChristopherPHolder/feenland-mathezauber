@@ -64,14 +64,12 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
         </svg>
       </div>
       <div class="star">
-        <div class="fall">
-          <svg viewBox="0 0 40 40">
-            <path
-              d="m20 2 5.3 11.6 12.7 1.4-9.4 8.6 2.6 12.4L20 29.7 8.8 36l2.6-12.4L2 15l12.7-1.4z"
-            />
-          </svg>
-          <span class="label">{{ format(number()) }}</span>
-        </div>
+        <svg viewBox="0 0 40 40">
+          <path
+            d="m20 2 5.3 11.6 12.7 1.4-9.4 8.6 2.6 12.4L20 29.7 8.8 36l2.6-12.4L2 15l12.7-1.4z"
+          />
+        </svg>
+        <span class="label">{{ format(number()) }}</span>
       </div>
       <span class="gain">+20</span>
       <span class="catch">{{ t('catch') }}</span>
@@ -103,10 +101,7 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
         </svg>
       </button>
     </div>
-    <!-- A fresh caption per step: changing centred text in place reads as a layout shift. -->
-    @for (caption of [caption()]; track caption) {
-      <p class="caption" aria-hidden="true">{{ t(caption) }}</p>
-    }
+    <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './star-demo.css',
