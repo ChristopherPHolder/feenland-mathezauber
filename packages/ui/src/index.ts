@@ -13,3 +13,4 @@ export { NumberPad } from './number-pad';
 export { RewardBurst, type RewardBurstKind } from './reward-burst';
 export { SoundToggle } from './sound-toggle';
 export { StarRating } from './star-rating';
+export { WinningsDialog, type WinningsAward, type WinningsAwardKind } from './winnings-dialog';

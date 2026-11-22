@@ -492,6 +492,7 @@ export const TOTAL_STAGES = scalesStages.length;
 
 export const scalesLevels: readonly Level[] = scalesStages.map((stage) => ({
   id: `scales-${stage.stage}`,
+  example: stage.example,
   title: `scales${stage.stage}` as MessageKey,
   description: `scales${stage.stage}Help` as MessageKey,
   skills: ['measurement', stage.stage >= 7 && stage.stage <= 9 ? 'equality' : 'weight'],

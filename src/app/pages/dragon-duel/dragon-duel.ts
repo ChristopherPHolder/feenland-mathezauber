@@ -18,6 +18,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { DragonPortraits } from '../hatchery/dragon-portraits';
 import { Dragon, DragonElement, dragonById, DRAGONS } from '../../core/dragons/dragons';
@@ -113,6 +114,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
     GameHeader,
     Icon,
     StarRating,
+    LevelWinnings,
     DragonFace,
     RewardBurst,
     CoachDialog,
@@ -445,10 +447,6 @@ export class DragonDuel {
     this.answered.set(null);
     this.phase.set('finished');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   protected backToIntro() {

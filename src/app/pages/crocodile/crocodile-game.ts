@@ -18,6 +18,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import {
   Comparison,
@@ -108,6 +109,7 @@ interface SideToken {
 @Component({
   selector: 'app-crocodile-game',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -604,9 +606,6 @@ export class CrocodileGame {
     const line = returnSnack(round, round.index);
     if (line.questions.length === round.questions.length) return round;
     return { ...round, ...line, returns: round.returns + 1 };
-  }
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
   protected onKey(event: KeyboardEvent) {
     if (

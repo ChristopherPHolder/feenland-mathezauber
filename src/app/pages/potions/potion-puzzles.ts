@@ -1,4 +1,4 @@
-import type { Level } from '../../core/catalog';
+import type { Level, Translate } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 
 /** A mixing spell: two bottles poured together with +, −, × or ÷ make one new bottle. */
@@ -169,6 +169,7 @@ export const TOTAL_STAGES = potionStages.length;
 
 export const potionLevels: readonly Level[] = potionStages.map((stage) => ({
   id: `potion-${stage.stage}`,
+  example: (t: Translate) => localOps(stage.example, t('divide')),
   title: `potion${stage.stage}` as MessageKey,
   description: `potion${stage.stage}Help` as MessageKey,
   skills: ['mental-strategies', stage.trick],
