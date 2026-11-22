@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   Color,
   DoubleSide,
   ConeGeometry,
@@ -356,6 +357,165 @@ function makeHat(id: HatId): Group {
       add(new CylinderGeometry(0.15, 0.15, 0.34, 18), INK, [0, 0.18, 0]);
       add(new CylinderGeometry(0.152, 0.152, 0.06, 18), PINK, [0, 0.06, 0]);
       add(new OctahedronGeometry(0.04), SUN, [0, 0.36, 0], [1, 1, 1], shiny);
+      break;
+    }
+    case 'lily': {
+      // A lily pad, notch and all, with a water lily opening on top.
+      const pad = add(
+        new CylinderGeometry(0.28, 0.28, 0.03, 24, 1, false, 0.35, Math.PI * 2 - 0.7),
+        '#8fd36a',
+        [0, 0.02, 0],
+      );
+      pad.rotation.set(0.12, Math.PI, -0.1);
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const petal = add(
+          new SphereGeometry(0.06, 10, 8),
+          i % 2 ? '#ffb3cd' : '#ff8fb6',
+          [Math.sin(angle) * 0.07, 0.09, Math.cos(angle) * 0.07],
+          [0.75, 1.7, 0.75],
+        );
+        petal.rotation.set(Math.cos(angle) * 0.6, 0, -Math.sin(angle) * 0.6);
+      }
+      add(new SphereGeometry(0.04, 10, 8), SUN, [0, 0.08, 0]);
+      break;
+    }
+    case 'explorer': {
+      add(new CylinderGeometry(0.3, 0.3, 0.025, 20), '#b9853f', [0, 0.012, 0]);
+      add(
+        new SphereGeometry(0.18, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        '#e2bd78',
+        [0, 0.01, 0],
+        [1, 1.05, 1.1],
+      );
+      add(new CylinderGeometry(0.182, 0.182, 0.05, 18), '#7a4a1c', [0, 0.04, 0], [1, 1, 1.1]);
+      add(new SphereGeometry(0.03, 8, 6), '#b9853f', [0, 0.195, 0]);
+      break;
+    }
+    case 'bobble': {
+      add(
+        new SphereGeometry(0.17, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        '#4aa3ff',
+        [0, 0.04, 0],
+        [1, 1.15, 1],
+      );
+      add(new CylinderGeometry(0.18, 0.18, 0.08, 18), '#2d6fc2', [0, 0.04, 0]);
+      add(new SphereGeometry(0.075, 12, 10), '#ffd166', [0, 0.25, 0]);
+      break;
+    }
+    case 'sailor': {
+      add(new CylinderGeometry(0.17, 0.15, 0.12, 18), '#ffffff', [0, 0.06, 0]);
+      add(new CylinderGeometry(0.153, 0.153, 0.045, 18), '#2d6fc2', [0, 0.03, 0]);
+      add(new CylinderGeometry(0.19, 0.19, 0.03, 18), '#ffffff', [0, 0.13, 0]);
+      for (const side of [-1, 1]) {
+        const tail = add(new BoxGeometry(0.035, 0.14, 0.01), '#2d6fc2', [
+          side * 0.04,
+          -0.03,
+          -0.16,
+        ]);
+        tail.rotation.z = side * 0.25;
+      }
+      add(new OctahedronGeometry(0.03), PINK, [0, 0.03, 0.155], [1, 1, 0.4]);
+      add(new SphereGeometry(0.05, 10, 8), PINK, [0, 0.16, 0]);
+      break;
+    }
+    case 'viking': {
+      add(
+        new SphereGeometry(0.18, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        '#9aa7b8',
+        [0, 0.01, 0],
+        [1, 1, 1],
+        { roughness: 0.4, metalness: 0.3 },
+      );
+      add(new CylinderGeometry(0.184, 0.184, 0.05, 18), SUN, [0, 0.03, 0], [1, 1, 1], shiny);
+      for (const side of [-1, 1]) {
+        const horn = add(new ConeGeometry(0.05, 0.24, 10), '#f3e3c3', [side * 0.22, 0.14, 0]);
+        horn.rotation.z = -side * 0.75;
+      }
+      break;
+    }
+    case 'chef': {
+      add(new CylinderGeometry(0.13, 0.12, 0.16, 18), '#ffffff', [0, 0.08, 0]);
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        add(new SphereGeometry(0.085, 12, 10), '#ffffff', [
+          Math.sin(angle) * 0.09,
+          0.2,
+          Math.cos(angle) * 0.09,
+        ]);
+      }
+      add(new SphereGeometry(0.1, 12, 10), '#ffffff', [0, 0.25, 0]);
+      break;
+    }
+    case 'jester': {
+      add(new CylinderGeometry(0.17, 0.17, 0.06, 16), SUN, [0, 0.03, 0]);
+      const points = [
+        { color: PINK, x: -0.12, tilt: 0.8 },
+        { color: '#3a8f55', x: 0, tilt: 0.1 },
+        { color: '#5a4fcf', x: 0.12, tilt: -0.8 },
+      ];
+      const height = 0.3;
+      for (const point of points) {
+        const at: [number, number, number] = [point.x - Math.sin(point.tilt) * 0.12, 0.17, 0];
+        const cone = add(new ConeGeometry(0.07, height, 10), point.color, at);
+        cone.rotation.z = point.tilt;
+        add(
+          new SphereGeometry(0.035, 10, 8),
+          SUN,
+          [
+            at[0] - Math.sin(point.tilt) * (height / 2),
+            at[1] + Math.cos(point.tilt) * (height / 2),
+            0,
+          ],
+          [1, 1, 1],
+          shiny,
+        );
+      }
+      break;
+    }
+    case 'cowboy': {
+      add(new CylinderGeometry(0.31, 0.31, 0.025, 22), '#7d4a1f', [0, 0.012, 0], [1, 1, 0.85]);
+      add(new CylinderGeometry(0.12, 0.15, 0.19, 16), '#a0612b', [0, 0.1, 0], [1, 1, 0.85]);
+      add(new CylinderGeometry(0.152, 0.152, 0.04, 16), '#5a3415', [0, 0.04, 0], [1, 1, 0.85]);
+      break;
+    }
+    case 'cake': {
+      add(new CylinderGeometry(0.2, 0.2, 0.02, 20), '#dfe6f2', [0, 0.01, 0]);
+      add(new CylinderGeometry(0.16, 0.16, 0.12, 20), '#f6c28b', [0, 0.08, 0]);
+      add(new CylinderGeometry(0.165, 0.165, 0.035, 20), '#ff8fb6', [0, 0.14, 0]);
+      add(new CylinderGeometry(0.018, 0.018, 0.1, 8), '#4aa3ff', [0, 0.2, 0]);
+      add(new SphereGeometry(0.025, 8, 6), SUN, [0, 0.27, 0], [1, 1.5, 1], {
+        emissive: new Color(SUN),
+        emissiveIntensity: 0.6,
+      });
+      for (const side of [-1, 1])
+        add(new SphereGeometry(0.03, 8, 6), PINK, [side * 0.09, 0.17, 0.06]);
+      break;
+    }
+    case 'unicorn': {
+      // A headband with ears and a golden horn that leans forward a little.
+      add(new TorusGeometry(0.18, 0.035, 8, 20, Math.PI), '#a78bfa', [0, -0.1, 0]);
+      for (const side of [-1, 1]) {
+        const ear = add(new ConeGeometry(0.06, 0.14, 8), '#ffffff', [side * 0.15, 0.08, -0.04]);
+        ear.rotation.z = -side * 0.35;
+        add(new SphereGeometry(0.045, 8, 6), '#ff8fb6', [side * 0.12, 0.05, 0.06]);
+      }
+      const lean = 0.12;
+      const along = (y: number): [number, number, number] => [
+        0,
+        0.06 + y * Math.cos(lean),
+        0.04 + y * Math.sin(lean),
+      ];
+      const horn = add(new ConeGeometry(0.07, 0.44, 12), SUN, along(0.22), [1, 1, 1], shiny);
+      horn.rotation.x = lean;
+      for (const [y, r] of [
+        [0.08, 0.058],
+        [0.18, 0.043],
+        [0.28, 0.028],
+      ] as const) {
+        const ring = add(new TorusGeometry(r, 0.008, 6, 14), '#c98a00', along(y));
+        ring.rotation.x = Math.PI / 2 + lean;
+      }
       break;
     }
   }
