@@ -291,6 +291,9 @@ const HEAD_PIVOT = new Vector3(0, 0.7, -0.46);
 const HIPS = new Vector3(0, 1.05, 0.45);
 /** How stiff each length of the tail is, from the dock (muscle) to the tip (only hair). */
 const TAIL_STIFFNESS = [240, 90, 36, 16, 9, 6, 4, 3, 2, 2, 2];
+/** How much stiffer and calmer in the air the mane is right behind the ears than at the withers. */
+const POLL_HOLD = 2;
+const POLL_CALM = 0.4;
 /** Across the pony, for laying the braid's knots. */
 const KNOT_SIDE = new Vector3(1, 0, 0);
 /** Across the forehead, the way the forelock's ribbons lie flat. */
@@ -1088,8 +1091,10 @@ export class Pony {
         cut.lockHang.map(([back, out]) => hang(back, side * out)),
         {
           length,
-          stiffness: cut.lockStiffness,
-          drag: cut.lockDrag,
+          // The locks behind the ears ride the fastest swing of the neck; stiffer roots and
+          // less catch in the air keep the gallop from flinging them up over the crest.
+          stiffness: cut.lockStiffness.map((stiff) => stiff * (1 + POLL_HOLD * (1 - share) ** 2)),
+          drag: cut.lockDrag * (1 - POLL_CALM * (1 - share) ** 2),
           ...(cut.upright
             ? {}
             : {
