@@ -72,7 +72,7 @@ Games handle keys on `document`. A handler that cancels Enter or Space must let 
 
 ## Where the data comes from
 
-`core/catalog.ts` is the single source: World → Chapter → Level. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
+`game-catalog.ts` (in `src/app`) is the single source: World → Chapter → Level, typed by `core/catalog.ts`. A chapter _is_ a game (it carries an emblem and a description), and its levels are the game's selectable levels. Home and the hub both render straight from `WORLD_CATALOG`, so adding a chapter adds a card on Home and a section in the hub with no template changes.
 
 - `levelState(level, progress)` is `open` or `completed`; there is no locked state.
 - `levelStars(level, progress)` is the best star count recorded, `0` until played.
@@ -84,7 +84,7 @@ Game-specific extras on the hub cards come from the games' own stores: the castl
 
 ## Adding a game
 
-1. Add a chapter (id, title, description, emblem) with its levels to `core/catalog.ts`, and message keys for its titles in all four languages.
+1. Add a chapter (id, title, description, emblem) with its levels to `src/app/game-catalog.ts`, and message keys for its titles in all four languages.
 2. Add the game's route under `/adventure/...` with `data: { focusedGame: true }`.
 3. Put `<app-game-header>` at the top of the game with its title and the chapter id (or level id) as `anchor`.
 4. If the hub should show something beyond stars, add a `@case` for the level format in `pages/games/games.html`; the default card already shows the level number, title, example, description and stars.
