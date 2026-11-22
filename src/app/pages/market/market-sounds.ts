@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 import { Denomination, EURO, isNote } from './market-money';
 
 export type MarketSound =
@@ -57,51 +57,28 @@ export function clinkLift(value: Denomination): number {
  * switch and unlocks on the first tap (the start button).
  */
 @Injectable()
-export class MarketSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly playing = new Set<AudioScheduledSourceNode>();
+export class MarketSounds extends SoundEffects {
   private noise?: AudioBuffer;
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
 
   /** `lift` raises the pitch by semitones, so the chime climbs with the streak. */
   play(kind: MarketSound, lift = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.schedule(kind, lift).catch(() => undefined);
+    this.schedule((context, start) => {
+      const voice = voices[kind];
+      const shift = 2 ** (Math.max(-12, Math.min(lift, 12)) / 12);
+      voice.notes.forEach((frequency, index) =>
+        this.tone(context, voice, frequency * shift, start + index * voice.step),
+      );
+    });
   }
 
   /** A coin clinks at its own pitch; a note rustles. `back` is the softer sound of taking it back. */
   money(value: Denomination, back = false) {
-    if (isNote(value)) return this.rustle(back);
+    if (isNote(value)) return this.schedule((context, start) => this.rustle(context, start, back));
     this.play(back ? 'back' : 'coin', clinkLift(value));
   }
 
-  private rustle(back: boolean) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.scheduleRustle(back).catch(() => undefined);
-  }
-
   /** Filtered noise in two quick crinkles, like a note being laid down (or picked up). */
-  private async scheduleRustle(back: boolean) {
-    const context = await this.running();
-    if (!context) return;
+  private rustle(context: AudioContext, start: number, back: boolean) {
     this.noise ??= this.noiseBuffer(context);
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
@@ -110,7 +87,6 @@ export class MarketSounds {
     filter.type = 'bandpass';
     filter.frequency.value = back ? 2400 : 3200;
     filter.Q.value = 0.9;
-    const start = context.currentTime + 0.02;
     const peak = back ? 0.08 : 0.12;
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(peak, start + 0.015);
@@ -118,7 +94,7 @@ export class MarketSounds {
     gain.gain.linearRampToValueAtTime(peak * 0.8, start + 0.1);
     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
     source.connect(filter).connect(gain).connect(context.destination);
-    this.track(source, () => {
+    this.release(source, () => {
       filter.disconnect();
       gain.disconnect();
     });
@@ -137,37 +113,12 @@ export class MarketSounds {
     return buffer;
   }
 
-  private async running() {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return undefined;
-    return context;
-  }
-
-  private track(node: AudioScheduledSourceNode, cleanup: () => void) {
-    this.playing.add(node);
+  private release(node: AudioScheduledSourceNode, cleanup: () => void) {
+    this.track(node);
     node.onended = () => {
-      this.playing.delete(node);
       node.disconnect();
       cleanup();
     };
-  }
-
-  private async schedule(kind: MarketSound, lift: number) {
-    const context = await this.running();
-    if (!context) return;
-    const voice = voices[kind];
-    const shift = 2 ** (Math.max(-12, Math.min(lift, 12)) / 12);
-    const start = context.currentTime + 0.02;
-    voice.notes.forEach((frequency, index) =>
-      this.tone(context, voice, frequency * shift, start + index * voice.step),
-    );
-  }
-
-  private silence() {
-    for (const voice of this.playing) voice.stop();
-    this.playing.clear();
   }
 
   private tone(context: AudioContext, voice: Voice, frequency: number, time: number) {
@@ -186,7 +137,7 @@ export class MarketSounds {
     gain.gain.exponentialRampToValueAtTime(0.001, time + voice.length);
     oscillator.connect(gain);
     gain.connect(context.destination);
-    this.track(oscillator, () => gain.disconnect());
+    this.release(oscillator, () => gain.disconnect());
     oscillator.start(time);
     oscillator.stop(time + voice.length);
   }

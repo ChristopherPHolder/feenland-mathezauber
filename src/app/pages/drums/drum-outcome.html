@@ -45,17 +45,19 @@
   @if (result().saveFailed) {
     <p class="save-note" role="alert">{{ t('save') }}</p>
   }
+  <app-level-winnings [levelId]="levelId()" />
   <div class="actions">
     @if (next(); as next) {
       <a class="button primary" [routerLink]="next">{{ t('nextLevel') }}<ui-icon kind="arrow" /></a>
-      <button class="button secondary" type="button" (click)="celebrate.emit()">
-        {{ t('celebrate') }}
-      </button>
-    } @else {
-      <button class="button primary" type="button" (click)="celebrate.emit()">
-        {{ t('celebrate') }}<ui-icon kind="arrow" />
-      </button>
     }
-    <button class="button secondary" type="button" (click)="again.emit()">{{ t('again') }}</button>
+    <button
+      class="button"
+      [class.primary]="!next()"
+      [class.secondary]="!!next()"
+      type="button"
+      (click)="again.emit()"
+    >
+      {{ t('again') }}
+    </button>
   </div>
 </div>

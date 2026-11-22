@@ -1,17 +1,50 @@
-import { createRound, Difficulty, PracticeConfig } from '../../core/practice';
+import {
+  createRound,
+  Difficulty,
+  PracticeConfig,
+  questionPool,
+  Question,
+  STAGE_QUESTIONS,
+} from '../../core/practice';
 import type { Battle } from './battle';
-export function practiceBattle(config: PracticeConfig, difficulty: Difficulty): Battle {
-  const questions = createRound(config, difficulty);
+import { shuffle, spellChoices } from './spell-choices';
+
+/** Facts missed last time that open the next round of the same stage, at most. */
+export const TRICKY_PER_ROUND = 4;
+
+/**
+ * One round of a castle stage. Facts the child missed last time (`tricky`, by question text) are
+ * part of it when this difficulty has them; the rest is drawn fresh, and the order is shuffled.
+ */
+export function practiceBattle(
+  config: PracticeConfig,
+  difficulty: Difficulty,
+  tricky: readonly string[] = [],
+  random: () => number = Math.random,
+): Battle {
+  // A school-book lesson draws its own questions, so only castle stages bring facts back.
+  const pool = config.lesson ? [] : questionPool(config, difficulty);
+  const returning = tricky
+    .map((text) => pool.find((question) => question.text === text))
+    .filter((question): question is Question => !!question)
+    .slice(0, TRICKY_PER_ROUND);
+  const fresh = createRound(config, difficulty, random).filter(
+    (question) => !returning.some((back) => back.text === question.text),
+  );
+  const questions = shuffle([...returning, ...fresh].slice(0, STAGE_QUESTIONS), random);
   return {
     wave: {
       number: config.stage,
       boss: false,
       assistance: difficulty === 'easy' ? 'guided' : 'independent',
       spells: [],
+      encores: true,
+      range: config.max,
       encounters: questions.map((question, index) => ({
         energy: 0,
         appearance: ['monster-red', 'monster-blue', 'monster-green', 'monster-purple'][index % 4],
         question,
+        choices: spellChoices(question, config.max, random),
       })),
     },
     encounter: 0,
@@ -28,15 +61,19 @@ export function practiceBattle(config: PracticeConfig, difficulty: Difficulty): 
     streak: 0,
   };
 }
-export function practiceSpells(answer: number): readonly number[] {
-  const offset = (answer * 7 + 3) % 5;
-  const start = Math.max(0, Math.min(Math.max(30, answer) - 4, answer - offset));
-  return Array.from({ length: 5 }, (_, index) => start + index);
-}
 
 /** Keep campaign encounters, bosses and progress while replacing their maths. */
-export function withCampaignMath(battle: Battle, max: 30 | 100, difficulty: Difficulty): Battle {
-  const addition = createRound({ stage: 0, skill: 'crossing', max, example: '' }, difficulty);
+export function withCampaignMath(
+  battle: Battle,
+  max: 30 | 100,
+  difficulty: Difficulty,
+  random: () => number = Math.random,
+): Battle {
+  const addition = createRound(
+    { stage: 0, skill: 'crossing', max, example: '' },
+    difficulty,
+    random,
+  );
   const subtraction = createRound(
     {
       stage: 0,
@@ -45,16 +82,18 @@ export function withCampaignMath(battle: Battle, max: 30 | 100, difficulty: Diff
       example: '',
     },
     difficulty,
+    random,
   );
   return {
     ...battle,
     wave: {
       ...battle.wave,
-      encounters: battle.wave.encounters.map((encounter, index) => ({
-        ...encounter,
-        question:
-          index % 2 === 0 ? addition[Math.floor(index / 2)] : subtraction[Math.floor(index / 2)],
-      })),
+      range: max,
+      encounters: battle.wave.encounters.map((encounter, index) => {
+        const question =
+          index % 2 === 0 ? addition[Math.floor(index / 2)]! : subtraction[Math.floor(index / 2)]!;
+        return { ...encounter, question, choices: spellChoices(question, max, random) };
+      }),
     },
   };
 }

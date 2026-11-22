@@ -233,6 +233,7 @@ export const TOTAL_STAGES = meadowStages.length;
 
 export const meadowLevels: readonly Level[] = meadowStages.map((stage) => ({
   id: `meadow-${stage.stage}`,
+  example: stage.example,
   title: `meadow${stage.stage}` as MessageKey,
   description: `meadow${stage.stage}Help` as MessageKey,
   skills: ['data', ...new Set(stage.sheets.map((sheet) => sheet.chart))],
