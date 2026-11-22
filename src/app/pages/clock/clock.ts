@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -19,6 +20,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -145,7 +147,7 @@ const IDLE_MS = 6000;
     ClockDemo,
     ClockTimeline,
   ],
-  providers: [ClockSounds],
+  providers: [GameMusic, ClockSounds],
   templateUrl: './clock.html',
   styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css'],
   host: {
@@ -157,6 +159,7 @@ export class Clock {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(ClockSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(ClockScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
@@ -343,8 +346,12 @@ export class Clock {
   private idleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    // The last quarter, when the HUD candle flickers: the tune hurries.
+    this.music.follow(this.candle, { hurry: (total) => total * 0.25 });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+      // The level picker: the clock tower tune, calm.
+      else untracked(() => this.music.play('clock', 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -403,11 +410,13 @@ export class Clock {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('clock', 1);
     this.sounds.play('start');
     this.beginTurn();
   }
 
   private beginTurn() {
+    this.mood();
     this.announce();
     this.startCandle();
     if (this.round().golden && this.round().index > 0) this.sounds.play('golden');
@@ -502,6 +511,7 @@ export class Clock {
 
   protected typeDigit(digit: number) {
     if (!this.playing()) return;
+    this.sounds.play('key');
     const task = this.task();
     if (task === 'until') {
       this.round.update((round) =>
@@ -600,6 +610,7 @@ export class Clock {
       extras,
     });
     this.sounds.play('slip');
+    this.mood();
     this.armIdle();
   }
 
@@ -695,8 +706,9 @@ export class Clock {
     });
     this.sounds.play('bell');
     this.sounds.play('hoot', 0, 0.7);
-    this.sounds.play('chime', streak * 2, 0.15);
+    this.sounds.play('chime', streak, 0.15);
     if (fresh) this.sounds.play('flutter');
+    this.mood();
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
 
@@ -724,7 +736,8 @@ export class Clock {
     this.round.set({ ...round, phase: 'complete', arriving: null });
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars());
+    if (this.newBest()) this.sounds.play('best', 0, fanfare / 1000 + 0.2);
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
@@ -735,6 +748,15 @@ export class Clock {
     const seconds = candleSeconds(this.pace(), this.stage());
     this.round.update((round) => ({ ...round, candle: seconds ? 'lit' : 'none' }));
     this.candle.start(seconds);
+  }
+
+  /** The band plays everything on a golden streak and for the last time of the day. */
+  private mood() {
+    const round = this.round();
+    if (round.phase === 'complete') return;
+    this.music.intensity(
+      round.streak >= GOLDEN_STREAK || round.index === round.items.length - 1 ? 2 : 1,
+    );
   }
 
   private stopTimers() {
@@ -767,11 +789,13 @@ export class Clock {
     if (this.coaching()) return;
     this.stopIdle();
     this.candle.hold('coach');
+    this.music.pause();
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
     this.candle.release('coach');
     if (this.round().phase !== 'play') return;
     this.armIdle();
