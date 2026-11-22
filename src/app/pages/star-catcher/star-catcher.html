@@ -145,11 +145,14 @@
     </section>
   } @else {
     <div class="hud">
-      <p class="count" [class.is-finale]="finale()">
+      <p class="count" [class.is-finale]="finale()" [class.is-encore]="item().encore">
         <span class="count-text">{{
           finale()
             ? t('finaleCount', { n: round().index - count() + 1 })
-            : t('starCount', { n: round().index + 1, total: count() })
+            : t(item().encore ? 'encoreCount' : 'starCount', {
+                n: round().index + 1,
+                total: count(),
+              })
         }}</span>
         <span class="dots" aria-hidden="true">
           @for (dot of progressDots(); track dot) {
@@ -218,8 +221,8 @@
               role="slider"
               tabindex="0"
               [style.left.%]="round().net * 100"
-              [class.is-cue-further]="round().cue === 'further'"
-              [class.is-cue-back]="round().cue === 'back'"
+              [class.is-cue-further]="round().cue?.direction === 'further'"
+              [class.is-cue-back]="round().cue?.direction === 'back'"
               [attr.aria-label]="t('sliderLabel')"
               aria-valuemin="0"
               aria-valuemax="10"
@@ -229,16 +232,25 @@
               (keydown)="sliderKey($event)"
               ><span class="grip" aria-hidden="true"></span
             ></span>
+            @for (mark of round().tries; track $index) {
+              <span
+                class="try"
+                aria-hidden="true"
+                [class.is-back]="mark.direction === 'back'"
+                [style.left.%]="mark.at * 100"
+              ></span>
+            }
           </div>
         }
         @if (round().cue; as cue) {
           <p
             class="cue"
             aria-hidden="true"
-            [class.is-back]="cue === 'back'"
+            [class.is-back]="cue.direction === 'back'"
+            [class.is-far]="cue.far"
             [style.left]="cueLeft()"
           >
-            {{ t(cue) }}
+            {{ cueText() }}
           </p>
         }
         @if (help(); as help) {
@@ -268,15 +280,22 @@
         </div>
         @switch (item().kind) {
           @case ('place') {
-            <button
-              class="button primary catch"
-              [class.is-hop]="guide() === 'catch'"
-              type="button"
-              [disabled]="!falling()"
-              (click)="catchStar()"
-            >
-              {{ t('catch') }}
-            </button>
+            @if (round().phase === 'caught') {
+              <!-- Next star takes Catch!'s place, so the board keeps its size on a phone. -->
+              <button class="button secondary next is-swap" type="button" (click)="advance()">
+                {{ t('next') }}<ui-icon kind="arrow" />
+              </button>
+            } @else {
+              <button
+                class="button primary catch"
+                [class.is-hop]="guide() === 'catch'"
+                type="button"
+                [disabled]="!falling()"
+                (click)="catchStar()"
+              >
+                {{ t('catch') }}
+              </button>
+            }
           }
           @case ('landed') {
             <div class="options" role="group" [attr.aria-label]="t('askLanded')">
@@ -329,7 +348,7 @@
           <button class="button primary finish" type="button" (click)="finish()">
             {{ t('done') }}<ui-icon kind="arrow" />
           </button>
-        } @else if (round().phase === 'caught') {
+        } @else if (round().phase === 'caught' && item().kind !== 'place') {
           <button class="button secondary next" type="button" (click)="advance()">
             {{ t('next') }}<ui-icon kind="arrow" />
           </button>

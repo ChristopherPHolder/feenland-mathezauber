@@ -149,18 +149,22 @@ describe('the star catcher', () => {
     moveTo(fixture, 0.3);
     catchButton(fixture).click();
     fixture.detectChanges();
-    expect(status(fixture)).toBe(en.further);
-    expect(element(fixture).querySelector('.cue')!.textContent).toContain(en.further);
+    expect(status(fixture)).toBe(en.furtherFar);
+    expect(element(fixture).querySelector('.cue')!.textContent).toContain(en.furtherFar);
     expect(element(fixture).querySelector('.tip')).toBeNull();
     vi.advanceTimersByTime(1000);
     fixture.detectChanges();
     expect(internals(fixture).item().kind === 'place' && internals(fixture).item()).toMatchObject({
       target: 63,
     });
-    moveTo(fixture, 0.95);
+    moveTo(fixture, 0.75);
     catchButton(fixture).click();
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.back);
+    // Each try leaves a mark where it landed, pointing the way to the star; none at the spot.
+    const marks = [...element(fixture).querySelectorAll<HTMLElement>('.track .try')];
+    expect(marks.map((mark) => mark.style.left)).toEqual(['30%', '75%']);
+    expect(marks.map((mark) => mark.classList.contains('is-back'))).toEqual([false, true]);
     vi.advanceTimersByTime(1000);
     fixture.detectChanges();
     const help = element(fixture).querySelector('.tip')!.textContent!;
@@ -173,6 +177,82 @@ describe('the star catcher', () => {
     fixture.detectChanges();
     // A late catch still counts, without the first-try bonus.
     expect(status(fixture)).toContain('+5 points');
+    expect(status(fixture)).toContain(en.encoreNext);
+    // Catch! turns into Next star in its place.
+    expect(element(fixture).querySelector('button.catch')).toBeNull();
+    expect(element(fixture).querySelectorAll('.controls .next')).toHaveLength(1);
+  });
+
+  it('brings a missed star back as a close neighbour two stars later', () => {
+    const fixture = setup('star-catcher-6');
+    start(fixture);
+    useStar(fixture, 63);
+    expect(element(fixture).querySelector('.count')!.textContent).toContain('Star 1 of 10');
+    moveTo(fixture, 0.2);
+    catchButton(fixture).click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    moveTo(fixture, 0.63);
+    catchButton(fixture).click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.count')!.textContent).toContain('Star 1 of 11');
+    expect(internals(fixture).round().items).toHaveLength(14);
+    vi.advanceTimersByTime(1600);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.count.is-encore')).toBeNull();
+    answer(fixture);
+    answer(fixture);
+    const encore = internals(fixture).item();
+    expect(encore).toMatchObject({ kind: 'place', encore: true });
+    expect(encore.kind === 'place' && Math.abs(encore.target - 63)).toBeLessThanOrEqual(6);
+    expect(element(fixture).querySelector('.count.is-encore')!.textContent).toContain(
+      'Another go! 4 of 11',
+    );
+    expect(status(fixture)).toBe('Another go! 4 of 11');
+    // A star that comes back does not come back again.
+    moveTo(fixture, 0.05);
+    catchButton(fixture).click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    answer(fixture);
+    expect(internals(fixture).round().items).toHaveLength(14);
+  });
+
+  it('never rings the one answer left once a wrong button is greyed out', () => {
+    const fixture = setup('star-catcher-9');
+    start(fixture);
+    const line = internals(fixture).item().line;
+    internals(fixture).round.update((round) => ({
+      ...round,
+      items: [
+        { kind: 'landed', line, target: 40, options: [10, 40, 80], finale: false },
+        { kind: 'compare', line, pair: [61, 59], finale: false },
+        ...round.items.slice(2),
+      ],
+    }));
+    fixture.detectChanges();
+    const hops = () => element(fixture).querySelectorAll('.option.is-hop').length;
+    const options = () => [...element(fixture).querySelectorAll<HTMLButtonElement>('.option')];
+    expect(hops()).toBe(3);
+    options()[0].click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    options()[2].click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    expect(options().filter((button) => !button.disabled)).toHaveLength(1);
+    expect(hops()).toBe(0);
+    vi.advanceTimersByTime(6000);
+    fixture.detectChanges();
+    expect(hops()).toBe(0);
+    options()[1].click();
+    vi.advanceTimersByTime(1600);
+    fixture.detectChanges();
+    expect(hops()).toBe(2);
+    options()[1].click();
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    expect(hops()).toBe(0);
   });
 
   it('never gives away the answer to a sum in the help', () => {

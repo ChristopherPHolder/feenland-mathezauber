@@ -28,12 +28,13 @@ import {
   catchPoints,
   COMET_STREAK,
   createRound,
+  encoreItem,
   fallSeconds,
   FINALE_LENGTH,
   isMastered,
   landmarkHint,
+  MAX_ENCORES,
   middleOf,
-  roundLength,
   roundStars,
   share,
   STAR_PACES,
@@ -45,6 +46,7 @@ import {
   stardust,
   tryCatch,
   whereabouts,
+  withEncore,
 } from './star-levels';
 import { starText, StarMessageKey } from './star-messages';
 import { StarDemo } from './star-demo';
@@ -56,6 +58,18 @@ import { StarSounds } from './star-sounds';
 
 type Phase = 'falling' | 'caught' | 'bounced' | 'complete';
 
+/** Which way the last miss was off, and whether it was a near miss or far off. */
+interface Cue {
+  readonly direction: 'further' | 'back';
+  readonly far: boolean;
+}
+
+/** Where a missed catch landed on the bridge, and which way the star was from there. */
+interface Try {
+  readonly at: number;
+  readonly direction: 'further' | 'back';
+}
+
 interface Round {
   readonly items: readonly StarItem[];
   readonly index: number;
@@ -63,7 +77,11 @@ interface Round {
   readonly net: number;
   /** Misses on this star: they bring the direction cue, then the landmark card. */
   readonly misses: number;
-  readonly cue: 'further' | 'back' | null;
+  readonly cue: Cue | null;
+  /** Where the missed catches on this star landed: marks on the bridge to close in from. */
+  readonly tries: readonly Try[];
+  /** Stars that came back this round after taking several tries. */
+  readonly encores: number;
   /** Options already tried on a landed star or a pair: they stay greyed out. */
   readonly wrong: readonly number[];
   /** How far this star has fallen, from 0 to 1. */
@@ -142,7 +160,10 @@ export class StarCatcher {
     const next = starStages[this.position()];
     return next ? ['/adventure', `star-catcher-${next.stage}`] : null;
   });
-  protected readonly count = computed(() => roundLength(this.stage()));
+  /** Stars before the finale: the level's own, and any that came back after a miss. */
+  protected readonly count = computed(
+    () => this.round().items.filter((item) => !item.finale).length,
+  );
   protected readonly finaleLength = FINALE_LENGTH;
 
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -171,7 +192,8 @@ export class StarCatcher {
   /** What hops next: Nova's handle, then Catch!, or the answer buttons. Never one answer. */
   protected readonly guide = computed<'handle' | 'catch' | 'options' | null>(() => {
     if (!(this.learning() || this.idle()) || !this.falling() || this.howToOpen()) return null;
-    if (this.item().kind !== 'place') return 'options';
+    // Once a wrong answer is greyed out, a hop on the buttons left would point at the answer.
+    if (this.item().kind !== 'place') return this.round().wrong.length ? null : 'options';
     return this.round().moved ? 'catch' : 'handle';
   });
 
@@ -250,6 +272,12 @@ export class StarCatcher {
     const at = (BRIDGE.left + (BRIDGE.right - BRIDGE.left) * this.round().net) * 100;
     return `clamp(120px, ${at}%, calc(100% - 120px))`;
   });
+  /** "Nearly! A bit further" or "Much further along!": which way, and roughly how far. */
+  protected readonly cueText = computed(() => {
+    const cue = this.round().cue;
+    return cue ? this.t(cueKey(cue)) : '';
+  });
+
   /** A coarse slider value (0 to 10) so the exact spot is never read out. */
   protected readonly valueStep = computed(() => Math.round(this.round().net * 10));
 
@@ -456,8 +484,9 @@ export class StarCatcher {
       this.caught({ golden: result.golden, closeness: result.closeness });
       return;
     }
-    this.missed(result.direction);
-    this.status.set({ key: result.direction });
+    const cue = { direction: result.direction, far: result.far };
+    this.missed(cue);
+    this.status.set({ key: cueKey(cue) });
   }
 
   /** Picks a number for a landed star. */
@@ -494,6 +523,8 @@ export class StarCatcher {
     const item = this.item();
     const firstTry = round.misses === 0;
     const streak = firstTry ? round.streak + 1 : 0;
+    // A star that took several tries comes back as a close neighbour a little later.
+    const encore = round.misses > 0 && !item.finale && !item.encore && round.encores < MAX_ENCORES;
     const gain = catchPoints({
       firstTry,
       golden: result.golden,
@@ -504,6 +535,10 @@ export class StarCatcher {
     });
     this.round.set({
       ...round,
+      items: encore
+        ? withEncore(round.items, round.index, encoreItem(this.stage(), item))
+        : round.items,
+      encores: round.encores + (encore ? 1 : 0),
       phase: 'caught',
       firstTries: round.firstTries + (firstTry ? 1 : 0),
       score: round.score + gain,
@@ -523,6 +558,7 @@ export class StarCatcher {
     clearTimeout(this.idleTimer);
     const extras: StarMessageKey[] = [];
     if (streak === COMET_STREAK) extras.push('cometLit');
+    if (encore) extras.push('encoreNext');
     this.status.set(
       news
         ? { key: news.key, values: { n: this.i.format(news.n), p: gain }, extras }
@@ -532,16 +568,18 @@ export class StarCatcher {
     else this.sounds.play('catch', result.closeness);
     if (streak === COMET_STREAK) this.sounds.play('comet');
     this.timer = setTimeout(() => this.advance(), CATCH_DELAY);
+    this.focusNext();
   }
 
   /** A miss keeps the same star: it bounces off the rim and floats back up. */
-  private missed(direction: 'further' | 'back' | null, tried?: number) {
+  private missed(cue: Cue | null, tried?: number) {
     this.restartIdle();
     this.round.update((round) => ({
       ...round,
       phase: 'bounced',
       misses: round.misses + 1,
-      cue: direction,
+      cue,
+      tries: cue ? [...round.tries, { at: round.net, direction: cue.direction }] : round.tries,
       wrong: tried === undefined ? round.wrong : [...round.wrong, tried],
       streak: 0,
       bounces: round.bounces + 1,
@@ -568,15 +606,19 @@ export class StarCatcher {
         index,
         misses: 0,
         cue: null,
+        tries: [],
         wrong: [],
         fall: 0,
         golden: false,
         moved: false,
         phase: 'falling',
       });
-      if (index === this.count()) {
+      if (index === round.items.findIndex((item) => item.finale)) {
         this.status.set({ key: 'finaleStart' });
         this.sounds.play('finale');
+      } else if (round.items[index].encore) {
+        this.status.set({ key: 'encoreCount', values: { n: index + 1, total: this.count() } });
+        this.sounds.play('appear');
       } else {
         this.status.set(null);
         this.sounds.play('appear');
@@ -691,6 +733,16 @@ export class StarCatcher {
         : this.t('goldenMany', { n });
   }
 
+  /** Catch! turns into Next star: focus follows it instead of falling back to the page. */
+  private focusNext() {
+    requestAnimationFrame(() => {
+      const root = this.host.nativeElement;
+      const active = this.document.activeElement;
+      if (active && active !== this.document.body && root.contains(active)) return;
+      root.querySelector<HTMLElement>('.next')?.focus({ preventScroll: true });
+    });
+  }
+
   /** Keeps focus on the lantern slider, or on the first answer button for the other stars. */
   private focusControl() {
     requestAnimationFrame(() => {
@@ -715,6 +767,8 @@ export class StarCatcher {
       net: 0.5,
       misses: 0,
       cue: null,
+      tries: [],
+      encores: 0,
       wrong: [],
       fall: 0,
       firstTries: 0,
@@ -734,4 +788,9 @@ export class StarCatcher {
       moved: false,
     };
   }
+}
+
+function cueKey(cue: Cue): StarMessageKey {
+  if (!cue.far) return cue.direction;
+  return cue.direction === 'further' ? 'furtherFar' : 'backFar';
 }
