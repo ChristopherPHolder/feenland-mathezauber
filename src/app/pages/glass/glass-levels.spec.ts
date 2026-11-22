@@ -17,6 +17,9 @@ import {
   trayPoses,
   viewMismatches,
   viewTask,
+  withEncore,
+  MAX_ENCORES,
+  Task,
 } from './glass-levels';
 import {
   FACE_TOWERS,
@@ -24,6 +27,7 @@ import {
   FLIP_OUTLINES,
   outlineSolution,
   PAIR_WINDOWS,
+  TURN_OUTLINES,
 } from './glass-designs';
 import {
   cubeCount,
@@ -217,5 +221,42 @@ describe('glass levels', () => {
     expect(kilnSeconds('normal', big)).toBeGreaterThan(kilnSeconds('normal', small));
     expect(kilnSeconds('fast', small)).toBeLessThan(kilnSeconds('relaxed', small));
     expect(parseGlassPace('nope')).toBe('off');
+  });
+
+  it('has eight or more outlines on the turn and flip levels, so a replay brings new windows', () => {
+    expect(new Set(TURN_OUTLINES.map((o) => o.name)).size).toBeGreaterThanOrEqual(8);
+    expect(new Set(FLIP_OUTLINES.map((o) => o.name)).size).toBeGreaterThanOrEqual(8);
+    for (const id of ['glass-6', 'glass-7']) {
+      const stage = glassStage(id)!;
+      for (let seed = 1; seed < 20; seed++) {
+        const tasks = createCommission(stage, seeded(seed));
+        const names = tasks.map((t) => (t.kind === 'pieces' ? t.outline.name : ''));
+        expect(new Set(names).size).toBe(tasks.length);
+        // The showpiece is the five-piece window.
+        const last = tasks[tasks.length - 1];
+        expect(last.kind === 'pieces' && last.outline.kinds.length).toBe(5);
+      }
+    }
+  });
+
+  it('brings a missed tower to build back once, before the showpiece, and no choices', () => {
+    const tower = FACE_TOWERS[3];
+    const build: Task = { kind: 'build', tower, from: 'views' };
+    const count: Task = { kind: 'count', tower, choices: [1, 2, 3, 4] };
+    const tasks = [build, count, build];
+    const none = tasks.map(() => false);
+    expect(withEncore(tasks, none, 0, true)).toBeNull();
+    expect(withEncore(tasks, none, 1, false)).toBeNull();
+    expect(withEncore(tasks, none, 2, false)).toBeNull();
+    const once = withEncore(tasks, none, 0, false)!;
+    expect(once.tasks).toEqual([build, count, build, build]);
+    expect(once.again).toEqual([false, false, true, false]);
+    expect(withEncore(once.tasks, once.again, 2, false)).toBeNull();
+    let many: { tasks: Task[]; again: boolean[] } = {
+      tasks: [build, build, build, build, build],
+      again: [false, false, false, false, false],
+    };
+    for (let i = 0; i < 4; i++) many = withEncore(many.tasks, many.again, i, false) ?? many;
+    expect(many.again.filter(Boolean)).toHaveLength(MAX_ENCORES);
   });
 });
