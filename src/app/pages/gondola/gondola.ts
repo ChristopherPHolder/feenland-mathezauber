@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
   computed,
@@ -16,6 +15,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
@@ -154,14 +154,12 @@ const IDLE_MS = 6000;
   styleUrls: ['./gondola.css', './gondola-play.css', './gondola-motion.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Gondola {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GondolaSounds);
   protected readonly scores = inject(GondolaScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
@@ -192,8 +190,14 @@ export class Gondola {
   protected readonly paces = GONDOLA_PACES;
   protected readonly pace = saved(PACE_KEY, parseGondolaPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
+  // The snow cloud: it drifts in over the turn; on arrival the cocoa goes cold.
+  private readonly drift = countdown(() => {
+    this.round.update((round) => ({ ...round, cocoa: 'cold', colds: round.colds + 1 }));
+    this.status.set({ key: 'cold' });
+    this.sounds.play('brrr');
+  });
   /** How far the cloud has drifted in this turn, 0 to 1. */
-  protected readonly cloud = signal(0);
+  protected readonly cloud = computed(() => (this.drift.total() ? 1 - this.drift.share() : 0));
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newBuilding = signal<number | null>(null);
@@ -338,11 +342,7 @@ export class Gondola {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private tarpTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private cloudDue = 0;
-  private cloudTotal = 0;
-  private cloudLeft = 0;
   private splitStarted = 0;
 
   constructor() {
@@ -408,8 +408,7 @@ export class Gondola {
     this.pace.set(pace);
     if (!this.started()) return;
     if (pace === 'off') {
-      this.stopCloud();
-      this.cloud.set(0);
+      this.drift.clear();
       if (this.round().cocoa === 'warm') this.round.update((r) => ({ ...r, cocoa: 'none' }));
     }
   }
@@ -677,7 +676,7 @@ export class Gondola {
   }
 
   private solve(round: Round) {
-    this.stopCloud();
+    this.drift.stop();
     this.stopIdle();
     this.guided.set(this.guide.add() < GUIDED_CABINS);
     clearTimeout(this.tarpTimer);
@@ -768,58 +767,17 @@ export class Gondola {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  // The snow cloud: it drifts in over the turn; on arrival the cocoa goes cold.
   private startCloud() {
-    this.stopCloud();
-    this.cloud.set(0);
     const seconds = cloudSeconds(this.pace(), this.stage());
-    if (!seconds) {
-      this.round.update((round) => ({ ...round, cocoa: 'none' }));
-      return;
-    }
-    this.round.update((round) => ({ ...round, cocoa: 'warm' }));
-    this.cloudTotal = seconds * 1000;
-    this.cloudLeft = this.cloudTotal;
-    this.armCloud();
-  }
-
-  private armCloud() {
-    clearInterval(this.tick);
-    this.cloudDue = Date.now() + this.cloudLeft;
-    const step = () => {
-      const left = Math.max(0, this.cloudDue - Date.now());
-      this.cloud.set(1 - left / this.cloudTotal);
-      if (left > 0) return;
-      this.stopCloud();
-      this.round.update((round) => ({ ...round, cocoa: 'cold', colds: round.colds + 1 }));
-      this.status.set({ key: 'cold' });
-      this.sounds.play('brrr');
-    };
-    step();
-    this.tick = setInterval(step, 250);
-  }
-
-  private stopCloud() {
-    clearInterval(this.tick);
-    this.tick = undefined;
+    this.round.update((round) => ({ ...round, cocoa: seconds ? 'warm' : 'none' }));
+    this.drift.start(seconds);
   }
 
   private stopTimers() {
     this.stopIdle();
     clearTimeout(this.timer);
     clearTimeout(this.tarpTimer);
-    this.stopCloud();
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (round.cocoa !== 'warm' || round.phase === 'solved' || round.phase === 'complete') return;
-    if (this.document.hidden && this.tick) {
-      this.cloudLeft = Math.max(0, this.cloudDue - Date.now());
-      this.stopCloud();
-    } else if (!this.document.hidden && !this.tick && this.started() && !this.coaching()) {
-      this.armCloud();
-    }
+    this.drift.stop();
   }
 
   /** Digits pick how many hop in (step 1) or type the answer (step 2). */
@@ -859,18 +817,14 @@ export class Gondola {
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
-    if (this.tick) {
-      this.cloudLeft = Math.max(0, this.cloudDue - Date.now());
-      this.stopCloud();
-    }
+    this.drift.hold('coach');
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.drift.release('coach');
     const round = this.round();
-    if (round.cocoa === 'warm' && round.phase !== 'solved' && round.phase !== 'complete')
-      this.armCloud();
     if (round.phase === 'split' || round.phase === 'answer') this.armIdle();
     if (round.phase === 'split') this.focusSplit();
     else if (round.phase === 'answer') this.focusAnswer();
