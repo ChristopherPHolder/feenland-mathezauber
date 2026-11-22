@@ -25,6 +25,8 @@ export type PlusKind =
   | 'mixed+mixed'
   /** Two two-digit numbers making exactly 100: 64 + 36. */
   | 'to100'
+  /** Two two-digit numbers making a full hour, 60: 35 min + 25 min (p. 129). */
+  | 'to60'
   /** Two-digit plus one-digit across a ten: 47 + 8. */
   | 'mixed+ones carry'
   /** Two-digit plus two-digit across a ten: 47 + 36. */
@@ -70,12 +72,22 @@ export interface Knowledge {
   readonly smallShares: boolean;
   /** Times sums from pictures before the tables: any product up to 20 (4 × 3, 5 × 4). */
   readonly smallProducts: boolean;
-  /** Doubling any number to 50 as 2 × n. */
-  readonly doubling: boolean;
+  /**
+   * Doubling as 2 × n beyond the 2 table: none, two-digit numbers whose ones double without
+   * crossing a ten (2 × 43, p. 152), or any number to 50 (2 × 27 for 9 × 6, p. 157).
+   */
+  readonly doubling: 'none' | 'noCarry' | 'all';
   /** Halving: none, numbers to 20, also whole tens (half of 90), or every even number to 100. */
   readonly halving: 'none' | 'to20' | 'tens' | 'all';
   /** Times facts with a whole ten: 3 × 20 dag, 40 ÷ 2 as 4 tens shared. */
   readonly tensProducts: boolean;
+  /**
+   * One step in the Hunderterfeld: one more or less, ten more or less (47 + 1, 40 − 1, 47 + 10,
+   * 52 − 10), whatever kind of sum that would be on its own.
+   */
+  readonly hundredSquare: boolean;
+  /** Equal coins making one euro, before other whole-ten products: 5 × 20 c, 2 × 50 c. */
+  readonly coinsToEuro: boolean;
 }
 
 type Change = (known: Knowledge) => Knowledge;
@@ -95,6 +107,8 @@ const timeline: readonly (readonly [number, Change])[] = [
   [34, add('minus', 'tens−tens')],
   [42, add('tables', 10)],
   [45, add('plus', 'tens+ones')],
+  // Vorgänger and Nachfolger, the Ausschnitte (down is ten more), pages 47–48 and 67.
+  [47, (known) => ({ ...known, hundredSquare: true })],
   [50, add('minus', 'mixed−ownOnes', 'mixed−ownTens')],
   [60, add('tables', 5)],
   [69, add('tables', 1)],
@@ -109,19 +123,26 @@ const timeline: readonly (readonly [number, Change])[] = [
   [95, add('tables', 4)],
   [96, add('divisors', 4)],
   [113, add('plus', 'to100')],
+  // "Wie viele 10-Cent-Münzen sind so viel wert wie 1 Euro?", 5 × 20 c: page 117.
+  [117, (known) => ({ ...known, coinsToEuro: true })],
   [120, add('tables', 3)],
   [120, add('divisors', 3)],
+  // "Wie viele Minuten fehlen auf eine Stunde?" 51 min + 9 min, 35 min + 25 min = 1 h.
+  [129, add('plus', 'to60')],
   [135, add('plus', 'mixed+mixed')],
   [136, add('minus', 'mixed−mixed')],
   [137, add('minus', 'tens−ones')],
   [139, add('minus', 'tens−mixed')],
   [140, add('plus', 'mixed+ones carry')],
   [147, (known) => ({ ...known, tensProducts: true })],
-  [151, (known) => ({ ...known, doubling: true })],
+  // Page 152 doubles 41, 22, 34, 13: the ones never cross a ten.
+  [151, (known) => ({ ...known, doubling: 'noCarry' })],
   [154, (known) => ({ ...known, halving: 'to20' })],
   [155, (known) => ({ ...known, halving: 'tens' })],
   [156, (known) => ({ ...known, halving: 'all' })],
   [157, add('tables', 6)],
+  // "Verdopple die Rechnungen der Malreihe von 3": 9 × 3 = 27, so 9 × 6 is double 27.
+  [157, (known) => ({ ...known, doubling: 'all' })],
   // "18 : 6 = 3" and the beetles' legs back to beetles, page 158.
   [158, add('divisors', 6)],
   [159, add('tables', 8)],
@@ -145,9 +166,11 @@ const start: Knowledge = {
   divisors: [],
   smallShares: false,
   smallProducts: false,
-  doubling: false,
+  doubling: 'none',
   halving: 'none',
   tensProducts: false,
+  hundredSquare: false,
+  coinsToEuro: false,
 };
 
 /** Everything taught on or before this book page. */
@@ -172,6 +195,7 @@ export function plusKind(a: number, b: number): PlusKind {
   }
   if (x % 10 === 0 || y % 10 === 0) return 'mixed+tens';
   if (sum === 100) return 'to100';
+  if (sum === 60) return 'to60';
   return ones < 10 ? 'mixed+mixed' : 'mixed+mixed carry';
 }
 

@@ -1,0 +1,221 @@
+/* A small wall of fixed bricks so the finger can find each one: bricks 60×42 with 6px gaps,
+   rows at 0, 48 and 96px, and the bottom row starting at 0, 66 and 132px. Selectors are spelled
+   out instead of using :is(), which the compiler scopes as a deeper match. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.film {
+  position: relative;
+  width: 192px;
+  height: 160px;
+}
+.wall {
+  position: relative;
+  width: 192px;
+  height: 138px;
+}
+.brick {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 42px;
+  border: 3px solid var(--brick-border);
+  border-radius: var(--radius-chip);
+  background: linear-gradient(var(--cream), #f1e6c6);
+  font-size: 22px;
+  font-weight: 600;
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s,
+    transform 0.3s;
+}
+.top {
+  top: 0;
+  left: 66px;
+}
+.mid-left {
+  top: 48px;
+  left: 33px;
+}
+.mid-right {
+  top: 48px;
+  left: 99px;
+}
+.left {
+  top: 96px;
+  left: 0;
+}
+.middle {
+  top: 96px;
+  left: 66px;
+}
+.right {
+  top: 96px;
+  left: 132px;
+}
+.gap {
+  border-style: dashed;
+  border-color: var(--pink);
+  background: var(--paper);
+  color: var(--pink);
+}
+
+/* Shot 1: the left gap shakes its head; its missing neighbour blinks pink. */
+[data-step='1'] .left {
+  animation: shake-head 0.45s ease-in-out 3;
+}
+[data-step='1'] .middle {
+  box-shadow: 0 0 0 4px #f7c6d9;
+}
+/* Shot 2: the middle gap is picked; the brick above it and its neighbour light up. */
+[data-step='2'] .middle,
+[data-step='4'] .left {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 4px var(--gold);
+}
+[data-step='2'] .mid-right,
+[data-step='2'] .right,
+[data-step='4'] .mid-left,
+[data-step='4'] .middle {
+  border-color: var(--brick-filled);
+  box-shadow: 0 0 0 4px #9fdc8c;
+}
+/* Shots 3 to 5: found bricks turn green and pop in. */
+[data-step='3'] .middle,
+[data-step='4'] .middle,
+[data-step='5'] .middle,
+[data-step='5'] .left {
+  border-style: solid;
+  border-color: var(--brick-filled);
+  background: linear-gradient(#f0fbea, #cfeec3);
+  color: var(--ink);
+}
+[data-step='3'] .middle,
+[data-step='5'] .left {
+  animation: pop-in 0.4s ease-out;
+}
+[data-step='5'] .brick {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+.finger {
+  position: absolute;
+  top: 128px;
+  left: 168px;
+  width: 40px;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 3px #17255540);
+  opacity: 0;
+  transition:
+    top 0.6s ease-in-out,
+    left 0.6s ease-in-out,
+    opacity 0.3s;
+}
+/* The fingertip sits about 20px in from the svg's left edge. */
+[data-step='1'] .finger,
+[data-step='4'] .finger {
+  top: 122px;
+  left: 10px;
+  opacity: 1;
+}
+[data-step='2'] .finger,
+[data-step='3'] .finger {
+  top: 122px;
+  left: 76px;
+  opacity: 1;
+}
+[data-step='3'] .finger,
+[data-step='5'] .finger {
+  animation: tap 0.4s ease-in-out;
+}
+[data-step='5'] .finger {
+  opacity: 0;
+}
+
+@keyframes shake-head {
+  25% {
+    transform: rotate(-9deg);
+  }
+  75% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+@keyframes tap {
+  50% {
+    transform: translateY(5px) scale(0.94);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.caption {
+  min-width: 12ch;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+.replay {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--lagoon);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.replay svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.replay:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brick,
+  .finger {
+    transition: none;
+    animation: none !important;
+  }
+}

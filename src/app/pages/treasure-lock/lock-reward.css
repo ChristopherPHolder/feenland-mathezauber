@@ -72,6 +72,21 @@
   stroke: var(--gold-deep);
   fill: #ffd23f55;
 }
+/* Keys won back on a second try glow pink beside the ones the chest already had. */
+.key.back {
+  stroke: var(--pink-deep);
+  fill: #ff7eb055;
+  filter: drop-shadow(0 0 6px #ff7eb0);
+}
+.back-count {
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--paper);
+  font-size: clamp(16px, 4.5cqi, 21px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .gain {
   font-size: clamp(17px, 5cqi, 24px);
   font-weight: 600;
@@ -119,9 +134,26 @@
     animation: key-pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both;
     animation-delay: calc(var(--at) + var(--reward-delay, 0s));
   }
-  .gain {
+  .gain,
+  .back-count {
     animation: gain-rise 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
     animation-delay: calc(var(--at) + var(--reward-delay, 0s));
+  }
+  .key.had {
+    animation: none;
+  }
+  .key.back {
+    animation: key-back 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+    animation-delay: calc(var(--at) + var(--reward-delay, 0s));
+  }
+}
+@keyframes key-back {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.2) rotate(-60deg);
+  }
+  60% {
+    transform: scale(1.5) rotate(10deg);
   }
 }
 @keyframes glow {
@@ -177,6 +209,7 @@
 :host-context(.calm-motion) .card,
 :host-context(.calm-motion) .rays,
 :host-context(.calm-motion) .key.won,
-:host-context(.calm-motion) .gain {
+:host-context(.calm-motion) .gain,
+:host-context(.calm-motion) .back-count {
   animation: none;
 }

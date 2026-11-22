@@ -17,6 +17,12 @@ export interface CastleFrame {
   readonly appearance: string;
   /** The creature waiting behind it, or null when it is the last one. */
   readonly waiting: string | null;
+  /** The creature in front is a fact coming back: it wears a plaster. */
+  readonly encore: boolean;
+  /** The creature waiting behind it is one coming back. */
+  readonly waitingEncore: boolean;
+  /** Lightning spells so far this wave: a new one strikes a bolt on the rescued creature. */
+  readonly lightning: number;
   /** Steps the creature has taken toward the castle: 0, 1 or 2. */
   readonly approach: number;
   readonly hearts: number;
@@ -56,6 +62,9 @@ export function castleFrame(
     encounters: wave.encounters.length,
     appearance: active?.appearance ?? 'monster-red',
     waiting: !wave.boss && next && battle.phase !== 'complete' ? next.appearance : null,
+    encore: !!active?.encore,
+    waitingEncore: !wave.boss && !!next?.encore && battle.phase !== 'complete',
+    lightning: battle.lightning,
     approach: battle.mistakes,
     hearts: battle.hearts,
     damaged: battle.damaged,

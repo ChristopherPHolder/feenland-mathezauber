@@ -1,5 +1,7 @@
-/* Page frame. The intro scrolls like a menu; a race fills exactly one screen. */
+/* Page frame. The intro scrolls like a menu; a race fills exactly one screen. The body already
+   pads the safe areas of a home-screen app, so the race takes the screen minus those insets. */
 :host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   --race-sky-base: #e9dcff;
   --race-sky: var(--race-sky-base);
   --race-meadow: #dff5e6;
@@ -12,14 +14,13 @@
   --race-sun: #ffd36b;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-y));
   background: linear-gradient(var(--race-sky), var(--ground) 55%, var(--race-meadow));
-  padding: 10px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+  padding: 10px 14px 14px;
   color: var(--ink);
 }
 :host(.playing) {
-  height: 100dvh;
+  height: calc(100dvh - var(--safe-y));
   min-height: auto;
   overflow: hidden;
 }

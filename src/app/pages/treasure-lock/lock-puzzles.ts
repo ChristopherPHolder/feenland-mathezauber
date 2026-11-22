@@ -1,5 +1,6 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { pick, Random, randomInt } from '../../core/random';
 
 /** A hop spell: Pip jumps along the dial by adding, taking away, doubling or halving. */
 export interface Spell {
@@ -23,8 +24,10 @@ export interface LockStage {
   readonly par: readonly [number, number];
   /** Thorny numbers on the dial: landing there bounces Pip back. */
   readonly thorns: number;
-  /** Targets the trick is about; others are skipped when picking locks. */
-  readonly fits?: (target: number) => boolean;
+  /** Targets the trick is about, on a dial with these thorns; others are skipped. */
+  readonly fits?: (target: number, thorns: readonly number[]) => boolean;
+  /** The child plans the hops on a scroll first and then casts them all in one go. */
+  readonly plan?: boolean;
 }
 
 export type LockTrick =
@@ -47,21 +50,22 @@ const half: Spell = { op: '÷', n: 2 };
 const ones = (target: number) => target % 10;
 
 /**
- * Targets that halving gets to in fewer hops than the other spells can, on an empty dial.
+ * Targets that halving gets to in fewer hops than the other spells can, around the lock's thorns.
  * Halving levels keep to these, so ÷2 is always part of the best way.
  */
 function halvingHelps(start: number, max: number, spells: readonly Spell[]) {
-  let helps: readonly boolean[] | undefined;
-  return (target: number) => {
-    helps ??= (() => {
-      const all = hopDistances(start, max, spells);
-      const without = hopDistances(
-        start,
-        max,
-        spells.filter((spell) => spell.op !== '÷'),
-      );
-      return all.map((hops, value) => hops >= 0 && (without[value] < 0 || without[value] > hops));
-    })();
+  const others = spells.filter((spell) => spell.op !== '÷');
+  const known = new Map<string, readonly boolean[]>();
+  return (target: number, thorns: readonly number[] = []) => {
+    const key = thorns.join(',');
+    let helps = known.get(key);
+    if (!helps) {
+      const all = hopDistances(start, max, spells, thorns);
+      const without = hopDistances(start, max, others, thorns);
+      helps = all.map((hops, value) => hops >= 0 && (without[value] < 0 || without[value] > hops));
+      if (known.size > 64) known.clear();
+      known.set(key, helps);
+    }
     return helps[target] ?? false;
   };
 }
@@ -137,6 +141,7 @@ export const lockStages: readonly LockStage[] = [
     spells: [times(2), plus(1), minus(1)],
     par: [3, 5],
     thorns: 0,
+    plan: true,
     fits: (target) => target >= 6,
   },
   {
@@ -149,6 +154,7 @@ export const lockStages: readonly LockStage[] = [
     spells: halvingBackSpells,
     par: [2, 4],
     thorns: 0,
+    plan: true,
     fits: halvingHelps(40, 50, halvingBackSpells),
   },
   {
@@ -161,6 +167,7 @@ export const lockStages: readonly LockStage[] = [
     spells: [plus(10), times(2), plus(1), minus(1)],
     par: [4, 6],
     thorns: 2,
+    plan: true,
   },
   {
     stage: 9,
@@ -172,6 +179,7 @@ export const lockStages: readonly LockStage[] = [
     spells: doubleHalveSpells,
     par: [3, 6],
     thorns: 2,
+    plan: true,
     fits: halvingHelps(40, 100, doubleHalveSpells),
   },
 ];
@@ -231,7 +239,7 @@ export interface LockPuzzle {
   readonly max: number;
   readonly spells: readonly Spell[];
   readonly thorns: readonly number[];
-  /** A gem lies on one number along a best way to the lock, or nowhere. */
+  /** A gem lies on a number Pip can visit on the way, at most one hop off a best way, or nowhere. */
   readonly gem: number | null;
   /** The fewest hops that open the lock. */
   readonly par: number;
@@ -258,11 +266,6 @@ export function hopDistances(
   }
   return distance;
 }
-
-type Random = () => number;
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
 
 /** A random best way from `start` to `target`, as the numbers Pip lands on (target included). */
 export function bestPath(
@@ -303,7 +306,7 @@ export function createLock(
     const thornCount = attempt < 40 ? stage.thorns : 0;
     const thorns: number[] = [];
     while (thorns.length < thornCount) {
-      const thorn = int(random, 1, stage.max - 1);
+      const thorn = randomInt(random, 1, stage.max - 1);
       if (thorn !== stage.start && !thorns.includes(thorn)) thorns.push(thorn);
     }
     const distance = hopDistances(stage.start, stage.max, stage.spells, thorns);
@@ -316,7 +319,7 @@ export function createLock(
           !options.avoid?.includes(target) &&
           hops >= low &&
           hops <= high &&
-          (stage.fits?.(target) ?? true),
+          (stage.fits?.(target, thorns) ?? true),
       );
     if (!candidates.length) continue;
     const longest = Math.max(...candidates.map(({ hops }) => hops));
@@ -325,10 +328,27 @@ export function createLock(
       : candidates.filter(({ hops }) => hops < longest || longest === low);
     const { target, hops } = pick(random, pool.length ? pool : candidates);
     const base = { start: stage.start, target, max: stage.max, spells: stage.spells, thorns };
-    const path = bestPath(base, random).slice(0, -1);
-    return { ...base, par: hops, gem: path.length ? pick(random, path) : null };
+    const spots = gemSpots({ ...base, par: hops });
+    return { ...base, par: hops, gem: spots.length ? pick(random, spots) : null };
   }
   throw new Error(`No lock fits stage ${stage.stage}`);
+}
+
+/**
+ * Numbers a gem may lie on: any number Pip can land on and still open the lock within one hop
+ * more than the fewest. Some lie on a best way and some just off it, so a gem never gives away a
+ * stop on the shortest route; fetching one off the way costs a hop.
+ */
+export function gemSpots(
+  puzzle: Pick<LockPuzzle, 'start' | 'target' | 'max' | 'spells' | 'thorns' | 'par'>,
+): number[] {
+  const { start, target, max, spells, thorns, par } = puzzle;
+  const there = hopDistances(start, max, spells, thorns);
+  return there.flatMap((hops, value) => {
+    if (hops <= 0 || value === target || hops > par) return [];
+    const onward = hopDistances(value, max, spells, thorns)[target];
+    return onward >= 0 && hops + onward <= par + 1 ? [value] : [];
+  });
 }
 
 /** Six locks, easier first, with the big chest last and no target twice. */
@@ -373,6 +393,54 @@ export function encoreSlot(keys: readonly number[]): number | null {
 /** Three keys at par, two for a couple of extra hops, one for any opened lock. */
 export function lockStars(hops: number, par: number): 1 | 2 | 3 {
   return hops <= par ? 3 : hops <= par + 2 ? 2 : 1;
+}
+
+/**
+ * Keys for an opened lock: the hops it took, less one key for every plan that missed. Any opened
+ * lock still wins one.
+ */
+export function lockKeys(hops: number, par: number, misses = 0): 1 | 2 | 3 {
+  return Math.max(1, lockStars(hops, par) - misses) as 1 | 2 | 3;
+}
+
+/** How many spells fit on the planning scroll: the fewest hops and two to spare. */
+export function scrollSize(par: number): number {
+  return par + 2;
+}
+
+/** How a cast plan ended. */
+export type PlanEnd = 'open' | 'short' | 'thorn' | 'blocked';
+
+/** What happens when Pip hops a whole plan from the start number. */
+export interface PlanRun {
+  /** The numbers Pip lands on, in order: a thorn is the last one, and Pip bounces off it. */
+  readonly landings: readonly number[];
+  /** The spells cast: a plan stops at the keyhole, on a thorn, or before a spell that can't work. */
+  readonly cast: readonly Spell[];
+  readonly end: PlanEnd;
+}
+
+/**
+ * Hops a planned list of spells from the lock's start. The chest opens as soon as Pip lands on
+ * the keyhole, even with spells left on the scroll. A thorn stops the plan, and so does a spell
+ * Pip cannot cast where it stands (off the dial, or halving an odd number).
+ */
+export function runPlan(
+  puzzle: Pick<LockPuzzle, 'start' | 'target' | 'max' | 'thorns'>,
+  plan: readonly Spell[],
+): PlanRun {
+  const landings: number[] = [];
+  let value = puzzle.start;
+  for (const [index, spell] of plan.entries()) {
+    const next = cast(value, spell, puzzle.max);
+    if (next === null) return { landings, cast: plan.slice(0, index), end: 'blocked' };
+    landings.push(next);
+    const done = plan.slice(0, index + 1);
+    if (puzzle.thorns.includes(next)) return { landings, cast: done, end: 'thorn' };
+    if (next === puzzle.target) return { landings, cast: done, end: 'open' };
+    value = next;
+  }
+  return { landings, cast: plan, end: 'short' };
 }
 
 /** The round's stars from every lock's keys: one slip still earns three. */

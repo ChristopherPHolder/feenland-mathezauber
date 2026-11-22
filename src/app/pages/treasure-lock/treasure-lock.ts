@@ -20,9 +20,10 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon } from '@feenland/ui';
+import { CoachDialog, Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
 import { LockFrame } from './lock-frame';
 import { lockText, LockMessageKey } from './lock-messages';
@@ -37,13 +38,16 @@ import {
   hourglassSeconds,
   isMastered,
   LOCK_PACES,
+  lockKeys,
   LockPace,
   LockPuzzle,
   lockPosition,
   lockStage,
   lockStages,
-  lockStars,
   parseLockPace,
+  PlanEnd,
+  runPlan,
+  scrollSize,
   ROUND_LENGTH,
   roundStars,
   Spell,
@@ -74,32 +78,67 @@ interface Round {
   readonly keys: readonly number[];
   /** Keys the last opened lock won, for the reward card. */
   readonly won: number;
+  /** Keys the chest had before this second try, when the try won some back; else null. */
+  readonly wonBack: number | null;
+  /** Planning levels: the spells on the scroll, waiting to be cast. */
+  readonly plan: readonly Spell[];
+  /** Planning levels: casts of this lock that missed the keyhole. Each one costs a key. */
+  readonly misses: number;
+  /** The numbers Pip landed on in the last cast, for the trail. */
+  readonly landings: readonly number[];
+  /** Planning levels: after a couple of misses the child chose to hop one spell at a time. */
+  readonly stepByStep: boolean;
   readonly score: number;
   /** Coins the last opened chest paid, for the reward card. */
   readonly gain: number;
   readonly streak: number;
   readonly gemTaken: boolean;
   readonly crystal: 'none' | 'shining' | 'faded';
-  readonly phase: 'ready' | 'bouncing' | 'opened' | 'complete';
+  readonly phase: 'ready' | 'bouncing' | 'casting' | 'opened' | 'complete';
   readonly pricks: number;
   readonly gems: number;
   readonly hopCount: number;
 }
 
-type Status = 'ready' | 'thorn' | 'gem' | 'sand' | 'fever' | 'opened' | 'encore';
+type Status =
+  | 'ready'
+  | 'thorn'
+  | 'gem'
+  | 'sand'
+  | 'fever'
+  | 'opened'
+  | 'encore'
+  | 'plan'
+  | 'casting'
+  | PlanMiss;
+type PlanMiss = `miss-${Exclude<PlanEnd, 'open'>}`;
 
 const PACE_KEY = 'feenland.treasure-lock-pace.v1';
 const BOUNCE_DELAY = 480;
 const OPEN_DELAY = 2600;
+/** Pip hops a cast plan one spell at a time, this far apart. */
+export const CAST_STEP = 560;
+/** After this many plans that missed, the child may hop one spell at a time instead. */
+const STEP_BY_STEP_AFTER = 2;
 /** The hourglass's last seconds, when the band hurries and the clock ticks. */
 const HURRY_SECONDS = 3;
 
 @Component({
   selector: 'app-treasure-lock',
-  imports: [LevelWinnings, RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
+  imports: [
+    LevelWinnings,
+    RouterLink,
+    Icon,
+    CoachDialog,
+    GameHeader,
+    ThreeStage,
+    LockDemo,
+    LockDial,
+    LockReward,
+  ],
   providers: [LockSounds, GameMusic],
   templateUrl: './treasure-lock.html',
-  styleUrls: ['./treasure-lock.css', './treasure-lock-play.css'],
+  styleUrls: ['./treasure-lock.css', './treasure-lock-play.css', './treasure-lock-plan.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -152,12 +191,31 @@ export class TreasureLock {
   });
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly newBest = signal(false);
+  /** The "how to play" film over the game, from the ? button. */
+  protected readonly coachOpen = signal(false);
 
   protected readonly lock = computed(() => {
     const round = this.round();
     return round.locks[Math.min(round.index, round.locks.length - 1)];
   });
   protected readonly big = computed(() => this.round().index === ROUND_LENGTH - 1);
+  /**
+   * On the planning levels the child puts spells on a scroll and casts them in one go, so the
+   * route is worked out before Pip moves. After a couple of misses they may hop step by step.
+   */
+  protected readonly planning = computed(() => !!this.stage().plan && !this.round().stepByStep);
+  protected readonly scrollSlots = computed(() =>
+    Array.from({ length: scrollSize(this.lock().par) }, (_, index) => index),
+  );
+  protected readonly scrollFull = computed(
+    () => this.round().plan.length >= scrollSize(this.lock().par),
+  );
+  protected readonly planText = computed(() => this.round().plan.map(spellText).join(' '));
+  /** Missed plans have cost the keys a quick plan would win, so hopping is offered instead. */
+  protected readonly offerStepByStep = computed(() => {
+    const round = this.round();
+    return this.planning() && round.phase === 'ready' && round.misses >= STEP_BY_STEP_AFTER;
+  });
   /** How much sand is left in the hourglass, from 1 down to 0. */
   protected readonly sandShare = computed(() => {
     const seconds = hourglassSeconds(this.pace(), this.lock().par);
@@ -173,7 +231,9 @@ export class TreasureLock {
   protected readonly halveNote = computed(() => {
     const round = this.round();
     const halving = this.lock().spells.find((spell) => unsplittable(round.value, spell));
-    return halving && round.phase === 'ready' ? this.t('cannotHalve', { n: round.value }) : '';
+    return halving && round.phase === 'ready' && !this.planning()
+      ? this.t('cannotHalve', { n: round.value })
+      : '';
   });
   /**
    * Pip has hopped where no spell gets it to the keyhole any more: past it with only + spells,
@@ -182,18 +242,22 @@ export class TreasureLock {
    */
   protected readonly stuck = computed(() => {
     const round = this.round();
-    return round.phase === 'ready' && !canReach(this.lock(), round.value);
+    return round.phase === 'ready' && !this.planning() && !canReach(this.lock(), round.value);
   });
   /** After a few extra hops Pip reminds the child of the level's trick, never of the answer. */
   protected readonly showHint = computed(() => {
     const round = this.round();
-    return round.phase === 'ready' && !this.stuck() && round.hops.length >= this.lock().par + 2;
+    if (round.phase !== 'ready' || this.stuck()) return false;
+    // A planner hears the trick once a plan has missed and they are changing it.
+    if (this.planning()) return round.misses > 0 && this.status() === 'plan';
+    return round.hops.length >= this.lock().par + 2;
   });
   /** What the reward card over the dial shows while a chest stands open. */
   protected readonly reward = computed(() => {
     const round = this.round();
     if (round.phase !== 'opened') return null;
     const keys = round.won;
+    const back = round.wonBack;
     const kind: RewardKind = this.big()
       ? 'big'
       : this.status() === 'fever'
@@ -210,12 +274,22 @@ export class TreasureLock {
     return {
       kind,
       keys,
-      cheer: this.t(cheers[kind]),
+      before: back,
+      cheer: this.t(back === null ? cheers[kind] : 'rewardWonBack'),
       coins: this.t('rewardCoins', { n: this.i.format(round.gain) }),
     };
   });
   protected readonly pathText = computed(() =>
     [this.lock().start, ...this.round().trail.map(spellText)].join(' '),
+  );
+  /**
+   * After a plan missed: where it took Pip, number by number, so the child sees what each of
+   * their own spells did. It never shows a way that works.
+   */
+  protected readonly missPath = computed(() =>
+    this.status().startsWith('miss-')
+      ? [this.lock().start, ...this.round().landings].join(' → ')
+      : '',
   );
   protected readonly frame = computed<LockFrame>(() => {
     const round = this.round();
@@ -270,6 +344,8 @@ export class TreasureLock {
   }
   protected spellText = spellText;
   protected canCast(spell: Spell) {
+    // A plan is only checked when it is cast: greying a spell out would tell where Pip is.
+    if (this.planning()) return true;
     return cast(this.round().value, spell, this.lock().max) !== null;
   }
   /** Why a spell is greyed out, for its tooltip. */
@@ -348,6 +424,151 @@ export class TreasureLock {
     this.sounds.play(gem ? 'gem' : 'hop');
   }
 
+  /** Puts a spell at the end of the scroll; Pip flies back to the start for the next cast. */
+  protected addSpell(spell: Spell) {
+    const round = this.round();
+    if (!this.started() || !this.planning() || round.phase !== 'ready' || this.scrollFull()) return;
+    const home = round.value === this.lock().start;
+    this.round.set({
+      ...round,
+      plan: [...round.plan, spell],
+      value: this.lock().start,
+      hopCount: round.hopCount + (home ? 0 : 1),
+    });
+    this.status.set('plan');
+    this.sounds.play('hop');
+  }
+
+  /** Takes one spell off the scroll; without an index, the last one. */
+  protected removeSpell(index = this.round().plan.length - 1) {
+    const round = this.round();
+    if (!this.planning() || round.phase !== 'ready' || index < 0) return;
+    const plan = round.plan.filter((_, at) => at !== index);
+    if (plan.length === round.plan.length) return;
+    const home = round.value === this.lock().start;
+    this.round.set({
+      ...round,
+      plan,
+      value: this.lock().start,
+      hopCount: round.hopCount + (home ? 0 : 1),
+    });
+    this.status.set('plan');
+  }
+
+  /** Taps a spell on the scroll: it comes off, and focus stays on the scroll or the spells. */
+  protected tapScroll(index: number) {
+    this.removeSpell(index);
+    requestAnimationFrame(() => {
+      const slots = this.host.nativeElement.querySelectorAll<HTMLElement>('.scroll-spell');
+      (slots[Math.min(index, slots.length - 1)] ?? this.firstSpell())?.focus({
+        preventScroll: true,
+      });
+    });
+  }
+
+  /** Pip hops the whole plan from the start, one spell after another. */
+  protected castPlan() {
+    const round = this.round();
+    if (!this.started() || !this.planning() || round.phase !== 'ready' || !round.plan.length)
+      return;
+    const lock = this.lock();
+    const run = runPlan(lock, round.plan);
+    this.round.set({
+      ...round,
+      value: lock.start,
+      hops: run.cast,
+      trail: [],
+      landings: [],
+      phase: 'casting',
+      hopCount: round.hopCount + (round.value === lock.start ? 0 : 1),
+    });
+    this.status.set('casting');
+    this.sounds.play('start');
+    this.castStep(run.landings, run.end, 0);
+  }
+
+  private castStep(landings: readonly number[], end: PlanEnd, at: number) {
+    this.timer = setTimeout(() => {
+      const round = this.round();
+      const lock = this.lock();
+      if (at >= landings.length) {
+        this.missed(end);
+        return;
+      }
+      const next = landings[at];
+      const thorn = end === 'thorn' && at === landings.length - 1;
+      const gem = !thorn && !round.gemTaken && lock.gem === next;
+      const updated: Round = {
+        ...round,
+        value: next,
+        landings: [...round.landings, next],
+        trail: thorn ? round.trail : [...round.trail, round.hops[at]],
+        hopCount: round.hopCount + 1,
+        pricks: round.pricks + (thorn ? 1 : 0),
+        gemTaken: round.gemTaken || gem,
+        gems: round.gems + (gem ? 1 : 0),
+      };
+      if (end === 'open' && at === landings.length - 1) {
+        this.open(updated);
+        return;
+      }
+      this.round.set(updated);
+      this.sounds.play(thorn ? 'thorn' : gem ? 'gem' : 'hop');
+      if (thorn) {
+        // Pip says ouch and hops back to where it was before the thorn.
+        this.timer = setTimeout(() => {
+          this.round.update((r) => ({ ...r, value: landings[at - 1] ?? lock.start }));
+          this.missed(end);
+        }, BOUNCE_DELAY);
+        return;
+      }
+      this.castStep(landings, end, at + 1);
+    }, CAST_STEP);
+  }
+
+  /** A plan that ended away from the keyhole: Pip stays where it got to, the scroll stays. */
+  private missed(end: PlanEnd) {
+    if (end === 'open') return;
+    this.round.update((round) => ({ ...round, phase: 'ready', misses: round.misses + 1 }));
+    this.status.set(`miss-${end}`);
+    this.sounds.play('thorn');
+  }
+
+  /** After missed plans: this lock is hopped one spell at a time, for one key. */
+  protected hopStepByStep() {
+    if (!this.offerStepByStep()) return;
+    this.round.update((round) => ({
+      ...round,
+      stepByStep: true,
+      plan: [],
+      hops: [],
+      trail: [],
+      landings: [],
+      value: this.lock().start,
+      hopCount: round.hopCount + 1,
+    }));
+    this.status.set('ready');
+    this.focusSpells();
+  }
+
+  /** The "how to play" film stops the hourglass and the band while it is open. */
+  protected openCoach() {
+    if (!this.started() || this.coachOpen()) return;
+    this.sand.hold('coach');
+    this.music.pause();
+    this.coachOpen.set(true);
+  }
+
+  protected closeCoach() {
+    if (!this.coachOpen()) return;
+    this.coachOpen.set(false);
+    this.sand.release('coach');
+    this.music.resume();
+    requestAnimationFrame(() =>
+      this.host.nativeElement.querySelector<HTMLElement>('.help')?.focus({ preventScroll: true }),
+    );
+  }
+
   protected restart() {
     const round = this.round();
     if (round.phase !== 'ready' || round.value === this.lock().start) return;
@@ -358,9 +579,10 @@ export class TreasureLock {
   private open(round: Round) {
     this.sand.stop();
     const lock = this.lock();
-    const stars = lockStars(round.hops.length, lock.par);
+    const stars = lockKeys(round.hops.length, lock.par, round.misses);
     const streak = stars === 3 ? round.streak + 1 : 0;
     // A second try keeps whichever count of keys is better for that chest.
+    const before = round.encore ? round.keys[round.index] : null;
     const keys = round.encore
       ? round.keys.map((won, slot) => (slot === round.index ? Math.max(won, stars) : won))
       : [...round.keys, stars];
@@ -374,9 +596,10 @@ export class TreasureLock {
     });
     this.round.set({
       ...round,
-      phase: 'opened',
       keys,
       won: stars,
+      wonBack: before !== null && stars > before ? before : null,
+      phase: 'opened',
       streak,
       score: round.score + coins,
       gain: coins,
@@ -407,6 +630,11 @@ export class TreasureLock {
         value: round.locks[index].start,
         hops: [],
         trail: [],
+        plan: [],
+        misses: 0,
+        landings: [],
+        stepByStep: false,
+        wonBack: null,
         gemTaken: false,
         crystal: 'none',
         phase: 'ready',
@@ -440,11 +668,20 @@ export class TreasureLock {
     this.music.intensity(this.big() || round.streak >= FEVER_STREAK - 1 ? 2 : 1);
   }
 
-  /** Number keys 1–4 cast the spells in order; 0 sends Pip back to the start. */
+  /**
+   * Number keys 1–4 cast the spells in order; 0 sends Pip back to the start. On a planning level
+   * they put the spells on the scroll instead, and Backspace takes the last one off.
+   */
   protected onKey(event: KeyboardEvent) {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || !this.started()) return;
-    if (this.round().phase === 'complete') return;
+    if (this.round().phase === 'complete' || this.coachOpen()) return;
+    if (this.planning() && event.key === 'Backspace') {
+      event.preventDefault();
+      this.removeSpell();
+      return;
+    }
     if (event.key === '0') {
+      if (this.planning()) return;
       event.preventDefault();
       this.restart();
       return;
@@ -452,7 +689,13 @@ export class TreasureLock {
     const spell = this.lock().spells[Number(event.key) - 1];
     if (!spell) return;
     event.preventDefault();
-    this.hop(spell);
+    if (this.planning()) this.addSpell(spell);
+    else this.hop(spell);
+  }
+
+  protected tapSpell(spell: Spell) {
+    if (this.planning()) this.addSpell(spell);
+    else this.hop(spell);
   }
 
   protected statusText() {
@@ -467,6 +710,21 @@ export class TreasureLock {
         return this.t('sandOut');
       case 'encore':
         return this.t('encore');
+      case 'plan':
+        if (!round.plan.length) return this.t('planReady');
+        return this.scrollFull()
+          ? this.t('planFull', { plan: this.planText() })
+          : this.t('planNow', { plan: this.planText() });
+      case 'casting':
+        return this.t('planCasting');
+      case 'miss-short':
+        return this.t('planShort', { target: lock.target });
+      case 'miss-thorn':
+        return this.t('planThorn', { n: round.landings.at(-1) ?? round.value });
+      case 'miss-blocked': {
+        const spell = round.plan[round.hops.length];
+        return this.t('planBlocked', { spell: spell ? spellText(spell) : '', n: round.value });
+      }
       case 'fever':
       case 'opened': {
         const hops = round.hops.length;
@@ -474,22 +732,26 @@ export class TreasureLock {
           hops <= lock.par
             ? this.t('perfect', { n: hops })
             : this.t('opened', { n: hops, par: lock.par });
-        const better = round.encore
-          ? ` ${this.t('encoreKeys', { n: round.keys[round.index] })}`
-          : '';
+        const keys = round.keys[round.index];
+        // Keys won back are the news: the card over the dial shows the hops and coins.
+        if (round.wonBack !== null) {
+          const back = this.t('wonBack', { n: keys });
+          return this.status() === 'fever' ? `${back} ${this.t('fever')}` : back;
+        }
+        const better = round.encore ? ` ${this.t('encoreKeys', { n: keys })}` : '';
         return this.status() === 'fever' ? `${text} ${this.t('fever')}${better}` : text + better;
       }
       default:
-        return this.t('ready');
+        return this.t(this.planning() ? 'planReady' : 'ready');
     }
   }
 
   private focusSpells() {
-    requestAnimationFrame(() =>
-      this.host.nativeElement.querySelector<HTMLElement>('.spell:not([disabled])')?.focus({
-        preventScroll: true,
-      }),
-    );
+    requestAnimationFrame(() => this.firstSpell()?.focus({ preventScroll: true }));
+  }
+
+  private firstSpell() {
+    return this.host.nativeElement.querySelector<HTMLElement>('.spell:not([disabled])');
   }
 
   private fresh(): Round {
@@ -505,6 +767,11 @@ export class TreasureLock {
       trail: [],
       keys: [],
       won: 0,
+      wonBack: null,
+      plan: [],
+      misses: 0,
+      landings: [],
+      stepByStep: false,
       score: 0,
       gain: 0,
       streak: 0,

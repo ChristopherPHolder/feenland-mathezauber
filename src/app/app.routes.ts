@@ -26,6 +26,7 @@ import { ClockRoute } from './pages/clock/clock-route';
 import { MineRoute } from './pages/mine/mine-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
+import { LessonPage } from './pages/lesson/lesson-page';
 /**
  * Every game and every level is reachable directly: nothing here checks progress.
  * The only guard protects the completion receipt from being faked through a URL.
@@ -41,6 +42,8 @@ export const routes: Routes = [
     component: WelcomeRoute,
   },
   { path: 'games', component: GamesRoute },
+  // A school-book lesson and the games it can be played in.
+  { path: 'lesson/:id', component: LessonPage },
   { path: 'hatchery', component: HatcheryRoute },
   { path: 'settings', component: SettingsRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.

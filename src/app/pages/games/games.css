@@ -232,6 +232,12 @@
 .hero-item {
   grid-column: 1 / -1;
 }
+/* "These pages in other games": the school book's links, after a chapter's lessons. */
+.links-title {
+  margin: 28px 4px 12px;
+  font-size: 18px;
+  line-height: 1.3;
+}
 .level-card {
   position: relative;
   display: grid;
@@ -268,6 +274,13 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--pink);
+}
+/* A school-book lesson's game emblem, before its book pages. */
+.level-game {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 22px;
+  vertical-align: middle;
 }
 .level-example {
   font-size: 26px;

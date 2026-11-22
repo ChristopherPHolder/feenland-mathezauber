@@ -1,7 +1,8 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import type { MessageKey } from '../../core/messages';
-import type { Difficulty, Pace } from '../../core/practice';
+import type { Difficulty, Pace, Skill } from '../../core/practice';
+import { thinkingSeconds } from './thinking-time';
 import { gameText, GameMessageKey } from './game-messages';
 
 export interface CastleOptions {
@@ -24,6 +25,8 @@ export class CastleSettings {
   /** The twenty waves are chosen, so their numbers can be picked too; stages bring their own. */
   readonly waves = input(false);
   readonly range = model.required<string>();
+  /** The stage's skill: facts to recall have a shorter ring, and the cards say how long. */
+  readonly skill = input<Skill>();
   readonly options = model.required<CastleOptions>();
   /** A short name for each card; the example sum comes from the longer label. */
   protected readonly ranges: readonly { value: string; label: MessageKey; name: GameMessageKey }[] =
@@ -52,6 +55,12 @@ export class CastleSettings {
   /** "Relaxed · no timer" as a name and a detail line. */
   protected parts(key: MessageKey): string[] {
     return this.i.t(key).split(' · ');
+  }
+  /** A pace card's name and detail, with this stage's own ring length ("Quick · 12 seconds"). */
+  protected paceParts(pace: Pace): string[] {
+    const [name, detail] = this.parts(pace);
+    if (pace === 'relaxed' || !detail) return [name, detail];
+    return [name, detail.replace(/\d+/, this.i.format(thinkingSeconds(pace, this.skill())))];
   }
   protected t(key: GameMessageKey) {
     return gameText(this.i.locale(), key);

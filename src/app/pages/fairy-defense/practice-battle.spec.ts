@@ -181,10 +181,79 @@ describe('tower defense math progression', () => {
       vi.advanceTimersByTime(2650);
       fixture.detectChanges();
     }
+    // Every spell came at once, so each one was a lightning spell; the stars are unchanged.
+    expect(element.querySelector('app-wave-reward .lightning')?.textContent).toContain(
+      `${STAGE_QUESTIONS} lightning spells`,
+    );
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.mastered).toContain('practice-30-8');
     expect(progress.stars?.['practice-30-8']).toBe(3);
     expect(TestBed.inject(CampaignStore).state().results).toEqual([]);
+  });
+  it('shows the facts coming back, strikes lightning only when quick, and plasters an encore', () => {
+    localStorage.setItem(
+      'feenland.castle-tricky.v1',
+      JSON.stringify({ 'practice-30-38': ['8 × 7 = □', '6 × 8 = □'] }),
+    );
+    const fixture = TestBed.createComponent(FairyDefenseComponent);
+    fixture.componentRef.setInput('practiceConfig', practiceConfig('practice-30-38'));
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    // The start card lists the facts, never their answers.
+    const facts = [...element.querySelectorAll('.tricky-facts li')].map((li) => li.textContent);
+    expect(facts).toEqual(['8 × 7 = □', '6 × 8 = □']);
+    expect(element.querySelector('.tricky-coming')!.textContent).not.toMatch(/56|48/);
+    // A times stage has the short recall ring, and its speed cards say so.
+    const pace = (value: string) =>
+      element.querySelector(`[data-pace="${value}"] .chip-detail`)?.textContent?.trim();
+    expect(pace('steady')).toBe('20 seconds');
+    expect(pace('quick')).toBe('12 seconds');
+    element.querySelector<HTMLButtonElement>('.start-curtain button')!.click();
+    fixture.detectChanges();
+    const answerNow = () => {
+      const [a, b] = element.querySelector('.math-prompt')!.textContent!.match(/\d+/g)!.map(Number);
+      return a * b;
+    };
+    const castNow = (spell: number) => {
+      element.querySelector<HTMLButtonElement>(`button[aria-label="Cast spell ${spell}"]`)!.click();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(550);
+      fixture.detectChanges();
+    };
+    const next = (ms = 2100) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+    const bubble = () => element.querySelector('app-slip-callout')?.className ?? '';
+    const zap = () => element.querySelector('app-gem-pouch .zap')?.textContent?.trim();
+    // Right away: a lightning spell.
+    castNow(answerNow());
+    expect(bubble()).toContain('is-lightning');
+    expect(zap()).toBe('1');
+    next();
+    // Eight seconds of thinking is past a third of the 20 s ring: an ordinary cheer.
+    vi.advanceTimersByTime(8000);
+    castNow(answerNow());
+    expect(bubble()).toContain('is-cheer');
+    expect(zap()).toBe('1');
+    next();
+    // A slip, then the fact: it comes back three creatures on, wearing a plaster.
+    const missed = answerNow();
+    const wrong = [...element.querySelectorAll<HTMLButtonElement>('.spell')].find(
+      (button) => button.getAttribute('aria-label') !== `Cast spell ${missed}`,
+    )!;
+    wrong.click();
+    fixture.detectChanges();
+    next(550 + 750);
+    castNow(missed);
+    next();
+    for (let step = 0; step < 2; step++) {
+      expect(element.querySelector('.plaster')).toBeNull();
+      castNow(answerNow());
+      next();
+    }
+    expect(answerNow()).toBe(missed);
+    expect(element.querySelector('.plaster')).not.toBeNull();
   });
   it('saves the stars of a shaky stage without mastering it, and remembers the missed facts', () => {
     const fixture = TestBed.createComponent(FairyDefenseComponent);
