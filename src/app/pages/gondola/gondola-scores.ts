@@ -49,6 +49,8 @@ export class GondolaScores {
   readonly best = computed(() => this.save().best);
   /** Buildings in the summit village: one per level finished at least once. */
   readonly village = computed(() => this.save().built.length);
+  /** The finished levels, in the order their buildings went up. */
+  readonly built = computed(() => this.save().built);
 
   /**
    * Records a finished round. Returns whether the score is a new best and whether the level
