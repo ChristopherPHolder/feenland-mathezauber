@@ -32,6 +32,11 @@ export interface LevelRules {
   readonly pattern: MissingPattern;
   /** Hidden bricks for the `any` and `mixed` patterns. */
   readonly missingCount: number;
+  /** Walls must need at least this many take-away steps (working a brick out from above). */
+  readonly minSubtractions?: number;
+  /** Every hidden bottom brick lies at least this many steps deep: the child works down row by
+   * row instead of finding it with one take-away. */
+  readonly bottomDepth?: number;
   /** Walls in one run of this level: about two to four minutes of building. */
   readonly walls: number;
   readonly group: WallGroup;
@@ -115,6 +120,7 @@ const RULES: Readonly<Record<WallLevel, LevelRules>> = {
     maxTop: 100,
     pattern: 'mixed',
     missingCount: 2,
+    minSubtractions: 2,
     walls: 5,
     group: 'wallsThree',
   },
@@ -135,6 +141,7 @@ const RULES: Readonly<Record<WallLevel, LevelRules>> = {
     maxTop: 50,
     pattern: 'mixed',
     missingCount: 3,
+    minSubtractions: 2,
     walls: 4,
     group: 'wallsFour',
   },
@@ -145,6 +152,8 @@ const RULES: Readonly<Record<WallLevel, LevelRules>> = {
     maxTop: 100,
     pattern: 'mixed',
     missingCount: 3,
+    minSubtractions: 2,
+    bottomDepth: 2,
     walls: 4,
     group: 'wallsFour',
   },
@@ -207,6 +216,24 @@ export function parentOf(
   ];
   return candidates.find(({ parent }) => parent.col >= 0 && parent.col < rowAbove.length);
 }
+/** Every brick resting on this brick, each with the neighbour it shares, right-hand one first. */
+export function parentsOf(
+  wall: Wall,
+  brick: BrickId,
+): readonly { parent: BrickId; sibling: BrickId }[] {
+  const rowAbove = wall.rows[brick.row + 1];
+  if (!rowAbove) return [];
+  return [
+    {
+      parent: { row: brick.row + 1, col: brick.col },
+      sibling: { row: brick.row, col: brick.col + 1 },
+    },
+    {
+      parent: { row: brick.row + 1, col: brick.col - 1 },
+      sibling: { row: brick.row, col: brick.col - 1 },
+    },
+  ].filter(({ parent }) => parent.col >= 0 && parent.col < rowAbove.length);
+}
 function buildRows(bottom: readonly number[]): number[][] {
   const rows: number[][] = [[...bottom]];
   while (rows[rows.length - 1]!.length > 1) {
@@ -257,6 +284,42 @@ export function solve(
 }
 export function isSolvable(wall: Wall): boolean {
   return solve(wall.rows, wall.missing) !== undefined;
+}
+export interface Deduction {
+  /** Take-away steps: bricks found from the brick above and its neighbour. */
+  readonly subtractions: number;
+  /** The latest step at which a hidden bottom brick can be found (1 = straight away). */
+  readonly bottomDepth: number;
+}
+/**
+ * How a child would work the wall out, one step at a time: every brick that can be found from
+ * what is visible is found in the same step. Returns undefined when the wall can't be solved.
+ */
+export function deduce(wall: Wall): Deduction | undefined {
+  let filled: BrickId[] = [];
+  let subtractions = 0;
+  let bottomDepth = 0;
+  for (let step = 1; filled.length < wall.missing.length; step++) {
+    const found = wall.missing.filter(
+      (brick) => !filled.some((f) => sameBrick(f, brick)) && canWorkOut(wall, brick, filled),
+    );
+    if (!found.length) return undefined;
+    for (const brick of found) {
+      if (hintFor(wall, brick, filled).kind === 'complete') subtractions++;
+      if (brick.row === 0) bottomDepth = step;
+    }
+    filled = [...filled, ...found];
+  }
+  return { subtractions, bottomDepth };
+}
+function deepEnough(rules: LevelRules, wall: Wall): boolean {
+  if (!rules.minSubtractions && !rules.bottomDepth) return true;
+  const deduction = deduce(wall);
+  return (
+    !!deduction &&
+    deduction.subtractions >= (rules.minSubtractions ?? 0) &&
+    deduction.bottomDepth >= (rules.bottomDepth ?? 0)
+  );
 }
 function randomInt(random: Random, min: number, max: number): number {
   return min + Math.floor(random() * (max - min + 1));
@@ -317,7 +380,7 @@ export function generateWall(level: WallLevel, random: Random = Math.random): Wa
     const rows = buildRows(bottom);
     if (rows[rows.length - 1]![0]! > rules.maxTop) continue;
     const wall: Wall = { level, rows, missing: chooseMissing(rules, rows, random) };
-    if (isSolvable(wall)) return wall;
+    if (isSolvable(wall) && deepEnough(rules, wall)) return wall;
   }
   // Every level has plenty of valid walls; this fallback keeps the type honest.
   const rows = buildRows([3, 4, 5, 2].slice(0, rules.rowCount));
@@ -344,26 +407,60 @@ export type Hint =
  * `filled` lists missing bricks the player has already solved.
  */
 export function hintFor(wall: Wall, brick: BrickId, filled: readonly BrickId[]): Hint {
+  const route = routeFor(wall, brick, filled);
+  if (!route) return { kind: 'fillOther' };
+  return route.kind === 'add'
+    ? { kind: 'add', left: valueOf(wall, route.below[0]), right: valueOf(wall, route.below[1]) }
+    : {
+        kind: 'complete',
+        known: valueOf(wall, route.sibling),
+        target: valueOf(wall, route.parent),
+      };
+}
+/** The bricks a brick can be found from: the two below it, or a brick above and its neighbour. */
+export type Route =
+  | { readonly kind: 'add'; readonly below: readonly [BrickId, BrickId] }
+  | { readonly kind: 'complete'; readonly parent: BrickId; readonly sibling: BrickId };
+/**
+ * How to find a brick from what is on show, or undefined while it still needs a neighbour. A
+ * bottom brick in the middle carries two bricks; either one can give it away.
+ */
+export function routeFor(
+  wall: Wall,
+  brick: BrickId,
+  filled: readonly BrickId[],
+): Route | undefined {
   const visible = (id: BrickId) => !isMissing(wall, id) || filled.some((f) => sameBrick(f, id));
   const below = children(brick);
-  if (below && visible(below[0]) && visible(below[1]))
-    return {
-      kind: 'add',
-      left: valueOf(wall, below[0]),
-      right: valueOf(wall, below[1]),
-    };
-  const above = parentOf(wall, brick);
-  if (above && visible(above.parent) && visible(above.sibling))
-    return {
-      kind: 'complete',
-      known: valueOf(wall, above.sibling),
-      target: valueOf(wall, above.parent),
-    };
-  return { kind: 'fillOther' };
+  if (below && visible(below[0]) && visible(below[1])) return { kind: 'add', below };
+  const above = parentsOf(wall, brick).find(
+    ({ parent, sibling }) => visible(parent) && visible(sibling),
+  );
+  return above && { kind: 'complete', ...above };
 }
 /** Missing bricks in the order a child would naturally fill them: bottom row first. */
 export function fillOrder(wall: Wall): readonly BrickId[] {
   return [...wall.missing].sort((a, b) => a.row - b.row || a.col - b.col);
+}
+/** Whether the bricks on show (and those already filled) are enough to find this brick now. */
+export function canWorkOut(wall: Wall, brick: BrickId, filled: readonly BrickId[]): boolean {
+  return hintFor(wall, brick, filled).kind !== 'fillOther';
+}
+/**
+ * The brick to light up next: the first open brick, bottom row first, that can be worked out
+ * from what is on show. A brick that still needs a neighbour is never picked for the child.
+ */
+export function nextBrick(wall: Wall, filled: readonly BrickId[]): BrickId | undefined {
+  return fillOrder(wall).find(
+    (brick) => !filled.some((f) => sameBrick(f, brick)) && canWorkOut(wall, brick, filled),
+  );
+}
+/**
+ * Where a wall starts. On the levels that hide bricks above and below, finding a brick to begin
+ * with is part of the puzzle, so nothing is picked; elsewhere the first brick lights up.
+ */
+export function firstBrick(wall: Wall): BrickId | undefined {
+  return rulesFor(wall.level).pattern === 'mixed' ? undefined : nextBrick(wall, []);
 }
 export function seededRandom(seed: number): Random {
   let state = seed >>> 0 || 1;
