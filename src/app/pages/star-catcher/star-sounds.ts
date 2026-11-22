@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 
 export type StarSound =
   | 'start'
@@ -59,51 +59,16 @@ const SOUNDS: Record<Exclude<StarSound, 'catch'>, readonly Voice[]> = {
  * audio context. It shares the effects switch with the other games.
  */
 @Injectable()
-export class StarSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly voices = new Set<OscillatorNode>();
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
-
+export class StarSounds extends SoundEffects {
   /** `closeness` (0 to 1) raises the catch chime: the tighter the catch, the higher it rings. */
   play(kind: StarSound, closeness = 0) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
     const voices =
       kind === 'catch'
         ? run([660 * 2 ** (closeness / 2), 880 * 2 ** (closeness / 2)], 0.08, 0.35)
         : SOUNDS[kind];
-    void this.schedule(voices).catch(() => undefined);
-  }
-
-  private async schedule(voices: readonly Voice[]) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return;
-    const start = context.currentTime + 0.02;
-    for (const voice of voices) this.tone(context, voice, start + voice.at);
-  }
-
-  private silence() {
-    for (const voice of this.voices) voice.stop();
-    this.voices.clear();
+    this.schedule((context, start) => {
+      for (const voice of voices) this.tone(context, voice, start + voice.at);
+    });
   }
 
   private tone(context: AudioContext, voice: Voice, time: number) {
@@ -117,9 +82,8 @@ export class StarSounds {
     gain.gain.exponentialRampToValueAtTime(0.001, time + voice.length);
     oscillator.connect(gain);
     gain.connect(context.destination);
-    this.voices.add(oscillator);
+    this.track(oscillator);
     oscillator.onended = () => {
-      this.voices.delete(oscillator);
       oscillator.disconnect();
       gain.disconnect();
     };

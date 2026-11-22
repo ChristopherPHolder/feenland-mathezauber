@@ -1,5 +1,5 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
-import { PlaytestStore } from '../../core/playtest-store';
+import { Injectable } from '@angular/core';
+import { SoundEffects } from '../../shared/sound-effects';
 import { coinsAt, KEY_START, KEY_STEP } from './lock-reward';
 
 export type LockSound = 'start' | 'hop' | 'thorn' | 'gem' | 'sand' | 'win';
@@ -77,59 +77,31 @@ export function rewardNotes(fanfare: LockFanfare, keys: number): Note[] {
 
 /** Component-scoped so leaving the game releases the audio context. Shares the effects switch. */
 @Injectable()
-export class LockSounds {
-  private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private readonly voices = new Set<OscillatorNode>();
-  private destroyed = false;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destroyed = true;
-      this.silence();
-      void this.context?.close().catch(() => undefined);
-    });
-  }
-
-  get enabled() {
-    return this.settings.audio().effects;
-  }
-
-  toggle() {
-    this.settings.toggle('effects');
-    if (!this.enabled) this.silence();
-  }
-
+export class LockSounds extends SoundEffects {
   play(kind: LockSound) {
-    this.schedule(cues[kind]);
+    this.ring(cues[kind]);
   }
 
   /** The chest-opening celebration, timed to the keys popping into the reward card. */
   reward(fanfare: LockFanfare, keys: number) {
-    this.schedule(rewardNotes(fanfare, keys));
+    this.ring(rewardNotes(fanfare, keys));
   }
 
-  private schedule(notes: readonly Note[]) {
-    if (!this.enabled || this.destroyed || typeof AudioContext === 'undefined') return;
-    void this.ring(notes).catch(() => undefined);
-  }
-
-  private async ring(notes: readonly Note[]) {
-    this.context ??= new AudioContext();
-    const context = this.context;
-    if (context.state !== 'running') await context.resume();
-    if (this.destroyed || !this.enabled || context.state !== 'running') return;
-    const start = context.currentTime + 0.02;
-    for (const note of notes) {
-      this.tone(context, note.frequency, note.length, start + note.at, note.gain, note.wave);
-      if (note.shine)
-        this.tone(context, note.frequency * 2, note.length, start + note.at, note.gain / 3, 'sine');
-    }
-  }
-
-  private silence() {
-    for (const voice of this.voices) voice.stop();
-    this.voices.clear();
+  private ring(notes: readonly Note[]) {
+    this.schedule((context, start) => {
+      for (const note of notes) {
+        this.tone(context, note.frequency, note.length, start + note.at, note.gain, note.wave);
+        if (note.shine)
+          this.tone(
+            context,
+            note.frequency * 2,
+            note.length,
+            start + note.at,
+            note.gain / 3,
+            'sine',
+          );
+      }
+    });
   }
 
   private tone(
@@ -149,9 +121,8 @@ export class LockSounds {
     gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
     oscillator.connect(gain);
     gain.connect(context.destination);
-    this.voices.add(oscillator);
+    this.track(oscillator);
     oscillator.onended = () => {
-      this.voices.delete(oscillator);
       oscillator.disconnect();
       gain.disconnect();
     };

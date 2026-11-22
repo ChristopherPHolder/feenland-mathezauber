@@ -1,4 +1,4 @@
-import { BrickId, parentOf, Wall } from './number-wall';
+import { BrickId, parentOf, routeFor, Wall } from './number-wall';
 
 /**
  * Everything the 3D castle needs to draw one moment of the game. The page owns the game; the
@@ -53,10 +53,20 @@ export interface BrickRect {
 /** The event the world fires on its host whenever the bricks move on screen. */
 export const BRICKS_EVENT = 'wallbricks';
 
-/** The left brick of the pair to add for `selected`: below it, or beside it under its parent. */
-export function pairFor(wall: Wall, selected: BrickId | undefined): BrickId | undefined {
+/**
+ * The left brick of the pair to add for `selected`: the pair that can give it away now (below
+ * it, or beside it under a parent), else the pair it will come from once its neighbours fill.
+ */
+export function pairFor(
+  wall: Wall,
+  selected: BrickId | undefined,
+  filled: readonly BrickId[] = [],
+): BrickId | undefined {
   if (!selected) return undefined;
-  if (selected.row > 0) return { row: selected.row - 1, col: selected.col };
+  const route = routeFor(wall, selected, filled);
+  if (route?.kind === 'complete')
+    return { row: selected.row, col: Math.min(selected.col, route.sibling.col) };
+  if (route || selected.row > 0) return { row: selected.row - 1, col: selected.col };
   const above = parentOf(wall, selected);
   return above && { row: 0, col: Math.min(selected.col, above.sibling.col) };
 }

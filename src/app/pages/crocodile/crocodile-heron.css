@@ -152,6 +152,13 @@
     font-size: 13px;
   }
 }
+/* On a tall phone the heron strip takes a row of its own; slightly lower answer cards pay for it,
+   so a home-screen app with a notch and a home bar still shows every answer without scrolling. */
+@media (max-width: 640px) and (min-height: 760px) {
+  .playing:has(.heron-strip) .choice {
+    min-height: 124px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .side.snatched {
     transition: none;

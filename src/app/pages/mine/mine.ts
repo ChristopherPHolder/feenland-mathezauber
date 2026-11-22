@@ -19,6 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MineColumn } from './mine-column';
@@ -145,6 +146,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
 @Component({
   selector: 'app-mine',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     NumberPad,
@@ -821,10 +823,6 @@ export class Mine {
     this.sounds.play('win');
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   // The lantern: its oil burns down over the order; when it goes out Moss lights a new one.

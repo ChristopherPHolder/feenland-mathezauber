@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { en as app } from '../../core/messages';
 import { Bakery } from './bakery';
 import { Fact } from './bakery-levels';
 import { bakeryTranslations } from './bakery-messages';
@@ -215,9 +216,8 @@ describe('the fairy bakery', () => {
     expect(el(fixture).querySelector('app-bakery-reward')!.textContent).toContain(en.trickBonus);
   });
 
-  it('finishes seven trays, records the stars and celebrates', async () => {
+  it('finishes seven trays, records the stars and shows the winnings', async () => {
     const fixture = setup('bakery-1');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     start(fixture);
     for (let order = 0; order < 7; order++) {
       const [, a, b] = /(\d+) × (\d+)/.exec(
@@ -233,8 +233,11 @@ describe('the fairy bakery', () => {
     expect(progress.stars?.['bakery-1']).toBe(3);
     expect(progress.mastered).toContain('bakery-1');
     expect(TestBed.inject(BakeryScores).best()['bakery-1']).toBeGreaterThan(0);
-    click(fixture, '.outcome .button', en.celebrate);
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'bakery-1']);
+    const winnings = el(fixture).querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
+    expect(winnings.textContent).toContain(app.masteryEarned);
+    click(fixture, '.outcome ui-winnings-dialog .button', app.winningsGo);
+    expect(el(fixture).querySelector('ui-winnings-dialog')).toBeNull();
   });
 
   it('lets the cookies go crispy when the timer runs out, and the order still sells', () => {

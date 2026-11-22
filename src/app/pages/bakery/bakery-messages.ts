@@ -167,7 +167,6 @@ const en = {
   oneStar: 'Every tray is sold! Play again to bake more right first time.',
   save: 'Your stars could not be saved on this device, but the round still counts for now.',
   nextLevel: 'Next level',
-  celebrate: 'Celebrate',
   again: 'Bake again',
 };
 
@@ -354,7 +353,6 @@ const de: Messages = {
   oneStar: 'Jedes Blech ist verkauft! Spiel noch mal und back mehr gleich beim ersten Mal richtig.',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden, aber die Runde zählt vorerst trotzdem.',
   nextLevel: 'Nächstes Level',
-  celebrate: 'Feiern',
   again: 'Noch einmal backen',
 };
 const es: Messages = {
@@ -529,7 +527,6 @@ const es: Messages = {
   oneStar: '¡Todas las bandejas están vendidas! Juega otra vez para hornear más bien a la primera.',
   save: 'No se pudieron guardar tus estrellas en este dispositivo, pero la ronda cuenta por ahora.',
   nextLevel: 'Siguiente nivel',
-  celebrate: 'Celebrar',
   again: 'Hornear otra vez',
 };
 const fr: Messages = {
@@ -708,7 +705,6 @@ const fr: Messages = {
   oneStar: 'Toutes les plaques sont vendues ! Rejoue pour en cuire plus du premier coup.',
   save: 'Tes étoiles n’ont pas pu être enregistrées sur cet appareil, mais la partie compte pour l’instant.',
   nextLevel: 'Niveau suivant',
-  celebrate: 'Fêter ça',
   again: 'Cuire encore',
 };
 
