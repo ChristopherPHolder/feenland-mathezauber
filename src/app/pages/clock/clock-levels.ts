@@ -13,6 +13,9 @@ import {
   sameOnDial,
   wrapDial,
 } from './clock-time';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Clock Tower: Pip the owl keeps Feenland's big clock, and the whole village runs on it.
@@ -23,14 +26,12 @@ import {
  * scoring and stars. The page and the scenes only draw what it says.
  */
 
-export type Random = () => number;
-
 /**
  * What the child does on a turn:
  * - `set`: move the hands to the time on the card, then ring;
  * - `pick`: read the clock and pick the time from three;
  * - `type`: read the clock and type the digital time;
- * - `until`: say how many minutes from one time to another.
+ * - `until`: say how many minutes from one time to another (or, with `back`, how long ago).
  * A `set` turn with `start` and `hours` is "whole hours later": the hands start at `start`.
  */
 export type ClockTask = 'set' | 'pick' | 'type' | 'until';
@@ -94,6 +95,8 @@ export interface ClockItem {
   readonly step: 1 | 5;
   /** The minute marks this turn's level teaches; wrong choices keep to them. */
   readonly rule?: MinuteRule;
+  /** "How long ago?": the event was at `start`, the clock shows now (`time`); count back. */
+  readonly back?: boolean;
 }
 
 /** One kind of turn a level asks: what to do and how the time is shown. */
@@ -103,6 +106,10 @@ interface Mode {
   /** Whole hours later (with `task: 'set'`). */
   readonly later?: boolean;
   readonly minutes?: MinuteRule;
+  /** "How long ago?" (with `task: 'until'`). */
+  readonly back?: boolean;
+  /** "How long" on the 24-hour clock, ending after noon (with `task: 'until'`). */
+  readonly noon?: boolean;
 }
 
 export interface ClockStage {
@@ -118,6 +125,8 @@ export interface ClockStage {
   readonly turns: number;
   /** Three stars are needed to master the level. */
   readonly strict?: boolean;
+  /** Only the events from late morning on: the 24-hour "how long" level. */
+  readonly afternoon?: boolean;
 }
 
 export type ClockTrick =
@@ -132,6 +141,8 @@ export type ClockTrick =
   | 'ampm'
   | 'later'
   | 'until'
+  | 'ago'
+  | 'noon'
   | 'master';
 
 const set = (show: ClockShow, minutes?: MinuteRule): Mode => ({ task: 'set', show, minutes });
@@ -241,6 +252,26 @@ export const clockStages: readonly ClockStage[] = [
     turns: 9,
   },
   {
+    stage: 13,
+    group: 'clockHowLong',
+    trick: 'ago',
+    example: '6:15 ← 5:40',
+    minutes: 'five',
+    modes: [{ task: 'until', show: 'digital', back: true }],
+    turns: 9,
+  },
+  {
+    stage: 14,
+    group: 'clockHowLong',
+    trick: 'noon',
+    example: '11:40 → 13:05',
+    minutes: 'five',
+    modes: [{ task: 'until', show: 'digital24', noon: true }],
+    // Seven events from lunch on, and the midnight bell.
+    turns: 8,
+    afternoon: true,
+  },
+  {
     stage: 12,
     group: 'clockHowLong',
     trick: 'master',
@@ -263,6 +294,7 @@ export const TOTAL_STAGES = clockStages.length;
 
 export const clockLevels: readonly Level[] = clockStages.map((stage) => ({
   id: `clock-${stage.stage}`,
+  example: stage.example,
   title: `clock${stage.stage}` as MessageKey,
   description: `clock${stage.stage}Help` as MessageKey,
   skills: ['telling-time', stage.trick],
@@ -278,29 +310,6 @@ export function clockStage(id: string | null | undefined): ClockStage | undefine
 /** Where a level sits in the list, counting from 1: the number a child sees. */
 export function clockPosition(stage: ClockStage): number {
   return clockStages.indexOf(stage) + 1;
-}
-
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
-
-/** A seeded random source for tests and replays (mulberry32). */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /** The minute marks each rule may use. Half past and the quarters lean on the new mark. */
@@ -323,14 +332,25 @@ export function minuteChoices(rule: MinuteRule): readonly number[] {
 
 function eventTime(event: ClockEvent, rule: MinuteRule, random: Random): number {
   const minutes = minuteChoices(rule);
-  return at(int(random, event.from, event.to), minutes[int(random, 0, minutes.length - 1)]);
+  return at(
+    randomInt(random, event.from, event.to),
+    minutes[randomInt(random, 0, minutes.length - 1)],
+  );
 }
 
-/** Durations for "how long": they cross the hour, in fives, from 15 minutes to about two hours. */
-function untilItem(event: ClockEvent, random: Random): Pick<ClockItem, 'start' | 'time'> {
-  const end = at(int(random, event.from, event.to), 5 * int(random, 1, 5));
+/**
+ * Durations for "how long": they cross the hour, in fives, from 15 minutes to about two hours.
+ * On the 24-hour level the end lies after noon, so midday durations cross 12:00.
+ */
+function untilItem(
+  event: ClockEvent,
+  random: Random,
+  noon = false,
+): Pick<ClockItem, 'start' | 'time'> {
+  const from = noon ? Math.max(12, event.from) : event.from;
+  const end = at(randomInt(random, from, Math.max(from, event.to)), 5 * randomInt(random, 1, 5));
   // The start lies before the hour, so the hops go to the full hour first.
-  const before = 5 * int(random, 2, 6);
+  const before = 5 * randomInt(random, 2, 6);
   const extra = random() < 0.35 ? 60 : 0;
   const start = addMinutes(end, -(minuteOf(end) + before + extra));
   return { start, time: end };
@@ -341,7 +361,7 @@ function laterItem(
   rule: MinuteRule,
   random: Random,
 ): Pick<ClockItem, 'start' | 'time' | 'hours'> {
-  const hours = int(random, 1, 4);
+  const hours = randomInt(random, 1, 4);
   const end = eventTime(event, rule, random);
   return { start: addMinutes(end, -60 * hours), time: end, hours };
 }
@@ -356,7 +376,8 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
       show: mode.show,
       step,
       rule,
-      ...untilItem(event, random),
+      ...(mode.back ? { back: true } : {}),
+      ...untilItem(event, random, mode.noon),
     };
   if (mode.later)
     return {
@@ -389,7 +410,8 @@ const clash = (a: ClockItem, b: ClockItem) =>
  * kinds of turn take turns, so a mixed level mixes. No two turns ask the same clock picture.
  */
 export function createRound(stage: ClockStage, random: Random = Math.random): ClockItem[] {
-  const events = shuffle(random, EVENTS).slice(0, stage.turns - 1);
+  const pool = stage.afternoon ? EVENTS.filter((event) => event.to >= 13) : EVENTS;
+  const events = shuffle(random, pool).slice(0, stage.turns - 1);
   // Keep the day in order: the village wakes up, then goes to bed.
   events.sort((a, b) => a.from - b.from);
   const modes = shuffle(random, stage.modes);
@@ -515,9 +537,20 @@ export function startDial(item: ClockItem): number {
   return wrapDial(item.task === 'set' && item.start !== undefined ? item.start : 0);
 }
 
-/** The clock picture the scene shows while the child reads (pick, type, until). */
+/** The clock picture the scene shows while the child reads: for "how long" now, for "ago" too. */
 export function shownTime(item: ClockItem): number {
-  return item.task === 'until' ? (item.start ?? item.time) : item.time;
+  return item.task === 'until' && !item.back ? (item.start ?? item.time) : item.time;
+}
+
+/**
+ * The time of day the sky shows while the child sets the hands: the hands' time in whichever
+ * half of the day lies nearer the event, so a morning event set from 12:00 starts under the
+ * midday sun rather than the moon, and the sky reaches the event's own light as the hands do.
+ */
+export function skyTime(item: ClockItem, dial: number): number {
+  const am = wrapDial(dial);
+  const pm = am + HALF_DAY;
+  return Math.abs(pm - item.time) < Math.abs(am - item.time) ? pm : am;
 }
 
 /** Three first-try turns in a row bring Golden Hour: the face glows and points double. */
@@ -566,11 +599,29 @@ export const CLOCK_PACES = [
 
 export type ClockPace = (typeof CLOCK_PACES)[number]['id'];
 
-/** Candle seconds per event; typing and "how long" turns get a little longer. */
-export function candleSeconds(pace: ClockPace, stage: ClockStage): number {
-  const base = CLOCK_PACES.find((item) => item.id === pace)!.seconds;
-  const slow = stage.modes.some((mode) => mode.task === 'type' || mode.task === 'until');
-  return slow ? Math.round(base * 1.4) : base;
+/**
+ * How much longer than picking from three each kind of turn takes: setting the hands with
+ * buttons, more so whole hours on, typing the time, and most of all building the hops of a
+ * "how long" on the time line and adding them.
+ */
+const TURN_PACE = { pick: 1, set: 1.3, later: 1.4, type: 1.4, until: 2 } as const;
+
+function paceOf(turn: Pick<Mode, 'task' | 'later'> | Pick<ClockItem, 'task' | 'hours'>) {
+  const later = 'later' in turn ? turn.later : 'hours' in turn && turn.hours !== undefined;
+  return later ? TURN_PACE.later : TURN_PACE[turn.task];
+}
+
+/** Candle seconds for one turn: the pace's seconds, stretched for slower kinds of turn. */
+export function turnCandleSeconds(pace: ClockPace, item: ClockItem): number {
+  const base = CLOCK_PACES.find((option) => option.id === pace)!.seconds;
+  return Math.round(base * paceOf(item));
+}
+
+/** The shortest and longest candle a level lights at this pace, for the level card. */
+export function candleRange(pace: ClockPace, stage: ClockStage): readonly [number, number] {
+  const base = CLOCK_PACES.find((option) => option.id === pace)!.seconds;
+  const seconds = stage.modes.map((mode) => Math.round(base * paceOf(mode)));
+  return [Math.min(...seconds), Math.max(...seconds)];
 }
 
 export function parseClockPace(value: unknown): ClockPace {

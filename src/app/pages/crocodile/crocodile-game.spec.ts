@@ -5,8 +5,9 @@ import { of } from 'rxjs';
 import { routes } from '../../app.routes';
 import { emptyProgress } from '../../core/catalog';
 import { ProgressService } from '../../core/progress';
+import { GameMusic } from '../../shared/game-music';
 import { LocaleService } from '../../core/locale';
-import { Locale } from '../../core/messages';
+import { en as app, Locale } from '../../core/messages';
 import { BUBBLE_PACE_KEY } from './bubble-pace';
 import { COACH_KEY } from './coach-memory';
 import { CrocodileGame } from './crocodile-game';
@@ -52,15 +53,21 @@ describe('the hungry crocodile game', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
   it('teaches the trick, feeds ten snacks and records three stars for a flawless round', () => {
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(crocodileTranslations.en.trick);
     expect(element.textContent).toContain('Level 2 of 17');
+    expect(play).toHaveBeenLastCalledWith('pond', 0);
     element.querySelector<HTMLButtonElement>('.intro button')!.click();
     fixture.detectChanges();
+    expect(play).toHaveBeenLastCalledWith('pond', 1);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
     expect(element.querySelectorAll('.choice').length).toBe(3);
     const seen = new Set<string>();
@@ -97,6 +104,9 @@ describe('the hungry crocodile game', () => {
       fixture.detectChanges();
     }
     expect(seen).toEqual(new Set(['<', '=', '>']));
+    // The frenzy brought the whole band in, and the flawless round gets the three-star fanfare.
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
     expect(element.textContent).toContain(`Perfect pond! ${expectedScore} points.`);
     expect(element.querySelector('.score-line')?.textContent).toContain('New best score!');
     const unlocked = element.querySelector('.hat-unlocked')!;
@@ -110,6 +120,8 @@ describe('the hungry crocodile game', () => {
     expect(JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!).best).toEqual({
       'crocodile-1': expectedScore,
     });
+    // The hat just won goes straight on.
+    expect(JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!).worn).toBe('party');
     expect(element.querySelectorAll('.stars .earned').length).toBe(3);
     expect(element.querySelector('a.button.primary')!.getAttribute('href')).toBe(
       '/adventure/crocodile-2',
@@ -117,9 +129,64 @@ describe('the hungry crocodile game', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.mastered).toContain('crocodile-1');
     expect(progress.stars?.['crocodile-1']).toBe(3);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    element.querySelector<HTMLButtonElement>('button.button.secondary')!.click();
-    expect(navigate).toHaveBeenCalledWith(['/complete', 'crocodile-1']);
+    // The winnings open over the card by themselves: three stars and the mastery award.
+    const winnings = element.querySelector('.outcome ui-winnings-dialog')!;
+    expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
+    expect(winnings.textContent).toContain(app.masteryEarned);
+  });
+  it('lets the child pick which won hat Kiki wears, and keeps the pick and the best scores', () => {
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        ...emptyProgress,
+        completed: ['crocodile-1', 'crocodile-17'],
+        stars: { 'crocodile-1': 2, 'crocodile-17': 3 },
+      }),
+    );
+    localStorage.setItem(
+      'feenland.crocodile-scores.v1',
+      JSON.stringify({ version: 1, best: { 'crocodile-1': 120 } }),
+    );
+    let fixture = TestBed.createComponent(CrocodileGame);
+    fixture.detectChanges();
+    let element = fixture.nativeElement as HTMLElement;
+    const picks = () => [...element.querySelectorAll<HTMLButtonElement>('.hat-pick')];
+    expect(picks().map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Party hat, from level 2',
+      'Unicorn horn, from level 17',
+    ]);
+    // Without a pick Kiki wears the hat of the hardest level won.
+    expect(picks().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    // Fifteen hats are still to win, each saying which level wins it.
+    const locked = [...element.querySelectorAll('.hat-slot:not(.owned) .sr-only')];
+    expect(locked).toHaveLength(15);
+    expect(locked[0]?.textContent).toBe('Still to win: Lily pad hat. Earn two stars in level 1.');
+    picks()[0]!.click();
+    fixture.detectChanges();
+    expect(picks().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!)).toEqual({
+      version: 1,
+      best: { 'crocodile-1': 120 },
+      worn: 'party',
+    });
+    // After a reload the pick still holds.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [CrocodileGame],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ id: 'crocodile-1' })) },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(CrocodileGame);
+    fixture.detectChanges();
+    element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.hat-slot.worn .hat-pick')?.getAttribute('aria-label')).toBe(
+      'Party hat, from level 2',
+    );
   });
   it('shows help after a wrong pick, counts one mistake per snack and still offers the next level', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
@@ -303,7 +370,12 @@ describe('the hungry crocodile game', () => {
     expect(heron.style.getPropertyValue('--flight')).toBe('15000ms');
     // While it races, nothing about the heron points at the right side.
     expect(heron.matches('.to-left, .to-right, .to-center')).toBe(false);
-    vi.advanceTimersByTime(15000);
+    // The band hurries for the heron's last seconds, and calms down once it has struck.
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
+    vi.advanceTimersByTime(13000);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(2000);
+    expect(hurry).toHaveBeenLastCalledWith(false);
     fixture.detectChanges();
     expect(element.querySelector('.instruction')!.textContent).toContain('snatched');
     expect(element.querySelector('app-heron.stole')).not.toBeNull();

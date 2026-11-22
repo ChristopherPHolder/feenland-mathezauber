@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,8 +18,11 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { piecePaths, foodBox } from './food-geometry';
@@ -136,6 +140,10 @@ const GUIDED_SHARES = 3;
 const IDLE_GUIDE = 6000;
 const ADVANCE_DELAY = 3800;
 const BANNER_TIME = 2600;
+/** The band speeds up while the ants are nearly there (at most the timer's last third). */
+const HURRY_MS = 5000;
+/** The slices land on the plates before the heart chimes, in seconds. */
+const HEART_AFTER_SHARE = 0.2;
 const NO_COUNTERS: Counters = { rights: 0, wrongs: 0, cuts: 0, deals: 0 };
 
 /** Fills "{f}" and "{g}" with stacked fractions and the other "{x}" with values. */
@@ -161,6 +169,7 @@ export function segments(
 @Component({
   selector: 'app-picnic',
   imports: [
+    LevelWinnings,
     NgTemplateOutlet,
     RouterLink,
     Icon,
@@ -176,20 +185,19 @@ export function segments(
     PicnicFace,
     PicnicFood,
   ],
-  providers: [PicnicSounds],
+  providers: [GameMusic, PicnicSounds],
   templateUrl: './picnic.html',
   styleUrls: ['./picnic.css', './picnic-play.css', './picnic-work.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Picnic {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PicnicSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(PicnicScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly guide = guideCounter('feenland.picnic-guided.v1');
@@ -222,10 +230,18 @@ export class Picnic {
   protected readonly paces = PICNIC_PACES;
   protected readonly pace = saved(PACE_KEY, parsePicnicPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  /** Milliseconds left before the ants reach the blanket, and the whole walk. */
-  protected readonly antLeft = signal(0);
-  protected readonly antTotal = signal(0);
-  protected readonly secondsLeft = computed(() => Math.ceil(this.antLeft() / 1000));
+  /** The ants walking to the blanket: when they arrive, the crumb bonus is gone. */
+  private readonly ants = countdown(() => {
+    this.round.update((round) => ({
+      ...round,
+      antsCame: true,
+      note: round.help ? round.note : { key: 'antsCame' },
+    }));
+    this.sounds.play('ants');
+  });
+  /** Seconds of the whole walk (0 with no ants), and whole seconds left before they arrive. */
+  protected readonly antTotal = this.ants.total;
+  protected readonly secondsLeft = this.ants.secondsLeft;
   protected readonly banner = signal<PicnicMessageKey | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newFriend = signal<FriendKind | null>(null);
@@ -264,9 +280,7 @@ export class Picnic {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  protected readonly antShare = computed(() =>
-    this.antTotal() ? Math.max(0, Math.min(1, 1 - this.antLeft() / this.antTotal())) : 0,
-  );
+  protected readonly antShare = computed(() => (this.antTotal() ? 1 - this.ants.share() : 0));
 
   /** The film on the level card and in the ? dialog, with numbers that are never the share. */
   protected readonly demoCard = computed<DemoCard>(() => {
@@ -580,24 +594,42 @@ export class Picnic {
     };
   });
 
+  /**
+   * How hard the band plays: calm on the level card, playing during a round, everything for a
+   * golden streak or the cake. Null once the round is done, when the fanfare has the stage.
+   */
+  private readonly musicLevel = computed(() => {
+    if (!this.started()) return 0;
+    if (this.round().complete) return null;
+    return this.golden() || this.cake() ? 2 : 1;
+  });
+
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private antDue = 0;
-  private antRemaining = 0;
 
   constructor() {
+    // The ants' last seconds: the band hurries and the timer ticks the last three.
+    this.music.follow(this.ants, {
+      hurry: (total) => Math.min(HURRY_MS / 1000, total / 3),
+      tick: (seconds) => this.sounds.play('tick', seconds),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    effect(() => {
+      const level = this.musicLevel();
+      untracked(() => {
+        if (level === 0) this.music.play('picnic', 0);
+        else if (level !== null) this.music.intensity(level);
+      });
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
     });
   }
 
@@ -633,20 +665,18 @@ export class Picnic {
 
   protected selectPace(pace: PicnicPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') {
-      this.stopAnts();
-      this.antTotal.set(0);
-    }
+    if (this.started() && pace === 'off') this.ants.clear();
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopAnts();
+    this.ants.stop();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.newFriend.set(null);
     this.started.set(true);
+    this.music.play('picnic', 1);
     this.sounds.play('start');
     this.beginShare();
     this.armIdle();
@@ -732,7 +762,7 @@ export class Picnic {
   }
 
   private win(state: TaskState) {
-    this.stopAnts();
+    this.ants.stop();
     const round = this.round();
     const firstTry = state.slips === 0;
     const crumb = this.timed() && this.antTotal() > 0 && !round.antsCame;
@@ -763,9 +793,9 @@ export class Picnic {
     if (this.guide.add() >= GUIDED_SHARES) this.learning.set(false);
     this.sounds.play('share');
     this.sounds.play('munch');
-    this.sounds.play('heart', streak);
+    this.sounds.play('heart', streak, HEART_AFTER_SHARE);
     if (streak === GOLDEN_STREAK) {
-      this.sounds.play('trumpet');
+      this.sounds.play('trumpet', 0, HEART_AFTER_SHARE + 0.3);
       this.showBanner('goldenBanner');
     }
     this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
@@ -835,7 +865,10 @@ export class Picnic {
         help: null,
         more: null,
       });
-      if (index === ROUND_LENGTH - 1) this.showBanner('cakeBanner');
+      if (index === ROUND_LENGTH - 1) {
+        this.showBanner('cakeBanner');
+        this.sounds.play('cake');
+      }
       this.beginShare();
       return;
     }
@@ -844,7 +877,13 @@ export class Picnic {
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newFriend.set(result.friend);
-    this.sounds.play('jingle');
+    // The winner's fanfare by stars, then the new best and the new friend once it has played.
+    let after = this.music.win(this.stars()) / 1000;
+    if (result.best) {
+      this.sounds.play('best', 0, after);
+      after += 0.9;
+    }
+    if (result.friend) this.sounds.play('friend', 0, after);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -879,61 +918,9 @@ export class Picnic {
   // ---- The ants (the timer) -------------------------------------------------------------------
 
   private beginShare() {
-    this.startAnts();
+    this.ants.start(antSeconds(this.pace(), this.task(), this.cake()));
     const kind = this.task().kind;
     this.focus(kind === 'cut' ? '.mark' : kind === 'deal' ? '.handful' : '.choices .choice');
-  }
-
-  private startAnts() {
-    this.stopAnts();
-    const seconds = antSeconds(this.pace(), this.task(), this.cake());
-    this.antTotal.set(seconds * 1000);
-    this.antLeft.set(seconds * 1000);
-    if (!seconds) return;
-    this.antRemaining = seconds * 1000;
-    this.armAnts();
-  }
-
-  private armAnts() {
-    clearInterval(this.tick);
-    this.antDue = Date.now() + this.antRemaining;
-    const count = () => {
-      const left = Math.max(0, this.antDue - Date.now());
-      this.antLeft.set(left);
-      if (left > 0) return;
-      this.stopAnts();
-      this.round.update((round) => ({
-        ...round,
-        antsCame: true,
-        note: round.help ? round.note : { key: 'antsCame' },
-      }));
-      this.sounds.play('ants');
-    };
-    count();
-    this.tick = setInterval(count, 200);
-  }
-
-  private stopAnts() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (
-      !this.started() ||
-      this.coachOpen() ||
-      round.complete ||
-      round.antsCame ||
-      round.state.phase === 'done'
-    )
-      return;
-    if (this.document.hidden && this.tick) {
-      this.antRemaining = Math.max(0, this.antDue - Date.now());
-      this.stopAnts();
-    } else if (!this.document.hidden && !this.tick && this.antTotal()) {
-      this.armAnts();
-    }
   }
 
   // ---- Helpers --------------------------------------------------------------------------------
@@ -955,19 +942,16 @@ export class Picnic {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.antRemaining = Math.max(0, this.antDue - Date.now());
-      this.stopAnts();
-    }
+    this.ants.hold('coach');
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
-    const round = this.round();
-    if (this.antTotal() && !round.antsCame && round.state.phase !== 'done' && !this.document.hidden)
-      this.armAnts();
+    this.music.resume();
+    this.ants.release('coach');
     this.armIdle();
     requestAnimationFrame(() =>
       this.host.nativeElement.querySelector<HTMLElement>('.help')?.focus({ preventScroll: true }),
@@ -986,10 +970,6 @@ export class Picnic {
         .querySelector<HTMLElement>(`${selector}:not([disabled])`)
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   private fresh(): Round {

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Mushroom } from './drum-patterns';
-import { answer, asking, DrumPlay, shift, skip, startPlay, Step, tick } from './drum-round';
+import {
+  answer,
+  asking,
+  DrumPlay,
+  shift,
+  skip,
+  startPlay,
+  Step,
+  tick,
+  withEncore,
+} from './drum-round';
 
 /** A tiny round: 0, 10, 20 shown, then 30 and 40 to answer, a solo 5 → 7 to answer. */
 function mushrooms(): Mushroom[] {
@@ -156,5 +166,21 @@ describe('mushroom drums timing', () => {
   it('ignores taps while no question is asked', () => {
     const { play } = begin();
     expect(answer(play, 30, 0.1).play).toBe(play);
+  });
+
+  it('swaps the solo for an encore run until Pom reaches it', () => {
+    const { play } = begin();
+    const encore = [
+      { value: 26, given: true, fresh: true, step: 0, verse: 3, seed: 1 },
+      { value: 28, given: false, fresh: false, step: 2, verse: 3, seed: 2 },
+    ];
+    const swapped = withEncore(play, encore);
+    expect(swapped.encore).toBe(true);
+    expect(swapped.mushrooms.slice(5).map((m) => m.value)).toEqual([26, 28]);
+    expect(swapped.mushrooms.slice(0, 5)).toEqual(play.mushrooms.slice(0, 5));
+    // A solo of another length, or one Pom already stands on, stays as it is.
+    expect(withEncore(play, encore.slice(0, 1))).toBe(play);
+    const onSolo = { ...play, at: 5 };
+    expect(withEncore(onSolo, encore)).toBe(onSolo);
   });
 });

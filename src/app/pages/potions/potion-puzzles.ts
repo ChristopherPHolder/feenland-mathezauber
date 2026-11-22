@@ -1,4 +1,4 @@
-import type { Level } from '../../core/catalog';
+import type { Level, Translate } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 
 /** A mixing spell: two bottles poured together with +, −, × or ÷ make one new bottle. */
@@ -169,6 +169,7 @@ export const TOTAL_STAGES = potionStages.length;
 
 export const potionLevels: readonly Level[] = potionStages.map((stage) => ({
   id: `potion-${stage.stage}`,
+  example: (t: Translate) => localOps(stage.example, t('divide')),
   title: `potion${stage.stage}` as MessageKey,
   description: `potion${stage.stage}Help` as MessageKey,
   skills: ['mental-strategies', stage.trick],
@@ -323,6 +324,41 @@ export function createPotion(
   throw new Error(`No potion fits stage ${stage.stage}`);
 }
 
+/** Missed potions that come back in one round, each before the big cauldron. */
+export const MAX_ENCORES = 2;
+
+/**
+ * A potion that comes back after one fizzled: the same bottles, shuffled, for a new number, so
+ * the child plans those bottles again instead of remembering the recipe. When the bottles make
+ * no other number the level wants, a fresh potion of the same size that avoids the round's
+ * numbers comes instead.
+ */
+export function encorePotion(
+  stage: PotionStage,
+  missed: PotionPuzzle,
+  avoid: readonly number[] = [],
+  random: Random = Math.random,
+): PotionPuzzle {
+  const [low, high] = stage.targets;
+  const without = stage.ops.filter((op) => !stage.needs?.includes(op));
+  const values = missed.values;
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const target = brewAtRandom(values, stage.ops, stage.max, random);
+    if (
+      target === null ||
+      target < low ||
+      target > high ||
+      target === missed.target ||
+      values.includes(target) ||
+      !(stage.fits?.(values, target) ?? true) ||
+      (stage.needs && solve(values, target, without, stage.max))
+    )
+      continue;
+    return { ...missed, values: shuffle(random, values), target };
+  }
+  return createPotion(stage, { avoid: [...avoid, missed.target] }, random);
+}
+
 /** Six potions with the big cauldron last and no potion twice. */
 export function createRound(stage: PotionStage, random: Random = Math.random): PotionPuzzle[] {
   const potions: PotionPuzzle[] = [];
@@ -340,6 +376,11 @@ export function createRound(stage: PotionStage, random: Random = Math.random): P
 /** Three stars for a potion brewed without a fizz, two after one fizz, one after more. */
 export function potionStars(fizzles: number): 1 | 2 | 3 {
   return fizzles === 0 ? 3 : fizzles === 1 ? 2 : 1;
+}
+
+/** A potion brewed again after a fizzle wins back one star for the potion it came back for. */
+export function mendedStars(missed: number, encore: number): number {
+  return encore === 3 ? Math.min(3, missed + 1) : missed;
 }
 
 /** The round's stars from every potion's stars: one slip still earns three. */

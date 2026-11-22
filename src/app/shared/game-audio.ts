@@ -1,28 +1,32 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import type { ThemeName } from '../core/audio/themes';
 import { Locale } from '../core/messages';
 import { PlaytestStore } from '../core/playtest-store';
-/** Component-scoped so leaving the game always releases audio and speech. */
+import { GameMusic } from './game-music';
+
+export type GameEffect = 'cast' | 'correct' | 'wrong' | 'damage' | 'complete' | 'lost';
+
+/**
+ * Music, effects and optional speech for the castle and the number wall. Component-scoped, and
+ * needs `GameMusic` provided next to it, so leaving the game always releases audio and speech.
+ */
 @Injectable()
 export class GameAudio {
   private readonly window = inject(DOCUMENT).defaultView;
   private readonly settings = inject(PlaytestStore);
-  private context?: AudioContext;
-  private musicTimer?: ReturnType<typeof setInterval>;
+  private readonly music = inject(GameMusic);
   private started = false;
   private paused = false;
-  private disposed = false;
-  private note = 0;
+  private theme: ThemeName = 'castle';
   private locale: Locale = 'en';
   readonly canSpeak = signal(false);
   private readonly voicesChanged = () => this.updateVoice(this.locale);
   constructor() {
     this.window?.speechSynthesis?.addEventListener('voiceschanged', this.voicesChanged);
     inject(DestroyRef).onDestroy(() => {
-      this.disposed = true;
-      this.stop();
+      this.window?.speechSynthesis?.cancel();
       this.window?.speechSynthesis?.removeEventListener('voiceschanged', this.voicesChanged);
-      void this.context?.close().catch(() => undefined);
     });
   }
   updateVoice(locale: Locale) {
@@ -34,32 +38,29 @@ export class GameAudio {
       ?.getVoices()
       .find((voice) => voice.lang.toLowerCase().split('-')[0] === this.locale);
   }
-  start() {
+  /** Starts (or resumes) the game's tune; call it from the Play tap. */
+  start(theme: ThemeName = this.theme) {
+    this.theme = theme;
     this.started = true;
     this.paused = false;
-    try {
-      this.context ??= new AudioContext();
-      void this.context
-        .resume()
-        .then(() => {
-          if (!this.disposed && !this.paused) this.sync();
-        })
-        .catch(() => undefined);
-    } catch {
-      /* Text and visuals remain fully playable without Web Audio. */
-    }
-    this.sync();
+    this.music.play(theme, 1);
+    this.music.resume();
   }
+  /** Applies changed sound switches. Music follows its switch by itself. */
   sync() {
     if (!this.settings.audio().speech) this.window?.speechSynthesis?.cancel();
-    if (this.musicTimer) clearInterval(this.musicTimer);
-    this.musicTimer = undefined;
-    if (!this.started || this.paused || this.disposed || !this.settings.audio().music) return;
-    const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 783.99, 1046.5];
-    this.musicTimer = setInterval(
-      () => this.tone(melody[this.note++ % melody.length], 0.8, 0.018),
-      950,
-    );
+  }
+  /** Raises or calms the band: 0 calm, 1 playing, 2 a streak or the last stretch. */
+  intensity(level: number) {
+    this.music.intensity(level);
+  }
+  /** The troll is close or the ring is nearly empty: the band speeds up. */
+  hurry(on: boolean) {
+    this.music.hurry(on && this.started && !this.paused);
+  }
+  /** One clock tick in the last seconds of a timer. */
+  tick(urgent = false) {
+    if (this.started && !this.paused) this.music.tick(urgent);
   }
   speak(text: string, whilePaused = false) {
     const voice = this.voice();
@@ -77,40 +78,38 @@ export class GameAudio {
     };
     synth?.speak(utterance);
   }
-  effect(kind: 'cast' | 'correct' | 'wrong' | 'damage' | 'complete') {
-    if (!this.started || this.paused || !this.settings.audio().effects) return;
-    const notes = {
-      cast: [660, 880],
-      correct: [660, 880, 1100],
-      wrong: [330, 294],
-      damage: [262, 220],
-      complete: [523, 659, 784, 1047],
-    }[kind];
-    notes.forEach((frequency, index) => this.tone(frequency, 0.28, 0.06, index * 0.12));
+  /** `streak` lifts the right-answer chime; `stars` sizes the `complete` fanfare. */
+  effect(kind: GameEffect, { streak = 0, stars = 2 } = {}) {
+    if (!this.started || this.paused) return;
+    switch (kind) {
+      case 'cast':
+        this.music.magic();
+        break;
+      case 'correct':
+        this.music.correct(streak);
+        break;
+      case 'wrong':
+        this.music.wrong();
+        break;
+      case 'damage':
+        this.music.hurt();
+        break;
+      case 'complete':
+        this.music.win(stars, 'resume');
+        break;
+      case 'lost':
+        this.music.lose();
+        break;
+    }
   }
-  private tone(frequency: number, duration: number, volume: number, delay = 0) {
-    const context = this.context;
-    if (!context || context.state !== 'running') return;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const time = context.currentTime + delay;
-    oscillator.type = 'sine';
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(volume, time + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start(time);
-    oscillator.stop(time + duration);
+  /** The big finish: the fanfare, then quiet for the result card. */
+  finish(stars: number) {
+    if (!this.started) return 0;
+    return stars > 0 ? this.music.win(stars) : this.music.nearly();
   }
   pause() {
     this.paused = true;
-    this.stop();
-    void this.context?.suspend().catch(() => undefined);
-  }
-  private stop() {
-    if (this.musicTimer) clearInterval(this.musicTimer);
-    this.musicTimer = undefined;
+    this.music.pause();
     this.window?.speechSynthesis?.cancel();
   }
 }

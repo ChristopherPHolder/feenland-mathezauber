@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { drumTranslations } from './drum-messages';
 import { DrumPlay } from './drum-round';
 import { DrumScores } from './drum-scores';
@@ -77,6 +78,7 @@ describe('the mushroom drums', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('offers twelve levels and free play first, then plays a whole song to three stars', () => {
@@ -86,7 +88,12 @@ describe('the mushroom drums', () => {
     expect(element(fixture).querySelector('app-drum-demo')!.textContent).toContain('How to play');
     const free = element(fixture).querySelector<HTMLInputElement>('input[value="free"]')!;
     expect(free.checked).toBe(true);
+    // Nobody has joined the forest band yet; the first finished level brings the cricket.
+    const band = element(fixture).querySelector('.band-collection')!;
+    expect(band.textContent).toContain(en.bandTitle);
+    expect(band.textContent).toContain(en.bandNextOne);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     start(fixture);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
     expect(element(fixture).querySelector('.banner h2')!.textContent).toContain('Verse 1');
@@ -106,10 +113,14 @@ describe('the mushroom drums', () => {
         }
       }
     }
+    // The last beat brings the winner's fanfare for the stars the song earned.
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
     wait(fixture, 3600);
     const outcome = element(fixture).querySelector('app-drum-outcome')!;
     expect(outcome.querySelector('h2')!.textContent).toContain(en.perfect);
     expect(outcome.querySelectorAll('.star.earned').length).toBe(3);
+    expect(outcome.querySelector('.joined-title')!.textContent).toContain(en.joinedTitle);
+    expect(outcome.querySelector('.joined')!.textContent).toContain(en.extraCricket);
     expect(warm).toHaveBeenCalledTimes(answers);
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['drums-4']).toBe(3);
@@ -147,8 +158,12 @@ describe('the mushroom drums', () => {
     const wrong = buttons(fixture)
       .map((b) => Number(b.textContent!.replace(/^\d/, '').trim()))
       .filter((value) => value !== right);
+    const guiding = () => element(fixture).querySelector('.answers.is-guide') !== null;
+    expect(guiding()).toBe(true);
     press(fixture, wrong[0]);
     expect(status(fixture)).toContain(`Not ${wrong[0]}.`);
+    // The hop stops after a slip, so it never narrows down to the answer.
+    expect(guiding()).toBe(false);
     expect(element(fixture).querySelector('.step-hint')!.textContent).toContain('+10');
     expect(element(fixture).querySelector('.rule-card')).toBeNull();
     press(fixture, wrong[1]);
@@ -160,6 +175,8 @@ describe('the mushroom drums', () => {
     const out = buttons(fixture).filter((b) => b.classList.contains('out'));
     expect(out.length).toBe(3);
     expect(buttons(fixture).length - out.length).toBeGreaterThanOrEqual(1);
+    wait(fixture, 6000);
+    expect(guiding()).toBe(false);
     press(fixture, right);
     expect(status(fixture)).toContain(`Yes, ${right}!`);
   });

@@ -1,16 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable } from '@angular/core';
+import { Synth } from '../../core/audio/synth';
 import { PlaytestStore } from '../../core/playtest-store';
+import { seeded } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded } from '../../core/random';
 
-export type DrumEffect =
-  | 'start'
-  | 'bonk'
-  | 'layerUp'
-  | 'layerDown'
-  | 'verse'
-  | 'solo'
-  | 'win'
-  | 'tap';
+export type DrumEffect = 'start' | 'bonk' | 'layerUp' | 'layerDown' | 'verse' | 'solo' | 'tap';
 
 /** How often the scheduler wakes, and how far ahead it books notes on the audio clock. */
 const TICK_MS = 25;
@@ -45,18 +41,6 @@ export interface DrumTune {
   readonly bass: readonly number[];
   /** MIDI note or a rest per eighth step over the whole loop. */
   readonly melody: readonly (number | null)[];
-}
-
-/** A small seeded PRNG (mulberry32), so a level's tune is the same on every visit. */
-export function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 const isMinor = (degree: number) => degree === 2 || degree === 4 || degree === 9;
@@ -186,6 +170,8 @@ export class DrumSounds {
   private master?: GainNode;
   private buses?: Record<Bus, GainNode>;
   private noiseBuffer?: AudioBuffer;
+  /** The shared instrument kit, played on this game's own context so effects stay on its clock. */
+  private synth?: Synth;
   private readonly voices: Record<Bus, Set<AudioScheduledSourceNode>> = {
     music: new Set(),
     fx: new Set(),
@@ -195,6 +181,8 @@ export class DrumSounds {
   private nextStep = 0;
   private bars = 0;
   private layers = 1;
+  /** Band extras who joined as levels were finished; each adds its own part to every song. */
+  private extras = 0;
   private held = false;
   private heldVoices: { gain: GainNode; sources: AudioScheduledSourceNode[] } | null = null;
   private rolling = false;
@@ -243,11 +231,8 @@ export class DrumSounds {
   }
 
   toggle() {
-    const on = !this.enabled;
-    const audio = this.settings.audio();
-    if (audio.music !== on) this.settings.toggle('music');
-    if (audio.effects !== on) this.settings.toggle('effects');
-    if (!on) {
+    this.settings.toggleSound();
+    if (!this.enabled) {
       this.silence('music');
       this.silence('fx');
       this.release(0.05);
@@ -295,6 +280,10 @@ export class DrumSounds {
     this.layers = Math.max(1, Math.min(5, Math.round(layers)));
   }
 
+  setExtras(extras: number) {
+    this.extras = Math.max(0, Math.min(6, Math.round(extras)));
+  }
+
   hold(on: boolean) {
     if (on === this.held) return;
     this.held = on;
@@ -322,6 +311,9 @@ export class DrumSounds {
       const hz = midiToHz(note);
       this.tone('fx', 'sine', hz * 1.6, time, 0.32, 0.13, 0.004, hz);
       this.noise('fx', time, 0.05, 0.05, 'bandpass', 1800);
+      // A marimba an octave up gives each mushroom a clear, singing note.
+      const fx = this.buses?.fx;
+      if (fx) this.synth?.note('marimba', fx, time, note + 12, 0.15, 0.45);
     });
   }
 
@@ -399,6 +391,7 @@ export class DrumSounds {
         this.context = context;
         this.master = master;
         this.buses = { music: bus(0.8), fx: bus(1) };
+        this.synth = new Synth(context);
       }
       this.scheduler ??= setInterval(() => this.tick(), TICK_MS);
     } catch {
@@ -467,6 +460,60 @@ export class DrumSounds {
     }
     // Layer 5, a choir-like pad holding the bar's chord.
     if (this.layers >= 5 && beat === 0) this.pad(chord, time, half * STEPS);
+    if (this.extras > 0) this.extraParts(tune, chord, bar, beat, time, half);
+  }
+
+  /**
+   * The band extras, quiet and in the gaps the core band leaves: the cricket's fiddle chirps on
+   * the off-beats of 2 and 4, the snail's triangle rings in bars 1 and 3, the woodpecker drums a
+   * fill at the end of every other bar, the squirrel shakes its maracas, the fireflies chime as
+   * the loop comes round, and the owl hoots it home.
+   */
+  private extraParts(
+    tune: DrumTune,
+    chord: readonly number[],
+    bar: number,
+    beat: number,
+    time: number,
+    half: number,
+  ) {
+    const extras = this.extras;
+    if (extras >= 1 && (beat === 3 || beat === 7)) {
+      const hz = midiToHz(chord[2] + 12);
+      this.tone('music', 'triangle', hz, time, 0.06, 0.018, 0.004);
+      this.tone('music', 'triangle', hz * 1.12, time + half * 0.22, 0.06, 0.014, 0.004);
+    }
+    if (extras >= 2 && beat === 0 && bar % 2 === 0) {
+      this.tone('music', 'sine', 2637, time, 1.1, 0.012, 0.002);
+      this.tone('music', 'sine', 2637 * 2.4, time, 0.5, 0.004, 0.002);
+    }
+    if (extras >= 3 && beat === 7 && bar % 2 === 1)
+      for (let k = 0; k < 4; k++)
+        this.tone('music', 'sine', 980 - k * 40, time + (k * half) / 4, 0.04, 0.03, 0.001, 520);
+    if (extras >= 4 && beat % 2 === 1)
+      this.noise('music', time, 0.06, beat === 7 ? 0.018 : 0.011, 'bandpass', 5200);
+    if (extras >= 5 && bar === 0 && beat === 0)
+      [0, 4, 7, 12].forEach((step, index) =>
+        this.tone(
+          'music',
+          'sine',
+          midiToHz(tune.root + 36 + step),
+          time + index * 0.07,
+          0.5,
+          0.008,
+          0.003,
+        ),
+      );
+    if (extras >= 6 && bar === LOOP_BARS - 1 && (beat === 4 || beat === 6))
+      this.tone(
+        'music',
+        'sine',
+        midiToHz(tune.root - 5 + (beat === 4 ? 12 : 9)),
+        time,
+        half * 1.6,
+        0.03,
+        0.06,
+      );
   }
 
   /** The sustained chord of a held beat, until `release`. */
@@ -519,51 +566,55 @@ export class DrumSounds {
   }
 
   private effect(effect: DrumEffect, time: number) {
-    const arpeggio = (notes: readonly number[], gap: number, length: number, peak = 0.07) =>
-      notes.forEach((hz, index) =>
-        this.tone('fx', 'sine', hz, time + index * gap, length, peak, 0.01),
-      );
+    const synth = this.synth;
+    const fx = this.buses?.fx;
+    if (!synth || !fx) return;
+    const root = this.current?.tune.root ?? 60;
     switch (effect) {
       case 'start':
-        arpeggio([523, 659, 784, 1047], 0.08, 0.25);
+        // A springy mushroom boing and a marimba run up the key: off we go.
+        synth.slide(fx, time, 0.18, 180, 520, 0.08);
+        [0, 4, 7, 12].forEach((step, index) =>
+          synth.note('marimba', fx, time + 0.1 + index * 0.08, root + 12 + step, 0.2, 0.9),
+        );
+        synth.drum('kick', fx, time + 0.1, 0.6);
+        synth.drum('tambourine', fx, time + 0.34, 0.6);
         break;
       case 'bonk':
         // Soft and round: a mistake should sound like a mushroom, not a buzzer.
         this.tone('fx', 'sine', 220, time, 0.28, 0.1, 0.005, 95);
         this.noise('fx', time, 0.08, 0.03, 'lowpass', 600);
+        synth.note('marimba', fx, time, root - 12, 0.2, 0.5);
         break;
       case 'layerUp':
-        arpeggio([659, 784, 988], 0.06, 0.2, 0.06);
+        // A new band member joins: a glock run up and a shake of the tambourine.
+        [12, 16, 19, 24].forEach((step, index) =>
+          synth.note('glock', fx, time + index * 0.05, root + step, 0.2, 0.7, index / 4 - 0.4),
+        );
+        synth.drum('tambourine', fx, time, 0.7);
         break;
       case 'layerDown':
-        arpeggio([587, 440], 0.1, 0.25, 0.05);
+        synth.note('marimba', fx, time, root + 7, 0.2, 0.7);
+        synth.note('marimba', fx, time + 0.12, root + 2, 0.3, 0.6);
         break;
       case 'verse':
-        arpeggio([523, 659, 784, 1047, 784, 1047], 0.1, 0.3);
+        // A new verse: a harp flourish over a kick and a soft cymbal.
+        [0, 4, 7, 12, 7, 12].forEach((step, index) =>
+          synth.note('harp', fx, time + index * 0.08, root + 12 + step, 0.3, 0.7),
+        );
         this.kick(time);
+        synth.drum('crash', fx, time, 0.25);
         break;
       case 'solo':
-        [0, 1, 2, 3].forEach((index) =>
-          this.tone('fx', 'sine', 180 + index * 60, time + index * 0.09, 0.2, 0.11, 0.003, 120),
+        // The drum solo: a tom fill rolling down, then a cymbal.
+        (['tom', 'tom', 'lowtom', 'lowtom'] as const).forEach((drum, index) =>
+          synth.drum(drum, fx, time + index * 0.09, 0.8, index < 2 ? 0.3 : -0.3),
         );
-        this.noise('fx', time + 0.36, 0.8, 0.04, 'highpass', 3000);
+        synth.drum('crash', fx, time + 0.36, 0.6);
+        synth.drum('kick', fx, time + 0.36, 0.8);
         break;
-      case 'win': {
-        // A roll that speeds up, then a cymbal crash and a big chord.
-        let at = time;
-        for (let gap = 0.12; at < time + 0.9; gap = Math.max(0.04, gap * 0.9)) {
-          this.noise('fx', at, 0.05, 0.02 + ((at - time) / 0.9) * 0.03, 'highpass', 1500);
-          at += gap;
-        }
-        this.noise('fx', time + 0.95, 1.4, 0.05, 'highpass', 3000);
-        this.kick(time + 0.95);
-        [523, 659, 784, 1047].forEach((hz) =>
-          this.tone('fx', 'triangle', hz, time + 0.95, 1.2, 0.04, 0.02),
-        );
-        break;
-      }
       case 'tap':
-        this.tone('fx', 'sine', 1200, time, 0.06, 0.08, 0.002, 900);
+        synth.drum('woodblock', fx, time, 0.5);
         break;
     }
   }

@@ -265,8 +265,12 @@
   border-bottom: 1px dashed var(--parchment-deep);
   padding-bottom: 3px;
 }
-.recipe-lines li span:not(.tick) {
+.recipe-lines li > span:not(.tick):not(.again-mark) {
   flex: 1;
+}
+.again-mark {
+  color: var(--amber-ink);
+  font-weight: 800;
 }
 .tick {
   color: var(--success-strong);

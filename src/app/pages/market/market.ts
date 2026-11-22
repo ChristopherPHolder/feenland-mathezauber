@@ -1,3 +1,4 @@
+import { type Random } from '../../core/random';
 import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   Component,
@@ -8,6 +9,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -18,8 +20,11 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
@@ -48,7 +53,6 @@ import {
   MarketTurn,
   parseMarketPace,
   purseTotal,
-  Random,
   replayMissed,
   roundStars,
   Step,
@@ -66,6 +70,8 @@ import { RoomStore } from './market-room-store';
 import { MarketBasket, ShoppingTrip } from './market-basket';
 import { Errand, errandById, ErrandStickers, FRIEND_EMOJI } from './market-errands';
 import { MarketShop } from './market-shop';
+import { MarketStall } from './market-stall';
+import { stallText } from './market-stall-messages';
 import { MarketSounds } from './market-sounds';
 import { MarketPiggy } from './market-piggy';
 import { MarketPiggyPocket } from './market-piggy-pocket';
@@ -125,6 +131,8 @@ const REWARD_WAIT_3D = 1;
 /** How long the reward shows before the next treat comes. */
 const SOLVE_DELAY = 2600;
 const IDLE_MS = 6000;
+/** Share of the daylight gone when the band starts to hurry. */
+const SUN_HURRY = 0.8;
 const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
 /** Olli's spoken cheers; "Ka-ching!" stays a sound. */
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
@@ -144,6 +152,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 @Component({
   selector: 'app-market',
   imports: [
+    LevelWinnings,
     NgOptimizedImage,
     RouterLink,
     Icon,
@@ -154,13 +163,14 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     ThreeStage,
     MarketShop,
     MarketBasket,
+    MarketStall,
     MarketMoney,
     MarketDemo,
     MarketPiggy,
     MarketPiggyPocket,
     DragToZone,
   ],
-  providers: [MarketSounds, MarketVoice],
+  providers: [GameMusic, MarketSounds, MarketVoice],
   templateUrl: './market.html',
   styleUrls: ['./market.css', './market-play.css', './market-voice.css'],
   host: {
@@ -174,6 +184,7 @@ export class Market {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
+  private readonly music = inject(GameMusic);
   protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
   private readonly room = inject(RoomStore);
@@ -214,6 +225,16 @@ export class Market {
   protected readonly friendEmoji = FRIEND_EMOJI;
   private readonly errandStickers = inject(ErrandStickers);
 
+  /** Shop Day: Lumi runs her own stall (`market-stall.ts`). */
+  protected readonly shopDay = linkedSignal({ source: this.stage, computation: () => false });
+  protected readonly shopDayLabel = computed(() => stallText(this.i.locale(), 'stallOpen'));
+  private readonly shopDayStart = viewChild<ElementRef<HTMLButtonElement>>('shopDayStart');
+
+  protected leaveShopDay() {
+    this.shopDay.set(false);
+    requestAnimationFrame(() => this.shopDayStart()?.nativeElement.focus());
+  }
+
   protected leaveFreeTrip() {
     this.started.set(false);
     this.freeTrip.set(false);
@@ -223,8 +244,13 @@ export class Market {
   protected readonly paces = MARKET_PACES;
   protected readonly pace = saved(PACE_KEY, parseMarketPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
+  // The sun goes down over the whole round; once it sets, only the sunset bonus is gone.
+  private readonly sun = countdown(() => {
+    this.sounds.play('sunset');
+    if (this.round().phase === 'shop') this.status.set({ key: 'sunsetNow' });
+  });
   /** How far the sun has gone down this round, 0 to 1. */
-  protected readonly sunset = signal(0);
+  protected readonly sunset = computed(() => (this.sun.total() ? 1 - this.sun.share() : 0));
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
@@ -348,8 +374,13 @@ export class Market {
       this.step() === 'change' ||
       this.step() === 'need',
   );
-  /** Change and till turns have no purse to look at: the note in hand is all that matters. */
-  protected readonly showPurse = computed(() => this.step() !== 'change' && this.step() !== 'give');
+  /**
+   * Change and till turns have no purse to look at, and adding up a list doesn't need it either:
+   * hiding it keeps the number pad in view on a sideways phone.
+   */
+  protected readonly showPurse = computed(
+    () => this.step() !== 'change' && this.step() !== 'give' && this.step() !== 'total',
+  );
   protected readonly film = computed(() =>
     filmFor(
       this.freeTrip()
@@ -454,14 +485,16 @@ export class Market {
   private readonly sceneStage = viewChild<ThreeStage<MarketFrame>>('scene');
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private daylight = 0;
-  private sunLeft = 0;
-  private sunDue = 0;
 
   constructor() {
+    // The last of the daylight: the band hurries.
+    this.music.follow(this.sun, { hurry: (total) => total * (1 - SUN_HURRY) });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The musette plays softly on the level page and the free trip's shelves.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('market', 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -531,6 +564,7 @@ export class Market {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.newTreats.set(0);
+    this.music.play('market', 1);
     this.sounds.play('start');
     this.startSun();
     this.beginTurn();
@@ -748,6 +782,7 @@ export class Market {
       streak: 0,
       golden: false,
     }));
+    this.music.intensity(1);
     this.status.set({ key, values });
     // The hint, never the answer: no hint carries an amount the child has to work out.
     this.voice.say(this.t(key, values));
@@ -834,7 +869,12 @@ export class Market {
     if (this.guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('chime', streak);
+    if (!round.golden && golden) {
+      // The golden streak: a run up the scale and the whole band joins in.
+      this.music.streak(streak);
+      this.music.intensity(2);
+    }
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
 
@@ -879,69 +919,37 @@ export class Market {
     this.newBest.set(result.best);
     this.pocket.set(this.freeTrip() ? 0 : this.piggy.earn(pocketFor(this.stars())));
     this.newTreats.set(result.fresh);
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars()) / 1000;
+    if (result.best) this.sounds.play('best', 0, fanfare);
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
-  }
-
-  protected celebrate() {
-    this.levelCompletion.celebrate();
   }
 
   protected rewardWait() {
     return this.sceneStage()?.ready() ? REWARD_WAIT_3D : 0;
   }
 
-  // The sun goes down over the whole round; once it sets, only the sunset bonus is gone.
   private startSun() {
-    this.sunset.set(0);
-    this.daylight = daylightSeconds(this.pace(), this.stage()) * 1000;
-    if (!this.daylight) return;
-    this.sunLeft = this.daylight;
-    this.armSun();
-  }
-
-  private armSun() {
-    clearInterval(this.tick);
-    this.sunDue = Date.now() + this.sunLeft;
-    this.tick = setInterval(() => {
-      const left = Math.max(0, this.sunDue - Date.now());
-      this.sunset.set(1 - left / this.daylight);
-      if (left > 0) return;
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.sounds.play('sunset');
-      if (this.round().phase === 'shop') this.status.set({ key: 'sunsetNow' });
-    }, 250);
+    this.sun.start(daylightSeconds(this.pace(), this.stage()));
   }
 
   protected visibilityChanged() {
     if (this.document.visibilityState === 'hidden') this.voice.stop();
-    if (!this.daylight || !this.started() || this.round().phase === 'complete') return;
-    if (this.document.visibilityState === 'hidden') {
-      if (!this.tick) return;
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.sunLeft = Math.max(0, this.sunDue - Date.now());
-    } else if (!this.tick && this.sunLeft > 0 && this.sunset() < 1) this.armSun();
   }
 
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
     this.voice.stop();
-    if (this.tick) {
-      clearInterval(this.tick);
-      this.tick = undefined;
-      this.sunLeft = Math.max(0, this.sunDue - Date.now());
-    }
+    this.sun.hold('coach');
     this.coaching.set(true);
+    this.music.pause();
   }
 
   protected closeHelp() {
     this.coaching.set(false);
-    if (this.daylight && this.sunLeft > 0 && this.sunset() < 1 && this.round().phase !== 'complete')
-      this.armSun();
+    this.music.resume();
+    this.sun.release('coach');
     if (this.round().phase === 'shop') this.armIdle();
   }
 
@@ -961,8 +969,7 @@ export class Market {
 
   private stopTimers() {
     clearTimeout(this.timer);
-    clearInterval(this.tick);
-    this.tick = undefined;
+    this.sun.stop();
     this.stopIdle();
   }
 

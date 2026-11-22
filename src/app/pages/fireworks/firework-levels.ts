@@ -81,6 +81,8 @@ export interface Pattern {
   readonly answer: number;
   /** Index into the firework colours. */
   readonly hue: number;
+  /** A missed firework brought back later in the round: the same number in a fresh picture. */
+  readonly encore?: boolean;
 }
 
 /** Firework colours on a dusk sky: warm golds, blues, greens and pinks, never a saturated red. */
@@ -628,8 +630,11 @@ export interface FireworkLevel {
   readonly pad: readonly [number, number];
   /** Jitter sparks a little once the structure is familiar. */
   readonly jitter: boolean;
-  /** How the level's look time starts: the pace's usual base, a little shorter, or its shortest. */
-  readonly look: 'base' | 'short' | 'shortest';
+  /**
+   * How far the level's look starts from the pace's base towards its floor, from 0 to 1. It grows
+   * level by level, so the quick look gets quicker and counting one by one stops paying.
+   */
+  readonly look: number;
   /** Stars needed to master the level. */
   readonly mastery: 2 | 3;
   /** The hub card's example. */
@@ -645,7 +650,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['dice'],
     pad: [1, 10],
     jitter: false,
-    look: 'base',
+    look: 0,
     mastery: 2,
     example: '⚄ → 5',
     shape: BOOK_SHAPES[0],
@@ -656,7 +661,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['small'],
     pad: [1, 10],
     jitter: false,
-    look: 'base',
+    look: 0.1,
     mastery: 2,
     example: '∴ → 3',
     shape: BOOK_SHAPES[1],
@@ -667,7 +672,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['five'],
     pad: [1, 10],
     jitter: true,
-    look: 'base',
+    look: 0.2,
     mastery: 2,
     example: '5 + 3 = 8',
     shape: BOOK_SHAPES[2],
@@ -678,7 +683,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['tenFrame'],
     pad: [1, 10],
     jitter: true,
-    look: 'base',
+    look: 0.3,
     mastery: 2,
     example: '5 + 2 = 7',
     shape: BOOK_SHAPES[3],
@@ -689,7 +694,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['makeTen'],
     pad: [0, 9],
     jitter: true,
-    look: 'base',
+    look: 0.3,
     mastery: 2,
     example: '8 + □ = 10',
     shape: BOOK_SHAPES[4],
@@ -700,7 +705,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['twoDice'],
     pad: [1, 20],
     jitter: true,
-    look: 'base',
+    look: 0.35,
     mastery: 2,
     example: '⚃ + ⚂ = 7',
     shape: BOOK_SHAPES[5],
@@ -711,7 +716,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['tenAnd'],
     pad: [1, 20],
     jitter: true,
-    look: 'base',
+    look: 0.45,
     mastery: 2,
     example: '10 + 4 = 14',
     shape: BOOK_SHAPES[6],
@@ -722,7 +727,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['double'],
     pad: [1, 20],
     jitter: true,
-    look: 'base',
+    look: 0.5,
     mastery: 2,
     example: '6 + 6 = 12',
     shape: BOOK_SHAPES[7],
@@ -733,7 +738,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['nearMore'],
     pad: [1, 20],
     jitter: true,
-    look: 'base',
+    look: 0.55,
     mastery: 2,
     example: '6 + 7 = 13',
     shape: BOOK_SHAPES[8],
@@ -744,7 +749,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['double', 'nearMore', 'nearLess'],
     pad: [1, 20],
     jitter: true,
-    look: 'base',
+    look: 0.65,
     mastery: 2,
     example: '7 + 6 = 13',
     shape: BOOK_SHAPES[9],
@@ -755,7 +760,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     kinds: ['twenty'],
     pad: [1, 20],
     jitter: true,
-    look: 'short',
+    look: 0.7,
     mastery: 2,
     example: '10 + 7 = 17',
     shape: BOOK_SHAPES[10],
@@ -776,7 +781,7 @@ export const fireworkLevels: readonly FireworkLevel[] = [
     ],
     pad: [1, 20],
     jitter: true,
-    look: 'shortest',
+    look: 0.8,
     mastery: 3,
     example: '1 … 20',
     shape: BOOK_SHAPES[11],
@@ -787,6 +792,7 @@ export const TOTAL_LEVELS = fireworkLevels.length;
 
 export const fireworkCatalogLevels: readonly Level[] = fireworkLevels.map((level) => ({
   id: `fireworks-${level.level}`,
+  example: level.example,
   title: `fireworks${level.level}` as MessageKey,
   description: `fireworks${level.level}Help` as MessageKey,
   skills: ['subitizing', ...level.kinds],
@@ -837,15 +843,59 @@ export function createRound(level: FireworkLevel, random: Random = Math.random):
   return patterns;
 }
 
+/** A firework answered after a miss or a peek comes back about this many fireworks later. */
+export const ENCORE_GAP = 3;
+/** At most this many encores in a round, so a hard round does not turn into repeats. */
+export const MAX_ENCORES = 3;
+
+/**
+ * Brings a missed firework back: the same number in a fresh picture (new colour and jitter, and a
+ * new arrangement where the kind has one) about ENCORE_GAP fireworks later, never in the finale and
+ * never next to the same answer. Returns the same array when there is no room left.
+ */
+export function withEncore(
+  patterns: readonly Pattern[],
+  index: number,
+  jitter: boolean,
+  random: Random = Math.random,
+): readonly Pattern[] {
+  const missed = patterns[index];
+  const spots: number[] = [];
+  for (let spot = index + 2; spot < FINALE; spot++) spots.push(spot);
+  const target = index + ENCORE_GAP;
+  spots.sort((a, b) => Math.abs(a - target) - Math.abs(b - target) || a - b);
+  const at = spots.find(
+    (spot) =>
+      !patterns[spot].encore &&
+      patterns[spot - 1].answer !== missed.answer &&
+      patterns[spot + 1].answer !== missed.answer,
+  );
+  if (at === undefined) return patterns;
+  let encore: Pattern | undefined;
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const made = createPattern(missed.kind, { jitter, avoidHue: patterns[at - 1].hue }, random);
+    if (made.answer !== missed.answer) continue;
+    encore = made;
+    if (signature(made) !== signature(missed)) break;
+  }
+  if (!encore) return patterns;
+  const brought: Pattern = { ...encore, encore: true };
+  return patterns.map((pattern, i) => (i === at ? brought : pattern));
+}
+
 // ---------------------------------------------------------------------------------------------
 // Look time
 // ---------------------------------------------------------------------------------------------
 
-/** How long a burst holds. Only the look is timed, never the answer. */
+/**
+ * How long a burst holds. Only the look is timed, never the answer. A pace starts at its base on
+ * level 1; later levels and runs of first looks bring it down towards its floor (min), so a quick
+ * look ends up too short to count the sparks one by one.
+ */
 export const PACES = [
-  { id: 'gentle', label: 'paceGentle', base: 3.0, min: 2.5, max: 4.0, freePeek: true },
-  { id: 'glow', label: 'paceGlow', base: 2.0, min: 1.5, max: 2.5, freePeek: false },
-  { id: 'pop', label: 'pacePop', base: 1.5, min: 1.0, max: 2.0, freePeek: false },
+  { id: 'gentle', label: 'paceGentle', base: 3.0, min: 1.6, max: 4.0, freePeek: true },
+  { id: 'glow', label: 'paceGlow', base: 2.0, min: 1.1, max: 2.5, freePeek: false },
+  { id: 'pop', label: 'pacePop', base: 1.5, min: 0.8, max: 2.0, freePeek: false },
 ] as const;
 
 export type FireworkPace = (typeof PACES)[number]['id'];
@@ -870,19 +920,20 @@ export interface Look {
   readonly run: number;
 }
 
-export function startLook(pace: FireworkPace, level: FireworkLevel): Look {
-  const { base, min } = paceOf(pace);
-  const seconds =
-    level.look === 'shortest' ? min : level.look === 'short' ? Math.max(min, base - 0.3) : base;
-  return { seconds, run: 0 };
-}
-
 const clampLook = (pace: FireworkPace, seconds: number) => {
   const { min, max } = paceOf(pace);
   return Math.round(Math.min(max, Math.max(min, seconds)) * 100) / 100;
 };
 
-export type LookEvent = 'firstLook' | 'miss' | 'peek' | 'counted' | 'right';
+/** The level's first look on a pace, to a tenth of a second: Gentle runs from 3 s down to 1.9 s. */
+export function startLook(pace: FireworkPace, level: FireworkLevel): Look {
+  const { base, min } = paceOf(pace);
+  const seconds = Math.round((base - level.look * (base - min)) * 10) / 10;
+  return { seconds: clampLook(pace, seconds), run: 0 };
+}
+
+/** Saying "I counted" is not an event: more time would reward counting one by one. */
+export type LookEvent = 'firstLook' | 'miss' | 'peek' | 'right';
 
 /** Moves the look time after something happened on a firework. */
 export function adaptLook(pace: FireworkPace, look: Look, event: LookEvent): Look {
@@ -894,8 +945,6 @@ export function adaptLook(pace: FireworkPace, look: Look, event: LookEvent): Loo
     case 'miss':
     case 'peek':
       return { seconds: clampLook(pace, look.seconds + 0.3), run: 0 };
-    case 'counted':
-      return { ...look, seconds: clampLook(pace, look.seconds + 0.2) };
     case 'right':
       return { ...look, run: 0 };
   }
@@ -990,7 +1039,11 @@ export type Way =
   | { readonly kind: 'saw' }
   | { readonly kind: 'counted' };
 
-const wayKey = (way: Way) => JSON.stringify(way);
+/** "3 and 5" and "5 and 3" are the same way to see 8, so parts compare in any order. */
+const wayKey = (way: Way) =>
+  way.kind === 'parts'
+    ? `parts:${[...way.parts].sort((a, b) => a - b).join('+')}`
+    : JSON.stringify(way);
 
 /**
  * Three or four honest ways to have seen a pattern, the pattern's own structure first and "I

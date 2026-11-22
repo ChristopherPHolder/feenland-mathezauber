@@ -1,10 +1,19 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
+import { AudioEngine } from '../../core/audio/audio-engine';
 import { LocaleService } from '../../core/locale';
 import { Locale } from '../../core/messages';
 import { PlaytestStore } from '../../core/playtest-store';
 
 const KEY = 'feenland.market-voice.v1';
+
+/**
+ * Roughly how long Olli takes to say `text`, in seconds, so the music can step back for it:
+ * about 13 characters a second at Olli's pace, plus a breath.
+ */
+export function speakingSeconds(text: string) {
+  return Math.min(10, 0.5 + text.length / 13);
+}
 
 /** The market pays in euros, so Olli prefers a voice from a euro country. */
 const VOICE_TAGS: Record<Locale, string> = {
@@ -53,6 +62,7 @@ export class MarketVoice {
   private readonly document = inject(DOCUMENT);
   private readonly settings = inject(PlaytestStore);
   private readonly locale = inject(LocaleService).locale;
+  private readonly engine = inject(AudioEngine);
   private readonly synth = this.speechSynthesis();
   private readonly voices = signal<readonly SpeechSynthesisVoice[]>(this.loadVoices());
   private readonly voicesChanged = () => this.voices.set(this.loadVoices());
@@ -102,6 +112,8 @@ export class MarketVoice {
       utterance.rate = 0.92;
       utterance.pitch = 1.1;
       this.synth.speak(utterance);
+      // The musette steps back while Olli talks.
+      this.engine.duck(speakingSeconds(text), 0.35);
     } catch {
       /* Reading aloud is a help; the game plays the same without it. */
     }

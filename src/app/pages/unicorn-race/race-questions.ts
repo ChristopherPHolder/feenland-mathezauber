@@ -1,4 +1,4 @@
-import type { Level } from '../../core/catalog';
+import type { Level, Translate } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 export type RaceSkill =
   | 'bonds10'
@@ -19,7 +19,10 @@ export type RaceSkill =
   | 'halves'
   | 'shareEasy'
   | 'shareHard'
-  | 'mixed';
+  | 'mixed'
+  | 'bigTimes'
+  | 'bigMix'
+  | 'grandMix';
 /** How a race is run: against three friends, chasing one thief, or beating your own shadow. */
 export type RaceMode = 'race' | 'chase' | 'shadow';
 /** Five cups of three races each; every cup has its own scenery. */
@@ -73,7 +76,7 @@ const PAR_PER_UNIT: Readonly<Record<RaceCup, number>> = {
   sky: 0.37,
   star: 0.4,
   castle: 0.42,
-  rainbow: 0.4,
+  rainbow: 0.43,
 };
 /** One heat of one track, with everything the engine and the scene need. */
 export interface RaceStage {
@@ -128,7 +131,8 @@ export const CHOICES = 4;
 /**
  * Every track in play order, easiest first, cup by cup. Tracks 1 to 15 are the original five
  * cups; 16 to 19 filled the gaps: bonds to ten, crossing ten, the big times tables and carrying;
- * 20 to 22 brought halving and sharing.
+ * 20 to 22 brought halving and sharing. Track numbers are saved, so a track keeps its number when
+ * its maths changes.
  */
 export const raceTracks: readonly RaceTrack[] = [
   { stage: 16, cup: 'meadow', skill: 'bonds10', example: '6 + ? = 10', length: 200 },
@@ -151,9 +155,11 @@ export const raceTracks: readonly RaceTrack[] = [
   // Sharing by 3 to 9 takes a child about a sixth longer than the castle's other sums.
   { stage: 22, cup: 'castle', skill: 'shareHard', example: '42 ÷ 6', length: 220, ease: 0.9 },
   { stage: 12, cup: 'castle', skill: 'mixed', example: '6 × 4', length: 250 },
-  { stage: 13, cup: 'rainbow', skill: 'mixed', example: '8 × 3', length: 250 },
-  { stage: 14, cup: 'rainbow', skill: 'mixed', example: '56 − 8', length: 250 },
-  { stage: 15, cup: 'rainbow', skill: 'mixed', example: '7 × 4', length: 260 },
+  // The rainbow cup is the top of the race: every table to 10 × 10, carrying, sharing by every
+  // row and filling up to a whole ten, so it is harder than the castle cup before it.
+  { stage: 13, cup: 'rainbow', skill: 'bigTimes', example: '8 × 7', length: 250 },
+  { stage: 14, cup: 'rainbow', skill: 'bigMix', example: '46 + ? = 80', length: 250 },
+  { stage: 15, cup: 'rainbow', skill: 'grandMix', example: '63 ÷ 9', length: 260 },
 ];
 /** The heat of a track, with its length, rivals and sky worked out. */
 export function stageFor(track: RaceTrack, heat: HeatNumber): RaceStage {
@@ -206,6 +212,8 @@ export function cupTracks(cup: RaceCup): readonly RaceTrack[] {
 /** Every race is open from the start; stars only reward where you finish. */
 export const raceLevelEntries: readonly Level[] = raceTracks.map((config) => ({
   id: `unicorn-race-${config.stage}`,
+  example: (t: Translate) =>
+    raceSumText(config.example, (n) => t('raceHalfOf', { n }), t('divide')),
   title: `race${config.stage}` as MessageKey,
   description: `race${config.stage}Help` as MessageKey,
   skills: ['fluency', config.skill],
@@ -390,6 +398,24 @@ function share(random: Random, rows: readonly number[]): Fact {
   const answer = int(random, 2, 10);
   return { text: `${divisor * answer} ÷ ${divisor}`, answer };
 }
+/** Every times table up to 10 × 10, or one factor hidden: 7 × ? = 56. */
+function bigTimes(random: Random): Fact {
+  const row = int(random, 2, 10);
+  const other = int(random, 2, 10);
+  if (random() < 0.25)
+    return random() < 0.5
+      ? { text: `${row} × ? = ${row * other}`, answer: other }
+      : { text: `? × ${row} = ${row * other}`, answer: other };
+  return random() < 0.5
+    ? { text: `${row} × ${other}`, answer: row * other }
+    : { text: `${other} × ${row}`, answer: row * other };
+}
+/** Filling a two-digit number up to a whole ten: 46 + ? = 80. */
+function fillToTen(random: Random): Fact {
+  const target = int(random, 3, 10) * 10;
+  const a = int(random, 11, target - 2);
+  return a % 10 === 0 ? fillToTen(random) : { text: `${a} + ? = ${target}`, answer: target - a };
+}
 function fact(random: Random, skill: RaceSkill): Fact {
   switch (skill) {
     case 'bonds10':
@@ -437,6 +463,21 @@ function fact(random: Random, skill: RaceSkill): Fact {
       if (roll < 0.85) return twoDigit(random);
       return random() < 0.5 ? plusTens(random) : minusTens(random);
     }
+    case 'bigTimes':
+      return bigTimes(random);
+    case 'bigMix': {
+      const roll = random();
+      if (roll < 0.4) return twoDigitCarry(random);
+      if (roll < 0.7) return fillToTen(random);
+      return halves(random);
+    }
+    case 'grandMix': {
+      const roll = random();
+      if (roll < 0.35) return bigTimes(random);
+      if (roll < 0.55) return share(random, [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      if (roll < 0.8) return twoDigitCarry(random);
+      return fillToTen(random);
+    }
   }
 }
 /** Near misses a child actually makes: off by one or two, off by a ten, or a digit swap. */
@@ -447,13 +488,18 @@ function distractors(random: Random, answer: number, skill: RaceSkill): number[]
     skill === 'times34' ||
     skill === 'times6789' ||
     skill === 'hardTimes' ||
-    skill === 'mixed'
+    skill === 'mixed' ||
+    skill === 'bigTimes' ||
+    skill === 'grandMix'
       ? [1, -1, 2, -2, 10, -10, 5, -5]
       : skill === 'shareEasy' || skill === 'shareHard'
         ? [1, -1, 2, -2, 3, -3]
         : skill === 'halves'
           ? [1, -1, 2, -2, 5, -5, 10, -10]
-          : skill === 'plusMinus100' || skill === 'twoDigit' || skill === 'twoDigitCarry'
+          : skill === 'plusMinus100' ||
+              skill === 'twoDigit' ||
+              skill === 'twoDigitCarry' ||
+              skill === 'bigMix'
             ? [10, -10, 1, -1, 2, -2, 20, -20]
             : [1, -1, 2, -2, 3, -3, 10, -10];
   const swapped = Number(String(answer).split('').reverse().join(''));
@@ -486,9 +532,17 @@ export function raceQuestion(
 ): RaceQuestion {
   let next = fact(random, skill);
   for (let tries = 0; tries < 6 && next.text === previous; tries++) next = fact(random, skill);
+  return questionFor(next, skill, random);
+}
+/** A sum asked again, with fresh near misses in a new order so the place is not remembered. */
+export function questionFor(
+  sum: Pick<RaceQuestion, 'text' | 'answer'>,
+  skill: RaceSkill,
+  random: Random = Math.random,
+): RaceQuestion {
   return {
-    text: next.text,
-    answer: next.answer,
-    choices: shuffle(random, [next.answer, ...distractors(random, next.answer, skill)]),
+    text: sum.text,
+    answer: sum.answer,
+    choices: shuffle(random, [sum.answer, ...distractors(random, sum.answer, skill)]),
   };
 }

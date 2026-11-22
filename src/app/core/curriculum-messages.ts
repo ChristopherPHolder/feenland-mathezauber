@@ -88,7 +88,7 @@ export const curriculumEn = {
   wallLevel10: 'Four rows, three gaps',
   wallLevel10Help: 'Three bricks are missing. Find one you can work out first.',
   wallLevel11: 'The giant wall',
-  wallLevel11Help: 'Four rows with numbers up to 100 and three missing bricks.',
+  wallLevel11Help: 'Four rows up to 100. A bottom brick hides deep: work down one row at a time.',
 
   // Race cups as topics, and the new tracks
   raceGroupMeadow: 'Meadow Cup · up to 20',
@@ -173,6 +173,10 @@ export const curriculumEn = {
   clock9Help: 'Seven in the morning or seven in the evening? Read the sky: 7:00 or 19:00.',
   clock10: 'Whole hours later',
   clock10Help: 'Start at a time and move on whole hours, like 3:30 and 2 hours later.',
+  clock13: 'How long ago?',
+  clock13Help: 'It began at 5:40, now it is 6:15. Hop back to the full hour, then the rest.',
+  clock14: 'Across noon',
+  clock14Help: 'How long from 11:40 to 13:05? Hop over 12:00 on the 24-hour clock.',
   clock11: 'Minutes until',
   clock11Help: 'How long from 3:40 to 4:15? Hop to the full hour, then the rest.',
   clock12: 'Tower master',
@@ -453,6 +457,10 @@ export const curriculumEn = {
   meadow9Help: 'Add bars together: two creatures, then the whole meadow.',
   meadow10: 'Ranger master',
   meadow10Help: 'Tallies, pictures and bars mixed. Three stars to master it.',
+  meadow11: 'Fern’s mix-up',
+  meadow11Help: 'One row of Fern’s chart doesn’t match her tally. Find it and fix it.',
+  meadow12: 'Two steps',
+  meadow12Help: 'How many more are two creatures together than a third? Axes in 2s, 5s and 10s.',
   // Gem mine
   mineChapter: 'The Gem Mine',
   mineChapterHelp:
@@ -572,7 +580,8 @@ export const curriculumDe: CurriculumMessages = {
   wallLevel10: 'Vier Reihen, drei Lücken',
   wallLevel10Help: 'Drei Steine fehlen. Such dir einen, den du zuerst ausrechnen kannst.',
   wallLevel11: 'Die Riesenmauer',
-  wallLevel11Help: 'Vier Reihen mit Zahlen bis 100 und drei fehlenden Steinen.',
+  wallLevel11Help:
+    'Vier Reihen bis 100. Ein unterer Stein steckt tief: Arbeite dich Reihe für Reihe nach unten.',
 
   raceGroupMeadow: 'Wiesenpokal · bis 20',
   raceGroupSky: 'Himmelspokal · bis 100',
@@ -656,6 +665,11 @@ export const curriculumDe: CurriculumMessages = {
   clock10: 'Volle Stunden später',
   clock10Help:
     'Bei einer Uhrzeit anfangen und volle Stunden weiter, wie 3:30 und 2 Stunden später.',
+  clock13: 'Wie lange ist das her?',
+  clock13Help:
+    'Es fing um 5:40 an, jetzt ist es 6:15. Zurück zur vollen Stunde springen, dann den Rest.',
+  clock14: 'Über Mittag',
+  clock14Help: 'Wie lange von 11:40 bis 13:05? Über 12:00 springen, mit der 24-Stunden-Uhr.',
   clock11: 'Minuten bis dahin',
   clock11Help: 'Wie lange von 3:40 bis 4:15? Zur vollen Stunde springen, dann den Rest.',
   clock12: 'Turmmeister',
@@ -940,6 +954,12 @@ export const curriculumDe: CurriculumMessages = {
   meadow9Help: 'Säulen zusammenrechnen: zwei Tiere, dann die ganze Wiese.',
   meadow10: 'Försterprofi',
   meadow10Help: 'Strichlisten, Bilder und Säulen gemischt. Drei Sterne zum Meistern.',
+  meadow11: 'Ferns Fehler',
+  meadow11Help:
+    'Eine Reihe in Ferns Diagramm passt nicht zur Strichliste. Finde und verbessere sie.',
+  meadow12: 'Zwei Schritte',
+  meadow12Help:
+    'Wie viele mehr sind zwei Tiere zusammen als ein drittes? Achsen in 2er-, 5er- und 10er-Schritten.',
   // Edelsteinmine
   mineChapter: 'Die Edelsteinmine',
   mineChapterHelp:
@@ -1057,7 +1077,8 @@ export const curriculumEs: CurriculumMessages = {
   wallLevel10: 'Cuatro filas, tres huecos',
   wallLevel10Help: 'Faltan tres ladrillos. Busca uno que puedas calcular primero.',
   wallLevel11: 'El muro gigante',
-  wallLevel11Help: 'Cuatro filas con números hasta 100 y tres ladrillos que faltan.',
+  wallLevel11Help:
+    'Cuatro filas hasta 100. Un ladrillo de abajo está bien escondido: baja fila por fila.',
 
   raceGroupMeadow: 'Copa del Prado · hasta 20',
   raceGroupSky: 'Copa del Cielo · hasta 100',
@@ -1140,6 +1161,12 @@ export const curriculumEs: CurriculumMessages = {
   clock9Help: '¿Las siete de la mañana o de la tarde? Mira el cielo: 7:00 o 19:00.',
   clock10: 'Horas después',
   clock10Help: 'Empieza en una hora y avanza horas enteras, como 3:30 y 2 horas después.',
+  clock13: '¿Cuánto hace?',
+  clock13Help:
+    'Empezó a las 5:40 y ahora son las 6:15. Salta atrás a la hora en punto y luego el resto.',
+  clock14: 'Pasado el mediodía',
+  clock14Help:
+    '¿Cuánto hay de 11:40 a 13:05? Salta por encima de las 12:00 con el reloj de 24 horas.',
   clock11: 'Minutos que faltan',
   clock11Help: '¿Cuánto hay de 3:40 a 4:15? Salta a la hora en punto y luego el resto.',
   clock12: 'Maestra de la torre',
@@ -1424,6 +1451,11 @@ export const curriculumEs: CurriculumMessages = {
   meadow9Help: 'Suma barras: dos animales y luego todo el prado.',
   meadow10: 'Maestro guardabosques',
   meadow10Help: 'Conteos, dibujos y barras mezclados. Tres estrellas para dominarlo.',
+  meadow11: 'El error de Fern',
+  meadow11Help: 'Una fila de la gráfica de Fern no coincide con su conteo. Búscala y corrígela.',
+  meadow12: 'Dos pasos',
+  meadow12Help:
+    '¿Cuántos más son dos animales juntos que un tercero? Ejes de 2 en 2, de 5 en 5 y de 10 en 10.',
   // Mina de gemas
   mineChapter: 'La mina de gemas',
   mineChapterHelp:
@@ -1541,7 +1573,8 @@ export const curriculumFr: CurriculumMessages = {
   wallLevel10: 'Quatre rangées, trois trous',
   wallLevel10Help: 'Trois briques manquent. Cherche celle que tu peux calculer d’abord.',
   wallLevel11: 'Le mur géant',
-  wallLevel11Help: 'Quatre rangées avec des nombres jusqu’à 100 et trois briques manquantes.',
+  wallLevel11Help:
+    'Quatre rangées jusqu’à 100. Une brique du bas est bien cachée : descends rangée par rangée.',
 
   raceGroupMeadow: 'Coupe de la Prairie · jusqu’à 20',
   raceGroupSky: 'Coupe du Ciel · jusqu’à 100',
@@ -1625,6 +1658,12 @@ export const curriculumFr: CurriculumMessages = {
   clock9Help: 'Sept heures du matin ou du soir ? Regarde le ciel : 7:00 ou 19:00.',
   clock10: 'Des heures plus tard',
   clock10Help: 'Pars d’une heure et avance d’heures entières, comme 3:30 et 2 heures plus tard.',
+  clock13: 'Il y a combien de temps ?',
+  clock13Help:
+    'Ça a commencé à 5:40, il est 6:15. Saute en arrière jusqu’à l’heure pile, puis le reste.',
+  clock14: 'Après midi',
+  clock14Help:
+    'Combien de temps de 11:40 à 13:05 ? Saute par-dessus 12:00 avec l’horloge de 24 heures.',
   clock11: 'Les minutes qui restent',
   clock11Help: 'Combien de temps de 3:40 à 4:15 ? Saute à l’heure pile, puis le reste.',
   clock12: 'Maître de la tour',
@@ -1913,6 +1952,12 @@ export const curriculumFr: CurriculumMessages = {
   meadow9Help: 'Additionne les barres : deux animaux, puis toute la prairie.',
   meadow10: 'Maître garde forestier',
   meadow10Help: 'Relevés, dessins et barres mélangés. Trois étoiles pour le maîtriser.',
+  meadow11: 'L’erreur de Fern',
+  meadow11Help:
+    'Une rangée du diagramme de Fern ne correspond pas à son relevé. Trouve-la et corrige-la.',
+  meadow12: 'Deux étapes',
+  meadow12Help:
+    'Combien de plus font deux animaux ensemble qu’un troisième ? Axes de 2 en 2, de 5 en 5 et de 10 en 10.',
   // Mine de gemmes
   mineChapter: 'La mine de gemmes',
   mineChapterHelp:

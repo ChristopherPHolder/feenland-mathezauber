@@ -8,16 +8,19 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -28,12 +31,13 @@ import {
   catchPoints,
   COMET_STREAK,
   createRound,
+  encoreItem,
   fallSeconds,
   FINALE_LENGTH,
   isMastered,
   landmarkHint,
+  MAX_ENCORES,
   middleOf,
-  roundLength,
   roundStars,
   share,
   STAR_PACES,
@@ -45,6 +49,7 @@ import {
   stardust,
   tryCatch,
   whereabouts,
+  withEncore,
 } from './star-levels';
 import { starText, StarMessageKey } from './star-messages';
 import { StarDemo } from './star-demo';
@@ -56,6 +61,18 @@ import { StarSounds } from './star-sounds';
 
 type Phase = 'falling' | 'caught' | 'bounced' | 'complete';
 
+/** Which way the last miss was off, and whether it was a near miss or far off. */
+interface Cue {
+  readonly direction: 'further' | 'back';
+  readonly far: boolean;
+}
+
+/** Where a missed catch landed on the bridge, and which way the star was from there. */
+interface Try {
+  readonly at: number;
+  readonly direction: 'further' | 'back';
+}
+
 interface Round {
   readonly items: readonly StarItem[];
   readonly index: number;
@@ -63,7 +80,11 @@ interface Round {
   readonly net: number;
   /** Misses on this star: they bring the direction cue, then the landmark card. */
   readonly misses: number;
-  readonly cue: 'further' | 'back' | null;
+  readonly cue: Cue | null;
+  /** Where the missed catches on this star landed: marks on the bridge to close in from. */
+  readonly tries: readonly Try[];
+  /** Stars that came back this round after taking several tries. */
+  readonly encores: number;
   /** Options already tried on a landed star or a pair: they stay greyed out. */
   readonly wrong: readonly number[];
   /** How far this star has fallen, from 0 to 1. */
@@ -99,10 +120,13 @@ const COMPLETE_DELAY = 2400;
 /** Keyboard steps along the bridge: 1/50 of it, or 1/10 with Shift. */
 const STEP = 1 / 50;
 const BIG_STEP = 1 / 10;
+/** The band hurries once a star has used this share of its stardust. */
+const FALL_HURRY = 0.75;
 
 @Component({
   selector: 'app-star-catcher',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     GameHeader,
@@ -112,7 +136,7 @@ const BIG_STEP = 1 / 10;
     StarPicture,
     StarReward,
   ],
-  providers: [StarSounds],
+  providers: [GameMusic, StarSounds],
   templateUrl: './star-catcher.html',
   styleUrls: ['./star-catcher.css', './star-catcher-play.css', './star-catcher-guide.css'],
   host: { '(document:visibilitychange)': 'visibilityChanged()' },
@@ -123,6 +147,7 @@ export class StarCatcher {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(StarSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(StarScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -142,7 +167,10 @@ export class StarCatcher {
     const next = starStages[this.position()];
     return next ? ['/adventure', `star-catcher-${next.stage}`] : null;
   });
-  protected readonly count = computed(() => roundLength(this.stage()));
+  /** Stars before the finale: the level's own, and any that came back after a miss. */
+  protected readonly count = computed(
+    () => this.round().items.filter((item) => !item.finale).length,
+  );
   protected readonly finaleLength = FINALE_LENGTH;
 
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -171,7 +199,9 @@ export class StarCatcher {
   /** What hops next: Nova's handle, then Catch!, or the answer buttons. Never one answer. */
   protected readonly guide = computed<'handle' | 'catch' | 'options' | null>(() => {
     if (!(this.learning() || this.idle()) || !this.falling() || this.howToOpen()) return null;
-    if (this.item().kind !== 'place') return 'options';
+    // After a slip the buttons left could be just the answer, so they stop hopping.
+    if (this.item().kind !== 'place')
+      return guideMayRingChoices(this.round().wrong) ? 'options' : null;
     return this.round().moved ? 'catch' : 'handle';
   });
 
@@ -250,6 +280,12 @@ export class StarCatcher {
     const at = (BRIDGE.left + (BRIDGE.right - BRIDGE.left) * this.round().net) * 100;
     return `clamp(120px, ${at}%, calc(100% - 120px))`;
   });
+  /** "Nearly! A bit further" or "Much further along!": which way, and roughly how far. */
+  protected readonly cueText = computed(() => {
+    const cue = this.round().cue;
+    return cue ? this.t(cueKey(cue)) : '';
+  });
+
   /** A coarse slider value (0 to 10) so the exact spot is never read out. */
   protected readonly valueStep = computed(() => Math.round(this.round().net * 10));
 
@@ -341,6 +377,10 @@ export class StarCatcher {
     effect(() => {
       if (this.started()) this.p.explore('tens');
     });
+    // The lullaby plays softly on the level page.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('stars', 0));
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.idleTimer);
@@ -375,6 +415,7 @@ export class StarCatcher {
     this.newBest.set(false);
     this.finished.set(false);
     this.started.set(true);
+    this.music.play('stars', 1);
     this.sounds.play('start');
     this.startFall(true);
     this.restartIdle();
@@ -456,8 +497,9 @@ export class StarCatcher {
       this.caught({ golden: result.golden, closeness: result.closeness });
       return;
     }
-    this.missed(result.direction);
-    this.status.set({ key: result.direction });
+    const cue = { direction: result.direction, far: result.far };
+    this.missed(cue);
+    this.status.set({ key: cueKey(cue) });
   }
 
   /** Picks a number for a landed star. */
@@ -494,6 +536,8 @@ export class StarCatcher {
     const item = this.item();
     const firstTry = round.misses === 0;
     const streak = firstTry ? round.streak + 1 : 0;
+    // A star that took several tries comes back as a close neighbour a little later.
+    const encore = round.misses > 0 && !item.finale && !item.encore && round.encores < MAX_ENCORES;
     const gain = catchPoints({
       firstTry,
       golden: result.golden,
@@ -504,6 +548,10 @@ export class StarCatcher {
     });
     this.round.set({
       ...round,
+      items: encore
+        ? withEncore(round.items, round.index, encoreItem(this.stage(), item))
+        : round.items,
+      encores: round.encores + (encore ? 1 : 0),
       phase: 'caught',
       firstTries: round.firstTries + (firstTry ? 1 : 0),
       score: round.score + gain,
@@ -523,30 +571,37 @@ export class StarCatcher {
     clearTimeout(this.idleTimer);
     const extras: StarMessageKey[] = [];
     if (streak === COMET_STREAK) extras.push('cometLit');
+    if (encore) extras.push('encoreNext');
     this.status.set(
       news
         ? { key: news.key, values: { n: this.i.format(news.n), p: gain }, extras }
         : { key: result.golden ? 'caughtGolden' : 'caught', values: { n: gain }, extras },
     );
     if (result.golden) this.sounds.play('golden');
-    else this.sounds.play('catch', result.closeness);
-    if (streak === COMET_STREAK) this.sounds.play('comet');
+    else this.sounds.play('catch', { closeness: result.closeness, streak });
+    if (streak === COMET_STREAK) {
+      this.sounds.play('comet', { delay: 0.25 });
+      this.music.intensity(2);
+    }
     this.timer = setTimeout(() => this.advance(), CATCH_DELAY);
+    this.focusNext();
   }
 
   /** A miss keeps the same star: it bounces off the rim and floats back up. */
-  private missed(direction: 'further' | 'back' | null, tried?: number) {
+  private missed(cue: Cue | null, tried?: number) {
     this.restartIdle();
     this.round.update((round) => ({
       ...round,
       phase: 'bounced',
       misses: round.misses + 1,
-      cue: direction,
+      cue,
+      tries: cue ? [...round.tries, { at: round.net, direction: cue.direction }] : round.tries,
       wrong: tried === undefined ? round.wrong : [...round.wrong, tried],
       streak: 0,
       bounces: round.bounces + 1,
     }));
     this.sounds.play('bounce');
+    this.music.intensity(this.finale() ? 2 : 1);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.round.update((round) =>
@@ -568,15 +623,20 @@ export class StarCatcher {
         index,
         misses: 0,
         cue: null,
+        tries: [],
         wrong: [],
         fall: 0,
         golden: false,
         moved: false,
         phase: 'falling',
       });
-      if (index === this.count()) {
+      if (index === round.items.findIndex((item) => item.finale)) {
         this.status.set({ key: 'finaleStart' });
         this.sounds.play('finale');
+        this.music.intensity(2);
+      } else if (round.items[index].encore) {
+        this.status.set({ key: 'encoreCount', values: { n: index + 1, total: this.count() } });
+        this.sounds.play('appear');
       } else {
         this.status.set(null);
         this.sounds.play('appear');
@@ -591,9 +651,12 @@ export class StarCatcher {
       key: 'drew',
       values: { name: this.t(this.stage().constellation) },
     });
+    // The picture draws itself over the winner's fanfare.
     this.sounds.play('constellation');
+    const fanfare = this.music.win(this.stars()) / 1000;
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
+    if (this.newBest()) this.sounds.play('best', { delay: fanfare });
     this.scores.draw(this.stage().constellation);
     this.timer = setTimeout(() => this.finish(), COMPLETE_DELAY);
   }
@@ -629,6 +692,8 @@ export class StarCatcher {
         this.stopFall();
         return;
       }
+      // The last of the stardust: the band hurries.
+      this.music.hurry(fall >= FALL_HURRY);
       if (fall !== round.fall) this.round.set({ ...round, fall });
     };
     this.tick = setInterval(step, 250);
@@ -638,17 +703,20 @@ export class StarCatcher {
     if (this.tick) this.fallen += Date.now() - this.fallFrom;
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
   }
 
   /** Opens the "how to play" film; the falling star waits until it is closed. */
   protected openHowTo(dialog: HTMLDialogElement) {
     this.howToOpen.set(true);
     this.stopFall();
+    this.music.pause();
     dialog.showModal();
   }
 
   protected howToClosed() {
     this.howToOpen.set(false);
+    this.music.resume();
     if (this.timed() && this.falling() && this.round().fall < 1) this.startFall(false);
     this.restartIdle();
   }
@@ -670,10 +738,6 @@ export class StarCatcher {
   /* Finishing                                                                                  */
   /* ---------------------------------------------------------------------------------------- */
 
-  protected celebrate() {
-    this.levelCompletion.celebrate();
-  }
-
   protected statusText() {
     const status = this.status();
     if (!status) return '';
@@ -689,6 +753,16 @@ export class StarCatcher {
       : n === 1
         ? this.t('goldenOne')
         : this.t('goldenMany', { n });
+  }
+
+  /** Catch! turns into Next star: focus follows it instead of falling back to the page. */
+  private focusNext() {
+    requestAnimationFrame(() => {
+      const root = this.host.nativeElement;
+      const active = this.document.activeElement;
+      if (active && active !== this.document.body && root.contains(active)) return;
+      root.querySelector<HTMLElement>('.next')?.focus({ preventScroll: true });
+    });
   }
 
   /** Keeps focus on the lantern slider, or on the first answer button for the other stars. */
@@ -715,6 +789,8 @@ export class StarCatcher {
       net: 0.5,
       misses: 0,
       cue: null,
+      tries: [],
+      encores: 0,
       wrong: [],
       fall: 0,
       firstTries: 0,
@@ -734,4 +810,9 @@ export class StarCatcher {
       moved: false,
     };
   }
+}
+
+function cueKey(cue: Cue): StarMessageKey {
+  if (!cue.far) return cue.direction;
+  return cue.direction === 'further' ? 'furtherFar' : 'backFar';
 }

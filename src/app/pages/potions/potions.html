@@ -122,20 +122,22 @@
         @if (saveFailed()) {
           <p class="save-note" role="alert">{{ t('save') }}</p>
         }
+        <app-level-winnings [levelId]="levelId()" />
         <div class="outcome-actions">
           @if (nextLink(); as next) {
             <a class="button primary" [routerLink]="next"
               >{{ t('nextLevel') }}<ui-icon kind="arrow"
             /></a>
-            <button class="button secondary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}
-            </button>
-          } @else {
-            <button class="button primary" type="button" (click)="celebrate()">
-              {{ t('celebrate') }}<ui-icon kind="arrow" />
-            </button>
           }
-          <button class="button secondary" type="button" (click)="play()">{{ t('again') }}</button>
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
         </div>
       </div>
     </section>
@@ -146,17 +148,22 @@
         role="img"
         [attr.aria-label]="t('starsHud', { n: starsWon(), total: roundLength * 3 })"
       >
-        @for (slot of cauldrons; track slot) {
+        @for (cauldron of round().potions; track $index; let slot = $index) {
           <span
             class="cauldron-slot"
             [class.done]="slot < round().stars.length"
             [class.current]="slot === round().index"
-            [class.big]="slot === roundLength - 1"
+            [class.big]="$last"
+            [class.encore]="cauldron.encoreOf !== undefined"
+            [class.mended]="slot === round().mended && round().phase === 'brewed'"
           >
             @if (slot >= round().stars.length) {
               <svg class="pot-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 9h16q1 9-5 11H9Q3 18 4 9z" />
                 <path d="M3 9h18" />
+                @if (cauldron.encoreOf !== undefined) {
+                  <path class="again" d="M8 4.5a4.5 4.5 0 0 1 8 0M16 1.5v3h-3" />
+                }
               </svg>
             } @else {
               @for (star of starSlots; track star) {
@@ -166,13 +173,14 @@
           </span>
         }
       </div>
-      <p class="coins" [class.bump]="round().phase === 'brewed'">
-        <span>{{ t('coins') }}</span>
+      <p class="coins" [class.bump]="round().phase === 'brewed'" [class.fever]="fever()">
+        <span class="coins-label">{{ t('coins') }}</span>
         <strong>{{ i.format(round().score) }}</strong>
+        @if (fever()) {
+          <span class="double" aria-hidden="true">×2</span>
+          <span class="sr-only">{{ t('feverHud') }}</span>
+        }
       </p>
-      @if (fever()) {
-        <p class="fever-chip">{{ t('fever') }}</p>
-      }
       <button
         type="button"
         class="help"
@@ -212,6 +220,8 @@
         </app-three-stage>
         @if (big() && round().phase === 'ready') {
           <p class="big-badge" aria-hidden="true">{{ t('bigPotion') }}</p>
+        } @else if (encore() && round().phase === 'ready') {
+          <p class="big-badge encore-badge" aria-hidden="true">{{ t('encoreBadge') }}</p>
         }
         @if (showHint() && round().phase === 'ready') {
           <p class="hint">
@@ -228,12 +238,14 @@
           />
         }
       </section>
-      <div class="controls" [attr.data-guide]="guide()">
+      <div class="controls" [attr.data-guide]="halo()">
         <p class="sr-only">
           {{
             (big()
               ? t('bigPotion')
-              : t('potionCount', { n: round().index + 1, total: roundLength })) +
+              : encore()
+                ? t('encoreBadge')
+                : t('potionCount', { n: round().index + 1, total: round().potions.length })) +
               ' ' +
               t('goal', { target: potion().target })
           }}

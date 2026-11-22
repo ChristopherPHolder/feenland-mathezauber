@@ -1,8 +1,9 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import { Dial, fewestWeights, sum, Unit } from './scales-math';
-
-export type Random = () => number;
+import { pick, randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { type Random } from '../../core/random';
 
 /** Everything that can sit on a pan or go into the pot. */
 export type ItemId =
@@ -110,6 +111,8 @@ export interface ScalesStage {
   readonly masteryStars: 2 | 3;
   /** Makes recipe line `index` (the last one is the feast dish). */
   readonly make: (random: Random, index: number) => Task;
+  /** A harder feast dish for a child who already has three stars on this level. */
+  readonly master?: (random: Random) => Task;
 }
 
 /** Six recipe lines, then the feast dish. */
@@ -120,17 +123,6 @@ export const HEARTY_STREAK = 3;
 /** The most weights a pan holds, and the most pours into the pot. */
 export const MAX_PIECES = 12;
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-const pick = <T>(random: Random, items: readonly T[]): T => items[int(random, 0, items.length - 1)];
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
 const weight = (amount: number): Load => ({ kind: 'weight', amount });
 const mystery = (amount: number): Load => ({ kind: 'mystery', amount });
 const item = (id: ItemId, amount: number) => ({ kind: 'item' as const, item: id, amount });
@@ -164,9 +156,9 @@ function compareTask(random: Random, index: number): CompareTask {
   let right: CompareTask['right'];
   if (labelled) {
     const [a, b] = shuffle(random, SACKS);
-    const first = int(random, 2, 19);
-    let second = int(random, 2, 19);
-    while (second === first) second = int(random, 2, 19);
+    const first = randomInt(random, 2, 19);
+    let second = randomInt(random, 2, 19);
+    while (second === first) second = randomInt(random, 2, 19);
     left = item(a, first);
     right = item(b, second);
   } else if (feast) {
@@ -233,12 +225,14 @@ const GRAMS = [500, 200, 100] as const;
 const EQUATION_SIZES = [5, 2, 1] as const;
 
 function blockTask(random: Random, index: number): BalanceTask {
-  const need = index === LINES ? int(random, 16, 20) : int(random, 4 + index, 9 + index * 2);
+  const need =
+    index === LINES ? randomInt(random, 16, 20) : randomInt(random, 4 + index, 9 + index * 2);
   return itemBalance('block', BLOCKS, need, pick(random, KG_ITEMS));
 }
 
 function kiloTask(random: Random, index: number): BalanceTask {
-  const need = index === LINES ? int(random, 21, 30) : int(random, 3 + index, 9 + index * 2);
+  const need =
+    index === LINES ? randomInt(random, 21, 30) : randomInt(random, 3 + index, 9 + index * 2);
   return itemBalance('kg', KILOS, need, pick(random, KG_ITEMS), random() < 0.3 ? 'left' : 'right');
 }
 
@@ -248,7 +242,7 @@ function gramTask(random: Random, index: number): BalanceTask {
       ? pick(random, [1100, 1200, 1300, 1400, 1500])
       : index === 3
         ? 1000
-        : int(random, 2, 9) * 100;
+        : randomInt(random, 2, 9) * 100;
   return itemBalance('g', GRAMS, need, pick(random, GRAM_ITEMS));
 }
 
@@ -256,10 +250,10 @@ function gramTask(random: Random, index: number): BalanceTask {
 function equationTask(random: Random, index: number): BalanceTask {
   const top = index === LINES ? 20 : 12 + index;
   for (;;) {
-    const b = int(random, 2, 9);
-    const c = int(random, 2, Math.min(9, top - b));
+    const b = randomInt(random, 2, 9);
+    const c = randomInt(random, 2, Math.min(9, top - b));
     const whole = b + c;
-    const a = int(random, 1, whole - 1);
+    const a = randomInt(random, 1, whole - 1);
     const need = whole - a;
     if (need > 9) continue;
     // Either 7 + □ = 4 + 5, or 4 + 5 = 7 + □ with the gap on the right pan.
@@ -290,31 +284,31 @@ function missingTask(random: Random, index: number): MissingTask {
     let answer: number;
     if (form === 0) {
       // □ + 6 = 15
-      const whole = int(random, 8, 20);
-      const a = int(random, 2, whole - 2);
+      const whole = randomInt(random, 8, 20);
+      const a = randomInt(random, 2, whole - 2);
       answer = whole - a;
       left = [mystery(answer), weight(a)];
       right = [weight(whole)];
     } else if (form === 1) {
       // 6 + □ = 4 + 9
-      const b = int(random, 3, 10);
-      const c = int(random, 2, 10);
-      const a = int(random, 1, b + c - 1);
+      const b = randomInt(random, 3, 10);
+      const c = randomInt(random, 2, 10);
+      const a = randomInt(random, 1, b + c - 1);
       answer = b + c - a;
       left = [weight(a), mystery(answer)];
       right = [weight(b), weight(c)];
     } else if (form === 2) {
       // 3 + 5 + □ = 12 + 2
-      const c = int(random, 8, 14);
-      const d = int(random, 1, 20 - c);
-      const a = int(random, 1, 6);
-      const b = int(random, 1, 6);
+      const c = randomInt(random, 8, 14);
+      const d = randomInt(random, 1, 20 - c);
+      const a = randomInt(random, 1, 6);
+      const b = randomInt(random, 1, 6);
       answer = c + d - a - b;
       left = [weight(a), weight(b), mystery(answer)];
       right = [weight(c), weight(d)];
     } else {
       // Two boxes that weigh the same: □ + □ = 14
-      answer = int(random, 3, 10);
+      answer = randomInt(random, 3, 10);
       left = [mystery(answer), mystery(answer)];
       right = [weight(answer * 2)];
     }
@@ -327,8 +321,8 @@ function missingTask(random: Random, index: number): MissingTask {
 
 /** 3 × 4 = □ + 2: three sacks of 4 kg against a box and a weight. */
 function timesTask(random: Random, index: number): MissingTask {
-  const n = int(random, 2, index === LINES ? 5 : 4);
-  const m = int(random, 2, index === LINES ? 6 : 5);
+  const n = randomInt(random, 2, index === LINES ? 5 : 4);
+  const m = randomInt(random, 2, index === LINES ? 6 : 5);
   const sacks: Load[] = Array.from({ length: n }, () => ({ kind: 'sack', amount: m }) as const);
   if (index === LINES) {
     // The feast turns it round: 3 × □ = 12, three boxes against one weight.
@@ -340,7 +334,7 @@ function timesTask(random: Random, index: number): MissingTask {
       answer: m,
     };
   }
-  const c = int(random, 1, Math.min(9, n * m - 1));
+  const c = randomInt(random, 1, Math.min(9, n * m - 1));
   return {
     kind: 'missing',
     unit: 'kg',
@@ -370,7 +364,7 @@ const GRAM_DIALS: readonly Dial[] = [
 function dialValue(random: Random, dial: Dial): number {
   const marks = dial.max / dial.step;
   for (;;) {
-    const value = int(random, 1, marks - 1) * dial.step;
+    const value = randomInt(random, 1, marks - 1) * dial.step;
     if (value % dial.label !== 0) return value;
   }
 }
@@ -384,6 +378,22 @@ function kiloDial(random: Random, index: number): DialTask {
     amount: dialValue(random, dial),
     item: pick(random, KG_ITEMS),
   };
+}
+
+/** The master scales for three-star players: only the big numbers are written. */
+const MASTER_DIALS = {
+  kg: { max: 50, step: 5, label: 25 },
+  g: { max: 2000, step: 200, label: 1000 },
+} as const satisfies Record<'kg' | 'g', Dial>;
+
+function masterDial(unit: 'kg' | 'g') {
+  return (random: Random): DialTask => ({
+    kind: 'dial',
+    unit,
+    dial: MASTER_DIALS[unit],
+    amount: dialValue(random, MASTER_DIALS[unit]),
+    item: pick(random, unit === 'kg' ? KG_ITEMS : GRAM_ITEMS),
+  });
 }
 
 function gramDial(random: Random, index: number): DialTask {
@@ -405,7 +415,8 @@ function gramDial(random: Random, index: number): DialTask {
 const potFor = (target: number) => Math.max(2000, Math.ceil((target + 600) / 1000) * 1000);
 
 function litreTask(random: Random, index: number): PourTask {
-  const target = index === LINES ? pick(random, [3500, 4500]) : int(random, 1, 7) * 500;
+  // Eight amounts for six lines, so a missed line can come back with a new one.
+  const target = index === LINES ? pick(random, [3500, 4500]) : randomInt(random, 1, 8) * 500;
   return {
     kind: 'pour',
     unit: 'l',
@@ -417,7 +428,7 @@ function litreTask(random: Random, index: number): PourTask {
 }
 
 function millilitreTask(random: Random, index: number): PourTask {
-  const target = index === LINES ? int(random, 9, 12) * 250 : int(random, 1, 8) * 250;
+  const target = index === LINES ? randomInt(random, 9, 12) * 250 : randomInt(random, 1, 8) * 250;
   return {
     kind: 'pour',
     unit: 'ml',
@@ -458,9 +469,23 @@ export const scalesStages: readonly ScalesStage[] = [
     make: blockTask,
   },
   { stage: 3, group: 'scalesKilo', example: '7 kg = 5 kg + 2 kg', masteryStars: 2, make: kiloTask },
-  { stage: 4, group: 'scalesKilo', example: '0 · 5 · 10 kg', masteryStars: 2, make: kiloDial },
+  {
+    stage: 4,
+    group: 'scalesKilo',
+    example: '0 · 5 · 10 kg',
+    masteryStars: 2,
+    make: kiloDial,
+    master: masterDial('kg'),
+  },
   { stage: 5, group: 'scalesGram', example: '1 kg = 1000 g', masteryStars: 2, make: gramTask },
-  { stage: 6, group: 'scalesGram', example: '0 · 500 · 1000 g', masteryStars: 2, make: gramDial },
+  {
+    stage: 6,
+    group: 'scalesGram',
+    example: '0 · 500 · 1000 g',
+    masteryStars: 2,
+    make: gramDial,
+    master: masterDial('g'),
+  },
   {
     stage: 7,
     group: 'scalesBoth',
@@ -492,6 +517,7 @@ export const TOTAL_STAGES = scalesStages.length;
 
 export const scalesLevels: readonly Level[] = scalesStages.map((stage) => ({
   id: `scales-${stage.stage}`,
+  example: stage.example,
   title: `scales${stage.stage}` as MessageKey,
   description: `scales${stage.stage}Help` as MessageKey,
   skills: ['measurement', stage.stage >= 7 && stage.stage <= 9 ? 'equality' : 'weight'],
@@ -523,18 +549,86 @@ export function taskKey(task: Task): string {
   }
 }
 
-/** Six recipe lines and the feast dish, none asked twice. */
-export function createRound(stage: ScalesStage, random: Random = Math.random): Task[] {
+/**
+ * Six recipe lines and the feast dish, none asked twice. With `master` (three stars on this
+ * level before), a level that has one serves its harder feast dish.
+ */
+export function createRound(
+  stage: ScalesStage,
+  random: Random = Math.random,
+  master = false,
+): Task[] {
   const tasks: Task[] = [];
   const keys = new Set<string>();
+  const make = (index: number) =>
+    index === LINES && master && stage.master ? stage.master(random) : stage.make(random, index);
   for (let index = 0; index < ROUND_LENGTH; index++) {
-    let task = stage.make(random, index);
-    for (let tries = 0; tries < 30 && keys.has(taskKey(task)); tries++)
-      task = stage.make(random, index);
+    let task = make(index);
+    for (let tries = 0; tries < 30 && keys.has(taskKey(task)); tries++) task = make(index);
     keys.add(taskKey(task));
     tasks.push(task);
   }
   return tasks;
+}
+
+/** Whether two tasks practise the same thing: made by the same kind of line, numbers aside. */
+export function sameKind(a: Task, b: Task): boolean {
+  if (a.kind !== b.kind || a.unit !== b.unit) return false;
+  switch (a.kind) {
+    case 'compare':
+      return b.kind === 'compare' && a.ask === b.ask && a.labelled === b.labelled;
+    case 'balance':
+      return b.kind === 'balance' && a.equation === b.equation;
+    case 'missing': {
+      const sacks = (task: Task) =>
+        task.kind === 'missing' && [...task.left, ...task.right].some((l) => l.kind === 'sack');
+      return sacks(a) === sacks(b);
+    }
+    case 'dial':
+      return b.kind === 'dial' && a.dial.label === b.dial.label && a.dial.step === b.dial.step;
+    default:
+      return true;
+  }
+}
+
+/**
+ * A missed line coming back: a fresh line of the same kind as `missed` (made as line `index`
+ * of the round, so it is as hard as the one missed), with numbers the round has not used.
+ * Null when no such line turns up.
+ */
+export function againTask(
+  stage: ScalesStage,
+  missed: Task,
+  index: number,
+  used: readonly Task[],
+  random: Random = Math.random,
+): Task | null {
+  const keys = new Set(used.map(taskKey));
+  for (let tries = 0; tries < 600; tries++) {
+    // A line with only one way to ask it (1000 g on level 5) borrows a neighbouring line.
+    const line = tries < 300 ? index : Math.max(0, index - 1 - (tries % 2));
+    const task = stage.make(random, line);
+    if (sameKind(task, missed) && !keys.has(taskKey(task))) return task;
+  }
+  return null;
+}
+
+/**
+ * After two slips that read "=" as "the answer comes next": one more line with weights on
+ * both sides (7 + □ = 4 + 5, or 6 + □ = 4 + 9 with a box), so the child meets it again.
+ */
+export function sameSidesTask(
+  slipped: Task,
+  used: readonly Task[],
+  random: Random = Math.random,
+): Task | null {
+  if (slipped.kind !== 'balance' && slipped.kind !== 'missing') return null;
+  const keys = new Set(used.map(taskKey));
+  for (let tries = 0; tries < 60; tries++) {
+    const task = slipped.kind === 'balance' ? equationTask(random, 2) : missingTask(random, 1);
+    if (!keys.has(taskKey(task))) return task;
+  }
+  return null;
 }
 
 /** The fewest pieces that make it level, for the fewest-weights bonus; 0 for typed answers. */

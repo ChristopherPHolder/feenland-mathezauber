@@ -32,6 +32,8 @@ const en = {
   outfitCape: 'Rainbow cape',
   outfitLocked: '{name}: finish the {cup}',
   outfitNew: 'New keepsake: {name}!',
+  keepsakeLeftOne: 'One more race of this cup wins {name}!',
+  keepsakeLeft: '{n} more races of this cup win {name}!',
   finalStretch: 'Final stretch!',
   starsOn: '{n} stars',
   heatsTitle: 'Heats',
@@ -79,6 +81,8 @@ const en = {
   rainbow: 'Rainbow dash! {n} in a row!',
   wrong: 'Oops, a stumble! Look closely.',
   wrongAgain: 'Which one is it? Take your time.',
+  comeback: 'Here it is again!',
+  comebackRight: 'Got it this time!',
   sparkles: 'Sparkles',
   streak: 'In a row',
   finish: 'Finish!',
@@ -107,7 +111,6 @@ const en = {
   totalSparkles: '{n} sparkles in all',
   nextRace: 'Next race',
   playAgain: 'Race again',
-  celebrate: 'Victory party',
   saveFailed: 'This race could not be saved on this device, but you can keep racing.',
 } as const;
 export type RaceMessageKey = keyof typeof en;
@@ -146,6 +149,8 @@ const de: Messages = {
   outfitCape: 'Regenbogen-Umhang',
   outfitLocked: '{name}: beende den {cup}',
   outfitNew: 'Neues Andenken: {name}!',
+  keepsakeLeftOne: 'Noch ein Rennen dieses Pokals bis zum Andenken: {name}!',
+  keepsakeLeft: 'Noch {n} Rennen dieses Pokals bis zum Andenken: {name}!',
   finalStretch: 'Endspurt!',
   starsOn: '{n} Sterne',
   heatsTitle: 'Läufe',
@@ -193,6 +198,8 @@ const de: Messages = {
   rainbow: 'Regenbogen-Sprint! {n} am Stück!',
   wrong: 'Hoppla, gestolpert! Schau genau hin.',
   wrongAgain: 'Welche ist es? Lass dir Zeit.',
+  comeback: 'Die kommt noch mal!',
+  comebackRight: 'Diesmal geschafft!',
   sparkles: 'Funkeln',
   streak: 'Am Stück',
   finish: 'Ziel!',
@@ -221,7 +228,6 @@ const de: Messages = {
   totalSparkles: '{n} Funkeln insgesamt',
   nextRace: 'Nächstes Rennen',
   playAgain: 'Noch einmal',
-  celebrate: 'Siegesfeier',
   saveFailed:
     'Dieses Rennen konnte auf diesem Gerät nicht gespeichert werden, aber du kannst weiterrennen.',
 };
@@ -258,6 +264,8 @@ const es: Messages = {
   outfitCape: 'Capa arcoíris',
   outfitLocked: '{name}: termina la {cup}',
   outfitNew: '¡Nuevo recuerdo: {name}!',
+  keepsakeLeftOne: '¡Una carrera más de esta copa y ganas: {name}!',
+  keepsakeLeft: '¡{n} carreras más de esta copa y ganas: {name}!',
   finalStretch: '¡Recta final!',
   starsOn: '{n} estrellas',
   heatsTitle: 'Mangas',
@@ -305,6 +313,8 @@ const es: Messages = {
   rainbow: '¡Sprint arcoíris! ¡{n} seguidas!',
   wrong: '¡Uy, un tropiezo! Mira bien.',
   wrongAgain: '¿Cuál es? Tómate tu tiempo.',
+  comeback: '¡Aquí está otra vez!',
+  comebackRight: '¡Esta vez sí!',
   sparkles: 'Destellos',
   streak: 'Seguidas',
   finish: '¡Meta!',
@@ -333,7 +343,6 @@ const es: Messages = {
   totalSparkles: '{n} destellos en total',
   nextRace: 'Siguiente carrera',
   playAgain: 'Correr otra vez',
-  celebrate: 'Fiesta de la victoria',
   saveFailed: 'Esta carrera no se pudo guardar en este dispositivo, pero puedes seguir corriendo.',
 };
 const fr: Messages = {
@@ -369,6 +378,8 @@ const fr: Messages = {
   outfitCape: 'Cape arc-en-ciel',
   outfitLocked: '{name} : termine la {cup}',
   outfitNew: 'Nouveau souvenir : {name} !',
+  keepsakeLeftOne: 'Encore une course de cette coupe pour gagner : {name} !',
+  keepsakeLeft: 'Encore {n} courses de cette coupe pour gagner : {name} !',
   finalStretch: 'Dernière ligne droite !',
   starsOn: '{n} étoiles',
   heatsTitle: 'Manches',
@@ -416,6 +427,8 @@ const fr: Messages = {
   rainbow: 'Sprint arc-en-ciel ! {n} d’affilée !',
   wrong: 'Oups, un faux pas ! Regarde bien.',
   wrongAgain: 'Laquelle est-ce ? Prends ton temps.',
+  comeback: 'La revoilà !',
+  comebackRight: 'Cette fois, c’est bon !',
   sparkles: 'Étincelles',
   streak: 'D’affilée',
   finish: 'Arrivée !',
@@ -444,7 +457,6 @@ const fr: Messages = {
   totalSparkles: '{n} étincelles en tout',
   nextRace: 'Course suivante',
   playAgain: 'Recommencer',
-  celebrate: 'Fête de la victoire',
   saveFailed:
     'Cette course n’a pas pu être enregistrée sur cet appareil, mais tu peux continuer à courir.',
 };

@@ -31,6 +31,7 @@ import type { CastleFrame } from './castle-frame';
 import {
   Billboard,
   blobShadow,
+  boltTexture,
   buildBush,
   buildGate,
   buildGround,
@@ -44,11 +45,27 @@ import {
   glowTexture,
   heartTexture,
   painting,
+  plasterTexture,
   Ribbon,
   shardGeometry,
   Sparks,
   starTexture,
 } from './castle-models';
+
+/**
+ * Where a creature coming back wears its plaster, on its own painting: across the billboard
+ * (-0.5 left to 0.5 right) and up it (0 feet to 1 top), on the head beside a horn or an ear.
+ */
+const PLASTER_SPOT: Record<string, readonly [number, number]> = {
+  'monster-red': [-0.2, 0.84],
+  'monster-blue': [0.1, 0.8],
+  'monster-green': [0.12, 0.86],
+  'monster-purple': [0.1, 0.87],
+};
+/** The plaster's size in metres. */
+const PLASTER_SIZE = 0.5;
+/** How long a lightning bolt crackles over a rescued creature, in seconds. */
+const ZAP_TIME = 0.65;
 
 /** The path runs from the castle gate (front left) toward the forest (back right). */
 const PATH_ANGLE = 0.4;
@@ -202,6 +219,13 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     radius: 0.28,
   });
   private readonly badge: Sprite;
+  /** Plasters on a creature coming back: the one in front and the one waiting in line. */
+  private readonly plaster: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private readonly waitingPlaster: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  /** The bolt that strikes a creature rescued by a lightning spell. */
+  private readonly bolt: Sprite;
+  private zapAt = -99;
+  private readonly zapSpot = new Vector3();
   private readonly gem: Sprite;
   private readonly gemGlow: Sprite;
   private readonly trail = new Ribbon(20, 0.46);
@@ -404,6 +428,38 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.waitingShadow.position.copy(WAIT_SPOT).setY(0.02);
     scene.add(this.waiting.mesh, this.waitingShadow);
 
+    // A plaster rides on each creature's painting, so it bobs, squashes and spins with it.
+    const plasterMap = plasterTexture();
+    const plaster = () => {
+      const mesh = new Mesh(
+        new PlaneGeometry(1, 1),
+        new MeshBasicMaterial({
+          map: plasterMap,
+          transparent: true,
+          depthWrite: false,
+          side: DoubleSide,
+        }),
+      );
+      mesh.renderOrder = 4;
+      mesh.visible = false;
+      return mesh;
+    };
+    this.plaster = plaster();
+    this.monster.mesh.add(this.plaster);
+    this.waitingPlaster = plaster();
+    this.waiting.mesh.add(this.waitingPlaster);
+    this.bolt = new Sprite(
+      new SpriteMaterial({
+        map: boltTexture(),
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+      }),
+    );
+    this.bolt.renderOrder = 14;
+    this.bolt.visible = false;
+    scene.add(this.bolt);
+
     this.badge = new Sprite(
       new SpriteMaterial({ map: this.badgeLabel.texture, depthTest: false, transparent: true }),
     );
@@ -565,7 +621,9 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.frame = next;
     if (!previous) return this.sync(next);
     if (next.boss !== previous.boss) this.layout(this.camera.aspect);
-    if (next.boss !== previous.boss || next.encounters !== previous.encounters) this.sync(next);
+    // Shield rings follow the creature count; a fact coming back mid-round only walks in.
+    if (next.boss !== previous.boss || (next.boss && next.encounters !== previous.encounters))
+      this.sync(next);
     const turnChanged = next.turn !== previous.turn;
     const newWave =
       next.turn.split(':')[0] !== previous.turn.split(':')[0] ||
@@ -576,8 +634,10 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     if (next.encounter === previous.encounter + 1) this.walkIn(next);
     if (next.phase === previous.phase && !turnChanged) return;
     if (next.phase === 'casting') this.cast(next);
-    else if (next.phase === 'transforming') this.right(next);
-    else if (next.phase === 'wrong' || next.phase === 'lost') this.mistake(next, previous);
+    else if (next.phase === 'transforming') {
+      this.right(next);
+      if (next.lightning > previous.lightning) this.zap();
+    } else if (next.phase === 'wrong' || next.phase === 'lost') this.mistake(next, previous);
     else if (next.phase === 'complete') this.celebrate();
   }
 
@@ -589,7 +649,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.monsterS = STEP_S[Math.min(frame.approach, 2)];
     this.stepAt = this.castAt = this.wrongAt = this.rightAt = this.rushAt = -99;
     this.walkInAt = this.crackAt = this.cheerAt = this.shieldAt = this.winAt = -99;
-    this.impactAt = this.bounceAt = this.poofedAt = this.burstAt = -99;
+    this.impactAt = this.bounceAt = this.poofedAt = this.burstAt = this.zapAt = -99;
     this.gone = frame.phase === 'complete';
     this.rushStay = frame.phase === 'lost';
     if (this.rushStay) this.monsterS = RUSH_S;
@@ -684,6 +744,28 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     butterfly.born = this.now + POOF - 0.04;
     butterfly.side = this.butterflies.length % 2 ? -1 : 1;
     if (!free) this.butterflies.push(butterfly);
+  }
+
+  /** A lightning spell: a bolt cracks down onto the creature and showers gold. */
+  private zap() {
+    this.zapAt = this.now;
+    this.zapSpot.copy(this.chest());
+    const { x, y, z } = this.zapSpot;
+    this.colour.set('#ffd34d');
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      this.sparks.emit(
+        x,
+        y + 0.3,
+        z,
+        Math.cos(a) * 2.6,
+        1 + Math.random() * 2.5,
+        Math.sin(a) * 1.4,
+        this.colour,
+        0.7 + Math.random() * 0.4,
+        3,
+      );
+    }
   }
 
   private shatter(index: number) {
@@ -1010,6 +1092,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.updateFairy(frame, now, t, calm, faceYaw);
     this.updateMonster(frame, now, t, step, calm, faceYaw);
     this.updateGem(now, calm);
+    this.updateZap(now, calm);
     this.updateImpact(now);
     this.updateHearts(now);
     this.updateCastle(t, calm);
@@ -1037,6 +1120,20 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.glows.update(step);
     this.dust.update(step);
     this.puffs.update(step);
+  }
+
+  /** The bolt flickers twice and fades; calm motion shows it steady. */
+  private updateZap(now: number, calm: boolean) {
+    const age = now - this.zapAt;
+    const on = age >= 0 && age < ZAP_TIME;
+    this.bolt.visible = on;
+    if (!on) return;
+    // Full strength with two quick dips, then a fade over the last 0.3 s.
+    const fade = 1 - smooth((age - (ZAP_TIME - 0.3)) / 0.3);
+    const flicker = calm ? 1 : (age > 0.08 && age < 0.13) || (age > 0.22 && age < 0.27) ? 0.35 : 1;
+    this.bolt.material.opacity = fade * flicker;
+    this.bolt.scale.set(1.3, 2.6, 1);
+    this.bolt.position.copy(this.zapSpot).setY(this.zapSpot.y + 1.2);
   }
 
   private updateFairy(frame: CastleFrame, now: number, t: number, calm: boolean, yaw: number) {
@@ -1273,6 +1370,8 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     );
     for (let index = 0; index < this.rings.length; index++)
       this.rings[index].rotation.y = calm ? index : t * (0.5 + index * 0.15) * (index % 2 ? -1 : 1);
+    // A creature coming back wears a plaster on its head.
+    this.placePlaster(this.plaster, this.monster, frame.encore && !frame.boss);
     // The badge rides above its head while a sum is open.
     const badgeOn =
       frame.started &&
@@ -1292,6 +1391,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     const show = waiting && !(walkingIn && walkAge < 0.6);
     this.waiting.mesh.visible = show;
     this.waitingShadow.visible = show;
+    this.placePlaster(this.waitingPlaster, this.waiting, frame.waitingEncore);
     const appear = walkingIn ? smooth((walkAge - 0.6) / 0.4) : 1;
     const sigh = calm ? 0 : Math.sin(t * 1.8 + 1);
     this.waiting.mesh.position.copy(WAIT_SPOT);
@@ -1311,6 +1411,23 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       light.scale.setScalar((danger ? 1.1 : 0.8) * glow);
       top.rotation.y = calm ? 0 : t * 1.2 + index;
     }
+  }
+
+  /**
+   * Puts a plaster on a creature's head. It is a child of the painting, whose scale is the
+   * figure's width and height, so it is sized back to a square of PLASTER_SIZE metres.
+   */
+  private placePlaster(
+    plaster: Mesh<PlaneGeometry, MeshBasicMaterial>,
+    figure: Billboard,
+    on: boolean,
+  ) {
+    plaster.visible = on;
+    if (!on) return;
+    const [x, y] = PLASTER_SPOT[figure.name] ?? [0.1, 0.84];
+    const width = figure.height * figure.aspect;
+    plaster.position.set(x, y, 0.02);
+    plaster.scale.set(PLASTER_SIZE / width, PLASTER_SIZE / figure.height, 1);
   }
 
   /** A big stomp: a ring of dust and a jolt, once per event. */

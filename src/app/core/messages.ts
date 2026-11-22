@@ -71,6 +71,7 @@ export const en = {
   recommended: 'Your next step',
   masteryEarned: 'Mastery earned',
   wellDone: 'Well done!',
+  winningsGo: 'Continue',
   completionHelp: 'Every discovery is a step on your magical journey.',
   nextLevel: 'Next adventure',
   completedLabel: 'Adventure completed',
@@ -276,12 +277,12 @@ export const en = {
   race12Help:
     'Everything mixed: times tables, missing numbers and sums up to 100. Only first place wins the cup.',
   race13: 'Rainbow run',
-  race13Help: 'Everything mixed, over the rainbows.',
+  race13Help: 'Every times table up to 10 × 10, like 8 × 7, and missing factors.',
   race14: 'Dream ride',
-  race14Help: 'Everything mixed, with sums to 100 and missing numbers.',
+  race14Help: 'Carrying to 100, filling up to a whole ten like 46 + ? = 80, and halves.',
   race15: 'Grand prix',
   race15Help:
-    'The grand final with everything mixed and fast friends. Only first place wins the Rainbow Cup.',
+    'The grand final: big tables, sharing, carrying and filling up to ten. Only first place wins the Rainbow Cup.',
   fairyGameDescription: 'Make ten, solve missing numbers and save the castle from the monsters.',
   wallRule: 'Two bricks side by side always make the brick above them.',
   wallIntro:
@@ -313,6 +314,9 @@ export const en = {
   wallHintAdd: 'Trick: {a} + {b} = ? Add the two bricks below.',
   wallHintComplete: 'Trick: {a} + ? = {t}. Count up from {a} to {t}.',
   wallHintOther: 'Fill the other glowing brick first.',
+  wallStuck:
+    'Not this one yet: it needs two numbers around it. Find a glowing brick you can work out now.',
+  wallFindStart: 'Which brick can you work out first? Tap it.',
   wallBuilt: 'Wall built!',
   wallPerfect: 'Every brick on the first try. Magical!',
   wallNext: 'Next wall',
@@ -430,6 +434,7 @@ export const translations: Record<Locale, Messages> = {
     recommended: 'Dein nächster Schritt',
     masteryEarned: 'Gemeistert',
     wellDone: 'Gut gemacht!',
+    winningsGo: 'Weiter',
     completionHelp: 'Jede Entdeckung ist ein Schritt auf deiner magischen Reise.',
     nextLevel: 'Nächstes Abenteuer',
     completedLabel: 'Abenteuer abgeschlossen',
@@ -636,12 +641,13 @@ export const translations: Record<Locale, Messages> = {
     race12Help:
       'Alles gemischt: Einmaleins, fehlende Zahlen und Rechnen bis 100. Nur der erste Platz gewinnt den Pokal.',
     race13: 'Regenbogenlauf',
-    race13Help: 'Alles gemischt, über die Regenbögen.',
+    race13Help: 'Das ganze Einmaleins bis 10 × 10, wie 8 × 7, und fehlende Faktoren.',
     race14: 'Traumritt',
-    race14Help: 'Alles gemischt, mit Rechnen bis 100 und fehlenden Zahlen.',
+    race14Help:
+      'Mit Zehnerübergang bis 100, bis zum vollen Zehner ergänzen wie 46 + ? = 80, und Hälften.',
     race15: 'Grand Prix',
     race15Help:
-      'Das große Finale mit allem gemischt und schnellen Freunden. Nur der erste Platz gewinnt den Regenbogen-Pokal.',
+      'Das große Finale: großes Einmaleins, Teilen, Zehnerübergang und Ergänzen. Nur der erste Platz gewinnt den Regenbogen-Pokal.',
     fairyGameDescription:
       'Mach die zehn voll, finde fehlende Zahlen und rette das Schloss vor den Monstern.',
     wallRule: 'Zwei Steine nebeneinander ergeben immer den Stein darüber.',
@@ -674,6 +680,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Trick: {a} + {b} = ? Rechne die zwei Steine darunter zusammen.',
     wallHintComplete: 'Trick: {a} + ? = {t}. Zähle von {a} bis {t} weiter.',
     wallHintOther: 'Fülle zuerst den anderen leuchtenden Stein.',
+    wallStuck:
+      'Dieser Stein geht noch nicht: Ihm fehlen zwei Zahlen drumherum. Such einen leuchtenden Stein, den du jetzt ausrechnen kannst.',
+    wallFindStart: 'Welchen Stein kannst du zuerst ausrechnen? Tippe ihn an.',
     wallBuilt: 'Mauer gebaut!',
     wallPerfect: 'Jeder Stein beim ersten Versuch. Zauberhaft!',
     wallNext: 'Nächste Mauer',
@@ -784,6 +793,7 @@ export const translations: Record<Locale, Messages> = {
     recommended: 'Tu próximo paso',
     masteryEarned: 'Dominio conseguido',
     wellDone: '¡Bien hecho!',
+    winningsGo: 'Continuar',
     completionHelp: 'Cada descubrimiento es un paso en tu viaje mágico.',
     nextLevel: 'Próxima aventura',
     completedLabel: 'Aventura completada',
@@ -989,12 +999,13 @@ export const translations: Record<Locale, Messages> = {
     race12Help:
       'Todo mezclado: tablas, números que faltan y sumas hasta 100. Solo el primer puesto gana la copa.',
     race13: 'Carrera arcoíris',
-    race13Help: 'Todo mezclado, sobre los arcoíris.',
+    race13Help: 'Todas las tablas hasta 10 × 10, como 8 × 7, y factores que faltan.',
     race14: 'Paseo de ensueño',
-    race14Help: 'Todo mezclado, con sumas hasta 100 y números que faltan.',
+    race14Help:
+      'Sumas y restas llevando hasta 100, completar la decena como 46 + ? = 80, y mitades.',
     race15: 'Gran premio',
     race15Help:
-      'La gran final con todo mezclado y amigos veloces. Solo el primer puesto gana la Copa arcoíris.',
+      'La gran final: tablas grandes, repartir, llevando y completar la decena. Solo el primer puesto gana la Copa arcoíris.',
     fairyGameDescription:
       'Completa diez, encuentra números perdidos y salva el castillo de los monstruos.',
     wallRule: 'Dos ladrillos juntos siempre forman el ladrillo de arriba.',
@@ -1027,6 +1038,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Truco: {a} + {b} = ? Suma los dos ladrillos de abajo.',
     wallHintComplete: 'Truco: {a} + ? = {t}. Cuenta desde {a} hasta {t}.',
     wallHintOther: 'Rellena primero el otro ladrillo que brilla.',
+    wallStuck:
+      'Este todavía no: le faltan dos números alrededor. Busca un ladrillo que brille y que puedas calcular ya.',
+    wallFindStart: '¿Qué ladrillo puedes calcular primero? Tócalo.',
     wallBuilt: '¡Muro construido!',
     wallPerfect: 'Todos los ladrillos a la primera. ¡Mágico!',
     wallNext: 'Siguiente muro',
@@ -1138,6 +1152,7 @@ export const translations: Record<Locale, Messages> = {
     recommended: 'Ta prochaine étape',
     masteryEarned: 'Maîtrise obtenue',
     wellDone: 'Bravo !',
+    winningsGo: 'Continuer',
     completionHelp: 'Chaque découverte est un pas dans ton voyage magique.',
     nextLevel: 'Prochaine aventure',
     completedLabel: 'Aventure terminée',
@@ -1344,12 +1359,13 @@ export const translations: Record<Locale, Messages> = {
     race12Help:
       'Tout mélangé : tables, nombres manquants et calculs jusqu’à 100. Seule la première place gagne la coupe.',
     race13: 'Course arc-en-ciel',
-    race13Help: 'Tout mélangé, sur les arcs-en-ciel.',
+    race13Help: 'Toutes les tables jusqu’à 10 × 10, comme 8 × 7, et les facteurs manquants.',
     race14: 'Chevauchée de rêve',
-    race14Help: 'Tout mélangé, avec des calculs jusqu’à 100 et des nombres manquants.',
+    race14Help:
+      'Calculs avec retenue jusqu’à 100, compléter à la dizaine comme 46 + ? = 80, et moitiés.',
     race15: 'Grand prix',
     race15Help:
-      'La grande finale, tout mélangé avec des amis rapides. Seule la première place gagne la Coupe arc-en-ciel.',
+      'La grande finale : grandes tables, partages, retenues et compléments à la dizaine. Seule la première place gagne la Coupe arc-en-ciel.',
     fairyGameDescription:
       'Complète dix, trouve les nombres manquants et sauve le château des monstres.',
     wallRule: 'Deux briques côte à côte forment toujours la brique au-dessus.',
@@ -1382,6 +1398,9 @@ export const translations: Record<Locale, Messages> = {
     wallHintAdd: 'Astuce : {a} + {b} = ? Additionne les deux briques en dessous.',
     wallHintComplete: 'Astuce : {a} + ? = {t}. Compte de {a} jusqu’à {t}.',
     wallHintOther: 'Remplis d’abord l’autre brique qui brille.',
+    wallStuck:
+      'Pas encore celle-ci : il lui manque deux nombres autour. Cherche une brique qui brille que tu peux trouver maintenant.',
+    wallFindStart: 'Quelle brique peux-tu trouver en premier ? Touche-la.',
     wallBuilt: 'Mur construit !',
     wallPerfect: 'Toutes les briques du premier coup. Magique !',
     wallNext: 'Mur suivant',

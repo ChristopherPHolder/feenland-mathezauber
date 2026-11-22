@@ -1,5 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
+import { randomInt, shuffle, type Random } from '../../core/random';
+// Re-exported for branches opened before core/random existed; import from core/random instead.
+export { seeded, type Random } from '../../core/random';
 
 /**
  * The Mountain Gondola: every cabin holds exactly ten. A sum is solved by filling the cabin to
@@ -10,7 +13,6 @@ import type { MessageKey } from '../../core/messages';
  * check, answer feedback, scoring and stars. The page and the scenes only draw what it says.
  */
 
-export type Random = () => number;
 /** Up the mountain adds; down the mountain takes away. */
 export type GondolaKind = 'add' | 'sub';
 /** How concrete the cabins look: bunnies, full tens as "10" cabins, or numbers only. */
@@ -55,6 +57,11 @@ export interface GondolaStage {
   readonly express?: boolean;
   /** Three stars are needed to master the level. */
   readonly strict?: boolean;
+  /**
+   * Head sums: a turn opens on the answer, with the cabins only as help ("Use the cabins").
+   * The mountain master checks that the trick works without splitting first.
+   */
+  readonly head?: boolean;
   /** Every item the level may ask, before shuffling. */
   readonly pool: () => GondolaItem[];
   /** The harder items the big summit cabin picks from. */
@@ -253,6 +260,7 @@ export const gondolaStages: readonly GondolaStage[] = [
     takeTen: true,
     express: true,
     strict: true,
+    head: true,
     pool: () => [
       ...singleAdds(),
       ...teenSubs(range(2, 9)),
@@ -269,6 +277,7 @@ export const TOTAL_STAGES = gondolaStages.length;
 
 export const gondolaLevels: readonly Level[] = gondolaStages.map((stage) => ({
   id: `gondola-${stage.stage}`,
+  example: stage.example,
   title: `gondola${stage.stage}` as MessageKey,
   description: `gondola${stage.stage}Help` as MessageKey,
   skills: ['bridging-ten', stage.trick],
@@ -286,29 +295,7 @@ export function gondolaPosition(stage: GondolaStage): number {
   return gondolaStages.indexOf(stage) + 1;
 }
 
-const int = (random: Random, min: number, max: number) =>
-  min + Math.floor(random() * (max - min + 1));
-function shuffle<T>(random: Random, items: readonly T[]): T[] {
-  const copy = [...items];
-  for (let index = copy.length - 1; index > 0; index--) {
-    const other = int(random, 0, index);
-    [copy[index], copy[other]] = [copy[other], copy[index]];
-  }
-  return copy;
-}
 const same = (x: GondolaItem, y: GondolaItem) => x.kind === y.kind && x.a === y.a && x.b === y.b;
-
-/** A seeded random source for tests and replays (mulberry32). */
-export function seeded(seed: number): Random {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /**
  * A round of items, easiest-first order not needed: every item crosses a ten, none repeats,
@@ -441,14 +428,33 @@ export function classifyAnswer(item: GondolaItem, move: Move, value: number): An
 
 /**
  * Four answer buttons: the answer and three numbers that come from real slips (stopping at the
- * ten, one off, a ten off), in counting order so the position never gives it away.
+ * ten, one off, two off, a ten off), in counting order. The answer's place in that order is
+ * drawn first, evenly from the places that can be filled, and the slips are picked around it.
+ * A round ten may lead either side (the one below or above the answer; one of them is where a
+ * child who stops at the ten lands), so neither the place nor a round number gives it away.
  */
 export function answerChoices(item: GondolaItem, random: Random = Math.random): number[] {
-  const { answer, ten } = shapeOf(item);
-  const slips = [ten, answer + 1, answer - 1, answer + 10, answer - 10, answer + 2, answer - 2];
-  const options = [...new Set(slips)].filter((n) => n >= 1 && n <= 99 && n !== answer);
-  const [first, ...rest] = options;
-  const picked = [first, ...shuffle(random, rest).slice(0, 2)];
+  const { answer } = shapeOf(item);
+  const fits = (n: number) => n >= 1 && n <= 99 && n !== answer;
+  const roundBelow = 10 * Math.floor(answer / 10);
+  const rounds = [roundBelow, roundBelow + 10];
+  const side = (sign: 1 | -1) =>
+    shuffle(
+      random,
+      [1, 2, 3, 10].map((step) => answer + sign * step).filter((n) => fits(n) && n % 10 !== 0),
+    );
+  const below = side(-1);
+  const above = side(1);
+  const places = [0, 1, 2, 3].filter((place) => place <= below.length && 3 - place <= above.length);
+  const place = places[randomInt(random, 0, places.length - 1)];
+  const picked = [...below.slice(0, place), ...above.slice(0, 3 - place)];
+  // Half the time one round ten replaces the slip next to the answer on a side that has slips.
+  const sides = [place > 0 && fits(rounds[0]) ? 0 : -1, place < 3 && fits(rounds[1]) ? 1 : -1];
+  const open = sides.filter((s) => s >= 0);
+  if (open.length && random() < 0.5) {
+    const s = open[randomInt(random, 0, open.length - 1)];
+    picked[s === 0 ? 0 : place] = rounds[s];
+  }
   return [answer, ...picked].sort((x, y) => x - y);
 }
 
@@ -534,6 +540,8 @@ export interface TurnScore {
   readonly vip: boolean;
   readonly golden: boolean;
   readonly big: boolean;
+  /** Solved in the head, without splitting with the cabins (mountain master). */
+  readonly head?: boolean;
 }
 
 export const POINTS = {
@@ -543,6 +551,7 @@ export const POINTS = {
   cocoa: 15,
   clever: 10,
   vip: 20,
+  head: 20,
 } as const;
 
 /** Points for a delivered turn: the ride and its bonuses, doubled by the golden express or the big cabin. */
@@ -552,12 +561,17 @@ export function turnPoints(score: TurnScore): number {
     (score.firstTry ? POINTS.firstTry : 0) +
     (score.oneMove ? POINTS.oneMove : 0) +
     (score.clever ? POINTS.clever : 0) +
-    (score.vip ? POINTS.vip : 0);
+    (score.vip ? POINTS.vip : 0) +
+    (score.head ? POINTS.head : 0);
   const doubled = base * (score.golden ? 2 : 1) * (score.big ? 2 : 1);
   return doubled + (score.cocoa ? POINTS.cocoa : 0);
 }
 
-/** Round stars from first-try splits: 8 of 10 (or 6 of 8) earn three, half earn two. */
+/**
+ * Round stars from clean turns (split and answer right on the first try, and on the mountain
+ * master solved in the head): 8 of 10 (or 6 of 8) earn three, half earn two. Sums that come
+ * back for another ride do not count, so `turns` is the level's own count.
+ */
 export function roundStars(firstTries: number, turns: number): 1 | 2 | 3 {
   const share = firstTries / turns;
   return share >= 0.75 ? 3 : share >= 0.5 ? 2 : 1;
@@ -565,6 +579,34 @@ export function roundStars(firstTries: number, turns: number): 1 | 2 | 3 {
 
 export function isMastered(stage: GondolaStage, stars: number) {
   return stars >= (stage.strict ? 3 : 2);
+}
+
+/** A missed sum comes back after this many other cabins (or just before the summit cabin). */
+export const ENCORE_GAP = 2;
+/** At most this many missed sums come back in one round, so a round stays short. */
+export const MAX_ENCORES = 3;
+
+/** The round's sums, each marked whether it is a missed sum coming back. */
+export interface Queue {
+  readonly items: readonly GondolaItem[];
+  readonly encore: readonly boolean[];
+}
+
+/**
+ * Puts the sum at `index` back into the round, `ENCORE_GAP` cabins later and always before the
+ * big summit cabin, which stays last. A sum that is itself an encore, the summit cabin, and any
+ * sum once the round has `MAX_ENCORES` already, do not come back.
+ */
+export function queueEncore(queue: Queue, index: number): Queue | null {
+  const last = queue.items.length - 1;
+  const used = queue.encore.filter(Boolean).length;
+  if (index >= last || queue.encore[index] || used >= MAX_ENCORES) return null;
+  const at = Math.min(index + 1 + ENCORE_GAP, last);
+  const items = [...queue.items];
+  const encore = [...queue.encore];
+  items.splice(at, 0, queue.items[index]);
+  encore.splice(at, 0, true);
+  return { items, encore };
 }
 
 /** How fast the snow cloud drifts in: seconds per turn, longer on two-digit levels. */

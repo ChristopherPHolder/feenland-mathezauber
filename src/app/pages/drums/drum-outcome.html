@@ -39,23 +39,50 @@
       </li>
     }
   </ul>
+  <section
+    class="band"
+    [class.has-new]="result().band.fresh.length > 0"
+    aria-labelledby="drum-band-result"
+  >
+    @if (result().band.fresh.length) {
+      <h3 id="drum-band-result" class="joined-title">{{ t('joinedTitle') }}</h3>
+      @for (extra of result().band.fresh; track extra) {
+        <div class="joined">
+          <app-drum-band-icon class="joined-icon" [extra]="extra" />
+          <p>
+            <strong>{{ name(extra) }}</strong>
+            <span>{{ t('joinedLine') }}</span>
+          </p>
+        </div>
+      }
+    } @else {
+      <h3 id="drum-band-result">{{ t('bandTitle') }}</h3>
+    }
+    <app-drum-band-strip
+      [joined]="result().band.joined"
+      [finished]="result().band.finished"
+      [fresh]="result().band.fresh"
+    />
+  </section>
   <p class="help">
     {{ t(result().stars === 3 ? 'threeStars' : result().stars === 2 ? 'twoStars' : 'oneStar') }}
   </p>
   @if (result().saveFailed) {
     <p class="save-note" role="alert">{{ t('save') }}</p>
   }
+  <app-level-winnings [levelId]="levelId()" />
   <div class="actions">
     @if (next(); as next) {
       <a class="button primary" [routerLink]="next">{{ t('nextLevel') }}<ui-icon kind="arrow" /></a>
-      <button class="button secondary" type="button" (click)="celebrate.emit()">
-        {{ t('celebrate') }}
-      </button>
-    } @else {
-      <button class="button primary" type="button" (click)="celebrate.emit()">
-        {{ t('celebrate') }}<ui-icon kind="arrow" />
-      </button>
     }
-    <button class="button secondary" type="button" (click)="again.emit()">{{ t('again') }}</button>
+    <button
+      class="button"
+      [class.primary]="!next()"
+      [class.secondary]="!!next()"
+      type="button"
+      (click)="again.emit()"
+    >
+      {{ t('again') }}
+    </button>
   </div>
 </div>

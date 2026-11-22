@@ -18,6 +18,7 @@
 .is-3d .number-badge,
 .is-3d .burst,
 .is-3d .dust,
+.is-3d .plaster,
 .is-3d .monster-position::after {
   display: none;
 }

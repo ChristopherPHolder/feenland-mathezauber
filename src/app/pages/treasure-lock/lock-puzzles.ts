@@ -180,6 +180,7 @@ export const TOTAL_STAGES = lockStages.length;
 
 export const lockLevels: readonly Level[] = lockStages.map((stage) => ({
   id: `treasure-lock-${stage.stage}`,
+  example: stage.example,
   title: `lock${stage.stage}` as MessageKey,
   description: `lock${stage.stage}Help` as MessageKey,
   skills: ['mental-strategies', stage.trick],
@@ -343,6 +344,30 @@ export function createRound(stage: LockStage, random: Random = Math.random): Loc
     );
   const [last] = locks.splice(ROUND_LENGTH - 1, 1);
   return [...locks.sort((a, b) => a.par - b.par), last];
+}
+
+/**
+ * Whether Pip can still get from `value` to the lock's keyhole with its spells, going round the
+ * thorns. Pip can hop past the keyhole with no spell that hops back (only + spells), or end up
+ * 1 short when the smallest hop is +2.
+ */
+export function canReach(
+  puzzle: Pick<LockPuzzle, 'target' | 'max' | 'spells' | 'thorns'>,
+  value: number,
+): boolean {
+  return hopDistances(value, puzzle.max, puzzle.spells, puzzle.thorns)[puzzle.target] >= 0;
+}
+
+/**
+ * The chest whose lock comes back for a second try before the big chest: the one opened with the
+ * fewest keys, the later one on a tie, or none when every chest won all three keys.
+ */
+export function encoreSlot(keys: readonly number[]): number | null {
+  let slot: number | null = null;
+  keys.forEach((won, index) => {
+    if (won < 3 && (slot === null || won <= keys[slot])) slot = index;
+  });
+  return slot;
 }
 
 /** Three keys at par, two for a couple of extra hops, one for any opened lock. */

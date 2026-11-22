@@ -11,13 +11,14 @@ import { NgOptimizedImage } from '@angular/common';
 import { LocaleService } from '../../core/locale';
 import {
   BrickId,
+  canWorkOut,
   isMissing,
-  parentOf,
   sameBrick,
   valueOf,
   Wall,
   WALLS_PER_WORLD,
 } from './number-wall';
+import { pairFor } from './wall-frame';
 import { wallText } from './wall-text';
 import { WallTroll } from './wall-troll';
 /**
@@ -105,10 +106,8 @@ export class WallScene {
   /** The left brick of the pair that makes (or completes) the glowing brick. */
   private readonly pair = computed<BrickId | undefined>(() => {
     const brick = this.selected();
-    if (!brick) return undefined;
-    if (brick.row > 0) return { row: brick.row - 1, col: brick.col };
-    const above = parentOf(this.wall(), brick);
-    return above && { row: 0, col: Math.min(brick.col, above.sibling.col) };
+    if (!brick || !canWorkOut(this.wall(), brick, this.filled())) return undefined;
+    return pairFor(this.wall(), brick, this.filled());
   });
   /** A plus sign sits between the two bricks a child should add right now. */
   protected plusBefore(brick: BrickId): boolean {

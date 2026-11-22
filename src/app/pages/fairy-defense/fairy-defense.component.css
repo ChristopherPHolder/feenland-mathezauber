@@ -89,6 +89,30 @@
   font-weight: 600;
   margin: 4px 0 8px;
 }
+/* The facts missed last time, waiting to come back: a row of small chips. */
+.tricky-title {
+  margin: 6px 0 4px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.tricky-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.tricky-facts li {
+  padding: 2px 10px;
+  border-radius: var(--radius-button);
+  background: var(--warm-ground);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .story-panel .button {
   width: fit-content;
   min-width: 200px;

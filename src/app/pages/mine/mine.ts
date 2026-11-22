@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { type Random } from '../../core/random';
 import {
   Component,
   computed,
@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,8 +18,11 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MineColumn } from './mine-column';
@@ -52,7 +56,6 @@ import {
   pilesOf,
   Piles,
   Place,
-  Random,
   RoundOrder,
   roundStars,
   ROYAL,
@@ -140,11 +143,14 @@ const SEND_DELAY = 2600;
 const RELIGHT_DELAY = 1400;
 /** How long a child may wait before the next thing to tap glows again. */
 const IDLE_MS = 6000;
+/** The lantern's last seconds: the mine tune hurries. */
+const HURRY_MS = 5000;
 const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
 
 @Component({
   selector: 'app-mine',
   imports: [
+    LevelWinnings,
     RouterLink,
     Icon,
     NumberPad,
@@ -157,20 +163,19 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
     MineTreasure,
     MineColumn,
   ],
-  providers: [MineSounds],
+  providers: [GameMusic, MineSounds],
   templateUrl: './mine.html',
   styleUrls: ['./mine.css', './mine-play.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Mine {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MineSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(MineScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
@@ -200,8 +205,21 @@ export class Mine {
   protected readonly paces = MINE_PACES;
   protected readonly pace = saved(PACE_KEY, parseMinePace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  /** The lantern's oil left on this order, 1 to 0. */
-  protected readonly oil = signal(1);
+  // The lantern: its oil burns down over the order; when it goes out Moss lights a new one.
+  private readonly lamp = countdown(() => {
+    this.round.update((round) => ({ ...round, outs: round.outs + 1 }));
+    this.status.set({ key: 'lanternOut' });
+    this.sounds.play('out');
+    clearTimeout(this.relightTimer);
+    this.relightTimer = setTimeout(() => {
+      this.round.update((round) =>
+        round.phase === 'work' || round.phase === 'answer' ? { ...round, lantern: 'relit' } : round,
+      );
+      this.lamp.clear();
+    }, RELIGHT_DELAY);
+  });
+  /** The lantern's oil left on this order, 1 to 0; full with no lantern burning down. */
+  protected readonly oil = computed(() => (this.lamp.total() ? this.lamp.share() : 1));
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly freshTreasures = signal<readonly TreasureKind[]>([]);
@@ -343,15 +361,15 @@ export class Mine {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private relightTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private oilDue = 0;
-  private oilTotal = 0;
-  private oilLeft = 0;
 
   constructor() {
+    // The lantern's last seconds of oil: the tune hurries.
+    this.music.follow(this.lamp, { hurry: () => HURRY_MS / 1000 });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+      // The level picker: the mine tune, calm.
+      else untracked(() => this.music.play('mine', 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -431,8 +449,7 @@ export class Mine {
     this.pace.set(pace);
     if (!this.started()) return;
     if (pace === 'off') {
-      this.stopOil();
-      this.oil.set(1);
+      this.lamp.clear();
       this.round.update((r) => ({ ...r, lantern: 'none' }));
     }
   }
@@ -444,11 +461,13 @@ export class Mine {
     this.newBest.set(false);
     this.freshTreasures.set([]);
     this.started.set(true);
+    this.music.play('mine', 1);
     this.sounds.play('start');
     this.beginOrder();
   }
 
   private beginOrder() {
+    this.mood();
     this.announceOrder();
     this.startOil();
     this.armIdle();
@@ -491,7 +510,7 @@ export class Mine {
       taps: round.taps + 1,
       lastPlace: place,
     });
-    this.sounds.play('clink', place * 3);
+    this.sounds.play('clink', place);
   }
 
   protected takeFrom(place: Place) {
@@ -664,6 +683,7 @@ export class Mine {
         ? round
         : { ...round, typed: (round.typed + digit).replace(/^0+(?=\d)/, '') },
     );
+    this.sounds.play('key');
   }
   protected eraseDigit() {
     if (!this.answering()) return;
@@ -717,13 +737,14 @@ export class Mine {
     }));
     this.status.set({ key: bump ? 'bumped' : key, extras: bump ? [key] : [] });
     this.sounds.play(bump ? 'bump' : 'slip');
+    this.mood();
   }
 
   /** The order is right: the cart rolls off and the treasure is made. */
   private send() {
     const round = this.round();
     const order = this.order();
-    this.stopOil();
+    this.lamp.stop();
     this.stopIdle();
     clearTimeout(this.relightTimer);
     this.guided.set(this.guidedOrders.add() < GUIDED_ORDERS);
@@ -792,9 +813,10 @@ export class Mine {
       },
       extras,
     });
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('chime', streak);
     this.sounds.play('roll');
     if (lodeStarts) this.sounds.play('lode');
+    this.mood();
     this.timer = setTimeout(() => this.advance(), SEND_DELAY);
   }
 
@@ -818,76 +840,31 @@ export class Mine {
     const result = this.scores.record(this.levelId(), round.score, made);
     this.newBest.set(result.best);
     this.freshTreasures.set(result.fresh);
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars()) / 1000;
+    if (result.fresh.length) this.sounds.play('treasure', 0, fanfare + 0.2);
+    if (result.best) this.sounds.play('best', 0, fanfare + (result.fresh.length ? 1.4 : 0.2));
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  protected celebrate() {
-    this.levelCompletion.celebrate();
-  }
-
-  // The lantern: its oil burns down over the order; when it goes out Moss lights a new one.
   private startOil() {
-    this.stopOil();
-    this.oil.set(1);
     const seconds = oilSeconds(this.pace(), this.kind());
-    if (!seconds) {
-      this.round.update((round) => ({ ...round, lantern: 'none' }));
-      return;
-    }
-    this.round.update((round) => ({ ...round, lantern: 'lit' }));
-    this.oilTotal = seconds * 1000;
-    this.oilLeft = this.oilTotal;
-    this.armOil();
+    this.round.update((round) => ({ ...round, lantern: seconds ? 'lit' : 'none' }));
+    this.lamp.start(seconds);
   }
 
-  private armOil() {
-    clearInterval(this.tick);
-    this.oilDue = Date.now() + this.oilLeft;
-    const step = () => {
-      const left = Math.max(0, this.oilDue - Date.now());
-      this.oil.set(left / this.oilTotal);
-      if (left > 0) return;
-      this.stopOil();
-      this.round.update((round) => ({ ...round, outs: round.outs + 1 }));
-      this.status.set({ key: 'lanternOut' });
-      this.sounds.play('out');
-      clearTimeout(this.relightTimer);
-      this.relightTimer = setTimeout(() => {
-        this.round.update((round) =>
-          round.phase === 'work' || round.phase === 'answer'
-            ? { ...round, lantern: 'relit' }
-            : round,
-        );
-        this.oil.set(1);
-      }, RELIGHT_DELAY);
-    };
-    step();
-    this.tick = setInterval(step, 250);
-  }
-
-  private stopOil() {
-    clearInterval(this.tick);
-    this.tick = undefined;
+  /** The band plays everything for the mother lode and the last order. */
+  private mood() {
+    const round = this.round();
+    if (round.phase === 'complete') return;
+    this.music.intensity(round.lode || round.index === round.orders.length - 1 ? 2 : 1);
   }
 
   private stopTimers() {
     this.stopIdle();
     clearTimeout(this.timer);
     clearTimeout(this.relightTimer);
-    this.stopOil();
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (round.lantern !== 'lit' || round.phase === 'sent' || round.phase === 'complete') return;
-    if (this.document.hidden && this.tick) {
-      this.oilLeft = Math.max(0, this.oilDue - Date.now());
-      this.stopOil();
-    } else if (!this.document.hidden && !this.tick && this.started() && !this.coaching()) {
-      this.armOil();
-    }
+    this.lamp.stop();
   }
 
   /** Digits type the answer; Enter sends it. */
@@ -920,18 +897,16 @@ export class Mine {
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
-    if (this.tick) {
-      this.oilLeft = Math.max(0, this.oilDue - Date.now());
-      this.stopOil();
-    }
+    this.lamp.hold('coach');
+    this.music.pause();
     this.coaching.set(true);
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
+    this.lamp.release('coach');
     const round = this.round();
-    if (round.lantern === 'lit' && (round.phase === 'work' || round.phase === 'answer'))
-      this.armOil();
     if (round.phase === 'work' || round.phase === 'answer') this.armIdle();
     if (round.phase === 'work') this.focusWork();
     else if (round.phase === 'answer') this.focusAnswer();
