@@ -16,6 +16,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
@@ -134,7 +135,6 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
   styleUrls: ['./potions.css', './potions-play.css', './potions-guide.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Potions {
@@ -172,7 +172,12 @@ export class Potions {
   protected readonly paces = POTION_PACES;
   protected readonly pace = saved(PACE_KEY, parsePotionPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  protected readonly secondsLeft = signal(0);
+  private readonly sand = countdown(() => {
+    this.round.update((round) => ({ ...round, sparkle: 'faded' }));
+    this.status.set({ key: 'sandOut' });
+    this.sounds.play('sand');
+  });
+  protected readonly secondsLeft = this.sand.secondsLeft;
   protected readonly status = signal<Status | null>(null);
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const stars = this.round().stars;
@@ -224,7 +229,7 @@ export class Potions {
   });
   protected readonly sandShare = computed(() => {
     const seconds = hourglassSeconds(this.pace(), this.potion().values.length);
-    return seconds ? Math.min(1, this.secondsLeft() / seconds) : 0;
+    return seconds ? Math.min(1, this.sand.secondsLeft() / seconds) : 0;
   });
   protected readonly fever = computed(() => this.round().streak >= FEVER_STREAK);
   protected readonly cauldrons = Array.from({ length: ROUND_LENGTH }, (_, index) => index);
@@ -283,9 +288,6 @@ export class Potions {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private sandDue = 0;
-  private sandRemaining = 0;
 
   constructor() {
     effect(() => {
@@ -294,7 +296,6 @@ export class Potions {
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
     });
   }
 
@@ -327,14 +328,14 @@ export class Potions {
     this.pace.set(pace);
     if (!this.started()) return;
     if (pace === 'off') {
-      this.stopSand();
+      this.sand.clear();
       if (this.round().sparkle === 'shining') this.round.update((r) => ({ ...r, sparkle: 'none' }));
     }
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopSand();
+    this.sand.stop();
     this.round.set(this.fresh());
     this.status.set(null);
     this.levelCompletion.reset();
@@ -441,7 +442,7 @@ export class Potions {
   }
 
   private brew(round: Round) {
-    this.stopSand();
+    this.sand.stop();
     const stars = potionStars(round.fizzles);
     const streak = stars === 3 ? round.streak + 1 : 0;
     const moon = round.undos === 0 && round.fizzles === 0;
@@ -549,19 +550,14 @@ export class Potions {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.sandRemaining = Math.max(0, this.sandDue - Date.now());
-      this.stopSand();
-    }
+    this.sand.hold('coach');
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
-    const round = this.round();
-    if (round.sparkle === 'shining' && round.phase === 'ready' && !this.document.hidden)
-      this.armSand();
+    this.sand.release('coach');
     this.armIdle();
     requestAnimationFrame(() =>
       this.host.nativeElement.querySelector<HTMLElement>('.help')?.focus({ preventScroll: true }),
@@ -579,40 +575,7 @@ export class Potions {
     const seconds = hourglassSeconds(this.pace(), this.potion().values.length);
     if (!seconds) return;
     this.round.update((round) => ({ ...round, sparkle: 'shining' }));
-    this.sandRemaining = seconds * 1000;
-    this.armSand();
-  }
-
-  private armSand() {
-    clearInterval(this.tick);
-    this.sandDue = Date.now() + this.sandRemaining;
-    const count = () => {
-      const left = Math.max(0, this.sandDue - Date.now());
-      this.secondsLeft.set(Math.ceil(left / 1000));
-      if (left > 0) return;
-      this.stopSand();
-      this.round.update((round) => ({ ...round, sparkle: 'faded' }));
-      this.status.set({ key: 'sandOut' });
-      this.sounds.play('sand');
-    };
-    count();
-    this.tick = setInterval(count, 250);
-  }
-
-  private stopSand() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-  }
-
-  protected visibilityChanged() {
-    if (this.coachOpen() || this.round().sparkle !== 'shining' || this.round().phase === 'complete')
-      return;
-    if (this.document.hidden && this.tick) {
-      this.sandRemaining = Math.max(0, this.sandDue - Date.now());
-      this.stopSand();
-    } else if (!this.document.hidden && !this.tick && this.round().phase !== 'brewed') {
-      this.armSand();
-    }
+    this.sand.start(seconds);
   }
 
   /** Keys 1–4 pick bottles, + − × ÷ (or * / :) pick spells, Backspace undoes a mix. */
