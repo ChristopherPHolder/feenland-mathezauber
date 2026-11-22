@@ -52,6 +52,7 @@ import {
   meadowPosition,
   meadowStage,
   meadowStages,
+  mixUp,
   POINTS,
   Question,
   questionHelp,
@@ -387,6 +388,25 @@ export class Meadow {
       });
       this.startClock();
       this.focus('.tally-button');
+    } else if (sheet.plan.fix) {
+      this.patch({
+        index,
+        phase: 'chart',
+        count: null,
+        values: sheet.values,
+        drawn: mixUp(sheet.values, sheet.plan, this.random),
+        questions: [],
+        question: 0,
+        missed: null,
+        encored: false,
+        entry: '',
+        slips: 0,
+        help: null,
+        wrong: [],
+        reward: null,
+        note: { key: 'fixIntro' },
+      });
+      this.focusChart();
     } else {
       this.patch({
         index,
@@ -519,9 +539,14 @@ export class Meadow {
       top: axisTop(plan, values),
     };
     this.patch({ made });
-    if (plan.draw) {
+    if (plan.fix) {
+      // Fern draws this chart from the child's tally, with one mistake to find.
+      const drawn = mixUp(values, plan, this.random);
+      this.patch({ phase: 'chart', count, values, drawn, note: { key: 'fixIntro' } });
+      this.focusChart();
+    } else if (plan.draw) {
       this.patch({ phase: 'chart', count, values, drawn: values.map(() => 0), note });
-      this.focus(plan.chart === 'bar' ? '.track' : '.tool:not([disabled])');
+      this.focusChart();
     } else {
       this.patch({
         phase: 'ask',
@@ -550,6 +575,19 @@ export class Meadow {
     const round = this.round();
     if (round.phase !== 'chart' || round.reward) return;
     const mistakes = chartMistakes(round.drawn, round.values);
+    if (mistakes.length && this.plan().fix) {
+      // Finding Fern's mistake is the task: the help names the rule, never the row.
+      this.sounds.play('oops');
+      this.patch({
+        slips: round.slips + 1,
+        streak: 0,
+        wrong: [],
+        help: null,
+        counters: { ...round.counters, slips: round.counters.slips + 1 },
+        note: { key: round.slips ? 'fixWrongAgain' : 'fixWrong' },
+      });
+      return;
+    }
     if (mistakes.length) {
       const first = mistakes[0];
       this.sounds.play('oops');
@@ -586,7 +624,7 @@ export class Meadow {
   protected type(digit: number) {
     if (this.phase() !== 'ask' || this.picking() || this.round().reward) return;
     const entry = this.round().entry;
-    if (entry.length >= 2) return;
+    if (entry.length >= 3) return;
     this.patch({ entry: entry === '0' ? String(digit) : entry + digit });
   }
 
@@ -651,7 +689,15 @@ export class Meadow {
       wrong: [],
       entry: '',
       counters: { ...round.counters, rights: round.counters.rights + 1 },
-      note: { key: chart ? 'chartRight' : firstTry ? 'right' : 'rightAgain' },
+      note: {
+        key: chart
+          ? this.plan().fix
+            ? 'fixRight'
+            : 'chartRight'
+          : firstTry
+            ? 'right'
+            : 'rightAgain',
+      },
     });
     if (this.guide.add() >= GUIDED_ANSWERS) this.learning.set(false);
     this.sounds.play('right', streak);
@@ -745,11 +791,14 @@ export class Meadow {
     const kinds = this.kinds();
     const a = kinds[question.a];
     const b = kinds[question.b];
+    const c = kinds[question.c ?? -1];
     const values = {
       a: a ? this.of(a) : '',
       b: b ? this.of(b) : '',
+      c: c ? this.of(c) : '',
       pa: a ? this.plural(a) : '',
       pb: b ? this.plural(b) : '',
+      pc: c ? this.plural(c) : '',
     };
     const keys: Record<Question['kind'], MeadowMessageKey> = {
       howMany: 'qHowMany',
@@ -758,6 +807,8 @@ export class Meadow {
       more: 'qMore',
       pair: 'qPair',
       total: 'qTotal',
+      together: 'qTogether',
+      fewer: 'qFewer',
     };
     return this.t(keys[question.kind], values);
   }
@@ -785,8 +836,17 @@ export class Meadow {
     const help = this.round().help;
     const question = this.question();
     if (!help || !question) return '';
-    const a = this.kinds()[question.a];
-    return this.t(help.key, { pa: a ? this.plural(a) : '', n: this.plan().scale });
+    const name = (index: number | undefined) => {
+      const kind = this.kinds()[index ?? -1];
+      return kind ? this.plural(kind) : '';
+    };
+    return this.t(help.key, {
+      pa: name(question.a),
+      pb: name(question.b),
+      pc: name(question.c),
+      px: name(help.forgot),
+      n: this.plan().scale,
+    });
   }
 
   protected tallyLabel(index: number) {
@@ -893,6 +953,10 @@ export class Meadow {
     clearInterval(this.ticker);
     this.ticker = undefined;
     this.ticking.set(false);
+  }
+
+  private focusChart() {
+    this.focus(this.plan().chart === 'bar' ? '.track' : '.tool:not([disabled])');
   }
 
   private focusAnswer() {

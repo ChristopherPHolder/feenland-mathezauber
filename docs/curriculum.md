@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 257 selectable levels across nineteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 259 selectable levels across nineteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -235,16 +235,18 @@ Each level is one sprite. Questions come from `duel-questions.ts`, and every top
 
 `duel-balance.spec.ts` plays 300 duels per sprite with a child model (first try right 90 %, 80 % and 68 % at the three steps, a little lower on later sprites; 4 s thinking plus 1.6 s per step and 0.3 s per sprite) and checks the lengths: a typical child needs about 2.3 minutes (15–19 sums) for every sprite and 3.7 minutes (22 sums) for Grumble, about 1.6 minutes with the weak-spot dragon. On Relaxed such a child wins 90–96 % of the sprites and 72 % of the Grumble duels; a strong child reaches the top step for about 40 % of the sums. Run it with `BALANCE=1` to print the table.
 
-### The Meadow Count: 10 levels (`pages/meadow/meadow-levels.ts`)
+### The Meadow Count: 12 levels (`pages/meadow/meadow-levels.ts`)
 
-| Topic          | Levels, easiest first                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tally          | tally marks (count in bundles of five) · read the tally (Fern's finished tallies to 17)                                       |
-| Picture charts | picture chart (1 picture = 1) · two to a picture (1 picture = 2, half pictures)                                               |
-| Bar charts     | bar chart (draw bars from the tally) · read the bars (most, fewest, how many) · bigger meadow (axes in twos and fives, to 40) |
-| Questions      | how many more? · altogether · ranger master (mixed; needs three stars)                                                        |
+| Topic          | Levels, easiest first                                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tally          | tally marks (count in bundles of five) · read the tally (Fern's finished tallies to 17)                                                                          |
+| Picture charts | picture chart (1 picture = 1) · two to a picture (1 picture = 2, half pictures)                                                                                  |
+| Bar charts     | bar chart (draw bars from the tally) · read the bars (most, fewest, how many) · bigger meadow (axes in twos and fives, to 40)                                    |
+| Questions      | how many more? · altogether · Fern’s mix-up (find and fix the wrong row) · two steps (axes in 2s, 5s and 10s, to 100) · ranger master (mixed; needs three stars) |
 
 The first data game. A round is three pages: two counts and one of Fern's finished sheets to read. On a count, creatures cross the meadow path one by one; each tap on a tally button counts the creature of that kind that has been on the path the longest, and a tap no creature matches adds no mark, so the tally only becomes less exact when a creature slips past. The pace (No rush, Relaxed 3.4 s, Normal 2.5 s, Fast 2.1 s between creatures) is remembered; No rush lets every creature wait in front of Fern until it is counted. Fast was 1.8 s at first, but a child model (one tap at a time, a reaction time that grows with the number of buttons) gave a typical 7-year-old a perfect count only 13–24 % of the time; at 2.1 s it is about 55–70 %. The child then draws the chart from their own tally (picture rows with +, − and a ½ picture, or bars dragged to whole numbers), and Fern's questions are worked out from that tally (`makeQuestions`), so the counting matters; a question a tie can't answer becomes "how many". Sheet numbers always have one clear biggest and one clear smallest, and a count stays at 21 creatures or fewer. Help never shows a number: a wrong chart names the creature to check and lights its tally row, a wrong "how many more" lights both bars with a gap marker, and adding the two or typing the bigger number gets its own hint. On scaled charts, typing the number of pictures, leaving out the half picture or counting the lines of an axis in 2s or 5s each get a rule hint, and while drawing a bar on such an axis the bar shows no number, so the child reads the height off the axis. The first question missed on a page comes back once at the end of that page as a new question of the same kind about other creatures (most and least swap, a missed total asks for a pair). A picture row's label sits in a chip behind a ruled line, so it can't be counted as a picture. Three first-try answers bring the fireflies (double points until a slip). Round stars come from first-try answers and charts: all but one for three, seven in ten for two. About one count in four, a moon moth flutters past for the field guide.
+
+Fern’s mix-up (`meadow-11`, round 3 of the game, issue #324) follows the German Klasse 3 _Daten_ goal of spotting a chart that doesn't match its data: on every page Fern draws the chart from a tally (the child's own count first, then her finished tallies) with one row a step off (`mixUp`: one picture, one line of the axis, or one or two on an axis in ones), and the child finds and fixes it with the same −, + and ½ buttons or bar sliders. A wrong check names the rule ("check each row against the tally") and never lights or shakes the wrong row. Two steps (`meadow-12`) follows US 3.MD.3: "How many more frogs and snails together than butterflies?" and "How many fewer …?" (`together`, `fewer`) on bars in 2s, 5s and 10s up to 100. Help names the step that was missed (only the two added, or one creature left out) without its result. Ranger master now has one two-step question and one of Fern's mix-ups. Answers take up to three digits. The level numbers stay as ids: Ranger master keeps `meadow-10` and is still the last card.
 
 ### The Glass Workshop: 13 levels (`pages/glass/glass-levels.ts`)
 
