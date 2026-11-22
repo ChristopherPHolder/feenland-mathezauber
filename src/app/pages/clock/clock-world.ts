@@ -54,6 +54,10 @@ const FLAME_NEW = new Color('#ffb347');
 const FLAME_LOW = new Color('#ff5a36');
 
 /** Friend `index` of `count` on the balcony floor. */
+const NUMBER_INK = new Color(INK);
+/** A deep gold that still reads on the glowing cream face. */
+const NUMBER_GOLD = new Color('#9a5c00');
+
 export function balconySpot(index: number, count: number) {
   const slots = Math.max(count, 7);
   const x = -1.5 + ((index + 0.5) / slots) * 3;
@@ -97,6 +101,9 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private readonly hourMaterial: MeshStandardMaterial;
   private readonly lights: Mesh[] = [];
   private readonly lightMaterials: MeshStandardMaterial[] = [];
+  /** The face's numbers: ink, turning gold in Golden Hour. */
+  private readonly numberMaterials: MeshBasicMaterial[] = [];
+  private readonly numberPlanes: Mesh[] = [];
   private readonly glow: Mesh;
   private readonly bell = new Group();
   private readonly gears: Mesh[] = [];
@@ -337,6 +344,16 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       6,
       dt,
     );
+    // ... and the numbers turn gold and swell a little, one after another round the face.
+    const tint = frame.golden ? NUMBER_GOLD : NUMBER_INK;
+    const mix = calm ? 1 : 1 - Math.exp(-6 * dt);
+    this.numberMaterials.forEach((material, index) => {
+      material.color.lerp(tint, mix);
+      const swell = frame.golden && !calm ? 1.12 + Math.sin(t * 3 - index * 0.52) * 0.06 : 1;
+      this.numberPlanes[index].scale.setScalar(
+        approach(this.numberPlanes[index].scale.x, swell, 8, dt),
+      );
+    });
 
     // A wrong time: the face wobbles; a right one: the bell swings and sparkles fly.
     this.face.rotation.z = calm ? 0 : shake(t, this.wobbleAt, 0.5, 0.05);
@@ -493,11 +510,17 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     // Numbers and the five-minute lights beside them.
     for (let n = 1; n <= 12; n++) {
       const angle = n * 30 * DEG;
-      const label = new TextLabel(String(n), { ink: INK, width: 128, height: 128 });
-      const plane = new Mesh(
-        new PlaneGeometry(0.2, 0.2),
-        new MeshBasicMaterial({ map: label.texture, transparent: true, depthWrite: false }),
-      );
+      // Drawn white and tinted by the material, so Golden Hour can turn them gold.
+      const label = new TextLabel(String(n), { ink: '#ffffff', width: 128, height: 128 });
+      const numberMaterial = new MeshBasicMaterial({
+        map: label.texture,
+        color: INK,
+        transparent: true,
+        depthWrite: false,
+      });
+      const plane = new Mesh(new PlaneGeometry(0.2, 0.2), numberMaterial);
+      this.numberMaterials.push(numberMaterial);
+      this.numberPlanes.push(plane);
       plane.position.set(Math.sin(angle) * 0.68, Math.cos(angle) * 0.68, 0.015);
       this.face.add(plane);
       const material = new MeshStandardMaterial({

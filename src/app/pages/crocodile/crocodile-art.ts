@@ -125,6 +125,136 @@ import type { HatId } from './crocodile-score';
             fill="#f4b740"
           />
         }
+        @case ('lily') {
+          <svg:path
+            d="M-17 2 A17 5 0 1 0 17 2 A17 5 0 0 0 3 -2.6 L0 2 L-3 -2.6 A17 5 0 0 0 -17 2z"
+            fill="#8fd36a"
+            stroke="#2d7a46"
+            stroke-width="1.2"
+          />
+          <svg:path d="M0 -1 Q-9 -6 -10 -14 Q-3 -10 0 -1z" fill="#ff8fb6" />
+          <svg:path d="M0 -1 Q9 -6 10 -14 Q3 -10 0 -1z" fill="#ff8fb6" />
+          <svg:path d="M0 -1 Q-5 -10 0 -20 Q5 -10 0 -1z" fill="#ffb3cd" />
+          <svg:circle cx="0" cy="-4" r="2.6" fill="#f4b740" />
+        }
+        @case ('explorer') {
+          <svg:ellipse cx="0" cy="2" rx="19" ry="4.5" fill="#b9853f" />
+          <svg:path d="M-12 1 Q-12 -19 0 -19 Q12 -19 12 1z" fill="#e2bd78" />
+          <svg:rect x="-12" y="-5" width="24" height="4.5" fill="#7a4a1c" />
+          <svg:circle cx="0" cy="-19" r="2.2" fill="#b9853f" />
+        }
+        @case ('bobble') {
+          <svg:path d="M-13 1 Q-14 -18 0 -18 Q14 -18 13 1z" fill="#4aa3ff" />
+          <svg:path d="M-11 -9 H11 M-12.5 -4 H12.5" stroke="#bfe0ff" stroke-width="2" />
+          <svg:rect x="-14.5" y="-2" width="29" height="7" rx="3.5" fill="#2d6fc2" />
+          <svg:circle cx="0" cy="-20" r="5.5" fill="#ffd166" />
+        }
+        @case ('sailor') {
+          <svg:path
+            d="M-15 3 L-13 -7 Q0 -13 13 -7 L15 3z"
+            fill="#ffffff"
+            stroke="#172555"
+            stroke-width="1.5"
+          />
+          <svg:rect x="-14.5" y="-2" width="29" height="5" fill="#2d6fc2" />
+          <svg:path d="M10 3 l3 7 M13 3 l4 6" stroke="#2d6fc2" stroke-width="2.2" />
+          <svg:path
+            d="M0 -10 v6 M-2.5 -8 h5 M-3 -5.5 Q0 -3 3 -5.5"
+            fill="none"
+            stroke="#e0457b"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        }
+        @case ('viking') {
+          <svg:path
+            d="M-11 -6 Q-23 -8 -21 -24 Q-17 -13 -9 -12z"
+            fill="#f3e3c3"
+            stroke="#a8916a"
+            stroke-width="1.2"
+          />
+          <svg:path
+            d="M11 -6 Q23 -8 21 -24 Q17 -13 9 -12z"
+            fill="#f3e3c3"
+            stroke="#a8916a"
+            stroke-width="1.2"
+          />
+          <svg:path d="M-12 3 Q-12 -16 0 -16 Q12 -16 12 3z" fill="#9aa7b8" />
+          <svg:path d="M-2 -16 h4 v19 h-4z" fill="#7d8a9c" />
+          <svg:rect x="-13" y="-1" width="26" height="4.5" rx="1.5" fill="#f4b740" />
+          <svg:circle cx="-7" cy="1.2" r="1.1" fill="#c98a00" />
+          <svg:circle cx="7" cy="1.2" r="1.1" fill="#c98a00" />
+        }
+        @case ('chef') {
+          <svg:rect
+            x="-10"
+            y="-9"
+            width="20"
+            height="12"
+            rx="1.5"
+            fill="#ffffff"
+            stroke="#9fb0c6"
+            stroke-width="1.5"
+          />
+          <svg:path
+            d="M-10 -8 Q-17 -10 -14 -17 Q-12 -24 -5 -21 Q0 -28 5 -21 Q12 -24 14 -17 Q17 -10 10 -8z"
+            fill="#ffffff"
+            stroke="#9fb0c6"
+            stroke-width="1.5"
+          />
+          <svg:path d="M-5 -8 v10 M0 -8 v10 M5 -8 v10" stroke="#dbe3ee" stroke-width="1.2" />
+        }
+        @case ('jester') {
+          <svg:path d="M-13 -2 Q-18 -14 -22 -21 Q-8 -17 0 -2z" fill="#e0457b" />
+          <svg:path d="M13 -2 Q18 -14 22 -21 Q8 -17 0 -2z" fill="#5a4fcf" />
+          <svg:path d="M-6 -2 Q-1 -18 1 -28 Q6 -14 6 -2z" fill="#3a8f55" />
+          <svg:path
+            d="M-14 -3 H14 V3 H-14z M-14 3 l3.5 -6 3.5 6 3.5 -6 3.5 6 3.5 -6 3.5 6 3.5 -6 3.5 6"
+            fill="#f4b740"
+          />
+          <svg:circle cx="-22" cy="-21" r="2.6" fill="#f4b740" />
+          <svg:circle cx="22" cy="-21" r="2.6" fill="#f4b740" />
+          <svg:circle cx="1" cy="-28" r="2.6" fill="#f4b740" />
+        }
+        @case ('cowboy') {
+          <svg:path d="M-9 0 L-9 -12 Q-5 -16 0 -12 Q5 -16 9 -12 L9 0z" fill="#a0612b" />
+          <svg:rect x="-9" y="-5" width="18" height="3.5" fill="#5a3415" />
+          <svg:path d="M-22 -4 Q-17 3 0 3 Q17 3 22 -4 Q19 6 0 6.5 Q-19 6 -22 -4z" fill="#7d4a1f" />
+          <svg:path d="M-3 -4.5 l1.2 -1.6 1.8 1.6 1.8 -1.6 1.2 1.6" fill="none" stroke="#f4b740" />
+        }
+        @case ('cake') {
+          <svg:ellipse cx="0" cy="3" rx="15" ry="3" fill="#dfe6f2" />
+          <svg:rect x="-11" y="-9" width="22" height="12" rx="2" fill="#f6c28b" />
+          <svg:rect x="-11" y="-3.5" width="22" height="2" fill="#c97b3e" />
+          <svg:path
+            d="M-11 -9 H11 V-6 Q9.5 -3 8 -6 Q6 -2.5 4 -6 Q2 -3 0 -6 Q-2 -2.5 -4 -6 Q-6 -3 -8 -6 Q-9.5 -3 -11 -6z"
+            fill="#ff8fb6"
+          />
+          <svg:rect x="-1.5" y="-18" width="3" height="9" rx="1" fill="#4aa3ff" />
+          <svg:path d="M0 -25 Q3.5 -21 0 -18.5 Q-3.5 -21 0 -25z" fill="#f4b740" />
+          <svg:circle cx="-6" cy="-10" r="1.8" fill="#e0457b" />
+          <svg:circle cx="6" cy="-10" r="1.8" fill="#e0457b" />
+        }
+        @case ('unicorn') {
+          <svg:path
+            d="M-14 -7 L-16 -17 L-8 -10z"
+            fill="#ffffff"
+            stroke="#c9b6e8"
+            stroke-width="1.2"
+          />
+          <svg:path d="M14 -7 L16 -17 L8 -10z" fill="#ffffff" stroke="#c9b6e8" stroke-width="1.2" />
+          <svg:path d="M-15 3 Q0 -12 15 3" fill="none" stroke="#a78bfa" stroke-width="4" />
+          <svg:path d="M-5 -3 L0 -32 L5 -3z" fill="#f4b740" />
+          <svg:path
+            d="M-4.4 -8 L4.6 -11 M-3.4 -15 L3.6 -18 M-2.2 -22 L2.4 -24.5"
+            stroke="#c98a00"
+            stroke-width="1.4"
+          />
+          <svg:circle cx="-9" cy="-3.5" r="2.6" fill="#ff8fb6" />
+          <svg:circle cx="9" cy="-3.5" r="2.6" fill="#ff8fb6" />
+          <svg:circle cx="-9" cy="-3.5" r="1" fill="#ffd166" />
+          <svg:circle cx="9" cy="-3.5" r="1" fill="#ffd166" />
+        }
       }
     </ng-template>`,
   imports: [NgTemplateOutlet],

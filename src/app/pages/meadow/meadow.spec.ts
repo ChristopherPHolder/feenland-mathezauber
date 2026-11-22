@@ -5,11 +5,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
+import { GameMusic } from '../../shared/game-music';
 import { Meadow } from './meadow';
 import type { CountState } from './meadow-count';
 import { Question, Sheet } from './meadow-levels';
 import { meadowTranslations } from './meadow-messages';
 import { MeadowScores } from './meadow-scores';
+import { MeadowSounds } from './meadow-sounds';
 
 const en = meadowTranslations.en;
 
@@ -124,12 +126,15 @@ describe('The Meadow Count', () => {
     localStorage.clear();
     vi.useFakeTimers();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('opens on a level card with every level, the pace choice and the field guide', () => {
     const fixture = setup('meadow-3');
     const pills = element(fixture).querySelectorAll('.level-pill');
-    expect(pills).toHaveLength(10);
+    expect(pills).toHaveLength(12);
     expect(pills[2].getAttribute('aria-current')).toBe('page');
     expect(element(fixture).querySelectorAll('.pace-choice input')).toHaveLength(4);
     expect(element(fixture).querySelectorAll('.sticker')).toHaveLength(7);
@@ -138,6 +143,7 @@ describe('The Meadow Count', () => {
 
   it('counts each creature with a tap on its button, bundling the fifth mark', () => {
     const fixture = setup('meadow-1');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MeadowSounds), 'play');
     start(fixture);
     expect(status(fixture)).toBe(en.statusCountWait);
     advance(fixture, 1000);
@@ -151,6 +157,9 @@ describe('The Meadow Count', () => {
     expect(internals(fixture).round().count!.tally[walker.category]).toBe(1);
     expect(tallyButtons(fixture)[walker.category].getAttribute('aria-label')).toContain('1');
     expect(points(fixture)).toBe(2);
+    // A soft "uh-oh" for the wrong button, a pencil stroke for the first mark.
+    expect(sounds).toHaveBeenCalledWith('oops');
+    expect(sounds).toHaveBeenLastCalledWith('tick', 1);
     expect(TestBed.inject(MeadowScores).stickers()).toContain(walker.kind);
     countAll(fixture);
     expect(internals(fixture).round().phase).toBe('ask');
@@ -211,6 +220,72 @@ describe('The Meadow Count', () => {
     const before = points(fixture);
     answer(fixture);
     expect(points(fixture)).toBe(before + 4);
+  });
+
+  it('has the child find and fix the one row Fern got wrong, without naming it', () => {
+    const fixture = setup('meadow-11');
+    start(fixture);
+    finishCount(fixture, [3, 6, 5]);
+    const round = internals(fixture).round();
+    expect(round.phase).toBe('chart');
+    expect(status(fixture)).toBe(en.fixIntro);
+    expect(element(fixture).querySelector('.sheet-title')!.textContent!.trim()).toBe(en.fixTitle);
+    const [wrong] = round.drawn.flatMap((value, i) => (value === round.values[i] ? [] : [i]));
+    expect(round.drawn.filter((value, i) => value !== round.values[i])).toHaveLength(1);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.fixWrong);
+    // No row lights up or shakes: finding it is the job.
+    expect(element(fixture).querySelector('.tally-card .row.lit, .draw-chart .wrong')).toBeNull();
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.fixWrongAgain);
+    const tools = element(fixture).querySelectorAll('.draw-chart .row')[wrong];
+    const button = round.drawn[wrong] > round.values[wrong] ? 0 : 1;
+    tools.querySelectorAll<HTMLButtonElement>('.tool')[button].click();
+    fixture.detectChanges();
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.fixRight);
+    advance(fixture, 1600);
+    expect(internals(fixture).round().phase).toBe('ask');
+    // Fern's own sheets come with their mix-up too.
+    internals(fixture).round.update((r) => ({ ...r, phase: 'page' }));
+    (fixture.componentInstance as unknown as { nextPage(): void }).nextPage();
+    fixture.detectChanges();
+    const next = internals(fixture).round();
+    expect(next.phase).toBe('chart');
+    expect(next.drawn).not.toEqual(next.values);
+  });
+
+  it('asks two-step questions and names the missing step without the answer', () => {
+    const fixture = setup('meadow-12');
+    start(fixture);
+    finishCount(fixture, [8, 4, 6]);
+    drawChart(fixture, [8, 4, 6]);
+    element(fixture).querySelector<HTMLButtonElement>('.check')!.click();
+    advance(fixture, 1600);
+    internals(fixture).round.update((r) => ({ ...r, question: 1 }));
+    fixture.detectChanges();
+    const question = internals(fixture).round().questions[1];
+    expect(question.kind).toBe('together');
+    const kinds = internals(fixture).round().sheets[0].kinds;
+    const plural = (i: number) => en[`${kinds[i]}s` as keyof typeof en];
+    expect(element(fixture).querySelector('.question')!.textContent).toContain(
+      en.qTogether
+        .replace('{pa}', plural(question.a))
+        .replace('{pb}', plural(question.b))
+        .replace('{pc}', plural(question.c!)),
+    );
+    const values = [8, 4, 6];
+    type(fixture, values[question.a] + values[question.b]);
+    const help = element(fixture).querySelector('.ask .status')!.textContent!;
+    expect(help).toContain(plural(question.c!));
+    expect(help).not.toMatch(/\d/);
+    expect(element(fixture).querySelectorAll('.read-chart .column.lit')).toHaveLength(3);
+    answer(fixture);
+    expect(internals(fixture).round().questions[1].answer).toBe(question.answer);
+    expect(status(fixture)).toBe(en.rightAgain);
   });
 
   it('asks one more question like a missed one at the end of the page', () => {
@@ -278,8 +353,14 @@ describe('The Meadow Count', () => {
   });
 
   it('plays a whole round to the notebook page with stars and fireflies', () => {
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('meadow-3');
+    expect(play).toHaveBeenLastCalledWith('meadow', 0);
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(MeadowSounds), 'play');
     start(fixture);
+    expect(play).toHaveBeenLastCalledWith('meadow', 1);
     let fireflies = false;
     for (let sheet = 0; sheet < 3; sheet++) {
       const round = internals(fixture).round();
@@ -318,6 +399,13 @@ describe('The Meadow Count', () => {
       mastered: true,
     });
     expect(TestBed.inject(MeadowScores).best()['meadow-3']).toBe(internals(fixture).round().score);
+    // The fireflies and the last page turn the band up; the end is the three-star fanfare.
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(sounds).toHaveBeenCalledWith('fireflies');
+    expect(sounds).toHaveBeenCalledWith('last');
+    expect(win).toHaveBeenCalledOnce();
+    expect(win).toHaveBeenCalledWith(3);
+    expect(sounds).toHaveBeenCalledWith('best', 0, expect.any(Number));
   });
 
   it('remembers the pace and spots the moon moth for the field guide', () => {
@@ -342,16 +430,20 @@ describe('The Meadow Count', () => {
   });
 
   it('pauses the creatures while the ? film is open', () => {
+    const pause = vi.spyOn(GameMusic.prototype, 'pause');
+    const resume = vi.spyOn(GameMusic.prototype, 'resume');
     const fixture = setup('meadow-1');
     localStorage.setItem('feenland.meadow-pace.v1', 'fast');
     start(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.help')!.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).not.toBeNull();
+    expect(pause).toHaveBeenCalledOnce();
     advance(fixture, 20000);
     expect(internals(fixture).round().count!.sent).toBe(0);
     element(fixture).querySelector<HTMLButtonElement>('ui-coach-dialog .button')!.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+    expect(resume).toHaveBeenCalledOnce();
   });
 });

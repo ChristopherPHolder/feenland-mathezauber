@@ -13,6 +13,8 @@ export interface Countdown {
   readonly secondsLeft: Signal<number>;
   /** Share of the time left, from 1 down to 0; 0 when there is no countdown. */
   readonly share: Signal<number>;
+  /** Whether it is counting down right now: not stopped, held, hidden or run out. */
+  readonly running: Signal<boolean>;
   /** Starts counting down from `seconds`; 0 clears the timer. Replaces any countdown. */
   start(seconds: number): void;
   /** Stops counting without running out; `total` stays, so the timer still shows. */
@@ -32,6 +34,7 @@ export function countdown(onEnd: () => void): Countdown {
   const document = inject(DOCUMENT);
   const total = signal(0);
   const left = signal(0);
+  const running = signal(false);
   const holds = new Set<string>();
   let remaining = 0;
   let due = 0;
@@ -43,6 +46,7 @@ export function countdown(onEnd: () => void): Countdown {
     remaining = Math.max(0, due - Date.now());
     clearInterval(tick);
     tick = undefined;
+    running.set(false);
   };
   const count = () => {
     const ms = Math.max(0, due - Date.now());
@@ -51,12 +55,14 @@ export function countdown(onEnd: () => void): Countdown {
     live = false;
     clearInterval(tick);
     tick = undefined;
+    running.set(false);
     onEnd();
   };
   const arm = () => {
     if (!live || tick !== undefined || holds.size || document.hidden) return;
     due = Date.now() + remaining;
     tick = setInterval(count, TICK_MS);
+    running.set(true);
     count();
   };
   const stop = () => {
@@ -74,6 +80,7 @@ export function countdown(onEnd: () => void): Countdown {
     total: total.asReadonly(),
     secondsLeft: computed(() => Math.ceil(left() / 1000)),
     share: computed(() => (total() ? Math.min(1, left() / (total() * 1000)) : 0)),
+    running: running.asReadonly(),
     start(seconds: number) {
       stop();
       total.set(seconds);

@@ -9,6 +9,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +22,7 @@ import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -129,6 +131,8 @@ const REWARD_WAIT_3D = 1;
 /** How long the reward shows before the next treat comes. */
 const SOLVE_DELAY = 2600;
 const IDLE_MS = 6000;
+/** Share of the daylight gone when the band starts to hurry. */
+const SUN_HURRY = 0.8;
 const CHEERS: readonly MarketMessageKey[] = ['cheer1', 'cheer2', 'cheer3'];
 /** Olli's spoken cheers; "Ka-ching!" stays a sound. */
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
@@ -166,7 +170,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     MarketPiggyPocket,
     DragToZone,
   ],
-  providers: [MarketSounds, MarketVoice],
+  providers: [GameMusic, MarketSounds, MarketVoice],
   templateUrl: './market.html',
   styleUrls: ['./market.css', './market-play.css', './market-voice.css'],
   host: {
@@ -180,6 +184,7 @@ export class Market {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
+  private readonly music = inject(GameMusic);
   protected readonly voice = inject(MarketVoice);
   protected readonly scores = inject(MarketScores);
   private readonly room = inject(RoomStore);
@@ -369,8 +374,13 @@ export class Market {
       this.step() === 'change' ||
       this.step() === 'need',
   );
-  /** Change and till turns have no purse to look at: the note in hand is all that matters. */
-  protected readonly showPurse = computed(() => this.step() !== 'change' && this.step() !== 'give');
+  /**
+   * Change and till turns have no purse to look at, and adding up a list doesn't need it either:
+   * hiding it keeps the number pad in view on a sideways phone.
+   */
+  protected readonly showPurse = computed(
+    () => this.step() !== 'change' && this.step() !== 'give' && this.step() !== 'total',
+  );
   protected readonly film = computed(() =>
     filmFor(
       this.freeTrip()
@@ -477,8 +487,14 @@ export class Market {
   private idleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    // The last of the daylight: the band hurries.
+    this.music.follow(this.sun, { hurry: (total) => total * (1 - SUN_HURRY) });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The musette plays softly on the level page and the free trip's shelves.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('market', 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -548,6 +564,7 @@ export class Market {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.newTreats.set(0);
+    this.music.play('market', 1);
     this.sounds.play('start');
     this.startSun();
     this.beginTurn();
@@ -765,6 +782,7 @@ export class Market {
       streak: 0,
       golden: false,
     }));
+    this.music.intensity(1);
     this.status.set({ key, values });
     // The hint, never the answer: no hint carries an amount the child has to work out.
     this.voice.say(this.t(key, values));
@@ -851,7 +869,12 @@ export class Market {
     if (this.guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');
-    this.sounds.play('chime', streak * 2);
+    this.sounds.play('chime', streak);
+    if (!round.golden && golden) {
+      // The golden streak: a run up the scale and the whole band joins in.
+      this.music.streak(streak);
+      this.music.intensity(2);
+    }
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
 
@@ -896,7 +919,8 @@ export class Market {
     this.newBest.set(result.best);
     this.pocket.set(this.freeTrip() ? 0 : this.piggy.earn(pocketFor(this.stars())));
     this.newTreats.set(result.fresh);
-    this.sounds.play('win');
+    const fanfare = this.music.win(this.stars()) / 1000;
+    if (result.best) this.sounds.play('best', 0, fanfare);
     this.status.set(null);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
@@ -919,10 +943,12 @@ export class Market {
     this.voice.stop();
     this.sun.hold('coach');
     this.coaching.set(true);
+    this.music.pause();
   }
 
   protected closeHelp() {
     this.coaching.set(false);
+    this.music.resume();
     this.sun.release('coach');
     if (this.round().phase === 'shop') this.armIdle();
   }

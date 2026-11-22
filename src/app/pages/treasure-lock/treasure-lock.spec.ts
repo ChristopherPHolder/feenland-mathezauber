@@ -5,10 +5,19 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { lockTranslations } from './lock-messages';
 import { bestPath, cast, LockPuzzle, spellText } from './lock-puzzles';
 import { LockScores } from './lock-scores';
 import { TreasureLock } from './treasure-lock';
+
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
 
 const en = lockTranslations.en;
 
@@ -99,6 +108,7 @@ describe('the treasure lock game', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('teaches the trick, opens six chests in the fewest hops and records three stars', () => {
@@ -108,7 +118,11 @@ describe('the treasure lock game', () => {
     expect(element.textContent).toContain('Level 4 of 9');
     expect(element.querySelectorAll('.level-pill').length).toBe(9);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
+    const play = vi.spyOn(GameMusic.prototype, 'play');
+    const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
+    const win = vi.spyOn(GameMusic.prototype, 'win');
     start(fixture);
+    expect(play).toHaveBeenLastCalledWith('treasure', 1);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('tens');
     expect([...element.querySelectorAll('.spell')].map((b) => b.textContent!.trim())).toEqual([
       '+10',
@@ -124,6 +138,10 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
     expect(element.textContent).toContain('18 golden keys');
     expect(warm).toHaveBeenCalledTimes(6);
+    // A fever of perfect chests and the big chest bring the whole band in; the end is a real
+    // winner's fanfare with the crowd.
+    expect(intensity).toHaveBeenCalledWith(2);
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['treasure-lock-4']).toBe(3);
     expect(progress.mastered).toContain('treasure-lock-4');
@@ -341,7 +359,13 @@ describe('the treasure lock game', () => {
     start(fixture);
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.hourglass')).not.toBeNull();
-    vi.advanceTimersByTime(60_000);
+    const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
+    const tick = vi.spyOn(GameMusic.prototype, 'tick');
+    step(fixture, 60_000);
+    // The band hurried and the clock ticked through the last seconds, then calmed down.
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
+    expect(tick.mock.calls).toEqual([[false], [false], [true]]);
     fixture.detectChanges();
     expect(element.querySelector('.status')!.textContent).toContain(en.sandOut);
     solve(fixture);

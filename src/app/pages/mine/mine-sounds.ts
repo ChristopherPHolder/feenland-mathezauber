@@ -1,10 +1,12 @@
 import { Injectable } from '@angular/core';
-import { SoundEffects } from '../../shared/sound-effects';
+import { midiToHz } from '../../core/audio/notes';
+import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 
 export type MineSound =
   | 'start'
   | 'clink'
   | 'tick'
+  | 'key'
   | 'pour'
   | 'fuse'
   | 'crack'
@@ -13,253 +15,241 @@ export type MineSound =
   | 'bump'
   | 'slip'
   | 'out'
+  | 'light'
   | 'chime'
   | 'roll'
   | 'lode'
-  | 'win';
+  | 'treasure'
+  | 'best';
 
-/** Partials of a struck glass or bell, as multiples of its pitch: inharmonic, so it rings. */
-const GLASS = [1, 2.32, 4.25, 6.63] as const;
-const BELL = [1, 2.0, 2.76, 5.4] as const;
+/** The pentatonic of the tune's key (the mine's tune is in D minor): these notes all sit on it. */
+const scale = (s: SoundOut) => (s.minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]);
+const degree = (s: SoundOut, n: number) => scale(s)[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5);
+/** The third of the tune's key: minor or major. */
+const third = (s: SoundOut) => (s.minor ? 3 : 4);
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];
+
+/** A gem: a hard, bright ping with a sparkle of overtones. */
+function gem(s: SoundOut, at: number, midi: number, volume = 1) {
+  const { synth, out } = s;
+  const f = midiToHz(midi);
+  synth.partial(out, at, f, 0.07 * volume, 0.001, 0.3);
+  synth.partial(out, at, f * 2.76, 0.025 * volume, 0.001, 0.12);
+  synth.partial(out, at, f * 5.4, 0.012 * volume, 0.001, 0.05);
+  synth.hiss(out, at, 0.01, 6500, 0.03 * volume, 'highpass');
+}
+
+/** A gold bar or a pickaxe: metal ringing with clangy, inharmonic partials. */
+function metal(s: SoundOut, at: number, midi: number, volume = 1, ring = 1) {
+  const { synth, out } = s;
+  const f = midiToHz(midi);
+  [1, 2.41, 3.87, 5.3].forEach((ratio, n) =>
+    synth.partial(out, at, f * ratio, (0.07 * volume) / (n + 1), 0.001, (0.5 * ring) / (n + 1)),
+  );
+  synth.hiss(out, at, 0.02, 3800, 0.08 * volume, 'bandpass', 2);
+}
+
+/** Rock giving way: a dull thud and a crumble of grit. */
+function rock(s: SoundOut, at: number, volume = 1) {
+  const { synth, out } = s;
+  synth.drum('lowtom', out, at, 0.5 * volume);
+  synth.hiss(out, at, 0.12, 700, 0.14 * volume, 'lowpass', 0.8);
+  for (let n = 0; n < 5; n++)
+    synth.hiss(
+      out,
+      at + 0.03 + Math.random() * 0.2,
+      0.015,
+      900 + Math.random() * 1600,
+      0.05 * volume,
+      'bandpass',
+      2,
+    );
+}
+
+/** The cart trundling along the rails: a low rumble and the clack of the joints. */
+function cart(s: SoundOut, at: number, seconds: number) {
+  const { synth, out } = s;
+  synth.hiss(out, at, seconds, 260, 0.1, 'lowpass', 0.7, 0.1);
+  for (let t = 0.08; t < seconds; t += 0.26) {
+    synth.drum('tock', out, at + t, 0.25);
+    synth.drum('tock', out, at + t + 0.07, 0.18);
+  }
+}
+
+type Voice = (s: SoundOut, at: number, key: number, level: number) => void;
+
+const VOICES: Record<MineSound, Voice> = {
+  // Two swings of the pickaxe into the rock, and the dig begins.
+  start: (s, at, key) => {
+    const { synth, out } = s;
+    for (const offset of [0, 0.28]) {
+      metal(s, at + offset, key + 19, 0.7, 0.6);
+      rock(s, at + offset + 0.01, 0.8);
+    }
+    [0, third(s), 7, 12].forEach((step, n) =>
+      synth.note('marimba', out, at + 0.6 + n * 0.08, key + step, 0.25, 0.8),
+    );
+    synth.drum('timpani', out, at + 0.84, 0.4);
+  },
+  // Into the cart: a gem pings, a gold bar clanks, a block thumps.
+  clink: (s, at, key, place) => {
+    const { synth, out } = s;
+    if (place === 0) {
+      gem(s, at, key + 24 + pick(scale(s)));
+      synth.drum('tock', out, at, 0.15);
+    } else if (place === 1) {
+      metal(s, at, key + 12 + pick([0, 7]), 0.8, 0.5);
+      synth.drum('tock', out, at, 0.3);
+    } else {
+      synth.drum('lowtom', out, at, 0.55);
+      synth.drum('tock', out, at, 0.4);
+      gem(s, at + 0.02, key + 19, 0.4);
+    }
+  },
+  // Taking one back out: a pebble's tock.
+  tick: (s, at) => {
+    s.synth.drum('tock', s.out, at, 0.4);
+    s.synth.slide(s.out, at, 0.08, 700, 480, 0.03, 'triangle');
+  },
+  // A digit on the number pad: a light tap of a pebble.
+  key: (s, at) => s.synth.drum('woodblock', s.out, at, 0.25),
+  // A pile poured in: a cascade of gems rattling into the cart.
+  pour: (s, at, key) => {
+    const { synth, out } = s;
+    synth.whoosh(out, at, 0.5, 2600, 1200, 0.05);
+    for (let n = 0; n < 10; n++)
+      gem(s, at + n * 0.045 + Math.random() * 0.02, key + 24 + degree(s, 9 - n), 0.55);
+    synth.drum('shaker', out, at + 0.05, 0.6);
+    synth.drum('lowtom', out, at + 0.45, 0.3);
+  },
+  // Ten fuse into one: a magic rush and the clang of a new gold bar.
+  fuse: (s, at, key) => {
+    const { synth, out } = s;
+    synth.whoosh(out, at, 0.35, 400, 3200, 0.09);
+    metal(s, at + 0.3, key + 12, 1, 1.4);
+    synth.drum('anvil', out, at + 0.3, 0.35);
+    for (const step of [0, third(s), 7]) gem(s, at + 0.34 + step * 0.012, key + 24 + step, 0.5);
+  },
+  // One cracks into ten: a pickaxe strike, a crack, and bits tumbling out.
+  crack: (s, at, key) => {
+    const { synth, out } = s;
+    metal(s, at, key + 19, 0.6, 0.4);
+    synth.hiss(out, at + 0.02, 0.06, 1800, 0.25, 'bandpass', 0.9);
+    synth.drum('kick', out, at + 0.02, 0.4);
+    for (let n = 0; n < 7; n++)
+      gem(s, at + 0.1 + n * 0.05 + Math.random() * 0.03, key + 24 + pick(scale(s)), 0.45);
+  },
+  // Paying the customer: ka-ching.
+  pay: (s, at, key) => {
+    const { synth, out } = s;
+    synth.drum('shaker', out, at, 0.5);
+    gem(s, at, key + 31, 0.8);
+    gem(s, at + 0.08, key + 36, 0.9);
+    synth.drum('triangle', out, at + 0.08, 0.35);
+  },
+  // The shop bell: time to count. Ding-dong.
+  bell: (s, at, key) => {
+    const { synth, out } = s;
+    synth.note('bell', out, at, key + 19, 0.3, 0.55);
+    synth.note('bell', out, at + 0.28, key + 12, 0.5, 0.5);
+  },
+  // The cart bumps to a stop: a wooden knock and a soft "hmm", never a buzzer.
+  bump: (s, at, key) => {
+    const { synth, out } = s;
+    synth.drum('lowtom', out, at, 0.45);
+    synth.drum('tock', out, at + 0.02, 0.35);
+    synth.slide(out, at, 0.18, 260, 180, 0.04, 'triangle');
+    synth.note('marimba', out, at + 0.12, key + 7, 0.15, 0.55);
+    synth.note('marimba', out, at + 0.3, key + third(s), 0.3, 0.5);
+  },
+  // Not quite: a soft two-note "hmm" on the marimba.
+  slip: (s, at, key) => {
+    const { synth, out } = s;
+    synth.drum('tock', out, at, 0.3);
+    synth.note('marimba', out, at + 0.02, key + 7, 0.15, 0.6);
+    synth.note('marimba', out, at + 0.2, key + 5, 0.3, 0.55);
+  },
+  // The lantern goes out: a little puff, the flame gone. Moss lights another.
+  out: (s, at, key) => {
+    const { synth, out } = s;
+    synth.whoosh(out, at, 0.4, 1400, 300, 0.08);
+    synth.note('flute', out, at + 0.15, key + third(s), 0.2, 0.5);
+    synth.note('flute', out, at + 0.4, key, 0.4, 0.45);
+  },
+  // Moss strikes a match and the lantern glows again.
+  light: (s, at, key) => {
+    const { synth, out } = s;
+    synth.hiss(out, at, 0.05, 3200, 0.12, 'bandpass', 1.5);
+    synth.whoosh(out, at + 0.04, 0.35, 700, 2200, 0.05);
+    synth.note('celesta', out, at + 0.12, key + 19, 0.3, 0.45);
+  },
+  // The order is right: ka-ching, gems sing up the scale with the streak, the cart rolls off.
+  chime: (s, at, key, streak) => {
+    const { synth, out } = s;
+    const root = Math.min(streak, 8);
+    metal(s, at, key + 24, 0.5, 0.8);
+    [0, 1, 2, 3].forEach((step, n) => {
+      const midi = key + 12 + degree(s, root + step);
+      synth.note('glock', out, at + 0.05 + n * 0.07, midi, 0.2, 0.75, n * 0.2 - 0.3);
+    });
+    synth.note('marimba', out, at + 0.05, key + degree(s, root), 0.4, 0.6);
+    if (streak >= 2) synth.drum('tambourine', out, at + 0.26, 0.5);
+  },
+  // The full cart rolls off along the rails to the customer.
+  roll: (s, at) => {
+    s.synth.whoosh(s.out, at + 0.3, 1.2, 300, 700, 0.04);
+    cart(s, at + 0.4, 1.4);
+  },
+  // The mother lode: a glittering landslide of gems, drums and a brass call.
+  lode: (s, at, key) => {
+    const { synth, out } = s;
+    const t = at + 0.45;
+    synth.drum('timpani', out, t, 0.7);
+    synth.drum('crash', out, t, 0.35);
+    for (let n = 0; n < 14; n++)
+      gem(s, t + n * 0.04 + Math.random() * 0.02, key + 24 + degree(s, n), 0.5);
+    synth.note('brass', out, t, key + 7, 0.14, 0.7);
+    synth.note('brass', out, t + 0.16, key + (s.minor ? 10 : 11), 0.14, 0.7);
+    synth.note('brass', out, t + 0.32, key + 12, 0.6, 0.8);
+  },
+  // A new treasure for the collection: a harp sweep and twinkles.
+  treasure: (s, at, key) => {
+    const { synth, out } = s;
+    for (let n = 0; n < 9; n++)
+      synth.note('harp', out, at + n * 0.045, key + 12 + degree(s, n), 0.3, 0.45, n / 9 - 0.5);
+    for (let n = 0; n < 5; n++) gem(s, at + 0.4 + n * 0.08, key + 31 + pick(scale(s)), 0.5);
+    synth.drum('triangle', out, at + 0.4, 0.7);
+  },
+  // A new best: the gems climb all the way up and the triangle rings.
+  best: (s, at, key) => {
+    const { synth, out } = s;
+    for (let n = 0; n < 8; n++)
+      synth.note('glock', out, at + n * 0.06, key + 12 + degree(s, n), 0.2, 0.7, n / 8 - 0.4);
+    synth.drum('tambourine', out, at, 0.6);
+    synth.drum('triangle', out, at + 0.48, 0.9);
+    metal(s, at + 0.48, key + 24, 0.6, 1.5);
+  },
+};
 
 /**
- * Synthesized mine sounds built from a few voices instead of single beeps: a struck crystal
- * (a pitch with glassy partials that ring out), filtered noise (a gem cascade, the snap of a
- * crack, the cart's rumble on the rails) and a soft tone for tunes.
- *
- * - clink: a small crystal struck, higher for bars and blocks
- * - pour: a cascade of clinks over a hiss of tumbling gems
- * - fuse: a rising crystal chord that ends in one bright ping as the bar snaps together
- * - crack: a glassy snap, then a tinkle of falling gems
- * - roll: the cart rumbling off on its rails with the clack of the joints
- * - bell: Moss's bell; win: a short tune with a harmony
- *
- * Component-scoped so leaving the game releases the audio context; it follows the effects
- * switch and unlocks on the first tap (the start button).
+ * The mine's sounds on the app's shared audio engine: gems pinging, bars clanking and blocks
+ * thumping into the cart, a cascade for a pour, a magic clang when ten fuse, a pickaxe crack, a
+ * ka-ching for paying, the shop bell, a soft bump or "hmm" for a slip, the lantern puffing out and
+ * being lit again, a right-answer chime that climbs the streak while the cart rolls off, the
+ * mother lode, new treasures and a new best. Everything is in the mine tune's key.
+ * Component-scoped next to `GameMusic`; the lifecycle and the sound button live in `SoundEffects`.
  */
 @Injectable()
 export class MineSounds extends SoundEffects {
-  private master?: GainNode;
-  private noiseBuffer?: AudioBuffer;
-
-  /** `lift` raises the pitch by semitones, so the chime climbs with the streak. */
-  play(kind: MineSound, lift = 0) {
-    this.schedule((context, now) => {
-      if (!this.master) {
-        this.master = context.createGain();
-        this.master.gain.value = 0.9;
-        this.master.connect(context.destination);
-      }
-      const shift = 2 ** (Math.min(lift, 12) / 12);
-      this.compose(context, kind, now, shift);
-    });
+  /**
+   * `level` is the pile for `clink` (0 gems, 1 bars, 2 blocks) and the streak for `chime`;
+   * `delay` waits that many seconds first.
+   */
+  play(kind: MineSound, level = 0, delay = 0) {
+    this.schedule((sound, at) => this.voice(kind, sound, at, level), delay);
   }
 
-  private compose(context: AudioContext, kind: MineSound, now: number, shift: number) {
-    switch (kind) {
-      case 'start':
-        [392, 523, 659, 784].forEach((f, i) => this.crystal(context, f, now + i * 0.09, 0.5, 0.06));
-        return;
-      case 'clink':
-        this.crystal(context, 1760 * shift, now, 0.35, 0.05);
-        return;
-      case 'tick':
-        this.tone(context, 660, now, 0.08, 'triangle', 0.05, 0.7);
-        return;
-      case 'pour':
-        this.noise(context, now, 0.55, 'bandpass', 5200, 0.05, 1.2);
-        for (let i = 0; i < 9; i++)
-          this.crystal(
-            context,
-            1400 + ((i * 523) % 1300),
-            now + i * 0.05 + (i % 3) * 0.012,
-            0.25,
-            0.03,
-          );
-        return;
-      case 'fuse':
-        // Ten tiny clinks gathering, a rising chord, and the bright snap of the bar.
-        for (let i = 0; i < 6; i++)
-          this.crystal(context, 1568 + i * 140, now + i * 0.06, 0.18, 0.02);
-        [523, 659, 784, 1047].forEach((f, i) =>
-          this.tone(context, f, now + 0.25 + i * 0.08, 0.6, 'sine', 0.045, 1.02),
-        );
-        this.crystal(context, 2093, now + 0.84, 0.9, 0.08);
-        this.noise(context, now + 0.84, 0.18, 'highpass', 6000, 0.05);
-        return;
-      case 'crack':
-        // The bar strains, snaps, and its gems tinkle down.
-        this.tone(context, 220, now, 0.5, 'triangle', 0.035, 1.25);
-        this.noise(context, now + 0.55, 0.12, 'highpass', 2500, 0.12);
-        this.crystal(context, 1319, now + 0.55, 0.5, 0.06);
-        for (let i = 0; i < 8; i++)
-          this.crystal(context, 2400 - i * 110 + (i % 2) * 300, now + 0.62 + i * 0.045, 0.2, 0.025);
-        return;
-      case 'pay':
-        this.crystal(context, 988, now, 0.3, 0.05);
-        this.crystal(context, 784, now + 0.08, 0.35, 0.05);
-        return;
-      case 'bell':
-        this.bell(context, 1046, now, 1.2, 0.06);
-        return;
-      case 'bump':
-        this.noise(context, now, 0.18, 'lowpass', 400, 0.12);
-        this.tone(context, 130, now, 0.25, 'triangle', 0.08, 0.6);
-        return;
-      case 'slip':
-        this.tone(context, 392, now, 0.22, 'triangle', 0.05);
-        this.tone(context, 330, now + 0.14, 0.28, 'triangle', 0.05);
-        return;
-      case 'out':
-        this.noise(context, now, 0.4, 'lowpass', 900, 0.05, 0.4);
-        [523, 392, 262].forEach((f, i) =>
-          this.tone(context, f, now + i * 0.12, 0.3, 'sine', 0.05, 0.85),
-        );
-        return;
-      case 'chime':
-        [784, 988, 1175].forEach((f, i) =>
-          this.crystal(context, f * shift, now + i * 0.09, 0.6, 0.05),
-        );
-        return;
-      case 'roll':
-        this.noise(context, now, 1.3, 'lowpass', 260, 0.14, 2.2);
-        for (let i = 0; i < 5; i++)
-          this.noise(context, now + 0.15 + i * 0.22, 0.05, 'bandpass', 900, 0.06);
-        return;
-      case 'lode':
-        [1047, 1319, 1568, 2093, 2637].forEach((f, i) =>
-          this.crystal(context, f, now + i * 0.07, 0.7, 0.05),
-        );
-        return;
-      case 'win': {
-        const tune = [523, 659, 784, 659, 784, 1047];
-        const harmony = [392, 523, 523, 523, 659, 784];
-        tune.forEach((f, i) => {
-          const at = now + i * 0.14 + (i === 5 ? 0.08 : 0);
-          const length = i === 5 ? 0.9 : 0.22;
-          this.tone(context, f, at, length, 'triangle', 0.06);
-          this.tone(context, harmony[i], at, length, 'sine', 0.035);
-        });
-        this.bell(context, 2093, now + 0.86, 1.2, 0.04);
-        return;
-      }
-    }
-  }
-
-  /** A struck crystal: the pitch and glassy partials, each dying away faster than the last. */
-  private crystal(
-    context: AudioContext,
-    frequency: number,
-    time: number,
-    length: number,
-    peak: number,
-  ) {
-    GLASS.forEach((ratio, index) =>
-      this.tone(
-        context,
-        frequency * ratio,
-        time,
-        length / (1 + index * 0.8),
-        'sine',
-        peak / (1 + index * 1.6),
-      ),
-    );
-  }
-
-  /** A small bell: a bell's partials with a long ring on the low ones. */
-  private bell(
-    context: AudioContext,
-    frequency: number,
-    time: number,
-    length: number,
-    peak: number,
-  ) {
-    BELL.forEach((ratio, index) =>
-      this.tone(
-        context,
-        frequency * ratio,
-        time,
-        length / (1 + index * 0.5),
-        'sine',
-        peak / (1 + index),
-      ),
-    );
-  }
-
-  private tone(
-    context: AudioContext,
-    frequency: number,
-    time: number,
-    length: number,
-    wave: OscillatorType,
-    peak: number,
-    slide = 1,
-  ) {
-    if (!this.master) return;
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = wave;
-    oscillator.frequency.setValueAtTime(frequency, time);
-    if (slide !== 1)
-      oscillator.frequency.exponentialRampToValueAtTime(frequency * slide, time + length);
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(peak, time + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0005, time + length);
-    oscillator.connect(gain);
-    gain.connect(this.master);
-    this.start(oscillator, gain, time, length);
-  }
-
-  /** Filtered white noise: a hiss, a snap or a rumble; `sweep` moves the filter over it. */
-  private noise(
-    context: AudioContext,
-    time: number,
-    length: number,
-    type: BiquadFilterType,
-    frequency: number,
-    peak: number,
-    sweep = 1,
-  ) {
-    if (!this.master) return;
-    this.noiseBuffer ??= this.makeNoise(context);
-    const source = context.createBufferSource();
-    source.buffer = this.noiseBuffer;
-    const filter = context.createBiquadFilter();
-    filter.type = type;
-    filter.frequency.setValueAtTime(frequency, time);
-    if (sweep !== 1)
-      filter.frequency.exponentialRampToValueAtTime(frequency * sweep, time + length);
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(peak, time + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0005, time + length);
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.master);
-    this.start(source, gain, time, length, filter);
-  }
-
-  private makeNoise(context: AudioContext) {
-    const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    return buffer;
-  }
-
-  private start(
-    source: AudioScheduledSourceNode,
-    gain: GainNode,
-    time: number,
-    length: number,
-    filter?: BiquadFilterNode,
-  ) {
-    this.track(source);
-    source.onended = () => {
-      source.disconnect();
-      filter?.disconnect();
-      gain.disconnect();
-    };
-    source.start(time);
-    source.stop(time + length + 0.02);
+  private voice(kind: MineSound, sound: SoundOut, at: number, level: number) {
+    VOICES[kind](sound, at, sound.tonic, level);
   }
 }
