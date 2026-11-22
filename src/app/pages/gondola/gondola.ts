@@ -11,13 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { Icon, NumberPad } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -159,8 +159,6 @@ export class Gondola {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(GondolaSounds);
   protected readonly scores = inject(GondolaScores);
@@ -195,7 +193,6 @@ export class Gondola {
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = signal(0);
   protected readonly status = signal<Status | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newBuilding = signal<number | null>(null);
   /** The "how to ride" film is open over the game; the cloud waits. */
@@ -248,6 +245,11 @@ export class Gondola {
     Array.from({ length: this.turns() }, (_, index) => index),
   );
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.turns()));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly villageSlots = Array.from({ length: TOTAL_STAGES }, (_, index) => index);
@@ -413,7 +415,7 @@ export class Gondola {
   protected play() {
     this.stopTimers();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newBuilding.set(null);
     this.started.set(true);
@@ -755,7 +757,7 @@ export class Gondola {
 
   private finish(round: Round) {
     this.round.set({ ...round, phase: 'complete' });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.record(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newBuilding.set(result.building);
@@ -764,20 +766,8 @@ export class Gondola {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  private record() {
-    const stars = this.stars();
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
-  }
-
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
 
   // The snow cloud: it drifts in over the turn; on arrival the cocoa goes cold.
