@@ -108,6 +108,9 @@
   border-color: var(--pink);
 }
 .finger {
+  /* Where a knife stroke starts; the film sets it on each swipe. */
+  --from-x: 50%;
+  --from-y: 50%;
   position: absolute;
   width: 34px;
   margin: -6px 0 0 -14px;
