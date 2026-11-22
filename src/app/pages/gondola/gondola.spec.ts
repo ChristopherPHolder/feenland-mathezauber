@@ -201,6 +201,8 @@ describe('the mountain gondola', () => {
     expect(card.textContent).not.toMatch(/8 \+ 2/);
     tap(fixture, 2);
     ride(fixture);
+    internals(fixture).round.update((round) => ({ ...round, choices: [10, 12, 13, 23] }));
+    fixture.detectChanges();
     choose(fixture, 10);
     expect(status(fixture)).toBe(en.stopAtTenAdd);
     const wrong = internals(fixture)
@@ -213,6 +215,90 @@ describe('the mountain gondola', () => {
     choose(fixture, 13);
     // No first-try bonus after a slip: just the ride.
     expect(points(fixture)).toBe('10');
+    expect(status(fixture)).toContain(en.encoreLater);
+  });
+
+  it('brings a missed sum back two cabins later, and only clean turns earn stars', () => {
+    const fixture = setup('gondola-2');
+    start(fixture);
+    useItem(fixture, { kind: 'add', a: 8, b: 5 });
+    tap(fixture, 2);
+    ride(fixture);
+    const wrong = internals(fixture)
+      .round()
+      .choices.find((n) => n !== 13)!;
+    choose(fixture, wrong);
+    choose(fixture, 13);
+    expect(status(fixture)).toContain(en.encoreLater);
+    expect(element(fixture).querySelectorAll('.cabin-slot').length).toBe(9);
+    expect(element(fixture).querySelectorAll('.cabin-slot.encore').length).toBe(1);
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    playTurn(fixture);
+    playTurn(fixture);
+    expect(internals(fixture).round().item).toEqual({ kind: 'add', a: 8, b: 5 });
+    expect(element(fixture).querySelector('.turn-name')!.textContent).toContain(
+      'Again! Cabin 4 of 9',
+    );
+    tap(fixture, 2);
+    ride(fixture);
+    choose(fixture, 13);
+    expect(element(fixture).querySelector('app-gondola-reward')!.textContent).toContain(
+      en.rewardAgain,
+    );
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    for (let turn = 0; turn < 7 && !element(fixture).querySelector('.outcome'); turn++) {
+      playTurn(fixture);
+    }
+    const outcome = element(fixture).querySelector('.outcome')!;
+    // Seven of the level's eight sums were right first time; the encore does not count.
+    expect(outcome.textContent).toContain('7 / 8');
+    expect(outcome.querySelectorAll('.star.earned').length).toBe(3);
+  });
+
+  it('asks the mountain master in the head first, with the cabins only as help', () => {
+    const fixture = setup('gondola-12');
+    start(fixture);
+    useItem(fixture, { kind: 'add', a: 47, b: 6 });
+    expect(element(fixture).querySelector('.step')!.textContent).toContain(en.stepHead);
+    expect(element(fixture).querySelector('.tap-button')).toBeNull();
+    expect(element(fixture).querySelector('ui-number-pad')).not.toBeNull();
+    for (const key of ['5', '3', 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(status(fixture)).toContain('Yes! 47 + 6 = 53.');
+    expect(status(fixture)).toContain(en.headBonus);
+    expect(element(fixture).querySelector('app-gondola-reward')!.textContent).toContain(
+      en.badgeHead,
+    );
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+
+    // A miss brings in the cabins and the split, without showing the answer.
+    useItem(fixture, { kind: 'add', a: 38, b: 25 });
+    for (const key of ['6', '0', 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.headWrong);
+    expect(element(fixture).textContent).not.toMatch(/\b63\b/);
+    tap(fixture, 2);
+    ride(fixture);
+    for (const key of ['6', '3', 'Enter']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    }
+    fixture.detectChanges();
+    expect(status(fixture)).toContain(en.encoreLater);
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+
+    // Asking for the cabins is fine too: the split comes first.
+    element(fixture).querySelector<HTMLButtonElement>('.use-cabins')!.click();
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.tap-button')).not.toBeNull();
+    expect(element(fixture).querySelector('.use-cabins')).toBeNull();
   });
 
   it('goes down to ten first, and takes from the full ten on level 6', () => {
@@ -309,6 +395,33 @@ describe('the mountain gondola', () => {
     expect(outcome.querySelector('ui-winnings-dialog')).toBeNull();
   });
 
+  it('shows each building with its level stars, and a flag once a level has all three', () => {
+    localStorage.setItem(
+      'feenland.gondola-scores.v1',
+      JSON.stringify({ version: 1, best: {}, built: ['gondola-1', 'gondola-2'] }),
+    );
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        version: 1,
+        mastered: ['gondola-1'],
+        chapters: [],
+        explored: [],
+        completed: ['gondola-1', 'gondola-2'],
+        stars: { 'gondola-1': 3, 'gondola-2': 1 },
+      }),
+    );
+    const fixture = setup('gondola-1');
+    const village = element(fixture).querySelector('.village')!;
+    expect(village.textContent).toContain('2 of 12 buildings · 4 of 36 stars');
+    const houses = village.querySelectorAll('.house-slot.built');
+    expect(houses).toHaveLength(2);
+    expect(houses[0].querySelectorAll('.house-star.earned')).toHaveLength(3);
+    expect(houses[0].querySelector('.flag')).not.toBeNull();
+    expect(houses[1].querySelectorAll('.house-star.earned')).toHaveLength(1);
+    expect(houses[1].querySelector('.flag')).toBeNull();
+  });
+
   it('lets the cocoa go cold when the cloud arrives, without stopping the ride', () => {
     localStorage.setItem('feenland.gondola-pace.v1', 'fast');
     const fixture = setup('gondola-2');
@@ -316,6 +429,7 @@ describe('the mountain gondola', () => {
     start(fixture);
     useItem(fixture, { kind: 'add', a: 8, b: 5 });
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('warm');
+    expect(element(fixture).querySelector('.cocoa-stake')!.textContent).toBe('+15');
     step(fixture, 11_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cold);
@@ -323,6 +437,7 @@ describe('the mountain gondola', () => {
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('cold');
+    expect(element(fixture).querySelector('.cocoa-stake')).toBeNull();
     tap(fixture, 2);
     ride(fixture);
     choose(fixture, 13);
