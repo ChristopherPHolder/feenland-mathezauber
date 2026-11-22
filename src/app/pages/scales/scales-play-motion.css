@@ -1,0 +1,72 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .points.bump strong {
+    animation: bump 0.5s ease-out;
+  }
+  .soup-chip.urgent .ring {
+    animation: urgent 0.5s ease-in-out infinite alternate;
+  }
+  .banner {
+    animation: banner 2.6s ease-in-out both;
+  }
+  [data-guide='pick'] .pick,
+  [data-guide='weights'] .weight-button,
+  [data-guide='weigh'] .weigh,
+  [data-guide='jugs'] .jug-button,
+  [data-guide='pad'] .pad-key:not(.check, .erase),
+  [data-guide='check'] .pad-key.check,
+  [data-guide='next'] .after-cook .button {
+    animation: tap-me 1.6s ease-in-out infinite;
+  }
+  .equation.solved {
+    animation: bump 0.6s ease-out;
+  }
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.25);
+  }
+}
+@keyframes urgent {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tap-me {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+:host-context(.calm-motion)
+  :is(.points.bump strong, .soup-chip.urgent .ring, .banner, .equation.solved),
+:host-context(.calm-motion)
+  [data-guide]
+  :is(.pick, .weight-button, .weigh, .jug-button, .pad-key, .button) {
+  animation: none;
+}
