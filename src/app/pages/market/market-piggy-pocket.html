@@ -27,6 +27,7 @@
           (click)="choose('spend')"
         >
           <strong>{{ t('piggySpend', { price: money(stickerPrice) }) }}</strong>
+          <span class="less">{{ t('piggySpendLess', { price: money(stickerPrice) }) }}</span>
           @if (store.wish()) {
             <span>{{ visitsText(ifSpend()) }}</span>
           }

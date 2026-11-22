@@ -105,6 +105,15 @@ import { Component, input, output } from '@angular/core';
         font-size: 17px;
       }
     }
+    /* A phone on its side has the least height of all: slimmer keys keep OK on screen. */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .keys {
+        gap: 4px;
+      }
+      .key {
+        min-height: 40px;
+      }
+    }
   `,
 })
 export class NumberPad {
