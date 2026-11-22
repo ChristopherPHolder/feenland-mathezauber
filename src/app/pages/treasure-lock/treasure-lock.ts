@@ -7,6 +7,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,6 +17,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
@@ -89,11 +91,13 @@ type Status = 'ready' | 'thorn' | 'gem' | 'sand' | 'fever' | 'opened' | 'encore'
 const PACE_KEY = 'feenland.treasure-lock-pace.v1';
 const BOUNCE_DELAY = 480;
 const OPEN_DELAY = 2600;
+/** The hourglass's last seconds, when the band hurries and the clock ticks. */
+const HURRY_SECONDS = 3;
 
 @Component({
   selector: 'app-treasure-lock',
   imports: [LevelWinnings, RouterLink, Icon, GameHeader, ThreeStage, LockDial, LockReward],
-  providers: [LockSounds],
+  providers: [LockSounds, GameMusic],
   templateUrl: './treasure-lock.html',
   styleUrls: ['./treasure-lock.css', './treasure-lock-play.css'],
   host: {
@@ -105,6 +109,7 @@ export class TreasureLock {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(LockSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(LockScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -240,8 +245,19 @@ export class TreasureLock {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    // The last seconds of sand: the band hurries and the clock ticks.
+    this.music.follow(this.sand, {
+      hurry: () => HURRY_SECONDS,
+      ticks: HURRY_SECONDS,
+      tick: (seconds) => this.music.tick(seconds === 1),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The level list plays the jungle tune calmly; the drums join when the hunt starts.
+    effect(() => {
+      this.stage();
+      untracked(() => this.music.play('treasure', 0));
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
@@ -283,6 +299,7 @@ export class TreasureLock {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
+    this.music.play('treasure', 1);
     this.sounds.play('start');
     this.startSand();
     this.focusSpells();
@@ -365,6 +382,7 @@ export class TreasureLock {
       gain: coins,
     });
     this.hatchery.warm();
+    this.followBand();
     this.status.set(streak === FEVER_STREAK ? 'fever' : 'opened');
     this.sounds.reward(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'open', stars);
     this.timer = setTimeout(() => this.advance(), OPEN_DELAY);
@@ -394,6 +412,7 @@ export class TreasureLock {
         phase: 'ready',
       });
       this.status.set(again === null ? 'ready' : 'encore');
+      this.followBand();
       this.startSand();
       this.focusSpells();
       return;
@@ -401,7 +420,10 @@ export class TreasureLock {
     this.round.set({ ...round, phase: 'complete' });
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
-    this.sounds.play('win');
+    // The winner's fanfare by stars, with the treasure pouring out under it and a new best after.
+    const ms = this.music.win(roundStars(round.keys));
+    this.sounds.play('win', 0.9);
+    if (this.newBest()) this.sounds.play('best', Math.min(ms, 2400) / 1000);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -410,6 +432,12 @@ export class TreasureLock {
     if (!seconds) return;
     this.round.update((round) => ({ ...round, crystal: 'shining' }));
     this.sand.start(seconds);
+  }
+
+  /** Everything plays for the big chest at the end and on a run of perfect chests. */
+  private followBand() {
+    const round = this.round();
+    this.music.intensity(this.big() || round.streak >= FEVER_STREAK - 1 ? 2 : 1);
   }
 
   /** Number keys 1–4 cast the spells in order; 0 sends Pip back to the start. */

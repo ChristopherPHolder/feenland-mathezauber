@@ -4,6 +4,7 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { GameMusic } from '../../shared/game-music';
 import { Clock } from './clock';
 import { ClockItem, startDial, timeChoices, turnCandleSeconds } from './clock-levels';
 import { clockTranslations } from './clock-messages';
@@ -38,6 +39,7 @@ function setup(id: string) {
 }
 
 const element = (fixture: ComponentFixture<Clock>) => fixture.nativeElement as HTMLElement;
+const music = (fixture: ComponentFixture<Clock>) => fixture.debugElement.injector.get(GameMusic);
 const internals = (fixture: ComponentFixture<Clock>) =>
   fixture.componentInstance as unknown as Internals;
 const status = (fixture: ComponentFixture<Clock>) =>
@@ -344,6 +346,8 @@ describe('the clock tower', () => {
 
   it('turns on Golden Hour after three first tries and doubles the midnight bell', () => {
     const fixture = setup('clock-1');
+    const intensity = vi.spyOn(music(fixture), 'intensity');
+    const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
     const round = () => internals(fixture).round();
     while (round().index < round().items.length - 1) {
@@ -361,6 +365,7 @@ describe('the clock tower', () => {
       fixture.detectChanges();
     }
     expect(element(fixture).querySelector('.golden-chip')).not.toBeNull();
+    expect(intensity).toHaveBeenLastCalledWith(2);
     const item = round().items[round().index];
     useItem(fixture, { ...item, task: 'set', show: 'digital', time: at(22, 0) });
     setHands(fixture, at(22, 0));
@@ -374,36 +379,46 @@ describe('the clock tower', () => {
     expect(text).toContain(en.plannerTitle);
     expect(element(fixture).querySelectorAll('.planner li')).toHaveLength(9);
     expect(TestBed.inject(ClockScores).best()['clock-1']).toBeGreaterThan(0);
+    expect(win).toHaveBeenCalledWith(3);
   });
 
   it('opens the film from ? and closes it again', () => {
     const fixture = setup('clock-1');
+    const pause = vi.spyOn(music(fixture), 'pause');
+    const resume = vi.spyOn(music(fixture), 'resume');
     start(fixture);
     element(fixture).querySelector<HTMLButtonElement>('.help')!.click();
     fixture.detectChanges();
+    expect(pause).toHaveBeenCalled();
     const coach = element(fixture).querySelector('ui-coach-dialog')!;
     expect(coach.textContent).toContain(en.demoTitle);
     coach.querySelector<HTMLButtonElement>('.button.primary')!.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
+    expect(resume).toHaveBeenCalled();
   });
 
   it('lets the candle go out without stopping the game', () => {
     localStorage.setItem('feenland.clock-pace.v1', 'fast');
     const fixture = setup('clock-1');
+    const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     expect(element(fixture).querySelector('.candle-chip')).not.toBeNull();
     expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
-    // The last quarter of the candle glows red. Setting the hands burns a longer candle.
+    expect(hurry).not.toHaveBeenCalledWith(true);
+    // The last quarter of the candle glows red, and the tune hurries. Setting the hands burns
+    // a longer candle than picking.
     const seconds = turnCandleSeconds('fast', internals(fixture).round().items[0]);
     vi.advanceTimersByTime(seconds * 800);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.candle-chip.low')).not.toBeNull();
+    expect(hurry).toHaveBeenLastCalledWith(true);
     vi.advanceTimersByTime(seconds * 200 + 1000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.candleGone);
     expect(element(fixture).querySelector('.candle-chip.out')).not.toBeNull();
     expect(element(fixture).querySelector('.candle-chip.low')).toBeNull();
+    expect(hurry).toHaveBeenLastCalledWith(false);
     expect(minuteOf(internals(fixture).round().items[0].time)).toBe(0);
   });
 });

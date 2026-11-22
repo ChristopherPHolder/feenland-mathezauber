@@ -8,6 +8,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +18,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
@@ -118,6 +120,8 @@ const COMPLETE_DELAY = 2400;
 /** Keyboard steps along the bridge: 1/50 of it, or 1/10 with Shift. */
 const STEP = 1 / 50;
 const BIG_STEP = 1 / 10;
+/** The band hurries once a star has used this share of its stardust. */
+const FALL_HURRY = 0.75;
 
 @Component({
   selector: 'app-star-catcher',
@@ -132,7 +136,7 @@ const BIG_STEP = 1 / 10;
     StarPicture,
     StarReward,
   ],
-  providers: [StarSounds],
+  providers: [GameMusic, StarSounds],
   templateUrl: './star-catcher.html',
   styleUrls: ['./star-catcher.css', './star-catcher-play.css', './star-catcher-guide.css'],
   host: { '(document:visibilitychange)': 'visibilityChanged()' },
@@ -143,6 +147,7 @@ export class StarCatcher {
   private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(StarSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(StarScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -372,6 +377,10 @@ export class StarCatcher {
     effect(() => {
       if (this.started()) this.p.explore('tens');
     });
+    // The lullaby plays softly on the level page.
+    effect(() => {
+      if (!this.started()) untracked(() => this.music.play('stars', 0));
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.idleTimer);
@@ -406,6 +415,7 @@ export class StarCatcher {
     this.newBest.set(false);
     this.finished.set(false);
     this.started.set(true);
+    this.music.play('stars', 1);
     this.sounds.play('start');
     this.startFall(true);
     this.restartIdle();
@@ -568,8 +578,11 @@ export class StarCatcher {
         : { key: result.golden ? 'caughtGolden' : 'caught', values: { n: gain }, extras },
     );
     if (result.golden) this.sounds.play('golden');
-    else this.sounds.play('catch', result.closeness);
-    if (streak === COMET_STREAK) this.sounds.play('comet');
+    else this.sounds.play('catch', { closeness: result.closeness, streak });
+    if (streak === COMET_STREAK) {
+      this.sounds.play('comet', { delay: 0.25 });
+      this.music.intensity(2);
+    }
     this.timer = setTimeout(() => this.advance(), CATCH_DELAY);
     this.focusNext();
   }
@@ -588,6 +601,7 @@ export class StarCatcher {
       bounces: round.bounces + 1,
     }));
     this.sounds.play('bounce');
+    this.music.intensity(this.finale() ? 2 : 1);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       this.round.update((round) =>
@@ -619,6 +633,7 @@ export class StarCatcher {
       if (index === round.items.findIndex((item) => item.finale)) {
         this.status.set({ key: 'finaleStart' });
         this.sounds.play('finale');
+        this.music.intensity(2);
       } else if (round.items[index].encore) {
         this.status.set({ key: 'encoreCount', values: { n: index + 1, total: this.count() } });
         this.sounds.play('appear');
@@ -636,9 +651,12 @@ export class StarCatcher {
       key: 'drew',
       values: { name: this.t(this.stage().constellation) },
     });
+    // The picture draws itself over the winner's fanfare.
     this.sounds.play('constellation');
+    const fanfare = this.music.win(this.stars()) / 1000;
     this.levelCompletion.record();
     this.newBest.set(this.scores.record(this.levelId(), round.score));
+    if (this.newBest()) this.sounds.play('best', { delay: fanfare });
     this.scores.draw(this.stage().constellation);
     this.timer = setTimeout(() => this.finish(), COMPLETE_DELAY);
   }
@@ -674,6 +692,8 @@ export class StarCatcher {
         this.stopFall();
         return;
       }
+      // The last of the stardust: the band hurries.
+      this.music.hurry(fall >= FALL_HURRY);
       if (fall !== round.fall) this.round.set({ ...round, fall });
     };
     this.tick = setInterval(step, 250);
@@ -683,17 +703,20 @@ export class StarCatcher {
     if (this.tick) this.fallen += Date.now() - this.fallFrom;
     clearInterval(this.tick);
     this.tick = undefined;
+    this.music.hurry(false);
   }
 
   /** Opens the "how to play" film; the falling star waits until it is closed. */
   protected openHowTo(dialog: HTMLDialogElement) {
     this.howToOpen.set(true);
     this.stopFall();
+    this.music.pause();
     dialog.showModal();
   }
 
   protected howToClosed() {
     this.howToOpen.set(false);
+    this.music.resume();
     if (this.timed() && this.falling() && this.round().fall < 1) this.startFall(false);
     this.restartIdle();
   }

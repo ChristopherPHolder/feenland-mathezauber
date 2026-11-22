@@ -19,6 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -112,6 +113,10 @@ const FOOD_LANDS = 0.9;
 /** The soup blubs every second once this few seconds are left on the timer. */
 const BLUB_SECONDS = 8;
 const BANNER_TIME = 2600;
+/** The band speeds up for the soup timer's last seconds (at most its last third). */
+const HURRY_MS = 5000;
+/** The splash lands in the pot before the pans chime, in seconds. */
+const CHIME_AFTER_SPLASH = 0.25;
 /** The film each level shows, by level. */
 const DEMO_KINDS: readonly DemoKind[] = [
   'compare',
@@ -143,7 +148,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
     ScalesDemo,
     ScalesItem,
   ],
-  providers: [ScalesSounds],
+  providers: [GameMusic, ScalesSounds],
   templateUrl: './scales.html',
   styleUrls: ['./scales.css', './scales-play.css', './scales-play-motion.css'],
   host: {
@@ -155,6 +160,7 @@ export class Scales {
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(ScalesSounds);
+  private readonly music = inject(GameMusic);
   protected readonly scores = inject(ScalesScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
@@ -560,6 +566,16 @@ export class Scales {
     }
   }
 
+  /**
+   * How hard the band plays: calm on the level card, playing during a round, everything for a
+   * hearty streak or the feast. Null once the round is done, when the fanfare has the stage.
+   */
+  private readonly musicLevel = computed(() => {
+    if (!this.started()) return 0;
+    if (this.round().complete) return null;
+    return this.golden() || this.feast() ? 2 : 1;
+  });
+
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly scene = viewChild<ThreeStage<ScalesFrame>>('scene');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -568,8 +584,20 @@ export class Scales {
   private bannerTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    // The soup's last seconds: the band hurries and the timer ticks the last three.
+    this.music.follow(this.soup, {
+      hurry: (total) => Math.min(HURRY_MS / 1000, total / 3),
+      tick: (seconds) => this.sounds.play('tick', seconds),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    effect(() => {
+      const level = this.musicLevel();
+      untracked(() => {
+        if (level === 0) this.music.play('scales', 0);
+        else if (level !== null) this.music.intensity(level);
+      });
     });
     // The soup blubs louder and faster as it nears the boil.
     effect(() => {
@@ -616,6 +644,7 @@ export class Scales {
     this.newBest.set(false);
     this.dishAdded.set(false);
     this.started.set(true);
+    this.music.play('scales', 1);
     this.sounds.play('start');
     this.beginLine();
     this.armIdle();
@@ -754,7 +783,7 @@ export class Scales {
     this.sounds.play('splash', 0, FOOD_LANDS);
     this.sounds.play('mmm', streak, FOOD_LANDS + 0.2);
     if (streak === HEARTY_STREAK) {
-      this.sounds.play('trumpet');
+      this.sounds.play('trumpet', 0, CHIME_AFTER_SPLASH + 0.3);
       this.showBanner('heartyBanner');
     }
     this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
@@ -773,7 +802,10 @@ export class Scales {
         bubbled: false,
         reward: null,
       });
-      if (index === LINES) this.showBanner('feastBanner');
+      if (index === LINES) {
+        this.showBanner('feastBanner');
+        this.sounds.play('feast');
+      }
       this.beginLine();
       return;
     }
@@ -782,7 +814,13 @@ export class Scales {
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.dishAdded.set(result.dish);
-    this.sounds.play('jingle');
+    // The winner's fanfare by stars, then the new best and the new dish once it has played.
+    let after = this.music.win(this.stars()) / 1000;
+    if (result.best) {
+      this.sounds.play('best', 0, after);
+      after += 0.9;
+    }
+    if (result.dish) this.sounds.play('dish', 0, after);
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -915,12 +953,14 @@ export class Scales {
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     this.soup.hold('coach');
+    this.music.pause();
     this.coachOpen.set(true);
   }
 
   protected closeCoach() {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
+    this.music.resume();
     this.soup.release('coach');
     this.armIdle();
     this.focus('.help');

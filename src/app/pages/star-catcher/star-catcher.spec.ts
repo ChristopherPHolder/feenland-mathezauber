@@ -5,11 +5,13 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { en as app } from '../../core/messages';
 import { StarCatcher } from './star-catcher';
 import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
 import { StarScores } from './star-scores';
+import { StarSounds } from './star-sounds';
 
 const en = starTranslations.en;
 
@@ -117,6 +119,51 @@ describe('the star catcher', () => {
     expect(progress.mastered).toContain('star-catcher-6');
     expect(TestBed.inject(StarScores).best()['star-catcher-6']).toBeGreaterThan(0);
     expect(TestBed.inject(StarScores).constellations()).toEqual(['rocket']);
+  });
+
+  it('plays the lullaby, climbs with the streak and ends on the winner’s fanfare', () => {
+    const fixture = setup('star-catcher-6');
+    const music = fixture.debugElement.injector.get(GameMusic);
+    const play = vi.spyOn(music, 'play');
+    const intensity = vi.spyOn(music, 'intensity');
+    const win = vi.spyOn(music, 'win');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    start(fixture);
+    expect(play).toHaveBeenLastCalledWith('stars', 1);
+    expect(sounds).toHaveBeenCalledWith('start');
+    for (let star = 0; star < 3; star++) answer(fixture);
+    expect(sounds).toHaveBeenCalledWith('comet', { delay: 0.25 });
+    expect(intensity).toHaveBeenLastCalledWith(2);
+    for (let star = 3; star < 13; star++) answer(fixture);
+    expect(sounds).toHaveBeenCalledWith('constellation');
+    expect(win).toHaveBeenCalledExactlyOnceWith(3);
+    expect(sounds).toHaveBeenCalledWith('best', { delay: expect.any(Number) });
+  });
+
+  it('boings gently off the rim and calms the band after a miss', () => {
+    const fixture = setup('star-catcher-6');
+    const intensity = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'intensity');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    start(fixture);
+    useStar(fixture, 63);
+    moveTo(fixture, 0.3);
+    catchButton(fixture).click();
+    expect(sounds).toHaveBeenCalledWith('bounce');
+    expect(intensity).toHaveBeenLastCalledWith(1);
+  });
+
+  it('hurries the band as the stardust runs out', () => {
+    localStorage.setItem('feenland.star-pace.v1', 'fast');
+    const fixture = setup('star-catcher-4');
+    const hurry = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'hurry');
+    const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    start(fixture);
+    useStar(fixture, 30);
+    vi.advanceTimersByTime(6500);
+    expect(hurry).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(1500);
+    expect(sounds).toHaveBeenCalledWith('drain');
+    expect(hurry).toHaveBeenLastCalledWith(false);
   });
 
   it('announces the shooting-star finale', () => {

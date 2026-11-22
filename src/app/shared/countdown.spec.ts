@@ -42,6 +42,22 @@ describe('countdown', () => {
     expect(host.ended).toBe(1);
   });
 
+  it('says whether it is counting right now', () => {
+    const host = mount();
+    expect(host.timer.running()).toBe(false);
+    host.timer.start(3);
+    expect(host.timer.running()).toBe(true);
+    host.timer.hold('film');
+    expect(host.timer.running()).toBe(false);
+    host.timer.release('film');
+    expect(host.timer.running()).toBe(true);
+    vi.advanceTimersByTime(3500);
+    expect(host.timer.running()).toBe(false);
+    host.timer.start(3);
+    host.timer.stop();
+    expect(host.timer.running()).toBe(false);
+  });
+
   it('holds while the tab is hidden', () => {
     const host = mount();
     host.timer.start(2);

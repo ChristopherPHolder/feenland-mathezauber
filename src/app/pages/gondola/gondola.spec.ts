@@ -6,11 +6,21 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { GameMusic } from '../../shared/game-music';
 import { en as app } from '../../core/messages';
 import { Gondola } from './gondola';
 import { GondolaItem, shapeOf } from './gondola-levels';
 import { gondolaTranslations } from './gondola-messages';
 import { GondolaScores } from './gondola-scores';
+import { GondolaSounds } from './gondola-sounds';
+
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
 
 const en = gondolaTranslations.en;
 
@@ -40,6 +50,9 @@ function setup(id: string) {
 }
 
 const element = (fixture: ComponentFixture<Gondola>) => fixture.nativeElement as HTMLElement;
+const music = (fixture: ComponentFixture<Gondola>) => fixture.debugElement.injector.get(GameMusic);
+const sounds = (fixture: ComponentFixture<Gondola>) =>
+  fixture.debugElement.injector.get(GondolaSounds);
 const internals = (fixture: ComponentFixture<Gondola>) =>
   fixture.componentInstance as unknown as Internals;
 const status = (fixture: ComponentFixture<Gondola>) =>
@@ -171,13 +184,16 @@ describe('the mountain gondola', () => {
 
   it('bounces a bunny off a full cabin, jams the door on too few, and never shows the answer', () => {
     const fixture = setup('gondola-2');
+    const play = vi.spyOn(sounds(fixture), 'play');
     start(fixture);
     useItem(fixture, { kind: 'add', a: 8, b: 5 });
     tap(fixture, 3);
     expect(status(fixture)).toBe(en.tooManyAdd);
+    expect(play).toHaveBeenLastCalledWith('bounce');
     expect(element(fixture).querySelector('app-gondola-card')).toBeNull();
     tap(fixture, 1);
     expect(status(fixture)).toBe(en.tooFewAdd);
+    expect(play).toHaveBeenLastCalledWith('jam');
     // The empty seats glow in the picture, and a picture card shows the trick.
     expect(element(fixture).querySelector('.cabin.is-glow')).not.toBeNull();
     const card = element(fixture).querySelector('app-gondola-card')!;
@@ -360,6 +376,7 @@ describe('the mountain gondola', () => {
 
   it('finishes the round, builds a house in the village and records the stars', () => {
     const fixture = setup('gondola-1');
+    const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
     for (let turn = 0; turn < 8; turn++) playTurn(fixture);
     const outcome = element(fixture).querySelector('.outcome')!;
@@ -367,6 +384,7 @@ describe('the mountain gondola', () => {
     expect(outcome.querySelectorAll('.star.earned').length).toBe(3);
     expect(outcome.textContent).toContain('New in your village: a ski hut!');
     expect(TestBed.inject(GondolaScores).village()).toBe(1);
+    expect(win).toHaveBeenCalledWith(3);
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['gondola-1']).toBe(3);
     expect(progress.mastered).toContain('gondola-1');
@@ -408,13 +426,17 @@ describe('the mountain gondola', () => {
   it('lets the cocoa go cold when the cloud arrives, without stopping the ride', () => {
     localStorage.setItem('feenland.gondola-pace.v1', 'fast');
     const fixture = setup('gondola-2');
+    const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     useItem(fixture, { kind: 'add', a: 8, b: 5 });
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('warm');
     expect(element(fixture).querySelector('.cocoa-stake')!.textContent).toBe('+15');
-    vi.advanceTimersByTime(11_000);
+    step(fixture, 11_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cold);
+    // The tune hurried as the cloud drew near, and calmed once it arrived.
+    expect(hurry).toHaveBeenCalledWith(true);
+    expect(hurry).toHaveBeenLastCalledWith(false);
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('cold');
     expect(element(fixture).querySelector('.cocoa-stake')).toBeNull();
     tap(fixture, 2);
