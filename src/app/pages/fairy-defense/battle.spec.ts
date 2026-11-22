@@ -1,6 +1,7 @@
 import { advance, Battle, cast, freshBattle, resolveSpell, timeOut } from './battle';
 import { applyResult } from '../../core/results';
-import { emptyProgress, worlds } from '../../core/catalog';
+import { emptyProgress } from '../../core/catalog';
+import { worlds } from '../../game-catalog';
 function answer(state: Battle, spell: number) {
   return advance(resolveSpell(cast(state, spell)));
 }

@@ -1,6 +1,6 @@
 # An expanding world, with durable progress
 
-Feenland grows through configuration. `core/catalog.ts` models World → Chapter → Level; each level references independent learning skill IDs and a challenge format. IDs are permanent, language-independent keys. Display strings come from `core/messages.ts`.
+Feenland grows through configuration. `core/catalog.ts` models World → Chapter → Level and `game-catalog.ts` lists them; each level references independent learning skill IDs and a challenge format. IDs are permanent, language-independent keys. Display strings come from `core/messages.ts`.
 
 There are no prerequisites: every level is open from the first visit. `levelState` is `open` or `completed`. `nextLevel` traverses catalog order for the first unplayed level, else the first unmastered one; an empty result means caught up for now. Every level in the catalog is a playable game; there is no placeholder content. A chapter is one game and carries an emblem; Home and the games hub render straight from the catalog (see [navigation](../navigation.md)).
 
