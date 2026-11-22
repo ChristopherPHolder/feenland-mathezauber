@@ -39,6 +39,7 @@ import {
   crack,
   createRound,
   EMPTY,
+  farShelf,
   fuse,
   isMastered,
   LODE_STREAK,
@@ -56,6 +57,7 @@ import {
   pilesOf,
   Piles,
   Place,
+  PLACES,
   RoundOrder,
   roundStars,
   ROYAL,
@@ -65,6 +67,7 @@ import {
   TOTAL_LEVELS,
   TREASURES,
   TreasureKind,
+  typicalOil,
   unfused,
   wrongPile,
   writtenColumns,
@@ -145,7 +148,7 @@ const RELIGHT_DELAY = 1400;
 const IDLE_MS = 6000;
 /** The lantern's last seconds: the mine tune hurries. */
 const HURRY_MS = 5000;
-const PILE_KEYS = ['Gems', 'Bars', 'Blocks'] as const;
+const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
 
 @Component({
   selector: 'app-mine',
@@ -240,8 +243,18 @@ export class Mine {
   protected readonly places = computed(() => this.level().places);
   /** Piles shown as controls, biggest first like the digits of a number. */
   protected readonly pileOrder = computed<readonly Place[]>(() =>
-    this.places() === 3 ? [2, 1, 0] : [1, 0],
+    (PLACES.slice(0, this.places()) as Place[]).reverse(),
   );
+  /**
+   * The pads under the cave for adding and taking away. A four-pile cart leaves out the one pad
+   * without a button (the giant crystal never fuses, gems never crack), so three pads stay
+   * wide enough to read on a phone.
+   */
+  protected readonly padOrder = computed<readonly Place[]>(() => {
+    const order = this.pileOrder();
+    if (this.places() < 4) return order;
+    return order.filter((place) => (this.kind() === 'add' ? place < 3 : place > 0));
+  });
   protected readonly working = computed(() => this.started() && this.round().phase === 'work');
   protected readonly answering = computed(() => this.started() && this.round().phase === 'answer');
   protected readonly orderLine = computed(() => orderText(this.order()));
@@ -257,7 +270,7 @@ export class Mine {
   /** Which film the level card and the ? show. */
   protected readonly demoKind = computed<DemoKind>(() => {
     const skill = this.level().skill;
-    if (['fuseOnes', 'twoCarts', 'bigCarts', 'master'].includes(skill)) return 'add';
+    if (['fuseOnes', 'twoCarts', 'bigCarts', 'thousand', 'master'].includes(skill)) return 'add';
     if (['crackBar', 'payOrder', 'crackBlock'].includes(skill)) return 'sub';
     return skill === 'shelves' ? 'round' : 'build';
   });
@@ -384,13 +397,15 @@ export class Mine {
     return `trick_${this.level().skill}` as MineMessageKey;
   }
   protected paceSeconds(pace: MinePace) {
-    return oilSeconds(
-      pace,
-      this.demoKind() === 'add' || this.demoKind() === 'sub' ? 'add' : 'build',
-    );
+    return typicalOil(pace, this.level());
   }
   protected pileKey(place: Place, prefix: string) {
     return `${prefix}${PILE_KEYS[place]}` as MineMessageKey;
+  }
+  /** A short or empty pile's hint, asking about the pile above when the cart has one. */
+  private upKey(place: Place, prefix: 'short' | 'crackEmpty') {
+    const key = this.pileKey(place, prefix);
+    return place === 2 && this.places() === 4 ? (`${key}Up` as MineMessageKey) : key;
   }
   protected treasureName(kind: TreasureKind) {
     return this.t(`treasure_${kind}` as MineMessageKey);
@@ -404,13 +419,17 @@ export class Mine {
   }
   /** The cart in words, for screen readers: the scene shows the same piles. */
   protected cartText() {
-    const [gems, bars, blocks] = this.round().cart;
-    const key = this.places() === 3 ? 'cartLine3' : 'cartLine2';
-    return this.t(key, { gems, bars, blocks });
+    const [gems, bars, blocks, crystals] = this.round().cart;
+    const key = (['cartLine2', 'cartLine3', 'cartLine4'] as const)[this.places() - 2];
+    return this.t(key, { gems, bars, blocks, crystals });
   }
   protected otherText() {
     const [gems, bars, blocks] = this.round().other;
-    return this.t(this.places() === 3 ? 'otherLine3' : 'otherLine2', { gems, bars, blocks });
+    return this.t(this.places() === 2 ? 'otherLine2' : 'otherLine3', { gems, bars, blocks });
+  }
+  /** "Blocks, bars, then gems", with the giant crystal first on the thousand level. */
+  private countKey(key: 'askCount' | 'countAgain'): MineMessageKey {
+    return this.places() === 4 ? `${key}4` : key;
   }
   protected stepText() {
     const phase = this.round().phase;
@@ -554,7 +573,7 @@ export class Mine {
   private pour() {
     const round = this.round();
     const place = nextPour(round.other);
-    const before = place ?? 3;
+    const before = place ?? PLACES.length;
     const waiting = unfused(round.cart, before);
     if (waiting !== null) {
       this.slip({ kind: 'shimmer', place: waiting }, this.pileKey(waiting, 'forgotFuse'));
@@ -605,8 +624,8 @@ export class Mine {
     const place = nextPay(round.owe);
     if (place === null) return this.toAnswer();
     if (round.cart[place] < round.owe[place]) {
-      const up = Math.min(2, place + 1) as Place;
-      this.slip({ kind: 'shimmer', place: up }, this.pileKey(place, 'short'));
+      const up = Math.min(this.places() - 1, place + 1) as Place;
+      this.slip({ kind: 'shimmer', place: up }, this.upKey(place, 'short'));
       return;
     }
     this.touch();
@@ -632,13 +651,13 @@ export class Mine {
     const check = checkCrack(round.cart, round.owe, paying, place);
     if (check !== 'ok') {
       const keys = {
-        empty: this.pileKey(place, 'crackEmpty'),
+        empty: this.upKey(place, 'crackEmpty'),
         enough: 'crackEnough',
         nearer: 'crackNearer',
         below: 'crackBelow',
       } as const;
       const help: MineHelp =
-        check === 'empty' && place < 2
+        check === 'empty' && place < this.places() - 1
           ? { kind: 'shimmer', place: (place + 1) as Place }
           : check === 'nearer'
             ? { kind: 'shimmer', place: (paying + 1) as Place }
@@ -670,7 +689,7 @@ export class Mine {
       typed: '',
       choices: answerChoices(this.order(), this.random),
     }));
-    this.status.set({ key: 'askCount' });
+    this.status.set({ key: this.countKey('askCount') });
     this.sounds.play('bell');
     this.armIdle();
     this.focusAnswer();
@@ -679,7 +698,7 @@ export class Mine {
   protected typeDigit(digit: number) {
     if (!this.answering()) return;
     this.round.update((round) =>
-      round.typed.length >= 3
+      round.typed.length >= Math.max(3, this.places())
         ? round
         : { ...round, typed: (round.typed + digit).replace(/^0+(?=\d)/, '') },
     );
@@ -704,7 +723,7 @@ export class Mine {
     this.round.update((round) => ({ ...round, typed: '' }));
     this.slip(
       NO_HELP,
-      slip === 'noFuse' ? 'noFuse' : slip === 'noCrack' ? 'noCrack' : 'countAgain',
+      slip === 'noFuse' ? 'noFuse' : slip === 'noCrack' ? 'noCrack' : this.countKey('countAgain'),
     );
   }
 
@@ -713,6 +732,12 @@ export class Mine {
     if (shelf === target(this.order())) {
       this.round.update((round) => ({ ...round, shelf }));
       this.send();
+      return;
+    }
+    // A shelf away from the number: find the two it sits between first. A neighbour: the
+    // deciding pile shimmers and the rule comes back. Neither names a shelf.
+    if (farShelf(this.order(), shelf)) {
+      this.slip(NO_HELP, 'roundFar', true);
       return;
     }
     this.slip(
@@ -848,7 +873,7 @@ export class Mine {
   }
 
   private startOil() {
-    const seconds = oilSeconds(this.pace(), this.kind());
+    const seconds = oilSeconds(this.pace(), this.order(), this.level());
     this.round.update((round) => ({ ...round, lantern: seconds ? 'lit' : 'none' }));
     this.lamp.start(seconds);
   }
@@ -959,7 +984,7 @@ export class Mine {
   }
 
   private withPile(piles: Piles, place: Place, count: number): Piles {
-    const next = [...piles] as [number, number, number];
+    const next = [...piles] as [number, number, number, number];
     next[place] = count;
     return next;
   }

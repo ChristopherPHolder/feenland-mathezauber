@@ -35,6 +35,7 @@ export const PILE_TINT = {
   gem: '#ff4f8b',
   bar: '#3d9cf0',
   block: '#9a68e0',
+  crystal: '#ffc23d',
 } as const;
 
 /**
@@ -51,6 +52,8 @@ export class MineKit {
   readonly bar = new CapsuleGeometry(0.05, 0.66, 4, 8).rotateX(Math.PI / 2);
   /** A crystal block: a flat of ten bars, a hundred, standing on its edge like a book. */
   readonly slab = new BoxGeometry(0.07, 0.42, 0.7);
+  /** The giant crystal: ten blocks fused into one big glowing cube, a thousand. */
+  readonly giant = new BoxGeometry(0.66, 0.5, 0.66);
   readonly sparkle = new OctahedronGeometry(1);
   readonly rock = new IcosahedronGeometry(1, 1);
   private readonly materials = new Map<string, MeshStandardMaterial>();
@@ -67,19 +70,19 @@ export class MineKit {
 
   /** A pile item's own material, so a shimmering pile can glow without the others. */
   pileMaterial(place: Place): MeshStandardMaterial {
-    const tint = [PILE_TINT.gem, PILE_TINT.bar, PILE_TINT.block][place];
+    const tint = [PILE_TINT.gem, PILE_TINT.bar, PILE_TINT.block, PILE_TINT.crystal][place];
     return new MeshStandardMaterial({
       color: tint,
       emissive: tint,
       emissiveIntensity: 0.28,
       roughness: 0.18,
-      metalness: 0.15,
+      metalness: place === 3 ? 0.35 : 0.15,
       flatShading: place === 0,
     });
   }
 
   itemGeometry(place: Place): BufferGeometry {
-    return [this.gem, this.bar, this.slab][place];
+    return [this.gem, this.bar, this.slab, this.giant][place];
   }
 
   blob(material: Material, rx: number, ry: number, rz: number, x = 0, y = 0, z = 0) {
@@ -115,6 +118,7 @@ export class MineKit {
       this.gem,
       this.bar,
       this.slab,
+      this.giant,
       this.sparkle,
       this.rock,
     ])
@@ -140,7 +144,7 @@ export class Cart {
 
   constructor(
     kit: MineKit,
-    readonly places: 2 | 3,
+    readonly places: 2 | 3 | 4,
   ) {
     const width = (this.width = CART.room * places);
     const { depth, height, wall } = CART;
@@ -243,6 +247,7 @@ export class Cart {
         layer * 0.04,
       );
     }
+    if (place === 3) return new Vector3(x, 0.25 + index * 0.52, 0);
     const at = index % 10;
     return new Vector3(
       x + (at - 4.5) * 0.088 + (at >= 5 ? 0.02 : -0.02),

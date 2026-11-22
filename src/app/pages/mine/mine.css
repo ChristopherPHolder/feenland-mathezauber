@@ -407,7 +407,7 @@
   }
   .level-strip {
     gap: 6px;
-    max-width: calc(6 * 36px + 5 * 6px);
+    max-width: calc(7 * 36px + 6 * 6px);
     margin-bottom: 10px;
   }
   .level-pill {
@@ -456,8 +456,26 @@
     height: 34px;
   }
 }
+/* Phones, upright or sideways: the finish card scrolls, so Next level stays in reach. */
+@media (max-width: 520px), (orientation: landscape) and (max-height: 520px) {
+  .outcome-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(#fffdf500, var(--cream) 16px);
+  }
+}
 /* A phone on its side: film and choices side by side, Start always in reach. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* The finish card is taller than the screen: the cave stays in view beside it. */
+  .outcome {
+    align-items: start;
+  }
+  .outcome-art {
+    position: sticky;
+    top: 8px;
+  }
   .panel.intro {
     padding: 10px 14px;
   }

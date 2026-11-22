@@ -44,32 +44,32 @@ function shots(kind: DemoKind, a: number, b: number): Shot[] {
     case 'build': {
       const [o, t, h] = pilesOf(a);
       return [
-        { cart: [0, 0, 0], caption: 'demoBuildLook', tap: null },
-        { cart: [0, 0, h], caption: 'demoBuildBlocks', tap: 'demoTapBlock' },
-        { cart: [0, t, h], caption: 'demoBuildBars', tap: 'demoTapBar' },
-        { cart: [o, t, h], caption: 'demoBuildGems', tap: 'demoTapGem' },
-        { cart: [o, t, h], caption: 'demoBuildSend', tap: 'demoTapSend', roll: 2 },
+        { cart: [0, 0, 0, 0], caption: 'demoBuildLook', tap: null },
+        { cart: [0, 0, h, 0], caption: 'demoBuildBlocks', tap: 'demoTapBlock' },
+        { cart: [0, t, h, 0], caption: 'demoBuildBars', tap: 'demoTapBar' },
+        { cart: [o, t, h, 0], caption: 'demoBuildGems', tap: 'demoTapGem' },
+        { cart: [o, t, h, 0], caption: 'demoBuildSend', tap: 'demoTapSend', roll: 2 },
       ];
     }
     case 'add': {
       const start = pilesOf(a);
-      const poured: Piles = [start[0] + b, start[1], 0];
+      const poured: Piles = [start[0] + b, start[1], 0, 0];
       return [
         { cart: start, other: pilesOf(b), caption: 'demoAddLook', tap: null },
-        { cart: poured, other: [0, 0, 0], caption: 'demoAddPour', tap: 'demoTapPour' },
-        { cart: poured, other: [0, 0, 0], caption: 'demoAddTen', tap: null, glow: 0 },
+        { cart: poured, other: [0, 0, 0, 0], caption: 'demoAddPour', tap: 'demoTapPour' },
+        { cart: poured, other: [0, 0, 0, 0], caption: 'demoAddTen', tap: null, glow: 0 },
         { cart: pilesOf(a + b), caption: 'demoAddFuse', tap: 'demoTapFuse' },
         { cart: pilesOf(a + b), caption: 'demoAddRead', tap: null },
       ];
     }
     case 'sub': {
       const start = pilesOf(a);
-      const cracked: Piles = [start[0] + 10, start[1] - 1, 0];
+      const cracked: Piles = [start[0] + 10, start[1] - 1, 0, 0];
       return [
         { cart: start, caption: 'demoSubLook', tap: null },
         { cart: start, caption: 'demoSubShort', tap: null, glow: 0 },
         { cart: cracked, caption: 'demoSubCrack', tap: 'demoTapCrack' },
-        { cart: [cracked[0] - b, cracked[1], 0], caption: 'demoSubPay', tap: 'demoTapPay' },
+        { cart: [cracked[0] - b, cracked[1], 0, 0], caption: 'demoSubPay', tap: 'demoTapPay' },
         { cart: pilesOf(a - b), caption: 'demoSubRead', tap: null },
       ];
     }

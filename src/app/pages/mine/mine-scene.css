@@ -129,6 +129,11 @@ svg {
   stroke: #e6d9ff;
   stroke-width: 1;
 }
+.crystal-block {
+  fill: #e0a21c;
+  stroke: #fff1c2;
+  stroke-width: 2;
+}
 .digit {
   font-size: 40px;
   fill: #fff4c2;

@@ -469,6 +469,7 @@ export const curriculumEn = {
   mineBars: 'Bars and gems',
   mineFusing: 'Fusing',
   mineCracking: 'Cracking',
+  mineThousand: 'A thousand',
   mineRound: 'Close enough',
   mineMaster: 'Mine master',
   mine1: 'Bars and gems',
@@ -495,6 +496,8 @@ export const curriculumEn = {
   mine11Help: 'Round to the nearest 10 and 100, like 347 to 350 and 300.',
   mine12: 'Mine master',
   mine12Help: 'Everything mixed, the gems turned to digits. Three stars to master it.',
+  mine13: 'A thousand',
+  mine13Help: 'Ten blocks fuse into a giant crystal: to 1000 and back, like 999 + 1 and 1000 − 1.',
 };
 export type CurriculumKey = keyof typeof curriculumEn;
 type CurriculumMessages = { readonly [K in CurriculumKey]: string };
@@ -968,6 +971,7 @@ export const curriculumDe: CurriculumMessages = {
   mineBars: 'Stangen und Steine',
   mineFusing: 'Verschmelzen',
   mineCracking: 'Aufbrechen',
+  mineThousand: 'Tausend',
   mineRound: 'Ungefähr',
   mineMaster: 'Minenmeister',
   mine1: 'Stangen und Steine',
@@ -994,6 +998,9 @@ export const curriculumDe: CurriculumMessages = {
   mine11Help: 'Auf Zehner und Hunderter runden, wie 347 auf 350 und 300.',
   mine12: 'Minenmeister',
   mine12Help: 'Alles gemischt, die Steine sind Ziffern. Drei Sterne zum Meistern.',
+  mine13: 'Tausend',
+  mine13Help:
+    'Zehn Blöcke verschmelzen zu einem Riesenkristall: bis 1000 und zurück, wie 999 + 1 und 1000 − 1.',
 };
 
 export const curriculumEs: CurriculumMessages = {
@@ -1464,6 +1471,7 @@ export const curriculumEs: CurriculumMessages = {
   mineBars: 'Barras y gemas',
   mineFusing: 'Fundir',
   mineCracking: 'Romper',
+  mineThousand: 'Mil',
   mineRound: 'Más o menos',
   mineMaster: 'Maestra de la mina',
   mine1: 'Barras y gemas',
@@ -1490,6 +1498,9 @@ export const curriculumEs: CurriculumMessages = {
   mine11Help: 'Redondea a la decena y la centena más cercanas, como 347 a 350 y 300.',
   mine12: 'Maestra de la mina',
   mine12Help: 'Todo mezclado, las gemas son cifras. Tres estrellas para dominarlo.',
+  mine13: 'Mil',
+  mine13Help:
+    'Diez bloques se funden en un cristal gigante: hasta 1000 y de vuelta, como 999 + 1 y 1000 − 1.',
 };
 
 export const curriculumFr: CurriculumMessages = {
@@ -1966,6 +1977,7 @@ export const curriculumFr: CurriculumMessages = {
   mineBars: 'Barres et gemmes',
   mineFusing: 'Fusionner',
   mineCracking: 'Casser',
+  mineThousand: 'Mille',
   mineRound: 'À peu près',
   mineMaster: 'Maître de la mine',
   mine1: 'Barres et gemmes',
@@ -1996,4 +2008,7 @@ export const curriculumFr: CurriculumMessages = {
   mine12: 'Maître de la mine',
   mine12Help:
     'Tout mélangé, les gemmes sont devenues des chiffres. Trois étoiles pour le maîtriser.',
+  mine13: 'Mille',
+  mine13Help:
+    'Dix blocs fusionnent en un cristal géant : jusqu’à 1000 et retour, comme 999 + 1 et 1000 − 1.',
 };

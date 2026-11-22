@@ -18,8 +18,8 @@ export interface MineFrame {
   /** Which order of the round this is, so a scene starts each order fresh. */
   readonly order: number;
   readonly kind: OrderKind;
-  /** How many piles the level's cart uses: bars and gems, or blocks too. */
-  readonly places: 2 | 3;
+  /** How many piles the level's cart uses: bars and gems, blocks too, or a giant crystal too. */
+  readonly places: 2 | 3 | 4;
   /** The cart in front, as the child has filled, fused, cracked and paid it. */
   readonly cart: Piles;
   /** Adding: what the second cart still holds, before it is poured. */
@@ -28,8 +28,8 @@ export interface MineFrame {
   readonly column: Place | null;
   /** The gems fade to digits: each pile shows as a number. */
   readonly digits: boolean;
-  /** Rounding: the two shelves, and the one the cart rolled to once sent. */
-  readonly shelves: readonly [number, number] | null;
+  /** Rounding: the shelves in a row, and the one the cart rolled to once sent. */
+  readonly shelves: readonly number[] | null;
   readonly shelf: number | null;
   readonly phase: MinePhase;
   readonly treasure: TreasureKind;
@@ -58,7 +58,7 @@ export interface MineFrame {
 
 /** Where an item sits in the flat scene's cart, in SVG units. */
 export interface PileItem {
-  readonly kind: 'gem' | 'bar' | 'block';
+  readonly kind: 'gem' | 'bar' | 'block' | 'crystal';
   readonly place: Place;
   readonly x: number;
   readonly y: number;
@@ -71,19 +71,20 @@ export const PILE_GRID = {
   gem: { across: 5, dx: 13, dy: 13 },
   bar: { across: 10, dx: 8, dy: 46 },
   block: { across: 5, dx: 15, dy: 15 },
+  crystal: { across: 1, dx: 0, dy: 40 },
 } as const;
 
-const KINDS = ['gem', 'bar', 'block'] as const;
+const KINDS = ['gem', 'bar', 'block', 'crystal'] as const;
 
 /**
  * Lays out a cart's piles inside compartments of the given width: blocks left, bars middle,
  * gems right, like the digits of a number. A gap after every fifth gem keeps the rows of five
  * easy to see (never colour alone).
  */
-export function pileItems(piles: Piles, places: 2 | 3, width: number): PileItem[] {
+export function pileItems(piles: Piles, places: 2 | 3 | 4, width: number): PileItem[] {
   const room = width / places;
   const items: PileItem[] = [];
-  for (let place = 0 as 0 | 1 | 2; place < places; place++) {
+  for (let place = 0 as Place; place < places; place++) {
     const kind = KINDS[place];
     const grid = PILE_GRID[kind];
     const column = places - 1 - place;
@@ -109,4 +110,5 @@ export const PILE_COLORS = {
   gem: '#e2467c',
   bar: '#3d8fe0',
   block: '#8a5cc7',
+  crystal: '#e0a21c',
 } as const;
