@@ -56,12 +56,17 @@ import type { PondFrame } from './pond-frame';
 import { ThreeStage } from '../../shared/three/three-stage';
 import { RuleHintCard } from './rule-hint';
 import { ruleHint } from './rule-hints';
+import { MAX_RETURNS, returnSnack } from './snack-return';
 interface Round {
   readonly questions: readonly ComparisonQuestion[];
   readonly golden: ReadonlySet<number>;
+  /** Missed snacks that swam back, mirrored, by position in `questions`. */
+  readonly back: ReadonlySet<number>;
   readonly index: number;
   readonly mistakes: number;
   readonly stolen: number;
+  /** How many missed snacks have come back so far. */
+  readonly returns: number;
   readonly streak: number;
   readonly attempts: number;
   readonly score: number;
@@ -76,7 +81,15 @@ interface HeronFlight {
   readonly state: 'flying' | 'stole' | 'shooed';
   readonly paused: boolean;
 }
-type Banner = 'comboOn' | 'frenzy' | 'goldenSnack' | 'bossSnack' | 'heronComing' | 'quick';
+type Banner =
+  | 'comboOn'
+  | 'frenzy'
+  | 'goldenSnack'
+  | 'bossSnack'
+  | 'heronComing'
+  | 'quick'
+  | 'snackBack'
+  | 'gotItNow';
 const CHOMP_DELAY = 1400;
 const BANNER_DELAY = 1800;
 const BOSS_EXTRA = 3000;
@@ -132,8 +145,11 @@ export class CrocodileGame {
   protected readonly scores = inject(CrocodileScores);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly total = TOTAL_STAGES;
-  /** Snacks in this level's round; quick plain-number levels run a little longer. */
-  protected readonly roundLength = computed(() => this.stage()?.snacks ?? ROUND_LENGTH);
+  /**
+   * Snacks in this round: the level's own count (quick plain-number levels run a little longer)
+   * plus any missed snacks that swam back.
+   */
+  protected readonly roundLength = computed(() => this.round().questions.length);
   protected readonly stage = computed(() => comparisonStage(this.params()?.get('id')));
   protected readonly levelId = computed(() => `crocodile-${this.stage()?.stage ?? 1}`);
   protected readonly round = linkedSignal<Round>(() => this.fresh());
@@ -189,6 +205,8 @@ export class CrocodileGame {
   protected readonly kind = computed(() =>
     snackKind(this.round().index, this.round().golden, this.roundLength()),
   );
+  /** The snack on screen is one the child missed earlier, back with its sides swapped. */
+  protected readonly comeback = computed(() => this.round().back.has(this.round().index));
   protected readonly combo = computed(() => comboFor(this.round().streak));
   protected readonly frenzy = computed(() => this.combo() === 3);
   /** What the golden snack's coin promises: a first try keeps the combo, a mistake drops it. */
@@ -417,6 +435,8 @@ export class CrocodileGame {
   protected choose(choice: Comparison) {
     const round = this.round();
     if (!this.started() || round.phase !== 'ready' || this.coach()) return;
+    // While Kiki shakes her head after a wrong pick, the next tap waits: a guess needs a look.
+    if (this.wrongPick()) return;
     clearTimeout(this.idleTimer);
     if (choice !== this.question().answer) {
       this.round.set({
@@ -449,6 +469,7 @@ export class CrocodileGame {
     if (streak === 6) this.callout('frenzy');
     else if (streak === 3) this.callout('comboOn');
     else if (bonus >= 15) this.callout('quick');
+    else if (this.comeback() && round.attempts === 0) this.callout('gotItNow');
     else if (this.kind() === 'golden') this.sounds.play('golden');
     this.timer = setTimeout(() => this.advance(), CHOMP_DELAY);
   }
@@ -459,9 +480,9 @@ export class CrocodileGame {
         ? 'frenzy'
         : banner === 'comboOn' || banner === 'quick'
           ? 'combo'
-          : banner === 'goldenSnack'
+          : banner === 'goldenSnack' || banner === 'gotItNow'
             ? 'golden'
-            : banner === 'heronComing'
+            : banner === 'heronComing' || banner === 'snackBack'
               ? 'swoop'
               : 'boss',
     );
@@ -547,16 +568,17 @@ export class CrocodileGame {
     }
   }
   private advance() {
-    const round = this.round();
+    const round = this.missedComesBack(this.round());
     this.floats.set([]);
     this.peek.set(null);
     this.stopHeron();
-    if (round.index + 1 < this.roundLength()) {
+    if (round.index + 1 < round.questions.length) {
       const index = round.index + 1;
       this.round.set({ ...round, index, attempts: 0, phase: 'ready', chosen: null });
-      const kind = snackKind(index, round.golden, this.roundLength());
+      const kind = snackKind(index, round.golden, round.questions.length);
       if (kind === 'boss') this.callout('bossSnack');
       else if (kind === 'golden') this.callout('goldenSnack');
+      else if (round.back.has(index)) this.callout('snackBack');
       const silent = round.phase === 'stolen' && this.silentSteal;
       this.silentSteal = false;
       if (silent && this.coachDue()) this.showCoach(true);
@@ -571,6 +593,17 @@ export class CrocodileGame {
     this.newHat.set(unlocked);
     this.sounds.play(unlocked ? 'hat' : 'win');
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
+  }
+  /**
+   * A snack the child needed help with, or lost to the heron, swims back a little later with its
+   * sides swapped, so they meet it again and answer it on their own.
+   */
+  private missedComesBack(round: Round): Round {
+    const missed = round.attempts > 0 || round.phase === 'stolen';
+    if (!missed || round.returns >= MAX_RETURNS) return round;
+    const line = returnSnack(round, round.index);
+    if (line.questions.length === round.questions.length) return round;
+    return { ...round, ...line, returns: round.returns + 1 };
   }
   protected celebrate() {
     this.levelCompletion.celebrate();
@@ -599,18 +632,21 @@ export class CrocodileGame {
   }
   private fresh(): Round {
     const stage = this.stage();
+    const length = stage?.snacks ?? ROUND_LENGTH;
     return {
       questions: stage
         ? createComparisonRound(stage)
-        : Array<ComparisonQuestion>(this.roundLength()).fill({
+        : Array<ComparisonQuestion>(length).fill({
             left: { text: '1', value: 1 },
             right: { text: '2', value: 2 },
             answer: '<',
           }),
-      golden: goldenSnacks(Math.random, this.roundLength()),
+      golden: goldenSnacks(Math.random, length),
+      back: new Set(),
       index: 0,
       mistakes: 0,
       stolen: 0,
+      returns: 0,
       streak: 0,
       attempts: 0,
       score: 0,
