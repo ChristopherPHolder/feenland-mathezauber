@@ -28,15 +28,32 @@ describe('dragon hatchery', () => {
     expect([0, 1, 2, 3, 9].map(warmthNeeded)).toEqual([20, 30, 40, 50, 50]);
   });
 
-  it('warms the egg with right answers and stops once it is ready', () => {
+  it('warms the egg with right answers and saves the rest once it is ready', () => {
     let state = freshHatchery(first);
     for (let i = 0; i < 19; i++) state = warm(state);
     expect(isReady(state)).toBe(false);
+    expect(state.spare).toBe(0);
     state = warm(state, 5);
     expect(isReady(state)).toBe(true);
     expect(state.warmth).toBe(20);
+    expect(state.spare).toBe(4);
     expect(state.answers).toBe(24);
     expect(warm(state, -3)).toEqual(state);
+  });
+
+  it('starts the next egg with the answers given while the last one waited', () => {
+    const waited = warm(warm(freshHatchery(first), 20), 12);
+    expect(waited.spare).toBe(12);
+    const next = hatch(waited, first)!.state;
+    expect(next.warmth).toBe(12);
+    expect(next.spare).toBe(0);
+    // At most one full egg waits: a child who plays on and on finds the next egg ready too.
+    const longWait = warm(warm(freshHatchery(first), 20), 500);
+    expect(longWait.spare).toBe(30);
+    const ready = hatch(longWait, first)!.state;
+    expect(isReady(ready)).toBe(true);
+    expect(ready.spare).toBe(0);
+    expect(ready.answers).toBe(520);
   });
 
   it('only hatches a ready egg and starts the next one cold', () => {
@@ -113,10 +130,12 @@ describe('dragon hatchery', () => {
       };
       const restored = parseHatchery(JSON.parse(JSON.stringify(saved)), first);
       // Everything is kept; the complete book starts raising the favourite with the egg's warmth.
-      expect(restored).toEqual({ ...saved, stages: {}, raising: favorite, growth: 30 });
+      // Warmth beyond the first form's need is saved for the next one.
+      expect(restored).toEqual({ ...saved, stages: {}, raising: favorite, growth: 30, spare: 7 });
       expect(canEvolve(restored)).toBe(true);
       const next = evolve(warm(restored, 13))!.state;
-      expect(next.growth).toBe(0);
+      expect(next.growth).toBe(20);
+      expect(next.spare).toBe(0);
       expect(next.hatched).toEqual(hatched);
       expect(next.favorite).toBe(favorite);
       expect(next.hatches).toBe(19);
@@ -194,7 +213,8 @@ describe('dragon hatchery', () => {
       const result = evolve(state)!;
       expect(result.dragon.id).toBe('fern');
       expect(result.stage).toBe(1);
-      expect(result.state.growth).toBe(0);
+      // The answers given while Fern waited help it on to its final form.
+      expect(result.state.growth).toBe(4);
       expect(result.state.raising).toBe('fern');
       expect(growthTarget(result.state)).toBe(50);
     });
@@ -243,6 +263,51 @@ describe('dragon hatchery', () => {
       // Ember is in its final form already, so the least evolved dragon is raised, up to what it needs.
       expect(restored.raising).toBe('fern');
       expect(restored.growth).toBe(30);
+      expect(restored.spare).toBe(0);
+    });
+
+    it('saves answers while a dragon waits to evolve and passes them to the last egg', () => {
+      const lastEgg = parseHatchery(
+        {
+          version: 1,
+          egg: 'prism-starlight',
+          warmth: 50,
+          spare: 41,
+          hatched: DRAGONS.map((dragon) => dragon.id).filter((id) => id !== 'prism-starlight'),
+          hatches: 11,
+          favorite: 'fern',
+          answers: 600,
+        },
+        first,
+      );
+      expect(lastEgg.spare).toBe(41);
+      const book = hatch(lastEgg, first)!.state;
+      expect(book.raising).toBe('fern');
+      expect(book.growth).toBe(30);
+      expect(book.spare).toBe(0);
+      const waited = warm(book, 70);
+      expect(waited.spare).toBe(50);
+      expect(evolve(waited)!.state.growth).toBe(50);
+    });
+
+    it('keeps saved answers once every dragon is in its final form from growing forever', () => {
+      const restored = parseHatchery(
+        {
+          version: 1,
+          egg: 'ember',
+          warmth: 0,
+          hatched: DRAGONS.map((dragon) => dragon.id),
+          hatches: 12,
+          favorite: 'fern',
+          stages: Object.fromEntries(DRAGONS.map((dragon) => [dragon.id, GRAND])),
+          raising: null,
+          growth: 0,
+          spare: 9999,
+        },
+        first,
+      );
+      expect(restored.spare).toBe(50);
+      expect(warm(restored, 5).spare).toBe(50);
     });
   });
 });
