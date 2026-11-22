@@ -134,8 +134,8 @@ describe('the potion cauldron', () => {
     (stage) => {
       const fixture = setup(`potion-${stage.stage}`);
       expect(element(fixture).textContent).toContain(en[stage.trick]);
-      expect(element(fixture).textContent).toContain(`Level ${stage.stage} of 7`);
-      expect(element(fixture).querySelectorAll('.level-pill').length).toBe(7);
+      expect(element(fixture).textContent).toContain(`Level ${stage.stage} of 8`);
+      expect(element(fixture).querySelectorAll('.level-pill').length).toBe(8);
       const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
       start(fixture);
       expect(TestBed.inject(ProgressService).progress().explored).toContain('tens');
@@ -382,9 +382,13 @@ describe('the potion cauldron', () => {
     const fixture = setup('potion-1');
     start(fixture);
     expect(element(fixture).querySelector('.hourglass')).not.toBeNull();
+    expect(element(fixture).querySelector('.sparkle-lost')).toBeNull();
     vi.advanceTimersByTime(60_000);
     fixture.detectChanges();
     expect(status(fixture)).toContain(en.sandOut);
+    // The child sees it too: the sand bar gives way to a crossed-out sparkle.
+    expect(element(fixture).querySelector('.sand')).toBeNull();
+    expect(element(fixture).querySelector('.sparkle-lost')!.textContent).toContain(en.sparkleLost);
     brew(fixture);
     expect(element(fixture).querySelector('.potion-actions .primary')).not.toBeNull();
     expect(element(fixture).querySelector('.coins strong')!.textContent).toBe('40');

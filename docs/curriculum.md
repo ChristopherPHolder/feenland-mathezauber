@@ -94,15 +94,15 @@ Every wall is checked to have exactly one solution. Missing-brick patterns are `
 
 ### Unicorn Rainbow Race: 22 tracks (`pages/unicorn-race/race-questions.ts`)
 
-| Cup (topic)              | Tracks, easiest first                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Meadow · up to 20        | make ten 6 + ? = 10 · adding to 10 · taking away within 10 · plus and minus to 20                                   |
-| Sky · up to 100          | doubles · halves (half of 18) · across ten 8 + 5, 13 − 6 · plus and minus to 100 · two-digit, no carrying           |
-| Starlight · times tables | ×2 ×5 ×10 · ×3 ×4 · share by 2, 5, 10 (35 ÷ 5) · missing factor · ×6 ×7 ×8 ×9                                       |
-| Castle · missing numbers | missing numbers · hard tables to 30 · two-digit across a ten 37 + 25 · sharing to 100 (42 ÷ 6) · castle cup (mixed) |
-| Rainbow · everything     | every table to 10 × 10 · carrying, filling up to a ten 46 + ? = 80 and halves · grand prix (all of it, 63 ÷ 9)      |
+| Cup (topic)              | Tracks, easiest first                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Meadow · up to 20        | make ten 6 + ? = 10 · adding to 10 · taking away within 10 · plus and minus to 20                                                          |
+| Sky · up to 100          | doubles · halves (half of 18) · across ten 8 + 5, 13 − 6 · plus and minus to 100 · two-digit, no carrying                                  |
+| Starlight · times tables | ×2 ×5 ×10 · ×3 ×4 · share by 2, 5, 10 (35 ÷ 5) · missing factor · ×6 ×7 ×8 ×9                                                              |
+| Castle · missing numbers | missing numbers · hard tables to 9 × 9 (7 × 8, 6 × ? = 54) · two-digit across a ten 37 + 25 · sharing to 100 (42 ÷ 6) · castle cup (mixed) |
+| Rainbow · everything     | every table to 10 × 10 · carrying, filling up to a ten 46 + ? = 80 and halves · grand prix (all of it, 63 ÷ 9)                             |
 
-A cup's keepsake needs three of its tracks finished, so the keepsakes children already earned stay theirs now that cups have four or five tracks. Maths that is slower than the rest of its cup gets an `ease` on its track (sharing to 100 has 0.9 and a shorter length), so the rivals stay a fair race.
+A cup's keepsake needs three of its tracks finished, so the keepsakes children already earned stay theirs now that cups have four or five tracks. Maths that is slower than the rest of its cup gets an `ease` on its track (sharing to 100 has 0.9, the hard tables 0.93, both with a shorter length), so the rivals stay a fair race. Later cups have slower sums, so their tracks are shorter in units (200–220 against the sky cup's 220) to keep every heat inside 60–90 seconds for a child who needs about four seconds a sum. The shadow's par is set for Normal; Relaxed gives it 30% more time and Fast 30% less.
 
 ### The Treasure Lock: 9 levels (`pages/treasure-lock/lock-puzzles.ts`)
 
@@ -118,15 +118,15 @@ The same solver tells the game when Pip has hopped somewhere the keyhole can't b
 
 On the doubling and halving levels (`plan: true`) the child plans first: spells go on a scroll that holds the fewest hops plus two, and one cast hops Pip through them all (`runPlan`). The plan is only checked on casting, so no spell is greyed out while planning. A plan that misses leaves Pip where it ended, shows the numbers it landed on, and costs one key (`lockKeys`); after two misses the child may hop that lock one spell at a time, for one key. The level card plays a short film on a made-up dial (`lock-demo.ts`), and the ? button replays it during play.
 
-### The Potion Cauldron: 7 levels (`pages/potions/potion-puzzles.ts`)
+### The Potion Cauldron: 8 levels (`pages/potions/potion-puzzles.ts`)
 
-| Topic                  | Levels, easiest first                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| Plus and minus         | plus or minus? 9 − 4 → 5 · three bottles 8 + 5 − 3 → 10 · friends of ten 7 + 3 + 20 → 30 |
-| Times potions          | times potions 2 × 5 + 3 → 13 · four bottles 3 × 4 + 2 − 1 → 13                           |
-| Sharing and all spells | sharing potions 12 ÷ 3 + 2 → 6 · potion master with all four spells 8 ÷ 2 × 3 + 1 → 13   |
+| Topic                  | Levels, easiest first                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Plus and minus         | plus or minus? 9 − 4 → 5 · three bottles 8 + 5 − 3 → 10 · friends of ten 27 + 3 − 10 → 20                                     |
+| Times potions          | times potions 2 × 5 + 3 → 13 · four bottles 3 × 4 + 2 − 1 → 13                                                                |
+| Sharing and all spells | sharing potions 12 ÷ 3 + 2 → 6 · potion master with all four spells 8 ÷ 2 × 3 + 1 → 13 · five bottles 10 ÷ 2 × 6 + 3 − 1 → 32 |
 
-A potion is built by mixing random bottles with random spells, so it always brews, and the solver in `potion-puzzles.ts` then checks it: the potion never equals one of its bottles, and a level's `needs` spells (− for three bottles, × for the times levels, ÷ for sharing, × or ÷ for the master) must be part of every recipe. The built recipe keeps to table facts (no ×1, nothing past 10 × 10, sharing only within the tables), though a child may brew a potion any way that works. A bottle never goes empty or below zero, never holds more than the level's limit, and only shares evenly; a bottle the chosen spell cannot pour in is greyed out with a line saying why.
+A potion is built by mixing random bottles with random spells, so it always brews, and the solver in `potion-puzzles.ts` then checks it: the potion never equals one of its bottles, and a level's `needs` spells (− for three bottles and friends of ten, × for the times levels, ÷ for sharing, × or ÷ for the master and five bottles) must be part of every recipe. Friends of ten puts two bottles that make a full ten (7 and 3, or 27 and 3) beside tens bottles and asks for a round number; since adding everything never brews it, the two friends have to be mixed into a ten or taken away together. Five bottles is the top challenge: the first mixes are forgiving, but only a plan that works backwards from the cauldron gets the last bottles right (a child mixing at random fizzles about 16 times a potion there, against about 3 on friends of ten). The built recipe keeps to table facts (no ×1, nothing past 10 × 10, sharing only within the tables), though a child may brew a potion any way that works. A bottle never goes empty or below zero, never holds more than the level's limit, and only shares evenly; a bottle the chosen spell cannot pour in is greyed out with a line saying why.
 
 A potion brewed after a fizzle comes back before the big cauldron with the same bottles and a new number (`encorePotion`), at most twice a round. Brewing it without a fizzle wins one star back for the potion it came back for; encores add no stars of their own, so a round still counts six potions.
 

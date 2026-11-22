@@ -6,7 +6,15 @@ export type PotionOp = '+' | '−' | '×' | '÷';
 
 export const ALL_OPS: readonly PotionOp[] = ['+', '−', '×', '÷'];
 
-export type PotionTrick = 'addTake' | 'threeMix' | 'tens' | 'times' | 'four' | 'share' | 'master';
+export type PotionTrick =
+  | 'addTake'
+  | 'threeMix'
+  | 'tens'
+  | 'times'
+  | 'four'
+  | 'share'
+  | 'master'
+  | 'backwards';
 
 /** One level of the potion cauldron: how many bottles, which spells and how big a potion. */
 export interface PotionStage {
@@ -53,11 +61,17 @@ const shuffle = <T>(random: Random, items: readonly T[]): T[] => {
   return copy;
 };
 
-/** Two bottles that make ten, and tens bottles to add them to. */
+/**
+ * Two bottles that make a full ten (7 and 3, or 27 and 3) and tens bottles to mix them with.
+ * The potion is a round number the bottles only make with a − somewhere, so the friends have to
+ * be mixed into a ten (or taken away together) instead of adding up everything.
+ */
 function friendsOfTen(random: Random, count: number) {
-  const ones = int(random, 1, 9);
-  const values = [ones, 10 - ones];
-  while (values.length < count) values.push(10 * int(random, 1, 4));
+  // Never 5 and 5 (or 15 and 5): one taken away and the other added would land on a round
+  // number too, so the friends would not have to pour as one ten.
+  const ones = pick(random, [1, 2, 3, 4, 6, 7, 8, 9]);
+  const values = [ones + 10 * int(random, 0, 2), 10 - ones];
+  while (values.length < count) values.push(10 * int(random, 1, 8));
   return shuffle(random, values);
 }
 
@@ -99,12 +113,13 @@ export const potionStages: readonly PotionStage[] = [
     stage: 3,
     group: 'potionPlusMinus',
     trick: 'tens',
-    example: '7 + 3 + 20 → 30',
+    example: '27 + 3 − 10 → 20',
     bottles: 3,
     bigBottles: 4,
     ops: ['+', '−'],
-    targets: [10, 60],
-    max: 60,
+    targets: [10, 90],
+    max: 100,
+    needs: ['−'],
     draw: friendsOfTen,
     fits: (_, target) => target % 10 === 0,
   },
@@ -159,6 +174,20 @@ export const potionStages: readonly PotionStage[] = [
     ops: ALL_OPS,
     targets: [10, 50],
     bigTargets: [30, 90],
+    max: 100,
+    needs: ['×', '÷'],
+    draw: numbers(1, 10),
+  },
+  {
+    stage: 8,
+    group: 'potionSharing',
+    trick: 'backwards',
+    example: '10 ÷ 2 × 6 + 3 − 1 → 32',
+    bottles: 5,
+    bigBottles: 5,
+    ops: ALL_OPS,
+    targets: [20, 60],
+    bigTargets: [50, 99],
     max: 100,
     needs: ['×', '÷'],
     draw: numbers(1, 10),

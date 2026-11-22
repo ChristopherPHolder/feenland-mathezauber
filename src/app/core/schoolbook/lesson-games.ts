@@ -22,7 +22,7 @@ export interface LessonGameInfo {
 
 export const LESSON_GAMES: readonly LessonGameInfo[] = [
   { game: 'castle', chapter: 'friends-of-ten', title: 'fairyCastle', ready: true },
-  { game: 'race', chapter: 'unicorn-race', title: 'raceChapter', ready: false },
+  { game: 'race', chapter: 'unicorn-race', title: 'raceChapter', ready: true },
   { game: 'duel', chapter: 'dragon-duel', title: 'duelChapter', ready: true },
   { game: 'crocodile', chapter: 'compare-crocodile', title: 'crocodileChapter', ready: false },
 ];

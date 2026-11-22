@@ -25,7 +25,7 @@ describe('Games hub', () => {
     const page = h.routeNativeElement!;
     for (const chapter of worlds.flatMap((world) => world.chapters))
       expect(page.querySelector(`section#${chapter.id}`), chapter.id).toBeTruthy();
-    // A school-book lesson links to the game its card suggests: /adventure/zr2-8, /lesson/zr2-9/duel.
+    // School-book lessons open in the game their card suggests.
     for (const level of everyLevel) {
       const href = level.pages
         ? lessonGameLink(level.id, suggestedGame(level.id)).join('/')

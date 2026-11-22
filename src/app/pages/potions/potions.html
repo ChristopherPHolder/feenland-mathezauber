@@ -192,14 +192,35 @@
       </button>
     </div>
     @if (timed()) {
-      <section class="hourglass" [attr.aria-label]="t('hourglass')">
+      <section
+        class="hourglass"
+        [class.lost]="round().sparkle === 'faded'"
+        [attr.aria-label]="t('hourglass')"
+      >
         <span class="hourglass-label">{{ t('hourglass') }}</span>
-        <span
-          class="sand"
-          [class.urgent]="round().sparkle === 'shining' && secondsLeft() <= 5"
-          aria-hidden="true"
-          ><span [style.--sand]="round().sparkle === 'shining' ? sandShare() : 0"></span
-        ></span>
+        @if (round().sparkle === 'faded') {
+          <span class="sparkle-lost">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                class="lost-star"
+                d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"
+              />
+              <path
+                class="lost-poof"
+                d="m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"
+              />
+              <path class="lost-cross" d="M5 19 19 5" />
+            </svg>
+            {{ t('sparkleLost') }}
+          </span>
+        } @else {
+          <span
+            class="sand"
+            [class.urgent]="round().sparkle === 'shining' && secondsLeft() <= 5"
+            aria-hidden="true"
+            ><span [style.--sand]="round().sparkle === 'shining' ? sandShare() : 0"></span
+          ></span>
+        }
         <span class="seconds" role="timer" aria-live="off">{{
           round().sparkle === 'shining' ? t('secondsLeft', { n: secondsLeft() }) : ''
         }}</span>

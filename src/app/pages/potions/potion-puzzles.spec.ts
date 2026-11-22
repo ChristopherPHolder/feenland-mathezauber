@@ -14,6 +14,7 @@ import {
   potionStage,
   potionStages,
   potionStars,
+  type PotionStage,
   ROUND_LENGTH,
   roundStars,
   solve,
@@ -92,15 +93,54 @@ describe('potion puzzles', () => {
     }
   });
 
-  it('keeps friends of ten in the tens level', () => {
+  it('makes the tens level need a full ten, never just adding everything', () => {
     const stage = potionStage('potion-3')!;
     const random = seeded(42);
     for (let index = 0; index < 40; index++) {
-      const potion = createPotion(stage, {}, random);
+      const potion = createPotion(stage, { big: index % 4 === 0 }, random);
       expect(potion.target % 10).toBe(0);
-      const ones = potion.values.filter((value) => value < 10);
-      expect(ones.some((a, i) => ones.some((b, j) => i !== j && a + b === 10))).toBe(true);
+      const ones = potion.values.filter((value) => value % 10 !== 0);
+      expect(ones).toHaveLength(2);
+      expect((ones[0] + ones[1]) % 10).toBe(0);
+      // Taking one friend away and adding the other never lands on a round number.
+      expect((ones[0] - ones[1]) % 10).not.toBe(0);
+      expect(potion.values.reduce((sum, value) => sum + value, 0)).not.toBe(potion.target);
     }
+  });
+
+  it('makes every level past the first a real puzzle for a child who mixes at random', () => {
+    const random = seeded(7);
+    const fizzles = (stage: PotionStage) => {
+      let total = 0;
+      let potions = 0;
+      for (let round = 0; round < 2; round++)
+        for (const potion of createRound(stage, random)) {
+          potions++;
+          let bottles = [...potion.values];
+          while (bottles.length > 1) {
+            const mixes = bottles.flatMap((a, i) =>
+              bottles.flatMap((b, j) =>
+                i === j
+                  ? []
+                  : potion.ops.flatMap((op) => {
+                      const made = mix(a, op, b, potion.max);
+                      return made === null
+                        ? []
+                        : [[...bottles.filter((_, k) => k !== i && k !== j), made]];
+                    }),
+              ),
+            );
+            const next = mixes[Math.floor(random() * mixes.length)];
+            if (solve(next, potion.target, potion.ops, potion.max)) bottles = next;
+            else total++;
+          }
+        }
+      return total / potions;
+    };
+    const guessing = potionStages.map(fizzles);
+    for (const average of guessing.slice(1)) expect(average).toBeGreaterThan(1.5);
+    // The five-bottle top level is the hardest to guess.
+    expect(guessing.at(-1)).toBeGreaterThan(Math.max(...guessing.slice(0, 3)));
   });
 
   it('brings a missed potion back with the same bottles and a new number', () => {
@@ -141,7 +181,7 @@ describe('potion puzzles', () => {
     expect(hourglassSeconds('fast', 3)).toBe(21);
   });
 
-  it('lists seven levels with stable ids and local division signs', () => {
+  it('lists eight levels with stable ids and local division signs', () => {
     expect(potionLevels.map((level) => level.id)).toEqual([
       'potion-1',
       'potion-2',
@@ -150,8 +190,10 @@ describe('potion puzzles', () => {
       'potion-5',
       'potion-6',
       'potion-7',
+      'potion-8',
     ]);
-    expect(potionStage('potion-8')).toBeUndefined();
+    expect(potionStage('potion-8')!.bottles).toBe(5);
+    expect(potionStage('potion-9')).toBeUndefined();
     expect(potionStage('treasure-lock-1')).toBeUndefined();
     expect(localOps('12 ÷ 3 + 2 → 6', ':')).toBe('12 : 3 + 2 → 6');
   });
