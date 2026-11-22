@@ -107,6 +107,12 @@
             </li>
           }
         </ol>
+        <a
+          class="button secondary room-link"
+          routerLink="/adventure/market-room"
+          [queryParams]="{ from: levelId() }"
+          >{{ roomT('roomOpen') }}<ui-icon kind="home"
+        /></a>
       </section>
       <app-market-piggy class="piggy" />
     </section>
@@ -197,6 +203,14 @@
         }
         @if (newTreats()) {
           <p class="treats-line">{{ t('newTreats', { n: newTreats() }) }}</p>
+        }
+        @if (roomAdded()) {
+          <a
+            class="button secondary room-link"
+            routerLink="/adventure/market-room"
+            [queryParams]="{ from: levelId() }"
+            >{{ roomT('roomPutAway') }}<ui-icon kind="home"
+          /></a>
         }
         <p class="outcome-help">
           {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}

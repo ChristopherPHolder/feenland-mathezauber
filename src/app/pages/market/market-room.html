@@ -1,0 +1,124 @@
+<section class="room-page" aria-labelledby="room-title">
+  <app-game-header
+    [title]="t('roomTitle')"
+    [detail]="t('roomDetail')"
+    titleId="room-title"
+    [anchor]="from()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  >
+    <a class="ui-pill" routerLink="/adventure/{{ from() }}"
+      ><ui-icon kind="home" /><span class="ui-pill-label">{{ t('roomToMarket') }}</span></a
+    >
+  </app-game-header>
+
+  <div class="room-layout">
+    <div class="stage-box" [class.holding]="held() !== null">
+      <app-three-stage class="stage" [world]="loadWorld" [state]="frame()">
+        <app-market-room-flat />
+      </app-three-stage>
+      <div class="spots" role="group" [attr.aria-label]="t('roomSpots')">
+        @for (view of spots; track view.spot.id) {
+          @let item = itemAt(view.spot.id);
+          <button
+            #spotButton
+            type="button"
+            class="spot"
+            [class.filled]="!!item"
+            [class.is-free]="!item"
+            [class.is-lifted]="!!item && held()?.item === item"
+            [class.is-hover]="hover() === view.spot.id"
+            [class.is-surface-floor]="view.spot.surface === 'floor'"
+            [attr.data-spot]="view.spot.id"
+            [style.left.%]="view.left"
+            [style.top.%]="view.top"
+            [attr.aria-label]="spotLabel(view)"
+            [attr.aria-pressed]="item ? held()?.item === item : null"
+            (click)="tapSpot(view)"
+            (pointerdown)="pressSpot($event, view.spot.id)"
+            (pointermove)="movePress($event)"
+            (pointerup)="endPress($event)"
+            (pointercancel)="cancelPress()"
+          >
+            @if (item && !is3d()) {
+              <img
+                [ngSrc]="'/images/market/' + item.slice(0, item.lastIndexOf('-')) + '.webp'"
+                width="64"
+                height="64"
+                alt=""
+              />
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <section class="toy-box panel" aria-labelledby="toy-box-title" data-toy-box>
+      <h2 id="toy-box-title">
+        {{ t('roomToyBox') }}
+        @if (room.owned().length) {
+          <span class="toy-count">{{
+            toyCount() ? t('roomToyCount', { n: toyCount() }) : t('roomAllPlaced')
+          }}</span>
+        }
+      </h2>
+      <p class="hint">{{ t(hint()) }}</p>
+      @if (held()?.from) {
+        <button type="button" class="button secondary put-back" (click)="putBack()">
+          <ui-icon kind="back" />{{ t('roomPutBack') }}
+        </button>
+      }
+      @if (room.toyBox().length) {
+        <ul class="toys">
+          @for (row of room.toyBox(); track row.good) {
+            <li>
+              <button
+                type="button"
+                class="toy"
+                [class.is-held]="heldGood() === row.good && !held()?.from"
+                [attr.aria-pressed]="heldGood() === row.good && !held()?.from"
+                [attr.aria-label]="toyLabel(row.good, row.items.length)"
+                (click)="tapToy(row.good, $event)"
+                (pointerdown)="pressToy($event, row.good)"
+                (pointermove)="movePress($event)"
+                (pointerup)="endPress($event)"
+                (pointercancel)="cancelPress()"
+              >
+                <img
+                  [ngSrc]="'/images/market/' + row.good + '.webp'"
+                  width="64"
+                  height="64"
+                  alt=""
+                />
+                <span class="toy-name" aria-hidden="true">{{ goodName(row.good) }}</span>
+                @if (row.items.length > 1) {
+                  <span class="badge copies" aria-hidden="true">×{{ row.items.length }}</span>
+                }
+                @if (freshGoods().has(row.good)) {
+                  <span class="badge fresh" aria-hidden="true">{{ t('roomNew') }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (!room.owned().length) {
+        <a class="button primary" routerLink="/adventure/{{ from() }}"
+          >{{ t('roomGoShop') }}<ui-icon kind="arrow"
+        /></a>
+      }
+    </section>
+  </div>
+
+  @if (ghost(); as drag) {
+    <img
+      class="ghost"
+      [ngSrc]="'/images/market/' + drag.good + '.webp'"
+      width="64"
+      height="64"
+      alt=""
+      [style.left.px]="drag.x"
+      [style.top.px]="drag.y"
+    />
+  }
+  <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+</section>
