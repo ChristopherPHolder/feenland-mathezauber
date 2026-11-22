@@ -24,7 +24,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TextLabel } from '../../shared/three/labels';
 import { EventCounter, Spring, squashStretch } from '../../shared/three/motion';
-import { ParticleBurst } from '../../shared/three/particles';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import { FLOOR_Y, TORCH_HEIGHT, TORCH_X, TORCH_Z, TreasureCave } from './lock-cave';
@@ -77,11 +77,24 @@ function ringInto(out: [number, number], value: number, max: number, radius = RI
 }
 
 /** Burst settings, made once rather than on every burst. */
-const GLINT = { speed: 0.02, life: 0.6 } as const;
-const OUCH = { speed: 2, life: 0.6 } as const;
-const GEM = { speed: 2.4, life: 0.7 } as const;
-const CLUNK = { speed: 1.8, life: 0.45, spread: 0.45 } as const;
-const POP = { speed: 4.2, spread: 0.5, life: 0.9 } as const;
+interface Burst {
+  readonly speed: number;
+  readonly life: number;
+  /** 1 sprays every way, 0.5 only upwards. */
+  readonly spread: number;
+  readonly size: number;
+  readonly shape: number;
+}
+const OUCH: Burst = { speed: 2, life: 0.6, spread: 1, size: 0.2, shape: ParticleShape.Puff };
+const GEM: Burst = { speed: 2.4, life: 0.7, spread: 1, size: 0.2, shape: ParticleShape.Sparkle };
+const CLUNK: Burst = {
+  speed: 1.8,
+  life: 0.45,
+  spread: 0.45,
+  size: 0.16,
+  shape: ParticleShape.Glow,
+};
+const POP: Burst = { speed: 4.2, life: 0.9, spread: 0.5, size: 0.24, shape: ParticleShape.Sparkle };
 
 /** Height of whatever a falling coin lands on, at a distance `r` from the dial's middle. */
 function groundAt(r: number): number {
@@ -184,19 +197,8 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private readonly spill = new TreasureSpill(groundAt);
   private readonly cave = new TreasureCave();
   private readonly dust = new DustMotes();
-  private readonly sparks = new ParticleBurst({
-    capacity: 96,
-    size: 0.16,
-    glow: true,
-    gravity: -4,
-  });
-  private readonly glints = new ParticleBurst({
-    capacity: 16,
-    size: 0.6,
-    glow: true,
-    gravity: 0,
-    drag: 0,
-  });
+  /** Sparks, puffs and glints share one draw call. */
+  private readonly fx = new ParticleSystem({ capacity: 128, blending: 'additive' });
   private nextGlint = 0;
   private gem?: Mesh;
   private gemGoneAt = Infinity;
@@ -317,17 +319,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.sign = new Sprite(new SpriteMaterial({ map: this.signLabel.texture, transparent: true }));
     this.sign.scale.set(1.3, 0.93, 1);
     this.sign.position.set(0, 2.1, 0.1);
-    this.glints.material.map?.dispose();
-    this.glints.material.map = starTexture();
-    this.scene.add(
-      this.chest.chest,
-      this.shaft,
-      this.sign,
-      this.spill,
-      this.dust,
-      this.sparks,
-      this.glints,
-    );
+    this.scene.add(this.chest.chest, this.shaft, this.sign, this.spill, this.dust, this.fx);
   }
 
   setState(frame: LockFrame) {
@@ -455,8 +447,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.moveDial(frame, t, dt, calm);
     this.moveChest(frame, t, dt, calm);
     this.spill.update(dt);
-    this.sparks.update(dt);
-    this.glints.update(dt);
+    this.fx.update(dt);
 
     // Idle glints on the gold heaps, the rim and the chest's bands.
     if (!calm && t >= this.nextGlint) {
@@ -478,7 +469,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
         const a = Math.random() * Math.PI * 2;
         this.spot.set(Math.sin(a) * (RING + 1.2), 0.08, Math.cos(a) * (RING + 1.2));
       }
-      this.glints.burst(this.spot, '#fff1b8', 1, GLINT);
+      this.glint(this.spot, '#fff1b8');
     }
   }
 
@@ -571,12 +562,12 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.pipLight.intensity = gemmed ? 12 : 5;
     if (pricked && this.prickFx !== this.prickedAt) {
       this.prickFx = this.prickedAt;
-      this.sparks.burst(pip.root.position, '#ff8fbf', 18, OUCH);
+      this.burst(pip.root.position, '#ff8fbf', 18, OUCH);
       this.swingZ.kick(calm ? 0 : 3.5);
     }
     if (gemmed && this.gemFx !== this.gemAt) {
       this.gemFx = this.gemAt;
-      this.sparks.burst(pip.root.position, '#8ff0ff', 18, GEM);
+      this.burst(pip.root.position, '#8ff0ff', 18, GEM);
     }
 
     // Pip's number tag sits on the inside of the ring, clear of the printed numbers outside.
@@ -597,8 +588,8 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.pressedAt = t;
     const [x, z] = ringPoint(value, frame.max);
     this.spot.set(x, 0.35, z);
-    this.glints.burst(this.spot, '#fff6c8', 1, GLINT);
-    this.sparks.burst(this.spot, '#ffd76a', 8, CLUNK);
+    this.glint(this.spot, '#fff6c8');
+    this.burst(this.spot, '#ffd76a', 8, CLUNK);
   }
 
   private moveDial(frame: LockFrame, t: number, dt: number, calm: boolean) {
@@ -639,7 +630,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       const scale = frame.big ? 1.25 : 1;
       this.spot.set(0, 0.95 * scale, CHEST_Z);
       this.spill.spill(0, 0.95 * scale, CHEST_Z, frame.big, calm);
-      if (!calm) this.sparks.burst(this.spot, '#ffe27a', frame.big ? 40 : 28, POP);
+      if (!calm) this.burst(this.spot, '#ffe27a', frame.big ? 40 : 28, POP);
     }
     if (!frame.opened) this.shackleSpring.target = 0;
     this.lidSpring.damping = calm ? 1 : 0.3;
@@ -680,7 +671,39 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
         0.95 * scale,
         CHEST_Z + (Math.random() - 0.5) * 0.6,
       );
-      this.glints.burst(this.spot, '#fff6c8', 1, GLINT);
+      this.glint(this.spot, '#fff6c8');
+    }
+  }
+
+  /** A four-point twinkle that swells and fades on a gold surface. */
+  private glint(at: Vector3, color: string) {
+    const spec = this.fx.spec.reset();
+    spec.shape = ParticleShape.Sparkle;
+    spec.size = 0.6;
+    spec.life = 0.6;
+    spec.swell = 0.2;
+    spec.hold = 0.35;
+    spec.color.set(color);
+    this.fx.emit(at.x, at.y, at.z);
+  }
+
+  /** `count` particles thrown out from `at` in a cap around up, falling and slowing. */
+  private burst(at: Vector3, color: string, count: number, burst: Burst) {
+    const spec = this.fx.spec.reset();
+    spec.shape = burst.shape;
+    spec.size = burst.size;
+    spec.grow = -0.4;
+    spec.fall = 4;
+    spec.drag = 1.2;
+    spec.hold = 0.4;
+    spec.color.set(color);
+    for (let k = 0; k < count; k++) {
+      spec.life = burst.life * (0.75 + Math.random() * 0.5);
+      const cos = 1 - Math.random() * 2 * burst.spread;
+      const sin = Math.sqrt(Math.max(0, 1 - cos * cos));
+      const turn = Math.random() * Math.PI * 2;
+      const v = burst.speed * (0.7 + Math.random() * 0.6);
+      this.fx.emit(at.x, at.y, at.z, Math.cos(turn) * sin * v, cos * v, Math.sin(turn) * sin * v);
     }
   }
 
@@ -876,30 +899,6 @@ function faceTexture(): CanvasTexture {
       c.lineTo(centre + Math.cos(a) * centre * 0.95, centre + Math.sin(a) * centre * 0.95);
       c.stroke();
     }
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
-/** A four-point sparkle for glints on gold. */
-function starTexture(): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const c = canvas.getContext('2d');
-  if (c) {
-    const glow = c.createRadialGradient(32, 32, 0, 32, 32, 30);
-    glow.addColorStop(0, 'rgba(255,255,255,1)');
-    glow.addColorStop(0.3, 'rgba(255,255,255,0.7)');
-    glow.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = glow;
-    c.beginPath();
-    c.moveTo(32, 0);
-    c.quadraticCurveTo(35, 29, 64, 32);
-    c.quadraticCurveTo(35, 35, 32, 64);
-    c.quadraticCurveTo(29, 35, 0, 32);
-    c.quadraticCurveTo(29, 29, 32, 0);
-    c.fill();
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
