@@ -26,6 +26,15 @@
   min-height: 0;
   grid-template-rows: minmax(170px, 1fr) auto;
 }
+.game.playing .board-wrap {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}
+.game.playing .board {
+  flex: 1;
+}
 @media (orientation: landscape) and (min-width: 700px) {
   .game.playing .play-area {
     grid-template-rows: minmax(0, 1fr);
@@ -431,4 +440,58 @@
 :host-context(.calm-motion) .tiles li,
 :host-context(.calm-motion) .star.earned {
   animation: none;
+}
+/* A baked tray: the fact chip fills in and pops. */
+.question .solved {
+  background: var(--success-ground);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--success-strong);
+}
+/* Trays said from memory get a star on their slot. */
+.memory-star {
+  fill: var(--gold);
+  stroke: var(--gold-deep);
+  stroke-width: 0.8;
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.way {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--sun);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.ways .same {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .question .solved {
+    animation: solved-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .slot.is-memory svg {
+    animation: solved-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .way {
+    animation: solved-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+    animation-delay: calc(var(--i) * 0.35s);
+  }
+}
+@keyframes solved-pop {
+  from {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
+  }
 }

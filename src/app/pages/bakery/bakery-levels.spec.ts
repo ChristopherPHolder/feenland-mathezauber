@@ -325,7 +325,7 @@ describe('scoring', () => {
           const answer = rows * cols;
           const choices = pieceChoices({ rows, cols }, seeded(seed * 1000 + rows * 10 + cols));
           if (new Set(choices).size !== 4 || !choices.includes(answer))
-            problems.push(`${rows}×${cols}: ${choices}`);
+            problems.push(`${rows}×${cols}: ${choices.join(',')}`);
           const sorted = [...choices].sort((a, b) => a - b);
           const near = sorted.filter((value) => value !== rows + cols);
           if (near.length === 3) ranks[near.indexOf(answer)]++;

@@ -46,6 +46,7 @@ import {
   ovenSeconds,
   parseBakeryPace,
   POINTS,
+  product,
   rehearse,
   ROUND_LENGTH,
   roundStars,
@@ -81,6 +82,7 @@ import {
   uncut,
   usedTrick,
   useKnife,
+  waySum,
 } from './bakery-order';
 import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
@@ -118,8 +120,8 @@ interface Round {
   readonly streak: number;
   readonly bestStreak: number;
   readonly firstTries: number;
-  /** Trays said straight from memory, without a cut. */
-  readonly memories: number;
+  /** The slots of trays said straight from memory, without a cut: they get a star. */
+  readonly fromMemory: readonly number[];
   readonly tricks: number;
   /** Menu board squares filled for the first time this round. */
   readonly squares: number;
@@ -262,6 +264,24 @@ export class Bakery {
   );
   protected readonly canTurnTray = computed(() => this.stage().stage >= 2 && canTurn(this.order()));
   protected readonly canKnowIt = computed(() => canRecall(this.stage(), this.order()));
+  protected readonly shownProduct = computed(() => product(this.shown()));
+  /** Both ways of cutting the tray, once the second is done: 35 + 7 = 42 and 30 + 12 = 42. */
+  protected readonly ways = computed(() => {
+    const order = this.order();
+    const first = order.firstSum;
+    const second = waySum(order);
+    if (!order.secondWay || !first || !second) return null;
+    const total = this.shownProduct();
+    return [first, second].map(
+      (way) =>
+        `${way.parts.map((part) => this.i.format(part)).join(way.ghost ? ' − ' : ' + ')} = ${this.i.format(total)}`,
+    );
+  });
+  protected readonly hudLabel = computed(() => {
+    const round = this.round();
+    const values = { n: round.index, total: this.orderSlots.length, m: round.fromMemory.length };
+    return this.t(round.fromMemory.length ? 'hudMemory' : 'hud', values);
+  });
   protected readonly customer = computed<Customer>(() => {
     const index = this.round().index;
     const hatched = this.hatchery.hatchery().hatched;
@@ -285,7 +305,7 @@ export class Bakery {
   );
   /** On the master baker's level only trays said from memory count towards the stars. */
   protected readonly stars = computed(() =>
-    roundStars(this.stage().recall ? this.round().memories : this.round().firstTries),
+    roundStars(this.stage().recall ? this.round().fromMemory.length : this.round().firstTries),
   );
   protected readonly starsHelp = computed<BakeryMessageKey>(() => {
     const stars = this.stars();
@@ -726,13 +746,15 @@ export class Bakery {
       if (!answer.right) return this.slip(answer.state, answer.help);
       this.scores.bake(ghostFact(order)!);
       this.sounds.play('crunch');
+      const counters = {
+        ...round.counters,
+        rights: round.counters.rights + 1,
+        nibbles: round.counters.nibbles + 1,
+      };
+      if (answer.state.phase === 'baked') return this.finishSecondWay(answer.state, counters);
       this.patch({
         order: answer.state,
-        counters: {
-          ...round.counters,
-          rights: round.counters.rights + 1,
-          nibbles: round.counters.nibbles + 1,
-        },
+        counters,
         note: { key: 'ghostRight', values: { n: ghostLine(order) } },
         help: null,
         entry: '',
@@ -752,22 +774,7 @@ export class Bakery {
     };
     const values = { a: piece.rows, b: piece.cols, n: value };
     this.sounds.play(answer.twins ? 'boing' : 'pop');
-    if (answer.state.phase === 'baked') {
-      // The second way is done: the bonus, and on to the next order.
-      this.patch({
-        order: answer.state,
-        counters: { ...counters, bakes: counters.bakes + 1 },
-        score: round.score + POINTS.secondWay,
-        gain: POINTS.secondWay,
-        tags: [],
-        reward: 'second',
-        note: { key: 'secondWayDone' },
-        help: null,
-      });
-      this.sounds.play('ding', round.streak);
-      this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
-      return;
-    }
+    if (answer.state.phase === 'baked') return this.finishSecondWay(answer.state, counters);
     this.patch({
       order: answer.state,
       counters,
@@ -777,6 +784,25 @@ export class Bakery {
       entry: '',
     });
     if (answer.state.phase === 'total') this.focusPad();
+  }
+
+  /** The second way is done: the bonus, both ways side by side, and on to the next order. */
+  private finishSecondWay(order: OrderState, counters: Counters) {
+    const round = this.round();
+    this.patch({
+      order,
+      counters: { ...counters, bakes: counters.bakes + 1 },
+      score: round.score + POINTS.secondWay,
+      gain: POINTS.secondWay,
+      tags: [],
+      reward: 'second',
+      note: { key: 'secondWayDone' },
+      help: null,
+      entry: '',
+    });
+    this.sounds.play('ding', round.streak);
+    // A little longer than a plain bake: there are two sums to compare.
+    this.timer = setTimeout(() => this.next(), ADVANCE_DELAY + 1500);
   }
 
   // ---- The total --------------------------------------------------------------------------
@@ -854,7 +880,7 @@ export class Bakery {
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
       firstTries: round.firstTries + (firstTry ? 1 : 0),
-      memories: round.memories + (memory ? 1 : 0),
+      fromMemory: memory ? [...round.fromMemory, round.index] : round.fromMemory,
       tricks: round.tricks + (trick ? 1 : 0),
       squares: round.squares + squares,
       counters: {
@@ -1313,7 +1339,7 @@ export class Bakery {
       streak: 0,
       bestStreak: 0,
       firstTries: 0,
-      memories: 0,
+      fromMemory: [],
       tricks: 0,
       squares: 0,
       crispy: false,

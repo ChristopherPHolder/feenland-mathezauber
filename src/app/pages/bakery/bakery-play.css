@@ -159,8 +159,7 @@
 }
 .board {
   position: relative;
-  /* The tray stretches over what the controls leave (see the playing layout in bakery.css). */
-  align-self: stretch;
+  /* The tray takes what the controls leave (see the playing layout in bakery.css). */
   min-height: 170px;
   border-radius: var(--radius-panel);
   background: #fbe7cf;

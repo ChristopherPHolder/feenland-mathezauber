@@ -26,11 +26,22 @@ export interface OrderState {
   readonly totalSlips: number;
   /** The first way, while the child tries to cut a baked tray another way. */
   readonly firstWay: string | null;
+  /** The first way's sum, to show next to the second way once both are done. */
+  readonly firstSum: WaySum | null;
   readonly secondWay: boolean;
   /** The level's trick was used on the first way. */
   readonly trick: boolean;
   /** Answering straight from memory: the total, with no cut. A slip hands the knife back. */
   readonly memory: boolean;
+}
+
+/**
+ * How a cut tray adds up: its pieces (35 + 7), or the full ghost tray less the nibbled line
+ * (48 − 6). Only shown once the tray is baked, so it never gives an answer away.
+ */
+export interface WaySum {
+  readonly parts: readonly number[];
+  readonly ghost: boolean;
 }
 
 export type HelpKey =
@@ -89,6 +100,7 @@ export function startOrder(stage: BakeryStage, fact: Fact): OrderState {
     slips: 0,
     totalSlips: 0,
     firstWay: null,
+    firstSum: null,
     secondWay: false,
     trick: false,
     memory: stage.recall,
@@ -258,8 +270,19 @@ export interface Answer {
 export function answerGhost(state: OrderState, value: number): Answer {
   const full = ghostFact(state);
   if (state.phase !== 'ghost' || !full) return { state, right: false };
-  if (value === product(full))
-    return { state: { ...state, ghostValue: value, phase: 'total' }, right: true };
+  if (value === product(full)) {
+    // On the second way the total is already known: naming the full tray finishes it.
+    const second = !!state.firstWay;
+    return {
+      state: {
+        ...state,
+        ghostValue: value,
+        phase: second ? 'baked' : 'total',
+        secondWay: second || state.secondWay,
+      },
+      right: true,
+    };
+  }
   return {
     state: { ...state, slips: state.slips + 1 },
     right: false,
@@ -404,6 +427,7 @@ export function tryAnotherWay(state: OrderState): OrderState {
   return {
     ...state,
     firstWay: cutSignature(state),
+    firstSum: waySum(state),
     phase: 'cut',
     dir: null,
     cuts: [],
@@ -411,6 +435,17 @@ export function tryAnotherWay(state: OrderState): OrderState {
     values: [],
     active: 0,
   };
+}
+
+/** The sum a cut tray was worked out with, or null before every piece is named. */
+export function waySum(state: OrderState): WaySum | null {
+  if (state.ghost) {
+    return state.ghostValue === null
+      ? null
+      : { parts: [state.ghostValue, ghostLine(state)], ghost: true };
+  }
+  if (!state.cuts.length || state.values.some((value) => value === null)) return null;
+  return { parts: state.values as number[], ghost: false };
 }
 
 /** Whether the cut made is the level's trick. */

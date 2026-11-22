@@ -209,6 +209,35 @@ describe('the fairy bakery', () => {
     namePieces(fixture);
     expect(status(fixture)).toBe(en.secondWayDone);
     expect(Number(el(fixture).querySelector('.points strong')!.textContent)).toBe(before + 15);
+    // Both ways side by side: different sums, the same tray.
+    const ways = [...el(fixture).querySelectorAll('.way')].map((way) => way.textContent!.trim());
+    expect(ways).toHaveLength(2);
+    expect(ways[0]).not.toBe(ways[1]);
+    for (const way of ways) expect(way).toMatch(/^\d+ \+ \d+ = 56$/);
+    expect(el(fixture).querySelector('.question .solved')!.textContent).toBe('7 × 8 = 56');
+  });
+
+  it('finishes a second way with a ghost row without baking the tray twice', () => {
+    const fixture = setup('bakery-10');
+    start(fixture);
+    useOrder(fixture, { rows: 9, cols: 6 });
+    click(fixture, '.cut-button');
+    namePieces(fixture);
+    typeTotal(fixture, 54);
+    const before = points(fixture);
+    const bakes = roundOf(fixture).index;
+    click(fixture, '.another');
+    click(fixture, '.ghost-button');
+    click(fixture, '.choice', '60');
+    // Naming the full tray finishes the second way: the total is already known.
+    expect(status(fixture)).toBe(en.secondWayDone);
+    expect(el(fixture).querySelector('.pad')).toBeNull();
+    expect(points(fixture)).toBe(before + 15);
+    const ways = [...el(fixture).querySelectorAll('.way')].map((way) => way.textContent!.trim());
+    expect(ways[1]).toBe('60 − 6 = 54');
+    vi.advanceTimersByTime(6000);
+    fixture.detectChanges();
+    expect(roundOf(fixture).index).toBe(bakes + 1);
   });
 
   it('keeps the round going after slips instead of starting it over', () => {
@@ -235,7 +264,7 @@ describe('the fairy bakery', () => {
     start(fixture);
     useOrder(fixture, { rows: 6, cols: 7 });
     click(fixture, '.know-it');
-    expect(status(fixture)).toBe('From memory: 6 × 7 = ?');
+    expect(status(fixture)).toBe(en.statusMemory);
     expect(el(fixture).querySelector('.knife-handle')).toBeNull();
     typeTotal(fixture, 13);
     // Adding the factors is named; then the knife is back to work the tray out.
@@ -252,6 +281,12 @@ describe('the fairy bakery', () => {
     typeTotal(again, 42);
     expect(status(again)).toBe(en.bakedFirst);
     expect(points(again)).toBe(40);
+    // The tray said from memory gets a star on its slot, and the fact chip fills in.
+    expect(el(again).querySelectorAll('.slot.is-memory')).toHaveLength(1);
+    expect(el(again).querySelector('.slots')!.getAttribute('aria-label')).toContain(
+      '1 from memory',
+    );
+    expect(el(again).querySelector('.question .solved')!.textContent).toBe('6 × 7 = 42');
     expect(el(again).querySelector('app-bakery-reward')!.textContent).toContain(en.memoryBonus);
     expect(TestBed.inject(BakeryScores).board()[5 * 10 + 6]).toBe(2);
   });
@@ -261,7 +296,7 @@ describe('the fairy bakery', () => {
     expect(el(fixture).textContent).toContain(en.tip12);
     start(fixture);
     useOrder(fixture, { rows: 7, cols: 8 });
-    expect(status(fixture)).toBe('From memory: 7 × 8 = ?');
+    expect(status(fixture)).toBe(en.statusMemory);
     expect(el(fixture).querySelector('.pad')).not.toBeNull();
     typeTotal(fixture, 54);
     const hint = el(fixture).querySelector('.hint')!.textContent!;
@@ -270,7 +305,9 @@ describe('the fairy bakery', () => {
     click(fixture, '.cut-button');
     namePieces(fixture);
     typeTotal(fixture, 56);
-    expect(roundOf(fixture).orders[2]).toEqual({ rows: 7, cols: 8 });
+    // It comes back later in the round (two trays on, unless the round already holds it).
+    const later = roundOf(fixture).orders.slice(1);
+    expect(later.some((fact) => fact.rows * fact.cols === 56)).toBe(true);
     expect(TestBed.inject(BakeryScores).missed()).toContainEqual({ rows: 7, cols: 8 });
     click(fixture, '.after-bake .primary');
     // The next tray: cutting is still allowed, but it does not clear the fact.

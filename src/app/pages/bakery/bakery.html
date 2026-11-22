@@ -138,7 +138,7 @@
           </li>
           <li [style.--i]="2">
             @if (stage().recall) {
-              <strong>{{ round().memories }}</strong
+              <strong>{{ round().fromMemory.length }}</strong
               ><span>{{ t('tileMemory') }}</span>
             } @else {
               <strong>{{ round().tricks }}</strong
@@ -184,16 +184,14 @@
     </section>
   } @else {
     <div class="hud">
-      <ol
-        class="slots"
-        [attr.aria-label]="t('hud', { n: round().index, total: orderSlots.length })"
-      >
+      <ol class="slots" [attr.aria-label]="hudLabel()">
         @for (slot of orderSlots; track slot) {
           <li
             class="slot"
             [class.done]="slot < round().index || (slot === round().index && phase() === 'baked')"
             [class.current]="slot === round().index"
             [class.cake]="slot === orderSlots.length - 1"
+            [class.is-memory]="round().fromMemory.includes(slot)"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               @if (slot === orderSlots.length - 1) {
@@ -202,6 +200,12 @@
                 <circle class="cookie-icon" cx="12" cy="12" r="8" />
                 <circle class="chip-icon" cx="9" cy="10" r="1.4" />
                 <circle class="chip-icon" cx="14" cy="13" r="1.4" />
+              }
+              @if (round().fromMemory.includes(slot)) {
+                <path
+                  class="memory-star"
+                  d="M18 1l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"
+                />
               }
             </svg>
           </li>
@@ -343,7 +347,13 @@
             <span class="tray-text">{{
               t('orderRows', { rows: shown().rows, cols: shown().cols })
             }}</span>
-            <strong>{{ t('question', { a: shown().rows, b: shown().cols }) }}</strong>
+            @if (phase() === 'baked') {
+              <strong class="solved">{{
+                t('questionSolved', { a: shown().rows, b: shown().cols, n: shownProduct() })
+              }}</strong>
+            } @else {
+              <strong>{{ t('question', { a: shown().rows, b: shown().cols }) }}</strong>
+            }
           </p>
         </div>
 
@@ -551,6 +561,14 @@
           }
           @case ('baked') {
             <div class="after-bake">
+              @if (ways(); as ways) {
+                <div class="ways" role="group" [attr.aria-label]="t('sameTotal')">
+                  @for (way of ways; track $index) {
+                    <p class="way" [style.--i]="$index">{{ way }}</p>
+                  }
+                  <p class="same">{{ t('sameTotal') }}</p>
+                </div>
+              }
               @if (stage().anotherWay && !order().firstWay && !order().memory) {
                 <p class="ask">{{ t('secondWayAsk') }}</p>
                 <button type="button" class="button secondary another" (click)="another()">
