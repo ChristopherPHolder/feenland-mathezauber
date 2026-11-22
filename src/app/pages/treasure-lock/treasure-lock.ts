@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
   computed,
@@ -16,6 +15,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
@@ -91,14 +91,12 @@ const HURRY_SECONDS = 3;
   styleUrls: ['./treasure-lock.css', './treasure-lock-play.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class TreasureLock {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(LockSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(LockScores);
@@ -130,7 +128,12 @@ export class TreasureLock {
   protected readonly paces = LOCK_PACES;
   protected readonly pace = saved(PACE_KEY, parseLockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  protected readonly secondsLeft = signal(0);
+  private readonly sand = countdown(() => {
+    this.round.update((round) => ({ ...round, crystal: 'faded' }));
+    this.status.set('sand');
+    this.sounds.play('sand');
+  });
+  protected readonly secondsLeft = this.sand.secondsLeft;
   protected readonly status = signal<Status>('ready');
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const keys = this.round().keys;
@@ -147,7 +150,7 @@ export class TreasureLock {
   /** How much sand is left in the hourglass, from 1 down to 0. */
   protected readonly sandShare = computed(() => {
     const seconds = hourglassSeconds(this.pace(), this.lock().par);
-    return seconds ? Math.min(1, this.secondsLeft() / seconds) : 0;
+    return seconds ? Math.min(1, this.sand.secondsLeft() / seconds) : 0;
   });
   protected readonly fever = computed(() => this.round().streak >= FEVER_STREAK);
   protected readonly chests = Array.from({ length: ROUND_LENGTH }, (_, index) => index);
@@ -220,13 +223,14 @@ export class TreasureLock {
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private sandDue = 0;
-  private sandRemaining = 0;
-  /** The last whole second the hourglass ticked for. */
-  private ticked = 0;
 
   constructor() {
+    // The last seconds of sand: the band hurries and the clock ticks.
+    this.music.follow(this.sand, {
+      hurry: () => HURRY_SECONDS,
+      ticks: HURRY_SECONDS,
+      tick: (seconds) => this.music.tick(seconds === 1),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
     });
@@ -235,10 +239,7 @@ export class TreasureLock {
       this.stage();
       untracked(() => this.music.play('treasure', 0));
     });
-    inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.timer);
-      clearInterval(this.tick);
-    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
   protected t(key: LockMessageKey, values: Record<string, string | number> = {}) {
@@ -265,14 +266,14 @@ export class TreasureLock {
     this.pace.set(pace);
     if (!this.started()) return;
     if (pace === 'off') {
-      this.stopSand();
+      this.sand.clear();
       if (this.round().crystal === 'shining') this.round.update((r) => ({ ...r, crystal: 'none' }));
     }
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopSand();
+    this.sand.stop();
     this.round.set(this.fresh());
     this.status.set('ready');
     this.levelCompletion.reset();
@@ -335,7 +336,7 @@ export class TreasureLock {
   }
 
   private open(round: Round) {
-    this.stopSand();
+    this.sand.stop();
     const lock = this.lock();
     const stars = lockStars(round.hops.length, lock.par);
     const streak = stars === 3 ? round.streak + 1 : 0;
@@ -399,54 +400,13 @@ export class TreasureLock {
     const seconds = hourglassSeconds(this.pace(), this.lock().par);
     if (!seconds) return;
     this.round.update((round) => ({ ...round, crystal: 'shining' }));
-    this.sandRemaining = seconds * 1000;
-    this.armSand();
-  }
-
-  private armSand() {
-    clearInterval(this.tick);
-    this.sandDue = Date.now() + this.sandRemaining;
-    const count = () => {
-      const left = Math.max(0, this.sandDue - Date.now());
-      const seconds = Math.ceil(left / 1000);
-      this.secondsLeft.set(seconds);
-      // The last seconds of sand: the band hurries and the clock ticks.
-      this.music.hurry(left > 0 && seconds <= HURRY_SECONDS);
-      if (left > 0 && seconds <= HURRY_SECONDS && seconds !== this.ticked) {
-        this.ticked = seconds;
-        this.music.tick(seconds === 1);
-      }
-      if (left > 0) return;
-      this.stopSand();
-      this.round.update((round) => ({ ...round, crystal: 'faded' }));
-      this.status.set('sand');
-      this.sounds.play('sand');
-    };
-    count();
-    this.tick = setInterval(count, 250);
-  }
-
-  private stopSand() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-    this.ticked = 0;
-    this.music.hurry(false);
+    this.sand.start(seconds);
   }
 
   /** Everything plays for the big chest at the end and on a run of perfect chests. */
   private followBand() {
     const round = this.round();
     this.music.intensity(this.big() || round.streak >= FEVER_STREAK - 1 ? 2 : 1);
-  }
-
-  protected visibilityChanged() {
-    if (this.round().crystal !== 'shining' || this.round().phase === 'complete') return;
-    if (this.document.hidden && this.tick) {
-      this.sandRemaining = Math.max(0, this.sandDue - Date.now());
-      this.stopSand();
-    } else if (!this.document.hidden && !this.tick && this.round().phase !== 'opened') {
-      this.armSand();
-    }
   }
 
   /** Number keys 1–4 cast the spells in order; 0 sends Pip back to the start. */

@@ -13,6 +13,14 @@ import { glassTranslations } from './glass-messages';
 import { GlassScores } from './glass-scores';
 import { cubeCount, parseTower, turnPose } from './glass-shapes';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = glassTranslations.en;
 
 interface Internals {
@@ -344,7 +352,7 @@ describe('the glass workshop', () => {
     click(fixture, 'ui-coach-dialog .button');
     expect(el(fixture).querySelector('ui-coach-dialog')).toBeNull();
     expect(resume).toHaveBeenCalled();
-    vi.advanceTimersByTime(60_000);
+    step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cooled);
     // The tune hurried for the kiln's last seconds and calmed once it cooled.

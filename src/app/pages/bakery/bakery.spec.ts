@@ -13,6 +13,14 @@ import { bakeryTranslations } from './bakery-messages';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = bakeryTranslations.en;
 
 interface Internals {
@@ -260,7 +268,7 @@ describe('the fairy bakery', () => {
     const sounds = vi.spyOn(fixture.debugElement.injector.get(BakerySounds), 'play');
     start(fixture);
     expect(el(fixture).querySelector('.oven-chip')).not.toBeNull();
-    vi.advanceTimersByTime(60_000);
+    step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.crispy);
     // The band hurries for the last seconds, the timer ticks, rings, and the band calms down.

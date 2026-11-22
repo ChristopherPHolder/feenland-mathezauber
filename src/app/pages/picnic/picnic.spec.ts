@@ -12,6 +12,14 @@ import { PicnicSounds } from './picnic-sounds';
 import { segments } from './picnic';
 import { startTask, TaskState } from './picnic-task';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = picnicTranslations.en;
 
 interface Internals {
@@ -228,7 +236,7 @@ describe('Picnic', () => {
     const sounds = vi.spyOn(fixture.debugElement.injector.get(PicnicSounds), 'play');
     start(fixture);
     expect(el(fixture).querySelector('.ant-chip')).not.toBeNull();
-    vi.advanceTimersByTime(60_000);
+    step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toContain('crumb');
     expect(el(fixture).querySelector('.ant-chip.arrived')).not.toBeNull();

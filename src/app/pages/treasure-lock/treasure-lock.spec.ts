@@ -11,6 +11,14 @@ import { bestPath, cast, LockPuzzle, spellText } from './lock-puzzles';
 import { LockScores } from './lock-scores';
 import { TreasureLock } from './treasure-lock';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = lockTranslations.en;
 
 interface Internals {
@@ -322,7 +330,7 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.hourglass')).not.toBeNull();
     const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
     const tick = vi.spyOn(GameMusic.prototype, 'tick');
-    vi.advanceTimersByTime(60_000);
+    step(fixture, 60_000);
     // The band hurried and the clock ticked through the last seconds, then calmed down.
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);

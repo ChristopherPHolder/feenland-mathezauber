@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
   computed,
@@ -18,6 +17,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
@@ -152,14 +152,12 @@ const IDLE_MS = 6000;
   styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Clock {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(ClockSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(ClockScores);
@@ -191,8 +189,13 @@ export class Clock {
   protected readonly paces = CLOCK_PACES;
   protected readonly pace = saved(PACE_KEY, parseClockPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
+  private readonly candle = countdown(() => {
+    this.round.update((round) => ({ ...round, candle: 'out' }));
+    this.status.set({ key: 'candleGone' });
+    this.sounds.play('puff');
+  });
   /** How far the candle has burnt down in this turn, 0 to 1. */
-  protected readonly burn = signal(0);
+  protected readonly burn = computed(() => (this.candle.total() ? 1 - this.candle.share() : 0));
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly coaching = signal(false);
@@ -340,13 +343,11 @@ export class Clock {
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
   private idleTimer?: ReturnType<typeof setTimeout>;
-  private candleDue = 0;
-  private candleTotal = 0;
-  private candleLeft = 0;
 
   constructor() {
+    // The last quarter, when the HUD candle flickers: the tune hurries.
+    this.music.follow(this.candle, { hurry: (total) => total * 0.25 });
     effect(() => {
       if (this.started()) this.p.explore('tens');
       // The level picker: the clock tower tune, calm.
@@ -398,8 +399,7 @@ export class Clock {
     this.pace.set(pace);
     if (!this.started()) return;
     if (pace === 'off') {
-      this.stopCandle();
-      this.burn.set(0);
+      this.candle.clear();
       if (this.round().candle === 'lit') this.round.update((r) => ({ ...r, candle: 'none' }));
     }
   }
@@ -634,7 +634,7 @@ export class Clock {
   }
 
   private solve() {
-    this.stopCandle();
+    this.candle.stop();
     this.stopIdle();
     this.guided.set(this.guidedTimes.add() < GUIDED_TIMES);
     const round = this.round();
@@ -745,41 +745,9 @@ export class Clock {
   // ---- The candle --------------------------------------------------------------------------
 
   private startCandle() {
-    this.stopCandle();
-    this.burn.set(0);
     const seconds = candleSeconds(this.pace(), this.stage());
-    if (!seconds) {
-      this.round.update((round) => ({ ...round, candle: 'none' }));
-      return;
-    }
-    this.round.update((round) => ({ ...round, candle: 'lit' }));
-    this.candleTotal = seconds * 1000;
-    this.candleLeft = this.candleTotal;
-    this.armCandle();
-  }
-
-  private armCandle() {
-    clearInterval(this.tick);
-    this.candleDue = Date.now() + this.candleLeft;
-    const step = () => {
-      const left = Math.max(0, this.candleDue - Date.now());
-      this.burn.set(1 - left / this.candleTotal);
-      // The last quarter, when the HUD candle flickers: the tune hurries.
-      this.music.hurry(left > 0 && left <= this.candleTotal * 0.25);
-      if (left > 0) return;
-      this.stopCandle();
-      this.round.update((round) => ({ ...round, candle: 'out' }));
-      this.status.set({ key: 'candleGone' });
-      this.sounds.play('puff');
-    };
-    step();
-    this.tick = setInterval(step, 250);
-  }
-
-  private stopCandle() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-    this.music.hurry(false);
+    this.round.update((round) => ({ ...round, candle: seconds ? 'lit' : 'none' }));
+    this.candle.start(seconds);
   }
 
   /** The band plays everything on a golden streak and for the last time of the day. */
@@ -794,18 +762,7 @@ export class Clock {
   private stopTimers() {
     this.stopIdle();
     clearTimeout(this.timer);
-    this.stopCandle();
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (round.candle !== 'lit' || round.phase !== 'play') return;
-    if (this.document.hidden && this.tick) {
-      this.candleLeft = Math.max(0, this.candleDue - Date.now());
-      this.stopCandle();
-    } else if (!this.document.hidden && !this.tick && this.started() && !this.coaching()) {
-      this.armCandle();
-    }
+    this.candle.stop();
   }
 
   /** Digits type on the pad; Enter rings the bell or confirms the typed time. */
@@ -831,10 +788,7 @@ export class Clock {
   protected openHelp() {
     if (this.coaching()) return;
     this.stopIdle();
-    if (this.tick) {
-      this.candleLeft = Math.max(0, this.candleDue - Date.now());
-      this.stopCandle();
-    }
+    this.candle.hold('coach');
     this.music.pause();
     this.coaching.set(true);
   }
@@ -842,9 +796,8 @@ export class Clock {
   protected closeHelp() {
     this.coaching.set(false);
     this.music.resume();
-    const round = this.round();
-    if (round.phase !== 'play') return;
-    if (round.candle === 'lit') this.armCandle();
+    this.candle.release('coach');
+    if (this.round().phase !== 'play') return;
     this.armIdle();
     this.focusControls();
   }

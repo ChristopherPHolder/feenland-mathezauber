@@ -13,6 +13,14 @@ import { gondolaTranslations } from './gondola-messages';
 import { GondolaScores } from './gondola-scores';
 import { GondolaSounds } from './gondola-sounds';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = gondolaTranslations.en;
 
 interface Internals {
@@ -308,7 +316,7 @@ describe('the mountain gondola', () => {
     start(fixture);
     useItem(fixture, { kind: 'add', a: 8, b: 5 });
     expect(element(fixture).querySelector('.cocoa-chip')!.textContent).toContain('warm');
-    vi.advanceTimersByTime(11_000);
+    step(fixture, 11_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cold);
     // The tune hurried as the cloud drew near, and calmed once it arrived.

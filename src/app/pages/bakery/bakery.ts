@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -18,6 +17,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
@@ -167,14 +167,12 @@ const NO_COUNTERS: Counters = {
   styleUrls: ['./bakery.css', './bakery-play.css', './bakery-guide.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Bakery {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(BakerySounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(BakeryScores);
@@ -207,8 +205,12 @@ export class Bakery {
   protected readonly paces = BAKERY_PACES;
   protected readonly pace = saved(PACE_KEY, parseBakeryPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  protected readonly secondsLeft = signal(0);
-  protected readonly ovenTotal = signal(0);
+  private readonly oven = countdown(() => {
+    this.patch({ crispy: true, note: this.round().help ? this.round().note : { key: 'crispy' } });
+    this.sounds.play('timer');
+  });
+  protected readonly secondsLeft = this.oven.secondsLeft;
+  protected readonly ovenTotal = this.oven.total;
   protected readonly knife = signal<{ dir: CutDir; at: number }>({ dir: 'rows', at: 1 });
   protected readonly showCookies = signal(false);
   protected readonly banner = signal<BakeryMessageKey | null>(null);
@@ -273,9 +275,7 @@ export class Bakery {
     }
     return this.t(customer as 'fox' | 'rabbit' | 'hedgehog' | 'squirrel');
   });
-  protected readonly ovenShare = computed(() =>
-    this.ovenTotal() ? Math.min(1, this.secondsLeft() / this.ovenTotal()) : 0,
-  );
+  protected readonly ovenShare = this.oven.share;
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
@@ -484,13 +484,15 @@ export class Bakery {
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private ovenDue = 0;
-  private ovenRemaining = 0;
   private resize?: ResizeObserver;
   private drag: { pointer: number; dir: CutDir | null } | null = null;
 
   constructor() {
+    // The band hurries for the oven's last seconds, and the timer ticks the last three.
+    this.music.follow(this.oven, {
+      hurry: (total) => Math.min(HURRY_MS / 1000, total / 3),
+      tick: (seconds) => this.sounds.play('tick', seconds),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
     });
@@ -516,7 +518,6 @@ export class Bakery {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
       this.resize?.disconnect();
     });
     afterNextRender(() => this.resetKnife());
@@ -537,15 +538,12 @@ export class Bakery {
 
   protected selectPace(pace: BakeryPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') {
-      this.stopOven();
-      this.ovenTotal.set(0);
-    }
+    if (this.started() && pace === 'off') this.oven.clear();
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopOven();
+    this.oven.stop();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
     this.newBest.set(false);
@@ -789,7 +787,7 @@ export class Bakery {
   }
 
   private bake(order: OrderState) {
-    this.stopOven();
+    this.oven.stop();
     const round = this.round();
     const stage = this.stage();
     const shown = shownFact(order);
@@ -1123,64 +1121,9 @@ export class Bakery {
 
   private beginOrder() {
     this.resetKnife();
-    this.startOven();
+    this.oven.start(ovenSeconds(this.pace(), this.order().fact, this.stage().cut));
     if (this.phase() === 'cut') this.focusKnife();
     else this.focusPad();
-  }
-
-  private startOven() {
-    this.stopOven();
-    const seconds = ovenSeconds(this.pace(), this.order().fact, this.stage().cut);
-    this.ovenTotal.set(seconds);
-    if (!seconds) return;
-    this.ovenRemaining = seconds * 1000;
-    this.armOven();
-  }
-
-  private armOven() {
-    clearInterval(this.tick);
-    this.ovenDue = Date.now() + this.ovenRemaining;
-    const hurry = Math.min(HURRY_MS, (this.ovenTotal() * 1000) / 3);
-    const count = () => {
-      const left = Math.max(0, this.ovenDue - Date.now());
-      const seconds = Math.ceil(left / 1000);
-      const before = this.secondsLeft();
-      this.secondsLeft.set(seconds);
-      if (left > 0) {
-        this.music.hurry(left <= hurry);
-        if (seconds !== before && seconds <= 3) this.sounds.play('tick', seconds);
-        return;
-      }
-      this.stopOven();
-      this.patch({ crispy: true, note: this.round().help ? this.round().note : { key: 'crispy' } });
-      this.sounds.play('timer');
-    };
-    count();
-    this.tick = setInterval(count, 250);
-  }
-
-  private stopOven() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-    this.music.hurry(false);
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (
-      !this.started() ||
-      this.coachOpen() ||
-      round.complete ||
-      round.crispy ||
-      round.order.phase === 'baked'
-    )
-      return;
-    if (this.document.hidden && this.tick) {
-      this.ovenRemaining = Math.max(0, this.ovenDue - Date.now());
-      this.stopOven();
-    } else if (!this.document.hidden && !this.tick && this.ovenTotal()) {
-      this.armOven();
-    }
   }
 
   // ---- Helpers ----------------------------------------------------------------------------
@@ -1202,10 +1145,7 @@ export class Bakery {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.ovenRemaining = Math.max(0, this.ovenDue - Date.now());
-      this.stopOven();
-    }
+    this.oven.hold('coach');
     this.music.pause();
     this.coachOpen.set(true);
   }
@@ -1214,9 +1154,7 @@ export class Bakery {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
     this.music.resume();
-    const round = this.round();
-    if (this.ovenTotal() && !round.crispy && round.order.phase !== 'baked' && !this.document.hidden)
-      this.armOven();
+    this.oven.release('coach');
     this.armIdle();
     requestAnimationFrame(() =>
       this.host.nativeElement.querySelector<HTMLElement>('.help')?.focus({ preventScroll: true }),

@@ -11,6 +11,14 @@ import { Order, Piles, RoundOrder, seeded } from './mine-math';
 import { mineTranslations } from './mine-messages';
 import { MineScores } from './mine-scores';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = mineTranslations.en;
 
 interface Internals {
@@ -330,12 +338,12 @@ describe('The Gem Mine', () => {
     const hurry = vi.spyOn(music(fixture), 'hurry');
     start(fixture);
     expect(element(fixture).querySelector('.lantern-chip')).not.toBeNull();
-    vi.advanceTimersByTime(17000);
+    step(fixture, 17000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.lanternOut);
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
-    vi.advanceTimersByTime(1500);
+    step(fixture, 1500);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.lantern-chip.relit')).not.toBeNull();
   });

@@ -12,6 +12,14 @@ import { PotionScores } from './potion-scores';
 import { PotionSounds } from './potion-sounds';
 import { Potions } from './potions';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = potionTranslations.en;
 
 interface Internals {
@@ -369,10 +377,10 @@ describe('the potion cauldron', () => {
     const sounds = vi.spyOn(fixture.debugElement.injector.get(PotionSounds), 'play');
     start(fixture);
     const seconds = hourglassSeconds('fast', internals(fixture).potion().values.length);
-    vi.advanceTimersByTime((seconds - 2) * 1000);
+    step(fixture, (seconds - 2) * 1000);
     expect(hurry).toHaveBeenLastCalledWith(true);
     expect(tick).toHaveBeenCalled();
-    vi.advanceTimersByTime(60_000);
+    step(fixture, 60_000);
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(sounds).toHaveBeenCalledWith('sand');
   });

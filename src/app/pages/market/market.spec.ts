@@ -12,6 +12,14 @@ import { MarketSounds } from './market-sounds';
 import { RoomStore } from './market-room-store';
 import { Denomination } from './market-money';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = marketTranslations.en;
 
 interface Internals {
@@ -379,10 +387,10 @@ describe('The Fairy Market', () => {
     const hurry = vi.spyOn(fixture.debugElement.injector.get(GameMusic), 'hurry');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(MarketSounds), 'play');
     start(fixture);
-    vi.advanceTimersByTime(85_000);
+    step(fixture, 85_000);
     expect(hurry).toHaveBeenLastCalledWith(true);
     expect(sounds).not.toHaveBeenCalledWith('sunset');
-    vi.advanceTimersByTime(15_000);
+    step(fixture, 15_000);
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(sounds).toHaveBeenCalledWith('sunset');
   });

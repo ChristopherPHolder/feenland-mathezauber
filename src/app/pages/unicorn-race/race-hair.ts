@@ -385,3 +385,138 @@ export class HairTube {
       .addScaledVector(p3, -1 / 16);
   }
 }
+
+const flat = new Vector3();
+const normal = new Vector3();
+const RIBBON_SIDES = 6;
+
+/** One lock drawn as a ribbon: its chain, its half width and thickness, and which way it lies. */
+interface Ribbon {
+  readonly chain: HairChain;
+  readonly width: number;
+  readonly thickness: number;
+  /** The way the ribbon's flat side spreads, in `parent`'s space: along the crest for a mane. */
+  readonly spread: Vector3;
+  readonly parent: Object3D;
+}
+
+/**
+ * Locks of mane drawn as flat, tapering ribbons swept along their chains, so they fall in
+ * curved sheets like real hair rather than hanging as separate beads. Every lock of one colour
+ * shares a mesh, so a whole mane costs one draw call per colour; the surfaces are rebuilt from
+ * the chains each frame.
+ */
+export class HairRibbons {
+  readonly meshes: Mesh<BufferGeometry, Material>[] = [];
+  private readonly ribbons: Ribbon[][];
+
+  constructor(private readonly materials: readonly Material[]) {
+    this.ribbons = materials.map(() => []);
+  }
+
+  /** Adds a lock along `chain`, whose anchor sits on `parent`; call before `build`. */
+  add(
+    material: number,
+    chain: HairChain,
+    parent: Object3D,
+    width: number,
+    thickness: number,
+    spread: Vector3,
+  ) {
+    this.ribbons[material].push({ chain, width, thickness, spread, parent });
+  }
+
+  /** Makes the meshes and adds them to `space`, the object the ribbons are drawn in. */
+  build(space: Object3D) {
+    this.materials.forEach((material, which) => {
+      const indices: number[] = [];
+      let start = 0;
+      for (const ribbon of this.ribbons[which]) {
+        const rings = ribbon.chain.segments * 2 + 1;
+        for (let ring = 0; ring < rings - 1; ring++)
+          for (let side = 0; side < RIBBON_SIDES; side++) {
+            const a = start + ring * RIBBON_SIDES + side;
+            const b = start + ring * RIBBON_SIDES + ((side + 1) % RIBBON_SIDES);
+            indices.push(a, b, a + RIBBON_SIDES, b, b + RIBBON_SIDES, a + RIBBON_SIDES);
+          }
+        start += rings * RIBBON_SIDES;
+      }
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(new Float32Array(start * 3), 3));
+      geometry.setAttribute('normal', new BufferAttribute(new Float32Array(start * 3), 3));
+      geometry.setIndex(indices);
+      const mesh = new Mesh(geometry, material);
+      mesh.frustumCulled = false;
+      this.meshes.push(mesh);
+      space.add(mesh);
+    });
+  }
+
+  /** Rebuilds every ribbon from its chain; the meshes' parent matrix must be current. */
+  update() {
+    this.meshes.forEach((mesh, which) => {
+      const space = mesh.parent;
+      if (!space) return;
+      inverse.copy(space.matrixWorld).invert();
+      const positions = mesh.geometry.getAttribute('position') as BufferAttribute;
+      const normals = mesh.geometry.getAttribute('normal') as BufferAttribute;
+      let vertex = 0;
+      for (const ribbon of this.ribbons[which]) {
+        const { chain } = ribbon;
+        const last = chain.segments * 2;
+        across.copy(ribbon.spread).transformDirection(ribbon.parent.matrixWorld);
+        for (let ring = 0; ring <= last; ring++) {
+          sampleChain(chain, ring / 2, centre);
+          sampleChain(chain, Math.max(0, ring - 1) / 2, before);
+          sampleChain(chain, Math.min(last, ring + 1) / 2, after);
+          tangent.subVectors(after, before).normalize();
+          flat.copy(across).addScaledVector(tangent, -across.dot(tangent)).normalize();
+          normal.crossVectors(tangent, flat);
+          const along = ring / last;
+          // Full at the root, swelling a little, then drawn out to a fine point.
+          const width =
+            ribbon.width * (0.85 + 0.35 * Math.sin(Math.PI * along)) * (1 - along ** 1.6 * 0.9);
+          const thickness = ribbon.thickness * (1 - along * 0.7);
+          for (let step = 0; step < RIBBON_SIDES; step++) {
+            const angle = (step / RIBBON_SIDES) * Math.PI * 2;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            top
+              .copy(centre)
+              .addScaledVector(flat, cos * width)
+              .addScaledVector(normal, sin * thickness)
+              .applyMatrix4(inverse);
+            positions.setXYZ(vertex, top.x, top.y, top.z);
+            // The ellipse's own normal, so the flat faces light evenly and the edges round off.
+            shift
+              .copy(flat)
+              .multiplyScalar(cos / Math.max(width, 1e-4))
+              .addScaledVector(normal, sin / thickness)
+              .normalize()
+              .transformDirection(inverse);
+            normals.setXYZ(vertex, shift.x, shift.y, shift.z);
+            vertex++;
+          }
+        }
+      }
+      positions.needsUpdate = true;
+      normals.needsUpdate = true;
+    });
+  }
+}
+
+/** A point on the smooth curve through a chain; `at` counts segments from the anchor. */
+function sampleChain(chain: HairChain, at: number, target: Vector3): Vector3 {
+  const index = Math.floor(at);
+  if (at === index) return target.copy(chain.point(index));
+  const p0 = chain.point(Math.max(0, index - 1));
+  const p1 = chain.point(index);
+  const p2 = chain.point(index + 1);
+  const p3 = chain.point(Math.min(chain.segments, index + 2));
+  return target
+    .copy(p1)
+    .add(p2)
+    .multiplyScalar(9 / 16)
+    .addScaledVector(p0, -1 / 16)
+    .addScaledVector(p3, -1 / 16);
+}

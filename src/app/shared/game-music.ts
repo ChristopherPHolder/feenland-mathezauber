@@ -1,7 +1,8 @@
-import { DestroyRef, effect, inject, Injectable } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, Injector, untracked } from '@angular/core';
 import { AudioEngine, type Buses } from '../core/audio/audio-engine';
 import { Band } from '../core/audio/band';
 import * as stingers from '../core/audio/stingers';
+import type { Countdown } from './countdown';
 import { theme, type ThemeName } from '../core/audio/themes';
 
 /**
@@ -19,6 +20,7 @@ import { theme, type ThemeName } from '../core/audio/themes';
 @Injectable()
 export class GameMusic {
   private readonly engine = inject(AudioEngine);
+  private readonly injector = inject(Injector);
   private band?: Band;
   private current?: ThemeName;
   private wanted?: ThemeName;
@@ -81,6 +83,38 @@ export class GameMusic {
     this.hurried = on;
     this.band?.setTempo(on ? 1.15 : 1);
     this.band?.setIntensity(on ? 2 : this.level);
+  }
+
+  /**
+   * Lets a round timer drive the band: it hurries once the seconds left drop to
+   * `hurry(totalSeconds)` and calms down when the timer stops, and `tick` (if given) plays once
+   * for each of the last `ticks` seconds.
+   */
+  follow(
+    timer: Countdown,
+    options: {
+      hurry: (totalSeconds: number) => number;
+      ticks?: number;
+      tick?: (secondsLeft: number) => void;
+    },
+  ) {
+    let ticked = 0;
+    effect(
+      () => {
+        const running = timer.running();
+        const left = timer.secondsLeft();
+        const total = timer.total();
+        untracked(() => {
+          const counting = running && left > 0;
+          this.hurry(counting && left <= options.hurry(total));
+          if (counting && options.tick && left <= (options.ticks ?? 3) && left !== ticked) {
+            options.tick(left);
+          }
+          ticked = counting ? left : 0;
+        });
+      },
+      { injector: this.injector },
+    );
   }
 
   pause() {

@@ -14,6 +14,14 @@ import { scalesTranslations } from './scales-messages';
 import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
 
+/** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
+function step(fixture: ComponentFixture<unknown>, ms: number) {
+  for (let t = 0; t < ms; t += 250) {
+    vi.advanceTimersByTime(Math.min(250, ms - t));
+    fixture.detectChanges();
+  }
+}
+
 const en = scalesTranslations.en;
 
 interface Internals {
@@ -351,7 +359,7 @@ describe('The Giant’s Scales', () => {
     start(fixture);
     useTask(fixture, pumpkin);
     expect(el(fixture).querySelector('.soup-chip')).not.toBeNull();
-    vi.advanceTimersByTime(40_000);
+    step(fixture, 40_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.bubbled);
     expect(hurry).toHaveBeenCalledWith(true);

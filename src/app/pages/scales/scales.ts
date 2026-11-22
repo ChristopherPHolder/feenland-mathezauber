@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   Component,
   computed,
@@ -18,6 +17,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
@@ -153,14 +153,12 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
   styleUrls: ['./scales.css', './scales-play.css', './scales-play-motion.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
-    '(document:visibilitychange)': 'visibilityChanged()',
   },
 })
 export class Scales {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(ScalesSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(ScalesScores);
@@ -195,8 +193,12 @@ export class Scales {
   protected readonly paces = SCALES_PACES;
   protected readonly pace = saved(PACE_KEY, parseScalesPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  protected readonly secondsLeft = signal(0);
-  protected readonly soupTotal = signal(0);
+  private readonly soup = countdown(() => {
+    this.patch({ bubbled: true });
+    this.sounds.play('bubble');
+  });
+  protected readonly secondsLeft = this.soup.secondsLeft;
+  protected readonly soupTotal = this.soup.total;
   protected readonly banner = signal<ScalesMessageKey | null>(null);
   protected readonly newBest = signal(false);
   protected readonly dishAdded = signal(false);
@@ -220,9 +222,7 @@ export class Scales {
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly firstTries = computed(() => this.round().results.filter(Boolean).length);
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  protected readonly soupShare = computed(() =>
-    this.soupTotal() ? Math.min(1, this.secondsLeft() / this.soupTotal()) : 0,
-  );
+  protected readonly soupShare = this.soup.share;
 
   /** The film on the level card and in the ? dialog: what this level's lines mostly ask. */
   protected readonly demoKind = computed<DemoKind>(() => DEMO_KINDS[this.stage().stage - 1]);
@@ -582,11 +582,13 @@ export class Scales {
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
-  private tick?: ReturnType<typeof setInterval>;
-  private soupDue = 0;
-  private soupRemaining = 0;
 
   constructor() {
+    // The soup's last seconds: the band hurries and the timer ticks the last three.
+    this.music.follow(this.soup, {
+      hurry: (total) => Math.min(HURRY_MS / 1000, total / 3),
+      tick: (seconds) => this.sounds.play('tick', seconds),
+    });
     effect(() => {
       if (this.started()) this.p.explore('tens');
     });
@@ -597,11 +599,19 @@ export class Scales {
         else if (level !== null) this.music.intensity(level);
       });
     });
+    // The soup blubs louder and faster as it nears the boil.
+    effect(() => {
+      const seconds = this.secondsLeft();
+      if (seconds <= 0 || seconds > BLUB_SECONDS) return;
+      untracked(() => {
+        this.sounds.play('blub');
+        if (seconds <= 4) this.sounds.play('blub', 0, 0.45);
+      });
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
-      clearInterval(this.tick);
     });
   }
 
@@ -623,15 +633,12 @@ export class Scales {
 
   protected selectPace(pace: ScalesPace) {
     this.pace.set(pace);
-    if (this.started() && pace === 'off') {
-      this.stopSoup();
-      this.soupTotal.set(0);
-    }
+    if (this.started() && pace === 'off') this.soup.clear();
   }
 
   protected play() {
     clearTimeout(this.timer);
-    this.stopSoup();
+    this.soup.stop();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
     this.newBest.set(false);
@@ -743,7 +750,7 @@ export class Scales {
   }
 
   private cook(line: LineState) {
-    this.stopSoup();
+    this.soup.stop();
     const round = this.round();
     const firstTry = line.slips === 0;
     const fewest = usedFewest(line);
@@ -913,7 +920,7 @@ export class Scales {
   // ---- Soup timer ---------------------------------------------------------------------------
 
   private beginLine() {
-    this.startSoup();
+    this.soup.start(soupSeconds(this.pace(), this.task().kind));
     const kind = this.task().kind;
     this.focus(
       kind === 'balance'
@@ -924,60 +931,6 @@ export class Scales {
             ? '.pick'
             : '.pad-key',
     );
-  }
-
-  private startSoup() {
-    this.stopSoup();
-    const seconds = soupSeconds(this.pace(), this.task().kind);
-    this.soupTotal.set(seconds);
-    if (!seconds) return;
-    this.soupRemaining = seconds * 1000;
-    this.armSoup();
-  }
-
-  private armSoup() {
-    clearInterval(this.tick);
-    this.soupDue = Date.now() + this.soupRemaining;
-    const hurry = Math.min(HURRY_MS, (this.soupTotal() * 1000) / 3);
-    const count = () => {
-      const left = Math.max(0, this.soupDue - Date.now());
-      const seconds = Math.ceil(left / 1000);
-      const before = this.secondsLeft();
-      // The soup blubs louder and faster as it nears the boil.
-      if (seconds !== before && seconds > 0 && seconds <= BLUB_SECONDS) {
-        this.sounds.play('blub');
-        if (seconds <= 4) this.sounds.play('blub', 0, 0.45);
-      }
-      this.secondsLeft.set(seconds);
-      if (left > 0) {
-        this.music.hurry(left <= hurry);
-        if (seconds !== before && seconds <= 3) this.sounds.play('tick', seconds);
-        return;
-      }
-      this.stopSoup();
-      this.patch({ bubbled: true });
-      this.sounds.play('bubble');
-    };
-    count();
-    this.tick = setInterval(count, 250);
-  }
-
-  private stopSoup() {
-    clearInterval(this.tick);
-    this.tick = undefined;
-    this.music.hurry(false);
-  }
-
-  protected visibilityChanged() {
-    const round = this.round();
-    if (!this.started() || this.coachOpen() || round.complete || round.bubbled || round.line.done)
-      return;
-    if (this.document.hidden && this.tick) {
-      this.soupRemaining = Math.max(0, this.soupDue - Date.now());
-      this.stopSoup();
-    } else if (!this.document.hidden && !this.tick && this.soupTotal()) {
-      this.armSoup();
-    }
   }
 
   // ---- Helpers ------------------------------------------------------------------------------
@@ -999,10 +952,7 @@ export class Scales {
     if (!this.started() || this.coachOpen()) return;
     clearTimeout(this.idleTimer);
     this.idle.set(false);
-    if (this.tick) {
-      this.soupRemaining = Math.max(0, this.soupDue - Date.now());
-      this.stopSoup();
-    }
+    this.soup.hold('coach');
     this.music.pause();
     this.coachOpen.set(true);
   }
@@ -1011,9 +961,7 @@ export class Scales {
     if (!this.coachOpen()) return;
     this.coachOpen.set(false);
     this.music.resume();
-    const round = this.round();
-    if (this.soupTotal() && !round.bubbled && !round.line.done && !this.document.hidden)
-      this.armSoup();
+    this.soup.release('coach');
     this.armIdle();
     this.focus('.help');
   }

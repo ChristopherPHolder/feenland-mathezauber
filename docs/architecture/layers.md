@@ -49,7 +49,11 @@ Reach for these before writing the same thing again in a game folder:
   the game's channel on the shared audio engine, the sound button, `schedule(cue, delay)` and
   `silence()`; the game only draws each cue with the shared synth, in its tune's key.
 - **`shared/game-music.ts`**: `GameMusic` plays the game's tune and its winner's fanfare, sad
-  trombone and other shared moments. See [Game audio](audio.md).
+  trombone and other shared moments; `follow(timer, …)` lets a round timer hurry the band and
+  tick its last seconds. See [Game audio](audio.md).
+- **`shared/countdown.ts`**: `countdown(onEnd)` is a round timer (candle, kiln, lantern). It
+  holds by itself while the tab is hidden, holds for named reasons such as an open help film,
+  and calls `onEnd` once.
 - **`shared/demo-film.ts`**: `demoFilm(durations)` plays a game's wordless demo film: it starts
   once rendered, steps through its shots, rests on the last and replays from the start.
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
