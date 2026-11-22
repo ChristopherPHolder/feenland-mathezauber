@@ -8,12 +8,14 @@ const en = {
     'Is the potion bigger than both bottles? Add them. Is it smaller? Take the small bottle away from the big one.',
   threeMix:
     'Mix two bottles first, then the third. Too big? Take a bottle away instead of adding it.',
-  tens: 'Look for two bottles that make ten, like 7 and 3. Then the tens are easy.',
+  tens: 'Find two bottles that make a full ten, like 7 and 3 or 27 and 3. Mix those two first, then add or take away the tens.',
   times:
     'A big potion from small bottles? Multiply two of them first, then add or take away the last one.',
   four: 'Which two bottles make a number close to the potion? Mix those first, then fix it with the others.',
   share: 'Sharing makes a big bottle small: 12 ÷ 3 = 4. Share first, then mix in the rest.',
   master: 'Start with the big spells, × and ÷. Use + and − to finish.',
+  backwards:
+    'Work backwards from the cauldron. Which bottle could go in last? A 31 potion could be 30 + 1: then make 30 from the other bottles.',
   hintLead: 'Olli whispers a trick:',
   start: 'Brew a potion',
   paceTitle: 'Do you want an hourglass?',
@@ -66,6 +68,7 @@ const en = {
   hourglass: 'Hourglass',
   secondsLeft: '{n} s',
   hourglassOff: 'No hourglass',
+  sparkleLost: 'Sparkle gone',
   next: 'Next potion',
   done: 'All six potions are brewed!',
   perfectRound: 'A perfect potion day!',
@@ -111,13 +114,15 @@ const de: Messages = {
     'Ist der Trank größer als beide Flaschen? Rechne plus. Ist er kleiner? Nimm die kleine Flasche von der großen weg.',
   threeMix:
     'Misch zuerst zwei Flaschen, dann die dritte. Zu groß? Nimm eine Flasche weg, statt sie dazuzutun.',
-  tens: 'Such zwei Flaschen, die zusammen zehn sind, wie 7 und 3. Dann sind die Zehner ganz leicht.',
+  tens: 'Such zwei Flaschen, die einen vollen Zehner ergeben, wie 7 und 3 oder 27 und 3. Misch die zwei zuerst, dann die Zehner dazu oder weg.',
   times:
     'Ein großer Trank aus kleinen Flaschen? Nimm zuerst zwei mal, dann tu die letzte dazu oder nimm sie weg.',
   four: 'Welche zwei Flaschen ergeben fast den Trank? Misch die zuerst und korrigiere mit den anderen.',
   share:
     'Teilen macht eine große Flasche klein: 12 : 3 = 4. Erst teilen, dann den Rest dazumischen.',
   master: 'Fang mit den großen Zaubern an, × und :. Mit + und − machst du es fertig.',
+  backwards:
+    'Rechne vom Kessel rückwärts. Welche Flasche kommt zuletzt dazu? Ein 31er-Trank könnte 30 + 1 sein: Dann mach 30 aus den anderen Flaschen.',
   hintLead: 'Olli flüstert einen Trick:',
   start: 'Trank brauen',
   paceTitle: 'Möchtest du eine Sanduhr?',
@@ -170,6 +175,7 @@ const de: Messages = {
   hourglass: 'Sanduhr',
   secondsLeft: '{n} s',
   hourglassOff: 'Keine Sanduhr',
+  sparkleLost: 'Funkeln weg',
   next: 'Nächster Trank',
   done: 'Alle sechs Tränke sind gebraut!',
   perfectRound: 'Ein perfekter Zaubertrank-Tag!',
@@ -212,13 +218,15 @@ const es: Messages = {
     '¿La poción es más grande que las dos botellas? Súmalas. ¿Es más pequeña? Quita la botella pequeña de la grande.',
   threeMix:
     'Mezcla primero dos botellas y luego la tercera. ¿Demasiado grande? Quita una botella en vez de sumarla.',
-  tens: 'Busca dos botellas que sumen diez, como 7 y 3. Así las decenas son fáciles.',
+  tens: 'Busca dos botellas que hagan una decena exacta, como 7 y 3 o 27 y 3. Mézclalas primero y luego suma o resta las decenas.',
   times:
     '¿Una poción grande con botellas pequeñas? Multiplica dos primero y luego suma o quita la última.',
   four: '¿Qué dos botellas dan un número cerca de la poción? Mézclalas primero y ajusta con las demás.',
   share:
     'Repartir hace pequeña una botella grande: 12 ÷ 3 = 4. Reparte primero y luego mezcla el resto.',
   master: 'Empieza con los hechizos grandes, × y ÷. Termina con + y −.',
+  backwards:
+    'Piensa hacia atrás desde el caldero. ¿Qué botella va la última? Una poción de 31 puede ser 30 + 1: entonces haz 30 con las otras botellas.',
   hintLead: 'Olli te susurra un truco:',
   start: 'Preparar una poción',
   paceTitle: '¿Quieres un reloj de arena?',
@@ -271,6 +279,7 @@ const es: Messages = {
   hourglass: 'Reloj de arena',
   secondsLeft: '{n} s',
   hourglassOff: 'Sin reloj',
+  sparkleLost: 'Sin brillo',
   next: 'Siguiente poción',
   done: '¡Las seis pociones están listas!',
   perfectRound: '¡Un día de pociones perfecto!',
@@ -313,13 +322,15 @@ const fr: Messages = {
     'La potion est plus grande que les deux fioles ? Additionne-les. Plus petite ? Enlève la petite fiole de la grande.',
   threeMix:
     'Mélange d’abord deux fioles, puis la troisième. Trop grand ? Enlève une fiole au lieu de l’ajouter.',
-  tens: 'Cherche deux fioles qui font dix, comme 7 et 3. Ensuite les dizaines sont faciles.',
+  tens: 'Cherche deux fioles qui font une dizaine pile, comme 7 et 3 ou 27 et 3. Mélange-les d’abord, puis ajoute ou enlève les dizaines.',
   times:
     'Une grande potion avec de petites fioles ? Multiplie d’abord deux fioles, puis ajoute ou enlève la dernière.',
   four: 'Quelles deux fioles donnent un nombre proche de la potion ? Mélange-les d’abord, puis corrige avec les autres.',
   share:
     'Partager rend une grande fiole petite : 12 : 3 = 4. Partage d’abord, puis mélange le reste.',
   master: 'Commence par les grands sorts, × et :. Termine avec + et −.',
+  backwards:
+    'Pars du chaudron et remonte. Quelle fiole va en dernier ? Une potion de 31 peut être 30 + 1 : alors fais 30 avec les autres fioles.',
   hintLead: 'Olli te souffle une astuce :',
   start: 'Préparer une potion',
   paceTitle: 'Veux-tu un sablier ?',
@@ -373,6 +384,7 @@ const fr: Messages = {
   hourglass: 'Sablier',
   secondsLeft: '{n} s',
   hourglassOff: 'Sans sablier',
+  sparkleLost: 'Plus d’étincelle',
   next: 'Potion suivante',
   done: 'Les six potions sont prêtes !',
   perfectRound: 'Une journée de potions parfaite !',

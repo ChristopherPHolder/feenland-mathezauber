@@ -176,7 +176,7 @@ export const en = {
   potion2: 'Three bottles',
   potion2Help: 'Mix three bottles with + and −, up to 20.',
   potion3: 'Friends of ten',
-  potion3Help: 'Find two bottles that make ten, then add the tens, up to 60.',
+  potion3Help: 'Make a full ten from two bottles, then add or take away the tens, up to 100.',
   potion4: 'Times potions',
   potion4Help: 'Multiply two bottles, then mix in the last one.',
   potion5: 'Four bottles',
@@ -185,6 +185,8 @@ export const en = {
   potion6Help: 'Share a bottle with ÷, then mix in the rest.',
   potion7: 'Potion master',
   potion7Help: 'Four bottles and all four spells: +, −, × and ÷.',
+  potion8: 'Five bottles',
+  potion8Help: 'Five bottles and all four spells: work backwards from the cauldron, up to 100.',
   drumsChapter: 'The Mushroom Drums',
   drumsChapterHelp:
     'Bounce with Pom the hedgehog from drum to drum and count in steps: in tens, fives and twos, from any number, forwards and backwards.',
@@ -556,7 +558,8 @@ export const translations: Record<Locale, Messages> = {
     potion2: 'Drei Flaschen',
     potion2Help: 'Mische drei Flaschen mit + und −, bis 20.',
     potion3: 'Zehnerfreunde',
-    potion3Help: 'Finde zwei Flaschen, die zehn ergeben, dann die Zehner dazu, bis 60.',
+    potion3Help:
+      'Mach aus zwei Flaschen einen vollen Zehner, dann die Zehner dazu oder weg, bis 100.',
     potion4: 'Mal-Tränke',
     potion4Help: 'Nimm zwei Flaschen mal, dann misch die letzte dazu.',
     potion5: 'Vier Flaschen',
@@ -565,6 +568,8 @@ export const translations: Record<Locale, Messages> = {
     potion6Help: 'Teile eine Flasche mit :, dann misch den Rest dazu.',
     potion7: 'Trankmeister',
     potion7Help: 'Vier Flaschen und alle vier Zauber: +, −, × und :.',
+    potion8: 'Fünf Flaschen',
+    potion8Help: 'Fünf Flaschen und alle vier Zauber: Rechne vom Kessel rückwärts, bis 100.',
     drumsChapter: 'Die Pilztrommeln',
     drumsChapterHelp:
       'Hüpf mit Igel Pom von Trommel zu Trommel und zähl in Schritten: in Zehnern, Fünfern und Zweiern, von jeder Zahl aus, vorwärts und rückwärts.',
@@ -931,7 +936,8 @@ export const translations: Record<Locale, Messages> = {
     potion2: 'Tres botellas',
     potion2Help: 'Mezcla tres botellas con + y −, hasta 20.',
     potion3: 'Amigos del diez',
-    potion3Help: 'Busca dos botellas que sumen diez y luego suma las decenas, hasta 60.',
+    potion3Help:
+      'Junta dos botellas en una decena exacta y luego suma o resta las decenas, hasta 100.',
     potion4: 'Pociones de multiplicar',
     potion4Help: 'Multiplica dos botellas y luego mezcla la última.',
     potion5: 'Cuatro botellas',
@@ -940,6 +946,9 @@ export const translations: Record<Locale, Messages> = {
     potion6Help: 'Reparte una botella con ÷ y luego mezcla el resto.',
     potion7: 'Maestra de pociones',
     potion7Help: 'Cuatro botellas y los cuatro hechizos: +, −, × y ÷.',
+    potion8: 'Cinco botellas',
+    potion8Help:
+      'Cinco botellas y los cuatro hechizos: piensa hacia atrás desde el caldero, hasta 100.',
     drumsChapter: 'Los tambores de setas',
     drumsChapterHelp:
       'Salta con Pom, el erizo, de tambor en tambor y cuenta a saltos: de diez en diez, de cinco en cinco y de dos en dos, desde cualquier número, hacia delante y hacia atrás.',
@@ -1308,7 +1317,8 @@ export const translations: Record<Locale, Messages> = {
     potion2: 'Trois fioles',
     potion2Help: 'Mélange trois fioles avec + et −, jusqu’à 20.',
     potion3: 'Les amis de dix',
-    potion3Help: 'Trouve deux fioles qui font dix, puis ajoute les dizaines, jusqu’à 60.',
+    potion3Help:
+      'Fais une dizaine pile avec deux fioles, puis ajoute ou enlève les dizaines, jusqu’à 100.',
     potion4: 'Potions de multiplication',
     potion4Help: 'Multiplie deux fioles, puis mélange la dernière.',
     potion5: 'Quatre fioles',
@@ -1317,6 +1327,8 @@ export const translations: Record<Locale, Messages> = {
     potion6Help: 'Partage une fiole avec :, puis mélange le reste.',
     potion7: 'Maître des potions',
     potion7Help: 'Quatre fioles et les quatre sorts : +, −, × et :.',
+    potion8: 'Cinq fioles',
+    potion8Help: 'Cinq fioles et les quatre sorts : remonte depuis le chaudron, jusqu’à 100.',
     drumsChapter: 'Les tambours-champignons',
     drumsChapterHelp:
       'Saute avec Pom le hérisson de tambour en tambour et compte par bonds : de 10 en 10, de 5 en 5 et de 2 en 2, depuis n’importe quel nombre, en avant et en arrière.',
