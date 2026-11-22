@@ -1,0 +1,99 @@
+/* Sizes that make each page fill the screen it is on. Picture and tally cards are as tall as
+   their rows, and the meadow takes the room that is left; bar charts still stretch. The tally
+   pad grows with the screen, so a tablet never shows a small pad under a huge meadow. */
+@media (orientation: portrait) {
+  .play-area:not([data-phase='count'], [data-chart='bar']) {
+    grid-template-rows: minmax(84px, 1fr) fit-content(calc(100% - 94px));
+  }
+}
+/* Not on a sideways phone: there the chart takes the meadow's place at full height. */
+@media (orientation: portrait), (min-height: 521px) {
+  .play-area:not([data-phase='count'], [data-chart='bar']) .draw-chart,
+  .play-area:not([data-phase='count'], [data-chart='bar']) .read-chart {
+    flex: 0 1 auto;
+    height: calc(var(--rows, 3) * 54px + 64px);
+    min-height: 120px;
+  }
+  .play-area[data-chart='tally']:not([data-phase='count']) .read-chart {
+    height: calc(var(--rows, 3) * 46px + 36px);
+  }
+}
+
+/* Upright tablets: tall buttons with big creatures and marks under the meadow. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .play-area[data-phase='count'] .tally-button {
+    min-height: 168px;
+    padding: 14px 10px;
+    font-size: 20px;
+  }
+  .play-area[data-phase='count'] .tally-who app-meadow-critter {
+    font-size: 40px;
+  }
+  .play-area[data-phase='count'] .bundle {
+    width: 42px;
+    height: 36px;
+  }
+}
+
+/* Wide screens: the tally rows share the column's height instead of leaving it empty. */
+@media (orientation: landscape) and (min-width: 640px) and (min-height: 600px) {
+  .play-area[data-phase='count'] .tally-pad {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(80px, 1fr);
+  }
+  .play-area[data-phase='count'] .tally-button {
+    font-size: 20px;
+  }
+  .play-area[data-phase='count'] .tally-who app-meadow-critter {
+    font-size: 38px;
+  }
+  .play-area[data-phase='count'] .bundle {
+    width: 42px;
+    height: 36px;
+  }
+  .play-area:not([data-phase='count'], [data-chart='bar']) .controls {
+    justify-content: center;
+  }
+}
+
+/* Phones: the notebook page fits one screen, buttons included. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .notebook {
+    padding: 10px;
+  }
+  .notebook-chart {
+    height: 214px;
+  }
+  .star {
+    width: 34px;
+    height: 34px;
+  }
+  .outcome h2 {
+    font-size: 24px;
+  }
+  .score-line {
+    margin: 0;
+    font-size: 20px;
+  }
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+  }
+  .tiles li {
+    padding: 6px 2px;
+  }
+  .tiles strong {
+    font-size: 20px;
+  }
+  .tiles span {
+    font-size: 11px;
+  }
+  .sticker-line {
+    margin: 0;
+    font-size: 16px;
+  }
+  .outcome-help {
+    display: none;
+  }
+}

@@ -366,6 +366,7 @@
               [rows]="pt.outline.rows"
               [pieces]="placedPieces()"
               [held]="heldPiece()"
+              [motion]="handMotion()"
               [dragging]="!!floating()"
               [glow]="phase() === 'name' ? work().nameTarget : null"
               [rainbow]="rainbow()"
@@ -375,7 +376,7 @@
             />
           }
         </div>
-        @if (mode() === 'tower') {
+        @if (mode() === 'tower' && turn() === 0) {
           <p class="front-tag" aria-hidden="true">{{ t('frontTag') }}</p>
         }
         @if (banner(); as banner) {
@@ -597,38 +598,56 @@
               }
             </div>
           } @else if (buildTask(); as bt) {
-            <div class="build-row">
-              <figure class="plan-card">
-                <app-tower-picture [plan]="bt.tower" />
-                <figcaption>{{ t('planCaption') }}</figcaption>
-              </figure>
-              <div
-                class="pad"
-                role="group"
-                [attr.aria-label]="t('padLabel')"
-                [style.--w]="bt.tower.w"
-              >
-                @for (cell of padCells(); track cell.index) {
-                  <div class="pad-cell">
-                    <button
-                      type="button"
-                      class="pad-add"
-                      [attr.aria-label]="padLabel(cell, true)"
-                      (click)="addCube(cell.index, 1)"
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      class="pad-remove"
-                      [attr.aria-label]="padLabel(cell, false)"
-                      [disabled]="!cell.height"
-                      (click)="addCube(cell.index, -1)"
-                    >
-                      −
-                    </button>
-                  </div>
-                }
+            <div class="build-zone">
+              @if (views(); as views) {
+                <div class="view-cards">
+                  <figure class="view-card">
+                    <app-tower-picture [picture]="views.front" />
+                    <figcaption>{{ t('viewFront') }}</figcaption>
+                  </figure>
+                  <figure class="view-card">
+                    <app-tower-picture [picture]="views.side" />
+                    <figcaption>{{ t('viewSide') }}</figcaption>
+                  </figure>
+                  <p class="sr-only">{{ views.summary }}</p>
+                </div>
+              }
+              <div class="pad-zone">
+                <div
+                  class="pad"
+                  role="group"
+                  [attr.aria-label]="t('padLabel')"
+                  [style.--w]="bt.tower.w"
+                  [style.--d]="bt.tower.d"
+                >
+                  @for (cell of padCells(); track cell.index) {
+                    <div class="pad-cell" [class.has-plan]="cell.plan !== null">
+                      <button
+                        type="button"
+                        class="pad-add"
+                        [attr.aria-label]="padLabel(cell, true)"
+                        (click)="addCube(cell.index, 1)"
+                      >
+                        @if (cell.plan !== null) {
+                          <span class="pad-plan" aria-hidden="true">{{ cell.plan }}</span>
+                        }
+                        <span class="pad-plus" aria-hidden="true">+</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="pad-remove"
+                        [attr.aria-label]="padLabel(cell, false)"
+                        [disabled]="!cell.height"
+                        (click)="addCube(cell.index, -1)"
+                      >
+                        <span aria-hidden="true">−</span>
+                      </button>
+                    </div>
+                  }
+                  <svg class="pad-front" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3l7 9-7 9-7-9z" />
+                  </svg>
+                </div>
               </div>
             </div>
             <div class="build-actions">

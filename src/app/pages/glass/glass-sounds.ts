@@ -7,8 +7,10 @@ export type GlassSound =
   | 'clink'
   | 'pick'
   | 'turn'
+  | 'flip'
   | 'hum'
   | 'cube'
+  | 'lift'
   | 'fire'
   | 'chime'
   | 'cool'
@@ -73,13 +75,29 @@ export class GlassSounds {
         break;
       case 'turn':
         this.hiss(t, 0.16, 1400, 0.05, 3200);
+        this.tone(1568, t + 0.16, 0.12, 'sine', 0.02);
+        break;
+      case 'flip':
+        // A card turning over: a swish down, then a swish up and a soft tap as it lands.
+        this.hiss(t, 0.1, 3000, 0.045, 1200);
+        this.hiss(t + 0.1, 0.1, 1200, 0.045, 3000);
+        this.tone(1318, t + 0.2, 0.1, 'triangle', 0.025);
         break;
       case 'hum':
         this.tone(147, t, 0.45, 'triangle', 0.07, 139);
         this.tone(294, t, 0.4, 'sine', 0.025, 277);
         break;
-      case 'cube':
-        this.tone(1318, t, 0.1, 'triangle', 0.035, 1568);
+      case 'cube': {
+        // It drops, then clinks onto its stack: the higher the stack, the higher the clink.
+        const lift = 2 ** ((Math.min(level, 4) * 2) / 12);
+        this.hiss(t, 0.14, 2400, 0.025, 900);
+        this.bell(1318 * lift, t + 0.16);
+        this.tone(1976 * lift, t + 0.17, 0.08, 'triangle', 0.02);
+        break;
+      }
+      case 'lift':
+        this.tone(988, t, 0.14, 'sine', 0.035, 1568);
+        this.hiss(t, 0.12, 900, 0.02, 2600);
         break;
       case 'fire':
         this.hiss(t, 0.5, 400, 0.09, 1600);

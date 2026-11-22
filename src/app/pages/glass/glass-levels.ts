@@ -4,6 +4,7 @@ import {
   BIG_WINDOWS,
   BUILD_TOWERS,
   COUNT_TOWERS,
+  FACE_TOWERS,
   FIRST_OUTLINES,
   FIRST_WINDOWS,
   FLIP_OUTLINES,
@@ -73,8 +74,11 @@ export type Task =
       readonly tower: Tower;
       readonly choices: readonly number[];
     }
-  /** Build the tower on the plate from its numbered plan. */
-  | { readonly kind: 'build'; readonly tower: Tower }
+  /**
+   * Build the tower on the plate: from its numbered plan, or from a picture of its front and its
+   * side, where any tower that looks the same from both is right.
+   */
+  | { readonly kind: 'build'; readonly tower: Tower; readonly from: BuildFrom }
   /** Which picture shows the tower from above, the front or the side? */
   | {
       readonly kind: 'view';
@@ -84,6 +88,7 @@ export type Task =
       readonly answer: number;
     };
 
+export type BuildFrom = 'plan' | 'views';
 export type TaskKind = Task['kind'];
 export type GlassTopic = 'mirror' | 'pieces' | 'towers' | 'master';
 
@@ -268,6 +273,21 @@ const columnHeights = (picture: TowerPicture) =>
     return h;
   });
 
+/** Which of the two pictures a built tower does not match yet; empty when it matches both. */
+export function viewMismatches(goal: Tower, heights: readonly number[]): ('front' | 'side')[] {
+  const built = { ...goal, heights };
+  return (['front', 'side'] as const).filter(
+    (side) => pictureKey(towerView(built, side)) !== pictureKey(towerView(goal, side)),
+  );
+}
+
+/** Whether the tower on the plate is the one asked for. */
+export function towerDone(task: Extract<Task, { kind: 'build' }>, heights: readonly number[]) {
+  return task.from === 'views'
+    ? viewMismatches(task.tower, heights).length === 0
+    : task.tower.heights.every((h, i) => h === heights[i]);
+}
+
 export function viewTask(tower: Tower, side: ViewSide, random: Random): Task {
   const wrong = lookAlikes(tower, side, random).slice(0, 2);
   const answer = int(random, 0, wrong.length);
@@ -276,7 +296,7 @@ export function viewTask(tower: Tower, side: ViewSide, random: Random): Task {
   return { kind: 'view', tower, side, choices, answer };
 }
 
-// ---- The twelve levels ------------------------------------------------------------------------
+// ---- The levels, easiest first (ids never change; glass-13 came later and sits at 11) ------------------------------------------------------------------------
 
 /** Takes `count` items, easiest first, from a pool sorted by size, with a little variety. */
 function climb<T>(random: Random, pool: readonly T[], count: number): T[] {
@@ -431,7 +451,18 @@ export const glassStages: readonly GlassStage[] = [
     example: '2 1 / 1 0',
     length: 6,
     masteryStars: 2,
-    plan: (random) => climb(random, BUILD_TOWERS, 6).map((tower) => ({ kind: 'build', tower })),
+    plan: (random) =>
+      climb(random, BUILD_TOWERS, 6).map((tower) => ({ kind: 'build', tower, from: 'plan' })),
+  },
+  {
+    stage: 13,
+    topic: 'towers',
+    group: 'glassTowerTopic',
+    example: '▥ ▤ → ⬚',
+    length: 6,
+    masteryStars: 2,
+    plan: (random) =>
+      climb(random, FACE_TOWERS, 6).map((tower) => ({ kind: 'build', tower, from: 'views' })),
   },
   {
     stage: 11,
@@ -465,7 +496,9 @@ export const glassStages: readonly GlassStage[] = [
         piecesTask(pick(random, FLIP_OUTLINES), 'any', random, true),
         { kind: 'count', tower: counted, choices: countChoices(counted, random) },
         viewTask(pick(random, VIEW_TOWERS.slice(3)), pick(random, sides), random),
-        { kind: 'build', tower: pick(random, BUILD_TOWERS.slice(6)) },
+        random() < 0.5
+          ? { kind: 'build', tower: pick(random, BUILD_TOWERS.slice(6)), from: 'plan' }
+          : { kind: 'build', tower: pick(random, FACE_TOWERS.slice(5)), from: 'views' },
       ];
     },
   },
