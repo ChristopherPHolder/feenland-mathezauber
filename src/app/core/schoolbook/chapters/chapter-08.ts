@@ -1,4 +1,4 @@
-import { format, Format, int, LessonPlan, pick, q, Random } from '../formats';
+import { factor, format, Format, int, LessonPlan, pick, q, Random } from '../formats';
 import { Knowledge, knowledgeAt, minusKind, plusKind } from '../knowledge';
 
 /**
@@ -41,36 +41,44 @@ const DOUBLES = [
 const SPLIT_DOUBLES = DOUBLES.filter((n) => n > 10 && n % 10 !== 0);
 const MONEY_UNITS = ['€', '€', 'c', 'cm', 'kg', 'l', 'm'] as const;
 
+/**
+ * A number to double, mostly two-digit as on page 152 (2 · 43), sometimes a whole ten (page 151)
+ * and only now and then one digit: 2 · 3 is the 2 table, learnt long ago.
+ */
+function toDouble(random: Random): number {
+  const roll = random();
+  if (roll < 0.12) return int(random, 3, 10);
+  if (roll < 0.32) return pick(random, [10, 20, 30, 40, 50]);
+  return pick(random, SPLIT_DOUBLES);
+}
+
 const doubling: LessonPlan = {
   distinct: 600,
   formats: [
     // Das Doppelte: 2 · 43.
     format((r) => {
-      const n = pick(r, DOUBLES);
+      const n = toDouble(r);
       return q(`2 × ${n} = □`, 2 * n);
     }),
     // A Doppel-Rechengeschichte with money or a measure: 2 · 23 €.
     format((r) => {
-      const n = pick(r, DOUBLES);
+      const n = toDouble(r);
       const unit = pick(r, MONEY_UNITS);
       return q(`2 × ${n} ${unit} = □ ${unit}`, 2 * n);
     }),
     // The Plusrechnung to a doubling: 34 + 34.
     format((r) => {
-      const n = pick(r, DOUBLES);
-      return n < 3 ? null : q(`${n} + ${n} = □`, 2 * n);
+      const n = toDouble(r);
+      return q(`${n} + ${n} = □`, 2 * n);
     }),
     // Rechenpäckchen: □ · □ = 60, written with the 2.
     format((r) => {
-      const n = pick(r, DOUBLES);
+      const n = toDouble(r);
       return r() < 0.5 ? q(`2 × □ = ${2 * n}`, n) : q(`${2 * n} = 2 × □`, n);
     }, 'medium'),
     // Zahra's way: 2 · 34 is 34 + 34.
     format((r) => {
-      const n = pick(
-        r,
-        DOUBLES.filter((d) => d > 5),
-      );
+      const n = toDouble(r);
       return q(`2 × ${n} = ${n} + □`, n);
     }, 'medium'),
     // Two ways: double the tens, double the ones, add.
@@ -112,6 +120,8 @@ const doubling: LessonPlan = {
 
 const EVEN_TO_100 = Array.from({ length: 50 }, (_, i) => 2 * (i + 1));
 const WHOLE_TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+/** What page 154 halves with coins: 2 € to 20 €. */
+const EVEN_TO_20 = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 /** Two-digit even numbers that are not whole tens: 46, 38, 52. */
 const MIXED_EVEN = EVEN_TO_100.filter((n) => n > 10 && n % 10 !== 0);
 /** Half of one big unit, in the small one. */
@@ -124,13 +134,13 @@ const HALF_OF_ONE = [
 
 const halving: LessonPlan = {
   distinct: 450,
-  // Page 154 halves to 20; pages 155 and 156 go on to whole tens and every even number.
-  knowledge: (k) => ({ ...k, halving: 'all' }),
+  // Page 154 halves to 20; pages 155 and 156 go on to whole tens and every even number. Easy
+  // rounds keep to pages 154–155, medium rounds add the mixed tens of page 156.
+  knowledge: () => knowledgeAt(156),
   formats: [
-    // Zahra halves the money: 8 €, and from page 156 on 64 €.
+    // Zahra halves the money: 8 €, and with a changed 10-€ note 70 €.
     format((r) => {
-      const whole =
-        r() < 0.5 ? pick(r, [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]) : pick(r, EVEN_TO_100);
+      const whole = r() < 0.6 ? pick(r, EVEN_TO_20) : pick(r, WHOLE_TENS);
       const unit = pick(r, ['€', '€', 'c']);
       return q(`Half of ${whole} ${unit} = □ ${unit}`, whole / 2);
     }),
@@ -139,11 +149,16 @@ const halving: LessonPlan = {
       const whole = pick(r, WHOLE_TENS);
       return r() < 0.5 ? q(`${whole} ÷ 2 = □`, whole / 2) : q(`Half of ${whole} = □`, whole / 2);
     }),
-    // Rechenpäckchen with mixed tens: 38 : 2, 52 : 2, 56 : 2.
+    // Rechenpäckchen with mixed tens: 38 : 2, 52 : 2, 56 : 2, and 64 € with money.
     format((r) => {
       const whole = pick(r, MIXED_EVEN);
-      return r() < 0.6 ? q(`${whole} ÷ 2 = □`, whole / 2) : q(`Half of ${whole} = □`, whole / 2);
-    }),
+      const shown = pick(r, [
+        `${whole} ÷ 2 = □`,
+        `Half of ${whole} = □`,
+        `Half of ${whole} € = □ €`,
+      ]);
+      return q(shown, whole / 2);
+    }, 'medium'),
     // "Die Hälfte einer Zahl ist 15. Wie heißt die Zahl?"
     format((r) => {
       const half = r() < 0.5 ? pick(r, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]) : int(r, 6, 49);
@@ -171,13 +186,10 @@ const halving: LessonPlan = {
       );
       return q(`Half of ${whole} ${unit} = □ ${unit}`, whole / 2);
     }, 'medium'),
-    // Halving undoes doubling: 2 · □ = 74.
+    // Halving undoes doubling: 2 · □ = 86, as far as page 152 doubles (ones up to 4).
     format((r) => {
-      const whole = pick(
-        r,
-        EVEN_TO_100.filter((n) => n > 20),
-      );
-      return q(`2 × □ = ${whole}`, whole / 2);
+      const half = pick(r, SPLIT_DOUBLES);
+      return r() < 0.5 ? q(`2 × □ = ${2 * half}`, half) : q(`${2 * half} = 2 × □`, half);
     }, 'hard'),
   ],
 };
@@ -196,17 +208,17 @@ function tableFormats(table: 6 | 8, page: number): { facts: Format[]; more: Form
   const facts: Format[] = [
     // Löse die Malreihe: 7 · 6.
     format((r) => {
-      const n = int(r, 0, 10);
+      const n = factor(r);
       return q(`${n} × ${table} = □`, n * table);
     }),
     // The Tauschaufgabe: 6 · 7.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`${table} × ${n} = □`, n * table);
     }),
     // "24 = ___ · 6" and its swap.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       const product = n * table;
       return pick(r, [
         q(`□ × ${table} = ${product}`, n),
@@ -248,24 +260,24 @@ function tableFormats(table: 6 | 8, page: number): { facts: Format[]; more: Form
     }, 'medium'),
     // Verdopple die Malreihe von 3 (4): 8 · 6 = 2 · 24.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = int(r, 2, 10);
       return q(`${n} × ${table} = 2 × □`, n * half);
     }, 'medium'),
     // Every second result of the half table: 4 · 6 = 8 · 3, 6 · 4 = 3 · 8.
     format((r) => {
-      const n = int(r, 1, 5);
+      const n = int(r, 2, 5);
       return r() < 0.5
         ? q(`${n} × ${table} = □ × ${half}`, 2 * n)
         : q(`${2 * n} × ${half} = □ × ${table}`, n);
     }, 'medium'),
     // Teilen: the beetles' (spiders') legs back to animals, 42 : 6.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`${n * table} ÷ ${table} = □`, n);
     }),
     // How many legs for □ : 6 = 4 beetles.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`□ ÷ ${table} = ${n}`, n * table);
     }, 'hard'),
     // The number line in jumps of 6 (8), forwards and back.
@@ -276,10 +288,13 @@ function tableFormats(table: 6 | 8, page: number): { facts: Format[]; more: Form
       const text = row(r, first, step);
       return q(text, rowAnswer(text, first, step));
     }),
-    // Cube rods: blue rods and green rods together, 5 · 6 + 2 · 6.
+    // Cube rods as on pages 158 and 160: 2 · 6 + 1 · 6, 5 · 6 + 1 · 6, 5 · 6 + 2 · 6.
     format((r) => {
-      const blue = pick(r, [1, 2, 5, 5]);
-      const green = pick(r, [1, 2]);
+      const [blue, green] = pick(r, [
+        [2, 1],
+        [5, 1],
+        [5, 2],
+      ] as const);
       const a = blue * table;
       const b = green * table;
       if (!plusFits(page, a, b)) return null;
@@ -333,7 +348,7 @@ const timesEight: LessonPlan = {
     ...eight.more,
     // The 6 table again, page 161: 18 bottles in 6-packs, 5 carriers of 8.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return pick(r, [q(`${n} × 6 = □`, 6 * n), q(`${6 * n} ÷ 6 = □`, n)]);
     }),
     // The 6 and 8 tables meet at 24 and 48.
@@ -548,19 +563,19 @@ const check: LessonPlan = {
     // Rechne: 7 · 6, 5 · 8.
     format((r) => {
       const table = pick(r, [6, 8]);
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`${n} × ${table} = □`, n * table);
     }),
     // 36 : 6, 48 : 8.
     format((r) => {
       const table = pick(r, [6, 8]);
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`${n * table} ÷ ${table} = □`, n);
     }),
     // ___ · 8 = 32.
     format((r) => {
       const table = pick(r, [6, 8]);
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`□ × ${table} = ${n * table}`, n);
     }, 'medium'),
     // The doubling link and the neighbour facts.

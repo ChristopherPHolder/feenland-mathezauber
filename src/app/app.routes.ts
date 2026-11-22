@@ -26,6 +26,8 @@ import { ClockRoute } from './pages/clock/clock-route';
 import { MineRoute } from './pages/mine/mine-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
+import { LessonPage } from './pages/lesson/lesson-page';
+import { lessonGames } from './core/schoolbook/lesson-games';
 /**
  * Every game and every level is reachable directly: nothing here checks progress.
  * The only guard protects the completion receipt from being faked through a URL.
@@ -41,6 +43,21 @@ export const routes: Routes = [
     component: WelcomeRoute,
   },
   { path: 'games', component: GamesRoute },
+  // A school-book lesson and the games it can be played in.
+  { path: 'lesson/:id', component: LessonPage },
+  // A lesson fed to the crocodile: its snacks compare the lesson's own sums.
+  {
+    matcher: (segments) =>
+      segments.length === 3 &&
+      segments[0].path === 'lesson' &&
+      /^zr2-\d{1,3}$/.test(segments[1].path) &&
+      segments[2].path === 'crocodile' &&
+      lessonGames(segments[1].path).some((entry) => entry.game === 'crocodile')
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: CrocodileRoute,
+  },
   { path: 'hatchery', component: HatcheryRoute },
   { path: 'settings', component: SettingsRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.
@@ -91,6 +108,18 @@ export const routes: Routes = [
     data: { focusedGame: true },
     component: RaceRoute,
   },
+  // A school-book lesson run as a unicorn race: /lesson/zr2-31/race.
+  {
+    matcher: (segments) =>
+      segments.length === 3 &&
+      segments[0].path === 'lesson' &&
+      /^zr2-\d{1,3}$/.test(segments[1].path) &&
+      segments[2].path === 'race'
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: RaceRoute,
+  },
   {
     matcher: (segments) =>
       segments.length === 2 &&
@@ -105,7 +134,7 @@ export const routes: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^potion-[1-7]$/.test(segments[1].path)
+      /^potion-[1-8]$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },

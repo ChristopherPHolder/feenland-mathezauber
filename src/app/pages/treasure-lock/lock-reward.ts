@@ -28,7 +28,11 @@ const SPARKLES = [
  */
 @Component({
   selector: 'app-lock-reward',
-  host: { 'aria-hidden': 'true', '[class.is-big]': "kind() === 'big'" },
+  host: {
+    'aria-hidden': 'true',
+    '[class.is-big]': "kind() === 'big'",
+    '[class.is-won-back]': 'before() !== null',
+  },
   styleUrl: './lock-reward.css',
   template: `
     <span class="glow"></span>
@@ -48,6 +52,8 @@ const SPARKLES = [
           <svg
             class="key"
             [class.won]="slot <= keys()"
+            [class.had]="slot <= (before() ?? 0)"
+            [class.back]="slot > (before() ?? keys()) && slot <= keys()"
             [style.--at]="keyAt(slot) + 's'"
             viewBox="0 0 12 24"
           >
@@ -56,6 +62,11 @@ const SPARKLES = [
           </svg>
         }
       </span>
+      @if (before() !== null) {
+        <span class="back-count" [style.--at]="gainAt() + 's'"
+          >{{ before() }} <span class="arrow">→</span> {{ keys() }}</span
+        >
+      }
       <span class="gain" [style.--at]="gainAt() + 's'">{{ coins() }}</span>
     </div>
   `,
@@ -67,11 +78,15 @@ export class LockReward {
   readonly cheer = input.required<string>();
   /** The coins line, already worded, like "+30 coins". */
   readonly coins = input.required<string>();
+  /** On a second try that won keys back: the keys the chest had before, shown as "1 → 3". */
+  readonly before = input<number | null>(null);
 
   protected readonly slots = [1, 2, 3];
   protected readonly sparkles = SPARKLES;
-  protected readonly gainAt = computed(() => coinsAt(this.keys()));
+  protected readonly gainAt = computed(() => coinsAt(this.keys() - (this.before() ?? 0)));
   protected keyAt(slot: number) {
-    return KEY_START + (slot - 1) * KEY_STEP;
+    // Keys the chest already had sit there from the start; only the won-back ones pop in.
+    const had = this.before() ?? 0;
+    return slot <= had ? 0 : KEY_START + (slot - 1 - had) * KEY_STEP;
   }
 }

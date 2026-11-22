@@ -27,10 +27,13 @@
         }
       </nav>
       <div class="intro-grid">
-        <div class="intro-dial"><app-lock-dial [frame]="frame()" /></div>
+        <div class="intro-demo"><app-lock-demo [plan]="!!stage().plan" /></div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
-          <p>{{ t('story') }} {{ t('storyHops') }}</p>
+          <p class="sr-only">{{ t('story') }} {{ t('storyHops') }}</p>
+          @if (stage().plan) {
+            <p class="plan-rule">{{ t('planRule') }}</p>
+          }
           <div class="trick-card">
             <h3>{{ t('trickTitle') }}</h3>
             <p>{{ t(stage().trick) }}</p>
@@ -39,32 +42,32 @@
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }
+          <fieldset class="pace" aria-describedby="pace-help">
+            <legend>{{ t('paceTitle') }}</legend>
+            <p id="pace-help">{{ t('paceHelp') }}</p>
+            <div class="pace-options">
+              @for (option of paces; track option.id) {
+                <label class="pace-choice" [class.selected]="pace() === option.id">
+                  <input
+                    type="radio"
+                    name="lock-pace"
+                    [value]="option.id"
+                    [checked]="pace() === option.id"
+                    (change)="selectPace(option.id)"
+                  />
+                  <strong>{{ t(option.label) }}</strong>
+                  <span>{{
+                    option.id === 'off'
+                      ? t('paceUnlimited')
+                      : t('paceSeconds', { n: paceSeconds(option.id) })
+                  }}</span>
+                </label>
+              }
+            </div>
+            <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
+          </fieldset>
         </div>
       </div>
-      <fieldset class="pace" aria-describedby="pace-help">
-        <legend>{{ t('paceTitle') }}</legend>
-        <p id="pace-help">{{ t('paceHelp') }}</p>
-        <div class="pace-options">
-          @for (option of paces; track option.id) {
-            <label class="pace-choice" [class.selected]="pace() === option.id">
-              <input
-                type="radio"
-                name="lock-pace"
-                [value]="option.id"
-                [checked]="pace() === option.id"
-                (change)="selectPace(option.id)"
-              />
-              <strong>{{ t(option.label) }}</strong>
-              <span>{{
-                option.id === 'off'
-                  ? t('paceUnlimited')
-                  : t('paceSeconds', { n: paceSeconds(option.id) })
-              }}</span>
-            </label>
-          }
-        </div>
-        <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-      </fieldset>
       <div class="start-dock">
         <button class="button primary" type="button" (click)="play()">
           {{ t('start') }}<ui-icon kind="arrow" />
@@ -133,6 +136,7 @@
         @for (chest of chests; track chest) {
           <span
             class="chest-slot"
+            [class.won-back]="chest === round().index && round().wonBack !== null"
             [class.done]="chest < round().keys.length"
             [class.current]="chest === round().index"
             [class.again]="chest === round().index && round().encore"
@@ -158,6 +162,15 @@
       @if (fever()) {
         <p class="fever-chip">{{ t('fever') }}</p>
       }
+      <button
+        type="button"
+        class="help"
+        [attr.aria-label]="t('help')"
+        [title]="t('help')"
+        (click)="openCoach()"
+      >
+        ?
+      </button>
     </div>
     @if (timed()) {
       <section class="hourglass" [attr.aria-label]="t('hourglass')">
@@ -193,6 +206,7 @@
             [keys]="reward.keys"
             [cheer]="reward.cheer"
             [coins]="reward.coins"
+            [before]="reward.before"
           />
         }
       </section>
@@ -222,16 +236,55 @@
           </p>
           <p class="where">{{ t('onNumber', { n: round().value }) }}</p>
           <p class="hop-count">
-            <span
-              >{{ t('hops') }}: <strong>{{ round().hops.length }}</strong></span
-            >
+            @if (planning()) {
+              <span>{{ t('planTries', { n: round().misses + 1 }) }}</span>
+            } @else {
+              <span
+                >{{ t('hops') }}: <strong>{{ round().hops.length }}</strong></span
+              >
+            }
             <span class="par">{{ t('parGoal', { n: lock().par }) }}</span>
           </p>
         </div>
-        <p class="trail">{{ t('path', { path: pathText() }) }}</p>
+        @if (planning()) {
+          <ol
+            class="scroll"
+            [class.casting]="round().phase === 'casting'"
+            [attr.aria-label]="
+              t('planLabel', { n: round().plan.length, max: scrollSlots().length })
+            "
+          >
+            @for (slot of scrollSlots(); track slot) {
+              @let spell = round().plan[slot];
+              <li
+                class="scroll-slot"
+                [class.par-slot]="slot < lock().par"
+                [class.cast]="round().phase === 'casting' && slot < round().landings.length"
+                [attr.aria-hidden]="spell ? null : true"
+              >
+                @if (spell) {
+                  <button
+                    type="button"
+                    class="scroll-spell"
+                    [attr.data-op]="spell.op"
+                    [attr.aria-disabled]="round().phase !== 'ready' ? true : null"
+                    [attr.aria-label]="t('planSlot', { spell: spellText(spell) })"
+                    (click)="tapScroll(slot)"
+                  >
+                    {{ spellText(spell) }}
+                  </button>
+                }
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="trail">{{ t('path', { path: pathText() }) }}</p>
+        }
         <p class="status" role="status" aria-live="polite" aria-atomic="true">
           @if (stuck()) {
             {{ t('stuck', { target: lock().target }) }}
+          } @else if (missPath(); as path) {
+            <strong class="landed">{{ path }}</strong> {{ statusText() }}
           } @else if (showHint()) {
             <strong>{{ t('hintLead') }}</strong> {{ t(stage().trick) }}
           } @else {
@@ -245,12 +298,17 @@
               type="button"
               class="spell"
               [attr.data-op]="spell.op"
+              [class.full]="planning() && scrollFull()"
               [disabled]="!canCast(spell)"
-              [attr.aria-disabled]="round().phase !== 'ready' ? true : null"
-              [attr.aria-label]="t('hopLabel', { spell: spellText(spell) })"
+              [attr.aria-disabled]="
+                round().phase !== 'ready' || (planning() && scrollFull()) ? true : null
+              "
+              [attr.aria-label]="
+                t(planning() ? 'addLabel' : 'hopLabel', { spell: spellText(spell) })
+              "
               [attr.aria-describedby]="spell.op === '÷' && halveNote() ? 'halve-note' : null"
               [title]="blockedText(spell)"
-              (click)="hop(spell)"
+              (click)="tapSpell(spell)"
             >
               {{ spellText(spell) }}
             </button>
@@ -259,11 +317,26 @@
         @if (halveNote(); as note) {
           <p id="halve-note" class="halve-note">{{ note }}</p>
         }
-        <div class="lock-actions">
+        <div class="lock-actions" [class.plan-actions]="planning()">
           @if (round().phase === 'opened') {
             <button class="button primary" type="button" (click)="advance()">
               {{ t(round().keys.length === roundLength ? 'toTreasure' : 'next')
               }}<ui-icon kind="arrow" />
+            </button>
+          } @else if (planning()) {
+            @if (offerStepByStep()) {
+              <button class="button secondary step-by-step" type="button" (click)="hopStepByStep()">
+                {{ t('stepByStep') }}
+              </button>
+            }
+            <button
+              class="button primary cast"
+              type="button"
+              [disabled]="!round().plan.length"
+              [attr.aria-disabled]="round().phase !== 'ready' ? true : null"
+              (click)="castPlan()"
+            >
+              {{ t('castPlan') }}<ui-icon kind="arrow" />
             </button>
           } @else {
             <button
@@ -279,5 +352,10 @@
         </div>
       </div>
     </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-lock-demo [plan]="planning()" />
+      </ui-coach-dialog>
+    }
   }
 </section>

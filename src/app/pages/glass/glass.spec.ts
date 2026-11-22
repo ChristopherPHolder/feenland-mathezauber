@@ -185,6 +185,36 @@ describe('the glass workshop', () => {
       key(fixture, 'Enter');
       expect(status(fixture)).toBe('Clink! The triangle fits.');
       expect(tray[roof].classList).toContain('set');
+      // It settles with a bounce and its cells flash in its colour.
+      expect(el(fixture).querySelectorAll('app-glass-outline .piece.is-settling')).toHaveLength(1);
+      expect(el(fixture).querySelector('app-glass-outline .settle-flash')).not.toBeNull();
+    });
+
+    it('groups the arrows as a cross pad round "Set it in", with turn and flip in its corners', () => {
+      const fixture = setup('glass-5');
+      start(fixture);
+      useTasks(fixture, [fitted, fitted]);
+      const pad = el(fixture).querySelector('.piece-actions')!;
+      expect(pad.getAttribute('role')).toBe('group');
+      const labels = [...pad.querySelectorAll('button')].map(
+        (b) => b.getAttribute('aria-label') ?? b.textContent!.trim(),
+      );
+      expect(labels).toEqual([
+        en.turnButton,
+        en.moveUp,
+        en.flipButton,
+        en.moveLeft,
+        en.placeButton,
+        en.moveRight,
+        en.moveDown,
+      ]);
+      expect([...pad.querySelectorAll<HTMLButtonElement>('button')].every((b) => b.disabled)).toBe(
+        true,
+      );
+      click(fixture, '.tray-piece');
+      expect([...pad.querySelectorAll<HTMLButtonElement>('button')].some((b) => b.disabled)).toBe(
+        false,
+      );
     });
 
     it('says try turning it when a piece only fits another way round, and never where', () => {
@@ -245,6 +275,8 @@ describe('the glass workshop', () => {
       expect(el(fixture).querySelector('.play-area')!.getAttribute('data-guide')).toBe('view');
       click(fixture, '.view-button');
       expect(status(fixture)).toBe(en.noteTurnedTower);
+      // After a wrong number the choices no longer hop: the halo would close in on the answer.
+      expect(el(fixture).querySelector('.play-area')!.getAttribute('data-guide')).toBeNull();
       click(fixture, '.number-choice', '5');
       expect(status(fixture)).toBe(en.built);
       expect(el(fixture).querySelector('.order-line')!.textContent).toContain('Tower 1 of 1');
@@ -307,6 +339,19 @@ describe('the glass workshop', () => {
     add(3);
     click(fixture, '.fire-button');
     expect(status(fixture)).toBe(en.built);
+    // The tower that needed a second go comes back once before the showpiece.
+    expect(el(fixture).querySelectorAll('.slot')).toHaveLength(3);
+    click(fixture, '.next-button');
+    expect(el(fixture).querySelector('.banner')!.textContent).toContain(en.encoreBanner);
+    expect(el(fixture).querySelectorAll('.view-card')).toHaveLength(2);
+    add(0, 2);
+    add(1);
+    add(2);
+    click(fixture, '.fire-button');
+    expect(status(fixture)).toBe(en.builtFirst);
+    // It does not come back a second time, and the encore does not count towards the stars.
+    expect(el(fixture).querySelectorAll('.slot')).toHaveLength(3);
+    expect(fixture.componentInstance['round']().firstTries).toBe(0);
   });
 
   it('finishes the commission with stars, a note and a showpiece for the gallery', () => {

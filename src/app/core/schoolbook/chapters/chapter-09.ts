@@ -1,4 +1,4 @@
-import { format, int, LessonPlan, pick, q, Random } from '../formats';
+import { factor, format, int, LessonPlan, pick, q, Random } from '../formats';
 
 /**
  * Chapter 9, pages 166–180: minus across a ten (43 − 7, and −9 as −10 + 1), two-digit plus and
@@ -179,11 +179,12 @@ const difference: LessonPlan = {
       const b = a + int(r, 3, 19);
       return b > 99 ? null : pick(r, threeWays(a, b));
     }),
-    // Birth sizes, ages, weights and prices.
+    // Birth sizes, ages, weights and prices (80 € and 90 € are no difference to work out).
     format((r) => {
       const a = int(r, 12, 80);
       const b = a + int(r, 3, 32);
-      return b > 99 ? null : pick(r, threeWays(a, b, pick(r, ['cm', 'kg', '€'])));
+      if (b > 99 || (a % 10 === 0 && b % 10 === 0)) return null;
+      return pick(r, threeWays(a, b, pick(r, ['cm', 'kg', '€'])));
     }),
     // Die Zehner sind gleich: 79 − 76.
     format((r) => {
@@ -212,12 +213,13 @@ const difference: LessonPlan = {
       const b = int(r, 2, 9) * 10 + int(r, 1, left - 1);
       return q(`${b} − □ = ${left}`, b - left);
     }, 'medium'),
-    // Further apart: 52 € and 84 €.
+    // Further apart: Leni's scooter for 52 € and Zahra's for 84 €.
     format((r) => {
       const a = int(r, 11, 70);
       const b = a + int(r, 20, 40);
-      return b > 99 ? null : pick(r, threeWays(a, b));
-    }, 'medium'),
+      if (b > 99 || a % 10 === 0 || b % 10 === 0) return null;
+      return pick(r, threeWays(a, b, pick(r, ['', '', '€', 'kg'])));
+    }, 'hard'),
   ],
 };
 
@@ -226,20 +228,20 @@ const nineTimes: LessonPlan = {
   distinct: 120,
   formats: [
     format((r) => {
-      const n = int(r, 0, 10);
+      const n = factor(r);
       return q(`${n} × 9 = □`, n * 9);
     }),
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`9 × ${n} = □`, n * 9);
     }),
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`${n * 9} ÷ 9 = □`, n);
     }),
     format((r) => row(r, rowOf(r, 9))),
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`□ × 9 = ${n * 9}`, n);
     }, 'medium'),
     // The 10 trick: 7 × 9 is 7 tens take away 7.
@@ -295,17 +297,17 @@ const sevenTimes: LessonPlan = {
   distinct: 90,
   formats: [
     format((r) => {
-      const n = int(r, 0, 10);
+      const n = factor(r);
       return q(`${n} × 7 = □`, n * 7);
     }),
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return n === 7 ? null : q(`7 × ${n} = □`, n * 7);
     }),
-    // Bei der Malreihe von 7 hilft die Tauschaufgabe.
+    // Bei der Malreihe von 7 hilft die Tauschaufgabe; 7 × 7 has none, it comes from its neighbours.
     format((r) => {
-      const n = int(r, 1, 10);
-      return q(`${n} × 7 = 7 × □`, n);
+      const n = int(r, 2, 10);
+      return n === 7 ? null : q(`${n} × 7 = 7 × □`, n);
     }),
     // Weeks: 3 weeks have 7 + 7 + 7 days.
     format((r) => {
@@ -321,7 +323,7 @@ const sevenTimes: LessonPlan = {
     format((r) => fromKeyFact(r, 7), 'medium'),
     // Like the ink blot on page 164: ■ · 7 = 49.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = factor(r, 1);
       return q(`□ × 7 = ${n * 7}`, n);
     }, 'medium'),
   ],

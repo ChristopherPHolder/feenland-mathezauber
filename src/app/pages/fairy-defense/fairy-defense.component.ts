@@ -52,6 +52,14 @@ import { GameAudio } from '../../shared/game-audio';
 import { GameMusic } from '../../shared/game-music';
 import { gameText, GameMessageKey } from './game-messages';
 import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
+
+/**
+ * A long sum may wrap only in front of a sign, so a "+" starts the next line instead of dangling
+ * at the end of this one, and 7 · 2 stays whole. Patterns may also wrap after a comma.
+ */
+const NO_BREAK = String.fromCharCode(0xa0);
+const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+−=<>≈] )/g, NO_BREAK);
+
 @Component({
   selector: 'app-fairy-defense',
   imports: [
@@ -166,14 +174,19 @@ export class FairyDefenseComponent {
   protected readonly spells = computed(() => spellsFor(this.battle().wave, this.encounter()));
   protected readonly equation = computed(() => {
     const question = this.encounter()?.question;
-    return question ? this.question(question.text) : `${this.encounter().energy} + ? = 10`;
+    return question
+      ? keepTermsTogether(this.question(question.text))
+      : `${this.encounter().energy} + ? = 10`;
   });
-  /** "Half of" and the division sign in the child's language. */
+  /**
+   * "Half of" and the division sign in the child's language. A number keeps its unit or place on
+   * its line (20 dag, □ min, 4 Z), so a long sum never wraps between "20" and "dag".
+   */
   protected question(text: string): string {
     return localQuestion(
       text,
       questionWords((key) => this.i.t(key)),
-    );
+    ).replace(/([\d□]) (?=[^\s\d□+−×÷·:=<>≈(),])/gu, '$1\u00a0');
   }
 
   protected readonly i = inject(LocaleService);

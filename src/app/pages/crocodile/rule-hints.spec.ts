@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { comparisonStages } from './comparison';
-import { ruleHint } from './rule-hints';
+import { lessonSkill, ruleHint } from './rule-hints';
 
 describe('Kiki’s rule hints', () => {
   it('reminds the child of the first step, then offers another way to compare', () => {
@@ -34,5 +34,12 @@ describe('Kiki’s rule hints', () => {
       for (const maths of [true, false])
         for (let attempts = 0; attempts < 6; attempts++)
           expect(ruleHint(skill, maths, attempts)).toMatch(/^rule/);
+  });
+  it('reads a school-book snack for the rules that fit it', () => {
+    expect(lessonSkill('Half of 82 l 40 l')).toBe('halves');
+    expect(lessonSkill('35 ÷ 5 6')).toBe('share');
+    expect(lessonSkill('3 × 7 20')).toBe('times');
+    expect(lessonSkill('3 × 4 24 ÷ 2')).toBe('timesOrShare');
+    expect(lessonSkill('12 kg + 5 kg 17 kg')).toBe('mixed');
   });
 });

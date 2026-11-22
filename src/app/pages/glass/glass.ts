@@ -15,9 +15,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
+import { MotionPreference } from '../../core/motion';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { guideCounter } from '../../core/guide-counter';
+import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
@@ -47,6 +48,7 @@ import {
   TOTAL_STAGES,
   towerDone,
   viewMismatches,
+  withEncore,
 } from './glass-levels';
 import { glassText, GlassMessageKey } from './glass-messages';
 import { BoardPiece, GlassOutline, OUTLINE_MARGIN } from './glass-outline';
@@ -85,6 +87,16 @@ import { TowerPicture } from './tower-picture';
 import { TowerSketch } from './tower-sketch';
 import { saved } from '../../core/saved';
 
+/** A piece drawn on its own on screen: where, how big, and its outline in a 40-unit cell. */
+interface Floating {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly view: string;
+  readonly d: string;
+  readonly fill: string;
+}
 type Note = { readonly key: GlassMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'work' | 'name' | 'fired';
 type Hop = 'turn' | 'flip' | 'view' | null;
@@ -112,6 +124,8 @@ interface Work {
 
 interface Round {
   readonly tasks: readonly Task[];
+  /** Which tasks are a missed tower coming back for another go. */
+  readonly again: readonly boolean[];
   readonly index: number;
   readonly work: Work;
   readonly phase: Phase;
@@ -172,7 +186,13 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
   ],
   providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',
-  styleUrls: ['./glass.css', './glass-play.css', './glass-board.css', './glass-tower.css'],
+  styleUrls: [
+    './glass.css',
+    './glass-play.css',
+    './glass-board.css',
+    './glass-pieces.css',
+    './glass-tower.css',
+  ],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:pointermove)': 'dragMove($event)',
@@ -190,6 +210,7 @@ export class Glass {
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly guide = guideCounter('feenland.glass-guided.v1');
+  private readonly motion = inject(MotionPreference);
 
   protected readonly total = TOTAL_STAGES;
   protected readonly starSlots = [1, 2, 3];
@@ -237,6 +258,22 @@ export class Glass {
     kind: null,
     n: 0,
   });
+  /** The piece that last snapped into the window, so it flashes and settles. */
+  protected readonly settled = signal<{ index: number; n: number } | null>(null);
+  /** A dropped piece sliding home to its tray slot, from where the finger let go. */
+  protected readonly returning = signal<{
+    n: number;
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    view: string;
+    d: string;
+    fill: string;
+    dx: number;
+    dy: number;
+    scale: number;
+  } | null>(null);
   /** The mirror cell that holds the keyboard focus in the window. */
   protected readonly focusCell = signal(-1);
   /** A piece being dragged: where the floating copy is on screen. */
@@ -281,8 +318,12 @@ export class Glass {
   protected readonly mode = computed<'window' | 'tower'>(() =>
     ['count', 'build', 'view'].includes(this.task().kind) ? 'tower' : 'window',
   );
+  /** Encores do not count towards the stars: those go by the commission as ordered. */
   protected readonly stars = computed(() =>
-    commissionStars(this.round().firstTries, this.length()),
+    commissionStars(
+      this.round().firstTries,
+      this.length() - this.round().again.filter(Boolean).length,
+    ),
   );
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
@@ -334,7 +375,7 @@ export class Glass {
     return { index: work.held, placement: { kind: piece.kind, pose: piece.pose, ...work.cursor } };
   });
   /** The floating copy that follows a finger, drawn at the window's cell size. */
-  protected readonly floating = computed(() => {
+  protected readonly floating = computed<(Floating & { index: number }) | null>(() => {
     const drag = this.drag();
     if (!drag || !drag.moved) return null;
     const piece = this.work().pieces[drag.index];
@@ -495,7 +536,9 @@ export class Glass {
     if (hop) return hop;
     if (!this.learning() && !this.idle()) return null;
     if (this.phase() === 'fired') return 'next';
-    if (this.phase() === 'name') return 'choices';
+    // A wrong choice is a tried choice: after one, a halo on the choices would narrow towards the answer.
+    const tried = Array.from({ length: this.round().slips });
+    if (this.phase() === 'name') return guideMayRingChoices(tried) ? 'choices' : null;
     switch (this.task().kind) {
       case 'mirror':
         return 'paint';
@@ -504,7 +547,7 @@ export class Glass {
       case 'build':
         return 'pad';
       default:
-        return 'choices';
+        return guideMayRingChoices(tried) ? 'choices' : null;
     }
   });
 
@@ -513,6 +556,7 @@ export class Glass {
     read: ElementRef,
   });
   private timer?: ReturnType<typeof setTimeout>;
+  private homeTimer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
 
@@ -528,6 +572,7 @@ export class Glass {
       clearTimeout(this.timer);
       clearTimeout(this.bannerTimer);
       clearTimeout(this.idleTimer);
+      clearTimeout(this.homeTimer);
     });
   }
 
@@ -803,12 +848,14 @@ export class Glass {
       help: null,
       hop: null,
     });
+    this.settled.update((last) => ({ index, n: (last?.n ?? 0) + 1 }));
     this.sounds.play('clink');
     if (pieces.every((p) => p.at)) this.windowFull();
     else this.checkStuck();
   }
 
-  private bounce(index: number) {
+  /** The piece hums and the hint says why; `hop` is false when it went back to the tray. */
+  private bounce(index: number, hop = true) {
     const piece = this.work().pieces[index];
     const advice = pieceAdvice(this.cover(), this.taken(), piece.kind, piece.pose);
     const keys = {
@@ -817,7 +864,10 @@ export class Glass {
       flip: 'hintFlip',
       stuck: 'hintStuck',
     } as const;
-    this.slip({ key: keys[advice] }, advice === 'turn' || advice === 'flip' ? advice : null);
+    this.slip(
+      { key: keys[advice] },
+      hop && (advice === 'turn' || advice === 'flip') ? advice : null,
+    );
   }
 
   /** When no piece left in the tray fits anywhere, say so; never where they should go. */
@@ -938,6 +988,7 @@ export class Glass {
     const start = this.dragStart;
     const drag = this.drag();
     if (!start || !drag || event.pointerId !== start.pointer) return;
+    const float = this.floating();
     this.dragStart = null;
     this.drag.set(null);
     if (!drag.moved) {
@@ -949,12 +1000,44 @@ export class Glass {
     const fx = (drag.left - origin.left) / origin.cell;
     const fy = (drag.top - origin.top) / origin.cell;
     const box = outlineBox(this.cover());
-    // Dropped well away from the window: it goes back to the tray, no harm done.
+    // Dropped well away from the window: it slides back to the tray, no harm done.
     if (fx < -2 || fy < -2 || fx > box.w + 1 || fy > box.h + 1) {
       this.dropHeld();
+      this.slideHome(drag.index, float);
       return;
     }
-    this.dropAt(drag.index, fx, fy);
+    const piece = this.work().pieces[drag.index];
+    if (snap(this.cover(), this.taken(), piece.kind, piece.pose, fx, fy))
+      return this.dropAt(drag.index, fx, fy);
+    // It does not fit there: it hums, then slides back to the tray to try again.
+    this.bounce(drag.index, false);
+    this.dropHeld();
+    this.slideHome(drag.index, float);
+  }
+
+  /** Lets a dropped piece glide from where it was let go back to its slot in the tray. */
+  private slideHome(index: number, from: Floating | null) {
+    const calm =
+      this.motion.calm() || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const slot = this.host.nativeElement.querySelectorAll<HTMLElement>('.tray-piece')[index];
+    if (!from || calm || !slot) return;
+    const box = slot.getBoundingClientRect();
+    const scale = Math.min(1, (box.width * 0.8) / Math.max(from.width, from.height, 1));
+    this.returning.update((last) => ({
+      n: (last?.n ?? 0) + 1,
+      left: from.left,
+      top: from.top,
+      width: from.width,
+      height: from.height,
+      view: from.view,
+      d: from.d,
+      fill: from.fill,
+      dx: box.left + box.width / 2 - (from.left + from.width / 2),
+      dy: box.top + box.height / 2 - (from.top + from.height / 2),
+      scale,
+    }));
+    clearTimeout(this.homeTimer);
+    this.homeTimer = setTimeout(() => this.returning.set(null), 700);
   }
 
   protected dragCancel() {
@@ -1000,6 +1083,8 @@ export class Glass {
     const hot = this.timed() && this.kilnTotal() > 0 && !round.cooled;
     const gain = firingPoints({ firstTry, hot, rainbow, showpiece });
     const streak = firstTry ? round.streak + 1 : 0;
+    const again = round.again[round.index] ?? false;
+    const encore = withEncore(round.tasks, round.again, round.index, firstTry);
     const tags: GlassMessageKey[] = [];
     if (firstTry && (rainbow || showpiece)) tags.push('rewardFirst');
     if (hot) tags.push('hotBonus');
@@ -1014,7 +1099,8 @@ export class Glass {
       reward: showpiece ? 'showpiece' : rainbow ? 'rainbow' : firstTry ? 'first' : 'fired',
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
-      firstTries: round.firstTries + (firstTry ? 1 : 0),
+      firstTries: round.firstTries + (firstTry && !again ? 1 : 0),
+      ...encore,
       fires: round.fires + 1,
       lineGlow: false,
       hop: null,
@@ -1080,7 +1166,7 @@ export class Glass {
       if (index === round.tasks.length - 1) {
         this.showBanner('showpieceBanner');
         this.sounds.play('showpiece');
-      }
+      } else if (round.again[index]) this.showBanner('encoreBanner');
       this.mood();
       this.beginTask();
       return;
@@ -1253,6 +1339,7 @@ export class Glass {
 
   private beginTask() {
     this.turn.set(0);
+    this.settled.set(null);
     this.focusCell.set(-1);
     this.kiln.start(kilnSeconds(this.pace(), this.task()));
     const kind = this.task().kind;
@@ -1348,6 +1435,7 @@ export class Glass {
     const tasks = createCommission(this.stage());
     return {
       tasks,
+      again: tasks.map(() => false),
       index: 0,
       work: this.startWork(tasks[0]),
       phase: 'work',
