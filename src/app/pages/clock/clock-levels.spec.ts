@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-  candleSeconds,
+  candleRange,
   checkSet,
   checkTyped,
   ClockItem,
@@ -13,8 +13,11 @@ import {
   parseClockPace,
   roundStars,
   seeded,
+  shownTime,
+  skyTime,
   startDial,
   timeChoices,
+  turnCandleSeconds,
   turnPoints,
   untilMinutes,
   withRepeat,
@@ -31,13 +34,16 @@ const item = (patch: Partial<ClockItem>): ClockItem => ({
 });
 
 describe('clock levels', () => {
-  it('has twelve levels in five topics with ids clock-1 … clock-12', () => {
-    expect(clockLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 12 }, (_, index) => `clock-${index + 1}`),
-    );
+  it('has fourteen levels in five topics, the new ones before the tower master', () => {
+    expect(clockLevels.map((level) => level.id)).toEqual([
+      ...Array.from({ length: 11 }, (_, index) => `clock-${index + 1}`),
+      'clock-13',
+      'clock-14',
+      'clock-12',
+    ]);
     expect(new Set(clockStages.map((stage) => stage.group)).size).toBe(5);
     expect(clockStage('clock-12')?.strict).toBe(true);
-    expect(clockStage('clock-13')).toBeUndefined();
+    expect(clockStage('clock-15')).toBeUndefined();
     expect(clockStage('gondola-1')).toBeUndefined();
   });
 
@@ -230,11 +236,53 @@ describe('repeats, points and stars', () => {
     expect(isMastered(clockStage('clock-12')!, 2)).toBe(false);
   });
 
-  it('burns the candle longer on typing levels and remembers no pace by default', () => {
-    expect(candleSeconds('off', clockStage('clock-1')!)).toBe(0);
-    expect(candleSeconds('normal', clockStage('clock-1')!)).toBe(25);
-    expect(candleSeconds('normal', clockStage('clock-6')!)).toBe(35);
+  it('burns the candle per kind of turn: picking is quickest, building hops slowest', () => {
+    expect(turnCandleSeconds('off', item({ task: 'pick' }))).toBe(0);
+    expect(turnCandleSeconds('normal', item({ task: 'pick' }))).toBe(25);
+    expect(turnCandleSeconds('normal', item({ task: 'set' }))).toBe(33);
+    expect(turnCandleSeconds('normal', item({ task: 'set', hours: 2 }))).toBe(35);
+    expect(turnCandleSeconds('normal', item({ task: 'type' }))).toBe(35);
+    expect(turnCandleSeconds('normal', item({ task: 'until' }))).toBe(50);
+    expect(candleRange('fast', clockStage('clock-1')!)).toEqual([15, 20]);
+    expect(candleRange('relaxed', clockStage('clock-11')!)).toEqual([80, 80]);
     expect(parseClockPace('fast')).toBe('fast');
     expect(parseClockPace('warp')).toBe('off');
+  });
+
+  it('counts back on "how long ago?", with the clock showing now', () => {
+    for (let seed = 1; seed <= 30; seed++)
+      for (const turn of createRound(clockStage('clock-13')!, seeded(seed))) {
+        expect(turn.task).toBe('until');
+        expect(turn.back).toBe(true);
+        expect(shownTime(turn)).toBe(turn.time);
+        expect(minuteOf(turn.time)).toBeGreaterThan(0);
+        expect(minuteOf(turn.start!)).toBeGreaterThan(minuteOf(turn.time));
+      }
+  });
+
+  it('asks 24-hour durations that end after noon, crossing 12:00 at lunch', () => {
+    let crossed = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const round = createRound(clockStage('clock-14')!, seeded(seed));
+      expect(round).toHaveLength(8);
+      for (const turn of round) {
+        expect(turn.show).toBe('digital24');
+        expect(hourOf(turn.time)).toBeGreaterThanOrEqual(12);
+        if (hourOf(turn.start!) < 12) crossed++;
+      }
+    }
+    expect(crossed).toBeGreaterThan(10);
+  });
+
+  it('starts the sky in the half of the day nearer the event', () => {
+    const rooster = item({ time: at(6, 15) });
+    // From 12:00 a morning event shows the midday sky, not midnight.
+    expect(skyTime(rooster, 0)).toBe(at(12));
+    expect(skyTime(rooster, wrapDial(at(6, 15)))).toBe(at(6, 15));
+    const fireworks = item({ time: at(19, 30) });
+    expect(skyTime(fireworks, 0)).toBe(at(12));
+    expect(skyTime(fireworks, wrapDial(at(19, 30)))).toBe(at(19, 30));
+    const late = item({ time: at(22, 0) });
+    expect(skyTime(late, wrapDial(at(23, 0)))).toBe(at(23));
   });
 });

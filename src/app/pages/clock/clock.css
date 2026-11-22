@@ -41,7 +41,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  max-width: calc(6 * 46px + 5 * 8px);
+  max-width: calc(7 * 46px + 6 * 8px);
   margin: 0 auto 16px;
   padding: 0;
 }
@@ -395,7 +395,7 @@
   }
   .level-strip {
     gap: 6px;
-    max-width: calc(6 * 36px + 5 * 6px);
+    max-width: calc(7 * 36px + 6 * 6px);
     margin-bottom: 10px;
   }
   .level-pill {
