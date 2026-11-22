@@ -111,6 +111,8 @@ export interface ScalesStage {
   readonly masteryStars: 2 | 3;
   /** Makes recipe line `index` (the last one is the feast dish). */
   readonly make: (random: Random, index: number) => Task;
+  /** A harder feast dish for a child who already has three stars on this level. */
+  readonly master?: (random: Random) => Task;
 }
 
 /** Six recipe lines, then the feast dish. */
@@ -378,6 +380,22 @@ function kiloDial(random: Random, index: number): DialTask {
   };
 }
 
+/** The master scales for three-star players: only the big numbers are written. */
+const MASTER_DIALS = {
+  kg: { max: 50, step: 5, label: 25 },
+  g: { max: 2000, step: 200, label: 1000 },
+} as const satisfies Record<'kg' | 'g', Dial>;
+
+function masterDial(unit: 'kg' | 'g') {
+  return (random: Random): DialTask => ({
+    kind: 'dial',
+    unit,
+    dial: MASTER_DIALS[unit],
+    amount: dialValue(random, MASTER_DIALS[unit]),
+    item: pick(random, unit === 'kg' ? KG_ITEMS : GRAM_ITEMS),
+  });
+}
+
 function gramDial(random: Random, index: number): DialTask {
   const dial =
     index === LINES
@@ -397,7 +415,8 @@ function gramDial(random: Random, index: number): DialTask {
 const potFor = (target: number) => Math.max(2000, Math.ceil((target + 600) / 1000) * 1000);
 
 function litreTask(random: Random, index: number): PourTask {
-  const target = index === LINES ? pick(random, [3500, 4500]) : randomInt(random, 1, 7) * 500;
+  // Eight amounts for six lines, so a missed line can come back with a new one.
+  const target = index === LINES ? pick(random, [3500, 4500]) : randomInt(random, 1, 8) * 500;
   return {
     kind: 'pour',
     unit: 'l',
@@ -450,9 +469,23 @@ export const scalesStages: readonly ScalesStage[] = [
     make: blockTask,
   },
   { stage: 3, group: 'scalesKilo', example: '7 kg = 5 kg + 2 kg', masteryStars: 2, make: kiloTask },
-  { stage: 4, group: 'scalesKilo', example: '0 · 5 · 10 kg', masteryStars: 2, make: kiloDial },
+  {
+    stage: 4,
+    group: 'scalesKilo',
+    example: '0 · 5 · 10 kg',
+    masteryStars: 2,
+    make: kiloDial,
+    master: masterDial('kg'),
+  },
   { stage: 5, group: 'scalesGram', example: '1 kg = 1000 g', masteryStars: 2, make: gramTask },
-  { stage: 6, group: 'scalesGram', example: '0 · 500 · 1000 g', masteryStars: 2, make: gramDial },
+  {
+    stage: 6,
+    group: 'scalesGram',
+    example: '0 · 500 · 1000 g',
+    masteryStars: 2,
+    make: gramDial,
+    master: masterDial('g'),
+  },
   {
     stage: 7,
     group: 'scalesBoth',
@@ -516,18 +549,86 @@ export function taskKey(task: Task): string {
   }
 }
 
-/** Six recipe lines and the feast dish, none asked twice. */
-export function createRound(stage: ScalesStage, random: Random = Math.random): Task[] {
+/**
+ * Six recipe lines and the feast dish, none asked twice. With `master` (three stars on this
+ * level before), a level that has one serves its harder feast dish.
+ */
+export function createRound(
+  stage: ScalesStage,
+  random: Random = Math.random,
+  master = false,
+): Task[] {
   const tasks: Task[] = [];
   const keys = new Set<string>();
+  const make = (index: number) =>
+    index === LINES && master && stage.master ? stage.master(random) : stage.make(random, index);
   for (let index = 0; index < ROUND_LENGTH; index++) {
-    let task = stage.make(random, index);
-    for (let tries = 0; tries < 30 && keys.has(taskKey(task)); tries++)
-      task = stage.make(random, index);
+    let task = make(index);
+    for (let tries = 0; tries < 30 && keys.has(taskKey(task)); tries++) task = make(index);
     keys.add(taskKey(task));
     tasks.push(task);
   }
   return tasks;
+}
+
+/** Whether two tasks practise the same thing: made by the same kind of line, numbers aside. */
+export function sameKind(a: Task, b: Task): boolean {
+  if (a.kind !== b.kind || a.unit !== b.unit) return false;
+  switch (a.kind) {
+    case 'compare':
+      return b.kind === 'compare' && a.ask === b.ask && a.labelled === b.labelled;
+    case 'balance':
+      return b.kind === 'balance' && a.equation === b.equation;
+    case 'missing': {
+      const sacks = (task: Task) =>
+        task.kind === 'missing' && [...task.left, ...task.right].some((l) => l.kind === 'sack');
+      return sacks(a) === sacks(b);
+    }
+    case 'dial':
+      return b.kind === 'dial' && a.dial.label === b.dial.label && a.dial.step === b.dial.step;
+    default:
+      return true;
+  }
+}
+
+/**
+ * A missed line coming back: a fresh line of the same kind as `missed` (made as line `index`
+ * of the round, so it is as hard as the one missed), with numbers the round has not used.
+ * Null when no such line turns up.
+ */
+export function againTask(
+  stage: ScalesStage,
+  missed: Task,
+  index: number,
+  used: readonly Task[],
+  random: Random = Math.random,
+): Task | null {
+  const keys = new Set(used.map(taskKey));
+  for (let tries = 0; tries < 600; tries++) {
+    // A line with only one way to ask it (1000 g on level 5) borrows a neighbouring line.
+    const line = tries < 300 ? index : Math.max(0, index - 1 - (tries % 2));
+    const task = stage.make(random, line);
+    if (sameKind(task, missed) && !keys.has(taskKey(task))) return task;
+  }
+  return null;
+}
+
+/**
+ * After two slips that read "=" as "the answer comes next": one more line with weights on
+ * both sides (7 + □ = 4 + 5, or 6 + □ = 4 + 9 with a box), so the child meets it again.
+ */
+export function sameSidesTask(
+  slipped: Task,
+  used: readonly Task[],
+  random: Random = Math.random,
+): Task | null {
+  if (slipped.kind !== 'balance' && slipped.kind !== 'missing') return null;
+  const keys = new Set(used.map(taskKey));
+  for (let tries = 0; tries < 60; tries++) {
+    const task = slipped.kind === 'balance' ? equationTask(random, 2) : missingTask(random, 1);
+    if (!keys.has(taskKey(task))) return task;
+  }
+  return null;
 }
 
 /** The fewest pieces that make it level, for the fewest-weights bonus; 0 for typed answers. */

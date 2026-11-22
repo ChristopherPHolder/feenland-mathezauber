@@ -15,7 +15,12 @@ import { ScalesScores } from './scales-scores';
 const en = scalesTranslations.en;
 
 interface Internals {
-  round: WritableSignal<{ tasks: readonly Task[]; index: number; line: LineState }>;
+  round: WritableSignal<{
+    tasks: readonly Task[];
+    kinds: readonly string[];
+    index: number;
+    line: LineState;
+  }>;
 }
 
 function setup(id: string) {
@@ -322,6 +327,78 @@ describe('The Giant’s Scales', () => {
     expect(warm).toHaveBeenCalledTimes(7);
     expect(TestBed.inject(ScalesScores).table()[4]).toBe(true);
     expect(page.querySelector('.dish-line')!.textContent).toContain(en.dish5);
+  });
+
+  it('brings a missed line back with new numbers before the feast, without costing a star', () => {
+    const fixture = setup('scales-3');
+    start(fixture);
+    useTask(fixture, pumpkin);
+    click(fixture, '.weight-button', '5');
+    click(fixture, '.weigh');
+    click(fixture, '.weight-button', '2');
+    click(fixture, '.weigh');
+    expect(status(fixture)).toBe(en.statusCooked);
+    const round = internals(fixture).round();
+    expect(round.kinds).toEqual(['line', 'line', 'line', 'again', 'line', 'line', 'line', 'line']);
+    const again = round.tasks[3];
+    expect(again.kind === 'balance' && again.unit === 'kg' && !again.equation).toBe(true);
+    expect(again).not.toEqual(pumpkin);
+    const page = el(fixture);
+    expect(page.querySelector('ui-reward-burst')!.textContent).toContain(en.againTag);
+    expect(page.querySelectorAll('.slot')).toHaveLength(8);
+    expect(page.querySelectorAll('.slot.again')).toHaveLength(1);
+    click(fixture, '.after-cook .button');
+    for (let line = 1; line < 8; line++) {
+      if (line === 3)
+        expect(page.querySelector('.line-count')!.textContent).toContain(en.againLine);
+      solve(fixture);
+      click(fixture, '.after-cook .button');
+    }
+    expect(page.querySelectorAll('.recipe-lines li')).toHaveLength(8);
+    expect(page.querySelectorAll('.recipe-lines .again-mark')).toHaveLength(1);
+    // Six of the seven recipe lines right first time: the comeback line is practice, not a star.
+    expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
+  });
+
+  it('adds a "same on both sides" line after two "=" slips', () => {
+    const fixture = setup('scales-8');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'missing',
+      unit: 'kg',
+      left: [
+        { kind: 'mystery', amount: 9 },
+        { kind: 'weight', amount: 6 },
+      ],
+      right: [{ kind: 'weight', amount: 15 }],
+      answer: 9,
+    });
+    for (const wrong of ['15', '21']) {
+      for (const digit of wrong) click(fixture, '.pad-key', digit);
+      click(fixture, '.pad-key.check');
+      expect(hint(fixture)).toContain(en.helpSameAs);
+    }
+    expect(internals(fixture).round().kinds.slice(0, 2)).toEqual(['line', 'same']);
+    click(fixture, '.pad-key', '9');
+    click(fixture, '.pad-key.check');
+    click(fixture, '.after-cook .button');
+    expect(el(fixture).querySelector('.line-count')!.textContent).toContain(en.sameLine);
+    expect(task(fixture).kind).toBe('missing');
+  });
+
+  it('serves the master scale as the feast to a child with three stars on the level', () => {
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        version: 1,
+        mastered: ['scales-6'],
+        chapters: [],
+        explored: [],
+        stars: { 'scales-6': 3 },
+      }),
+    );
+    const feast = internals(setup('scales-6')).round().tasks.at(-1)!;
+    expect(feast.kind === 'dial' && feast.dial).toEqual({ max: 2000, step: 200, label: 1000 });
   });
 
   it('runs the soup timer and lets it bubble over without stopping the line', () => {

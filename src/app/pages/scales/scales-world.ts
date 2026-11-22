@@ -44,6 +44,11 @@ const CAULDRONS: Record<ScalesFrame['mode'], Vector3> = {
   dial: new Vector3(2.75, 0, 1.2),
   pour: new Vector3(2.75, 0, 1.1),
 };
+/**
+ * On a phone the dial view comes close, so the cauldron steps forward, in front of the counter's
+ * right corner, where its rim and bubbling soup stay in frame under the dial.
+ */
+const CLOSE_DIAL_CAULDRON = new Vector3(1.75, 0, 1.55);
 const CAULDRON_SCALE = 0.78;
 /** The cauldron's rim, in its own units. */
 const RIM = 1.22;
@@ -65,6 +70,8 @@ const PLACE_SECONDS = 0.75;
 const LAND = 0.32;
 /** The food flies this long before it lands in the soup. */
 const FLIGHT = 0.9;
+/** When the soup bubbles over, Bramble flaps a hand at the steam this long, looking sheepish. */
+const FLAP_SECONDS = 2.4;
 /** The soup before anything goes in: a pale broth. */
 const BROTH = '#ecd9a6';
 
@@ -78,6 +85,8 @@ const VIEWS: Record<
     wide: Vector3[];
     /** For a small board (a phone): what must stay big enough to read comes first. */
     close?: Vector3[];
+    /** The same for a short, wide board (a phone on its side). */
+    low?: Vector3[];
     pitch: number;
     tallPitch: number;
   }
@@ -110,7 +119,21 @@ const VIEWS: Record<
     ],
     // On a phone the dial comes first, big enough to count its marks, with Bramble's face (not
     // his whole hat) above it.
-    close: [at(-1.1, 1.45, 0.9), at(1.1, 1.45, 0.9), at(0, 3.9, 0.3), FACE],
+    close: [
+      at(-1.1, 1.45, 0.9),
+      at(1.1, 1.45, 0.9),
+      at(0, 3.9, 0.3),
+      FACE,
+      // The front of the cauldron's rim, so the soup timer stays in sight.
+      at(CLOSE_DIAL_CAULDRON.x, 0.72, CLOSE_DIAL_CAULDRON.z + 0.55),
+    ],
+    // A phone on its side: the dial and the cauldron's rim, with Bramble's face above, not his hat.
+    low: [
+      at(-1.4, 1.2, 1.0),
+      at(CAULDRONS.dial.x + 0.7, 0.8, CAULDRONS.dial.z + 0.4),
+      at(0, 4.2, 0.3),
+      FACE,
+    ],
     wide: [
       at(-2.1, 0, 1.0),
       at(CAULDRONS.dial.x + 0.8, 0, CAULDRONS.dial.z),
@@ -826,12 +849,21 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     this.camPosition.copy(view.position);
   }
 
+  /** A tall, small board (a phone held upright) frames what must be read first. */
+  private closeView(mode: ScalesFrame['mode']) {
+    return this.width / this.height < 1.25 && this.height < 560 && !!VIEWS[mode].close;
+  }
+
   /** Pulls the camera back until the view's points fit, then centres them on screen. */
   private fit(mode: ScalesFrame['mode']) {
     const aspect = this.width / this.height;
     const tall = aspect < 1.25;
     const view = VIEWS[mode];
-    const points = tall ? (this.height < 560 && view.close) || view.tall : view.wide;
+    const points = this.closeView(mode)
+      ? view.close!
+      : tall
+        ? view.tall
+        : (this.height < 320 && view.low) || view.wide;
     const pitch = tall ? view.tallPitch : view.pitch;
     const target = new Vector3();
     for (const point of points) target.add(point);
@@ -956,7 +988,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     }
 
     // The cauldron moves aside for the counter and the pot.
-    const spot = CAULDRONS[frame.mode];
+    const spot =
+      frame.mode === 'dial' && this.closeView('dial') ? CLOSE_DIAL_CAULDRON : CAULDRONS[frame.mode];
     this.cauldron.position.set(
       approach(this.cauldron.position.x, spot.x, rate, dt),
       0,
@@ -1007,12 +1040,28 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
         this.grips[place] = addAge < LAND ? 0.7 : 0.1;
       }
     }
-    // A slip makes him jump a little; a level beam or a cooked line earns a grin.
+    // The soup bubbles over: his hand nearest the cauldron flaps at the steam.
+    const overAge = t - this.overAt;
+    const flapping = frame.bubbling && !calm && overAge < FLAP_SECONDS && addAge >= PLACE_SECONDS;
+    if (flapping) {
+      const near = this.cauldron.position.x > GIANT.x ? 1 : 0;
+      const side = near ? 1 : -1;
+      this.temp.set(
+        this.cauldron.position.x - side * 0.9 + Math.sin(overAge * 11) * 0.3,
+        3.4 + Math.sin(overAge * 22) * 0.2,
+        Math.min(this.cauldron.position.z, -0.1),
+      );
+      const reach = Math.min(1, overAge / 0.35, (FLAP_SECONDS - overAge) / 0.45);
+      this.hands[near].lerp(this.temp, reach);
+      this.grips[near] = 0;
+    }
+    // A slip makes him jump a little; a level beam or a cooked line earns a grin; a bubble-over
+    // gets a sheepish "oops".
     const swinging = frame.mode === 'balance' && !frame.held && Math.abs(this.speed) > 0.35;
     const face: Face =
       frame.mood === 'happy'
         ? 'happy'
-        : frame.mood === 'oops'
+        : frame.mood === 'oops' || flapping
           ? 'oops'
           : swinging || frame.bubbling
             ? 'worried'
@@ -1020,7 +1069,8 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     // He watches the pan he is filling, the food going into the pot, or the scale.
     const sniff = !calm && t - this.landedAt < 1.3;
     if (addAge < PLACE_SECONDS + 0.4) this.pans[place].getWorldPosition(this.gaze);
-    else if (t - this.cookAt < FLIGHT + 1.4 || sniff) this.gaze.copy(this.cauldron.position);
+    else if (t - this.cookAt < FLIGHT + 1.4 || sniff || flapping)
+      this.gaze.copy(this.cauldron.position);
     else if (frame.mode === 'dial') this.gaze.set(0, COUNTER_TOP + DIAL_Y * SCALE_SIZE, 1);
     else if (frame.mode === 'pour') this.gaze.set(POT_X, POT_HEIGHT, 1);
     else this.gaze.set(BALANCE_X, PIVOT_Y - 0.6, 1);
