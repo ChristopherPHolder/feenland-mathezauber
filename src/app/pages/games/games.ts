@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Chapter, Level, levelStars, WORLD_CATALOG, World } from '../../core/catalog';
+import { Chapter, findLevel, Level, levelStars, WORLD_CATALOG, World } from '../../core/catalog';
+import { BookLink, chapterLinks, wallLevelOf } from '../../core/schoolbook/book-links';
 import { LocaleService } from '../../core/locale';
 import { bestFor, LEVEL_BESTS } from '../../core/level-bests';
 import { ProgressService } from '../../core/progress';
@@ -55,6 +56,8 @@ export interface LevelCard {
   readonly recommended: boolean;
   /** The castle's wave campaign, shown as a wide card of its own. */
   readonly hero: boolean;
+  /** A school-book chapter's link to another game's level: that game, named on the card. */
+  readonly otherGame?: Chapter;
 }
 /** A topic inside a game, like "Adding" or "Times tables", with its levels in order. */
 export interface Topic {
@@ -62,6 +65,8 @@ export interface Topic {
   /** Element id prefix for the tab and its panel. */
   readonly id: string;
   readonly cards: readonly LevelCard[];
+  /** Other games' levels that practise this school-book chapter's pages, after its lessons. */
+  readonly links: readonly LevelCard[];
   readonly stars: number;
   readonly maxStars: number;
 }
@@ -157,7 +162,9 @@ export class Games {
   /** Selects the topic holding the card with this id, so a deep link lands on a visible card. */
   protected reveal(cardId: string) {
     for (const { chapter, topics } of this.games()) {
-      const topic = topics.find((entry) => entry.cards.some((card) => card.id === cardId));
+      const topic = topics.find((entry) =>
+        [...entry.cards, ...entry.links].some((card) => card.id === cardId),
+      );
       if (topic) this.choose(chapter.id, topic.key);
     }
   }
@@ -219,6 +226,7 @@ export class Games {
     return topics.map((topic) => ({
       ...topic,
       id: `${chapter.id}-${topic.key}`,
+      links: this.linkCards(topic.key),
       stars: topic.cards.reduce((sum, card) => sum + card.stars, 0),
       maxStars: topic.cards.length * 3,
     }));
@@ -249,6 +257,38 @@ export class Games {
       recommended: level.id === this.nextId(),
       hero: level.format === 'fairy-defense',
     };
+  }
+  /**
+   * A school-book chapter's links to other games, as those levels' own cards: same link, stars
+   * and best score. The element id differs, so `/games#clock-1` still lands in the clock tower,
+   * and a link is never the recommendation (that stays on the game's own card).
+   */
+  private linkCards(topic: MessageKey): LevelCard[] {
+    const chapter = /^zrChapter(\d+)$/.exec(topic);
+    if (!chapter) return [];
+    return chapterLinks(Number(chapter[1])).flatMap((link) => {
+      const card = this.linkedCard(link);
+      return card ? [card] : [];
+    });
+  }
+  private linkedCard(link: BookLink): LevelCard | undefined {
+    const wall = wallLevelOf(link.levelId);
+    const found = findLevel(this.catalog, wall === undefined ? link.levelId : 'number-wall');
+    if (!found) return undefined;
+    const card =
+      wall === undefined
+        ? this.card(found.level, found.chapter.levels.indexOf(found.level))
+        : this.wallCards(found.level).find((entry) => entry.query?.['level'] === wall);
+    return (
+      card && {
+        ...card,
+        id: `zr2-link-${link.levelId}`,
+        pages: link.pages,
+        recommended: false,
+        hero: false,
+        otherGame: found.chapter,
+      }
+    );
   }
   /** Magic walls is one catalog level holding its own list; each wall level gets a card. */
   private wallCards(wall: Level): LevelCard[] {
