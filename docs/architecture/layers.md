@@ -48,6 +48,8 @@ Reach for these before writing the same thing again in a game folder:
 - **`shared/sound-effects.ts`**: extend `SoundEffects` for a game's synthesised sounds. It owns
   the audio context, the effects switch, `schedule(cue)` and `silence()`; the game only draws
   each cue.
+- **`shared/demo-film.ts`**: `demoFilm(durations)` plays a game's wordless demo film: it starts
+  once rendered, steps through its shots, rests on the last and replays from the start.
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.
