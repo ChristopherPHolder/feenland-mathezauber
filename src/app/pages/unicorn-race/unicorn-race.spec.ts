@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { routes } from '../../app.routes';
+import { suggestedGame } from '../../core/schoolbook/lesson-games';
+import { lessonKnowledge, playableLessons } from '../../core/schoolbook/schoolbook';
+import { beyond } from '../../core/schoolbook/statement';
+import { lessonById } from '../../core/schoolbook/syllabus';
+import { openRoute } from '../../testing/route-harness';
 import { of } from 'rxjs';
 import { vi } from 'vite-plus/test';
 import { FINISH_HOLD_MS, UnicornRace } from './unicorn-race';
@@ -577,5 +583,92 @@ describe('Unicorn race game', () => {
     expect(element.textContent).toContain('die Hälfte von 18 = ?');
     start('Rennen starten');
     expect(status()).toContain('Du bist auf Platz 1');
+  });
+  it('races a school-book lesson with its own sums, written the way the class writes them', () => {
+    const { element, component, start } = setup('de', 'zr2-31');
+    const i = TestBed.inject(LocaleService);
+    expect(element.querySelector('h1')?.textContent).toContain(i.t('zr31'));
+    expect(element.textContent).toContain('Zahlenreise 2 · Buch S. 31–32');
+    // One race, no heats or track list to pick from.
+    expect(element.querySelector('.heats')).toBeNull();
+    expect(element.querySelector('.level-card')).toBeNull();
+    expect(element.textContent).toContain('7 · 2 = □');
+    start('Rennen starten');
+    const lesson = lessonById('zr2-31')!;
+    const known = lessonKnowledge(lesson);
+    for (let n = 0; n < 12; n++) {
+      const question = component.question();
+      expect(beyond(question.text, question.answer, known), question.text).toEqual([]);
+      expect(question.text).toContain('□');
+      const shown = element.querySelector('.equation [aria-hidden="true"]')?.textContent ?? '';
+      expect(shown).not.toContain('×');
+      expect(shown).toContain('□');
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: String(question.choices.indexOf(question.answer) + 1),
+          bubbles: true,
+        }),
+      );
+      vi.advanceTimersByTime(400);
+    }
+    expect(component.race().correct).toBe(12);
+  });
+  it('records a finished lesson race on the lesson, not on a race track', () => {
+    const { element, component, wait, answerRight, start } = setup('en', 'zr2-120');
+    start();
+    for (let n = 0; n < 80 && !component.race().done; n++) {
+      answerRight();
+      wait(1200);
+    }
+    expect(component.race().done).toBe(true);
+    wait(FINISH_HOLD_MS + 100);
+    const summary = element.querySelector('.summary');
+    expect(summary?.querySelector('h2')?.textContent).toContain('Lumi wins the race!');
+    // A lesson is one race: play it again, or go back to the book's lessons.
+    expect(summary?.textContent).not.toContain('Next heat');
+    expect(summary?.textContent).not.toContain('Next race');
+    expect(summary?.querySelector('.summary-actions .button.primary')?.textContent).toContain(
+      'Race again',
+    );
+    expect(summary?.querySelector('a[href="/games#zr2-120"]')).toBeTruthy();
+    const progress = TestBed.inject(ProgressService).progress();
+    expect(progress.completed).toContain('zr2-120');
+    expect(progress.stars?.['zr2-120']).toBe(3);
+    expect(TestBed.inject(CompletionService).result()?.levelId).toBe('zr2-120');
+    const store = TestBed.inject(RaceStore);
+    expect(store.save().records).toEqual({});
+    expect(store.save().sparkles).toBeGreaterThan(100);
+  });
+});
+
+describe('Unicorn race lesson route', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem(
+      'feenland.unicorn-race.v1',
+      JSON.stringify({ version: 2, records: {}, sparkles: 0, pace: 'normal', stableSeen: true }),
+    );
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  });
+  afterEach(() => TestBed.resetTestingModule());
+  // Both pages load lazily, which can take a while on a busy test run.
+  it('opens a lesson as a race', { timeout: 20_000 }, async () => {
+    const h = await openRoute('/lesson/zr2-31/race');
+    expect(TestBed.inject(Router).url).toBe('/lesson/zr2-31/race');
+    const page = h.routeNativeElement!;
+    expect(page.querySelector('app-unicorn-race')).toBeTruthy();
+    expect(page.querySelector('h1')?.textContent).toContain(
+      TestBed.inject(LocaleService).t('zr31'),
+    );
+  });
+  it('links the hub cards of lessons that suggest the race', { timeout: 20_000 }, async () => {
+    const h = await openRoute('/games');
+    const racing = playableLessons.filter((lesson) => suggestedGame(lesson.id) === 'race');
+    expect(racing.length).toBeGreaterThan(10);
+    for (const lesson of racing)
+      expect(
+        h.routeNativeElement?.querySelector(`a#${lesson.id}[href="/lesson/${lesson.id}/race"]`),
+        lesson.id,
+      ).toBeTruthy();
   });
 });

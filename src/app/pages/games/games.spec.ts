@@ -5,6 +5,7 @@ import { emptyProgress, WORLD_CATALOG } from '../../core/catalog';
 import { worlds } from '../../game-catalog';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
+import { lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
 import { navigate, openRoute } from '../../testing/route-harness';
 const everyLevel = worlds.flatMap((world) => world.chapters).flatMap((chapter) => chapter.levels);
 describe('Games hub', () => {
@@ -24,11 +25,13 @@ describe('Games hub', () => {
     const page = h.routeNativeElement!;
     for (const chapter of worlds.flatMap((world) => world.chapters))
       expect(page.querySelector(`section#${chapter.id}`), chapter.id).toBeTruthy();
-    for (const level of everyLevel)
-      expect(
-        page.querySelector(`a#${level.id}[href^="/adventure/${level.id}"]`),
-        level.id,
-      ).toBeTruthy();
+    // School-book lessons open in the game their card suggests.
+    for (const level of everyLevel) {
+      const href = level.pages
+        ? lessonGameLink(level.id, suggestedGame(level.id)).join('/')
+        : `/adventure/${level.id}`;
+      expect(page.querySelector(`a#${level.id}[href^="${href}"]`), level.id).toBeTruthy();
+    }
     // Eleven magic-wall levels link straight into the wall game.
     expect(
       page.querySelectorAll('#number-walls a[href^="/adventure/number-wall?level="]').length,
