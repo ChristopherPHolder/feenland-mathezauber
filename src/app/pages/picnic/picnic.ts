@@ -11,14 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, RewardBurst, RewardBurstKind, StackedFraction } from '@feenland/ui';
-import { CompletionService } from '../../core/completion';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
+import { levelCompletion } from '../../shared/level-completion';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { piecePaths, foodBox } from './food-geometry';
@@ -38,6 +38,7 @@ import {
   Food,
   GOLDEN_STREAK,
   isMastered,
+  revisit,
   parsePicnicPace,
   PICNIC_PACES,
   PicnicPace,
@@ -102,6 +103,8 @@ interface Counters {
 interface Round {
   readonly tasks: readonly Task[];
   readonly index: number;
+  /** Shares that are a second helping of one the child slipped on. */
+  readonly echoes: readonly number[];
   readonly state: TaskState;
   readonly score: number;
   readonly gain: number;
@@ -185,8 +188,6 @@ export class Picnic {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
-  private readonly completion = inject(CompletionService);
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PicnicSounds);
   protected readonly scores = inject(PicnicScores);
@@ -226,7 +227,6 @@ export class Picnic {
   protected readonly antTotal = signal(0);
   protected readonly secondsLeft = computed(() => Math.ceil(this.antLeft() / 1000));
   protected readonly banner = signal<PicnicMessageKey | null>(null);
-  protected readonly saveFailed = signal(false);
   protected readonly newBest = signal(false);
   protected readonly newFriend = signal<FriendKind | null>(null);
   protected readonly coachOpen = signal(false);
@@ -238,6 +238,16 @@ export class Picnic {
   protected readonly task = computed(() => this.state().task);
   protected readonly phase = computed(() => this.state().phase);
   protected readonly cake = computed(() => this.round().index === ROUND_LENGTH - 1);
+  protected readonly secondHelping = computed(() =>
+    this.round().echoes.includes(this.round().index),
+  );
+  /** The header line: the level's name on the card and the outcome, only its number in play. */
+  protected readonly detail = computed(() => {
+    const level = this.t('level', { n: this.position(), total: this.total });
+    return this.started() && !this.round().complete
+      ? level
+      : `${level} · ${this.i.t(this.levelKey(this.stage().stage))}`;
+  });
   protected readonly golden = computed(
     () => this.round().streak >= GOLDEN_STREAK && this.state().slips === 0,
   );
@@ -248,6 +258,11 @@ export class Picnic {
   protected readonly hero = computed(() => this.guests()[0]);
   protected readonly heroName = computed(() => this.t(this.hero()));
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly antShare = computed(() =>
     this.antTotal() ? Math.max(0, Math.min(1, 1 - this.antLeft() / this.antTotal())) : 0,
@@ -291,8 +306,9 @@ export class Picnic {
     if (phase === 'done') return 'next';
     const kind = this.task().kind;
     if (kind === 'cut') return 'cut';
-    if (kind === 'deal') return phase === 'answer' ? 'choices' : 'deal';
-    return 'choices';
+    if (kind === 'deal' && phase !== 'answer') return 'deal';
+    // After a slip the halo would ring only the choices left, which can be just the answer.
+    return this.state().tried.length ? null : 'choices';
   });
 
   // ---- What the work area shows ---------------------------------------------------------------
@@ -363,12 +379,14 @@ export class Picnic {
       food,
       box: `0 0 ${box.width} ${box.height}`,
       round: roundFood(food),
-      pieces: help.pieces.map((size) =>
-        roundFood(food)
-          ? piecePaths(food, [size, 1 - size])[0].d
-          : piecePaths(food, [size, 1 - size])[0].d,
-      ),
+      pieces: help.pieces.map((size) => piecePaths(food, [size, 1 - size])[0].d),
     };
+  });
+
+  /** The smallest and the biggest piece, marked on the food after an uneven share. */
+  protected readonly marked = computed(() => {
+    const help = this.round().help;
+    return help && (help.key === 'helpSame' || help.key === 'helpFair') ? help.at : null;
   });
 
   protected readonly pieceCount = computed(() => cutSizes(this.state()).length);
@@ -464,6 +482,7 @@ export class Picnic {
     const served = state.phase === 'done';
     let foods: FoodOnBlanket[] = [];
     let berries: PicnicFrame['berries'] = null;
+    let sides: PicnicFrame['sides'] = null;
     switch (task.kind) {
       case 'cut':
         foods = [
@@ -507,6 +526,8 @@ export class Picnic {
             covered: task.covered && !served,
           };
         });
+        if (task.left.n === 1 && task.right.n === 1)
+          sides = this.blankets().map((blanket) => blanket.friends);
         break;
       case 'deal': {
         const later = task.share.n === 1 ? 0 : task.share.d - task.share.n;
@@ -524,6 +545,7 @@ export class Picnic {
       foods,
       berries,
       guests: this.guests(),
+      sides,
       ants: this.timed() && this.antTotal() && !round.complete ? this.antShare() : null,
       crumbGone: round.antsCame,
       golden: this.golden() || (served && round.reward === 'golden'),
@@ -621,7 +643,7 @@ export class Picnic {
     clearTimeout(this.timer);
     this.stopAnts();
     this.round.set(this.fresh());
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.newBest.set(false);
     this.newFriend.set(null);
     this.started.set(true);
@@ -638,9 +660,12 @@ export class Picnic {
     if (state === round.state) return;
     const added = state.cuts.length > round.state.cuts.length;
     this.sounds.play(added ? 'snip' : 'unsnip');
+    const help = round.help;
     this.patch({
       state,
       note: null,
+      // The marks were about the pieces as they were; a new cut makes new pieces.
+      help: help?.key === 'helpSame' ? { ...help, at: null } : help,
       counters: added ? { ...round.counters, cuts: round.counters.cuts + 1 } : round.counters,
     });
   }
@@ -766,7 +791,8 @@ export class Picnic {
         if (side === 'same')
           return { key: 'rightSame', fractions: { f: task.left, g: task.right } };
         const [big, small] = side === 'left' ? [task.left, task.right] : [task.right, task.left];
-        return { key: 'rightMore', fractions: { f: big, g: small } };
+        const units = big.n === 1 && small.n === 1;
+        return { key: units ? 'rightFewer' : 'rightMore', fractions: { f: big, g: small } };
       }
       case 'deal':
         return {
@@ -780,8 +806,11 @@ export class Picnic {
   private slip(state: TaskState, help: Help | undefined) {
     const round = this.round();
     this.sounds.play('oops');
+    // The first slip on a share brings a share like it back later in the round.
+    const again = state.slips === 1 ? revisit(round.tasks, round.index, round.echoes) : null;
     this.patch({
       state,
+      ...(again?.at != null ? { tasks: again.tasks, echoes: [...round.echoes, again.at] } : {}),
       streak: 0,
       counters: { ...round.counters, wrongs: round.counters.wrongs + 1 },
       help: help ?? null,
@@ -811,7 +840,7 @@ export class Picnic {
       return;
     }
     this.patch({ complete: true, reward: null });
-    this.saveFailed.set(!this.record());
+    this.levelCompletion.record();
     const result = this.scores.finish(this.levelId(), round.score);
     this.newBest.set(result.best);
     this.newFriend.set(result.friend);
@@ -959,19 +988,8 @@ export class Picnic {
     );
   }
 
-  private record() {
-    return this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), this.stars()),
-      stars: this.stars(),
-    });
-  }
-
   protected celebrate() {
-    if (this.completion.result()?.levelId === this.levelId() || this.record())
-      void this.router.navigate(['/complete', this.levelId()]);
-    else this.saveFailed.set(true);
+    this.levelCompletion.celebrate();
   }
 
   private fresh(): Round {
@@ -979,6 +997,7 @@ export class Picnic {
     return {
       tasks,
       index: 0,
+      echoes: [],
       state: startTask(tasks[0]),
       score: 0,
       gain: 0,

@@ -435,6 +435,14 @@
   background: var(--warm-ground);
   font-size: 20px;
 }
+/* The way into Lumi's room, under her shelf and on the finish card. */
+.room-link {
+  width: fit-content;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 10px 18px;
+  font-size: 17px;
+}
 /* The finish: the shop and the receipt on one side, stars and buttons on the other. */
 .outcome-side {
   display: grid;

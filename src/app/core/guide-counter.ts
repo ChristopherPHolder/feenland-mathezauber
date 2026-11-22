@@ -30,3 +30,16 @@ export function guideCounter(key: string): GuideCounter {
     },
   };
 }
+
+/**
+ * Whether a "tap one of these" halo may still ring a question's answer choices: only while none
+ * has been tried. A wrong try greys, strikes or disables its choice, so a halo on the choices
+ * left narrows with every slip until it rings the answer alone. Pass the choices tried so far:
+ *
+ * ```ts
+ * protected readonly guide = computed(() => this.learning() && guideMayRingChoices(this.tried()));
+ * ```
+ */
+export function guideMayRingChoices(tried: readonly unknown[]): boolean {
+  return tried.length === 0;
+}
