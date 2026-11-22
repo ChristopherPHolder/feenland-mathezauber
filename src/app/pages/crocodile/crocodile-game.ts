@@ -16,7 +16,16 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
+import { localQuestion, questionWords } from '../../core/practice';
 import { ProgressService } from '../../core/progress';
+import {
+  LESSON_SNACKS,
+  lessonComparisons,
+  lessonGameLink,
+  suggestedGame,
+} from '../../core/schoolbook/lesson-games';
+import { playableLessons } from '../../core/schoolbook/schoolbook';
+import { lessonById } from '../../core/schoolbook/syllabus';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
@@ -60,7 +69,7 @@ import { PondScene } from './pond-scene';
 import type { PondFrame } from './pond-frame';
 import { ThreeStage } from '../../shared/three/three-stage';
 import { RuleHintCard } from './rule-hint';
-import { ruleHint } from './rule-hints';
+import { lessonSkill, ruleHint } from './rule-hints';
 import { MAX_RETURNS, returnSnack } from './snack-return';
 interface Round {
   readonly questions: readonly ComparisonQuestion[];
@@ -112,6 +121,8 @@ interface SideToken {
   readonly text: string;
   readonly kind: 'operator' | 'word' | 'tile';
 }
+/** Signs drawn as round counters between the tiles, in every language's spelling. */
+const OPERATORS = new Set(['+', '−', '×', '·', '÷', ':']);
 @Component({
   selector: 'app-crocodile-game',
   imports: [
@@ -159,11 +170,33 @@ export class CrocodileGame {
    * plus any missed snacks that swam back.
    */
   protected readonly roundLength = computed(() => this.round().questions.length);
-  protected readonly stage = computed(() => comparisonStage(this.params()?.get('id')));
-  protected readonly levelId = computed(() => `crocodile-${this.stage()?.stage ?? 1}`);
+  private readonly id = computed(() => this.params()?.get('id'));
+  /** The school-book lesson fed to Kiki, when the route is one: `/lesson/zr2-31/crocodile`. */
+  protected readonly lesson = computed(() => lessonById(this.id()));
+  protected readonly stage = computed(() =>
+    this.lesson() ? undefined : comparisonStage(this.id()),
+  );
+  /** The level the round records: the pond's own level, or the lesson, so its card gets the stars. */
+  protected readonly levelId = computed(
+    () => this.lesson()?.id ?? `crocodile-${this.stage()?.stage ?? 1}`,
+  );
+  protected readonly headerTitle = computed(() => {
+    const lesson = this.lesson();
+    return lesson ? this.i.t(lesson.title) : this.t('title');
+  });
+  /** Under the title: the pond's level, or the lesson's pages in the school book. */
+  protected readonly headerDetail = computed(() => {
+    const lesson = this.lesson();
+    const stage = this.stage();
+    if (lesson)
+      return `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`;
+    return stage
+      ? `${this.t('level', { n: stage.position, total: this.total })} · ${this.i.t(this.levelKey(stage.stage))}`
+      : '';
+  });
   protected readonly round = linkedSignal<Round>(() => this.fresh());
   protected readonly started = linkedSignal<boolean>(() => {
-    this.stage();
+    this.levelId();
     return false;
   });
   /** The pace sets how fast the heron flies; "off" is the calm pond with no heron at all. */
@@ -200,9 +233,12 @@ export class CrocodileGame {
       this.round().questions[Math.min(this.round().index, this.roundLength() - 1)];
     const of = this.i.t('crocHalfOf');
     const divide = this.i.t('divide');
+    const local = this.lesson()
+      ? (text: string) => this.lessonSide(text, of)
+      : (text: string) => localSide(text, of, divide);
     return {
-      left: { ...left, text: localSide(left.text, of, divide) },
-      right: { ...right, text: localSide(right.text, of, divide) },
+      left: { ...left, text: local(left.text) },
+      right: { ...right, text: local(right.text) },
       answer,
     };
   });
@@ -241,6 +277,13 @@ export class CrocodileGame {
     return seconds * 1000 + (this.kind() === 'boss' ? BOSS_EXTRA : 0);
   });
   protected readonly nextLink = computed(() => {
+    const lesson = this.lesson();
+    if (lesson) {
+      // The next lesson in the book, in the game its card suggests.
+      const index = playableLessons.findIndex((entry) => entry.id === lesson.id);
+      const next = index >= 0 ? playableLessons[index + 1] : undefined;
+      return next ? lessonGameLink(next.id, suggestedGame(next.id)) : null;
+    }
     const stage = this.stage();
     const next = stage && nextComparisonStage(stage);
     return next ? ['/adventure', `crocodile-${next.stage}`] : null;
@@ -278,9 +321,9 @@ export class CrocodileGame {
    */
   protected readonly rule = computed(() => {
     const round = this.round();
-    const stage = this.stage();
-    if (round.phase !== 'ready' || round.attempts === 0 || !stage) return null;
-    return ruleHint(stage.skill, this.needsMaths(), round.attempts);
+    const skill = this.stage()?.skill ?? (this.lesson() ? this.lessonRuleSkill() : undefined);
+    if (round.phase !== 'ready' || round.attempts === 0 || !skill) return null;
+    return ruleHint(skill, this.needsMaths(), round.attempts);
   });
   /** The 3D pond only draws: it gets the round as plain values and loads on demand. */
   protected readonly loadPond = () => import('./pond-world').then((m) => m.PondWorld);
@@ -324,7 +367,7 @@ export class CrocodileGame {
     });
     // The level list plays the calypso calmly; the band joins in when the feeding starts.
     effect(() => {
-      this.stage();
+      this.levelId();
       untracked(() => this.music.play('pond', 0));
     });
     inject(DestroyRef).onDestroy(() => {
@@ -345,13 +388,30 @@ export class CrocodileGame {
   protected helpKey(stage: number) {
     return `crocodile${stage}Help` as MessageKey;
   }
-  /** Number tiles, round plus and minus signs, and the small word in "½ of 16". */
+  /** Number tiles, round signs between them, and the small word in "½ of 16". */
   protected tokens(side: Side): readonly SideToken[] {
-    return side.text.split(' ').map((text, index, all) => ({
+    return side.text.split(' ').map((text) => ({
       text,
-      kind:
-        text === '+' || text === '−' ? 'operator' : index === 1 && all[0] === '½' ? 'word' : 'tile',
+      kind: OPERATORS.has(text) ? 'operator' : /^\p{L}+$/u.test(text) ? 'word' : 'tile',
     }));
+  }
+  /**
+   * A lesson's side in the child's language, written the pond's way: halves as "½ von 16 €", like
+   * the pond's own halving level, and the signs as the child's school writes them ("7 · 2",
+   * "35 : 5", "4 Z"). A number keeps its unit on its tile, so `12 kg` never splits.
+   */
+  private lessonSide(text: string, of: string): string {
+    const words = questionWords((key) => this.i.t(key));
+    return localQuestion(text, { ...words, halfOf: `½ ${of}` }).replace(
+      /([\d□]) (?=[^\s\d□+−×÷·:=<>≈(),])/gu,
+      '$1\u00a0',
+    );
+  }
+  /** Which of the pond's rules fit the lesson's snack on screen, read from its sides. */
+  private lessonRuleSkill() {
+    const round = this.round();
+    const { left, right } = round.questions[Math.min(round.index, this.roundLength() - 1)]!;
+    return lessonSkill(`${left.text} ${right.text}`);
   }
   protected label(choice: Comparison) {
     return this.t(choice === '>' ? 'eatsLeft' : choice === '<' ? 'eatsRight' : 'full');
@@ -669,16 +729,23 @@ export class CrocodileGame {
   }
   private fresh(): Round {
     const stage = this.stage();
-    const length = stage?.snacks ?? ROUND_LENGTH;
-    return {
-      questions: stage
+    const lesson = this.lesson();
+    // A lesson's snacks are its own sums, compared with numbers or with each other.
+    const drawn = lesson
+      ? lessonComparisons(lesson.id, LESSON_SNACKS)
+      : stage
         ? createComparisonRound(stage)
-        : Array<ComparisonQuestion>(length).fill({
-            left: { text: '1', value: 1 },
-            right: { text: '2', value: 2 },
-            answer: '<',
-          }),
-      golden: goldenSnacks(Math.random, length),
+        : [];
+    const questions = drawn.length
+      ? drawn
+      : Array<ComparisonQuestion>(stage?.snacks ?? ROUND_LENGTH).fill({
+          left: { text: '1', value: 1 },
+          right: { text: '2', value: 2 },
+          answer: '<',
+        });
+    return {
+      questions,
+      golden: goldenSnacks(Math.random, questions.length),
       back: new Set(),
       index: 0,
       mistakes: 0,
