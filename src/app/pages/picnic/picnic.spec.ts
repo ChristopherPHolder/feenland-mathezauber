@@ -149,8 +149,11 @@ describe('Picnic', () => {
       covered: false,
       same: false,
     });
+    expect(el(fixture).querySelector('[data-guide]')!.getAttribute('data-guide')).toBe('choices');
     click(fixture, '.blanket-choice', 1);
     expect(el(fixture).querySelector('.hint')!.textContent).toContain(en.helpMoreFriends);
+    // Only the answer is left, so the "tap here" halo must not ring it.
+    expect(el(fixture).querySelector('[data-guide]')).toBeNull();
     const thought = el(fixture).querySelectorAll<HTMLButtonElement>('.finish-thought button');
     thought[1].click();
     fixture.detectChanges();

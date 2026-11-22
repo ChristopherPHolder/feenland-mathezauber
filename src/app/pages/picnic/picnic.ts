@@ -304,8 +304,9 @@ export class Picnic {
     if (phase === 'done') return 'next';
     const kind = this.task().kind;
     if (kind === 'cut') return 'cut';
-    if (kind === 'deal') return phase === 'answer' ? 'choices' : 'deal';
-    return 'choices';
+    if (kind === 'deal' && phase !== 'answer') return 'deal';
+    // After a slip the halo would ring only the choices left, which can be just the answer.
+    return this.state().tried.length ? null : 'choices';
   });
 
   // ---- What the work area shows ---------------------------------------------------------------
