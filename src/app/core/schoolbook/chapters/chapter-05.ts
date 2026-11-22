@@ -102,6 +102,12 @@ const grouping: LessonPlan = {
       const n = int(r, 2, 10);
       return q(`${n * d} ${unit} ÷ ${d} ${unit} = □`, n);
     }, 'medium'),
+    // Immer 3 Knödel in eine Schüssel, immer 4 Blumen in eine Vase (p. 85): 9 ÷ 3, 12 ÷ 4.
+    format((r) => {
+      const d = pick(r, [3, 4]);
+      const n = int(r, 2, d === 3 ? 4 : 3);
+      return q(`${n * d} ÷ ${d} = □`, n);
+    }),
     total(EARLY, 'medium'),
     groupSize(EARLY, 'hard'),
   ],
@@ -233,17 +239,17 @@ const keyFacts = (tables: readonly number[], from?: 'medium' | 'hard') =>
   }, from);
 
 /**
- * Page 94: 7 × 5 = 5 × □, □ × 10 = 10 × 6. Swapped facts never end in × 3: that table only
- * starts on page 120.
+ * Page 94: 7 × 5 = 5 × □, □ × 10 = 10 × 6. The book swaps 3 · 10 and 3 · 5 too, so 10 · 3 and
+ * 5 · 3 come up here, always next to the fact they come from.
  */
 const swap = (tables: readonly number[], from?: 'medium' | 'hard') =>
   format((r) => {
     const [n, t] = fact(r, tables, 2);
-    if (n === t || n === 3) return null;
+    if (n === t) return null;
     return r() < 0.5 ? q(`${n} × ${t} = ${t} × □`, n) : q(`□ × ${t} = ${t} × ${n}`, n);
   }, from);
 
-/** The swapped facts on their own: 5 × 7 = □, 2 × 8 = □. */
+/** The swapped facts on their own: 5 × 7 = □, 2 × 8 = □ (3 only through the swap above). */
 const swapped = (tables: readonly number[]) =>
   format((r) => {
     const [n, t] = fact(r, tables, 2);
@@ -392,7 +398,7 @@ const mixedTables: LessonPlan = {
     share(WITH_FOUR),
     // The circus: 8 rows with nobody, 10 poodles with 1 ball each.
     format((r) => {
-      const n = int(r, 1, 10);
+      const n = int(r, 2, 10);
       const t = pick(r, [0, 1]);
       return r() < 0.7 || n === 3 ? q(`${n} × ${t} = □`, n * t) : q(`${t} × ${n} = □`, n * t);
     }),

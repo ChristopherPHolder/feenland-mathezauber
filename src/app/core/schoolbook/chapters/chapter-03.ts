@@ -1,5 +1,5 @@
 import { format, int, LessonPlan, pick, q, Random } from '../formats';
-import { Knowledge, knowledgeAt } from '../knowledge';
+import { knowledgeAt } from '../knowledge';
 
 /**
  * Chapter 3, pages 42–68: the 10 times table, two-digit numbers as tens and ones, the
@@ -63,17 +63,10 @@ function walk(random: Random, moves: number): ReturnType<typeof q> | null {
   return null;
 }
 
-/**
- * Pages 46–48 and the Kopfnüsse on page 67 move one Einer or one Zehner at a time in the
- * Hunderterfeld (Vorgänger, Nachfolger, Ausschnitte, the Schatzkarte), before the general
- * two-digit sums of chapter 4. These lessons allow those sums; their formats only ever add or
- * take away 1 or 10.
- */
-const hundredSquare = (known: Knowledge): Knowledge => ({
-  ...known,
-  plus: [...known.plus, 'mixed+ones', 'toNextTen', 'mixed+tens'],
-  minus: [...known.minus, 'mixed−ones', 'tens−ones', 'mixed−tens'],
-});
+// Pages 46–48 and the Kopfnüsse on page 67 move one Einer or one Zehner at a time in the
+// Hunderterfeld (Vorgänger, Nachfolger, Ausschnitte, the Schatzkarte), before the general
+// two-digit sums of chapter 4. The knowledge allows exactly those steps from page 47 on
+// (`hundredSquare`), so the specs still catch a 32 + 5 or a 47 − 20.
 
 // ---------------------------------------------------------------------------------------------
 // Pages 42–44: the 10 times table, with 10 € notes, and the Sachprobleme.
@@ -216,7 +209,6 @@ const rowsAboveBelow = oneStep([10, -10]);
 
 const hundredSquareLesson: LessonPlan = {
   distinct: 1200,
-  knowledge: hundredSquare,
   formats: [
     neighbours,
     rowsAboveBelow,
@@ -307,11 +299,12 @@ const plusMinusTo100: LessonPlan = {
       if (kind === 1) return q(`${n} − ${n % 10} + □ = ${ten + more}`, more);
       return q(`${ten} + ${n % 10} − □ = ${ten}`, n % 10);
     }, 'medium'),
-    // Rechenpäckchen: 12, 23, 34, □ and 99, 77, 55, □.
+    // Back from the chain: what was there before 47 − 7 + 5 = 45? □ − 7 + 5 = 45.
     format((r) => {
-      const step = pick(r, [11, 22, -11, -22]);
-      const first = step > 0 ? int(r, 1, 99 - 3 * step) : int(r, -3 * step + 1, 99);
-      return pattern(r, first, step, [2, 3, 3]);
+      const n = mixed(r, 21);
+      const ten = n - (n % 10);
+      const more = int(r, 1, 9);
+      return q(`□ − ${n % 10} + ${more} = ${ten + more}`, n);
     }, 'hard'),
   ],
 };
@@ -482,7 +475,6 @@ const lengths: LessonPlan = {
 
 const check: LessonPlan = {
   distinct: 1000,
-  knowledge: hundredSquare,
   formats: [
     timesFive,
     timesTen,
