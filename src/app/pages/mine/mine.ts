@@ -71,6 +71,7 @@ import { MineScene } from './mine-scene';
 import { MineScores } from './mine-scores';
 import { MineSounds } from './mine-sounds';
 import { MineTreasure } from './mine-treasure';
+import { saved } from '../../core/saved';
 
 interface LogEntry {
   readonly treasure: TreasureKind;
@@ -130,7 +131,7 @@ interface Status {
 }
 
 const PACE_KEY = 'feenland.mine-pace.v1';
-const guide = guideCounter('feenland.mine-guided.v1');
+const GUIDE_KEY = 'feenland.mine-guided.v1';
 /** Orders sent before the "tap here next" glow only comes back when the child waits. */
 const GUIDED_ORDERS = 3;
 /** The cart rolls off and the treasure sparkles before the next order. */
@@ -199,7 +200,7 @@ export class Mine {
     return false;
   });
   protected readonly paces = MINE_PACES;
-  protected readonly pace = signal<MinePace>(this.readPace());
+  protected readonly pace = saved(PACE_KEY, parseMinePace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
   /** The lantern's oil left on this order, 1 to 0. */
   protected readonly oil = signal(1);
@@ -208,7 +209,8 @@ export class Mine {
   protected readonly newBest = signal(false);
   protected readonly freshTreasures = signal<readonly TreasureKind[]>([]);
   protected readonly coaching = signal(false);
-  protected readonly guided = signal(guide.count() < GUIDED_ORDERS);
+  private readonly guidedOrders = guideCounter(GUIDE_KEY);
+  protected readonly guided = signal(this.guidedOrders.count() < GUIDED_ORDERS);
   protected readonly idle = signal(false);
   protected readonly guide = computed(
     () =>
@@ -425,11 +427,6 @@ export class Mine {
 
   protected selectPace(pace: MinePace) {
     this.pace.set(pace);
-    try {
-      this.document.defaultView?.localStorage.setItem(PACE_KEY, pace);
-    } catch {
-      /* The pace stays for this visit. */
-    }
     if (!this.started()) return;
     if (pace === 'off') {
       this.stopOil();
@@ -727,7 +724,7 @@ export class Mine {
     this.stopOil();
     this.stopIdle();
     clearTimeout(this.relightTimer);
-    this.guided.set(guide.add() < GUIDED_ORDERS);
+    this.guided.set(this.guidedOrders.add() < GUIDED_ORDERS);
     const firstTry = round.slips === 0;
     const lantern = round.lantern === 'lit';
     const gain = orderPoints({ firstTry, lantern, lode: round.lode, royal: order.royal });
@@ -994,14 +991,6 @@ export class Mine {
         .querySelector<HTMLElement>('.choice, .answer-zone .key')
         ?.focus({ preventScroll: true }),
     );
-  }
-
-  private readPace(): MinePace {
-    try {
-      return parseMinePace(this.document.defaultView?.localStorage.getItem(PACE_KEY));
-    } catch {
-      return 'off';
-    }
   }
 
   private withPile(piles: Piles, place: Place, count: number): Piles {
