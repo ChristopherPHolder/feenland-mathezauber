@@ -16,6 +16,14 @@ export function fairyPath(phase: number): { x: number; y: number; z: number; lea
   return { x, y, z, lean };
 }
 
+/**
+ * Which way the fairy flies across the screen at `phase`: 1 to the right, -1 to the left. She
+ * flies left along the front of her lap and right along the back.
+ */
+export function fairyHeading(phase: number): 1 | -1 {
+  return Math.sin(phase * Math.PI * 2) > 0 ? -1 : 1;
+}
+
 /** A gem's twinkle from 0 (dim) to 1 (bright): a quick flash once per whole `phase`, offset per gem. */
 export function twinkle(phase: number, offset: number): number {
   const p = (((phase + offset) % 1) + 1) % 1;
