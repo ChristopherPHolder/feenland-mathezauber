@@ -36,7 +36,8 @@ describe('Games hub', () => {
     expect(page.querySelector('[aria-label*="unlock" i], .locked')).toBeNull();
     expect(page.querySelector('.recommended')?.id).toBe('defend-fairy-castle');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
-  });
+    // The first visit loads the hub cold and checks every level, which takes a while on CI.
+  }, 20_000);
   it('sorts every game into topics, one tab each, opening the topic a child is on', async () => {
     const h = await openRoute('/games');
     const page = h.routeNativeElement!;

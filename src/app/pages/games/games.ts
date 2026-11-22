@@ -1,4 +1,4 @@
-import { NgOptimizedImage, NgTemplateOutlet, ViewportScroller } from '@angular/common';
+import { NgOptimizedImage, ViewportScroller } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -83,7 +83,7 @@ export interface GameEntry {
  */
 @Component({
   selector: 'app-games',
-  imports: [RouterLink, Icon, NgOptimizedImage, NgTemplateOutlet, StarRating, Emblem],
+  imports: [RouterLink, Icon, NgOptimizedImage, StarRating, Emblem],
   templateUrl: './games.html',
   styleUrl: './games.css',
 })
