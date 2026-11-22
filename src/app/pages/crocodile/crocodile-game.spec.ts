@@ -15,6 +15,11 @@ import { crocodileTranslations } from './crocodile-messages';
 import { evaluate } from './comparison.fixture';
 import { SnackKind, snackPoints } from './crocodile-score';
 import { navigate, openRoute } from '../../testing/route-harness';
+import { LESSON_SNACKS, lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
+import { lessonKnowledge, playableLessons } from '../../core/schoolbook/schoolbook';
+import { beyond } from '../../core/schoolbook/statement';
+import { lessonById } from '../../core/schoolbook/syllabus';
+import type { ComparisonQuestion } from './comparison';
 
 const labels = {
   '>': 'Greater than. The crocodile eats the left side.',
@@ -612,6 +617,112 @@ describe('the hungry crocodile game', () => {
     ).toEqual(['tile', 'word', 'tile']);
     expect(left.querySelector('.word')?.textContent).toBe('von');
   });
+  describe('a school-book lesson', () => {
+    function lessonGame(id: string, locale: Locale = 'en') {
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: { paramMap: of(convertToParamMap({ id })) },
+      });
+      TestBed.inject(LocaleService).select(locale);
+      const fixture = TestBed.createComponent(CrocodileGame);
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      element.querySelector<HTMLButtonElement>('.intro button')!.click();
+      fixture.detectChanges();
+      const game = fixture.componentInstance;
+      return {
+        fixture,
+        element,
+        /** The snacks as drawn, in the book's English form. */
+        snacks: () => game['round']().questions as readonly ComparisonQuestion[],
+        answer: () => game['question']().answer,
+      };
+    }
+
+    it('feeds the lesson’s own sums, under its title, and gives the lesson its stars', () => {
+      const lesson = lessonById('zr2-120')!;
+      const { fixture, element, snacks, answer } = lessonGame(lesson.id);
+      expect(element.querySelector('app-game-header')?.textContent).toContain('The 3 times table');
+      expect(element.querySelector('app-game-header')?.textContent).toContain(
+        `Zahlenreise 2 · Book p. ${lesson.pages}`,
+      );
+      expect(snacks()).toHaveLength(LESSON_SNACKS);
+      // Every snack is the three times table's own work, nothing the class has not met yet.
+      const known = lessonKnowledge(lesson);
+      for (const { left, right, answer: sign } of snacks())
+        expect(beyond(`${left.text} ${sign} ${right.text}`, 0, known)).toEqual([]);
+      expect(snacks().some(({ left, right }) => `${left.text} ${right.text}`.includes('× 3'))).toBe(
+        true,
+      );
+      for (let n = 0; n < LESSON_SNACKS; n++) {
+        pick(element, answer());
+        fixture.detectChanges();
+        vi.advanceTimersByTime(1400);
+        fixture.detectChanges();
+      }
+      expect(element.querySelectorAll('.stars .star.earned').length).toBe(3);
+      const progress = TestBed.inject(ProgressService).progress();
+      expect(progress.mastered).toContain(lesson.id);
+      expect(progress.stars?.[lesson.id]).toBe(3);
+      expect(progress.stars?.['crocodile-1']).toBeUndefined();
+      // The best score is kept for the lesson, and survives a reload of the saved scores.
+      const best = JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!).best;
+      expect(Object.keys(best)).toEqual([lesson.id]);
+      // Next is the book's next lesson, in the game its card suggests.
+      const next = playableLessons[playableLessons.indexOf(lesson) + 1]!;
+      expect(element.querySelector('a.button.primary')!.getAttribute('href')).toBe(
+        lessonGameLink(next.id, suggestedGame(next.id)).join('/'),
+      );
+    });
+
+    it('writes the times sign the way the child’s school does, as a round sign', () => {
+      const { element, snacks } = lessonGame('zr2-120', 'de');
+      const texts = [...element.querySelectorAll('.side-text')].map((side) => side.textContent!);
+      const raw = snacks()[0]!;
+      expect(texts.join(' ')).not.toContain('×');
+      if (`${raw.left.text} ${raw.right.text}`.includes('×'))
+        expect(texts.join(' ')).toContain('·');
+      // The times sign is a round counter between the tiles, not a number tile.
+      for (const token of element.querySelectorAll('.expression > span'))
+        expect(token.classList.contains('tile') && /^[·:×÷+−]$/.test(token.textContent!)).toBe(
+          false,
+        );
+    });
+
+    it('writes halves the pond’s way, each unit on its number’s tile', () => {
+      const halves = lessonGame('zr2-154', 'de');
+      const sides = halves
+        .snacks()
+        .flatMap(({ left, right }) => [left.text, right.text])
+        .filter((text) => text.startsWith('Half of'));
+      expect(sides.length).toBeGreaterThan(0);
+      // Each snack in turn: a halving side reads "½ von 82 l", its unit on the number's tile.
+      for (let n = 0; n < LESSON_SNACKS; n++) {
+        const shown = [...halves.element.querySelectorAll('.side-text')].map((side) =>
+          side.textContent!.trim(),
+        );
+        for (const text of shown) {
+          expect(text).not.toContain('Hälfte');
+          expect(text).not.toMatch(/\d [a-z€]/);
+        }
+        const half = shown.find((text) => text.startsWith('½'));
+        if (half) {
+          expect(half).toMatch(/^½ von \d+(\u00a0\S+)?$/);
+          const pad = halves.element.querySelector(
+            `[data-side="${shown[0] === half ? 'left' : 'right'}"]`,
+          )!;
+          expect(
+            [...pad.querySelectorAll('.expression > span')].map((token) => token.className),
+          ).toEqual(['tile', 'word', 'tile']);
+        }
+        const sign = halves.answer();
+        const side = sign === '>' ? 'left' : sign === '<' ? 'right' : 'center';
+        halves.element.querySelector<HTMLButtonElement>(`[data-side="${side}"]`)!.click();
+        halves.fixture.detectChanges();
+        vi.advanceTimersByTime(1400);
+        halves.fixture.detectChanges();
+      }
+    });
+  });
   it('has identical crocodile message keys for every language', () => {
     for (const locale of Object.keys(crocodileTranslations) as Locale[])
       expect(Object.keys(crocodileTranslations[locale]).sort()).toEqual(
@@ -642,6 +753,20 @@ describe('crocodile navigation', () => {
     await navigate(h, '/adventure/crocodile-1');
     expect(TestBed.inject(Router).url).toBe('/adventure/crocodile-1');
     expect(h.routeNativeElement?.textContent).toContain(crocodileTranslations.en.start);
+  });
+  it('plays a lesson at /lesson/<id>/crocodile, linked from its card in the hub', async () => {
+    const id = playableLessons.find((lesson) => suggestedGame(lesson.id) === 'crocodile')!.id;
+    const h = await openRoute('/games');
+    const card = h.routeNativeElement?.querySelector(`a#${id}`);
+    expect(card?.getAttribute('href')).toBe(`/lesson/${id}/crocodile`);
+    expect(card?.textContent).toContain(TestBed.inject(LocaleService).t('crocodileChapter'));
+    await navigate(h, `/lesson/${id}/crocodile`);
+    expect(TestBed.inject(Router).url).toBe(`/lesson/${id}/crocodile`);
+    expect(h.routeNativeElement?.textContent).toContain(crocodileTranslations.en.start);
+    expect(h.routeNativeElement?.querySelector('.level-strip')).toBeNull();
+    // A lesson without sums to work out is not a crocodile lesson.
+    await navigate(h, '/lesson/zr2-18/crocodile');
+    expect(TestBed.inject(Router).url).toBe('/');
   });
   it('recommends the next crocodile level after a mastered round', async () => {
     localStorage.setItem(

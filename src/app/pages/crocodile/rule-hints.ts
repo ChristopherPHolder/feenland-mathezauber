@@ -32,3 +32,14 @@ export function ruleHint(skill: ComparisonSkill, needsMaths: boolean, attempts: 
       : ['ruleBigger', 'ruleTens'];
   return rules[Math.max(0, attempts - 1) % rules.length]!;
 }
+
+/**
+ * The level skill whose rules fit a school-book snack, read from its sides in the book's
+ * English form: halving, sharing, times tables, or sums and differences.
+ */
+export function lessonSkill(text: string): ComparisonSkill {
+  if (text.includes('Half of')) return 'halves';
+  const times = text.includes('×');
+  const share = text.includes('÷');
+  return times && share ? 'timesOrShare' : share ? 'share' : times ? 'times' : 'mixed';
+}

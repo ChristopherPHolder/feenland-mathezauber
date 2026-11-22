@@ -4,12 +4,8 @@
   aria-labelledby="game-title"
 >
   <app-game-header
-    [title]="t('title')"
-    [detail]="
-      stage()
-        ? t('level', { n: stage()!.position, total: total }) + ' · ' + i.t(levelKey(stage()!.stage))
-        : ''
-    "
+    [title]="headerTitle()"
+    [detail]="headerDetail()"
     [anchor]="levelId()"
     [sound]="sounds.enabled"
     (soundToggle)="sounds.toggle()"
@@ -17,19 +13,21 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="trick-title">
-      <nav class="level-strip" [attr.aria-label]="i.t('allLevels')">
-        @for (link of levelLinks; track link.stage) {
-          <a
-            class="level-pill"
-            [routerLink]="link.route"
-            [attr.aria-current]="link.stage === stage()?.stage ? 'page' : null"
-            [attr.aria-label]="
-              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
-            "
-            >{{ link.position }}</a
-          >
-        }
-      </nav>
+      @if (!lesson()) {
+        <nav class="level-strip" [attr.aria-label]="i.t('allLevels')">
+          @for (link of levelLinks; track link.stage) {
+            <a
+              class="level-pill"
+              [routerLink]="link.route"
+              [attr.aria-current]="link.stage === stage()?.stage ? 'page' : null"
+              [attr.aria-label]="
+                t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+              "
+              >{{ link.position }}</a
+            >
+          }
+        </nav>
+      }
       <h2 id="trick-title">{{ t('trick') }}</h2>
       <div class="demo" aria-hidden="true">
         <div class="demo-row">
@@ -280,7 +278,7 @@
           {{ t(callout) }}
         </p>
       }
-      <div class="sides" [class.needs-maths]="needsMaths()">
+      <div class="sides" [class.needs-maths]="needsMaths()" [class.lesson]="!!lesson()">
         <button
           type="button"
           class="side pad"
