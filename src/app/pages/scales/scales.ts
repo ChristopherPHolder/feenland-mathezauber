@@ -33,12 +33,10 @@ import {
   HEARTY_STREAK,
   isMastered,
   ItemId,
-  LINES,
   Load,
   Side,
   MAX_PIECES,
   parseScalesPace,
-  ROUND_LENGTH,
   roundStars,
   SCALES_PACES,
   ScalesPace,
@@ -74,6 +72,7 @@ import { scalesText, ScalesMessageKey } from './scales-messages';
 import { ScalesScene } from './scales-scene';
 import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
+import { addSameSides, bringBack, feastAt, LineKind, startPlan } from './scales-round';
 import { saved } from '../../core/saved';
 
 type RewardKind = 'cooked' | 'first' | 'hearty' | 'feast';
@@ -87,6 +86,12 @@ interface Counters {
 
 interface Round {
   readonly tasks: readonly Task[];
+  /** Which lines are recipe lines and which came back after a slip; see `scales-round`. */
+  readonly kinds: readonly LineKind[];
+  /** Slips this round that read "=" as "the answer comes next". */
+  readonly sameAs: number;
+  /** The child had three stars here already, so the feast is the level's harder dish. */
+  readonly master: boolean;
   readonly index: number;
   readonly line: LineState;
   readonly score: number;
@@ -165,10 +170,8 @@ export class Scales {
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
   protected readonly total = TOTAL_STAGES;
-  protected readonly lineSlots = Array.from({ length: ROUND_LENGTH }, (_, index) => index);
   protected readonly starSlots = [1, 2, 3];
   protected readonly digits = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-  protected readonly lines = LINES;
   protected readonly dishColors = DISHES;
   protected readonly stage = computed(
     () => scalesStage(this.params()?.get('id')) ?? scalesStage('scales-1')!,
@@ -212,7 +215,19 @@ export class Scales {
 
   protected readonly line = computed(() => this.round().line);
   protected readonly task = computed(() => this.line().task);
-  protected readonly feast = computed(() => this.round().index === LINES);
+  protected readonly feast = computed(() => this.round().index === feastAt(this.round()));
+  /** One HUD slot per line: the recipe lines, any that came back, and the feast dish last. */
+  protected readonly lineSlots = computed(() => {
+    const round = this.round();
+    return round.kinds.map((kind, index) => ({
+      index,
+      kind: index === feastAt(round) ? ('feast' as const) : kind,
+    }));
+  });
+  /** Where this line came from, for the line count over the controls. */
+  protected readonly lineKind = computed(() => this.round().kinds[this.round().index]);
+  /** "Line 3 of 6": the recipe lines and any that came back, the feast aside. */
+  protected readonly lineTotal = computed(() => feastAt(this.round()));
   protected readonly golden = computed(() => this.round().streak >= HEARTY_STREAK);
   protected readonly stars = computed(() => roundStars(this.firstTries()));
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
@@ -220,7 +235,11 @@ export class Scales {
     mastered: isMastered(this.stage(), this.stars()),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
-  protected readonly firstTries = computed(() => this.round().results.filter(Boolean).length);
+  /** Recipe lines cooked right first time. Lines that came back are practice, not stars. */
+  protected readonly firstTries = computed(() => {
+    const round = this.round();
+    return round.results.filter((first, index) => first && round.kinds[index] === 'line').length;
+  });
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
   protected readonly soupShare = this.soup.share;
 
@@ -391,7 +410,7 @@ export class Scales {
               lastJug: line.placed.at(-1) ?? 0,
             }
           : null,
-      soup: cooked / ROUND_LENGTH,
+      soup: cooked / round.tasks.length,
       soupColor: DISHES[this.stage().stage - 1].color,
       timer: line.done ? null : timer,
       bubbling: round.bubbled && !line.done,
@@ -399,7 +418,11 @@ export class Scales {
       feast: this.feast(),
       dishes: this.scores.table(),
       dish: this.taskItem(task),
-      bowls: round.tasks.slice(0, cooked).map((cookedTask) => this.taskItem(cookedTask)),
+      // One bowl per recipe line on the table; lines that came back top up the pot only.
+      bowls: round.tasks
+        .slice(0, cooked)
+        .filter((_, index) => round.kinds[index] === 'line')
+        .map((cookedTask) => this.taskItem(cookedTask)),
       finished: round.complete,
       mood: line.done ? 'happy' : line.verdict ? 'oops' : 'wait',
       ...round.counters,
@@ -535,6 +558,7 @@ export class Scales {
       item: this.taskItem(task),
       text: this.taskText(task),
       first: this.round().results[index] ?? false,
+      again: this.round().kinds[index] !== 'line',
     })),
   );
 
@@ -741,9 +765,15 @@ export class Scales {
     this.sounds.play(
       line.verdict === 'leftDown' || line.verdict === 'rightDown' ? 'creak' : 'oops',
     );
+    const sameAs = round.sameAs + (line.mistake === 'sameAs' ? 1 : 0);
+    // A second "=" slip this round: one more line with weights on both sides comes next.
+    const plan = sameAs === 2 && round.sameAs < 2 ? addSameSides(round, round.index) : round;
     this.patch({
       line,
       streak: 0,
+      sameAs,
+      tasks: plan.tasks,
+      kinds: plan.kinds,
       counters: { ...round.counters, slips: round.counters.slips + 1 },
     });
     this.focusAfterSlip(line);
@@ -760,12 +790,18 @@ export class Scales {
     const gain = cookPoints({ firstTry, fewest, inTime, hearty, feast });
     const streak = firstTry ? round.streak + 1 : 0;
     this.hatchery.warm();
+    // A line that went wrong, or bubbled over, comes back later with new numbers.
+    const plan = !firstTry || round.bubbled ? bringBack(round, this.stage(), round.index) : round;
+    const comesBack = plan.tasks.length > round.tasks.length;
     const tags: ScalesMessageKey[] = [];
     if (firstTry && (hearty || feast)) tags.push('firstTryTag');
     if (fewest) tags.push(line.task.kind === 'pour' ? 'fewestPour' : 'fewestBonus');
     if (inTime) tags.push('inTimeBonus');
+    if (comesBack) tags.push('againTag');
     this.patch({
       line,
+      tasks: plan.tasks,
+      kinds: plan.kinds,
       score: round.score + gain,
       gain,
       tags,
@@ -794,7 +830,7 @@ export class Scales {
     clearTimeout(this.timer);
     const round = this.round();
     if (!round.line.done || round.complete) return;
-    if (round.index + 1 < ROUND_LENGTH) {
+    if (round.index + 1 < round.tasks.length) {
       const index = round.index + 1;
       this.patch({
         index,
@@ -802,8 +838,8 @@ export class Scales {
         bubbled: false,
         reward: null,
       });
-      if (index === LINES) {
-        this.showBanner('feastBanner');
+      if (index === feastAt(round)) {
+        this.showBanner(round.master ? 'masterBanner' : 'feastBanner');
         this.sounds.play('feast');
       }
       this.beginLine();
@@ -986,9 +1022,15 @@ export class Scales {
   }
 
   private fresh(): Round {
-    const tasks = createRound(this.stage());
+    const stage = this.stage();
+    // Three stars here before: the feast is the level's harder dish, where it has one.
+    const master =
+      !!stage.master && untracked(() => this.p.progress().stars?.[`scales-${stage.stage}`]) === 3;
+    const tasks = createRound(stage, Math.random, master);
     return {
-      tasks,
+      ...startPlan(tasks),
+      sameAs: 0,
+      master,
       index: 0,
       line: startLine(tasks[0]),
       score: 0,

@@ -19,6 +19,13 @@ export interface Battle {
   readonly gems: number;
   /** First-try answers in a row; any slip starts it again. */
   readonly streak: number;
+  /**
+   * Lightning spells this wave: right on the first try within the first third of the ring.
+   * They are a reward of their own and never add gems, so the stars stay the same for everyone.
+   */
+  readonly lightning: number;
+  /** The spell being cast left the hand quickly, on the first try (see `cast`). */
+  readonly quick?: boolean;
 }
 /** Gems one rescue drops: a first try is worth double. */
 export const gemsFor = (attempts: number) => (attempts === 1 ? 2 : 1);
@@ -36,6 +43,7 @@ export const freshBattle = (number = 1): Battle => ({
   damaged: false,
   gems: 0,
   streak: 0,
+  lightning: 0,
 });
 export function revealHint(state: Battle): Battle {
   return state.phase === 'ready' ? { ...state, hintVisible: true, helpUsed: true } : state;
@@ -43,14 +51,25 @@ export function revealHint(state: Battle): Battle {
 /** The gems on offer for an encounter: its own choices, or the wave's spells. */
 export const spellsFor = (wave: Wave, encounter: Encounter | undefined): readonly number[] =>
   encounter?.choices ?? wave.spells;
-export function cast(state: Battle, spell: number): Battle {
+/** `quick`: the spell came within the first third of the ring, which only counts on a first try. */
+export function cast(state: Battle, spell: number, quick = false): Battle {
   if (
     state.phase !== 'ready' ||
     !spellsFor(state.wave, state.wave.encounters[state.encounter]).includes(spell)
   )
     return state;
-  return { ...state, spell, attempts: state.attempts + 1, damaged: false, phase: 'casting' };
+  return {
+    ...state,
+    spell,
+    attempts: state.attempts + 1,
+    damaged: false,
+    phase: 'casting',
+    quick: quick && state.attempts === 0,
+  };
 }
+/** The creature just rescued was a lightning spell: right, first try, and fast. */
+export const struckLightning = (state: Battle): boolean =>
+  state.phase === 'transforming' && state.attempts === 1 && !!state.quick;
 export function resolveSpell(state: Battle): Battle {
   if (state.phase !== 'casting') return state;
   const encounter = state.wave.encounters[state.encounter];
@@ -65,6 +84,7 @@ export function resolveSpell(state: Battle): Battle {
       independent: [...state.independent, state.attempts === 1 && !state.helpUsed],
       gems: state.gems + gemsFor(state.attempts),
       streak: state.attempts === 1 ? state.streak + 1 : 0,
+      lightning: state.lightning + Number(state.attempts === 1 && !!state.quick),
     };
   return slip(state);
 }
@@ -74,7 +94,13 @@ export function resolveSpell(state: Battle): Battle {
  */
 export function timeOut(state: Battle): Battle {
   if (state.phase !== 'ready') return state;
-  return slip({ ...state, attempts: state.attempts + 1, spell: null, damaged: false });
+  return slip({
+    ...state,
+    attempts: state.attempts + 1,
+    spell: null,
+    damaged: false,
+    quick: false,
+  });
 }
 function slip(state: Battle): Battle {
   const damaged = state.mistakes === 2;
@@ -133,6 +159,7 @@ export function advance(state: Battle, random: () => number = Math.random): Batt
     helpUsed: state.wave.assistance === 'guided',
     spell: null,
     damaged: false,
+    quick: false,
     phase: 'ready',
   };
 }

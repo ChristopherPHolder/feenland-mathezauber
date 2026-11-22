@@ -6,7 +6,8 @@ import { gameText, GameMessageKey } from './game-messages';
 /** How long a dropped gem takes to fly from the creature into the pouch (see battle-fx.css). */
 const LANDING_MS = 1300;
 /**
- * The haul of the wave in the HUD: gems dropped by rescued creatures, and the run of first tries.
+ * The haul of the wave in the HUD: gems dropped by rescued creatures, the run of first tries and
+ * the lightning spells.
  * Each count is keyed by its value, so a new number pops in instead of quietly changing.
  */
 @Component({
@@ -31,6 +32,20 @@ const LANDING_MS = 1300;
           <span aria-hidden="true">{{ i.format(count) }}</span>
         </span>
       }
+    }
+    @if (lightning() > 0) {
+      @for (count of [lightning()]; track count) {
+        <span
+          class="zap"
+          role="img"
+          [attr.aria-label]="count === 1 ? t('lightningOne') : t('lightning', { n: count })"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13.5 2 4 13.5h6.5L9 22l11-12.5h-6.8Z" />
+          </svg>
+          <span aria-hidden="true">{{ i.format(count) }}</span>
+        </span>
+      }
     }`,
   styles: `
     :host {
@@ -39,7 +54,8 @@ const LANDING_MS = 1300;
       gap: 6px;
     }
     .pouch,
-    .streak {
+    .streak,
+    .zap {
       display: flex;
       align-items: center;
       gap: 4px;
@@ -82,6 +98,20 @@ const LANDING_MS = 1300;
       stroke-width: 1.5;
       stroke-linejoin: round;
     }
+    /* Lightning spells: quick first tries, a night-blue chip with a gold bolt. */
+    .zap {
+      padding: 0 12px 0 6px;
+      background: #1f2f7a;
+      color: #fff;
+    }
+    .zap svg {
+      width: 24px;
+      height: 24px;
+      fill: #ffd34d;
+      stroke: #fff6c8;
+      stroke-width: 1.2;
+      stroke-linejoin: round;
+    }
     /* Three first tries in a row: the pouch glows gold. */
     :host(.is-hot) .pouch {
       box-shadow:
@@ -90,7 +120,8 @@ const LANDING_MS = 1300;
     }
     @media (prefers-reduced-motion: no-preference) {
       .count,
-      .streak {
+      .streak,
+      .zap {
         animation: pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
       }
     }
@@ -102,7 +133,8 @@ const LANDING_MS = 1300;
     }
     @media (max-width: 600px), (max-height: 500px) {
       .pouch,
-      .streak {
+      .streak,
+      .zap {
         height: 40px;
         font-size: 18px;
         padding-right: 9px;
@@ -111,7 +143,8 @@ const LANDING_MS = 1300;
         width: 22px;
         height: 30px;
       }
-      .streak svg {
+      .streak svg,
+      .zap svg {
         width: 20px;
         height: 20px;
       }
@@ -136,6 +169,21 @@ const LANDING_MS = 1300;
         width: 15px;
         height: 15px;
       }
+      /* Lightning goes on the other corner. */
+      .zap {
+        position: absolute;
+        left: -8px;
+        bottom: -16px;
+        height: 26px;
+        padding: 0 7px 0 3px;
+        gap: 1px;
+        font-size: 15px;
+        box-shadow: 0 2px 6px #092e3333;
+      }
+      .zap svg {
+        width: 15px;
+        height: 15px;
+      }
     }
   `,
   host: { '[class.is-hot]': 'streak() >= 3' },
@@ -143,6 +191,8 @@ const LANDING_MS = 1300;
 export class GemPouch {
   readonly gems = input(0);
   readonly streak = input(0);
+  /** Lightning spells this wave. */
+  readonly lightning = input(0);
   protected readonly i = inject(LocaleService);
   /** The count on the pouch: a new gem is counted when it lands, not when it leaves. */
   protected readonly shown = signal(0);

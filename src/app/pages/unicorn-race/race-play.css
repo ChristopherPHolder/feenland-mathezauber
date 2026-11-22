@@ -60,6 +60,16 @@
   font-weight: 600;
   text-align: center;
 }
+.keepsake-left {
+  margin: 2px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--race-lilac);
+  color: var(--race-violet-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
 .streak.combo {
   background: linear-gradient(90deg, var(--pink-ground), #fff6d6, #e8fff0, #e4f3ff, #f1e8ff);
   box-shadow: 0 0 0 2px var(--race-sun);
@@ -101,6 +111,25 @@
   text-align: center;
   border: 3px solid transparent;
   transition: border-color 0.15s;
+}
+/* A missed sum back for another go wears a little loop tag and a dashed rim. */
+.question.again {
+  border-style: dashed;
+  border-color: var(--race-violet);
+}
+.again-tag {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--race-lilac);
+  color: var(--race-violet-ink);
+  font-size: 19px;
+  font-weight: 600;
 }
 .question.happy {
   border-color: var(--leaf-bright);
@@ -421,7 +450,7 @@
     padding: 2px 10px;
     font-size: 14px;
   }
-  .place {
+  .hud p.place {
     font-size: 16px;
     min-width: 48px;
   }
@@ -455,7 +484,8 @@
     font-size: 15px;
   }
 }
-@media (min-width: 700px) {
+/* Big pills only where there is height for them; a sideways phone keeps the compact ones. */
+@media (min-width: 700px) and (min-height: 521px) {
   .hud p {
     min-height: 48px;
     padding: 6px 18px;
@@ -489,6 +519,20 @@
   }
   .summary h2 {
     font-size: 22px;
+  }
+  .keepsake-left,
+  .new-outfit {
+    margin: 0;
+    padding: 2px 10px;
+    font-size: 13px;
+  }
+  .cup-badge {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .cup-badge ui-icon {
+    width: 20px;
+    height: 20px;
   }
 }
 @media (max-width: 400px) {

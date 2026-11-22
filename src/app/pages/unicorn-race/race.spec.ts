@@ -81,6 +81,24 @@ describe('unicorn race engine', () => {
     expect(crept.position - before.position).toBeLessThan((before.speed * 0.1) / 2);
     expect(crept.speed).toBe(stumbled.speed);
   });
+  it('stumbles again on a second slip at the same sum without cutting the gallop twice', () => {
+    let race = createRace('normal', 1);
+    for (let n = 0; n < 6; n++) race = answer(race, true);
+    race = run(race, 2000);
+    const before = racer(race, 'player').target;
+    race = answer(race, false);
+    expect(race.slipped).toBe(true);
+    expect(racer(race, 'player').target).toBeCloseTo(before * 0.55);
+    race = answer(run(race, 1500), false);
+    expect(race.stumbleMs).toBe(STUMBLE_MS);
+    expect(race.mistakes).toBe(2);
+    expect(racer(race, 'player').target).toBeCloseTo(before * 0.55);
+    // The next sum starts fresh: a slip there cuts the gallop again.
+    race = answer(race, true);
+    expect(race.slipped).toBe(false);
+    const target = racer(race, 'player').target;
+    expect(racer(answer(race, false), 'player').target).toBeCloseTo(target * 0.55);
+  });
   it('turns three in a row into a rainbow dash worth more sparkles', () => {
     let race = createRace('relaxed', 1);
     race = answer(race, true);
