@@ -22,16 +22,17 @@ import {
   RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
-  TextureLoader,
   TorusGeometry,
   Vector3,
 } from 'three';
-import { approach, clamp01, EventCounter, shake } from '../../shared/three/motion';
+import { approach, clamp01, easeOutBack, EventCounter, shake } from '../../shared/three/motion';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { Customer } from './glass-levels';
 import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW } from './glass-frame';
 import { outlineBox, parseOutline, Tower } from './glass-shapes';
+
+import { buildIris } from './iris-model';
 
 const DEG = Math.PI / 180;
 /** Height of the middle of the window in the wall. */
@@ -76,9 +77,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly patchTexture: CanvasTexture;
   private readonly kilnMouth: MeshStandardMaterial;
   private readonly kiln = new Group();
-  private readonly iris = new Group();
+  private readonly iris = buildIris();
   private readonly irisHome = new Vector3();
-  private readonly wandTip = new Group();
   private customerGroup = new Group();
   private customerKind: Customer | null = null;
   private readonly galleryGroup = new Group();
@@ -239,16 +239,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.scene.add(this.kiln);
 
     // Iris, the glass fairy.
-    const portrait = new TextureLoader().load('/images/glass/iris.webp', () => this.draw());
-    portrait.colorSpace = SRGBColorSpace;
-    const figure = new Mesh(
-      new PlaneGeometry(1.25, 1.3),
-      new MeshBasicMaterial({ map: portrait, transparent: true, depthWrite: false }),
-    );
-    // The painted wand ends near the upper right corner of the portrait.
-    this.wandTip.position.set(0.57, 0.51, 0);
-    this.iris.add(figure, this.wandTip);
-    this.scene.add(this.iris);
+    this.scene.add(this.iris.root);
 
     this.scene.add(this.galleryGroup);
 
@@ -561,7 +552,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       this.customerGroup.position.set(reach, 0, FLOOR_Z);
       this.kiln.position.set(reach + 1.8, 0, 0.9);
     }
-    this.iris.position.copy(this.irisHome);
+    this.iris.root.position.copy(this.irisHome);
     if (!this.frame || this.calm || this.elapsed < 0.2) this.snapView();
   }
 
@@ -647,12 +638,14 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     const heat = frame.kiln === null ? 0.8 : 0.15 + frame.kiln * 0.95;
     this.kilnMouth.emissiveIntensity = heat * (calm ? 1 : 0.9 + Math.sin(t * 7) * 0.1);
 
-    // Keep the illustration facing the camera as it moves from the window to the turntable.
     const fired = t - this.firedAt;
-    const lift = fired < 1 && !calm ? Math.sin(fired * Math.PI) * 0.18 : 0;
-    this.iris.position.y = this.irisHome.y + lift + (calm ? 0 : Math.sin(t * 2.1) * 0.06);
-    this.iris.quaternion.copy(this.camera.quaternion);
-    this.iris.rotateZ(calm ? 0 : shake(t, this.humAt, 0.7, 0.06));
+    this.iris.root.position.y = this.irisHome.y + (calm ? 0 : Math.sin(t * 2.1) * 0.06);
+    this.iris.root.rotation.y =
+      0.3 + (calm || fired > 1.2 ? 0 : easeOutBack(fired / 1.2) * Math.PI * 2);
+    this.iris.head.rotation.y = calm ? 0 : shake(t, this.humAt, 0.7, 0.45);
+    const flap = calm ? 0.32 : 0.42 + 0.28 * Math.sin(t * 12);
+    this.iris.wings[0].rotation.y = -flap;
+    this.iris.wings[1].rotation.y = flap;
 
     // The customer bobs, and hops for joy at each fired window.
     const hop = fired < 0.8 && !calm ? Math.sin((fired / 0.8) * Math.PI) * 0.4 : 0;
@@ -710,7 +703,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   }
 
   private irisWand() {
-    return this.wandTip.getWorldPosition(new Vector3());
+    return this.iris.wandTip.getWorldPosition(new Vector3());
   }
 
   private patchContext() {
