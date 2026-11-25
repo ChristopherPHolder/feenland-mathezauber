@@ -115,7 +115,7 @@ describe('the dragon hatchery', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.panel')!.textContent).toContain(
-      '9 more right answers are already saved for your next egg!',
+      '9 more dragon points are already saved for your next egg!',
     );
     for (let tap = 0; tap < 3; tap++) {
       element.querySelector<HTMLButtonElement>('.egg-tap')!.click();
@@ -177,7 +177,7 @@ describe('the dragon hatchery', () => {
     expect(store.hatchery().spare).toBe(3);
   });
 
-  it('warms the egg with every right answer in a game', () => {
+  it('keeps the egg at its saved warmth until a level awards stars', () => {
     localStorage.setItem(COACH_KEY, '1');
     const store = TestBed.inject(HatcheryStore);
     const fixture = TestBed.createComponent(CrocodileGame);
@@ -199,11 +199,11 @@ describe('the dragon hatchery', () => {
           : 'Equal. The crocodile is full.';
     element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
     fixture.detectChanges();
-    expect(store.hatchery().warmth).toBe(1);
+    expect(store.hatchery().warmth).toBe(0);
     expect(
       element.querySelector('app-egg-chip a[href="/hatchery"]')!.getAttribute('aria-label'),
-    ).toBe('Dragon Hatchery. Dragon egg: 1 of 20 warm');
-    expect(element.querySelector('app-egg-chip')!.classList).toContain('is-warming');
+    ).toBe('Dragon Hatchery. Dragon egg: 0 of 20 warm');
+    expect(element.querySelector('app-egg-chip')!.classList).not.toContain('is-warming');
   });
 
   describe('once every dragon has hatched', () => {

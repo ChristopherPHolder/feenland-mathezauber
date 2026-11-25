@@ -25,7 +25,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { outlineSolution } from './glass-designs';
 import { GlassDemo } from './glass-demo';
 import { GlassArt, GlassFrame, GLASS } from './glass-frame';
@@ -203,7 +202,6 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 export class Glass {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(GlassSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(GlassScores);
@@ -1090,7 +1088,6 @@ export class Glass {
     if (hot) tags.push('hotBonus');
     if (rainbow) tags.push('rainbowBonus');
     this.scores.make();
-    this.hatchery.warm();
     this.patch({
       phase: 'fired',
       score: round.score + gain,

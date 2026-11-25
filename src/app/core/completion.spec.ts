@@ -8,6 +8,7 @@ import { CompletionService } from './completion';
 import { applyResult, LevelResult } from './results';
 import { LocaleService } from './locale';
 import { navigate, openRoute } from '../testing/route-harness';
+import { HatcheryStore } from './dragons/hatchery-store';
 const wall = 'number-wall';
 const earned: LevelResult = { levelId: wall, completed: true, mastered: true, stars: 2 };
 describe('Explicit learning results', () => {
@@ -51,6 +52,37 @@ describe('Completion flow', () => {
     localStorage.clear();
     sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  });
+  it('only adds warmth for improvements over saved stars and keeps an existing dragon', () => {
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({ ...emptyProgress, stars: { [wall]: 2 } }),
+    );
+    localStorage.setItem(
+      'feenland.hatchery',
+      JSON.stringify({
+        version: 1,
+        egg: 'puff',
+        hatched: ['ember'],
+        favorite: 'ember',
+        hatches: 1,
+        warmth: 7,
+      }),
+    );
+    const completion = TestBed.inject(CompletionService);
+    const store = TestBed.inject(HatcheryStore);
+    const original = store.hatchery();
+    for (const stars of [1, 2]) {
+      completion.finish({ ...earned, stars });
+      expect(store.hatchery()).toEqual(original);
+    }
+    completion.finish({ ...earned, stars: 3 });
+    completion.finish({ ...earned, stars: 3 });
+    const updated = { ...original, warmth: 12, answers: original.answers + 5 };
+    expect(store.hatchery()).toEqual(updated);
+    TestBed.resetTestingModule();
+    TestBed.inject(CompletionService).finish({ ...earned, stars: 3 });
+    expect(TestBed.inject(HatcheryStore).hatchery()).toEqual(updated);
   });
   it('celebrates a recorded result and recommends the next open adventure', async () => {
     const h = await openRoute('/');

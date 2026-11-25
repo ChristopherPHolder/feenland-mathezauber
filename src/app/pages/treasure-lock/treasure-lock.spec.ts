@@ -156,7 +156,7 @@ describe('the treasure lock game', () => {
     }
     expect(element.querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
     expect(element.textContent).toContain('18 golden keys');
-    expect(warm).toHaveBeenCalledTimes(6);
+    expect(warm).toHaveBeenCalledExactlyOnceWith(15);
     // A fever of perfect chests and the big chest bring the whole band in; the end is a real
     // winner's fanfare with the crowd.
     expect(intensity).toHaveBeenCalledWith(2);

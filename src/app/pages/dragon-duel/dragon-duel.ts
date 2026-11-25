@@ -37,7 +37,6 @@ import {
   duelPoints,
   duelSprite,
   duelStars,
-  EGG_BONUS,
   HEARTS,
   parseDuelPace,
   POWER_STREAK,
@@ -277,7 +276,7 @@ export class DragonDuel {
     const duel = this.duel();
     if (duel.phase !== 'won' || this.phase() === 'intro' || !this.rewardShown()) return null;
     const stars = this.stars();
-    const badges = [this.t('badgeEgg', { n: EGG_BONUS })];
+    const badges: string[] = [];
     const points = this.points();
     if (points?.best) badges.unshift(this.t('newBest'));
     if (duel.hearts === HEARTS && this.timed()) badges.push(this.t('badgeHearts'));
@@ -434,7 +433,6 @@ export class DragonDuel {
   }
 
   private hit(before: Duel, next: Duel, value: number) {
-    this.hatchery.warm();
     if (this.learning()) this.learning.set(this.guide.add() < GUIDED_ANSWERS);
     const hit = next.lastHit!;
     const words = [this.t(ATTACKS[this.dragon().element])];
@@ -517,7 +515,6 @@ export class DragonDuel {
     this.stopClock();
     const duel = this.duel();
     this.stars.set(duelStars(duel));
-    this.hatchery.warm(EGG_BONUS);
     this.levelCompletion.record();
     const n = duelPoints(duel, this.timed());
     const best = this.scores.record(this.levelId(), {

@@ -24,7 +24,6 @@ import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
 import {
@@ -158,7 +157,6 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
 export class Potions {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(PotionSounds);
   private readonly music = inject(GameMusic);
@@ -525,7 +523,6 @@ export class Potions {
       gain: coins,
       brews: round.brews + 1,
     });
-    this.hatchery.warm();
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     if (this.learning()) this.learning.set(this.guidedBrews.add() < GUIDED_BREWS);

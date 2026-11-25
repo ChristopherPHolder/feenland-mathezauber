@@ -344,7 +344,7 @@ describe('The Giant’s Scales', () => {
     expect(page.querySelector('.outcome')).not.toBeNull();
     expect(page.querySelectorAll('.recipe-lines li')).toHaveLength(7);
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
-    expect(warm).toHaveBeenCalledTimes(7);
+    expect(warm).toHaveBeenCalledExactlyOnceWith(15);
     expect(TestBed.inject(ScalesScores).table()[4]).toBe(true);
     expect(page.querySelector('.dish-line')!.textContent).toContain(en.dish5);
     // A hearty streak and the feast turn the band up; the end is the three-star fanfare.

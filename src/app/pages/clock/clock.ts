@@ -24,7 +24,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';
@@ -171,7 +170,6 @@ const IDLE_MS = 6000;
 export class Clock {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(ClockSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(ClockScores);
@@ -801,7 +799,6 @@ export class Clock {
       arriving: item.event,
       rings: round.rings + 1,
     });
-    this.hatchery.warm();
     const extras: Status['extras'] = [
       ...(firstTry && !round.repeat ? [{ key: 'firstTryBonus' as const }] : []),
       ...(candle && !round.repeat ? [{ key: 'candleBonus' as const }] : []),

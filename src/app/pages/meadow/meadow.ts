@@ -23,7 +23,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ChartChange, MeadowChart } from './meadow-chart';
 import {
   advance,
@@ -174,7 +173,6 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
 export class Meadow {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sounds = inject(MeadowSounds);
@@ -698,7 +696,6 @@ export class Meadow {
     const badges: MeadowMessageKey[] = [];
     if (firstTry) badges.push('badgeFirst');
     if (doubled) badges.push('badgeDouble');
-    this.hatchery.warm();
     this.patch({
       score: round.score + gain,
       gain,

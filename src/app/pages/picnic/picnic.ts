@@ -24,7 +24,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { piecePaths, foodBox } from './food-geometry';
 import { equalSizes, frac, Fraction, fractionOfSet, TICKS } from './fractions';
 import { PicnicCutter } from './picnic-cutter';
@@ -195,7 +194,6 @@ export function segments(
 export class Picnic {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(PicnicSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(PicnicScores);
@@ -788,7 +786,6 @@ export class Picnic {
       help: null,
       more: null,
     });
-    this.hatchery.warm();
     this.scores.shared();
     if (this.guide.add() >= GUIDED_SHARES) this.learning.set(false);
     this.sounds.play('share');

@@ -1,4 +1,3 @@
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '../../core/practice';
 import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
@@ -192,7 +191,6 @@ export class FairyDefenseComponent {
   protected readonly i = inject(LocaleService);
   protected readonly campaign = inject(CampaignStore);
   private readonly completion = inject(CompletionService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly tricky = inject(TrickyFacts);
   private readonly router = inject(Router);
   protected readonly store = inject(PlaytestStore);
@@ -451,7 +449,6 @@ export class FairyDefenseComponent {
   }
   /** Sound, speech and the next step after a spell or the ring has been decided. */
   private settle(resolved: Battle) {
-    if (resolved.phase === 'transforming') this.hatchery.warm();
     this.rememberFact(resolved);
     this.audio.effect(
       resolved.phase === 'lost'

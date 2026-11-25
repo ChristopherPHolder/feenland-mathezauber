@@ -22,7 +22,6 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { extrasJoined, finishedLevels, newlyJoined } from './drum-band';
 import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
@@ -103,7 +102,6 @@ interface Answered {
 export class Drums {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly completion = inject(CompletionService);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(DrumSounds);
@@ -481,7 +479,6 @@ export class Drums {
             ...list,
             { index: event.index, firstTry: event.firstTry },
           ]);
-          this.hatchery.warm();
           clearTimeout(this.guideTimer);
           this.guide.set(false);
           if (this.guidedAnswers.count() < GUIDED_ANSWERS) this.guidedAnswers.add();

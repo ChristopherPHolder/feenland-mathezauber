@@ -16,7 +16,6 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MarketDemo, Film } from './market-demo';
 import { MarketFrame } from './market-frame';
 import { capitalise, MarketMessageKey } from './market-messages';
@@ -136,7 +135,6 @@ export class MarketStall {
   private readonly i = inject(LocaleService);
   private readonly document = inject(DOCUMENT);
   private readonly sounds = inject(MarketSounds);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly piggy = inject(PiggyStore);
   /** Olli reads the orders and questions aloud; the market provides it. */
   protected readonly voice = inject(MarketVoice);
@@ -548,7 +546,6 @@ export class MarketStall {
     });
     this.status.set({ key: tip ? 'stallTip' : 'stallThanks' });
     this.voice.say(this.v(VOICE_CHEERS[state.index % VOICE_CHEERS.length]));
-    this.hatchery.warm();
     if (this.guide.add() >= GUIDED_CUSTOMERS) this.guided.set(false);
     this.sounds.play('till');
     this.sounds.play('chime', state.log.length);
@@ -608,7 +605,6 @@ export class MarketStall {
     });
     this.newBest.set(this.scores.record('market-stall', state.score + gain, []).best);
     this.pocket.set(this.piggy.earn(pocketFor(this.stars())));
-    this.hatchery.warm();
     this.voice.say(this.v('voiceCheer3'));
     this.sounds.play('win');
     this.status.set({

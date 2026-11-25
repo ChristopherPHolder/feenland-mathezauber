@@ -32,7 +32,7 @@ export const DUEL_LEVELS = 8;
 type View = 'home' | 'reveal' | 'dragon' | 'grew';
 
 /**
- * The hatchery: the egg in its nest, warmed by every right answer in every game. A ready egg
+ * The hatchery: the egg in its nest, warmed by newly earned level stars. A ready egg
  * cracks open after a few taps, and the dragon book keeps every dragon found. Once the book is
  * complete, the same answers help one dragon at a time evolve, from its baby form into a young
  * form and then its final form, each with its own body and name.

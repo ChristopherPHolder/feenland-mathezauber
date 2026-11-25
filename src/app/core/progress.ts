@@ -8,9 +8,13 @@ import {
   Progress,
   WORLD_CATALOG,
 } from './catalog';
+import { HatcheryStore } from './dragons/hatchery-store';
 import { applyResult, LevelResult } from './results';
+const WARMTH_PER_STAR = 5;
+
 @Service()
 export class ProgressService {
+  private readonly hatchery = inject(HatcheryStore);
   private readonly catalog = inject(WORLD_CATALOG);
   private readonly document = inject(DOCUMENT);
   private readonly state = signal<Progress>(this.load());
@@ -28,10 +32,14 @@ export class ProgressService {
     this.save(this.progress());
   }
   record(result: LevelResult): boolean {
-    const progress = applyResult(this.catalog, this.progress(), result);
+    const previous = this.progress();
+    const progress = applyResult(this.catalog, previous, result);
     if (!progress) return false;
     this.state.set(progress);
     this.save(progress);
+    const newStars =
+      (progress.stars?.[result.levelId] ?? 0) - (previous.stars?.[result.levelId] ?? 0);
+    if (newStars > 0) this.hatchery.warm(newStars * WARMTH_PER_STAR);
     return true;
   }
   private save(progress: Progress) {

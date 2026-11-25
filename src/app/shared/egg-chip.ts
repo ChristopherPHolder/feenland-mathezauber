@@ -10,7 +10,7 @@ import { hatcheryText } from '../core/dragons/hatchery-messages';
 export const BUBBLE_MS = 4500;
 
 /**
- * The dragon egg in every game's header: it fills up and glows with each right answer, and
+ * The dragon egg in every game's header: it fills up and glows with new level stars, and
  * shines once it is ready to hatch, with a bubble saying so when that happens mid-game. Once every dragon has hatched, it shows the dragon growing
  * up inside a ring that fills instead. A tap opens the hatchery at any time.
  */
@@ -35,7 +35,7 @@ export const BUBBLE_MS = 4500;
         <app-egg-icon [dragon]="store.egg()" [warmth]="fill()" />
       }
       @if (warming()) {
-        <span class="plus" aria-hidden="true">+1</span>
+        <span class="plus" aria-hidden="true">+{{ warming() }}</span>
       }
       @if (bubble(); as text) {
         <span class="bubble" aria-hidden="true">{{ text }}</span>
@@ -225,7 +225,7 @@ export class EggChip {
             });
     return `${hatcheryText(locale, 'title')}. ${progress}`;
   });
-  protected readonly warming = signal(false);
+  protected readonly warming = signal(0);
   protected readonly announcement = signal('');
   /** What the bubble by the egg says right now, or '' when it is hidden. */
   protected readonly bubble = signal('');
@@ -233,15 +233,17 @@ export class EggChip {
   private bubbleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    const seen = this.store.pulse();
+    let seen = this.store.totalPoints();
     const wasReady = this.store.ready();
     effect(() => {
-      const pulse = this.store.pulse();
-      if (pulse === seen) return;
+      const total = this.store.totalPoints();
+      const gained = total - seen;
+      seen = total;
+      if (gained <= 0) return;
       untracked(() => {
-        this.warming.set(true);
+        this.warming.set(gained);
         clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.warming.set(false), 800);
+        this.timer = setTimeout(() => this.warming.set(0), 800);
       });
     });
     effect(() => {

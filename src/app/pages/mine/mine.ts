@@ -24,7 +24,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { MineColumn } from './mine-column';
 import { DemoKind, MineDemo } from './mine-demo';
 import { MineFrame, MineHelp, MinePhase, NO_HELP } from './mine-frame';
@@ -176,7 +175,6 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
 export class Mine {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(MineSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(MineScores);
@@ -821,7 +819,6 @@ export class Mine {
       badges,
       sends: round.sends + 1,
     });
-    this.hatchery.warm();
     const extras: MineMessageKey[] = [];
     if (firstTry) extras.push('firstTryBonus');
     if (lantern) extras.push('lanternBonus');

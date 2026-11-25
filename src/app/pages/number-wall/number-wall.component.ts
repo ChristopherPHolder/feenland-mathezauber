@@ -1,4 +1,3 @@
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   Component,
   computed,
@@ -112,7 +111,6 @@ export class NumberWallComponent {
   protected readonly sound = inject(PlaytestStore);
   private readonly audio = inject(GameAudio);
   private readonly progress = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly levels = levels;
   protected readonly paces = paces;
@@ -544,7 +542,6 @@ export class NumberWallComponent {
     this.filled.update((filled) => [...filled, brick]);
     this.justFilled.set(brick);
     this.placedCount.update((count) => count + 1);
-    this.hatchery.warm();
     this.entry.set('');
     this.misses.set(0);
     this.brickMissed = false;

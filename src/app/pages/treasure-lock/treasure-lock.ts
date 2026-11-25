@@ -22,7 +22,6 @@ import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CoachDialog, Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
 import { LockFrame } from './lock-frame';
@@ -146,7 +145,6 @@ const HURRY_SECONDS = 3;
 export class TreasureLock {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(LockSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(LockScores);
@@ -604,7 +602,6 @@ export class TreasureLock {
       score: round.score + coins,
       gain: coins,
     });
-    this.hatchery.warm();
     this.followBand();
     this.status.set(streak === FEVER_STREAK ? 'fever' : 'opened');
     this.sounds.reward(streak === FEVER_STREAK ? 'fever' : stars === 3 ? 'perfect' : 'open', stars);
