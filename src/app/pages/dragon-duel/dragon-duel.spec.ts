@@ -122,7 +122,7 @@ describe('Dragon Duels', () => {
     expect(duel(fixture)().element).toBe('water');
   });
 
-  it('attacks on a right answer, warms the egg and asks a new sum after the attack', () => {
+  it('attacks on a right answer and asks a new sum after the attack', () => {
     const fixture = setup();
     const hatchery = TestBed.inject(HatcheryStore);
     start(fixture);
@@ -131,7 +131,7 @@ describe('Dragon Duels', () => {
     const warmth = hatchery.hatchery().warmth;
     const button = tap(fixture, true);
     expect(duel(fixture)().energy).toBeLessThan(before.energy);
-    expect(hatchery.hatchery().warmth).toBe(warmth + 1);
+    expect(hatchery.hatchery().warmth).toBe(warmth);
     expect(button.classList).toContain('is-right');
     expect(el(fixture).querySelector('[role="status"]')!.textContent).toContain('Fire ball!');
     vi.advanceTimersByTime(1000);
@@ -216,7 +216,7 @@ describe('Dragon Duels', () => {
     expect(answers(fixture)).toHaveLength(4);
   });
 
-  it('wins with right answers, records the stars and gives the egg a bonus', () => {
+  it('wins with right answers, records the stars and warms the egg for the new stars', () => {
     const fixture = setup();
     const hatchery = TestBed.inject(HatcheryStore);
     const completion = TestBed.inject(CompletionService);
@@ -244,7 +244,7 @@ describe('Dragon Duels', () => {
     expect(completion.result()).toMatchObject({ levelId: 'dragon-duel-1', stars: 3 });
     expect(win).toHaveBeenCalledExactlyOnceWith(3);
     expect(lose).not.toHaveBeenCalled();
-    expect(hatchery.hatchery().answers).toBe(duel(fixture)().answered + 5);
+    expect(hatchery.hatchery().answers).toBe(15);
     expect(el(fixture).querySelector('.outcome a.button')!.getAttribute('href')).toBe(
       '/adventure/dragon-duel-2',
     );

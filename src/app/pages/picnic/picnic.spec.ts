@@ -119,7 +119,7 @@ describe('Picnic', () => {
     click(fixture, '.mark', 5);
     click(fixture, '.share-button');
     expect(status(fixture)).toContain('one half');
-    expect(warm).toHaveBeenCalledTimes(1);
+    expect(warm).not.toHaveBeenCalled();
     expect(el(fixture).querySelector('ui-reward-burst')).not.toBeNull();
   });
 

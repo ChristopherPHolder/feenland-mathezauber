@@ -132,7 +132,7 @@ describe('the fairy bakery', () => {
     const card = el(fixture).querySelector('app-bakery-reward')!;
     expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.textContent).toContain(en.trickBonus);
-    expect(warm).toHaveBeenCalledTimes(1);
+    expect(warm).not.toHaveBeenCalled();
     const board = TestBed.inject(BakeryScores).board();
     expect(board[5 * 10 + 6]).toBe(2);
     expect(board[6 * 10 + 5]).toBe(2);

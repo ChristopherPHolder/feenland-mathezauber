@@ -352,7 +352,7 @@ describe('The Gem Mine', () => {
       vi.advanceTimersByTime(3000);
       fixture.detectChanges();
     }
-    expect(warm).toHaveBeenCalledTimes(7);
+    expect(warm).toHaveBeenCalledExactlyOnceWith(15);
     const host = element(fixture);
     expect(host.querySelector('.outcome h2')!.textContent!.trim()).toBe(en.perfectRound);
     expect(host.querySelectorAll('.star.earned')).toHaveLength(3);

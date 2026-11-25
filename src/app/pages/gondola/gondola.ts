@@ -24,7 +24,6 @@ import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, NumberPad } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
 import { GondolaDemo } from './gondola-demo';
@@ -170,7 +169,6 @@ const IDLE_MS = 6000;
 export class Gondola {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(GondolaSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(GondolaScores);
@@ -808,7 +806,6 @@ export class Gondola {
       badges,
       cheers: round.cheers + 1,
     });
-    this.hatchery.warm();
     const extras: GondolaMessageKey[] = [];
     if (head) extras.push('headBonus');
     else if (firstTry) extras.push('firstTryBonus');

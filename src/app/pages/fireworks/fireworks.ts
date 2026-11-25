@@ -23,7 +23,6 @@ import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import {
   BLOOM,
   FADE_OUT,
@@ -147,7 +146,6 @@ const IDLE_MS = 6000;
 export class Fireworks {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(FireworkSounds);
   private readonly music = inject(GameMusic);
@@ -395,7 +393,6 @@ export class Fireworks {
       hint: null,
       blooms: round.blooms + 1,
     });
-    this.hatchery.warm();
     this.sounds.play('aah', { streak: firstLook ? streak : 0 });
     const extras: FireworkMessageKey[] = [];
     if (firstLook) extras.push('rightFirst');

@@ -23,7 +23,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { ScalesItem } from './scales-art';
 import { ScalesDemo, DemoKind } from './scales-demo';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
@@ -163,7 +162,6 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
 export class Scales {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   protected readonly sounds = inject(ScalesSounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(ScalesScores);
@@ -789,7 +787,6 @@ export class Scales {
     const feast = this.feast();
     const gain = cookPoints({ firstTry, fewest, inTime, hearty, feast });
     const streak = firstTry ? round.streak + 1 : 0;
-    this.hatchery.warm();
     // A line that went wrong, or bubbled over, comes back later with new numbers.
     const plan = !firstTry || round.bubbled ? bringBack(round, this.stage(), round.index) : round;
     const comesBack = plan.tasks.length > round.tasks.length;

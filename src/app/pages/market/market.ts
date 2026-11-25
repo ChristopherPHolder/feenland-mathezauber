@@ -26,7 +26,6 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
 import {
   affordable,
@@ -181,7 +180,6 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 export class Market {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
   private readonly music = inject(GameMusic);
@@ -865,7 +863,6 @@ export class Market {
         ? this.t('cheerNo')
         : this.v(VOICE_CHEERS[round.index % VOICE_CHEERS.length]),
     );
-    this.hatchery.warm();
     if (this.guide.add() >= GUIDED_TURNS) this.guided.set(false);
     if (round.outcome === 'none')
       this.sounds.play(outcome === 'putBack' ? 'putBack' : outcome === 'saved' ? 'coin' : 'till');

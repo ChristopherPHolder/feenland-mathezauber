@@ -873,7 +873,6 @@ export class Bakery {
     const gain = bakePoints({ firstTry, trick, memory, perfect, golden, cake });
     const streak = firstTry ? round.streak + 1 : 0;
     const squares = this.scores.bake(shown, trick || memory);
-    this.hatchery.warm();
     let orders = round.orders;
     let rehearsed = round.rehearsed;
     // On the master baker's level a tray that needed the knife is not known yet: it comes back.

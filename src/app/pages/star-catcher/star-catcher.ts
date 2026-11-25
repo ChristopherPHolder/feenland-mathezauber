@@ -23,7 +23,6 @@ import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { StarBridge } from './star-bridge';
 import { CONSTELLATIONS } from './star-constellations';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
@@ -144,7 +143,6 @@ const FALL_HURRY = 0.75;
 export class StarCatcher {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly hatchery = inject(HatcheryStore);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(StarSounds);
   private readonly music = inject(GameMusic);
@@ -565,7 +563,6 @@ export class StarCatcher {
       goldens: round.goldens + (result.golden ? 1 : 0),
       cue: null,
     });
-    this.hatchery.warm();
     if (this.learning()) this.learning.set(this.guidedCatches.add() < GUIDED_CATCHES);
     this.idle.set(false);
     clearTimeout(this.idleTimer);

@@ -151,7 +151,7 @@ describe('the potion cauldron', () => {
       }
       expect(element(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
       expect(element(fixture).textContent).toContain('18 potion stars');
-      expect(warm).toHaveBeenCalledTimes(6);
+      expect(warm).toHaveBeenCalledExactlyOnceWith(15);
       const progress = TestBed.inject(ProgressService).progress();
       expect(progress.stars?.[`potion-${stage.stage}`]).toBe(3);
       expect(progress.mastered).toContain(`potion-${stage.stage}`);

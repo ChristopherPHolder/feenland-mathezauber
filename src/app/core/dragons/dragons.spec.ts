@@ -47,12 +47,12 @@ describe('dragon hatchery', () => {
     const next = hatch(waited, first)!.state;
     expect(next.warmth).toBe(12);
     expect(next.spare).toBe(0);
-    // At most one full egg waits: a child who plays on and on finds the next egg ready too.
+    // Even after the next egg fills, the rest of the points stay available.
     const longWait = warm(warm(freshHatchery(first), 20), 500);
-    expect(longWait.spare).toBe(30);
+    expect(longWait.spare).toBe(500);
     const ready = hatch(longWait, first)!.state;
     expect(isReady(ready)).toBe(true);
-    expect(ready.spare).toBe(0);
+    expect(ready.spare).toBe(470);
     expect(ready.answers).toBe(520);
   });
 
@@ -284,9 +284,9 @@ describe('dragon hatchery', () => {
       const book = hatch(lastEgg, first)!.state;
       expect(book.raising).toBe('fern');
       expect(book.growth).toBe(30);
-      expect(book.spare).toBe(0);
+      expect(book.spare).toBe(11);
       const waited = warm(book, 70);
-      expect(waited.spare).toBe(50);
+      expect(waited.spare).toBe(81);
       expect(evolve(waited)!.state.growth).toBe(50);
     });
 
@@ -306,8 +306,8 @@ describe('dragon hatchery', () => {
         },
         first,
       );
-      expect(restored.spare).toBe(50);
-      expect(warm(restored, 5).spare).toBe(50);
+      expect(restored.spare).toBe(0);
+      expect(warm(restored, 5).spare).toBe(0);
     });
   });
 });

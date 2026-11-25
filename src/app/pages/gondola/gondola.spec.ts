@@ -153,7 +153,7 @@ describe('the mountain gondola', () => {
     expect(status(fixture)).toContain(en.firstTryBonus);
     // A ride, a first-try split and the one-move bonus.
     expect(points(fixture)).toBe('25');
-    expect(warm).toHaveBeenCalledTimes(1);
+    expect(warm).not.toHaveBeenCalled();
     const card = element(fixture).querySelector('app-gondola-reward')!;
     expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.textContent).toContain(en.badgeFirst);

@@ -97,11 +97,9 @@ describe('the mushroom drums', () => {
     start(fixture);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
     expect(element(fixture).querySelector('.banner h2')!.textContent).toContain('Verse 1');
-    let answers = 0;
     while (internals(fixture).play()!.phase !== 'done') {
       const value = untilAsked(fixture);
       press(fixture, value);
-      answers++;
       wait(fixture, 600);
       if (internals(fixture).play()!.phase === 'done') break;
       // Run on through the next title or the band's hops.
@@ -121,7 +119,7 @@ describe('the mushroom drums', () => {
     expect(outcome.querySelectorAll('.star.earned').length).toBe(3);
     expect(outcome.querySelector('.joined-title')!.textContent).toContain(en.joinedTitle);
     expect(outcome.querySelector('.joined')!.textContent).toContain(en.extraCricket);
-    expect(warm).toHaveBeenCalledTimes(answers);
+    expect(warm).toHaveBeenCalledExactlyOnceWith(15);
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['drums-4']).toBe(3);
     expect(progress.mastered).toContain('drums-4');

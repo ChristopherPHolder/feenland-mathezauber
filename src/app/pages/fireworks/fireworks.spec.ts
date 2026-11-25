@@ -128,7 +128,7 @@ describe('the firework show', () => {
     tap(fixture, internals(fixture).pattern().answer);
     expect(internals(fixture).frame().phase).toBe('bloom');
     expect(internals(fixture).frame().outlines).toBe(true);
-    expect(warm).toHaveBeenCalledTimes(1);
+    expect(warm).not.toHaveBeenCalled();
     expect(status(fixture)).toContain('Yes!');
     expect(element(fixture).querySelector('.ways legend')!.textContent).toContain(en.howTitle);
   });

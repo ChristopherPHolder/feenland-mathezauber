@@ -1,4 +1,4 @@
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, inject, Service } from '@angular/core';
 import { saved } from '../saved';
 import { LocaleService } from '../locale';
 import {
@@ -24,9 +24,7 @@ import { HatcheryMessageKey, hatcheryText } from './hatchery-messages';
 const KEY = 'feenland.hatchery';
 
 /**
- * The egg the child carries through every game. Games call `warm()` on each right answer;
- * the hatchery page cracks it open. Once every dragon has hatched, the same answers help one
- * dragon at a time evolve into new forms. Saved on the device only.
+ * New level stars warm the current egg, then help the collected dragons evolve.
  */
 @Service()
 export class HatcheryStore {
@@ -35,11 +33,10 @@ export class HatcheryStore {
   private readonly state = saved(KEY, (stored) => parseHatchery(stored, Math.random));
   readonly hatchery = computed(() => this.state());
   readonly saveFailed = this.state.saveFailed;
-  /** Counts warm-ups this visit, so the egg chip can glow on each one. */
-  readonly pulse = signal(0);
-  /** Every dragon has hatched: answers now evolve dragons instead of warming eggs. */
+  readonly totalPoints = computed(() => this.state().answers);
+  /** Every dragon has hatched: points now evolve dragons instead of warming eggs. */
   readonly growing = computed(() => bookComplete(this.state()));
-  /** Right answers given towards the egg, or towards the next stage of the dragon being raised. */
+  /** Dragon points earned towards the egg, or towards the next stage of the dragon being raised. */
   readonly progress = computed(() => (this.growing() ? this.state().growth : this.state().warmth));
   /** What `progress` counts up to; 0 once every dragon is grand. */
   readonly needed = computed(() =>
@@ -49,16 +46,15 @@ export class HatcheryStore {
   readonly ready = computed(() =>
     this.growing() ? canEvolve(this.state()) : isReady(this.state()),
   );
-  /** Right answers given while something waits in the hatchery, saved for the next egg or form. */
+  /** Dragon points earned while something waits in the hatchery, saved for the next egg or form. */
   readonly spare = computed(() => (this.ready() ? this.state().spare : 0));
   readonly egg = computed(() => dragonById(this.state().egg)!);
   readonly favorite = computed(() => dragonById(this.state().favorite));
   readonly raising = computed(() => dragonById(this.state().raising));
 
-  /** One right answer in any game. */
+  /** Apply the points earned from new level stars. */
   warm(amount = 1) {
     this.state.update((state) => warm(state, amount));
-    this.pulse.update((count) => count + 1);
   }
 
   hatch(): HatchResult | undefined {

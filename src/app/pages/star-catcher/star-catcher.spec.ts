@@ -113,7 +113,7 @@ describe('the star catcher', () => {
       'true',
     );
     expect(element(fixture).textContent).toContain('13 of 13 caught first try');
-    expect(warm).toHaveBeenCalledTimes(13);
+    expect(warm).toHaveBeenCalledExactlyOnceWith(15);
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['star-catcher-6']).toBe(3);
     expect(progress.mastered).toContain('star-catcher-6');

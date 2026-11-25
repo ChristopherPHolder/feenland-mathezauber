@@ -212,8 +212,6 @@ export const CLIMB = 2;
 export const COMEBACK_AFTER = 2;
 /** Sums remembered so that none comes back too soon. */
 const RECENT = 6;
-/** Warmth a won duel adds to the egg on top of each right answer. */
-export const EGG_BONUS = 5;
 
 export type DuelPhase = 'fighting' | 'won' | 'napping';
 

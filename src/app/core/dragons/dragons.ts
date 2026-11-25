@@ -1,6 +1,6 @@
 /**
- * The dragon hatchery: one egg at a time, warmed by every right answer in any game. Once every
- * dragon has hatched, right answers help one dragon at a time evolve into its next form instead.
+ * The dragon hatchery: one egg at a time, warmed by new level stars. Once every
+ * dragon has hatched, points help one dragon at a time evolve into its next form instead.
  * Pure state and rules live here so the store, the page and the tests share them.
  */
 export type DragonElement = 'fire' | 'water' | 'leaf' | 'star' | 'cloud' | 'rainbow';
@@ -127,20 +127,20 @@ export interface Hatchery {
   /** How many eggs have hatched, repeats included. */
   readonly hatches: number;
   readonly favorite: string | null;
-  /** Right answers given across every game, ever. */
+  /** Lifetime dragon points, including right answers from earlier saves. */
   readonly answers: number;
   /** Each dragon's form, by id, as an index into `STAGES`. Missing means the baby form. */
   readonly stages: Readonly<Record<string, number>>;
   /**
-   * Once the book is complete: the dragon that right answers help evolve, or null when every
+   * Once the book is complete: the dragon that points help evolve, or null when every
    * dragon is in its final form.
    */
   readonly raising: string | null;
-  /** Right answers given to the dragon being raised since it last evolved. */
+  /** Points earned to the dragon being raised since it last evolved. */
   readonly growth: number;
   /**
-   * Right answers given while the egg waited to hatch (or the dragon to evolve), saved for the
-   * next egg or form so no answer is lost. Missing in saves from before it was kept.
+   * Points earned while the egg waited to hatch (or the dragon to evolve), saved for the
+   * next egg or form so no point is lost. Missing in saves from before it was kept.
    */
   readonly spare: number;
 }
@@ -154,19 +154,11 @@ export type DragonStage = (typeof STAGES)[number];
 export const GRAND = STAGES.length - 1;
 
 /**
- * Right answers an egg needs. The first one hatches after about two games so the idea
+ * Warmth points an egg needs. The first one hatches after about two games so the idea
  * lands quickly; later eggs ask a little more and level off.
  */
 export function warmthNeeded(hatches: number): number {
   return [20, 30, 40][hatches] ?? 50;
-}
-
-/** The most answers a waiting dragon saves for its next form: the longest step between forms. */
-const SPARE_GROWTH = 50;
-
-/** How many answers can wait for the next egg or form: one full egg's or form's worth. */
-export function spareRoom(state: Hatchery): number {
-  return bookComplete(state) ? SPARE_GROWTH : warmthNeeded(state.hatches + 1);
 }
 
 export type Random = () => number;
@@ -207,14 +199,13 @@ export function stageOf(state: Hatchery, id: string): number {
 }
 
 /**
- * Right answers a dragon needs to evolve out of a form: about three games for the first
- * evolution, five for the final one. A dragon in its final form needs nothing more.
+ * Points a dragon needs to evolve out of a form. A dragon in its final form needs nothing more.
  */
 export function growthNeeded(stage: number): number {
   return [30, 50][stage] ?? 0;
 }
 
-/** The answers the dragon being raised needs to evolve; 0 when every dragon is in its final form. */
+/** The points the dragon being raised needs to evolve; 0 when every dragon is in its final form. */
 export function growthTarget(state: Hatchery): number {
   return state.raising ? growthNeeded(stageOf(state, state.raising)) : 0;
 }
@@ -238,29 +229,27 @@ export function isReady(state: Hatchery): boolean {
   return !bookComplete(state) && state.warmth >= warmthNeeded(state.hatches);
 }
 
-/** The dragon being raised has had enough right answers to evolve. */
+/** The dragon being raised has had enough points to evolve. */
 export function canEvolve(state: Hatchery): boolean {
   const needed = growthTarget(state);
   return bookComplete(state) && needed > 0 && state.growth >= needed;
 }
 
-/**
- * A right answer warms the egg; once it is ready, it waits to be hatched and further answers are
- * saved for the next egg. With the book complete, it brings the dragon being raised closer to
- * its next form instead. Once every dragon is in its final form, answers are only counted.
- */
+/** Apply dragon points and keep any overflow for later eggs and forms. */
 export function warm(state: Hatchery, amount = 1): Hatchery {
   const step = Math.max(0, Math.floor(amount));
   const answers = state.answers + step;
+  return distributeWarmth({ ...state, answers }, state.spare + step);
+}
+
+/** Keep unused points available even when several eggs or forms are ready in one visit. */
+function distributeWarmth(state: Hatchery, available: number): Hatchery {
   const growing = bookComplete(state);
   const needed = growing ? growthTarget(state) : warmthNeeded(state.hatches);
-  if (!needed) return { ...state, answers };
-  const had = growing ? state.growth : state.warmth;
-  const now = Math.min(needed, had + step);
-  const spare = Math.min(spareRoom(state), state.spare + had + step - now);
-  return growing
-    ? { ...state, growth: now, spare, answers }
-    : { ...state, warmth: now, spare, answers };
+  const points = (growing ? state.growth : state.warmth) + available;
+  const filled = Math.min(needed, points);
+  const spare = needed ? points - filled : 0;
+  return growing ? { ...state, growth: filled, spare } : { ...state, warmth: filled, spare };
 }
 
 export interface HatchResult {
@@ -284,19 +273,19 @@ export function hatch(state: Hatchery, random: Random): HatchResult | undefined 
     egg: nextEgg(hatched, random),
     spare: 0,
   };
-  // Answers saved while the egg waited warm the next egg, or the first dragon to evolve.
+  // Points saved while the egg waited warm the next egg, or the first dragon to evolve.
   if (!bookComplete(next))
     return {
       dragon,
       isNew,
-      state: { ...next, warmth: Math.min(state.spare, warmthNeeded(next.hatches)) },
+      state: distributeWarmth(next, state.spare),
     };
   // The last egg completes the book: the favourite is the first dragon to evolve.
   const raising: Hatchery = { ...next, raising: nextToRaise(next, next.favorite), growth: 0 };
   return {
     dragon,
     isNew,
-    state: { ...raising, growth: Math.min(state.spare, growthTarget(raising)) },
+    state: distributeWarmth(raising, state.spare),
   };
 }
 
@@ -322,23 +311,19 @@ export function evolve(state: Hatchery): EvolveResult | undefined {
     spare: 0,
   };
   const next: Hatchery = { ...grown, raising: nextToRaise(grown, dragon.id) };
-  // Answers saved while it waited help the next form along.
-  return { dragon, stage, state: { ...next, growth: Math.min(state.spare, growthTarget(next)) } };
+  // Points saved while it waited help the next form along.
+  return { dragon, stage, state: distributeWarmth(next, state.spare) };
 }
 
 export function chooseFavorite(state: Hatchery, id: string): Hatchery {
   return state.hatched.includes(id) ? { ...state, favorite: id } : state;
 }
 
-/** Picks the dragon to evolve next. Answers already given carry over, up to what it needs. */
+/** Picks the dragon to evolve next. Accumulated points carry over. */
 export function chooseRaising(state: Hatchery, id: string): Hatchery {
   if (!bookComplete(state) || !state.hatched.includes(id) || stageOf(state, id) >= GRAND)
     return state;
-  return {
-    ...state,
-    raising: id,
-    growth: Math.min(state.growth, growthNeeded(stageOf(state, id))),
-  };
+  return distributeWarmth({ ...state, raising: id }, state.spare);
 }
 
 /** Starlight dragons appear in the book once every everyday dragon is found. */
@@ -389,8 +374,8 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
     growth: 0,
     spare: 0,
   };
-  const spare = (state: Hatchery) => Math.min(count(raw['spare']), spareRoom(state));
-  if (!bookComplete(base)) return { ...base, spare: spare(base) };
+  const spare = count(raw['spare']);
+  if (!bookComplete(base)) return { ...base, spare };
   const saved = typeof raw['raising'] === 'string' ? raw['raising'] : null;
   const raising = nextToRaise(base, saved ?? favorite);
   // A save from before dragons could evolve passes its egg's warmth on to the first dragon.
@@ -398,6 +383,6 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
   const grown = { ...base, raising };
   const target = growthTarget(grown);
   // Old warmth beyond what that first form needs is saved for the one after.
-  const extra = 'growth' in raw ? spare(grown) : Math.max(0, growth - target);
-  return { ...grown, growth: Math.min(growth, target), spare: Math.min(extra, spareRoom(grown)) };
+  const extra = 'growth' in raw ? spare : Math.max(0, growth - target);
+  return { ...grown, growth: Math.min(growth, target), spare: target ? extra : 0 };
 }
