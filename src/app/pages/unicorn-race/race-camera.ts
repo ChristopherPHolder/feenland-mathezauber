@@ -1,3 +1,5 @@
+import { PerspectiveCamera, Vector3 } from 'three';
+
 /** How high a sight line has to pass over a rival: over its back and the base of its neck. */
 export const CLEAR_HEIGHT = 2;
 /** Where on Lumi the camera looks while she runs, in metres off the track. */
@@ -15,4 +17,19 @@ export function liftOver(share: number, eye: number): number {
   if (share <= 0) return 0;
   const needed = (CLEAR_HEIGHT - SIGHT_HEIGHT * share) / Math.max(0.05, 1 - share);
   return Math.min(MAX_LIFT, Math.max(MIN_LIFT, needed - eye));
+}
+
+const centre = new Vector3();
+
+/** Extra distance along the camera's local Z axis to fit a galloping pony and its name tag. */
+export function ponyPullback(camera: PerspectiveCamera, x: number, z: number): number {
+  centre.set(x, 1.45, z).applyMatrix4(camera.matrixWorldInverse);
+  // Enclose the animated pony in a sphere. A sphere clears a frustum plane when
+  // its centre is at least one radius inside it, measured normal to that plane.
+  const radius = 2.35;
+  const vertical = Math.tan((camera.fov * Math.PI) / 360);
+  const horizontal = vertical * camera.aspect;
+  const depthX = (Math.abs(centre.x) + radius * Math.hypot(1, horizontal)) / horizontal;
+  const depthY = (Math.abs(centre.y) + radius * Math.hypot(1, vertical)) / vertical;
+  return Math.max(0, centre.z + Math.max(depthX, depthY));
 }

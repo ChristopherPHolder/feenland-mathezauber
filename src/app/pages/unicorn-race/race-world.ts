@@ -21,7 +21,7 @@ import {
 import { approach, shake } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import { MAX_SPEED, RacerId, RacerState } from './race';
-import { liftOver, MIN_LIFT } from './race-camera';
+import { liftOver, MIN_LIFT, ponyPullback } from './race-camera';
 import { Particles } from './race-particles';
 import type { RaceCup, Sky } from './race-questions';
 import type { Outfit } from './race-store';
@@ -225,6 +225,7 @@ export class RaceWorld extends Stage {
   /** Lumi's speed, smoothed, for the lens and the lean. */
   private pace = 0;
   private framed = false;
+  private pullback = 0;
   /** The field of view that fits the lanes into this scene, and how far to step back if it cannot. */
   private fov = 58;
   private stepBack = 1;
@@ -241,7 +242,8 @@ export class RaceWorld extends Stage {
     this.scene.background = this.scenery.horizon;
     this.scene.fog = new Fog(this.scenery.horizon, ...this.scenery.fog);
     this.scene.add(this.scenery.group, this.sparks.mesh, this.dust.mesh);
-    this.camera.far = 180;
+    // Even at opposite ends of the track the chaser must clear the far clip plane.
+    this.camera.far = Math.max(180, course.length * UNIT + 50);
     this.runners = course.racers.map((id) => {
       const pony = new Pony(id, id === 'player' ? course.outfit : null, course.horse);
       pony.root.position.x = LANE_X[id];
@@ -538,11 +540,17 @@ export class RaceWorld extends Stage {
   private frameShot(dt: number, now: number, playerZ: number, playerSpeed: number, calm: boolean) {
     const { running, finished, won } = this.frame;
     // Where the rivals are from Lumi, the near ones counting most: above zero, they are behind.
+    let nearestGap = Infinity;
+    let nearest: Runner | undefined;
     let pack = 0;
     let weights = 0;
     for (const runner of this.runners) {
       if (runner.id === 'player') continue;
       const gap = runner.shownZ - playerZ;
+      if (gap < nearestGap) {
+        nearest = runner;
+        nearestGap = gap;
+      }
       const weight = 1 / (1 + Math.abs(gap) / 6);
       pack += Math.max(-PACK_REACH, Math.min(PACK_REACH, gap)) * weight;
       weights += weight;
@@ -568,7 +576,8 @@ export class RaceWorld extends Stage {
       lookZ = -1.5;
     } else {
       const turn = smooth((pack + 1.5) / 6.5);
-      orbit = 0.12 + turn * 1.8;
+      // Look further back down the lanes as the last challenger falls behind.
+      orbit = 0.12 + turn * 1.8 + smooth((nearestGap - 5) / 12) * 0.75;
       reach = 6 - turn * 0.6;
       // A pony between the camera and Lumi would fill the picture: swing round less until the
       // view is clear, and look down over it from higher up if it never is.
@@ -646,6 +655,26 @@ export class RaceWorld extends Stage {
     if (Math.abs(fov - this.camera.fov) > 0.05) {
       this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 5);
       this.camera.updateProjectionMatrix();
+    }
+    let needed = 0;
+    if (running && !finished && nearest && nearestGap > 0) {
+      this.camera.updateMatrixWorld();
+      needed =
+        smooth(nearestGap / 4) *
+        Math.max(
+          ponyPullback(this.camera, LANE_X.player, playerZ),
+          ponyPullback(this.camera, LANE_X[nearest.id], nearest.shownZ),
+        );
+    }
+    // Give the pair room immediately, then ease back in as the gap closes.
+    this.pullback = Math.max(needed, approach(this.pullback, needed, 4, dt));
+    this.camera.translateZ(this.pullback);
+    if (this.scene.fog instanceof Fog) {
+      const distance =
+        running && !finished && nearest && nearestGap > 0
+          ? this.camera.position.distanceTo(nearest.pony.root.position)
+          : 0;
+      this.scene.fog.far = Math.max(this.scenery.fog[1], distance * 2);
     }
   }
   /**
