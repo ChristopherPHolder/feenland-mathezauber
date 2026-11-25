@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { Component, input } from '@angular/core';
 import type { Tower } from './glass-shapes';
 import { TowerSketch } from './tower-sketch';
@@ -10,7 +11,7 @@ import { TowerSketch } from './tower-sketch';
  */
 @Component({
   selector: 'app-glass-scene',
-  imports: [TowerSketch],
+  imports: [NgOptimizedImage, TowerSketch],
   host: { 'aria-hidden': 'true', '[class.is-fired]': 'fired()', '[attr.data-mode]': 'mode()' },
   template: `<div class="wall"></div>
     <div class="floor"><span class="light"></span></div>
@@ -22,13 +23,7 @@ import { TowerSketch } from './tower-sketch';
         [style.opacity]="0.35 + 0.65 * (kiln() ?? 1)"
       />
     </svg>
-    <svg class="iris" viewBox="0 0 60 70">
-      <ellipse class="wing" cx="18" cy="26" rx="12" ry="20" transform="rotate(-24 18 26)" />
-      <ellipse class="wing" cx="42" cy="26" rx="12" ry="20" transform="rotate(24 42 26)" />
-      <path class="dress" d="M20 66 30 30l10 36z" />
-      <circle class="head" cx="30" cy="22" r="9" />
-      <path class="hair" d="M21 20a9 9 0 0 1 18 0c-4-4-13-4-18 0z" />
-    </svg>
+    <img class="iris" ngSrc="/images/glass/iris.webp" width="492" height="512" alt="" />
     @if (mode() === 'tower' && tower(); as tower) {
       <app-tower-sketch class="tower" [tower]="tower" [turn]="turn()" [glow]="fired()" />
     }`,
@@ -90,20 +85,8 @@ import { TowerSketch } from './tower-sketch';
       position: absolute;
       left: 3%;
       bottom: 6%;
-      width: min(14%, 70px);
-    }
-    .wing {
-      fill: #d9f3ff;
-      opacity: 0.85;
-    }
-    .dress {
-      fill: #9fd8ff;
-    }
-    .head {
-      fill: #ffd9c2;
-    }
-    .hair {
-      fill: #f2c14e;
+      width: min(16%, 100px);
+      height: auto;
     }
     .tower {
       position: absolute;

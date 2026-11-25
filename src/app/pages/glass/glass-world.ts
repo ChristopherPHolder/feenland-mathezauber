@@ -22,10 +22,11 @@ import {
   RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
+  TextureLoader,
   TorusGeometry,
   Vector3,
 } from 'three';
-import { approach, clamp01, easeOutBack, EventCounter, shake } from '../../shared/three/motion';
+import { approach, clamp01, EventCounter, shake } from '../../shared/three/motion';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { Customer } from './glass-levels';
@@ -77,9 +78,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private readonly kiln = new Group();
   private readonly iris = new Group();
   private readonly irisHome = new Vector3();
-  private readonly wings: Group[] = [];
-  private readonly irisHead = new Group();
-  private readonly wandStar: Mesh;
+  private readonly wandTip = new Group();
   private customerGroup = new Group();
   private customerKind: Customer | null = null;
   private readonly galleryGroup = new Group();
@@ -240,7 +239,15 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     this.scene.add(this.kiln);
 
     // Iris, the glass fairy.
-    this.wandStar = buildIris(this.iris, this.wings, this.irisHead);
+    const portrait = new TextureLoader().load('/images/glass/iris.webp', () => this.draw());
+    portrait.colorSpace = SRGBColorSpace;
+    const figure = new Mesh(
+      new PlaneGeometry(1.25, 1.3),
+      new MeshBasicMaterial({ map: portrait, transparent: true, depthWrite: false }),
+    );
+    // The painted wand ends near the upper right corner of the portrait.
+    this.wandTip.position.set(0.57, 0.51, 0);
+    this.iris.add(figure, this.wandTip);
     this.scene.add(this.iris);
 
     this.scene.add(this.galleryGroup);
@@ -640,18 +647,12 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     const heat = frame.kiln === null ? 0.8 : 0.15 + frame.kiln * 0.95;
     this.kilnMouth.emissiveIntensity = heat * (calm ? 1 : 0.9 + Math.sin(t * 7) * 0.1);
 
-    // Iris hovers, flaps, twirls when a window is fired and shakes her head on a slip.
+    // Keep the illustration facing the camera as it moves from the window to the turntable.
     const fired = t - this.firedAt;
-    this.iris.position.y = this.irisHome.y + (calm ? 0 : Math.sin(t * 2.1) * 0.08);
-    this.iris.rotation.y = calm
-      ? 0.3
-      : 0.3 + (fired < 1.2 ? easeOutBack(fired / 1.2) * Math.PI * 2 : 0);
-    this.irisHead.rotation.y = calm ? 0 : shake(t, this.humAt, 0.7, 0.5);
-    const flap = calm ? 0.3 : 0.35 + Math.sin(t * 14) * 0.3;
-    this.wings.forEach((wing, index) => (wing.rotation.y = (index % 2 ? -1 : 1) * flap));
-    (this.wandStar.material as MeshStandardMaterial).emissiveIntensity =
-      0.6 + (fired < 1.5 ? (1 - fired / 1.5) * 2 : 0);
-    this.wandStar.rotation.y = t * 2;
+    const lift = fired < 1 && !calm ? Math.sin(fired * Math.PI) * 0.18 : 0;
+    this.iris.position.y = this.irisHome.y + lift + (calm ? 0 : Math.sin(t * 2.1) * 0.06);
+    this.iris.quaternion.copy(this.camera.quaternion);
+    this.iris.rotateZ(calm ? 0 : shake(t, this.humAt, 0.7, 0.06));
 
     // The customer bobs, and hops for joy at each fired window.
     const hop = fired < 0.8 && !calm ? Math.sin((fired / 0.8) * Math.PI) * 0.4 : 0;
@@ -709,7 +710,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   }
 
   private irisWand() {
-    return this.wandStar.getWorldPosition(new Vector3());
+    return this.wandTip.getWorldPosition(new Vector3());
   }
 
   private patchContext() {
@@ -893,74 +894,6 @@ function paintTowerIcon(c: CanvasRenderingContext2D, tower: Tower) {
           c.stroke();
         }
       }
-}
-
-/** Builds Iris into `group` and returns her wand's star. */
-function buildIris(group: Group, wings: Group[], head: Group): Mesh {
-  const dress = new Mesh(
-    new ConeGeometry(0.3, 0.75, 18),
-    new MeshStandardMaterial({
-      color: '#9fd8ff',
-      roughness: 0.4,
-      emissive: '#3d9be0',
-      emissiveIntensity: 0.12,
-    }),
-  );
-  dress.position.y = -0.1;
-  const skin = new MeshStandardMaterial({ color: '#ffd9c2', roughness: 0.7 });
-  const face = new Mesh(new SphereGeometry(0.17, 18, 14), skin);
-  const hair = new Mesh(
-    new SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    new MeshStandardMaterial({ color: '#f2c14e', roughness: 0.6 }),
-  );
-  hair.position.set(0, 0.02, -0.02);
-  hair.rotation.x = -0.25;
-  const bun = new Mesh(new SphereGeometry(0.08, 10, 8), hair.material);
-  bun.position.set(0, 0.17, -0.1);
-  const eye = new MeshBasicMaterial({ color: '#2b2340' });
-  for (const x of [-0.06, 0.06]) {
-    const dot = new Mesh(new SphereGeometry(0.022, 8, 6), eye);
-    dot.position.set(x, 0.01, 0.16);
-    head.add(dot);
-  }
-  head.add(face, hair, bun);
-  head.position.y = 0.42;
-  const wingMaterial = new MeshStandardMaterial({
-    color: '#e6f7ff',
-    emissive: '#bde8ff',
-    emissiveIntensity: 0.4,
-    transparent: true,
-    opacity: 0.6,
-    side: DoubleSide,
-  });
-  for (const [x, y, sx, sy] of [
-    [-1, 0.28, 0.26, 0.36],
-    [1, 0.28, 0.26, 0.36],
-    [-1, 0.02, 0.18, 0.24],
-    [1, 0.02, 0.18, 0.24],
-  ]) {
-    const pivot = new Group();
-    const wing = new Mesh(new CircleGeometry(1, 20), wingMaterial);
-    wing.scale.set(sx, sy, 1);
-    wing.position.set(x * sx * 0.9, 0, 0);
-    pivot.add(wing);
-    pivot.position.set(0, y, -0.12);
-    group.add(pivot);
-    wings.push(pivot);
-  }
-  const wand = new Mesh(
-    new CylinderGeometry(0.015, 0.015, 0.45, 6),
-    new MeshStandardMaterial({ color: '#f5e6b8' }),
-  );
-  wand.position.set(0.3, 0.12, 0.1);
-  wand.rotation.z = -0.6;
-  const star = new Mesh(
-    new OctahedronGeometry(0.08),
-    new MeshStandardMaterial({ color: '#ffe680', emissive: '#ffd23f', emissiveIntensity: 0.6 }),
-  );
-  star.position.set(0.43, 0.32, 0.1);
-  group.add(dress, head, wand, star);
-  return star;
 }
 
 /** The customer at the counter, built from simple shapes. */
