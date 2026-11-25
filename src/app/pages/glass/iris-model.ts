@@ -1,5 +1,7 @@
 import {
+  BufferGeometry,
   CatmullRomCurve3,
+  Float32BufferAttribute,
   DoubleSide,
   ExtrudeGeometry,
   Group,
@@ -30,33 +32,83 @@ function stroke(parent: Group, material: MeshStandardMaterial, radius: number, .
   parent.add(new Mesh(new TubeGeometry(path, 10, radius, 6, false), material));
 }
 
-/** Two cut-glass lobes share a hinge at each shoulder. */
+/** Bow the panes out from the central rib, like the cambered wing of a dragonfly. */
+function glassWing(hinge: Group, side: number, upper: boolean) {
+  const cells = upper
+    ? ['#6ab8cb', '#98dace', '#fae0a8', '#b4d9f3']
+    : ['#9594cd', '#cec2ea', '#e6c9da', '#9fbadf'];
+  const glass = cells.map(
+    (color) =>
+      new MeshStandardMaterial({
+        color,
+        roughness: 0.28,
+        transparent: true,
+        opacity: 0.86,
+        depthWrite: false,
+        side: DoubleSide,
+      }),
+  );
+  const leading = paint('#548899');
+  const tipX = upper ? 0.52 : 0.43;
+  const tipY = upper ? 0.53 : -0.16;
+  const length = Math.hypot(tipX, tipY);
+  function point(t: number, across: number): Point {
+    const width = Math.sin(Math.PI * t) ** 0.82 * (upper ? 0.14 : 0.095);
+    return [
+      side * (tipX * t - (across * width * tipY) / length),
+      tipY * t + (across * width * tipX) / length + 0.04 * Math.sin(t * Math.PI),
+      -0.08 * t * t + (1 - Math.abs(across)) * width * 0.22,
+    ];
+  }
+  // Each band meets the next on a slant. Adjacent panes share their lead seam.
+  const bands = [0, 0.34, 0.68, 1];
+  for (const edge of [-1, 1]) {
+    const boundary = (t: number) => (t === 0 || t === 1 ? t : t - 0.13);
+    for (let i = 1; i < bands.length; i++) {
+      const start = bands[i - 1],
+        end = bands[i];
+      const positions: number[] = [];
+      for (let j = 0; j < 5; j++) {
+        const row = (step: number) => {
+          const u = step / 5;
+          return [
+            point(start + u * (end - start), 0),
+            point(boundary(start) + u * (boundary(end) - boundary(start)), edge),
+          ];
+        };
+        const [a, b] = row(j),
+          [c, d] = row(j + 1);
+        positions.push(...a, ...b, ...c, ...b, ...d, ...c);
+      }
+      const pane = new BufferGeometry();
+      pane.setAttribute('position', new Float32BufferAttribute(positions, 3));
+      pane.computeVertexNormals();
+      hinge.add(new Mesh(pane, glass[(i + edge + 1) % glass.length]));
+      if (end < 1)
+        stroke(
+          hinge,
+          leading,
+          0.0045,
+          point(end, 0),
+          point(end - 0.06, edge * 0.55),
+          point(boundary(end), edge),
+        );
+    }
+    stroke(
+      hinge,
+      leading,
+      0.006,
+      ...[0, 0.15, 0.35, 0.55, 0.75, 0.91, 1].map((t) => point(t, edge)),
+    );
+  }
+  stroke(hinge, leading, 0.006, ...bands.map((t) => point(t, 0)));
+}
+
 function wing(side: number) {
   const hinge = new Group();
   hinge.position.set(side * 0.08, 0.12, -0.08);
-  const lead = paint('#599fba');
-  for (const upper of [true, false]) {
-    const outline = new Shape();
-    outline.moveTo(0, 0);
-    if (upper) {
-      outline.bezierCurveTo(side * 0.08, 0.31, side * 0.29, 0.52, side * 0.5, 0.53);
-      outline.bezierCurveTo(side * 0.52, 0.31, side * 0.31, 0.04, 0, 0);
-    } else {
-      outline.bezierCurveTo(side * 0.21, 0.1, side * 0.41, 0.02, side * 0.4, -0.17);
-      outline.bezierCurveTo(side * 0.25, -0.23, side * 0.08, -0.15, 0, 0);
-    }
-    const glass = new MeshStandardMaterial({
-      color: upper ? '#b7eafb' : '#a59ee6',
-      roughness: 0.24,
-      transparent: true,
-      opacity: 0.78,
-      depthWrite: false,
-      side: DoubleSide,
-    });
-    hinge.add(new Mesh(new ExtrudeGeometry(outline, { depth: 0.008, bevelEnabled: false }), glass));
-    const tip: Point = upper ? [side * 0.49, 0.52, 0.012] : [side * 0.39, -0.16, 0.012];
-    stroke(hinge, lead, 0.006, [0, 0, 0.012], [side * 0.22, upper ? 0.16 : -0.05, 0.012], tip);
-  }
+  glassWing(hinge, side, true);
+  glassWing(hinge, side, false);
   return hinge;
 }
 
@@ -80,17 +132,51 @@ export function buildIris() {
   fringe.rotation.z = 0.34;
   const curl = oval(head, hair, [0.107, 0.089, 0.09], [0.079, 0.045, 0.05]);
   curl.rotation.z = -0.72;
+  const eyeBlue = paint('#38708a');
   const white = paint('#fff9e8');
   const cheek = paint('#ef9f86');
   for (const side of [-1, 1]) {
     oval(head, skin, [side * 0.17, 0.002, 0], [0.039, 0.061, 0.032]).rotation.z = -side * 0.48;
     oval(head, white, [side * 0.063, 0.022, 0.14], [0.043, 0.051, 0.021]);
-    oval(head, ink, [side * 0.062 + 0.009, 0.022, 0.157], [0.029, 0.04, 0.012]);
-    oval(head, white, [side * 0.062 + 0.017, 0.038, 0.169], [0.01, 0.012, 0.006]);
+    oval(head, eyeBlue, [side * 0.062 + 0.009, 0.022, 0.157], [0.031, 0.04, 0.012]);
+    oval(head, ink, [side * 0.062 + 0.012, 0.025, 0.166], [0.019, 0.028, 0.007]);
+    oval(head, white, [side * 0.062 + 0.017, 0.04, 0.172], [0.01, 0.012, 0.006]);
+    stroke(
+      head,
+      hair,
+      0.009,
+      [side * 0.032, 0.084, 0.142],
+      [side * 0.066, 0.091, 0.13],
+      [side * 0.095, 0.076, 0.117],
+    );
     oval(head, cheek, [side * 0.109, -0.035, 0.117], [0.034, 0.015, 0.011]);
   }
   oval(head, skin, [0, -0.022, 0.154], [0.031, 0.028, 0.028]);
   stroke(head, ink, 0.007, [-0.041, -0.064, 0.14], [0, -0.078, 0.143], [0.042, -0.062, 0.14]);
+  // A side braid falls clear of her cheek and follows the turn of her head.
+  for (let i = 0; i < 5; i++) {
+    const radius = 0.055 - i * 0.006;
+    const lock = oval(
+      head,
+      i % 2 ? highlight : hair,
+      [-0.148 - 0.009 * i, 0.055 - i * 0.052, 0.075],
+      [radius, 0.055, radius * 0.8],
+    );
+    lock.rotation.z = i % 2 ? -0.48 : 0.48;
+  }
+  oval(head, teal, [-0.188, -0.178, 0.075], [0.028, 0.017, 0.025]);
+  // A tiny enamel flower pins the braid into the bun.
+  const enamel = paint('#ecab91');
+  for (let i = 0; i < 5; i++) {
+    const angle = (i * 2 * Math.PI) / 5;
+    oval(
+      head,
+      enamel,
+      [-0.134 + Math.sin(angle) * 0.032, 0.192 + Math.cos(angle) * 0.032, 0.021],
+      [0.022, 0.033, 0.021],
+    ).rotation.z = -angle;
+  }
+  oval(head, gold, [-0.134, 0.192, 0.045], [0.02, 0.02, 0.012]);
   root.add(head);
 
   // A fitted bodice above a fluted bell skirt, with a glazier's apron and a brass clasp.
@@ -134,9 +220,18 @@ export function buildIris() {
   root.add(new Mesh(apron, teal));
   oval(root, teal, [0, 0.083, 0.084], [0.062, 0.088, 0.018]);
   oval(root, gold, [0, 0.002, 0], [0.098, 0.022, 0.086]);
+  // Follow the flutes along the lower edge of the apron with a stitched hem.
+  const hem: Point[] = [];
+  const apronVertices = apron.getAttribute('position');
+  const profileLength = apron.parameters.points.length;
+  for (let i = 0; i < apronVertices.count; i += profileLength) {
+    hem.push([apronVertices.getX(i), apronVertices.getY(i), apronVertices.getZ(i)]);
+  }
+  stroke(root, gold, 0.007, ...hem);
+  oval(root, gold, [0, 0.105, 0.102], [0.023, 0.03, 0.01]);
   for (const side of [-1, 1]) {
     const raised = side > 0;
-    const hand: Point = raised ? [0.28, 0.18, 0.11] : [-0.227, -0.008, 0.08];
+    const hand: Point = raised ? [0.28, 0.18, 0.11] : [-0.267, 0.036, 0.06];
     stroke(
       root,
       skin,
@@ -147,9 +242,16 @@ export function buildIris() {
     );
     oval(root, blue, [side * 0.112, 0.12, 0.008], [0.068, 0.069, 0.066]);
     oval(root, skin, hand, [0.039, 0.043, 0.039]);
-    const foot: Point = [side * 0.086, raised ? -0.48 : -0.53, raised ? -0.066 : 0.045];
-    stroke(root, skin, 0.034, [side * 0.083, -0.24, 0], [side * 0.083, -0.37, 0.022], foot);
-    oval(root, gold, foot, [0.049, 0.043, 0.089]).rotation.x = 0.42;
+    const foot: Point = raised ? [0.15, -0.409, -0.17] : [-0.12, -0.535, 0.024];
+    stroke(
+      root,
+      skin,
+      0.034,
+      [side * 0.083, -0.24, 0],
+      [side * 0.098, raised ? -0.385 : -0.37, raised ? 0.064 : 0.022],
+      foot,
+    );
+    oval(root, gold, foot, [0.049, 0.043, 0.089]).rotation.x = raised ? 1.1 : 0.65;
   }
   const wandTip = new Group();
   wandTip.position.set(0.41, 0.42, 0.13);
@@ -174,6 +276,9 @@ export function buildIris() {
   wandTip.add(starMesh);
   const wings = [wing(-1), wing(1)];
   root.add(wandTip, ...wings);
+  root.rotation.z = -0.085;
+  root.scale.setScalar(1.06);
+  head.rotation.z = 0.11;
   mergeStatic(root, new Set([head, wandTip, ...wings]));
   return { root, head, wings, wandTip };
 }
