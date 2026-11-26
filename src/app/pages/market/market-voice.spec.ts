@@ -304,12 +304,13 @@ describe('Dragging coins to the tray', () => {
     TestBed.resetTestingModule();
   });
 
-  const pointer = (type: string, x: number, y: number) =>
+  const pointer = (type: string, x: number, y: number, pointerType = 'mouse') =>
     new PointerEvent(type, {
       bubbles: true,
       clientX: x,
       clientY: y,
       pointerId: 1,
+      pointerType,
       isPrimary: true,
       button: 0,
     });
@@ -320,39 +321,58 @@ describe('Dragging coins to the tray', () => {
     return tray;
   }
 
-  function drag(fixture: ComponentFixture<Market>, button: HTMLElement, x: number, y: number) {
-    button.dispatchEvent(pointer('pointerdown', 10, 10));
-    button.dispatchEvent(pointer('pointermove', (10 + x) / 2, (10 + y) / 2));
+  function drag(
+    fixture: ComponentFixture<Market>,
+    button: HTMLElement,
+    x: number,
+    y: number,
+    pointerType: string,
+  ) {
+    button.dispatchEvent(pointer('pointerdown', 10, 10, pointerType));
+    button.dispatchEvent(pointer('pointermove', (10 + x) / 2, (10 + y) / 2, pointerType));
     fixture.detectChanges();
-    button.dispatchEvent(pointer('pointermove', x, y));
-    button.dispatchEvent(pointer('pointerup', x, y));
+    button.dispatchEvent(pointer('pointermove', x, y, pointerType));
+    button.dispatchEvent(pointer('pointerup', x, y, pointerType));
     // The browser's click after a pointer drag must not count as a tap.
     if (button.isConnected) button.click();
     fixture.detectChanges();
   }
 
-  it('puts a dragged coin on the tray, and a coin dragged off it back in the purse', () => {
+  it.each(['mouse', 'touch'])('moves coins onto and off the tray with a %s drag', (pointerType) => {
     const fixture = setup('market-1');
     click(fixture, '.start-dock button');
     const tray = trayAt(fixture);
     const coin = current(fixture).purse[0];
     const purse = element(fixture).querySelectorAll('.coin-row .coin-button').length;
 
-    drag(fixture, coinButton(fixture, coin), 200, 50);
+    drag(fixture, coinButton(fixture, coin), 200, 50, pointerType);
     expect(tray.querySelectorAll('.coin-button')).toHaveLength(0);
     expect(element(fixture).querySelectorAll('.coin-row .coin-button')).toHaveLength(purse);
     expect(document.querySelector('.is-drag-ghost')).toBeNull();
 
-    drag(fixture, coinButton(fixture, coin), 200, 340);
+    drag(fixture, coinButton(fixture, coin), 200, 340, pointerType);
     expect(tray.querySelectorAll('.coin-button')).toHaveLength(1);
     expect(element(fixture).querySelectorAll('.coin-row .coin-button')).toHaveLength(purse - 1);
     expect(tray.classList).not.toContain('is-drop-ready');
 
-    drag(fixture, tray.querySelector<HTMLElement>('.coin-button')!, 200, 340);
+    drag(fixture, tray.querySelector<HTMLElement>('.coin-button')!, 200, 340, pointerType);
     expect(tray.querySelectorAll('.coin-button')).toHaveLength(1);
-    drag(fixture, tray.querySelector<HTMLElement>('.coin-button')!, 200, 50);
+    drag(fixture, tray.querySelector<HTMLElement>('.coin-button')!, 200, 50, pointerType);
     expect(tray.querySelectorAll('.coin-button')).toHaveLength(0);
     expect(element(fixture).querySelectorAll('.coin-row .coin-button')).toHaveLength(purse);
+  });
+
+  it('counts a finger tap once when it drifts slightly on a coin', () => {
+    const fixture = setup('market-1');
+    click(fixture, '.start-dock button');
+    const tray = trayAt(fixture);
+    const button = coinButton(fixture, current(fixture).purse[0]);
+    button.dispatchEvent(pointer('pointerdown', 20, 20, 'touch'));
+    button.dispatchEvent(pointer('pointermove', 27, 20, 'touch'));
+    button.dispatchEvent(pointer('pointerup', 27, 20, 'touch'));
+    button.click();
+    fixture.detectChanges();
+    expect(tray.querySelectorAll('.coin-button')).toHaveLength(1);
   });
 
   it('lights the tray while a coin is dragged, and a tap still works', () => {
