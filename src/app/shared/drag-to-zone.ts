@@ -3,7 +3,9 @@ import { DestroyRef, Directive, ElementRef, inject, input, output, signal } from
 import { MotionPreference } from '../core/motion';
 
 /** Movement in px before a press becomes a drag, so a tap stays a tap. */
-const THRESHOLD = 6;
+const DRAG_THRESHOLD = 6;
+// Allow fingertip drift before suppressing the button's native click.
+const TOUCH_DRAG_THRESHOLD = 12;
 
 interface Drag {
   readonly pointer: number;
@@ -80,7 +82,8 @@ export class DragToZone {
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (!this.dragging()) {
-      if (Math.hypot(dx, dy) < THRESHOLD) return;
+      const threshold = event.pointerType === 'touch' ? TOUCH_DRAG_THRESHOLD : DRAG_THRESHOLD;
+      if (Math.hypot(dx, dy) < threshold) return;
       this.dragging.set(true);
       drag.ghost = this.lift();
       this.zone()?.classList.add('is-drop-ready');
