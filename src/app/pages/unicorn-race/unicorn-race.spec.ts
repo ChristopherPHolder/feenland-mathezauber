@@ -667,8 +667,8 @@ describe('Unicorn race lesson route', () => {
       TestBed.inject(LocaleService).t('zr31'),
     );
   });
-  it('links the hub cards of lessons that suggest the race', { timeout: 20_000 }, async () => {
-    const h = await openRoute('/games');
+  it('links the book cards of lessons that suggest the race', { timeout: 20_000 }, async () => {
+    const h = await openRoute('/book');
     const racing = playableLessons.filter((lesson) => suggestedGame(lesson.id) === 'race');
     expect(racing.length).toBeGreaterThan(10);
     for (const lesson of racing)

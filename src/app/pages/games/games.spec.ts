@@ -23,15 +23,16 @@ describe('Games hub', () => {
   it('lists every game and level as a direct play link for a brand-new player', async () => {
     const h = await openRoute('/games');
     const page = h.routeNativeElement!;
-    for (const chapter of worlds.flatMap((world) => world.chapters))
+    const games = worlds.filter((world) => world.id !== 'school');
+    for (const chapter of games.flatMap((world) => world.chapters))
       expect(page.querySelector(`section#${chapter.id}`), chapter.id).toBeTruthy();
-    // School-book lessons open in the game their card suggests.
-    for (const level of everyLevel) {
-      const href = level.pages
-        ? lessonGameLink(level.id, suggestedGame(level.id)).join('/')
-        : `/adventure/${level.id}`;
-      expect(page.querySelector(`a#${level.id}[href^="${href}"]`), level.id).toBeTruthy();
-    }
+    for (const level of games.flatMap((world) => world.chapters).flatMap((c) => c.levels))
+      expect(
+        page.querySelector(`a#${level.id}[href^="/adventure/${level.id}"]`),
+        level.id,
+      ).toBeTruthy();
+    // The school book has a page of its own and is not on the hub.
+    expect(page.querySelector('section#zahlenreise-2')).toBeNull();
     // Eleven magic-wall levels link straight into the wall game.
     expect(
       page.querySelectorAll('#number-walls a[href^="/adventure/number-wall?level="]').length,
@@ -40,6 +41,20 @@ describe('Games hub', () => {
     expect(page.querySelector('.recommended')?.id).toBe('defend-fairy-castle');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
     // The first visit loads the hub cold and checks every level, which takes a while on CI.
+  }, 20_000);
+  it('shows the school book on a page of its own, each lesson in the game its card suggests', async () => {
+    const h = await openRoute('/book');
+    const page = h.routeNativeElement!;
+    expect(page.querySelector('h1')?.textContent).toContain(
+      TestBed.inject(LocaleService).t('schoolWorld'),
+    );
+    expect(page.querySelectorAll('section.game')).toHaveLength(1);
+    expect(page.querySelector('section#zahlenreise-2')).toBeTruthy();
+    expect(page.querySelector('nav.game-jump')).toBeNull();
+    for (const level of everyLevel.filter((entry) => entry.pages)) {
+      const href = lessonGameLink(level.id, suggestedGame(level.id)).join('/');
+      expect(page.querySelector(`a#${level.id}[href^="${href}"]`), level.id).toBeTruthy();
+    }
   }, 20_000);
   it('sorts every game into topics, one tab each, opening the topic a child is on', async () => {
     const h = await openRoute('/games');
@@ -123,6 +138,8 @@ describe('Games hub', () => {
       JSON.stringify({ ...emptyProgress, completed: ['clock-2'], stars: { 'clock-2': 2 } }),
     );
     const h = await openRoute('/games#zr2-link-clock-2');
+    // The school book has its own page; old hub links to its cards land there.
+    expect(TestBed.inject(Router).url).toBe('/book#zr2-link-clock-2');
     const page = h.routeNativeElement!;
     const i = TestBed.inject(LocaleService);
     // The link opened chapter 6, where the clock tower's half hours sit among the lessons.
@@ -150,16 +167,16 @@ describe('Games hub', () => {
     // The game's own card keeps its id, so old links still land in the clock tower.
     await navigate(h, '/games#clock-2');
     expect(
-      page.querySelector('#clock-tower [role="tabpanel"]:not([hidden]) #clock-2'),
+      h.routeNativeElement!.querySelector('#clock-tower [role="tabpanel"]:not([hidden]) #clock-2'),
     ).toBeTruthy();
   });
   it('offers a chip per game that jumps to its section', async () => {
     const h = await openRoute('/games');
     const page = h.routeNativeElement!;
     const chips = [...page.querySelectorAll<HTMLAnchorElement>('nav.game-jump a')];
-    // The school book leads the hub; the games follow in catalog order.
-    const chapters = [...worlds]
-      .sort((a, b) => Number(b.id === 'school') - Number(a.id === 'school'))
+    // The games in catalog order; the school book has its own page.
+    const chapters = worlds
+      .filter((world) => world.id !== 'school')
       .flatMap((world) => world.chapters);
     expect(chips.map((chip) => chip.getAttribute('href'))).toEqual(
       chapters.map((chapter) => `/games#${chapter.id}`),

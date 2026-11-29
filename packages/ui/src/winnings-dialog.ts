@@ -26,7 +26,8 @@ const AWARD_ICON: Record<WinningsAwardKind, IconKind> = {
  * How the level went, shown over a game's finish card as soon as the level ends: big stars
  * that pop in one by one (the ones not won stay as empty outlines), the level's name and the
  * awards it brought. It opens itself; the button and Escape both emit `done`, and the caller
- * removes it. Text arrives already translated; the game's name goes in the
+ * removes it. With a `stayLabel`, a second, quieter button emits `stay` instead, and so does
+ * Escape: the main button then leads on (to the next game), the second one keeps the child here. Text arrives already translated; the game's name goes in the
  * `[uiWinningsGame]` slot.
  *
  *     <ui-winnings-dialog [heading]="..." [won]="2" [starsLabel]="..." [awards]="..."
@@ -64,6 +65,11 @@ const AWARD_ICON: Record<WinningsAwardKind, IconKind> = {
       <button class="button primary" type="button" (click)="done.emit()">
         {{ goLabel() }}<ui-icon kind="arrow" />
       </button>
+      @if (stayLabel()) {
+        <button class="button secondary stay" type="button" (click)="stay.emit()">
+          {{ stayLabel() }}
+        </button>
+      }
     </div>
   </dialog>`,
   styles: `
@@ -206,6 +212,9 @@ const AWARD_ICON: Record<WinningsAwardKind, IconKind> = {
       max-width: 300px;
       margin-top: 20px;
     }
+    .button.stay {
+      margin-top: 10px;
+    }
     @media (max-height: 460px) {
       .card {
         padding: 14px 18px 16px;
@@ -240,6 +249,9 @@ export class WinningsDialog {
   readonly awards = input<readonly WinningsAward[]>([]);
   readonly goLabel = input.required<string>();
   readonly done = output<void>();
+  /** A second way out that stays here, for when the main button leads somewhere else. */
+  readonly stayLabel = input('');
+  readonly stay = output<void>();
   protected readonly slots = [1, 2, 3];
   protected readonly stars = computed(() => {
     const won = this.won();
@@ -257,9 +269,10 @@ export class WinningsDialog {
     });
   }
 
-  /** Escape closes it the same way the button does. */
+  /** Escape closes it the way that stays: the stay button when there is one. */
   protected cancel(event: Event) {
     event.preventDefault();
-    this.done.emit();
+    if (this.stayLabel()) this.stay.emit();
+    else this.done.emit();
   }
 }

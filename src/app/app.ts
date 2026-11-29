@@ -25,6 +25,7 @@ import { BootSplash } from './core/boot-splash';
 import { LocaleService } from './core/locale';
 import { ProgressService } from './core/progress';
 import { MotionPreference } from './core/motion';
+import { BookTrail } from './core/schoolbook/book-trail';
 import { Icon } from '@feenland/ui';
 import { warmThree } from './shared/three/warm-three';
 @Component({
@@ -46,6 +47,8 @@ import { warmThree } from './shared/three/warm-three';
             ><ui-icon kind="home" /><span>{{ i.t('home') }}</span></a
           ><a routerLink="/games" routerLinkActive="active" ariaCurrentWhenActive="page"
             ><ui-icon kind="grid" /><span>{{ i.t('games') }}</span></a
+          ><a routerLink="/book" routerLinkActive="active" ariaCurrentWhenActive="page"
+            ><ui-icon kind="book" /><span>{{ i.t('bookNav') }}</span></a
           ><a routerLink="/hatchery" routerLinkActive="active" ariaCurrentWhenActive="page"
             ><ui-icon kind="egg" /><span>{{ i.t('dragons') }}</span></a
           ><a
@@ -109,6 +112,8 @@ export class App {
   }
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
   constructor() {
+    // Created at start, so a game reloaded mid-round from the school book still leads back to it.
+    inject(BookTrail);
     afterRenderEffect(() => {
       const main = this.main()?.nativeElement;
       if (main) this.splash.dismissWhenPageShows(main);

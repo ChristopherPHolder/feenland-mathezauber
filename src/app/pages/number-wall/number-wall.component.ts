@@ -13,6 +13,7 @@ import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { BookTrail } from '../../core/schoolbook/book-trail';
 import { GameHeader } from '../../shared/game-header';
 import { CoachDialog, Icon } from '@feenland/ui';
 import { saved } from '../../core/saved';
@@ -107,6 +108,8 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
 })
 export class NumberWallComponent {
   protected readonly i = inject(LocaleService);
+  /** Opened from the school book: the finish leads on to the book's next card. */
+  protected readonly book = inject(BookTrail);
   protected readonly store = inject(NumberWallStore);
   protected readonly sound = inject(PlaytestStore);
   private readonly audio = inject(GameAudio);

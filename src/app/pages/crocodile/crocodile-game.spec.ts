@@ -754,9 +754,9 @@ describe('crocodile navigation', () => {
     expect(TestBed.inject(Router).url).toBe('/adventure/crocodile-1');
     expect(h.routeNativeElement?.textContent).toContain(crocodileTranslations.en.start);
   });
-  it('plays a lesson at /lesson/<id>/crocodile, linked from its card in the hub', async () => {
+  it('plays a lesson at /lesson/<id>/crocodile, linked from its card in the book', async () => {
     const id = playableLessons.find((lesson) => suggestedGame(lesson.id) === 'crocodile')!.id;
-    const h = await openRoute('/games');
+    const h = await openRoute('/book');
     const card = h.routeNativeElement?.querySelector(`a#${id}`);
     expect(card?.getAttribute('href')).toBe(`/lesson/${id}/crocodile`);
     expect(card?.textContent).toContain(TestBed.inject(LocaleService).t('crocodileChapter'));
