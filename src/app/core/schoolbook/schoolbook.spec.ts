@@ -7,8 +7,28 @@ import {
   LESSON_QUESTIONS,
   playableLessons,
 } from './schoolbook';
+import { lessonSteps } from './step-registry';
 import { beyond, isTrue, solutions } from './statement';
-import { lessons } from './syllabus';
+import { bookLessonList, firstPage, lastPage, lessons } from './syllabus';
+import { locales, translations } from '../messages';
+
+/** Each chapter's book pages, from the page after the last Mathe-Check to its own. */
+const CHAPTER_PAGES = [
+  [7, 21],
+  [22, 41],
+  [42, 68],
+  [69, 84],
+  [85, 116],
+  [117, 134],
+  [135, 150],
+  [151, 165],
+  [166, 180],
+  [181, 197],
+  [198, 203],
+] as const;
+
+/** Practice levels need this many different questions at least, so they never feel the same. */
+const STEP_DISTINCT = 30;
 
 /** A repeatable random sequence (mulberry32). */
 function seeded(seed: number): Random {
@@ -26,9 +46,43 @@ describe('the Zahlenreise 2 syllabus', () => {
   it('lists every lesson once, in book order', () => {
     const ids = lessons.map((lesson) => lesson.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const pages = lessons.map((lesson) => lesson.page);
+    const pages = bookLessonList.map((lesson) => lesson.page);
     expect(pages).toEqual([...pages].sort((a, b) => a - b));
-    for (const lesson of lessons) expect(lesson.id).toBe(`zr2-${lesson.page}`);
+    for (const lesson of bookLessonList) expect(lesson.id).toBe(`zr2-${lesson.page}`);
+  });
+
+  it('has five levels for every lesson of the book', () => {
+    expect(playableLessons.length).toBeGreaterThanOrEqual(5 * bookLessonList.length);
+  });
+
+  it('numbers each lesson’s practice levels from 1, in book order, before the lesson', () => {
+    for (const lesson of bookLessonList) {
+      const steps = lessons.filter((entry) => entry.lesson === lesson.id);
+      expect(
+        steps.map((step) => step.id),
+        lesson.id,
+      ).toEqual(steps.map((_, index) => `${lesson.id}-${index + 1}`));
+      const pages = steps.map((step) => step.bookPage);
+      expect(pages, lesson.id).toEqual([...pages].sort((a, b) => a - b));
+      const index = lessons.findIndex((entry) => entry.id === lesson.id);
+      expect(lessons.slice(index - steps.length, index), lesson.id).toEqual(steps);
+    }
+  });
+
+  it('files every practice level at its lesson’s chapter pages', () => {
+    for (const step of lessons.filter((entry) => entry.lesson)) {
+      const [from, to] = CHAPTER_PAGES[step.chapter - 1]!;
+      expect(firstPage(step.pages), step.id).toBeGreaterThanOrEqual(from);
+      expect(lastPage(step.pages), step.id).toBeLessThanOrEqual(to);
+    }
+  });
+
+  it('names every practice level in every language', () => {
+    for (const step of lessonSteps)
+      for (const locale of locales) {
+        const title = translations[locale][step.id];
+        expect(title?.trim(), `${step.id} ${locale}`).toBeTruthy();
+      }
   });
 
   it('shows a true example on every lesson card', () => {
@@ -84,6 +138,7 @@ describe.each(playableLessons.map((lesson) => [lesson.id, lesson] as const))(
     it(`has at least ${plan.distinct} different questions`, () => {
       const all = new Set(drawn.flatMap((texts) => [...texts.keys()]));
       expect(all.size).toBeGreaterThanOrEqual(plan.distinct);
+      if (lesson.lesson) expect(plan.distinct).toBeGreaterThanOrEqual(STEP_DISTINCT);
     });
 
     it('fills a battle with different questions at every difficulty', () => {

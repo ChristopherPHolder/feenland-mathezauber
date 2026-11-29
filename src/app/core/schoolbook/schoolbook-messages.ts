@@ -1,3 +1,6 @@
+import { stepTitles } from './step-registry';
+import type { StepId } from './steps';
+
 /** Names for the Zahlenreise 2 lessons and chapters. German follows the book's own headings. */
 export const schoolbookEn = {
   schoolWorld: 'School book',
@@ -95,8 +98,10 @@ export const schoolbookEn = {
   zr198: 'Ready for Year 3 · part 1',
   zr200: 'Ready for Year 3 · part 2',
   zr202: 'Ready for Year 3 · part 3',
+  ...stepTitles('en'),
 };
-export type SchoolbookKey = keyof typeof schoolbookEn;
+/** The messages' keys, and every practice level's id for its name (spreads drop the pattern). */
+export type SchoolbookKey = keyof typeof schoolbookEn | StepId;
 type SchoolbookMessages = { readonly [K in SchoolbookKey]: string };
 
 export const schoolbookDe: SchoolbookMessages = {
@@ -195,6 +200,7 @@ export const schoolbookDe: SchoolbookMessages = {
   zr198: 'Fit für die 3. Klasse · Teil 1',
   zr200: 'Fit für die 3. Klasse · Teil 2',
   zr202: 'Fit für die 3. Klasse · Teil 3',
+  ...stepTitles('de'),
 };
 
 export const schoolbookEs: SchoolbookMessages = {
@@ -293,6 +299,7 @@ export const schoolbookEs: SchoolbookMessages = {
   zr198: 'Listos para tercero · parte 1',
   zr200: 'Listos para tercero · parte 2',
   zr202: 'Listos para tercero · parte 3',
+  ...stepTitles('es'),
 };
 
 export const schoolbookFr: SchoolbookMessages = {
@@ -391,4 +398,5 @@ export const schoolbookFr: SchoolbookMessages = {
   zr198: 'Prêts pour la suite · partie 1',
   zr200: 'Prêts pour la suite · partie 2',
   zr202: 'Prêts pour la suite · partie 3',
+  ...stepTitles('fr'),
 };

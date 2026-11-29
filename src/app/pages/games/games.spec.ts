@@ -51,9 +51,16 @@ describe('Games hub', () => {
     expect(page.querySelectorAll('section.game')).toHaveLength(1);
     expect(page.querySelector('section#zahlenreise-2')).toBeTruthy();
     expect(page.querySelector('nav.game-jump')).toBeNull();
+    // One pass over the page's links: a selector per lesson is slow on a page of 500 cards.
+    const links = new Map(
+      [...page.querySelectorAll<HTMLAnchorElement>('a[id]')].map((link) => [
+        link.id,
+        link.getAttribute('href') ?? '',
+      ]),
+    );
     for (const level of everyLevel.filter((entry) => entry.pages)) {
       const href = lessonGameLink(level.id, suggestedGame(level.id)).join('/');
-      expect(page.querySelector(`a#${level.id}[href^="${href}"]`), level.id).toBeTruthy();
+      expect(links.get(level.id)?.startsWith(href), level.id).toBe(true);
     }
   }, 20_000);
   it('sorts every game into topics, one tab each, opening the topic a child is on', async () => {
@@ -156,8 +163,11 @@ describe('Games hub', () => {
     // One list, no split: lessons and linked levels follow the book's pages.
     expect(panel.querySelectorAll('ol')).toHaveLength(1);
     const ids = [...panel.querySelectorAll('ol a')].map((link) => link.id);
-    expect(ids.indexOf('zr2-link-clock-1')).toBeLessThan(ids.indexOf('zr2-129'));
-    expect(ids.indexOf('zr2-129')).toBeLessThan(ids.indexOf('zr2-link-clock-2'));
+    expect(ids.indexOf('zr2-link-clock-1')).toBeLessThan(ids.indexOf('zr2-129-1'));
+    expect(ids.indexOf('zr2-129-1')).toBeLessThan(ids.indexOf('zr2-link-clock-2'));
+    // A lesson follows its practice levels, mixing them all.
+    expect(ids.indexOf('zr2-link-clock-4')).toBeLessThan(ids.indexOf('zr2-129-4'));
+    expect(ids.indexOf('zr2-129-4')).toBeLessThan(ids.indexOf('zr2-129'));
     const tab = page.querySelector('#zahlenreise-2-zrChapter6-tab .topic-meta')!;
     expect(tab.textContent).toContain(i.t('topicLevels', { n: ids.length }));
     // A wall level links into the walls with its level.

@@ -65,9 +65,12 @@ describe('lesson games', () => {
     const fed = playableLessons.filter((lesson) =>
       lessonGames(lesson.id).some((entry) => entry.game === 'crocodile'),
     );
-    // Reading, bundling, completing to 100 and rounding have no worked-out sums.
+    // Reading, bundling, completing to 100 and rounding have no worked-out sums. Practice
+    // levels with only a few short sums stay with the other games too.
     expect(
-      playableLessons.filter((lesson) => !fed.includes(lesson)).map((lesson) => lesson.id),
+      playableLessons
+        .filter((lesson) => !lesson.lesson && !fed.includes(lesson))
+        .map((lesson) => lesson.id),
     ).toEqual(['zr2-18', 'zr2-19', 'zr2-33', 'zr2-74', 'zr2-113', 'zr2-177']);
     for (const lesson of fed)
       expect(lessonComparisons(lesson.id, LESSON_SNACKS, seeded(1)), lesson.id).toHaveLength(

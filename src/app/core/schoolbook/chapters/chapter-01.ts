@@ -35,7 +35,7 @@ function partner(random: Random, max: number): number {
 }
 
 /** Within 10: sums, differences and the Zahlenhaus partner (6 = 4 + □). */
-const toTen: LessonPlan = {
+export const toTen: LessonPlan = {
   distinct: 150,
   formats: [
     // Tabellen: +3 to 4, 1, 5, 2, 7.
@@ -80,7 +80,7 @@ const toTen: LessonPlan = {
 };
 
 /** Within 20 without crossing ten: 13 + 4, 17 − 5, 15 + □ = 20, 9, 11, 13, 15, □. */
-const toTwenty: LessonPlan = {
+export const toTwenty: LessonPlan = {
   distinct: 200,
   formats: [
     format((r) => {
@@ -132,7 +132,7 @@ const toTwenty: LessonPlan = {
  * hours only as "eine Stunde später" on a clock, so h is left out of the sums.
  */
 const UNITS = ['kg', 'm', 'l', '€'] as const;
-const withUnits: LessonPlan = {
+export const withUnits: LessonPlan = {
   distinct: 200,
   formats: [
     format((r) => {
@@ -178,7 +178,7 @@ const withUnits: LessonPlan = {
 };
 
 /** Across ten both ways, with the book's strategies: split to ten, near doubles, +9 as +10 − 1. */
-const acrossTen: LessonPlan = {
+export const acrossTen: LessonPlan = {
   distinct: 150,
   formats: [
     format((r) => {
@@ -230,7 +230,7 @@ const acrossTen: LessonPlan = {
 };
 
 /** Mixed across ten: Rechenhäuser to 11–15, clever chains like 7 + 8 + 3 and 13 − 6 − 3. */
-const bothWays: LessonPlan = {
+export const bothWays: LessonPlan = {
   distinct: 200,
   formats: [
     ...acrossTen.formats.slice(0, 2),
@@ -263,7 +263,7 @@ const bothWays: LessonPlan = {
 };
 
 /** Counting in tens to 100: 40, 50, 60, □ and 7 T = □. */
-const inTens: LessonPlan = {
+export const inTens: LessonPlan = {
   distinct: 60,
   formats: [
     format((r) => {
@@ -285,7 +285,7 @@ const inTens: LessonPlan = {
 };
 
 /** Tens and ones: 4 T 6 O = □, 46 = □ T 6 O, and counting on in ones. */
-const tensAndOnes: LessonPlan = {
+export const tensAndOnes: LessonPlan = {
   distinct: 200,
   formats: [
     format((r) => {
@@ -310,7 +310,7 @@ const tensAndOnes: LessonPlan = {
 };
 
 /** Mathe-Check 1: a bit of everything in the chapter. */
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 300,
   formats: [
     toTwenty.formats[0]!,

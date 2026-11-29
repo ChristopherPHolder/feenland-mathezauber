@@ -7,7 +7,8 @@ import { format, int, LessonPlan, pick, q, Random } from '../formats';
  */
 
 /** Repeated addition: 1 + 1 + 1 for 3 ones. */
-const repeat = (n: number, times: number) => Array.from({ length: times }, () => n).join(' + ');
+export const repeat = (n: number, times: number) =>
+  Array.from({ length: times }, () => n).join(' + ');
 
 /** Ones from 1 to `max`, seldom 1: + 1 and − 1 alone make dull rounds. */
 function onesUpTo(random: Random, max: number): number {
@@ -15,7 +16,7 @@ function onesUpTo(random: Random, max: number): number {
 }
 
 /** 25 + 4: a two-digit number plus ones that stay below the next ten. */
-function plusOnes(random: Random): [number, number] {
+export function plusOnes(random: Random): [number, number] {
   // Mostly 21–97, now and then a teen like 12 + 6 as in the +6 table.
   const a = int(random, random() < 0.15 ? 1 : 2, 9) * 10 + int(random, 1, 7);
   return [a, onesUpTo(random, 9 - (a % 10))];
@@ -28,7 +29,7 @@ function minusOnes(random: Random): [number, number] {
 }
 
 /** 34 + 20: a two-digit number with ones, plus whole tens, at most 99. */
-function plusTens(random: Random): [number, number] {
+export function plusTens(random: Random): [number, number] {
   const a = int(random, 1, 8) * 10 + int(random, 1, 9);
   return [a, int(random, 1, 9 - Math.floor(a / 10)) * 10];
 }
@@ -40,7 +41,7 @@ function minusTens(random: Random): [number, number] {
 }
 
 /** 7 × 1 and the 1 table among the tables the class knows (p. 69). */
-const timesOne: LessonPlan = {
+export const timesOne: LessonPlan = {
   distinct: 100,
   formats: [
     // 1 Lege: 3 · 1, 8 · 1, 10 · 1.
@@ -98,7 +99,7 @@ const timesOne: LessonPlan = {
 };
 
 /** 8 × 0 and the 0 table next to the ones the class knows (p. 71). */
-const timesZero: LessonPlan = {
+export const timesZero: LessonPlan = {
   distinct: 150,
   formats: [
     // 2 Rechne: 8 · 0 = __, __ = 5 · 0.
@@ -150,7 +151,7 @@ const timesZero: LessonPlan = {
 };
 
 /** 25 + 4 and 76 − 2 by analogy with the small sum (pp. 72–73). */
-const noCrossing: LessonPlan = {
+export const noCrossing: LessonPlan = {
   distinct: 400,
   // Page 73 is part of the lesson: minus within the ten.
   knowledge: (known) => ({ ...known, minus: [...known.minus, 'mixed−ones'] }),
@@ -230,7 +231,7 @@ const noCrossing: LessonPlan = {
 };
 
 /** 46 + □ = 49 and 31 + □ = 40 (p. 74). */
-const fillUp: LessonPlan = {
+export const fillUp: LessonPlan = {
   distinct: 300,
   formats: [
     // 2 Rechne: 82 + __ = 89, 70 + __ = 79, 47 + __ = 48 (the gap first, so it is seldom 1).
@@ -274,7 +275,7 @@ const fillUp: LessonPlan = {
 };
 
 /** 34 + 20, 67 − 30 and the swap 20 + 27 = 27 + 20 (pp. 75–76). */
-const wholeTens: LessonPlan = {
+export const wholeTens: LessonPlan = {
   distinct: 400,
   // Page 76 is part of the lesson: minus whole tens.
   knowledge: (known) => ({ ...known, minus: [...known.minus, 'mixed−tens'] }),
@@ -359,7 +360,7 @@ const wholeTens: LessonPlan = {
 };
 
 /** [whole, children, each] for sharing a picture fairly between 2, 3 or 4 children (p. 79). */
-const PICTURE_SHARES: readonly (readonly [number, number, number])[] = [
+export const PICTURE_SHARES: readonly (readonly [number, number, number])[] = [
   ...[2, 3, 4, 5, 6].map((each) => [each * 2, 2, each] as const),
   ...[2, 3, 4].map((each) => [each * 3, 3, each] as const),
   ...[2, 3].map((each) => [each * 4, 4, each] as const),
@@ -374,7 +375,7 @@ const TABLE_SHARES: readonly (readonly [number, number, number])[] = [2, 5, 10].
 );
 
 /** Fair sharing, undoing it with a times sum, the division sign (pp. 79–82). */
-const sharing: LessonPlan = {
+export const sharing: LessonPlan = {
   distinct: 140,
   // The lesson runs to page 82: page 81 brings the sign and sharing by 2, 5 and 10, and page 80
   // gathers the shares back in with a times sum like 3 · 4 = 12.
@@ -422,7 +423,7 @@ const sharing: LessonPlan = {
 };
 
 /** Mathe-Check 4 (p. 84): the chapter mixed. */
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 400,
   formats: [
     // 2 Story to times sum: 6 · 0, 4 · 5, 5 · 1.
