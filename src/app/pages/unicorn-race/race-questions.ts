@@ -526,6 +526,18 @@ function product(random: Random, row: number, other: number, hidden: boolean): F
     : { text: `${other} × ${row}`, answer: row * other };
 }
 const TOP_ROWS = [6, 7, 8, 9];
+/**
+ * The top of a track's own rows without going past its largest product: a row times the
+ * biggest factors (3 to 9) that keep the product from 18 up to the limit, so 5 × 6 and 3 × 9
+ * for tables to 30, never 5 × 8.
+ */
+function topOfRows(random: Random, rows: readonly number[], maxProduct: number): Fact {
+  const row = pick(random, rows);
+  const others = [3, 4, 5, 6, 7, 8, 9].filter(
+    (other) => row * other >= 18 && row * other <= maxProduct,
+  );
+  return product(random, row, pick(random, others), false);
+}
 /** The one-digit step that crosses a ten: 47 + 8 or 63 − 7. */
 function stretchTens(random: Random): Fact {
   if (random() < 0.5) {
@@ -658,11 +670,11 @@ function stretchFact(random: Random, skill: RaceSkill): Fact {
     case 'twoDigit':
       return stretchTwoDigit(random);
     case 'easyTimes':
-      // The far end of its own rows: 2, 5 and 10 times 6 to 9.
-      return product(random, pick(random, [2, 5, 10]), pick(random, TOP_ROWS), false);
+      // The top of its own rows, still at most 30: 2 × 9, 5 × 6, 10 × 3.
+      return topOfRows(random, [2, 5, 10], 30);
     case 'times34':
-      // 3 and 4 times 6 to 9.
-      return product(random, pick(random, [3, 4]), pick(random, TOP_ROWS), false);
+      // The top of the 3 and 4 rows, still at most 30: 3 × 9, 4 × 7.
+      return topOfRows(random, [3, 4], 30);
     case 'shareEasy':
       // Sharing by 2 and 5 with an answer of 6 to 9: 45 ÷ 5.
       return share(random, [2, 5], TOP_ROWS);

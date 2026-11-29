@@ -341,16 +341,16 @@ describe('race questions', () => {
         const carries = text.includes('+') ? (a % 10) + (b % 10) > 9 : a % 10 < b % 10;
         return !carries && a >= 20 && b >= 20;
       });
+      // The top of their own rows, but never past the product limit of 30 their tracks keep.
       all(
         'easyTimes',
-        (text) =>
-          numbers(text).some((n) => [2, 5, 10].includes(n)) &&
-          numbers(text).some((n) => n >= 6 && n <= 9),
+        (text, answer) =>
+          numbers(text).some((n) => [2, 5, 10].includes(n)) && answer >= 18 && answer <= 30,
       );
       all(
         'times34',
-        (text) =>
-          numbers(text).some((n) => n === 3 || n === 4) && numbers(text).some((n) => n >= 6),
+        (text, answer) =>
+          numbers(text).some((n) => n === 3 || n === 4) && answer >= 18 && answer <= 30,
       );
       all(
         'shareEasy',

@@ -58,8 +58,8 @@ When her form on a track is at the ceiling and she still beats the capped rivals
 | `crossTen`      | Both numbers 6–9: 7 + 8, 16 − 9                                                   |
 | `plusMinus100`  | A one-digit step across a ten: 47 + 8, 63 − 7                                     |
 | `twoDigit`      | Still no carrying, both numbers at least 20: 45 + 34, 87 − 43                     |
-| `easyTimes`     | 2, 5 and 10 times 6–9: 5 × 8                                                      |
-| `times34`       | 3 and 4 times 6–9: 4 × 7                                                          |
+| `easyTimes`     | Products of 18–30 in the 2, 5 and 10 rows: 2 × 9, 5 × 6, 10 × 3                   |
+| `times34`       | Products of 18–30 in the 3 and 4 rows: 3 × 9, 4 × 7                               |
 | `shareEasy`     | Sharing by 2 and 5 with an answer of 6–9: 45 ÷ 5                                  |
 | `missingFactor` | A hidden factor of 5–10 in the 3 and 4 rows: 3 × ? = 27                           |
 | `times6789`     | Both factors 6–9: 7 × 8                                                           |
