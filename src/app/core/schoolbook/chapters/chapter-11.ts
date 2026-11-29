@@ -61,7 +61,7 @@ const purse = format((r) => {
     : q(`${coins.map((c) => `${c} €`).join(' + ')} = □ €`, total);
 }, 'medium');
 
-const fit1: LessonPlan = {
+export const fit1: LessonPlan = {
   distinct: 1300,
   knowledge: (known) => ({ ...known, max: 100 }),
   formats: [plus, minus, timesWithOne, share, rounding, onTheLine, purse, missingStart],
@@ -122,7 +122,7 @@ const namedPlaces = format((r) => {
   return kind === 1 ? q(`${t} T ${o} O = □`, t * 10 + o) : q(`${o} O + ${t} T = □`, t * 10 + o);
 }, 'medium');
 
-const fit2: LessonPlan = {
+export const fit2: LessonPlan = {
   distinct: 1500,
   formats: [
     plus,
@@ -189,7 +189,7 @@ const writeNumbers = format((r) => {
     : q(`${h} H ${t} T ${o} O = □`, h * 100 + t * 10 + o);
 });
 
-const fit3: LessonPlan = {
+export const fit3: LessonPlan = {
   distinct: 1300,
   formats: [
     plus,

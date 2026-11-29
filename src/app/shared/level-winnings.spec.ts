@@ -50,7 +50,9 @@ describe('LevelWinnings', () => {
   it('leads a game played from the school book on to the next card of the chapter', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const router = TestBed.inject(Router);
-    const [first, second] = bookChapters(worlds).get(1)!;
+    const stops = bookChapters(worlds).get(1)!;
+    const at = stops.findIndex((stop) => stop.id === 'zr2-8-1');
+    const [first, second] = [stops[at], stops[at + 1]];
     await router.navigateByUrl('/book');
     await router.navigateByUrl(router.createUrlTree([...first!.link]));
     TestBed.inject(CompletionService).finish({

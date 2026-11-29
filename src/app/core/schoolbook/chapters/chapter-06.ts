@@ -111,7 +111,7 @@ const euros = format((r) => {
   return b < a && minusFits(a, b) ? q(`${a} € − ${b} € = □ €`, a - b) : null;
 }, 'medium');
 
-const money: LessonPlan = {
+export const money: LessonPlan = {
   distinct: 500,
   formats: [centsToEuro, purseSum, purseToEuro, coinTimes, euros, longPurseToEuro],
 };
@@ -192,7 +192,7 @@ const towers = format((r) => {
     : q(`${a} × 3 + ${b} × 3 = □`, (a + b) * 3);
 }, 'hard');
 
-const threeTable: LessonPlan = {
+export const threeTable: LessonPlan = {
   distinct: 150,
   formats: [
     timesThree,
@@ -285,7 +285,7 @@ const trees = format((r) => {
     : q(`${n} × ${table} ÷ ${by} = □`, product / by);
 }, 'hard');
 
-const timesAndSharing: LessonPlan = {
+export const timesAndSharing: LessonPlan = {
   distinct: 480,
   formats: [
     mixedTimes,
@@ -374,7 +374,7 @@ const hourAndMinutes = format((r) => {
   ]);
 }, 'hard');
 
-const time: LessonPlan = {
+export const time: LessonPlan = {
   distinct: 250,
   formats: [toHourInFives, halvesAndQuarters, toHourAnyMinute, toMinute, hourMinus, hourAndMinutes],
 };
@@ -404,7 +404,7 @@ const mushroom = format((r) => {
   return r() < 0.5 ? q(`${n * 4} ÷ 4 = □`, n) : q(`□ ÷ 4 = ${n}`, n * 4);
 }, 'medium');
 
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 600,
   formats: [
     centsToEuro,

@@ -74,7 +74,7 @@ const sameDifference = format((r) => {
   return q(`${c} − ${b} = ${c + more} − □`, b + more);
 }, 'hard');
 
-const mixedNoCrossing: LessonPlan = {
+export const mixedNoCrossing: LessonPlan = {
   distinct: 2000,
   formats: [
     plusMixed,
@@ -157,7 +157,7 @@ const tenStart = format((r) => {
   return n ? q(`□ − ${n} = ${ten - n}`, ten) : null;
 }, 'hard');
 
-const tensMinus: LessonPlan = {
+export const tensMinus: LessonPlan = {
   distinct: 1200,
   formats: [
     tenMinusOnes,
@@ -250,7 +250,7 @@ const fillFirst = format((r) => {
     : q(`${a} + ${b} = □ + ${b - fill}`, a + fill);
 }, 'hard');
 
-const plusCrossingTen: LessonPlan = {
+export const plusCrossingTen: LessonPlan = {
   distinct: 950,
   formats: [
     plusCrossing,
@@ -380,7 +380,7 @@ const pumpkin = format(
   'hard',
 );
 
-const weights: LessonPlan = {
+export const weights: LessonPlan = {
   distinct: 650,
   formats: [dagToKilo, weightSet, leftover, balance, weightTimes, missingWeight, pumpkin],
   // The lesson runs to p. 148; multiplying whole-ten weights (3 × 20 dag) starts on p. 147.
@@ -407,7 +407,7 @@ const flourSack = format((r) => {
   return taken ? q(`${sack} dag − ${taken} dag = □ dag`, sack - taken) : null;
 }, 'medium');
 
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 1500,
   formats: [
     plusMixed,

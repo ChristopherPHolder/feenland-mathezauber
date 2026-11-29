@@ -80,7 +80,7 @@ const missingTen = format((r) => {
   return q(`□ × 10 = ${n * 10}`, n);
 });
 
-const tableOfTen: LessonPlan = {
+export const tableOfTen: LessonPlan = {
   distinct: 220,
   formats: [
     timesTen,
@@ -154,7 +154,7 @@ const between = format((r) => {
   return q(`${n - 1} < □ < ${n + 1}`, n);
 });
 
-const tensAndOnes: LessonPlan = {
+export const tensAndOnes: LessonPlan = {
   distinct: 600,
   formats: [
     tensOnes,
@@ -207,7 +207,7 @@ function oneStep(moves: readonly Move[]) {
 const neighbours = oneStep([1, -1]);
 const rowsAboveBelow = oneStep([10, -10]);
 
-const hundredSquareLesson: LessonPlan = {
+export const hundredSquareLesson: LessonPlan = {
   distinct: 1200,
   formats: [
     neighbours,
@@ -256,7 +256,7 @@ const backToTen = format((r) => {
   return q(`${n} − ${n % 10} = □`, n - (n % 10));
 });
 
-const plusMinusTo100: LessonPlan = {
+export const plusMinusTo100: LessonPlan = {
   distinct: 900,
   // The lesson covers both pages: page 50 takes the ones away back to the whole ten.
   knowledge: () => knowledgeAt(50),
@@ -325,7 +325,7 @@ const fiveEuro = format((r) => {
   return r() < 0.5 ? q(`${n} × 5 € = □ €`, n * 5) : q(`□ × 5 € = ${n * 5} €`, n);
 });
 
-const tableOfFive: LessonPlan = {
+export const tableOfFive: LessonPlan = {
   distinct: 140,
   formats: [
     timesFive,
@@ -414,7 +414,7 @@ const betweenUnits = format((r) => {
   return q(`${d} dm < □ cm < ${d * 10 + 2} cm`, d * 10 + 1);
 }, 'hard');
 
-const lengths: LessonPlan = {
+export const lengths: LessonPlan = {
   distinct: 700,
   formats: [
     metreFacts,
@@ -473,7 +473,7 @@ const lengths: LessonPlan = {
 // ---------------------------------------------------------------------------------------------
 // Pages 67–68: Kopfnüsse in the Hunderterfeld and Mathe-Check 3.
 
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 1000,
   formats: [
     timesFive,
