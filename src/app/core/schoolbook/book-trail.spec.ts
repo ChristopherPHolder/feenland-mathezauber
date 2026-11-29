@@ -81,6 +81,27 @@ describe('Book trail', () => {
     expect(trail.stop()?.id).toBe(chapter1[2]!.id);
   });
 
+  it("sends a finished round past later cards to the next one, not the game's own next level", async () => {
+    await go('/book');
+    await go(url(chapter1[0]!));
+    finish(chapter1[0]!);
+    // A later card of the chapter, as a game's own "next level" can be, skips nothing.
+    await go(url(chapter1[3]!));
+    expect(router.url).toBe(url(chapter1[1]!));
+    expect(TestBed.inject(BookTrail).stop()?.id).toBe(chapter1[1]!.id);
+  });
+
+  it('follows the walls from one book level to the next by the query alone', async () => {
+    const chapter9 = bookChapters(worlds).get(9)!;
+    const index = chapter9.findIndex((stop) => stop.id === 'zr2-link-number-wall-4');
+    expect(chapter9[index + 1]?.id).toBe('zr2-link-number-wall-10');
+    await go('/book');
+    await go(url(chapter9[index]!));
+    await go(url(chapter9[index + 1]!));
+    expect(router.url).toBe('/adventure/number-wall?level=10');
+    expect(TestBed.inject(BookTrail).stop()?.id).toBe('zr2-link-number-wall-10');
+  });
+
   it('returns to the book after the last card of a chapter', async () => {
     const last = chapter1.at(-1)!;
     await go('/book');

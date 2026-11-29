@@ -72,7 +72,13 @@ export class BookTrail {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        if (this.current() !== null && !this.inGame()) this.set(null);
+        const stop = this.stop();
+        if (!stop) return;
+        if (!this.inGame()) return this.set(null);
+        // A change of the query alone (the walls' `?level=4` → `?level=10`) passes no guard, so
+        // the card it landed on is picked up here.
+        const card = this.stopAt(this.router.parseUrl(this.router.url), stop.chapter);
+        if (card && card !== stop) this.set(card.id);
       });
   }
 
@@ -91,10 +97,13 @@ export class BookTrail {
     const stop = this.stop();
     if (!stop) return true;
     if (pathOf(to) === '/games') return this.bookTree(stop);
-    // Another card of the chapter, like the walls' or the winnings' "next in the book".
     const card = this.stopAt(to, stop.chapter);
-    if (card) {
-      if (card !== stop) this.set(card.id);
+    if (card === stop) return true;
+    // Another card of the chapter while playing, or the next one after the round (the winnings'
+    // or the walls' "next in the book"). After the round, any other level, even a later card of
+    // the chapter like the clock's own next level, still goes to the next card.
+    if (card && (!this.finished() || card === this.next())) {
+      this.set(card.id);
       return true;
     }
     if (!this.finished() || !this.isLevel(to)) return true;
