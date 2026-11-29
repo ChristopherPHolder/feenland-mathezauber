@@ -14,6 +14,7 @@ export type RaceSound =
   | 'win'
   | 'finish'
   | 'best'
+  | 'photo'
   | 'pick'
   | 'buy';
 
@@ -167,6 +168,14 @@ export class RaceSounds extends SoundEffects {
         synth.drum('triangle', o, t + 0.3, 0.8);
         sparkle(b, t + 0.35, r, 8);
         return 1;
+      case 'photo':
+        // A photo finish: the camera's click-clack on the line and a glint of sparkles.
+        synth.hiss(o, t, 0.04, 3600, 0.12, 'highpass', 0.8, 0.002);
+        synth.drum('woodblock', o, t, 0.5);
+        synth.hiss(o, t + 0.09, 0.07, 2400, 0.1, 'bandpass', 1.2, 0.002);
+        synth.note('glock', o, t + 0.12, r + 24, 0.3, 0.7);
+        sparkle(b, t + 0.15, r, 5);
+        return 0.6;
       case 'pick':
         // The Stable: a bright pop for every change.
         synth.slide(o, t, 0.08, 500, 1100, 0.05);

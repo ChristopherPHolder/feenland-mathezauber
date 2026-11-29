@@ -39,7 +39,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Glass Workshop   | 5 windows or towers and a showpiece (fewer on the piece levels)  | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model) |
 | The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
 
-The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes). A track's six heats are its sub-levels.
+The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
 Round lengths are data, not code paths: `snacks` on each crocodile stage, `walls` in each wall level's rules, and `STAGE_QUESTIONS` for the castle.
 
@@ -102,7 +102,7 @@ Every wall is checked to have exactly one solution. Missing-brick patterns are `
 | Castle · missing numbers | missing numbers · hard tables to 9 × 9 (7 × 8, 6 × ? = 54) · two-digit across a ten 37 + 25 · sharing to 100 (42 ÷ 6) · castle cup (mixed) |
 | Rainbow · everything     | every table to 10 × 10 · carrying, filling up to a ten 46 + ? = 80 and halves · grand prix (all of it, 63 ÷ 9)                             |
 
-A cup's keepsake needs three of its tracks finished, so the keepsakes children already earned stay theirs now that cups have four or five tracks. Maths that is slower than the rest of its cup gets an `ease` on its track (sharing to 100 has 0.9, the hard tables 0.93, both with a shorter length), so the rivals stay a fair race. Later cups have slower sums, so their tracks are shorter in units (200–220 against the sky cup's 220) to keep every heat inside 60–90 seconds for a child who needs about four seconds a sum. The shadow's par is set for Normal; Relaxed gives it 30% more time and Fast 30% less.
+A cup's keepsake needs three of its tracks finished, so the keepsakes children already earned stay theirs now that cups have four or five tracks. Maths that is slower than the rest of its cup gets an `ease` on its track (sharing to 100 has 0.9, the hard tables 0.93, both with a shorter length), so the rivals stay a fair race. Later cups have slower sums, so their tracks are shorter in units (200–220 against the sky cup's 220) to keep every heat inside 60–90 seconds for a child who needs about four seconds a sum. The shadow's par is set for Normal; Relaxed gives it 30% more time and Fast 30% less. Auto, the pace a child races at unless one of the three is picked, sets the rivals and the shadow from her time over par instead, and may ask stretch sums from the harder end of a track's skill; see [Auto pace](games/unicorn-race-flow.md).
 
 ### The Treasure Lock: 9 levels (`pages/treasure-lock/lock-puzzles.ts`)
 

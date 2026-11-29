@@ -3,7 +3,14 @@ import { lessonKnowledge, lessonRound } from '../../core/schoolbook/schoolbook';
 import { beyond } from '../../core/schoolbook/statement';
 import { lessonById } from '../../core/schoolbook/syllabus';
 import { CUP_EASE, paces } from './race';
-import { lessonCup, lessonDeck, LESSON_LENGTH, lessonStage, raceLesson } from './race-lesson';
+import {
+  lessonCup,
+  lessonDeck,
+  lessonDifficulty,
+  LESSON_LENGTH,
+  lessonStage,
+  raceLesson,
+} from './race-lesson';
 
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
@@ -57,6 +64,24 @@ describe('race lessons', () => {
       expect(asked.text).toBe(question.text);
       expect(asked.answer).toBe(question.answer);
     }
+  });
+
+  it('picks the Auto round from her overall form: easy while she takes her time, hard once quick', () => {
+    expect(lessonDifficulty('auto')).toBe('medium');
+    expect(lessonDifficulty('auto', 1.4)).toBe('easy');
+    expect(lessonDifficulty('auto', 0.9)).toBe('medium');
+    expect(lessonDifficulty('auto', 0.6)).toBe('hard');
+    // A fixed pace decides for itself.
+    expect(lessonDifficulty('relaxed', 0.5)).toBe('easy');
+    expect(lessonDifficulty('fast', 1.5)).toBe('hard');
+    const round = lessonRound('zr2-120', 'hard', seeded(5));
+    const next = lessonDeck('zr2-120', 'auto', seeded(5), 0.6);
+    for (const question of round) expect(next()!.text).toBe(question.text);
+  });
+
+  it('gives a lesson the star cup’s par, so her form there means what it means on a track', () => {
+    const stage = lessonStage(lessonById('zr2-120')!);
+    expect(stage.parMs).toBe(Math.round(LESSON_LENGTH * 0.38) * 1000);
   });
 
   it('races a lesson as one daytime race, tuned like the star cup in any scenery', () => {

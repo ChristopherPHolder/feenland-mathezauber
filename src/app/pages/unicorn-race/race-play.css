@@ -342,6 +342,7 @@
   color: var(--race-violet-ink);
 }
 .new-best,
+.photo-finish,
 .mastered {
   white-space: nowrap;
   padding: 2px 10px;
@@ -353,6 +354,10 @@
 .mastered {
   background: var(--race-lilac);
   color: var(--race-violet-ink);
+}
+.photo-finish {
+  background: var(--pink-ground);
+  color: var(--pink-deep);
 }
 .save-failed {
   color: var(--amber-ink);

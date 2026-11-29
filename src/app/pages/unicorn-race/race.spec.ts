@@ -3,13 +3,19 @@ import {
   createRace as createRaceFrom,
   CRUISE,
   finalSparkles,
+  finishMarginMs,
+  friends,
   gapTo,
   inFinalStretch,
   isMastered,
+  isPhotoFinish,
   MAX_SPEED,
   Pace,
+  PHOTO_BONUS,
+  PHOTO_FINISH_MS,
   playerPlace,
   racer,
+  RacerId,
   raceStars,
   standings,
   STUMBLE_MS,
@@ -24,7 +30,20 @@ const stage = (level: RaceLevel, heat: HeatNumber) =>
   );
 /** A track's warm-up heat unless a heat is named: heat 2 is a chase, 3 a shadow run, 6 the final. */
 const createRace = (pace: Pace, level: RaceLevel, bestMs?: number, heat: HeatNumber = 1) =>
-  createRaceFrom(pace, stage(level, heat), bestMs);
+  createRaceFrom(pace, stage(level, heat), bestMs, { random: fixed });
+function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/** The friends by speed, keenest first. */
+const keenest = (race: ReturnType<typeof createRace>): RacerId[] =>
+  [...friends].sort((a, b) => racer(race, b).speed - racer(race, a).speed);
 function run(state: ReturnType<typeof createRace>, ms: number) {
   for (let elapsed = 0; elapsed < ms; elapsed += 100) state = tick(state, 100, fixed);
   return state;
@@ -34,7 +53,7 @@ describe('unicorn race engine', () => {
     const race = createRace('normal', 1);
     expect(race.racers.map((racer) => racer.position)).toEqual([0, 0, 0, 0]);
     expect(racer(race, 'player').speed).toBe(CRUISE);
-    expect(racer(race, 'cloud').speed).toBeGreaterThan(racer(race, 'peach').speed);
+    expect(new Set(friends.map((id) => racer(race, id).speed)).size).toBe(3);
     expect(playerPlace(race)).toBe(1);
   });
   it('keeps every racer moving on its own, even without an answer', () => {
@@ -43,7 +62,8 @@ describe('unicorn race engine', () => {
     // The rivals run at different speeds, so they spread out instead of moving as one block.
     const positions = race.racers.map((racer) => racer.position);
     expect(new Set(positions.map((position) => position.toFixed(1))).size).toBe(4);
-    expect(racer(race, 'cloud').position).toBeGreaterThan(racer(race, 'peach').position);
+    const [first, , last] = keenest(race);
+    expect(racer(race, first).position).toBeGreaterThan(racer(race, last).position);
   });
   it('speeds the unicorn up with each right answer and sprints her forward', () => {
     let race = createRace('normal', 1);
@@ -142,7 +162,7 @@ describe('unicorn race engine', () => {
     race = run(race, 20000);
     const order = standings(race);
     expect(order.map((entry) => entry.place)).toEqual([1, 2, 3, 4]);
-    expect(order[0].id).toBe('cloud');
+    expect(order[0].id).toBe(keenest(race)[0]);
     expect(order[3].id).toBe('player');
   });
   it('makes a longer race last about a minute of steady answering', () => {
@@ -259,5 +279,184 @@ describe('unicorn race engine', () => {
     expect(createRace('fast', 13, undefined, 3).shadowMs).toBe(Math.round(par * 0.7));
     expect(createRace('relaxed', 13, 50000, 3).shadowMs).toBe(50000);
     expect(createRace('fast', 13, 30000, 3).shadowMs).toBe(30000);
+  });
+  it('draws who is keen, steady and dreamy for every race, at the speeds a fixed pace always had', () => {
+    const first: Partial<Record<RacerId, number>> = {};
+    const orders = new Set<string>();
+    for (let seed = 0; seed < 300; seed++) {
+      const race = createRaceFrom('normal', stage(1, 4), undefined, { random: seeded(seed) });
+      const order = keenest(race);
+      first[order[0]] = (first[order[0]] ?? 0) + 1;
+      orders.add(order.join());
+      // Whoever is keenest runs at exactly the pace's speed; the others keep the old spread.
+      const speeds = order.map((id) => racer(race, id).speed);
+      expect(speeds[0]).toBeCloseTo(3.3 * 1.05, 10);
+      expect(speeds[1] / speeds[0]).toBeCloseTo(0.88, 10);
+      expect(speeds[2] / speeds[0]).toBeCloseTo(0.76, 10);
+    }
+    expect(orders.size).toBe(6);
+    for (const id of friends) {
+      expect(first[id]).toBeGreaterThan(70);
+      expect(first[id]).toBeLessThan(130);
+    }
+    // The same random gives the same race, so a test or a replay can pin it.
+    const again = () => createRaceFrom('fast', stage(3, 1), undefined, { random: seeded(42) });
+    expect(again()).toEqual(again());
+  });
+  it('gives every rival its own rhythm, drawn afresh for each race', () => {
+    const one = createRaceFrom('normal', stage(1, 1), undefined, { random: seeded(1) });
+    const two = createRaceFrom('normal', stage(1, 1), undefined, { random: seeded(2) });
+    for (const id of friends) {
+      expect(racer(one, id).phase).toBeGreaterThanOrEqual(0);
+      expect(racer(one, id).phase).toBeLessThan(Math.PI * 2);
+      expect(racer(one, id).phase).not.toBe(racer(two, id).phase);
+    }
+    expect(racer(one, 'player').phase).toBeUndefined();
+  });
+  it('keeps the fixed paces as they were: speeds by pace and cup, and the old catch-up steps', () => {
+    expect(racer(createRace('relaxed', 1), keenest(createRace('relaxed', 1))[0]).speed).toBeCloseTo(
+      2.0 * 0.85,
+    );
+    const castle = createRace('fast', 11, undefined, 4);
+    expect(racer(castle, keenest(castle)[0]).speed).toBeCloseTo(4.9 * 0.765 * 1.05 * 0.93);
+    expect(racer(createRace('normal', 2, undefined, 2), 'storm').speed).toBeCloseTo(3.3 * 0.86);
+    // A friend more than 40 units behind pushes by 15%, one more than 40 ahead eases by 15%.
+    const race = createRace('normal', 1, undefined, 4);
+    const lead = keenest(race)[0];
+    const moved = (gap: number) => {
+      const placed = {
+        ...race,
+        racers: race.racers.map((current) =>
+          current.id === 'player'
+            ? { ...current, position: 100 - gap }
+            : { ...current, position: 100 },
+        ),
+      };
+      return racer(tick(placed, 100, fixed), lead).position - 100;
+    };
+    expect(moved(-41) / moved(0)).toBeCloseTo(1.15, 5);
+    expect(moved(41) / moved(0)).toBeCloseTo(0.85, 5);
+    expect(moved(39)).toBe(moved(0));
+    expect(moved(-39)).toBe(moved(0));
+  });
+  it('sets the Auto rivals from the planned time, with the three friends close together', () => {
+    const race = createRaceFrom('auto', stage(1, 4), undefined, { rivalMs: 50_000, random: fixed });
+    const [first, second, third] = keenest(race).map((id) => racer(race, id).speed);
+    expect(first).toBeCloseTo(race.length / 50);
+    expect(second / first).toBeCloseTo(0.95);
+    expect(third / first).toBeCloseTo(0.9);
+    // Each friend has a slightly better or worse day, but the keenest is always on the plan.
+    for (let seed = 0; seed < 100; seed++) {
+      const drawn = createRaceFrom('auto', stage(1, 4), undefined, {
+        rivalMs: 50_000,
+        random: seeded(seed),
+      });
+      const speeds = keenest(drawn).map((id) => racer(drawn, id).speed);
+      expect(speeds[0]).toBeCloseTo(drawn.length / 50, 10);
+      expect(speeds[2] / speeds[0]).toBeGreaterThan(0.82);
+    }
+    // Storm is given the same time from his head start to the gate.
+    const chase = createRaceFrom('auto', stage(1, 2), undefined, {
+      rivalMs: 40_000,
+      random: fixed,
+    });
+    expect(racer(chase, 'storm').speed).toBeCloseTo((chase.length - chase.headStart) / 40);
+    expect(chase.headStart).toBe(Math.round(chase.length * 0.15));
+    // The shadow runs the planned time, or her best once that is quicker.
+    const shadow = (bestMs?: number) =>
+      createRaceFrom('auto', stage(1, 3), bestMs, { rivalMs: 61_234, random: fixed }).shadowMs;
+    expect(shadow()).toBe(61_234);
+    expect(shadow(50_000)).toBe(50_000);
+    expect(shadow(70_000)).toBe(61_234);
+    // Without a plan, Auto runs for a child exactly on par.
+    const unplanned = createRaceFrom('auto', stage(1, 4), undefined, { random: fixed });
+    expect(racer(unplanned, keenest(unplanned)[0]).speed).toBeCloseTo(
+      unplanned.length / (stage(1, 4).parMs / 1000),
+    );
+  });
+  it('keeps an Auto race close: rivals ahead ease off, rivals behind push, gently and bounded', () => {
+    const race = createRaceFrom('auto', stage(1, 4), undefined, { rivalMs: 60_000, random: fixed });
+    const lead = keenest(race)[0];
+    const moved = (gap: number) => {
+      const placed = {
+        ...race,
+        racers: race.racers.map((current) =>
+          current.id === 'player'
+            ? { ...current, position: 100 - gap }
+            : { ...current, position: 100 },
+        ),
+      };
+      return racer(tick(placed, 100, fixed), lead).position - 100;
+    };
+    const level = moved(0);
+    expect(moved(5)).toBeLessThan(level);
+    expect(moved(10)).toBeLessThan(moved(5));
+    expect(moved(-5)).toBeGreaterThan(level);
+    expect(moved(-10)).toBeGreaterThan(moved(-5));
+    // However far apart they are, a rival never eases or pushes by more than about a fifth.
+    expect(moved(200) / level).toBeCloseTo(0.78, 5);
+    expect(moved(-200) / level).toBeCloseTo(1.18, 5);
+  });
+  it('never lets the catch-up cancel an answer: answering faster always finishes further ahead', () => {
+    const finish = (everyMs: number) => {
+      let race = createRaceFrom('auto', stage(7, 4), undefined, { rivalMs: 60_000, random: fixed });
+      while (!race.done && race.elapsedMs < 300_000) race = run(answer(race, true), everyMs);
+      return { ms: race.elapsedMs, margin: finishMarginMs(race) };
+    };
+    const speeds = [5000, 4000, 3200, 2500, 2000, 1500].map(finish);
+    for (let index = 1; index < speeds.length; index++) {
+      expect(speeds[index].ms).toBeLessThan(speeds[index - 1].ms);
+      expect(speeds[index].margin).toBeGreaterThan(speeds[index - 1].margin);
+    }
+  });
+  it('measures a chase against the head start Storm has left, so he is not eased at the gun', () => {
+    const chase = createRaceFrom('auto', stage(1, 2), undefined, {
+      rivalMs: 40_000,
+      random: fixed,
+    });
+    const storm = racer(chase, 'storm');
+    const step = racer(tick(chase, 100, fixed), 'storm').position - storm.position;
+    // On the starting line he is exactly his head start ahead: that is the plan, not a lead.
+    expect(step).toBeCloseTo(storm.speed * 0.1 * (1 - 0.018 * (0 - 1.5 * 0.1)), 2);
+  });
+  it('knows how far apart the finish was, and calls a win by a nose a photo finish', () => {
+    const finish = (rivalMs: number) => {
+      let race = createRaceFrom('auto', stage(1, 1), undefined, { rivalMs, random: fixed });
+      while (!race.done && race.elapsedMs < 300_000) race = run(answer(race, true), 2000);
+      return race;
+    };
+    const easy = finish(120_000);
+    expect(playerPlace(easy)).toBe(1);
+    expect(finishMarginMs(easy)).toBeGreaterThan(PHOTO_FINISH_MS);
+    expect(isPhotoFinish(easy)).toBe(false);
+    expect(finalSparkles(easy)).toBe(easy.sparkles + 50);
+    const lost = finish(15_000);
+    expect(playerPlace(lost)).toBeGreaterThan(1);
+    expect(finishMarginMs(lost)).toBeLessThan(0);
+    expect(isPhotoFinish(lost)).toBe(false);
+    // Somewhere between the two the rivals are right on her heels.
+    const close = Array.from({ length: 120 }, (_, index) => finish(15_000 + index * 500)).find(
+      (race) => playerPlace(race) === 1 && finishMarginMs(race) < PHOTO_FINISH_MS,
+    );
+    expect(close).toBeDefined();
+    expect(isPhotoFinish(close!)).toBe(true);
+    expect(finalSparkles(close!)).toBe(close!.sparkles + 50 + PHOTO_BONUS);
+    // A beaten shadow is measured on its own time, and a race still running has no finish.
+    let shadow = createRaceFrom('auto', stage(1, 3), undefined, {
+      rivalMs: 200_000,
+      random: fixed,
+    });
+    expect(finishMarginMs(shadow)).toBe(0);
+    expect(isPhotoFinish(shadow)).toBe(false);
+    while (!shadow.done) shadow = run(answer(shadow, true), 2000);
+    expect(finishMarginMs(shadow)).toBe(200_000 - shadow.elapsedMs);
+  });
+  it('remembers the longest wait for an answer', () => {
+    let race = createRace('normal', 1);
+    race = run(race, 3000);
+    race = run(answer(race, true), 17_000);
+    race = run(answer(race, true), 2000);
+    expect(race.longestWaitMs).toBe(17_000);
+    expect(race.sinceAnswerMs).toBe(2000);
   });
 });

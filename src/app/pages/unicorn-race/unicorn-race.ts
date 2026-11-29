@@ -31,10 +31,12 @@ import {
   gapTo,
   inFinalStretch,
   isMastered,
+  isPhotoFinish,
   isRainbow,
   LINEUP,
   Pace,
   paces,
+  PHOTO_BONUS,
   playerPlace,
   RaceState,
   RacerId,
@@ -61,12 +63,14 @@ import {
   raceTracks,
   Sky,
   stageFor,
+  STRETCH_SHARE,
   TOTAL_HEATS,
   TOTAL_STAGES,
   trackAfter,
   trackPosition,
 } from './race-questions';
 import { lessonDeck, lessonRaceQuestion, lessonStage, raceLesson } from './race-lesson';
+import { planRace, RacePlan } from './race-form';
 import { RaceOverview } from './race-overview';
 import { MissedSum, missSum, takeDue } from './race-retry';
 import { RaceScene } from './race-scene';
@@ -227,12 +231,19 @@ export class UnicornRace {
   private asked = 0;
   /** A lesson's sums, drawn round after round for as long as the race runs. */
   private lessonSums?: () => RaceQuestion | undefined;
+  /** Auto: how this race's rivals were set from the child's form. */
+  private plan?: RacePlan;
   protected readonly feedback = signal<Feedback>({ kind: 'idle' });
   protected readonly countdown = signal<string | null>(null);
   protected readonly announcement = signal('');
   protected readonly finishPlace = signal<1 | 2 | 3 | 4>(4);
   protected readonly finishStars = signal<1 | 2 | 3>(1);
   protected readonly newBest = signal(false);
+  /** She ran her best form yet on this track, whichever heat it was. */
+  protected readonly personalBest = signal(false);
+  /** She won by a nose: the camera flashes on the line and the card shows the bonus. */
+  protected readonly photoFinish = signal(false);
+  protected readonly photoBonus = PHOTO_BONUS;
   protected readonly saveFailed = signal(false);
   /** Cups and sparkles could not be stored; stars still were, so the party stays open. */
   protected readonly cupsFailed = signal(false);
@@ -513,18 +524,27 @@ export class UnicornRace {
   protected choosePace(pace: Pace) {
     this.store.setPace(pace);
   }
+  /** Form is kept per track, and per lesson for the school-book lessons. */
+  private formKey(): string {
+    return this.lesson()?.id ?? String(this.level());
+  }
   protected start() {
     this.stopTimers();
     this.sounds.unlock();
+    const pace = this.pace();
+    const lesson = this.lesson();
+    const form = this.store.save().form;
+    // Auto sets the rivals from how she has been racing; a fixed pace runs them as it always did.
+    this.plan = pace === 'auto' ? planRace(form, this.formKey(), this.stage()) : undefined;
     this.race.set(
       createRace(
-        this.pace(),
+        pace,
         this.stage(),
-        this.lesson() ? undefined : this.store.record(this.level(), this.heat())?.bestMs,
+        lesson ? undefined : this.store.record(this.level(), this.heat())?.bestMs,
+        { rivalMs: this.plan?.rivalMs },
       ),
     );
-    const lesson = this.lesson();
-    this.lessonSums = lesson ? lessonDeck(lesson.id, this.pace()) : undefined;
+    this.lessonSums = lesson ? lessonDeck(lesson.id, pace, Math.random, form.overall) : undefined;
     this.struck.set([]);
     this.missed = [];
     this.asked = 0;
@@ -533,6 +553,8 @@ export class UnicornRace {
     this.feedback.set({ kind: 'idle' });
     this.announcement.set('');
     this.newBest.set(false);
+    this.personalBest.set(false);
+    this.photoFinish.set(false);
     this.saveFailed.set(false);
     this.crossed.set(false);
     this.flashRight.set(null);
@@ -590,9 +612,13 @@ export class UnicornRace {
     this.comeback.set(sum ?? null);
     // A lesson asks its own sums with near-miss choices; a track draws from its skill.
     const lessonSum = this.lessonSums && (sum ? lessonRaceQuestion(sum) : this.lessonSums());
+    // Once the rivals cannot keep up, a share of the sums comes from the hard end of the skill.
+    const stretch = !!this.plan?.stretch && Math.random() < STRETCH_SHARE;
     this.question.set(
       lessonSum ??
-        (sum ? questionFor(sum, skill) : raceQuestion(skill, Math.random, this.question().text)),
+        (sum
+          ? questionFor(sum, skill)
+          : raceQuestion(skill, Math.random, this.question().text, stretch)),
     );
     this.struck.set([]);
   }
@@ -682,6 +708,8 @@ export class UnicornRace {
     this.finishPlace.set(place);
     this.finishStars.set(stars);
     const sparkles = finalSparkles(race);
+    const photo = isPhotoFinish(race);
+    this.photoFinish.set(photo);
     if (this.lesson()) {
       // A lesson is not one of the race's tracks: its sparkles go to the Stable, while its stars
       // and cups count for the lesson's own card.
@@ -703,6 +731,17 @@ export class UnicornRace {
       const prize = outfits.find((outfit) => OUTFIT_CUP[outfit] === cup);
       this.keepsakeLeft.set(left > 0 && prize ? { outfit: prize, n: left } : null);
     }
+    // Her time over par goes into her form, which sets the next Auto race.
+    this.personalBest.set(
+      this.store.recordForm(this.formKey(), {
+        stage: this.stage(),
+        elapsedMs: race.elapsedMs,
+        longestWaitMs: race.longestWaitMs,
+        won: place === 1,
+        auto: race.pace === 'auto',
+        capped: this.plan?.capped,
+      }),
+    );
     const recorded = this.completion.finish({
       levelId: this.levelId(),
       completed: true,
@@ -711,16 +750,20 @@ export class UnicornRace {
     });
     this.saveFailed.set(!recorded);
     this.cupsFailed.set(this.store.saveFailed());
+    if (photo) this.sounds.play('photo');
     this.sounds.play(place === 1 ? 'win' : 'finish');
     // The winner's fanfare by stars; a lost chase, a lost shadow race or last place gets the
     // (comic) sad trombone. A new best rings out once the fanfare has had its moment.
     const lost = place === 4 || (place > 1 && race.mode !== 'race');
     const ms = lost ? this.music.lose() : this.music.win(stars);
-    if (this.newBest()) this.sounds.play('best', 0, Math.min(ms, 2200) / 1000);
-    this.announcement.set(this.t(this.outcomeKey()));
+    if (this.newBest() || this.personalBest())
+      this.sounds.play('best', 0, Math.min(ms, 2200) / 1000);
+    this.announcement.set(
+      photo ? `${this.t('photoFinish')} ${this.t(this.outcomeKey())}` : this.t(this.outcomeKey()),
+    );
     // Hold on the finish line for a moment: confetti, a cheering castle, then the podium.
     this.crossed.set(true);
-    this.countdown.set(this.t('finish'));
+    this.countdown.set(this.t(photo ? 'photoFinish' : 'finish'));
     this.timers.push(
       setTimeout(() => {
         this.countdown.set(null);
