@@ -15,7 +15,8 @@ import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { CompletionService } from '../../core/completion';
 import { RaceStore } from './race-store';
-import { RaceQuestion } from './race-questions';
+import { RaceQuestion, raceTracks, stageFor } from './race-questions';
+import { NO_FORM, planRace } from './race-form';
 import { RaceState } from './race';
 
 describe('Unicorn race game', () => {
@@ -133,8 +134,22 @@ describe('Unicorn race game', () => {
     const { element } = setup();
     expect(element.querySelector('h1')?.textContent).toContain('Unicorn Rainbow Race');
     const chips = [...element.querySelectorAll('.pace:not(.wardrobe) .chip')];
-    expect(chips.map((chip) => chip.textContent?.trim())).toEqual(['Relaxed', 'Normal', 'Fast']);
-    expect(chips[1].getAttribute('aria-pressed')).toBe('true');
+    // Auto comes first and is what a child races at unless a grown-up picks a fixed pace.
+    expect(chips.map((chip) => chip.textContent?.trim())).toEqual([
+      'Auto',
+      'Relaxed',
+      'Normal',
+      'Fast',
+    ]);
+    expect(chips.map((chip) => chip.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+    ]);
+    expect(element.querySelector('.pace-auto')?.textContent).toContain(
+      'Auto: your friends run at your speed',
+    );
     const cups = [...element.querySelectorAll('.cup-title')].map((cup) => cup.textContent?.trim());
     expect(cups).toEqual([
       '🌸 Meadow Cup',
@@ -411,7 +426,11 @@ describe('Unicorn race game', () => {
     const standings = [...element.querySelectorAll('app-race-overview .entry')];
     expect(standings).toHaveLength(4);
     expect(standings[0].textContent).toContain('1st');
-    expect(standings[0].textContent).toContain('Cloud');
+    // Who is keenest is drawn for every race, so the leader is whichever friend is furthest.
+    const leader = [...component.race().racers].sort((a, b) => b.position - a.position)[0];
+    const names = { cloud: 'Cloud', mint: 'Minty', peach: 'Peach' } as Record<string, string>;
+    expect(names[leader.id]).toBeDefined();
+    expect(standings[0].textContent).toContain(names[leader.id]);
     expect(standings[3].textContent).toContain('Lumi');
     expect(element.querySelector('app-race-overview ol')?.getAttribute('aria-label')).toBe(
       'Who is ahead',
@@ -458,12 +477,197 @@ describe('Unicorn race game', () => {
     expect(element.querySelector('.equation')?.textContent).not.toContain('= ?');
   });
   it('races the shadow at par and asks to beat it', () => {
-    const { element, component, start, chooseHeat } = setup('en', 'unicorn-race-5');
+    const { element, component, start, chooseHeat, click } = setup('en', 'unicorn-race-5');
+    click('Normal');
     chooseHeat(3);
     expect(element.textContent).toContain('Lumi races a shadow that runs your best time');
     start();
     expect(component.race().shadowMs).toBe(81000);
     expect(element.querySelector('.hud .rival')?.textContent).toContain('Shadow 81 s');
+  });
+  it('gives the Auto shadow her own typical time, made a touch quicker', () => {
+    const { element, component, start, chooseHeat } = setup('en', 'unicorn-race-5');
+    chooseHeat(3);
+    start();
+    // No race run yet: she is planned for on par, and the shadow runs 2% under it.
+    expect(component.race().pace).toBe('auto');
+    expect(component.race().shadowMs).toBe(81000 * 0.98);
+    expect(element.querySelector('.hud .rival')?.textContent).toContain('Shadow 79 s');
+  });
+  it('takes each race into her form and sets the next Auto race from it', () => {
+    const { component, wait, answerRight, start, click } = setup();
+    const store = TestBed.inject(RaceStore);
+    const keenest = () =>
+      Math.max(
+        ...component
+          .race()
+          .racers.filter((racer) => racer.id !== 'player')
+          .map((racer) => racer.speed),
+      );
+    start();
+    const stage = stageFor(
+      raceTracks.find((track) => track.stage === 1)!,
+      1,
+    );
+    // The first race is planned for a child on par.
+    expect(keenest()).toBeCloseTo(stage.length / (planRace(NO_FORM, '1', stage).rivalMs / 1000), 5);
+    const first = keenest();
+    for (let n = 0; n < 60 && !component.race().done; n++) {
+      answerRight();
+      wait(1200);
+    }
+    wait(FINISH_HOLD_MS + 100);
+    const form = store.save().form;
+    expect(form.tracks['1']).toMatchObject({ races: 1 });
+    expect(form.overall).toBeCloseTo(component.race().elapsedMs / stage.parMs);
+    expect(form.overall).toBeLessThan(0.8);
+    // She won, so the staircase takes a little of the rivals' room back.
+    expect(form.ease).toBeCloseTo(-0.01);
+    click('Race again');
+    wait(4 * 800 + 300);
+    // She was much quicker than par, so the friends now run much faster than before.
+    expect(keenest()).toBeCloseTo(stage.length / (planRace(form, '1', stage).rivalMs / 1000), 5);
+    expect(keenest()).toBeGreaterThan(first * 1.3);
+  });
+  it('leaves the rivals of a fixed pace alone, whatever her form', () => {
+    localStorage.setItem(
+      'feenland.unicorn-race.v1',
+      JSON.stringify({
+        version: 2,
+        records: {},
+        sparkles: 0,
+        pace: 'normal',
+        stableSeen: true,
+        form: { overall: 0.5, ease: 0, tracks: { '1': { form: 0.5, races: 6 } } },
+      }),
+    );
+    const { element, component, start } = setup();
+    const chips = [...element.querySelectorAll('.pace .chip')];
+    expect(chips[2].getAttribute('aria-pressed')).toBe('true');
+    start();
+    expect(component.race().pace).toBe('normal');
+    const speeds = component
+      .race()
+      .racers.filter((racer) => racer.id !== 'player')
+      .map((racer) => racer.speed)
+      .sort((a, b) => b - a);
+    expect(speeds[0]).toBeCloseTo(3.3 * 0.85);
+    expect(speeds[1]).toBeCloseTo(3.3 * 0.85 * 0.88);
+    expect(speeds[2]).toBeCloseTo(3.3 * 0.85 * 0.76);
+  });
+  it('calls a win by a nose a photo finish: a flash, a click and a sparkle bonus', () => {
+    const { element, component, wait, answerRight, start } = setup();
+    start();
+    for (let n = 0; n < 4; n++) {
+      answerRight();
+      wait(400);
+    }
+    // Put her a stride from the line with the friends right behind her.
+    const race = component.race();
+    (component.race as unknown as { set(value: RaceState): void }).set({
+      ...race,
+      racers: race.racers.map((racer) => ({
+        ...racer,
+        position: race.length - (racer.id === 'player' ? 0.3 : 3),
+      })),
+    });
+    wait(300);
+    expect(component.race().done).toBe(true);
+    expect(element.querySelector('.countdown')?.textContent).toContain('Photo finish!');
+    expect(element.querySelector('app-race-scene .flash')).toBeTruthy();
+    expect(element.querySelector('app-race-scene')?.classList).toContain('photo');
+    expect(sounds.play).toHaveBeenCalledWith('photo');
+    expect(element.querySelector('[role="status"][aria-live]')?.textContent).toContain(
+      'Photo finish! Lumi wins the race!',
+    );
+    wait(FINISH_HOLD_MS + 100);
+    const badge = element.querySelector('.summary .photo-finish');
+    expect(badge?.textContent).toContain('Photo finish! +25 sparkles');
+    // Four right answers (10, 10, 20, 20), first place and the photo-finish bonus.
+    expect(TestBed.inject(RaceStore).save().sparkles).toBe(60 + 50 + 25);
+    expect(element.querySelector('.summary-sparkles')?.textContent).toContain('135 sparkles won');
+  });
+  it('has no photo finish for a clear win or a lost race', () => {
+    const { element, component, wait, answerRight, start } = setup();
+    start();
+    for (let n = 0; n < 60 && !component.race().done; n++) {
+      answerRight();
+      wait(1200);
+    }
+    wait(FINISH_HOLD_MS + 100);
+    expect(element.querySelector('.photo-finish')).toBeNull();
+    expect(element.querySelector('app-race-scene .flash')).toBeNull();
+    expect(sounds.play).not.toHaveBeenCalledWith('photo');
+  });
+  it('shows a personal-best badge when she beats her best form on the track', () => {
+    localStorage.setItem(
+      'feenland.unicorn-race.v1',
+      JSON.stringify({
+        version: 2,
+        records: { '1:1': { cup: 'gold', bestMs: 20_000 } },
+        sparkles: 0,
+        pace: 'relaxed',
+        stableSeen: true,
+        form: { overall: 0.9, ease: 0, tracks: { '1': { form: 0.9, races: 2, best: 0.9 } } },
+      }),
+    );
+    const { element, component, wait, answerRight, start, chooseHeat } = setup();
+    chooseHeat(1);
+    start();
+    for (let n = 0; n < 60 && !component.race().done; n++) {
+      answerRight();
+      wait(1200);
+    }
+    wait(FINISH_HOLD_MS + 100);
+    // Slower than her best time for the heat, but her best pace on the track: one badge, not two.
+    const badges = [...element.querySelectorAll('.summary .new-best')];
+    expect(badges.map((badge) => badge.textContent?.trim())).toEqual([
+      'Your fastest gallop on this track!',
+    ]);
+    expect(sounds.play).toHaveBeenCalledWith('best', 0, expect.any(Number));
+    expect(TestBed.inject(RaceStore).save().form.tracks['1']!.best).toBeLessThan(0.9);
+    // A fixed pace still says how quick she is, but does not move the staircase.
+    expect(TestBed.inject(RaceStore).save().form.ease).toBe(0);
+  });
+  it('asks stretch sums in Auto once the rivals cannot keep up, and never at a fixed pace', () => {
+    const save = (pace: string) =>
+      localStorage.setItem(
+        'feenland.unicorn-race.v1',
+        JSON.stringify({
+          version: 2,
+          records: {},
+          sparkles: 0,
+          pace,
+          stableSeen: true,
+          form: {
+            overall: 0.4,
+            ease: 0,
+            tracks: { '1': { form: 0.4, races: 5, best: 0.38, stretch: true } },
+          },
+        }),
+      );
+    // A fixed roll: under the stretch share, so every new sum is a stretch sum where they are on.
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    save('auto');
+    const auto = setup();
+    auto.start();
+    // The far end of adding to 10: both parts at least 3, where a plain sum would be 1 + 1.
+    expect(auto.component.question().text).toBe('3 + 4');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [UnicornRace], providers: [provideRouter([])] });
+    TestBed.overrideComponent(UnicornRace, {
+      set: {
+        providers: [
+          { provide: RaceSounds, useValue: sounds },
+          { provide: GameMusic, useValue: music },
+        ],
+      },
+    });
+    save('fast');
+    const fast = setup();
+    fast.start();
+    expect(fast.component.question().text).toBe('1 + 1');
+    random.mockRestore();
   });
   it('opens a track on its first unfinished heat and migrates old saves to heat one', () => {
     localStorage.setItem(
@@ -587,6 +791,9 @@ describe('Unicorn race game', () => {
     expect(element.querySelector('h1')?.textContent).toContain('Einhorn-Regenbogenrennen');
     expect(element.textContent).toContain('Blumenwiese');
     expect(element.textContent).toContain('die Hälfte von 18 = ?');
+    expect(element.querySelector('.pace-auto')?.textContent).toContain(
+      'Auto: Deine Freunde laufen so schnell wie du.',
+    );
     start('Rennen starten');
     expect(status()).toContain('Du bist auf Platz 1');
   });
@@ -644,6 +851,9 @@ describe('Unicorn race game', () => {
     const store = TestBed.inject(RaceStore);
     expect(store.save().records).toEqual({});
     expect(store.save().sparkles).toBeGreaterThan(100);
+    // Her form is kept for the lesson itself, so its next race is set from this one.
+    expect(store.save().form.tracks['zr2-120']).toMatchObject({ races: 1 });
+    expect(store.save().form.overall).toBeLessThan(0.8);
   });
 });
 

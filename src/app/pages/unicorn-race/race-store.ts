@@ -14,6 +14,8 @@ import {
 import { Horse, LUMI, readHorse, SpecialId, specialIds, specialPrice, specialsOf } from './horse';
 import { Outfit, OUTFIT_CUP, outfits } from './outfits';
 import { RACE_SAVE_KEY } from './saved-look';
+import { NO_FORM, RaceForm, RaceResult, readForm, recordForm } from './race-form';
+import { raceLesson } from './race-lesson';
 export { type Outfit, OUTFIT_CUP, outfits } from './outfits';
 export type Cup = 'gold' | 'silver' | 'bronze';
 export interface RaceRecord {
@@ -39,18 +41,27 @@ export interface RaceSave {
   /** Sparkle specials bought in the Stable, and the sparkles spent on them. */
   readonly owned: readonly SpecialId[];
   readonly spent: number;
+  /**
+   * How the child has been racing, which sets the rivals in Auto. Like the horse it came after
+   * version 2 and stays inside it; a save without it is one from before Auto.
+   */
+  readonly form: RaceForm;
 }
 const empty: RaceSave = {
   version: 2,
   records: {},
   sparkles: 0,
-  pace: 'normal',
+  pace: 'auto',
   outfit: null,
   horse: LUMI,
   stableSeen: false,
   owned: [],
   spent: 0,
+  form: NO_FORM,
 };
+/** Form is kept per track number, and per lesson id for the school-book lessons. */
+const formKey = (key: string) =>
+  raceLevels.some((level) => String(level) === key) || !!raceLesson(key);
 const CUP_RANK: Readonly<Record<Cup, number>> = { gold: 3, silver: 2, bronze: 1 };
 export function cupFor(place: 1 | 2 | 3 | 4): Cup {
   return place === 1 ? 'gold' : place === 2 ? 'silver' : 'bronze';
@@ -103,6 +114,17 @@ export class RaceStore {
   earnSparkles(sparkles: number) {
     this.state.update((save) => ({ ...save, sparkles: save.sparkles + Math.max(0, sparkles) }));
     this.persist();
+  }
+  /**
+   * Takes a finished race into the child's form, so the next Auto race is set from it. `key` is
+   * the track number or the lesson id. True when she beat her best form there.
+   */
+  recordForm(key: string, result: RaceResult): boolean {
+    const update = recordForm(this.save().form, key, result);
+    if (!update.counted) return false;
+    this.state.update((save) => ({ ...save, form: update.form }));
+    this.persist();
+    return update.personalBest;
   }
   setPace(pace: Pace) {
     this.state.update((save) => ({ ...save, pace }));
@@ -207,7 +229,12 @@ export class RaceStore {
         typeof record['sparkles'] === 'number' && record['sparkles'] >= 0
           ? Math.floor(record['sparkles'])
           : 0;
-      const pace = paces.find((pace) => pace === record['pace']) ?? empty.pace;
+      // Normal was the pace nobody had to choose, so a save from before Auto moves to Auto once;
+      // a child who picked Relaxed or Fast keeps it. Every save written since carries `form`.
+      const before = !record['form'] || typeof record['form'] !== 'object';
+      const chosen = paces.find((pace) => pace === record['pace']) ?? empty.pace;
+      const pace = before && chosen === 'normal' ? 'auto' : chosen;
+      const form = readForm(record['form'], formKey);
       const outfit = outfits.find((outfit) => outfit === record['outfit']) ?? null;
       const bought = record['owned'];
       const owned = specialIds.filter((id) => Array.isArray(bought) && bought.includes(id));
@@ -229,7 +256,18 @@ export class RaceStore {
             : LUMI.mane,
       };
       const stableSeen = record['stableSeen'] === true;
-      return { version: 2, records, sparkles, pace, outfit, horse, stableSeen, owned, spent };
+      return {
+        version: 2,
+        records,
+        sparkles,
+        pace,
+        outfit,
+        horse,
+        stableSeen,
+        owned,
+        spent,
+        form,
+      };
     } catch {
       return empty;
     }

@@ -101,6 +101,7 @@
               </button>
             }
           </div>
+          <p class="help pace-auto"><span aria-hidden="true">✨</span> {{ t('paceAutoHelp') }}</p>
           <p class="help">{{ t('stumbleHelp') }}</p>
         </fieldset>
         @if (!lesson()) {
@@ -214,6 +215,7 @@
           [rainbow]="rainbow()"
           [finished]="crossed()"
           [won]="crossed() && finishPlace() === 1"
+          [photo]="crossed() && photoFinish()"
           [pulse]="race().correct"
           [stumbles]="race().mistakes"
           [countdown]="countdown()"
@@ -251,7 +253,15 @@
                   ><span aria-hidden="true">✨</span>
                   {{ t('sparklesWon', { n: sparkles() }) }}</span
                 >
-                @if (newBest()) {
+                @if (photoFinish()) {
+                  <span class="photo-finish"
+                    ><span aria-hidden="true">📸</span>
+                    {{ t('photoBonus', { n: photoBonus }) }}</span
+                  >
+                }
+                @if (personalBest()) {
+                  <span class="new-best">{{ t('personalBest') }}</span>
+                } @else if (newBest()) {
                   <span class="new-best">{{ t('newBest') }}</span>
                 }
                 @if (mastered()) {

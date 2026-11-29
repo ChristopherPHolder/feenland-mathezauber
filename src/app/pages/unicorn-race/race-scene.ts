@@ -31,6 +31,9 @@ import { sameHorse } from './horse';
     @if (countdown(); as count) {
       <p class="countdown" aria-hidden="true">{{ count }}</p>
     }
+    @if (photo()) {
+      <div class="flash" aria-hidden="true"></div>
+    }
     @if (finished()) {
       <div class="confetti" aria-hidden="true">
         @for (piece of confetti; track piece) {
@@ -106,6 +109,29 @@ import { sameHorse } from './horse';
         transform: scale(1);
       }
     }
+    /* A photo finish: the longer banner is set smaller, and the camera flashes once. */
+    :host(.photo.finished) .countdown {
+      font-size: clamp(34px, 9.5vmin, 96px);
+    }
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      animation: camera-flash 0.7s ease-out;
+    }
+    @keyframes camera-flash {
+      0% {
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.85;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
     .confetti {
       position: absolute;
       inset: 0;
@@ -129,6 +155,7 @@ import { sameHorse } from './horse';
     }
     @media (prefers-reduced-motion: reduce) {
       .countdown,
+      .flash,
       .confetti span {
         animation: none;
       }
@@ -137,6 +164,7 @@ import { sameHorse } from './horse';
   host: {
     '[class.running]': 'running()',
     '[class.finished]': 'finished()',
+    '[class.photo]': 'photo()',
     '[class.rainbow]': 'rainbow()',
     '[class.stumbling]': 'stumbling()',
     '[class.is-lost]': 'lost()',
@@ -153,6 +181,8 @@ export class RaceScene {
   readonly rainbow = input(false);
   readonly finished = input(false);
   readonly won = input(false);
+  /** The race was won by a nose: the camera on the line flashes. */
+  readonly photo = input(false);
   /** Running counts of right answers and stumbles, so the world can react to each one. */
   readonly pulse = input(0);
   readonly stumbles = input(0);

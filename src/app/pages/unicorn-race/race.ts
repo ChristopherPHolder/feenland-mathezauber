@@ -1,7 +1,11 @@
 import type { RaceLevel, RaceMode, RaceStage } from './race-questions';
-/** How quickly the other racers run. Everyone is always moving; this sets the rivals' pace. */
-export type Pace = 'relaxed' | 'normal' | 'fast';
-export const paces: readonly Pace[] = ['relaxed', 'normal', 'fast'];
+/**
+ * How quickly the other racers run. Everyone is always moving; this sets the rivals' pace. Auto
+ * sets it from how the child has been racing, so every race is close; the other three are fixed.
+ */
+export type Pace = 'auto' | 'relaxed' | 'normal' | 'fast';
+export type FixedPace = Exclude<Pace, 'auto'>;
+export const paces: readonly Pace[] = ['auto', 'relaxed', 'normal', 'fast'];
 /** Lumi, her three friends, Storm the key thief and Lumi's own shadow. */
 export type RacerId = 'player' | 'cloud' | 'mint' | 'peach' | 'storm' | 'shadow';
 export const friends: readonly RacerId[] = ['cloud', 'mint', 'peach'];
@@ -38,6 +42,9 @@ export const STUMBLE_MS = 1000;
 export const SPARKLES_PER_ANSWER = 10;
 export const SPARKLES_RAINBOW = 20;
 export const PLACE_BONUS: Readonly<Record<1 | 2 | 3 | 4, number>> = { 1: 50, 2: 30, 3: 15, 4: 5 };
+/** A win by less than this is a photo finish, worth a few sparkles more. */
+export const PHOTO_FINISH_MS = 2000;
+export const PHOTO_BONUS = 25;
 /** Finishing this close behind Storm or the shadow still earns two stars. */
 const CLOSE_MS = 5000;
 const SHADOW_CLOSE = 1.25;
@@ -51,6 +58,8 @@ export interface RacerState {
   /** Steady speed this racer is working toward. */
   readonly target: number;
   readonly finishedAt?: number;
+  /** Where a rival's surge-and-ease rhythm starts; drawn afresh for every race. */
+  readonly phase?: number;
 }
 export interface RaceState {
   readonly pace: Pace;
@@ -59,12 +68,16 @@ export interface RaceState {
   readonly length: number;
   /** A cup final must be won outright. */
   readonly final: boolean;
+  /** Chases: the track units Storm starts ahead. */
+  readonly headStart: number;
   /** Shadow races: the time the shadow needs for the whole track. */
   readonly shadowMs?: number;
   readonly racers: readonly RacerState[];
   readonly elapsedMs: number;
   readonly stumbleMs: number;
   readonly sinceAnswerMs: number;
+  /** The longest the race went without an answer: a child who walked away is not on form. */
+  readonly longestWaitMs: number;
   readonly streak: number;
   readonly correct: number;
   readonly mistakes: number;
@@ -75,24 +88,26 @@ export interface RaceState {
 }
 type Random = () => number;
 /** Base rival speeds (units per second) per pace, before each rival's character. */
-const BASE_SPEED: Readonly<Record<Pace, number>> = { relaxed: 2.0, normal: 3.3, fast: 4.9 };
-/** Each rival runs with its own character: one keen, one steady, one dreamy, one sneaky. */
-const CHARACTER: Readonly<Record<RacerId, number>> = {
-  player: 1,
-  cloud: 1.0,
-  mint: 0.88,
-  peach: 0.76,
-  storm: 0.86,
-  shadow: 1,
-};
+const BASE_SPEED: Readonly<Record<FixedPace, number>> = { relaxed: 2.0, normal: 3.3, fast: 4.9 };
+/**
+ * The three friends run as one keen, one steady and one dreamy pony. Who is which is drawn for
+ * every race, so Cloud does not always win and Peach does not always trail. At a fixed pace the
+ * spread is wide, as it always was; in Auto the three stay close enough to swap places.
+ */
+const ROLES: readonly number[] = [1.0, 0.88, 0.76];
+const AUTO_ROLES: readonly number[] = [1.0, 0.95, 0.9];
+/** In Auto every friend also has a slightly better or worse day. */
+const DAY_FORM = 0.04;
+/** Storm is the sneaky one: slower than the keenest friend, but he starts ahead. */
+const STORM = 0.86;
 /** Rivals surge and ease in their own slow rhythm, so the field keeps shuffling. */
-const RHYTHM: Readonly<Record<RacerId, { hz: number; phase: number }>> = {
-  player: { hz: 0, phase: 0 },
-  cloud: { hz: 0.09, phase: 0 },
-  mint: { hz: 0.13, phase: 2.1 },
-  peach: { hz: 0.11, phase: 4.2 },
-  storm: { hz: 0.1, phase: 1.3 },
-  shadow: { hz: 0, phase: 0 },
+const RHYTHM_HZ: Readonly<Record<RacerId, number>> = {
+  player: 0,
+  cloud: 0.09,
+  mint: 0.13,
+  peach: 0.11,
+  storm: 0.1,
+  shadow: 0,
 };
 /**
  * Later cups mean slower sums, so the rivals ease off a touch to keep races close; their tracks
@@ -115,30 +130,75 @@ export const FINAL_STRETCH = 0.8;
  * shadow run is as fair as the other heats at every pace. A best time is the child's own and
  * stays as it is.
  */
-const PAR_PACE: Readonly<Record<Pace, number>> = { relaxed: 1.3, normal: 1, fast: 0.7 };
-export function createRace(pace: Pace, stage: RaceStage, bestMs?: number): RaceState {
-  const par = stage.parMs === undefined ? Infinity : Math.round(stage.parMs * PAR_PACE[pace]);
+const PAR_PACE: Readonly<Record<FixedPace, number>> = { relaxed: 1.3, normal: 1, fast: 0.7 };
+/** What a race is set up with besides its pace and stage. */
+export interface RaceSetup {
+  /**
+   * Auto: the time the rival to beat is planned to take, worked out from the child's form. It is
+   * the keenest friend's time for the track, Storm's from his head start to the gate, or the
+   * shadow's. Left out, Auto plans for a child exactly on par.
+   */
+  readonly rivalMs?: number;
+  /** Draws the friends' roles, their day and their rhythm; inject one to make a race repeatable. */
+  readonly random?: Random;
+}
+function shuffled<T>(items: readonly T[], random: Random): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const other = Math.min(index, Math.floor(random() * (index + 1)));
+    [copy[index], copy[other]] = [copy[other]!, copy[index]!];
+  }
+  return copy;
+}
+/**
+ * How fast each friend runs compared with the keenest one, who is always exactly 1: the rival to
+ * beat keeps the speed the pace or the plan gives it, whoever that is today.
+ */
+function friendPaces(auto: boolean, random: Random): Readonly<Partial<Record<RacerId, number>>> {
+  const roles = shuffled(auto ? AUTO_ROLES : ROLES, random).map((role) =>
+    auto ? role * (1 + (random() * 2 - 1) * DAY_FORM) : role,
+  );
+  const keenest = Math.max(...roles);
+  return Object.fromEntries(friends.map((id, index) => [id, roles[index]! / keenest]));
+}
+export function createRace(
+  pace: Pace,
+  stage: RaceStage,
+  bestMs?: number,
+  setup: RaceSetup = {},
+): RaceState {
+  const random = setup.random ?? Math.random;
+  const auto = pace === 'auto';
+  const planMs = Math.max(1000, setup.rivalMs ?? stage.parMs);
+  const par = Math.round(pace === 'auto' ? planMs : stage.parMs * PAR_PACE[pace]);
   const shadowMs = stage.mode === 'shadow' ? Math.min(par, bestMs ?? Infinity) : undefined;
+  const start = Math.round(stage.length * stage.headStart);
+  const fixed = pace === 'auto' ? 0 : BASE_SPEED[pace] * CUP_EASE[stage.cup] * stage.rivals;
+  const friend = friendPaces(auto, random);
   return {
     pace,
     level: stage.stage,
     mode: stage.mode,
     length: stage.length,
     final: stage.final ?? false,
+    headStart: stage.mode === 'chase' ? start : 0,
     ...(shadowMs !== undefined ? { shadowMs } : {}),
     racers: LINEUP[stage.mode].map((id) => {
-      const speed =
-        id === 'player'
-          ? CRUISE
-          : id === 'shadow'
-            ? stage.length / (shadowMs! / 1000)
-            : BASE_SPEED[pace] * CHARACTER[id] * CUP_EASE[stage.cup] * stage.rivals;
-      const position = id === 'storm' ? Math.round(stage.length * stage.headStart) : 0;
-      return { id, position, dash: 0, speed, target: speed };
+      if (id === 'player') return { id, position: 0, dash: 0, speed: CRUISE, target: CRUISE };
+      if (id === 'shadow') {
+        const speed = stage.length / (shadowMs! / 1000);
+        return { id, position: 0, dash: 0, speed, target: speed };
+      }
+      const position = id === 'storm' ? start : 0;
+      const speed = auto
+        ? ((stage.length - position) / (planMs / 1000)) * (friend[id] ?? 1)
+        : fixed * (friend[id] ?? STORM);
+      return { id, position, dash: 0, speed, target: speed, phase: random() * Math.PI * 2 };
     }),
     elapsedMs: 0,
     stumbleMs: 0,
     sinceAnswerMs: 0,
+    longestWaitMs: 0,
     streak: 0,
     correct: 0,
     mistakes: 0,
@@ -150,9 +210,25 @@ export function createRace(pace: Pace, stage: RaceStage, bestMs?: number): RaceS
 export function racer(state: Pick<RaceState, 'racers'>, id: RacerId): RacerState {
   return state.racers.find((racer) => racer.id === id)!;
 }
+/**
+ * Auto keeps a race close while it runs. A rival ahead of the child eases off a little for every
+ * unit of its lead, one behind pushes a little for every unit it trails, and neither by more than
+ * a set share. The rival always gives back less than the child gained, so every right answer
+ * still moves her up the field and every stumble still costs her.
+ */
+const CATCH_UP_PER_UNIT = 0.018;
+const CATCH_UP_EASE = 0.22;
+const CATCH_UP_PUSH = 0.18;
 /** Friends never run away or wait up by much; Storm only ever slows a little when far ahead. */
 function rubberBand(state: RaceState, rival: RacerState): number {
   const gap = rival.position - racer(state, 'player').position;
+  if (state.pace === 'auto') {
+    // Storm starts ahead on purpose: his lead is measured against the head start he has left.
+    const start = rival.id === 'storm' ? state.headStart : 0;
+    const planned = start * (1 - (rival.position - start) / (state.length - start));
+    const ahead = (gap - planned) * CATCH_UP_PER_UNIT;
+    return 1 - Math.max(-CATCH_UP_PUSH, Math.min(CATCH_UP_EASE, ahead));
+  }
   if (rival.id === 'storm') return gap > 45 ? 0.8 : 1;
   if (gap > 40) return 0.85;
   if (gap < -40) return 1.15;
@@ -185,8 +261,8 @@ export function tick(state: RaceState, dtMs: number, random: Random = Math.rando
       // The shadow is a recording: it runs the same time every race, no matter what.
       steady = speed;
     } else {
-      const { hz, phase } = RHYTHM[current.id];
-      const wave = 1 + 0.14 * Math.sin(phase + (elapsedMs / 1000) * hz * Math.PI * 2);
+      const beat = (elapsedMs / 1000) * RHYTHM_HZ[current.id] * Math.PI * 2;
+      const wave = 1 + 0.14 * Math.sin((current.phase ?? 0) + beat);
       const jitter = 0.96 + random() * 0.08;
       steady = speed * wave * jitter * rubberBand(state, current);
     }
@@ -212,6 +288,7 @@ export function tick(state: RaceState, dtMs: number, random: Random = Math.rando
     elapsedMs,
     stumbleMs,
     sinceAnswerMs,
+    longestWaitMs: Math.max(state.longestWaitMs, sinceAnswerMs),
     done: player.finishedAt !== undefined,
   };
 }
@@ -314,7 +391,31 @@ export function isMastered(state: RaceState): boolean {
 export function inFinalStretch(state: RaceState): boolean {
   return racer(state, 'player').position >= state.length * FINAL_STRETCH;
 }
-/** Sparkles at the finish, including the place bonus. */
+/**
+ * How far apart the child and the best rival finished, in milliseconds: positive when she won,
+ * negative when a rival was home first. The race stops as she crosses the line, so a beaten
+ * rival's time is read off the ground it still had to cover at the pace it was running.
+ */
+export function finishMarginMs(state: RaceState): number {
+  const me = racer(state, 'player');
+  if (me.finishedAt === undefined) return 0;
+  const rivals = state.racers.filter((other) => other.id !== 'player');
+  const home = rivals.flatMap((other) => (other.finishedAt === undefined ? [] : other.finishedAt));
+  if (home.length) return Math.min(...home) - me.finishedAt;
+  if (state.mode === 'shadow' && state.shadowMs !== undefined)
+    return state.shadowMs - me.finishedAt;
+  const waits = rivals.map(
+    (other) => (state.length - other.position) / (other.speed * rubberBand(state, other)),
+  );
+  return Math.round(Math.min(...waits) * 1000);
+}
+/** A win by a nose: the next racer was less than two seconds behind. */
+export function isPhotoFinish(state: RaceState): boolean {
+  if (!state.done || playerPlace(state) !== 1) return false;
+  return finishMarginMs(state) < PHOTO_FINISH_MS;
+}
+/** Sparkles at the finish, including the place bonus and the one for a photo finish. */
 export function finalSparkles(state: RaceState): number {
-  return state.sparkles + PLACE_BONUS[playerPlace(state)];
+  const photo = isPhotoFinish(state) ? PHOTO_BONUS : 0;
+  return state.sparkles + PLACE_BONUS[playerPlace(state)] + photo;
 }

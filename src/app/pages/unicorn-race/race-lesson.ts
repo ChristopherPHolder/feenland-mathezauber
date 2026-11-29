@@ -2,8 +2,9 @@ import type { Question } from '../../core/practice';
 import { lessonChoices, lessonQuestions } from '../../core/schoolbook/lesson-games';
 import { playableLessons } from '../../core/schoolbook/schoolbook';
 import type { Lesson } from '../../core/schoolbook/syllabus';
-import { CUP_EASE, Pace } from './race';
-import { cupTracks, RaceCup, RaceQuestion, RaceStage } from './race-questions';
+import { CUP_EASE, FixedPace, Pace } from './race';
+import { START_FORM } from './race-form';
+import { cupTracks, PAR_PER_UNIT, RaceCup, RaceQuestion, RaceStage } from './race-questions';
 
 type Random = () => number;
 
@@ -49,15 +50,26 @@ export function lessonStage(lesson: Lesson): RaceStage {
     rivals: CUP_EASE[LESSON_TUNING] / CUP_EASE[cup],
     headStart: 0,
     sky: 'day',
+    parMs: Math.round(LESSON_LENGTH * PAR_PER_UNIT[LESSON_TUNING]) * 1000,
   };
 }
 
+type Difficulty = 'easy' | 'medium' | 'hard';
 /** Relaxed racers get the lesson's easy round, fast ones its hard formats too. */
-const DIFFICULTY: Readonly<Record<Pace, 'easy' | 'medium' | 'hard'>> = {
+const DIFFICULTY: Readonly<Record<FixedPace, Difficulty>> = {
   relaxed: 'easy',
   normal: 'medium',
   fast: 'hard',
 };
+/** In Auto a child who takes her time gets the easy round, a quick one the hard formats. */
+const EASY_FROM = 1.25;
+const HARD_UNTIL = 0.7;
+
+/** The lesson round a race asks: set by a fixed pace, or in Auto by the child's overall form. */
+export function lessonDifficulty(pace: Pace, form: number = START_FORM): Difficulty {
+  if (pace !== 'auto') return DIFFICULTY[pace];
+  return form >= EASY_FROM ? 'easy' : form <= HARD_UNTIL ? 'hard' : 'medium';
+}
 
 /** A lesson sum with four near-miss choices, for a new question or one coming back. */
 export function lessonRaceQuestion(sum: Question, random: Random = Math.random): RaceQuestion {
@@ -66,18 +78,20 @@ export function lessonRaceQuestion(sum: Question, random: Random = Math.random):
 
 /**
  * The lesson's questions, a round of ten at a time and as many rounds as the heat needs. A new
- * round never opens with the sum just asked.
+ * round never opens with the sum just asked. `form` is the child's overall form, for Auto.
  */
 export function lessonDeck(
   id: string,
   pace: Pace,
   random: Random = Math.random,
+  form: number = START_FORM,
 ): () => RaceQuestion | undefined {
+  const difficulty = lessonDifficulty(pace, form);
   let queue: Question[] = [];
   let previous = '';
   return () => {
     if (!queue.length) {
-      queue = [...lessonQuestions(id, DIFFICULTY[pace], random)];
+      queue = [...lessonQuestions(id, difficulty, random)];
       if (queue.length > 1 && queue[0]!.text === previous) queue.push(queue.shift()!);
     }
     const next = queue.shift();

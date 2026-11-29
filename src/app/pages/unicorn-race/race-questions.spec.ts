@@ -1,7 +1,10 @@
 import {
   CHOICES,
   cupTracks,
+  HeatNumber,
+  heatNumbers,
   heats,
+  PAR_PER_UNIT,
   raceCups,
   raceLevelEntries,
   raceQuestion,
@@ -261,5 +264,128 @@ describe('race questions', () => {
       expect(next).not.toBe(previous);
       previous = next;
     }
+  });
+  it('gives every heat a par, the shadow run its old one, and allows for the run-up', () => {
+    for (const track of raceTracks) {
+      const middle = stageFor(track, 3);
+      expect(middle.parMs).toBe(
+        Math.round((middle.length * PAR_PER_UNIT[track.cup]) / (track.ease ?? 1)) * 1000,
+      );
+      const pars = heatNumbers.map((heat) => stageFor(track, heat).parMs);
+      for (let index = 1; index < pars.length; index++)
+        expect(pars[index]).toBeGreaterThan(pars[index - 1]!);
+      // A short warm-up is slower per unit than a long final: the trot at the start costs the same.
+      const perUnit = (heat: HeatNumber) =>
+        stageFor(track, heat).parMs / stageFor(track, heat).length;
+      expect(perUnit(1)).toBeGreaterThan(perUnit(3));
+      expect(perUnit(6)).toBeLessThan(perUnit(3));
+    }
+  });
+  describe('stretch sums', () => {
+    /** A sum's shape: its numbers blanked out, so `7 + ? = 15` is `N + ? = N`. */
+    const shape = (text: string) => text.replace(/\d+/g, 'N');
+    const numbers = (text: string) => (text.match(/\d+/g) ?? []).map(Number);
+    const sample = (skill: RaceSkill, stretch: boolean, n = 400) => {
+      const random = seeded(skill.length * 31 + (stretch ? 7 : 0));
+      return Array.from({ length: n }, () => raceQuestion(skill, random, undefined, stretch));
+    };
+    const skills = [...new Set(raceTracks.map((track) => track.skill))];
+    it('exist for all twenty-two skills and never bring in a new kind of sum', () => {
+      expect(skills).toHaveLength(22);
+      for (const skill of skills) {
+        const plain = new Set(sample(skill, false, 1500).map((question) => shape(question.text)));
+        for (const question of sample(skill, true)) {
+          expect(plain, `${skill}: ${question.text}`).toContain(shape(question.text));
+          expect(question.answer, question.text).toBeGreaterThanOrEqual(1);
+          expect(question.answer, question.text).toBeLessThanOrEqual(100);
+          expect(Math.max(...numbers(question.text)), question.text).toBeLessThanOrEqual(100);
+          expect(question.choices).toHaveLength(4);
+          expect(new Set(question.choices).size).toBe(4);
+          expect(question.choices).toContain(question.answer);
+        }
+      }
+    });
+    it('are right: the answer solves the sum', () => {
+      for (const skill of skills)
+        for (const { text, answer } of sample(skill, true, 200))
+          expect(answer, text).toBe(evaluate(text));
+    });
+    it('ask the harder end of each skill', () => {
+      const all = (skill: RaceSkill, holds: (text: string, answer: number) => boolean) => {
+        for (const { text, answer } of sample(skill, true))
+          expect(holds(text, answer), text).toBe(true);
+      };
+      all('bonds10', (_, answer) => answer >= 6);
+      all('plus10', (text, answer) => answer >= 7 && Math.min(...numbers(text)) >= 3);
+      all(
+        'minus10',
+        (text, answer) => numbers(text)[0]! >= 7 && numbers(text)[1]! >= 3 && answer >= 2,
+      );
+      all(
+        'plusMinus20',
+        (text) => Math.max(...numbers(text)) <= 20 && Math.min(...numbers(text)) >= 4,
+      );
+      all('doubles', (text) => numbers(text).every((n) => n >= 5 && n <= 10));
+      all('halves', (text) => Math.floor(numbers(text)[0]! / 10) % 2 === 1);
+      all('crossTen', (text, answer) =>
+        text.includes('+') ? answer >= 12 : numbers(text)[0]! >= 12,
+      );
+      // A one-digit step that crosses a ten.
+      all('plusMinus100', (text, answer) => {
+        const [a, b] = numbers(text) as [number, number];
+        return b <= 9 && Math.floor(a / 10) !== Math.floor(answer / 10);
+      });
+      // Still no carrying or borrowing, but both numbers are at least 20.
+      all('twoDigit', (text) => {
+        const [a, b] = numbers(text) as [number, number];
+        const carries = text.includes('+') ? (a % 10) + (b % 10) > 9 : a % 10 < b % 10;
+        return !carries && a >= 20 && b >= 20;
+      });
+      // The top of their own rows, but never past the product limit of 30 their tracks keep.
+      all(
+        'easyTimes',
+        (text, answer) =>
+          numbers(text).some((n) => [2, 5, 10].includes(n)) && answer >= 18 && answer <= 30,
+      );
+      all(
+        'times34',
+        (text, answer) =>
+          numbers(text).some((n) => n === 3 || n === 4) && answer >= 18 && answer <= 30,
+      );
+      all(
+        'shareEasy',
+        (text, answer) => [2, 5].includes(numbers(text)[1]!) && answer >= 6 && answer <= 9,
+      );
+      all('missingFactor', (text, answer) => answer >= 5 && numbers(text)[1]! <= 30);
+      all('times6789', (text) => numbers(text).every((n) => n >= 6 && n <= 9));
+      all(
+        'missingAddend',
+        (text, answer) =>
+          answer >= 4 &&
+          answer <= 9 &&
+          Math.max(...numbers(text)) >= 11 &&
+          Math.max(...numbers(text)) <= 18,
+      );
+      all('hardTimes', (text, answer) =>
+        text.includes('?')
+          ? answer >= 6 && answer <= 9
+          : numbers(text).every((n) => n >= 6 && n <= 9),
+      );
+      all('bigTimes', (text, answer) =>
+        text.includes('?')
+          ? answer >= 6 && answer <= 9
+          : numbers(text).every((n) => n >= 6 && n <= 9),
+      );
+      all('twoDigitCarry', (text) => {
+        const [a, b] = numbers(text) as [number, number];
+        return text.includes('+') ? a % 10 >= 6 && b % 10 >= 6 : b % 10 >= 6 && a % 10 < b % 10;
+      });
+      all('shareHard', (text, answer) => numbers(text)[1]! >= 6 && answer >= 6 && answer <= 9);
+    });
+    it('are only asked when a race asks for them', () => {
+      // Every plain plus10 sum with a part under 3 would be ruled out as a stretch sum.
+      const plain = sample('plus10', false).filter(({ text }) => Math.min(...numbers(text)) < 3);
+      expect(plain.length).toBeGreaterThan(50);
+    });
   });
 });

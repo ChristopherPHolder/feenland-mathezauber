@@ -17,6 +17,7 @@
 
 - [Defend the Fairy Castle](games/fairy-castle-campaign.md): the twenty-wave campaign, saving, stars, local play and browser checks.
 - [The Stable](games/unicorn-race-stable.md): the unicorn race's horse creator, the horse model, where it is drawn, and sparkle specials.
+- [Auto pace](games/unicorn-race-flow.md): how the unicorn race sets its rivals from the child's form so races stay close, stretch sums, photo finishes and the balance numbers.
 
 ## History
 

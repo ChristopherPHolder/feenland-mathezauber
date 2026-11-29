@@ -71,13 +71,27 @@ export const heats: readonly Heat[] = [
 ];
 export const TOTAL_HEATS = heats.length;
 /** Seconds per track unit the shadow needs at par; harder sums take longer. */
-const PAR_PER_UNIT: Readonly<Record<RaceCup, number>> = {
+export const PAR_PER_UNIT: Readonly<Record<RaceCup, number>> = {
   meadow: 0.32,
   sky: 0.37,
   star: 0.38,
   castle: 0.39,
   rainbow: 0.37,
 };
+/**
+ * Every race opens with a trot that builds into a gallop, which costs about as long as this many
+ * extra track units. Par counts it, so a short warm-up and a long final ask for the same pace:
+ * without it a child's time over par would look a tenth worse on heat 1 than on heat 6.
+ */
+const PAR_RUN_UP = 30;
+/**
+ * The time the reference child (about 4 s a sum, 85% right) is given for a heat. It is the
+ * shadow's time at the middle heat, as it always was, and scaled for the run-up on the others.
+ */
+function parFor(track: RaceTrack, length: number): number {
+  const middle = (track.length * PAR_PER_UNIT[track.cup]) / (track.ease ?? 1);
+  return Math.round((middle * (length + PAR_RUN_UP)) / (track.length + PAR_RUN_UP)) * 1000;
+}
 /** One heat of one track, with everything the engine and the scene need. */
 export interface RaceStage {
   readonly stage: RaceLevel;
@@ -92,8 +106,11 @@ export interface RaceStage {
   readonly rivals: number;
   readonly headStart: number;
   readonly sky: Sky;
-  /** Shadow races: the time the shadow runs until the child sets a faster best. */
-  readonly parMs?: number;
+  /**
+   * The time the reference child needs for this heat. Shadow races run it until the child sets a
+   * faster best, and every race measures the child's form against it.
+   */
+  readonly parMs: number;
   /** A cup final: only a win masters it. */
   readonly final?: boolean;
 }
@@ -178,9 +195,7 @@ export function stageFor(track: RaceTrack, heat: HeatNumber): RaceStage {
     rivals: config.rivals * ease,
     headStart: config.headStart ?? 0,
     sky: config.sky,
-    ...(config.mode === 'shadow'
-      ? { parMs: Math.round((length * PAR_PER_UNIT[track.cup]) / ease) * 1000 }
-      : {}),
+    parMs: parFor(track, length),
     ...(config.final ? { final: true } : {}),
   };
 }
@@ -394,9 +409,13 @@ function halves(random: Random): Fact {
   return { text: `half of ${half * 2}`, answer: half };
 }
 /** Sharing undoes a times table: 35 ÷ 5. Every division comes out whole. */
-function share(random: Random, rows: readonly number[]): Fact {
+function share(
+  random: Random,
+  rows: readonly number[],
+  answers: readonly number[] = [2, 3, 4, 5, 6, 7, 8, 9, 10],
+): Fact {
   const divisor = pick(random, rows);
-  const answer = int(random, 2, 10);
+  const answer = pick(random, answers);
   return { text: `${divisor * answer} ÷ ${divisor}`, answer };
 }
 /** Every times table up to 10 × 10, or one factor hidden: 7 × ? = 56. */
@@ -496,6 +515,216 @@ function fact(random: Random, skill: RaceSkill): Fact {
     }
   }
 }
+/** A hidden factor or a plain product, the way the times-table tracks ask them. */
+function product(random: Random, row: number, other: number, hidden: boolean): Fact {
+  if (hidden)
+    return random() < 0.5
+      ? { text: `${row} × ? = ${row * other}`, answer: other }
+      : { text: `? × ${row} = ${row * other}`, answer: other };
+  return random() < 0.5
+    ? { text: `${row} × ${other}`, answer: row * other }
+    : { text: `${other} × ${row}`, answer: row * other };
+}
+const TOP_ROWS = [6, 7, 8, 9];
+/**
+ * The top of a track's own rows without going past its largest product: a row times the
+ * biggest factors (3 to 9) that keep the product from 18 up to the limit, so 5 × 6 and 3 × 9
+ * for tables to 30, never 5 × 8.
+ */
+function topOfRows(random: Random, rows: readonly number[], maxProduct: number): Fact {
+  const row = pick(random, rows);
+  const others = [3, 4, 5, 6, 7, 8, 9].filter(
+    (other) => row * other >= 18 && row * other <= maxProduct,
+  );
+  return product(random, row, pick(random, others), false);
+}
+/** The one-digit step that crosses a ten: 47 + 8 or 63 − 7. */
+function stretchTens(random: Random): Fact {
+  if (random() < 0.5) {
+    const ones = int(random, 2, 9);
+    const a = int(random, 1, 8) * 10 + ones;
+    const b = int(random, 11 - ones, 9);
+    return { text: `${a} + ${b}`, answer: a + b };
+  }
+  const ones = int(random, 1, 7);
+  const a = int(random, 2, 9) * 10 + ones;
+  const b = int(random, ones + 1, 9);
+  return { text: `${a} − ${b}`, answer: a - b };
+}
+/** No carrying, but two big numbers: both at least 20 and every digit worth working out. */
+function stretchTwoDigit(random: Random): Fact {
+  if (random() < 0.5) {
+    const tensA = int(random, 2, 6);
+    const tensB = int(random, 2, 8 - tensA);
+    const onesA = int(random, 3, 6);
+    const onesB = int(random, 3, 9 - onesA);
+    const a = tensA * 10 + onesA;
+    const b = tensB * 10 + onesB;
+    return { text: `${a} + ${b}`, answer: a + b };
+  }
+  const tensA = int(random, 5, 9);
+  const tensB = int(random, 2, tensA - 2);
+  const onesA = int(random, 5, 9);
+  const onesB = int(random, 2, onesA - 2);
+  const a = tensA * 10 + onesA;
+  const b = tensB * 10 + onesB;
+  return { text: `${a} − ${b}`, answer: a - b };
+}
+/** Carrying with big ones on both sides: 48 + 37 or 85 − 47. */
+function stretchCarry(random: Random): Fact {
+  const onesA = int(random, 6, 9);
+  const onesB = int(random, 6, 9);
+  if (random() < 0.5) {
+    const tensA = int(random, 1, 6);
+    const tensB = int(random, 1, 8 - tensA);
+    const a = tensA * 10 + onesA;
+    const b = tensB * 10 + onesB;
+    return { text: `${a} + ${b}`, answer: a + b };
+  }
+  const sum = int(random, 3, 9) * 10 + ((onesA + onesB) % 10);
+  const b = int(random, 1, Math.floor(sum / 10) - 2) * 10 + onesB;
+  return { text: `${sum} − ${b}`, answer: sum - b };
+}
+/** The missing part crosses ten: 7 + ? = 15 or 16 − ? = 9. */
+function stretchAddend(random: Random): Fact {
+  const b = int(random, 4, 9);
+  const a = int(random, 11 - b, 9);
+  return random() < 0.5
+    ? { text: `${a} + ? = ${a + b}`, answer: b }
+    : { text: `${a + b} − ? = ${a}`, answer: b };
+}
+/** A hidden factor of 6 to 10 in the 3 and 4 rows: 3 × ? = 27. */
+function stretchFactor(random: Random): Fact {
+  const row = pick(random, [3, 4]);
+  return product(random, row, row === 3 ? int(random, 6, 10) : int(random, 5, 7), true);
+}
+/** Halving a number with odd tens, so a ten has to be split: half of 70, half of 56. */
+function stretchHalves(random: Random): Fact {
+  const whole = pick(random, [3, 5, 7, 9]) * 10 + pick(random, [0, 2, 4, 6, 8]);
+  return { text: `half of ${whole}`, answer: whole / 2 };
+}
+/** Filling up across more than two tens: 27 + ? = 80. */
+function stretchFill(random: Random): Fact {
+  const target = int(random, 5, 10) * 10;
+  const a = int(random, 11, target - 23);
+  return a % 10 === 0 ? stretchFill(random) : { text: `${a} + ? = ${target}`, answer: target - a };
+}
+/** How many of a track's sums are stretch sums once they are switched on. */
+export const STRETCH_SHARE = 0.25;
+/**
+ * A stretch sum: the harder end of the same skill, for a child the rivals cannot keep up with any
+ * more. It never brings in a new operation or the maths of a later track; it asks the big numbers
+ * and the awkward facts the track already covers.
+ */
+function stretchFact(random: Random, skill: RaceSkill): Fact {
+  switch (skill) {
+    case 'bonds10': {
+      // The small given part leaves the big one to find: 2 + ? = 10.
+      const a = int(random, 1, 4);
+      return random() < 0.5
+        ? { text: `${a} + ? = 10`, answer: 10 - a }
+        : { text: `? + ${a} = 10`, answer: 10 - a };
+    }
+    case 'plus10': {
+      // Totals of 7 to 10 from two parts of at least 3: 4 + 5, 3 + 7.
+      const answer = int(random, 7, 10);
+      const a = int(random, 3, answer - 3);
+      return { text: `${a} + ${answer - a}`, answer };
+    }
+    case 'minus10': {
+      // From 7 to 10, taking at least 3 away and leaving at least 2: 9 − 6.
+      const a = int(random, 7, 10);
+      const b = int(random, 3, a - 2);
+      return { text: `${a} − ${b}`, answer: a - b };
+    }
+    case 'plusMinus20': {
+      // Totals of 13 to 20 with both parts at least 4: 8 + 7, 17 − 9.
+      const total = int(random, 13, 20);
+      const part = int(random, 4, total - 4);
+      return random() < 0.5
+        ? { text: `${part} + ${total - part}`, answer: total }
+        : { text: `${total} − ${part}`, answer: total - part };
+    }
+    case 'doubles': {
+      // The doubles and near doubles of 6 to 9: 8 + 8, 7 + 8.
+      const a = int(random, 6, 9);
+      const roll = random();
+      if (roll < 0.4) return { text: `${a} + ${a}`, answer: a + a };
+      const b = roll < 0.7 ? a + 1 : a - 1;
+      return random() < 0.5
+        ? { text: `${a} + ${b}`, answer: a + b }
+        : { text: `${b} + ${a}`, answer: a + b };
+    }
+    case 'halves':
+      return stretchHalves(random);
+    case 'crossTen': {
+      // Both numbers from 6 to 9: 7 + 8, 16 − 9.
+      const a = int(random, 6, 9);
+      const b = int(random, 6, 9);
+      return random() < 0.5
+        ? { text: `${a} + ${b}`, answer: a + b }
+        : { text: `${a + b} − ${b}`, answer: a };
+    }
+    case 'plusMinus100':
+      return stretchTens(random);
+    case 'twoDigit':
+      return stretchTwoDigit(random);
+    case 'easyTimes':
+      // The top of its own rows, still at most 30: 2 × 9, 5 × 6, 10 × 3.
+      return topOfRows(random, [2, 5, 10], 30);
+    case 'times34':
+      // The top of the 3 and 4 rows, still at most 30: 3 × 9, 4 × 7.
+      return topOfRows(random, [3, 4], 30);
+    case 'shareEasy':
+      // Sharing by 2 and 5 with an answer of 6 to 9: 45 ÷ 5.
+      return share(random, [2, 5], TOP_ROWS);
+    case 'missingFactor':
+      return stretchFactor(random);
+    case 'times6789':
+      // Both factors from 6 to 9: 7 × 8.
+      return product(random, pick(random, TOP_ROWS), pick(random, TOP_ROWS), false);
+    case 'missingAddend':
+      return stretchAddend(random);
+    case 'hardTimes':
+    case 'bigTimes':
+      // Both factors from 6 to 9, every other one hidden: 7 × ? = 63.
+      return product(random, pick(random, TOP_ROWS), pick(random, TOP_ROWS), random() < 0.5);
+    case 'twoDigitCarry':
+      return stretchCarry(random);
+    case 'shareHard':
+      // Sharing by 6 to 9 with an answer of 6 to 9: 56 ÷ 7.
+      return share(random, TOP_ROWS, TOP_ROWS);
+    case 'mixed': {
+      const roll = random();
+      if (roll < 0.4) {
+        // Products of 18 to 30 without the easy rows: 4 × 7, 9 × 3.
+        const row = pick(random, [3, 4, 6, 7, 8, 9]);
+        const others = [3, 4, 5, 6, 7, 8, 9, 10].filter(
+          (other) => row * other >= 18 && row * other <= 30,
+        );
+        return product(random, row, pick(random, others), false);
+      }
+      if (roll < 0.55) return stretchFactor(random);
+      if (roll < 0.7) return stretchAddend(random);
+      if (roll < 0.85) return stretchTwoDigit(random);
+      return stretchTens(random);
+    }
+    case 'bigMix': {
+      const roll = random();
+      if (roll < 0.4) return stretchCarry(random);
+      if (roll < 0.7) return stretchFill(random);
+      return stretchHalves(random);
+    }
+    case 'grandMix': {
+      const roll = random();
+      if (roll < 0.35)
+        return product(random, pick(random, TOP_ROWS), pick(random, TOP_ROWS), random() < 0.5);
+      if (roll < 0.55) return share(random, TOP_ROWS, TOP_ROWS);
+      if (roll < 0.8) return stretchCarry(random);
+      return stretchFill(random);
+    }
+  }
+}
 /** Near misses a child actually makes: off by one or two, off by a ten, or a digit swap. */
 function distractors(random: Random, sum: Fact, skill: RaceSkill): number[] {
   const { answer } = sum;
@@ -544,14 +773,19 @@ function shuffle<T>(random: Random, items: readonly T[]): T[] {
   }
   return copy;
 }
-/** One question with four shuffled choices; avoids repeating `previous` twice in a row. */
+/**
+ * One question with four shuffled choices; avoids repeating `previous` twice in a row. A stretch
+ * question comes from the harder end of the skill.
+ */
 export function raceQuestion(
   skill: RaceSkill,
   random: Random = Math.random,
   previous?: string,
+  stretch = false,
 ): RaceQuestion {
-  let next = fact(random, skill);
-  for (let tries = 0; tries < 6 && next.text === previous; tries++) next = fact(random, skill);
+  const draw = () => (stretch ? stretchFact(random, skill) : fact(random, skill));
+  let next = draw();
+  for (let tries = 0; tries < 6 && next.text === previous; tries++) next = draw();
   return questionFor(next, skill, random);
 }
 /** A sum asked again, with fresh near misses in a new order so the place is not remembered. */
