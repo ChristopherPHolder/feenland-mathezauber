@@ -1,12 +1,13 @@
 # School book: Zahlenreise 2
 
-The class works through **Zahlenreise 2** (Veritas, Austria, 2nd grade): Erarbeitungsteil 1 (pages 7–100) and Erarbeitungsteil 2 (pages 111–203). The school-book section of the games hub follows that book chapter by chapter, so a parent can open the pages the class is doing this week and practise exactly that.
+The class works through **Zahlenreise 2** (Veritas, Austria, 2nd grade): Erarbeitungsteil 1 (pages 7–100) and Erarbeitungsteil 2 (pages 111–203). The school book has its own page, `/book` (the **School book** item in the site menu), which follows that book chapter by chapter, so a parent can open the pages the class is doing this week and practise exactly that. The games hub leaves the book out.
 
 ## How it is organised
 
-- **Chapters** are the book's own division: each one ends with a Mathe-Check (pages 21, 41, 68, 84, 116, 134, 150, 165, 180, 197), and chapter 11 is "Fit für die 3. Klasse" (198–203). On the hub each chapter is a topic tab of the _Zahlenreise 2_ game.
+- **Chapters** are the book's own division: each one ends with a Mathe-Check (pages 21, 41, 68, 84, 116, 134, 150, 165, 180, 197), and chapter 11 is "Fit für die 3. Klasse" (198–203). On the book page each chapter is a topic tab of the _Zahlenreise 2_ section.
 - **Lessons** follow the table of contents. A lesson covers one topic, sometimes two or three pages that belong together, and its card shows the book pages. Ids are `zr2-<first page>` and never change (progress uses them).
-- A lesson plays as a castle battle of ten questions, drawn fresh from the lesson's plan every time.
+- **Practice levels** come before each lesson: 321 of them, four to seven per lesson, so the book has 389 levels (more than five per lesson). Each one practises one or two kinds of the lesson's exercises from particular pages (the 2 times table: lay and count on p. 31, double and swap, the Nachbaraufgaben on p. 32, which times fact gives 14). Their ids are `zr2-<lesson page>-<n>`, numbered in book order, and their cards show their own pages. The lesson card follows them and mixes everything, as before. A Mathe-Check lesson gets one practice level per topic of the check.
+- A lesson or practice level plays as a castle battle of ten questions, drawn fresh from its plan every time.
 - The hungry crocodile plays a lesson at `/lesson/<id>/crocodile`: twelve snacks that compare the lesson's own worked-out sums with a number close to their result or with another of its sums. Only short sides go on a lily pad (three numbers at most), and every comparison passes the same `beyond()` check as a castle question. Lessons with no sums to work out (pages 18, 19, 33, 74, 113, 177) stay with the other games. Halves read the pond's way, `½ von 16 €`.
 - In the Unicorn Rainbow Race (`/lesson/<id>/race`) a lesson is one plain race against the three friends: about twelve sums, drawn round after round from the lesson (Relaxed asks its easy round, Fast its hard one, Auto picks by the child's form). The rivals run at the star cup's pace in every scenery and the track is 210 units, so the race balance simulation gives about 80 s and a near coin flip at Normal (`race-lesson.ts`). In Auto the rivals are set from the child's form, kept per lesson ([Auto pace](games/unicorn-race-flow.md)). Sparkles go to the Stable; the stars count on the lesson's card.
 
@@ -23,7 +24,7 @@ A lesson plan can narrow this further, or widen it where the book does (pages 26
 1. every question is true with its answer, read by an independent parser (`statement.ts`) that understands units, place value, patterns, rounding and ink-blot digits;
 2. it has exactly one right answer (all whole numbers up to the lesson's range are tried);
 3. it asks nothing beyond the lesson's page: every +, −, × and ÷ step is classified and compared with the knowledge, and every number stays in range;
-4. the lesson has at least its `distinct` count of different questions, so playing it again is not the same ten questions;
+4. the lesson has at least its `distinct` count of different questions, so playing it again is not the same ten questions (30 at least for a practice level);
 5. easy, medium and hard rounds each fill a battle without repeats.
 
 ## Writing a lesson plan
@@ -36,6 +37,8 @@ Rules for plans:
 - Aim for at least ten times the exercises on the book pages. Most lessons have a `distinct` of 150 or more; a single times table has fewer possible facts, so its lesson mixes more formats.
 - A question has one answer. `0 × □ = 0` has eleven and fails the spec.
 - Mathe-Check lessons mix the chapter's formats.
+
+Practice levels live in `chapters/chapter-NN-steps.ts` (`LessonStep` in `steps.ts`): an id, the pages, an example, a title in all four languages (German in the book's words: Malreihe, Nachbaraufgaben, Schlüsselaufgaben, …) and a plan. A plan mostly reuses its lesson's formats and adds the book's exercises the lesson plan has no format for, with a comment naming the page and exercise. It asks what its lesson may ask, unless its plan narrows that to its own page. The specs also check that every lesson's practice levels are numbered from 1 in book order and sit just before it, that they stay inside the chapter's pages, and that there are five levels for every lesson of the book. On the book page a lesson's card is filed at its last page (`Lesson.bookPage`), so it comes after its practice levels and the other games' levels for the same pages.
 
 ## Lesson map
 
@@ -58,7 +61,7 @@ Rules for plans:
 Many pages are not sums to work out (clock times, money, weights, charts, shapes, number walls, place value), and the times tables are best drilled by derivation. Each chapter tab ends with **"Diese Seiten in anderen Spielen"**: existing game levels that fit the chapter's pages. A card names the game, the level and the book pages, opens that level directly, and shows the level's own stars and best score.
 
 - The links live in `core/schoolbook/book-links.ts` as `{ chapter, pages, levelId }`, one comment each on why it fits. A magic-walls level is `number-wall-<n>` and opens `/adventure/number-wall?level=n`.
-- A linked card's element id is `zr2-link-<levelId>`, so `/games#clock-1` still lands on the clock tower's own card. Links never carry the recommendation, and a chapter tab's level count and stars count only its lessons.
+- A linked card's element id is `zr2-link-<levelId>`, so `/games#clock-1` still lands on the clock tower's own card, and older hub links to book cards (`/games#zr2-…`) are redirected to `/book`. Links never carry the recommendation, and a chapter tab's level count and stars count only its lessons.
 - A level is linked in one chapter only, and only when everything it asks is taught by the **last** page it names. `book-links.spec.ts` plays 40 rounds of every linked level and reads each sum with the lesson checker (`beyond` against `knowledgeAt`): plus and minus kinds, times tables and sharing rows, halving, number range. It adds what is not a sum: the clock's minute marks by page (o'clock from 128, half past from 130, quarters from 131, nothing finer, no "how long" or "hours later"), whole euros before page 117, kg only on the scales (the book has no g, ml or dials), and no diagonal mirror lines, parallelograms or tower plans and views in the Glass Workshop.
 - Left out on purpose: the castle's own path stages (the lessons are castle battles already), fractions (Fairy Picnic), and levels that would only repeat a lesson's sums in another game.
 
@@ -77,3 +80,13 @@ The pages without a fitting level yet are listed in #471, with follow-ups for da
 | 9           | `gondola-8` (166) · `gondola-11` (167, 169) · `mine-6` (168) · `mine-9` (169) · `star-catcher-10` (168–169) · `bakery-8` (174–175) · `bakery-9` (176) · `number-wall-4`, `number-wall-10` (179)                               |
 | 10          | `glass-2` (181) · `bakery-10`, `bakery-11`, `unicorn-race-22`, `crocodile-17` (182–185) · `drums-10`, `drums-11` (184) · `mine-2` (192–193) · `mine-3` (194–195)                                                              |
 | 11          | `unicorn-race-19`, `unicorn-race-15`, `dragon-duel-8`, `bakery-12` (198–203)                                                                                                                                                  |
+
+## Staying in the book
+
+A game opened from `/book` belongs to the book until the child leaves the games (`core/schoolbook/book-trail.ts`). Every page change passes through `bookTrailGuard`, a `canActivateChild` on the parent of all routes, so the games' own links need no changes:
+
+- **Back**: the game bar's back link reads "School book" and returns to `/book#<card id>`, and every other way to the hub (the castle's back link, a finish card's All games) is redirected there too.
+- **On**: once the game has recorded a result, its way to another level (Next level, the crocodile's next lesson) goes to the next card of the same chapter instead, in whatever game that card plays. After the chapter's last card it goes back to the book. Before the round ends, a level picked in the game is just that level, and the way back still leads to the book.
+- The winnings dialog's main button reads "Next in the book" (or "Back to the book" after the last card) and goes there; a second button, "Stay here", closes it onto the finish card. The magic walls have no winnings dialog, so their summary shows the same link first.
+- The chapter's cards and their order come from `bookChapters` (`core/schoolbook/book-stops.ts`), the same order the book page shows (`book-trail.spec.ts` checks both agree).
+- Going back in the browser is never redirected. A page outside the games (the book itself, home, the hub) ends the trail; a games hub card that happens to be a book card never starts one.

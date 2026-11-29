@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vite-plus/test';
 import { NumberWallComponent } from './number-wall.component';
 import { GameAudio } from '../../shared/game-audio';
@@ -37,6 +38,21 @@ describe('Number wall game', () => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
     vi.clearAllMocks();
+  });
+  it('starts the level a later URL asks for while the page stays open', () => {
+    const query = new BehaviorSubject<ParamMap>(convertToParamMap({ level: 4 }));
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { queryParamMap: query } });
+    const fixture = TestBed.createComponent(NumberWallComponent);
+    fixture.detectChanges();
+    const wall = fixture.componentInstance as unknown as {
+      level: () => number;
+      phase: () => string;
+    };
+    expect([wall.level(), wall.phase()]).toEqual([4, 'playing']);
+    // The school book's "next in the book" from wall level 4 to level 10 changes only the query.
+    query.next(convertToParamMap({ level: 10 }));
+    fixture.detectChanges();
+    expect([wall.level(), wall.phase()]).toEqual([10, 'playing']);
   });
   function setup(locale: 'en' | 'de' = 'en') {
     const fixture = TestBed.createComponent(NumberWallComponent);

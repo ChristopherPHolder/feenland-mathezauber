@@ -1,7 +1,14 @@
+import { stepTitles } from './step-registry';
+import type { StepId } from './steps';
+
 /** Names for the Zahlenreise 2 lessons and chapters. German follows the book's own headings. */
 export const schoolbookEn = {
   schoolWorld: 'School book',
   schoolWorldPreview: 'Practise the pages your class is on, chapter by chapter.',
+  bookNav: 'Book',
+  bookNext: 'Next in the book',
+  bookBack: 'Back to the book',
+  bookStay: 'Stay here',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Your school maths book, chapter by chapter. Pick the pages your class is doing this week.',
@@ -91,13 +98,19 @@ export const schoolbookEn = {
   zr198: 'Ready for Year 3 · part 1',
   zr200: 'Ready for Year 3 · part 2',
   zr202: 'Ready for Year 3 · part 3',
+  ...stepTitles('en'),
 };
-export type SchoolbookKey = keyof typeof schoolbookEn;
+/** The messages' keys, and every practice level's id for its name (spreads drop the pattern). */
+export type SchoolbookKey = keyof typeof schoolbookEn | StepId;
 type SchoolbookMessages = { readonly [K in SchoolbookKey]: string };
 
 export const schoolbookDe: SchoolbookMessages = {
   schoolWorld: 'Schulbuch',
   schoolWorldPreview: 'Übe die Seiten, die deine Klasse gerade macht, Kapitel für Kapitel.',
+  bookNav: 'Buch',
+  bookNext: 'Weiter im Buch',
+  bookBack: 'Zurück zum Buch',
+  bookStay: 'Hier bleiben',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Dein Mathebuch, Kapitel für Kapitel. Wähle die Seiten, die ihr diese Woche in der Schule macht.',
@@ -187,11 +200,16 @@ export const schoolbookDe: SchoolbookMessages = {
   zr198: 'Fit für die 3. Klasse · Teil 1',
   zr200: 'Fit für die 3. Klasse · Teil 2',
   zr202: 'Fit für die 3. Klasse · Teil 3',
+  ...stepTitles('de'),
 };
 
 export const schoolbookEs: SchoolbookMessages = {
   schoolWorld: 'Libro de clase',
   schoolWorldPreview: 'Practica las páginas que hace tu clase, capítulo a capítulo.',
+  bookNav: 'Libro',
+  bookNext: 'Sigue en el libro',
+  bookBack: 'Volver al libro',
+  bookStay: 'Quedarme aquí',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Tu libro de mates del cole, capítulo a capítulo. Elige las páginas que hacéis esta semana.',
@@ -281,11 +299,16 @@ export const schoolbookEs: SchoolbookMessages = {
   zr198: 'Listos para tercero · parte 1',
   zr200: 'Listos para tercero · parte 2',
   zr202: 'Listos para tercero · parte 3',
+  ...stepTitles('es'),
 };
 
 export const schoolbookFr: SchoolbookMessages = {
   schoolWorld: 'Manuel scolaire',
   schoolWorldPreview: 'Entraîne-toi sur les pages de ta classe, chapitre par chapitre.',
+  bookNav: 'Manuel',
+  bookNext: 'Suite dans le manuel',
+  bookBack: 'Retour au manuel',
+  bookStay: 'Rester ici',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Ton manuel de maths, chapitre par chapitre. Choisis les pages que ta classe fait cette semaine.',
@@ -375,4 +398,5 @@ export const schoolbookFr: SchoolbookMessages = {
   zr198: 'Prêts pour la suite · partie 1',
   zr200: 'Prêts pour la suite · partie 2',
   zr202: 'Prêts pour la suite · partie 3',
+  ...stepTitles('fr'),
 };

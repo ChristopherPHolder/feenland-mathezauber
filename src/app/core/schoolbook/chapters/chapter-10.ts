@@ -143,7 +143,7 @@ const tree = format((r) => {
   return q(`${branch(r, a)} × ${branch(r, b)} = □`, a * b);
 }, 'hard');
 
-const strategies: LessonPlan = {
+export const strategies: LessonPlan = {
   distinct: 1300,
   formats: [
     product,
@@ -274,7 +274,7 @@ const stories = format((r) => {
   return whole % 10 === 0 ? null : q(`Half of ${whole} = □`, whole / 2);
 }, 'medium');
 
-const waysToCalculate: LessonPlan = {
+export const waysToCalculate: LessonPlan = {
   distinct: 2200,
   formats: [
     helperMinus,
@@ -383,7 +383,7 @@ const scattered = format((r) => {
   return q(`${order.join(' + ')} = □`, n);
 }, 'hard');
 
-const toThousand: LessonPlan = {
+export const toThousand: LessonPlan = {
   distinct: 2000,
   formats: [
     placeToNumber,
@@ -426,7 +426,7 @@ const growing = format((r) => {
   return q(`${row.slice(0, 3).join(', ')}, □`, row[3]!);
 });
 
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 2400,
   formats: [
     product,

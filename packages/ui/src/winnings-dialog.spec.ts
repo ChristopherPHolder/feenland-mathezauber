@@ -11,7 +11,9 @@ import { WinningsAward, WinningsDialog } from './winnings-dialog';
     starsLabel="2 of 3 stars"
     [awards]="awards"
     goLabel="Continue"
+    [stayLabel]="stayLabel()"
     (done)="closed = closed + 1"
+    (stay)="stayed = stayed + 1"
   >
     <p uiWinningsGame class="game">The Mountain Gondola</p>
   </ui-winnings-dialog>`,
@@ -22,7 +24,9 @@ class Host {
     { kind: 'completed', label: 'Adventure completed' },
     { kind: 'mastery', label: 'Mastery earned' },
   ];
+  readonly stayLabel = signal('');
   closed = 0;
+  stayed = 0;
 }
 
 describe('WinningsDialog', () => {
@@ -48,6 +52,20 @@ describe('WinningsDialog', () => {
     const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
     expect(dialog.querySelector('.win-stars')).toBeNull();
     expect(dialog.textContent).toContain('Adventure completed');
+  });
+
+  it('offers a second button that stays, which Escape also takes', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.stayLabel.set('Stay here');
+    fixture.detectChanges();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    const [go, stay] = [...dialog.querySelectorAll<HTMLButtonElement>('button')];
+    expect(stay!.textContent).toContain('Stay here');
+    stay!.click();
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(fixture.componentInstance.stayed).toBe(2);
+    go!.click();
+    expect(fixture.componentInstance.closed).toBe(1);
   });
 
   it('closes from its button and from Escape', () => {

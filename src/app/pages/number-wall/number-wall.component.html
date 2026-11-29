@@ -400,7 +400,15 @@
             <p class="best">{{ i.t('wallStarsHelp') }}</p>
           }
           <div class="summary-actions">
-            @if (nextLevel(); as upcoming) {
+            @if (book.onward(); as onward) {
+              <a
+                class="button primary"
+                [routerLink]="onward.link"
+                [queryParams]="onward.query"
+                [fragment]="onward.fragment"
+                >{{ i.t(book.next() ? 'bookNext' : 'bookBack') }}<ui-icon kind="arrow"
+              /></a>
+            } @else if (nextLevel(); as upcoming) {
               <button type="button" class="button primary" (click)="start(upcoming)">
                 {{ i.t('wallNextLevel') }} · {{ i.t(levelTitle(upcoming)) }}<ui-icon kind="arrow" />
               </button>
@@ -408,8 +416,8 @@
             <button
               type="button"
               class="button"
-              [class.primary]="!nextLevel()"
-              [class.secondary]="!!nextLevel()"
+              [class.primary]="!nextLevel() && !book.onward()"
+              [class.secondary]="!!nextLevel() || !!book.onward()"
               (click)="start(level())"
             >
               {{ i.t('wallPlayAgain') }}

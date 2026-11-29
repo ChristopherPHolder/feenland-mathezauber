@@ -2,11 +2,12 @@ import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GameBar, Icon, SoundToggle } from '@feenland/ui';
 import { LocaleService } from '../core/locale';
+import { BookTrail } from '../core/schoolbook/book-trail';
 import { EggChip } from './egg-chip';
 
 /**
  * The bar every game shows above its menu: the way back to the games hub (landing on this
- * game's section), the game's name, the dragon egg and an optional sound toggle. It wires the
+ * game's section), or to the school book when the game was opened from it, the game's name, the dragon egg and an optional sound toggle. It wires the
  * design system's GameBar to the router, the locale and the hatchery.
  */
 @Component({
@@ -14,9 +15,15 @@ import { EggChip } from './egg-chip';
   imports: [RouterLink, GameBar, Icon, SoundToggle, EggChip],
   host: { style: 'display: block' },
   template: `<ui-game-bar [title]="title()" [detail]="detail()" [titleId]="titleId()">
-    <a uiGameBarBack class="ui-pill" routerLink="/games" [fragment]="anchor()">
-      <ui-icon kind="back" /><span class="ui-pill-label">{{ i.t('allGames') }}</span>
-    </a>
+    @if (book.back(); as back) {
+      <a uiGameBarBack class="ui-pill" [routerLink]="back.link" [fragment]="back.fragment">
+        <ui-icon kind="back" /><span class="ui-pill-label">{{ i.t('schoolWorld') }}</span>
+      </a>
+    } @else {
+      <a uiGameBarBack class="ui-pill" routerLink="/games" [fragment]="anchor()">
+        <ui-icon kind="back" /><span class="ui-pill-label">{{ i.t('allGames') }}</span>
+      </a>
+    }
     <ng-content />
     <app-egg-chip />
     @if (sound() !== undefined) {
@@ -40,4 +47,5 @@ export class GameHeader {
   readonly sound = input<boolean | undefined>(undefined);
   readonly soundToggle = output();
   protected readonly i = inject(LocaleService);
+  protected readonly book = inject(BookTrail);
 }

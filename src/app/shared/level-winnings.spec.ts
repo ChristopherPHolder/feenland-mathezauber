@@ -1,8 +1,12 @@
 import { Component, signal } from '@angular/core';
 import { vi } from 'vite-plus/test';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { routes } from '../app.routes';
 import { CompletionService } from '../core/completion';
 import { en } from '../core/messages';
+import { bookChapters } from '../core/schoolbook/book-stops';
+import { worlds } from '../game-catalog';
 import { LevelWinnings } from './level-winnings';
 
 @Component({
@@ -41,6 +45,34 @@ describe('LevelWinnings', () => {
     expect(dialog.textContent).toContain(en.completedLabel);
     expect(dialog.textContent).toContain(en.masteryEarned);
     expect(dialog.textContent).toContain(en.gondolaChapter);
+  });
+
+  it('leads a game played from the school book on to the next card of the chapter', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    const router = TestBed.inject(Router);
+    const stops = bookChapters(worlds).get(1)!;
+    const at = stops.findIndex((stop) => stop.id === 'zr2-8-1');
+    const [first, second] = [stops[at], stops[at + 1]];
+    await router.navigateByUrl('/book');
+    await router.navigateByUrl(router.createUrlTree([...first!.link]));
+    TestBed.inject(CompletionService).finish({
+      levelId: first!.id,
+      completed: true,
+      mastered: false,
+      stars: 2,
+    });
+    const { fixture, element } = render();
+    fixture.componentInstance.levelId.set(first!.id);
+    fixture.detectChanges();
+    const buttons = [...element.querySelectorAll<HTMLButtonElement>('ui-winnings-dialog .button')];
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([en.bookNext, en.bookStay]);
+    buttons[0]!.click();
+    await fixture.whenStable();
+    expect(router.url).toBe(
+      router.serializeUrl(
+        router.createUrlTree([...second!.link], { queryParams: second!.query ?? {} }),
+      ),
+    );
   });
 
   it('leaves mastery out when the round did not master the level', () => {

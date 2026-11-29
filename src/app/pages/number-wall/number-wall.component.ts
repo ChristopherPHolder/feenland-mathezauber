@@ -8,11 +8,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { BookTrail } from '../../core/schoolbook/book-trail';
 import { GameHeader } from '../../shared/game-header';
 import { CoachDialog, Icon } from '@feenland/ui';
 import { saved } from '../../core/saved';
@@ -107,6 +109,8 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
 })
 export class NumberWallComponent {
   protected readonly i = inject(LocaleService);
+  /** Opened from the school book: the finish leads on to the book's next card. */
+  protected readonly book = inject(BookTrail);
   protected readonly store = inject(NumberWallStore);
   protected readonly sound = inject(PlaytestStore);
   private readonly audio = inject(GameAudio);
@@ -307,10 +311,14 @@ export class NumberWallComponent {
   private readonly scene = viewChild<ElementRef<HTMLElement>>('scene');
   constructor() {
     // The games hub links straight into a level with `?level=n`; anything else shows the intro.
-    const requested = Number(
-      inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('level'),
-    );
-    if (isWallLevel(requested)) this.start(requested);
+    // The school book's "next in the book" can change only the level (`?level=4` → `?level=10`),
+    // which keeps this page, so a later level in the URL starts that round too.
+    inject(ActivatedRoute, { optional: true })
+      ?.queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const requested = Number(params.get('level'));
+        if (isWallLevel(requested)) this.start(requested);
+      });
     effect(() => this.audio.updateVoice(this.i.locale()));
     // The band speeds up as the troll nears the wall and plays fuller on a golden streak.
     effect(() => {

@@ -113,9 +113,9 @@ export function parseBestScores(value: unknown): Readonly<Record<string, number>
   return Object.fromEntries(
     Object.entries(raw).filter(
       ([id, score]) =>
-        // Every level id, up to crocodile-17, and every school-book lesson (zr2-31), with or
+        // Every level id, up to crocodile-17, and every school-book lesson (zr2-31) and practice level (zr2-31-2), with or
         // without the heron race.
-        /^(?:crocodile-\d{1,2}|zr2-\d{1,3})(\/race)?$/.test(id) &&
+        /^(?:crocodile-\d{1,2}|zr2-\d{1,3}(?:-\d{1,2})?)(\/race)?$/.test(id) &&
         typeof score === 'number' &&
         Number.isInteger(score) &&
         score >= 0,

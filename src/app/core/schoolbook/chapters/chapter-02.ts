@@ -23,7 +23,7 @@ function termFor(random: Random, value: number): string {
 
 /** Stibitzgeschichten, p. 22: 8 sausages, then only 5, so 8 − □ = 5. */
 const UNITS_22 = ['€', 'kg', 'l', 'm'] as const;
-const stibitz: LessonPlan = {
+export const stibitz: LessonPlan = {
   distinct: 300,
   formats: [
     // Without crossing ten, like the book's 13 − □ = 10 and 19 − □ = 15.
@@ -79,7 +79,7 @@ const stibitz: LessonPlan = {
 
 /** Comparing, pp. 23–25: the one number between two others, numbers and sums to 20. */
 const UNITS_23 = ['€', 'kg', 'l', 'm', 'min'] as const;
-const comparing: LessonPlan = {
+export const comparing: LessonPlan = {
   distinct: 300,
   formats: [
     // kleiner als: 12 < □ < 14.
@@ -136,7 +136,7 @@ function smallSet(random: Random, minTimes = 1, maxTimes = 6): [number, number] 
 const repeat = (size: number, times: number) =>
   Array.from({ length: times }, () => size).join(' + ');
 const UNITS_26 = ['€', 'kg', 'l', 'm'] as const;
-const firstTimes: LessonPlan = {
+export const firstTimes: LessonPlan = {
   distinct: 200,
   knowledge: (known) => ({ ...known, smallProducts: true }),
   formats: [
@@ -190,7 +190,7 @@ const firstTimes: LessonPlan = {
 
 /** Malreihe von 2, pp. 31–32: the facts, their results, doubling and neighbour facts. */
 const two = (random: Random) => int(random, 1, 10);
-const tableOfTwo: LessonPlan = {
+export const tableOfTwo: LessonPlan = {
   distinct: 150,
   formats: [
     format((r) => {
@@ -255,7 +255,7 @@ const tableOfTwo: LessonPlan = {
 };
 
 /** Bündeln, p. 33: always 10 in a pack, how many packs and how many left over? */
-const bundling: LessonPlan = {
+export const bundling: LessonPlan = {
   distinct: 300,
   formats: [
     format((r) => {
@@ -299,7 +299,7 @@ const bundling: LessonPlan = {
 const tens = (random: Random, min: number, max: number) => int(random, min, max) * 10;
 
 /** Whole tens, pp. 34–37: 50 + 20, 100 − 30, Ergänzen to 100, and 5 T + 2 T. */
-const wholeTens: LessonPlan = {
+export const wholeTens: LessonPlan = {
   distinct: 300,
   formats: [
     format((r) => {
@@ -416,7 +416,7 @@ function pictures(random: Random) {
 }
 
 /** Pictograms and euro to 100, pp. 38–39: entrance, paying exactly, change. */
-const euroTo100: LessonPlan = {
+export const euroTo100: LessonPlan = {
   distinct: 220,
   // p. 38 adds a few 1-kg pictures to a whole ten: 20 kg + 7 kg = 27 kg, 50 l + 5 l = 55 l.
   knowledge: (known) => ({ ...known, plus: [...known.plus, 'tens+ones'] }),
@@ -480,7 +480,7 @@ const euroTo100: LessonPlan = {
 };
 
 /** Mathe-Check 2, p. 41: the chapter mixed. */
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 400,
   formats: [
     // The tens on the number line.

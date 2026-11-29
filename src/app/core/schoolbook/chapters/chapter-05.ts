@@ -84,7 +84,7 @@ const groupSize = (tables: readonly number[], from?: 'medium' | 'hard') =>
     return q(`${n * d} ÷ □ = ${n}`, d);
   }, from);
 
-const grouping: LessonPlan = {
+export const grouping: LessonPlan = {
   distinct: 190,
   formats: [
     share(EARLY, 2),
@@ -137,7 +137,7 @@ const sameResult = (tables: readonly number[], from?: 'medium' | 'hard') => {
   }, from);
 };
 
-const inverse: LessonPlan = {
+export const inverse: LessonPlan = {
   distinct: 300,
   formats: [
     // The Rechenmaschine: ÷ 2 and ÷ 5, then back with × (and ÷ 10 now and then).
@@ -256,7 +256,7 @@ const swapped = (tables: readonly number[]) =>
     return n === t || n === 3 ? null : q(`${t} × ${n} = □`, n * t);
   });
 
-const neighbours: LessonPlan = {
+export const neighbours: LessonPlan = {
   distinct: 250,
   knowledge: oneGroupFromATen,
   formats: [
@@ -312,7 +312,7 @@ const fourNeighbour = (from?: 'medium' | 'hard') =>
     return n === 8 ? null : q(`${n} × 4 − 4 = □ × 4`, n - 1);
   }, from);
 
-const fourTable: LessonPlan = {
+export const fourTable: LessonPlan = {
   distinct: 150,
   // Page 96 teaches ÷ 4 inside this lesson, and 9 × 4 from 10 × 4.
   knowledge: (known) => oneGroupFromATen({ ...known, divisors: [...known.divisors, 4] }),
@@ -379,7 +379,7 @@ const doubling = (from?: 'medium' | 'hard') =>
     }
   }, from);
 
-const mixedTables: LessonPlan = {
+export const mixedTables: LessonPlan = {
   distinct: 400,
   formats: [
     // Trainiere: 7 × 4 = □, □ × 5 = 45, 36 = □ × 4.
@@ -444,7 +444,7 @@ const inkToTen = (from?: 'medium' | 'hard') =>
       : q(`${tens}□ + ${gap} = ${ten}`, n % 10);
   }, from);
 
-const nextTen: LessonPlan = {
+export const nextTen: LessonPlan = {
   distinct: 500,
   formats: [
     fillTen,
@@ -498,7 +498,7 @@ const twoSteps = (from?: 'medium' | 'hard') =>
       : q(`${n} + □ + ${100 - ten} = 100`, gap);
   }, from);
 
-const toHundred: LessonPlan = {
+export const toHundred: LessonPlan = {
   distinct: 500,
   formats: [
     fillHundred,
@@ -544,7 +544,7 @@ const train = format((r) => {
   return q(`${first} + ${second} + ${third} + □ = 20`, 20 - first - second - third);
 });
 
-const check: LessonPlan = {
+export const check: LessonPlan = {
   distinct: 500,
   knowledge: oneGroupFromATen,
   formats: [

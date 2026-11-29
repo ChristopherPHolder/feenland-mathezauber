@@ -1,9 +1,11 @@
 import { Component, computed, ElementRef, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Emblem, WinningsAward, WinningsDialog } from '@feenland/ui';
 import { findLevel, WORLD_CATALOG } from '../core/catalog';
 import { CompletionService } from '../core/completion';
 import { LocaleService } from '../core/locale';
 import { ProgressService } from '../core/progress';
+import { BookTrail } from '../core/schoolbook/book-trail';
 
 /**
  * Shows how the level went the moment a game's finish card appears: the stars won and not
@@ -14,6 +16,9 @@ import { ProgressService } from '../core/progress';
  *
  * It only opens for a result just recorded for that level, so a round that could not be
  * saved shows nothing rather than an older result. Closing it hands focus back to the card.
+ *
+ * A game played from the school book leads on instead: its button goes to the book's next card
+ * (or back to the book after the chapter's last), and a second button stays on the finish card.
  */
 @Component({
   selector: 'app-level-winnings',
@@ -25,8 +30,10 @@ import { ProgressService } from '../core/progress';
       [won]="result.stars ?? null"
       [starsLabel]="result.stars === undefined ? '' : i.t('starsOf', { n: result.stars })"
       [awards]="awards()"
-      [goLabel]="i.t('winningsGo')"
-      (done)="close()"
+      [goLabel]="goLabel()"
+      [stayLabel]="book.onward() ? i.t('bookStay') : ''"
+      (done)="goOn()"
+      (stay)="close()"
     >
       @if (context(); as context) {
         <p uiWinningsGame class="game-name" [style.--world-color]="context.world.color">
@@ -63,7 +70,16 @@ export class LevelWinnings {
   private readonly progress = inject(ProgressService);
   private readonly catalog = inject(WORLD_CATALOG);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly router = inject(Router);
+  protected readonly book = inject(BookTrail);
   protected readonly open = signal(true);
+  protected readonly goLabel = computed(() =>
+    !this.book.onward()
+      ? this.i.t('winningsGo')
+      : this.book.next()
+        ? this.i.t('bookNext')
+        : this.i.t('bookBack'),
+  );
   protected readonly result = computed(() => {
     const result = this.completion.result();
     return result?.levelId === this.levelId() ? result : null;
@@ -87,6 +103,16 @@ export class LevelWinnings {
         : []),
     ];
   });
+
+  /** Continue: on to the book's next card when played from the book, else back to the card. */
+  protected goOn() {
+    const onward = this.book.onward();
+    if (!onward) return this.close();
+    void this.router.navigate([...onward.link], {
+      queryParams: onward.query ?? {},
+      fragment: onward.fragment,
+    });
+  }
 
   protected close() {
     this.open.set(false);
