@@ -13,6 +13,7 @@ import { chapter10 } from './chapters/chapter-10';
 import { chapter11 } from './chapters/chapter-11';
 import { drawRound, LessonPlan, Random } from './formats';
 import { Knowledge, knowledgeAt } from './knowledge';
+import { lessonSteps } from './step-registry';
 import { Lesson, lessons } from './syllabus';
 import type { SchoolbookKey } from './schoolbook-messages';
 
@@ -28,6 +29,7 @@ const plans: Readonly<Record<string, LessonPlan>> = {
   ...chapter9,
   ...chapter10,
   ...chapter11,
+  ...Object.fromEntries(lessonSteps.map((step) => [step.id, step.plan])),
 };
 
 /** The lesson's question plan, once its chapter has one. */
@@ -35,10 +37,16 @@ export function lessonPlan(id: string): LessonPlan | undefined {
   return plans[id];
 }
 
-/** What a lesson may ask: everything taught up to its page, adjusted by its plan. */
+/**
+ * What a lesson may ask: everything taught up to its page, adjusted by its plan. A practice
+ * level asks what its lesson asks, unless its own plan adjusts it.
+ */
 export function lessonKnowledge(lesson: Lesson): Knowledge {
   const known = knowledgeAt(lesson.page);
-  return lessonPlan(lesson.id)?.knowledge?.(known) ?? known;
+  const adjust =
+    lessonPlan(lesson.id)?.knowledge ??
+    (lesson.lesson ? lessonPlan(lesson.lesson)?.knowledge : undefined);
+  return adjust?.(known) ?? known;
 }
 
 /** Lessons that can be played, in book order. */
@@ -69,6 +77,7 @@ export const schoolbookLevels: readonly Level[] = playableLessons.map((lesson, i
   format: 'math-practice',
   group: `zrChapter${lesson.chapter}` as SchoolbookKey,
   pages: lesson.pages,
+  bookPage: lesson.bookPage,
   practice: {
     id: lesson.id,
     stage: index + 1,

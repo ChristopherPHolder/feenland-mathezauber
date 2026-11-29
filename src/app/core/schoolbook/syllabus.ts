@@ -1,4 +1,6 @@
 import type { SchoolbookKey } from './schoolbook-messages';
+import { lessonSteps } from './step-registry';
+import { LessonStep, stepLesson } from './steps';
 
 /**
  * Zahlenreise 2 (Veritas), the class's maths book, lesson by lesson. Teil 1 runs from page 7 to
@@ -9,6 +11,9 @@ import type { SchoolbookKey } from './schoolbook-messages';
  * belong together). Its id is `zr2-<first page>`: saved progress uses it, so never change it.
  * Pages without sums to work out (shapes, mazes, symmetry, charts, word problems to discuss)
  * are not lessons here; docs/schoolbook.md lists them with the games that practise them.
+ *
+ * Every lesson starts with practice levels (`steps.ts`): one or two kinds of the lesson's
+ * exercises each, in book order. The lesson itself comes after them and mixes them all.
  */
 export interface Lesson {
   readonly id: string;
@@ -23,6 +28,23 @@ export interface Lesson {
   readonly example: string;
   /** The biggest number the lesson reaches, for the card. */
   readonly max: 20 | 100 | 1000;
+  /** A practice level's lesson; a lesson has none. */
+  readonly lesson?: string;
+  /**
+   * Where the card goes on the book page, by book page: a practice level at its first page, a
+   * lesson after its practice levels (at its last page, or the last practice level's page).
+   */
+  readonly bookPage: number;
+}
+
+/** The first page of "31–32", or of "46, 156". */
+export function firstPage(pages: string): number {
+  return Number.parseInt(pages, 10);
+}
+
+/** The last page of "31–32" (32), or of "46" (46). */
+export function lastPage(pages: string): number {
+  return Number.parseInt(pages.split(/[–,]/).at(-1)!.trim(), 10);
 }
 
 const lesson = (
@@ -39,9 +61,10 @@ const lesson = (
   title: `zr${page}` as SchoolbookKey,
   example,
   max,
+  bookPage: firstPage(pages),
 });
 
-export const lessons: readonly Lesson[] = [
+const bookLessons: readonly Lesson[] = [
   // Chapter 1, pages 7–21: back to numbers to 20, then the tens to 100.
   lesson(8, '7–8', 1, '6 + □ = 9', 20),
   lesson(9, '9–10', 1, '13 + 4 = □', 20),
@@ -122,6 +145,34 @@ export const lessons: readonly Lesson[] = [
   lesson(200, '200–201', 11, '1 m − 90 cm = □ cm', 1000),
   lesson(202, '202–203', 11, '84 dag + □ dag = 1 kg', 1000),
 ];
+
+/** A practice level as a lesson of its own, filed under its lesson. */
+function stepAsLesson(step: LessonStep, lesson: Lesson): Lesson {
+  return {
+    id: step.id,
+    page: lesson.page,
+    pages: step.pages,
+    chapter: lesson.chapter,
+    title: step.id,
+    example: step.example,
+    max: lesson.max,
+    lesson: lesson.id,
+    bookPage: firstPage(step.pages),
+  };
+}
+
+/** Every lesson in book order, each one after its practice levels. */
+export const lessons: readonly Lesson[] = bookLessons.flatMap((lesson) => {
+  const steps = lessonSteps
+    .filter((step) => stepLesson(step.id) === lesson.id)
+    .map((step) => stepAsLesson(step, lesson));
+  if (!steps.length) return [lesson];
+  const bookPage = Math.max(lastPage(lesson.pages), ...steps.map((step) => step.bookPage));
+  return [...steps, { ...lesson, bookPage }];
+});
+
+/** The lessons of the book's table of contents, without their practice levels. */
+export const bookLessonList: readonly Lesson[] = bookLessons;
 
 export function lessonById(id: string | null | undefined): Lesson | undefined {
   return lessons.find((entry) => entry.id === id);

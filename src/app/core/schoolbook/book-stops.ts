@@ -2,6 +2,7 @@ import { findLevel, World } from '../catalog';
 import { chapterLinks, wallLevelOf } from './book-links';
 import { lessonGameLink, suggestedGame } from './lesson-games';
 import { playableLessons } from './schoolbook';
+import { firstPage } from './syllabus';
 
 /** Ten chapters, each ending with a Mathe-Check, and "Fit für die 3. Klasse". */
 const BOOK_CHAPTERS = 11;
@@ -21,11 +22,14 @@ export interface BookStop {
   readonly link: readonly string[];
   /** Magic walls opens one of its levels with `?level=n`. */
   readonly query: Readonly<Record<string, number>> | null;
+  /** The book page the stop is filed at (a lesson's comes after its practice levels). */
+  readonly bookPage: number;
 }
 
 /**
  * Every chapter's stops in book order: the lessons and the other games' levels side by side,
- * sorted by their first page (a lesson goes before a game for the same page). Links to levels
+ * sorted by book page (a lesson goes before a game for the same page, and after its practice
+ * levels). Links to levels
  * the catalog does not have are left out, as the book page leaves them out.
  */
 export function bookChapters(catalog: readonly World[]): ReadonlyMap<number, readonly BookStop[]> {
@@ -42,6 +46,7 @@ export function bookChapters(catalog: readonly World[]): ReadonlyMap<number, rea
       pages: lesson.pages,
       link: lessonGameLink(lesson.id, suggestedGame(lesson.id)),
       query: null,
+      bookPage: lesson.bookPage,
     });
   for (let chapter = 1; chapter <= BOOK_CHAPTERS; chapter++)
     for (const link of chapterLinks(chapter)) {
@@ -54,9 +59,9 @@ export function bookChapters(catalog: readonly World[]): ReadonlyMap<number, rea
         pages: link.pages,
         link: ['/adventure', levelId],
         query: wall === undefined ? null : { level: wall },
+        bookPage: firstPage(link.pages),
       });
     }
-  for (const stops of chapters.values())
-    stops.sort((a, b) => Number.parseInt(a.pages, 10) - Number.parseInt(b.pages, 10));
+  for (const stops of chapters.values()) stops.sort((a, b) => a.bookPage - b.bookPage);
   return new Map([...chapters].sort(([a], [b]) => a - b));
 }

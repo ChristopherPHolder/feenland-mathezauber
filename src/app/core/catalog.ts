@@ -21,6 +21,8 @@ export interface Level {
   readonly group?: MessageKey;
   /** School-book lessons: the book pages they follow, like "31–32". */
   readonly pages?: string;
+  /** School-book lessons: the book page their card is filed at (see `Lesson.bookPage`). */
+  readonly bookPage?: number;
 }
 /** A chapter is one game: its levels are the game's selectable levels. */
 export interface Chapter {

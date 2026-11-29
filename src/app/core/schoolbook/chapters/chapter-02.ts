@@ -190,7 +190,7 @@ const firstTimes: LessonPlan = {
 
 /** Malreihe von 2, pp. 31–32: the facts, their results, doubling and neighbour facts. */
 const two = (random: Random) => int(random, 1, 10);
-const tableOfTwo: LessonPlan = {
+export const tableOfTwo: LessonPlan = {
   distinct: 150,
   formats: [
     format((r) => {

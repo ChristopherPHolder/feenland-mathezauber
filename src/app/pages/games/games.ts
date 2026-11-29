@@ -229,7 +229,7 @@ export class Games {
       // A school-book chapter is one list in book order: its lessons and the other games'
       // levels for the same pages side by side, each card showing its game.
       const cards = [...topic.cards, ...this.linkCards(topic.key)].sort(
-        (a, b) => firstPage(a.pages) - firstPage(b.pages),
+        (a, b) => bookPage(a) - bookPage(b),
       );
       return {
         ...topic,
@@ -334,7 +334,12 @@ export class Games {
   }
 }
 
-/** The first book page of a card ("46, 156" → 46); cards without pages keep their place. */
-function firstPage(pages: string | undefined): number {
-  return pages ? Number.parseInt(pages, 10) : 0;
+/**
+ * Where a card goes in its school-book chapter: a lesson where the book files it (after its
+ * practice levels), another game's level at its first page ("46, 156" → 46). Cards without
+ * pages keep their place.
+ */
+function bookPage(card: LevelCard): number {
+  if (!card.otherGame && card.level.bookPage) return card.level.bookPage;
+  return card.pages ? Number.parseInt(card.pages, 10) : 0;
 }

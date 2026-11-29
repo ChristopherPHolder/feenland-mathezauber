@@ -5,6 +5,7 @@ import {
   schoolbookEs,
   schoolbookFr,
 } from './schoolbook/schoolbook-messages';
+import type { StepId } from './schoolbook/steps';
 export const en = {
   ...curriculumEn,
   ...schoolbookEn,
@@ -377,7 +378,8 @@ export const en = {
   wallThreeStars: 'Three stars! A perfect magic wall!',
   loading: 'Loading…',
 } as const;
-export type MessageKey = keyof typeof en;
+/** Every message, and the school book's practice levels by their ids (`zr2-31-2`). */
+export type MessageKey = keyof typeof en | StepId;
 export type Messages = { [K in MessageKey]: string };
 export const locales = ['en', 'de', 'es', 'fr'] as const;
 export type Locale = (typeof locales)[number];
