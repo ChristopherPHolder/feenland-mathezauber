@@ -2,6 +2,10 @@
 export const schoolbookEn = {
   schoolWorld: 'School book',
   schoolWorldPreview: 'Practise the pages your class is on, chapter by chapter.',
+  bookNav: 'Book',
+  bookNext: 'Next in the book',
+  bookBack: 'Back to the book',
+  bookStay: 'Stay here',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Your school maths book, chapter by chapter. Pick the pages your class is doing this week.',
@@ -98,6 +102,10 @@ type SchoolbookMessages = { readonly [K in SchoolbookKey]: string };
 export const schoolbookDe: SchoolbookMessages = {
   schoolWorld: 'Schulbuch',
   schoolWorldPreview: 'Übe die Seiten, die deine Klasse gerade macht, Kapitel für Kapitel.',
+  bookNav: 'Buch',
+  bookNext: 'Weiter im Buch',
+  bookBack: 'Zurück zum Buch',
+  bookStay: 'Hier bleiben',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Dein Mathebuch, Kapitel für Kapitel. Wähle die Seiten, die ihr diese Woche in der Schule macht.',
@@ -192,6 +200,10 @@ export const schoolbookDe: SchoolbookMessages = {
 export const schoolbookEs: SchoolbookMessages = {
   schoolWorld: 'Libro de clase',
   schoolWorldPreview: 'Practica las páginas que hace tu clase, capítulo a capítulo.',
+  bookNav: 'Libro',
+  bookNext: 'Sigue en el libro',
+  bookBack: 'Volver al libro',
+  bookStay: 'Quedarme aquí',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Tu libro de mates del cole, capítulo a capítulo. Elige las páginas que hacéis esta semana.',
@@ -286,6 +298,10 @@ export const schoolbookEs: SchoolbookMessages = {
 export const schoolbookFr: SchoolbookMessages = {
   schoolWorld: 'Manuel scolaire',
   schoolWorldPreview: 'Entraîne-toi sur les pages de ta classe, chapitre par chapitre.',
+  bookNav: 'Manuel',
+  bookNext: 'Suite dans le manuel',
+  bookBack: 'Retour au manuel',
+  bookStay: 'Rester ici',
   zahlenreiseChapter: 'Zahlenreise 2',
   zahlenreiseChapterHelp:
     'Ton manuel de maths, chapitre par chapitre. Choisis les pages que ta classe fait cette semaine.',

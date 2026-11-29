@@ -1,29 +1,36 @@
 <section class="games-page" aria-labelledby="games-title">
   <header class="games-intro">
     <div>
-      <h1 id="games-title">{{ i.t('gamesTitle') }}</h1>
-      <p class="lead">{{ i.t('gamesHelp') }}</p>
+      @if (shelf === 'book') {
+        <h1 id="games-title">{{ i.t('schoolWorld') }}</h1>
+        <p class="lead">{{ i.t('schoolWorldPreview') }}</p>
+      } @else {
+        <h1 id="games-title">{{ i.t('gamesTitle') }}</h1>
+        <p class="lead">{{ i.t('gamesHelp') }}</p>
+      }
     </div>
     <img ngSrc="/images/feenland.webp" width="1536" height="1024" alt="" priority />
   </header>
-  <nav class="game-jump" [attr.aria-label]="i.t('jumpToGame')">
-    <ul>
-      @for (game of games(); track game.chapter.id) {
-        <li>
-          <a
-            routerLink="/games"
-            [fragment]="game.chapter.id"
-            [style.--world-color]="game.world.color"
-            [style.--world-ground]="game.world.ground"
-            [attr.aria-current]="game.chapter.id === inView() ? 'location' : null"
-            ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem" />{{
-              i.t(game.chapter.title)
-            }}</a
-          >
-        </li>
-      }
-    </ul>
-  </nav>
+  @if (games().length > 1) {
+    <nav class="game-jump" [attr.aria-label]="i.t('jumpToGame')">
+      <ul>
+        @for (game of games(); track game.chapter.id) {
+          <li>
+            <a
+              routerLink="/games"
+              [fragment]="game.chapter.id"
+              [style.--world-color]="game.world.color"
+              [style.--world-ground]="game.world.ground"
+              [attr.aria-current]="game.chapter.id === inView() ? 'location' : null"
+              ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem" />{{
+                i.t(game.chapter.title)
+              }}</a
+            >
+          </li>
+        }
+      </ul>
+    </nav>
+  }
   @for (game of games(); track game.chapter.id) {
     @let chapter = game.chapter;
     <section

@@ -28,6 +28,7 @@ import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
 import { LessonPage } from './pages/lesson/lesson-page';
 import { lessonGames } from './core/schoolbook/lesson-games';
+import { bookTrailGuard } from './core/schoolbook/book-trail';
 /**
  * Every game and every level is reachable directly: nothing here checks progress.
  * The only guard protects the completion receipt from being faked through a URL.
@@ -36,13 +37,28 @@ import { lessonGames } from './core/schoolbook/lesson-games';
  * shows a loader in the game's colours; the page itself still downloads lazily, inside the
  * shell's `@defer` block.
  */
-export const routes: Routes = [
+const pages: Routes = [
   {
     path: '',
     pathMatch: 'full',
     component: WelcomeRoute,
   },
-  { path: 'games', component: GamesRoute },
+  {
+    path: 'games',
+    // The school book has its own page; older links to its cards in the hub land there.
+    canActivate: [
+      (_route, state) => {
+        const router = inject(Router);
+        const fragment = router.parseUrl(state.url).fragment;
+        return fragment && /^(?:zr2-|zahlenreise-2$|school$)/.test(fragment)
+          ? router.createUrlTree(['/book'], { fragment })
+          : true;
+      },
+    ],
+    component: GamesRoute,
+  },
+  // The school book: the hub's page showing only the book, so a child can stay in it all week.
+  { path: 'book', component: GamesRoute, data: { shelf: 'book' } },
   // A school-book lesson and the games it can be played in.
   { path: 'lesson/:id', component: LessonPage },
   // A lesson fed to the crocodile: its snacks compare the lesson's own sums.
@@ -294,3 +310,10 @@ export const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
+
+/**
+ * Every page sits under one parent so the school book can follow a child through the games:
+ * a game opened from the book leads back to it and on to the book's next card (core/schoolbook/
+ * book-trail).
+ */
+export const routes: Routes = [{ path: '', canActivateChild: [bookTrailGuard], children: pages }];

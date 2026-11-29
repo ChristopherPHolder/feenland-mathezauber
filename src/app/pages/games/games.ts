@@ -76,7 +76,9 @@ export interface GameEntry {
   readonly topics: readonly Topic[];
 }
 /**
- * The games hub: every game and every level on one page, each one tap from playing.
+ * The games hub: every game and every level on one page, each one tap from playing. The school
+ * book is a shelf of its own: `/book` draws the same page with only the book (route data
+ * `shelf: 'book'`), and the hub leaves the book out.
  * Sections carry the chapter id and level cards carry the level id, so older world and
  * chapter links, completion and the games themselves can land on the right spot.
  */
@@ -94,11 +96,14 @@ export class Games {
   private readonly bests = inject(LEVEL_BESTS);
   protected readonly walls = inject(NumberWallStore);
   protected readonly totalWaves = TOTAL_WAVES;
+  private readonly route = inject(ActivatedRoute);
+  /** The games hub shows every game but the school book; the book page shows only the book. */
+  protected readonly shelf: 'games' | 'book' =
+    this.route.snapshot.data['shelf'] === 'book' ? 'book' : 'games';
   protected readonly nextId = computed(() => this.p.next()?.id);
   protected readonly games = computed<readonly GameEntry[]>(() =>
-    // The school book comes first on the hub, though it is last in the catalog.
-    [...this.catalog]
-      .sort((a, b) => Number(b.id === 'school') - Number(a.id === 'school'))
+    this.catalog
+      .filter((world) => (world.id === 'school') === (this.shelf === 'book'))
       .flatMap((world) =>
         world.chapters.map((chapter) => ({ world, chapter, topics: this.topicsOf(chapter) })),
       ),
@@ -119,7 +124,7 @@ export class Games {
 
   constructor() {
     // A link to a level (`/games#crocodile-3`) opens the topic that level belongs to.
-    const route = inject(ActivatedRoute);
+    const route = this.route;
     route.fragment
       .pipe(takeUntilDestroyed())
       .subscribe((fragment) => fragment && this.reveal(fragment));

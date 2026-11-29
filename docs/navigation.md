@@ -4,19 +4,20 @@ Feenland has one rule for getting around: **every game and every level is open, 
 
 ## Screens
 
-| Route                   | Screen     | What it does                                                                                                                                                                                                                                             |
-| ----------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                     | Home       | Hero with Continue/Start (the catalog recommendation), an **All games** button, one card per game with its own Play button and an "All levels" link, and the cumulative journey counts.                                                                  |
-| `/games`                | Games hub  | Every game as a section, every level as a card that links straight into play. Sections carry the chapter id (`#compare-crocodile`), cards carry the level id (`#crocodile-3`), so links from games, completion and old bookmarks land on the right spot. |
-| `/adventure/<level-id>` | A game     | The game itself. Each game opens with the shared game header (see below).                                                                                                                                                                                |
-| `/complete/<level-id>`  | Completion | Shown only after a game recorded a real result; today only the fairy castle links here, as its campaign finale. Offers Next adventure, Play again, All games and Home.                                                                                   |
-| `/settings`             | Settings   | Language and notes. Its back link returns to the screen it was opened from.                                                                                                                                                                              |
+| Route                   | Screen      | What it does                                                                                                                                                                                                                                             |
+| ----------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                     | Home        | Hero with Continue/Start (the catalog recommendation), an **All games** button, one card per game with its own Play button and an "All levels" link, and the cumulative journey counts.                                                                  |
+| `/games`                | Games hub   | Every game as a section, every level as a card that links straight into play. Sections carry the chapter id (`#compare-crocodile`), cards carry the level id (`#crocodile-3`), so links from games, completion and old bookmarks land on the right spot. |
+| `/book`                 | School book | The Zahlenreise 2 school book, chapter by chapter (the hub's page with only the book; the hub leaves it out). Games opened from it lead back to it and on to its next card; see `docs/schoolbook.md`.                                                    |
+| `/adventure/<level-id>` | A game      | The game itself. Each game opens with the shared game header (see below).                                                                                                                                                                                |
+| `/complete/<level-id>`  | Completion  | Shown only after a game recorded a real result; today only the fairy castle links here, as its campaign finale. Offers Next adventure, Play again, All games and Home.                                                                                   |
+| `/settings`             | Settings    | Language and notes. Its back link returns to the screen it was opened from.                                                                                                                                                                              |
 
 ## How a level ends
 
 Every game ends a level on its own finish card (its score tiles, keepsakes and the way on). The moment that card appears, the winnings open over it by themselves: `app-level-winnings` (`src/app/shared/level-winnings.ts`) reads the result the game just recorded through `levelCompletion` and shows `ui-winnings-dialog` with the stars won and not won and the awards (Adventure completed, Mastery earned, the game's chapter award). Continue closes it and puts focus back on the card. A game adds it with one line inside its finish card, `<app-level-winnings [levelId]="levelId()" />`; it stays shut when the round could not be saved. Magic Walls has its own full-screen star celebration instead.
 
-The shared site header (Home · Games · Settings gear) is shown on every screen except inside a game. Game routes declare `data: { focusedGame: true }` in `app.routes.ts`, and the shell reads that flag from the activated route instead of matching URLs.
+The shared site header (Home · Games · School book · Dragons · Settings gear) is shown on every screen except inside a game. Game routes declare `data: { focusedGame: true }` in `app.routes.ts`, and the shell reads that flag from the activated route instead of matching URLs.
 
 Hiding the header must not move the page. The header, `<main>` and the footer share one grid (`app-root` in `src/styles.css`), and `<main>` starts in the header's own row as a subgrid, with the page placed in the row below. When a game takes the whole screen, only the new page moves up into the header's place, and new content does not count as a layout shift. Before, `<main>` itself moved up by the header's height on every tap into a game, a layout shift of about 0.1 (#401). `scripts/verify-route-handover.cjs` checks it against a production build.
 
@@ -39,7 +40,7 @@ Magic walls keeps its own list (`levels` in `number-wall.ts`, each with a `group
 
 Every game shows `GameHeader` (`src/app/shared/game-header.ts`) above its menu:
 
-- **All games** on the left, a link to `/games` with the game's own anchor, so leaving a game puts the child back on the card they came from.
+- **All games** on the left, a link to `/games` with the game's own anchor, so leaving a game puts the child back on the card they came from. A game opened from the school book shows **School book** there instead and returns to the book's card.
 - The game title, with an optional detail line (the crocodile shows "Level 3 of 6 · Add first, then compare").
 - An optional sound toggle on the right. Games whose sound lives in a pause menu (the castle) leave it out.
 
