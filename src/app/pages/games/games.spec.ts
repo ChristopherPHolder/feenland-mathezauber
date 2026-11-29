@@ -51,9 +51,16 @@ describe('Games hub', () => {
     expect(page.querySelectorAll('section.game')).toHaveLength(1);
     expect(page.querySelector('section#zahlenreise-2')).toBeTruthy();
     expect(page.querySelector('nav.game-jump')).toBeNull();
+    // One pass over the page's links: a selector per lesson is slow on a page of 500 cards.
+    const links = new Map(
+      [...page.querySelectorAll<HTMLAnchorElement>('a[id]')].map((link) => [
+        link.id,
+        link.getAttribute('href') ?? '',
+      ]),
+    );
     for (const level of everyLevel.filter((entry) => entry.pages)) {
       const href = lessonGameLink(level.id, suggestedGame(level.id)).join('/');
-      expect(page.querySelector(`a#${level.id}[href^="${href}"]`), level.id).toBeTruthy();
+      expect(links.get(level.id)?.startsWith(href), level.id).toBe(true);
     }
   }, 20_000);
   it('sorts every game into topics, one tab each, opening the topic a child is on', async () => {

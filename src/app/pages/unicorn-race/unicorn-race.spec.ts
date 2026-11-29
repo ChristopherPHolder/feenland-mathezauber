@@ -667,15 +667,18 @@ describe('Unicorn race lesson route', () => {
       TestBed.inject(LocaleService).t('zr31'),
     );
   });
-  // The book page draws every chapter's cards (almost 500), which takes a while in jsdom.
-  it('links the book cards of lessons that suggest the race', { timeout: 60_000 }, async () => {
+  it('links the book cards of lessons that suggest the race', { timeout: 20_000 }, async () => {
     const h = await openRoute('/book');
     const racing = playableLessons.filter((lesson) => suggestedGame(lesson.id) === 'race');
     expect(racing.length).toBeGreaterThan(10);
+    // One pass over the page's links: a selector per lesson is slow on a page of 500 cards.
+    const links = new Map(
+      [...h.routeNativeElement!.querySelectorAll<HTMLAnchorElement>('a[id]')].map((link) => [
+        link.id,
+        link.getAttribute('href'),
+      ]),
+    );
     for (const lesson of racing)
-      expect(
-        h.routeNativeElement?.querySelector(`a#${lesson.id}[href="/lesson/${lesson.id}/race"]`),
-        lesson.id,
-      ).toBeTruthy();
+      expect(links.get(lesson.id), lesson.id).toBe(`/lesson/${lesson.id}/race`);
   });
 });
