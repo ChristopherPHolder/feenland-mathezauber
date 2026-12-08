@@ -52,7 +52,6 @@ import {
   roundStars,
   rowOf,
   rulerStones,
-  SIDE,
   slipRule,
   stoneAt,
   TOTAL_STAGES,
@@ -423,12 +422,17 @@ export class Garden {
   });
 
   /**
-   * On a find turn the whole garden is in view and the cheer card sits over its top rows: when
-   * the stone that was found is up there, the card moves to the bottom so it stays in sight.
+   * The cheer card sits over the top of the board. When what is in view is four rows or more
+   * (a long way, a tall cut-out, the whole garden) it would cover the top rows: if the stone
+   * Momo ends on is in the upper half, the card moves to the bottom so that stone stays in sight.
    */
   protected readonly rewardLow = computed(() => {
-    const item = this.item();
-    return item.task === 'find' && rowOf(item.clue!.target) < SIDE / 2;
+    const { focus, momo } = this.frame();
+    if (momo === null || !focus.length) return false;
+    const rows = focus.map(rowOf);
+    const top = Math.min(...rows);
+    const span = Math.max(...rows) - top + 1;
+    return span >= 4 && rowOf(momo) - top < span / 2;
   });
   protected readonly reward = computed(() => {
     const round = this.round();
