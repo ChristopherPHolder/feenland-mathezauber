@@ -5,12 +5,17 @@ import { GardenDemo } from './garden-demo';
 import { gardenDemoTranslations } from './garden-demo-text';
 
 describe('the garden film', () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // The language is remembered between tests: every test starts in English.
+    TestBed.inject(LocaleService).select('en');
+  });
   afterEach(() => vi.useRealTimers());
 
-  function play(alternate = false) {
+  function play(alternate = false, kind: 'fill' | 'way' | 'find' = 'fill') {
     const fixture = TestBed.createComponent(GardenDemo);
     fixture.componentRef.setInput('alternate', alternate);
+    fixture.componentRef.setInput('kind', kind);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const numbers = () =>
@@ -49,6 +54,54 @@ describe('the garden film', () => {
     );
     expect(film.root.querySelector('.caption')?.textContent?.trim()).toBe(
       'Ein Stein nach unten: 10 mehr.',
+    );
+  });
+
+  it('walks a way arrow by arrow and only then shows where Momo lands', () => {
+    const film = play(false, 'way');
+    const chips = () =>
+      [...film.root.querySelectorAll('.chip text')].map((node) => node.textContent?.trim());
+    expect(chips()).toEqual(['34', '→', '↓', '?']);
+    expect(film.numbers()).toEqual(['34', '', '']);
+    expect(film.root.querySelectorAll('.way-arrow')).toHaveLength(0);
+    film.end();
+    expect(film.numbers()).toEqual(['34', '35', '45']);
+    expect(film.root.querySelectorAll('.way-arrow')).toHaveLength(2);
+    expect(film.root.querySelector('.caption')?.textContent?.trim()).toBe(
+      gardenDemoTranslations.en.wayRule,
+    );
+    const other = play(true, 'way');
+    other.end();
+    expect(other.numbers()).toEqual(['62', '63', '73']);
+  });
+
+  it('finds a stone on the garden with its rulers: a wrong tap shows its number first', () => {
+    const film = play(false, 'find');
+    const rulers = ['1', '2', '3', '4', '5', '6', '7', '11', '21', '31', '41', '51'];
+    expect(film.numbers()).toEqual(rulers);
+    expect(film.root.querySelector('.clue-number')?.textContent?.trim()).toBe('24');
+    expect(film.root.querySelector('.pad')).toBeNull();
+    vi.advanceTimersByTime(2000);
+    film.fixture.detectChanges();
+    expect(film.root.querySelector('.stone.poked .number')?.textContent?.trim()).toBe('14');
+    expect(film.root.querySelector('.stone.found')).toBeNull();
+    film.end();
+    expect(film.root.querySelector('.stone.found .number')?.textContent?.trim()).toBe('24');
+    expect(film.root.querySelector('.caption')?.textContent?.trim()).toBe(
+      gardenDemoTranslations.en.findRule,
+    );
+    const other = play(true, 'find');
+    other.end();
+    expect(other.root.querySelector('.stone.found .number')?.textContent?.trim()).toBe('35');
+  });
+
+  it('starts over when the kind of turn changes', () => {
+    const film = play(false, 'way');
+    film.end();
+    film.fixture.componentRef.setInput('kind', 'find');
+    film.fixture.detectChanges();
+    expect(film.root.querySelector('.caption')?.textContent?.trim()).toBe(
+      gardenDemoTranslations.en.findLook,
     );
   });
 

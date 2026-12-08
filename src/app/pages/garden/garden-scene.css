@@ -25,6 +25,10 @@
 }
 
 /* Blank stones: mossy slate that keeps quiet. */
+.stone {
+  --was: #62748a;
+  --was-side: #3b4a5c;
+}
 .stone .top {
   fill: #62748a;
   stroke: #62748a;
@@ -41,7 +45,11 @@
   fill: #5f7a84;
   stroke: #5f7a84;
 }
-/* The cut-out: pale moonstone, standing higher. */
+/* The cut-out: pale moonstone, a thicker slab with its top level with the others. */
+.stone.cell {
+  --was: #dfe6f5;
+  --was-side: #8e9ab8;
+}
 .stone.cell .top {
   fill: #dfe6f5;
   stroke: #dfe6f5;
@@ -68,6 +76,18 @@
   fill: #5fa893;
   stroke: #5fa893;
 }
+/* Tapped by mistake on a find turn: a dusky rose, "not this one". */
+.stone.poked .top {
+  fill: #f4c2d1;
+  stroke: #f4c2d1;
+}
+.stone.poked .side {
+  fill: #a8607c;
+  stroke: #a8607c;
+}
+.stone.poked .number {
+  fill: #8a1746;
+}
 .stone.selected .top {
   fill: #fff;
   stroke: #fff;
@@ -87,6 +107,17 @@
 }
 .number.asking {
   fill: #e2467c;
+}
+.number {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* A way on the ground: a gold arrow in every gap of the way. */
+.way-arrow {
+  fill: #ffcf4a;
+  stroke: #23304f;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 .stone {
   transform-box: fill-box;
@@ -223,6 +254,25 @@
   :host(.is-solved) .stone.cell .top {
     animation: shine 0.9s ease-out;
   }
+  /* Momo runs a way: each stone wakes and turns up its number as she lands on it. */
+  :host(.is-solved) .stone.run .top {
+    animation: wake 0.3s ease-out backwards;
+    animation-delay: calc(var(--step) * 0.3s - 0.12s);
+  }
+  .stone.run .side {
+    animation: wake-side 0.3s ease-out backwards;
+    animation-delay: calc(var(--step) * 0.3s - 0.12s);
+  }
+  .stone.run .number {
+    animation: turn-up 0.3s ease-out backwards;
+    animation-delay: calc(var(--step) * 0.3s - 0.12s);
+  }
+  .momo.running {
+    transition-duration: 0.24s;
+  }
+  .momo.running .momo-jump {
+    animation-duration: 0.26s;
+  }
   .lantern.glowing {
     animation: sway 3.4s ease-in-out infinite;
   }
@@ -276,6 +326,28 @@
     stroke: #fff;
   }
 }
+@keyframes wake {
+  from {
+    fill: var(--was);
+    stroke: var(--was);
+  }
+  60% {
+    fill: #fff;
+    stroke: #fff;
+  }
+}
+@keyframes wake-side {
+  from {
+    fill: var(--was-side);
+    stroke: var(--was-side);
+  }
+}
+@keyframes turn-up {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
 @keyframes sway {
   50% {
     opacity: 0.8;
@@ -288,7 +360,10 @@
 :host-context(.calm-motion) .momo.hop-b .momo-jump,
 :host-context(.calm-motion) .firefly,
 :host-context(.calm-motion) .lantern.glowing,
-:host-context(.calm-motion) .stone.cell .top {
+:host-context(.calm-motion) .stone.cell .top,
+:host-context(.calm-motion) .stone.run .top,
+:host-context(.calm-motion) .stone.run .side,
+:host-context(.calm-motion) .stone.run .number {
   animation: none;
 }
 :host-context(.calm-motion) .momo {

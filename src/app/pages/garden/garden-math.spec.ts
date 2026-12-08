@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import {
+  asks,
   blanks,
   CHANGE,
   colOf,
   createRound,
+  findSlip,
   FIREFLIES,
   firefliesLeft,
   GARDEN_PACES,
@@ -12,25 +14,32 @@ import {
   gardenPosition,
   gardenStage,
   gardenStages,
+  goal,
   isMastered,
   linkBetween,
+  litBy,
   MAX_REPEATS,
   nextBlank,
   paceRange,
   parseGardenPace,
   roundStars,
   rowOf,
+  rulerStones,
   SIDE,
   slipRule,
   stepFrom,
   stoneAt,
+  taskOf,
   turnPoints,
   turnSeconds,
+  turnWork,
+  wayChange,
   wayTo,
   WAYS,
   withRepeat,
   type GardenItem,
   type Link,
+  type Way,
 } from './garden-math';
 
 const SEEDS = Array.from({ length: 60 }, (_, index) => index + 1);
@@ -90,11 +99,18 @@ describe('the hundred garden board', () => {
 });
 
 describe('garden levels', () => {
-  it('lists eight levels with stable ids and a topic each', () => {
+  it('lists thirteen levels with stable ids and a topic each', () => {
     expect(gardenLevels.map((level) => level.id)).toEqual(
       gardenStages.map((stage) => `garden-${stage.stage}`),
     );
-    expect(gardenLevels).toHaveLength(8);
+    expect(gardenLevels).toHaveLength(13);
+    expect(gardenLevels.map((level) => level.group)).toEqual([
+      ...Array(3).fill('gardenNeighbours'),
+      ...Array(3).fill('gardenCutOuts'),
+      ...Array(2).fill('gardenBigPieces'),
+      ...Array(2).fill('gardenWays'),
+      ...Array(3).fill('gardenWhole'),
+    ]);
     expect(gardenLevels.every((level) => level.format === 'garden' && level.group)).toBe(true);
     expect(gardenStage('garden-4')?.trick).toBe('cross');
     expect(gardenStage('garden-99')).toBeUndefined();
@@ -104,9 +120,12 @@ describe('garden levels', () => {
 });
 
 describe('garden rounds', () => {
-  const rounds = gardenStages.flatMap((stage) =>
-    SEEDS.map((seed) => ({ stage, seed, items: createRound(stage, seeded(seed)) })),
-  );
+  // The levels of cut-outs only; ways, finds and the mixed level follow below.
+  const rounds = gardenStages
+    .filter((stage) => !stage.tasks)
+    .flatMap((stage) =>
+      SEEDS.map((seed) => ({ stage, seed, items: createRound(stage, seeded(seed)) })),
+    );
 
   it('has the level’s number of turns and ends with the moon piece', () => {
     for (const { stage, items } of rounds) {
@@ -222,6 +241,7 @@ describe('garden rounds', () => {
 
 describe('filling a cut-out', () => {
   const item: GardenItem = {
+    task: 'fill',
     shape: 'cross',
     cells: [35, 44, 45, 46, 55],
     given: [45],
@@ -330,5 +350,279 @@ describe('the fireflies’ pace', () => {
     expect(parseGardenPace('fast')).toBe('fast');
     expect(parseGardenPace('warp')).toBe('off');
     expect(parseGardenPace(null)).toBe('off');
+  });
+});
+
+/** Every turn of one kind over many rounds of the levels that have it. */
+function turnsOf(task: GardenItem['task']) {
+  return gardenStages
+    .filter((stage) => stage.tasks?.includes(task))
+    .flatMap((stage) =>
+      SEEDS.flatMap((seed) =>
+        createRound(stage, seeded(seed))
+          .filter((item) => item.task === task)
+          .map((item) => ({ stage, item })),
+      ),
+    );
+}
+
+describe('Momo’s ways', () => {
+  const ways = turnsOf('way');
+  const BACK: Record<Way, Way> = { right: 'left', left: 'right', up: 'down', down: 'up' };
+
+  it('come on levels 9, 10 and 13', () => {
+    expect(new Set(ways.map(({ stage }) => stage.stage))).toEqual(new Set([9, 10, 13]));
+    expect(ways.length).toBeGreaterThan(600);
+  });
+
+  it('stay on the board and step by the arrows', () => {
+    for (const { item } of ways) {
+      const route = item.route!;
+      const steps = item.steps!;
+      expect(route).toHaveLength(steps.length + 1);
+      steps.forEach((way, index) => expect(stepFrom(route[index], way)).toBe(route[index + 1]));
+      expect(route.every((stone) => stone >= 1 && stone <= 100)).toBe(true);
+    }
+  });
+
+  it('never step onto a stone twice and never straight back', () => {
+    for (const { item } of ways) {
+      expect(new Set(item.route).size).toBe(item.route!.length);
+      item.steps!.forEach((way, index) => {
+        if (index) expect(way).not.toBe(BACK[item.steps![index - 1]]);
+      });
+    }
+  });
+
+  it('land where the arrows add up to', () => {
+    expect(wayChange(['right', 'right', 'down'])).toBe(12);
+    expect(wayChange(['up', 'up', 'left'])).toBe(-21);
+    for (const { item } of ways) {
+      const landing = item.route!.at(-1)!;
+      expect(wayChange(item.steps!)).toBe(landing - item.route![0]);
+      expect(asks(item)).toEqual([landing]);
+      expect(goal(item)).toBe(landing);
+      expect(litBy(item)).toEqual(item.route);
+    }
+  });
+
+  it('keep to the level’s arrows and length, the longest for the moon piece', () => {
+    for (const { stage, item } of ways) {
+      const rule = stage.way!;
+      expect(item.steps!.length).toBeGreaterThanOrEqual(rule.steps[0]);
+      expect(item.steps!.length).toBeLessThanOrEqual(rule.steps[1]);
+      if (item.finale) expect(item.steps).toHaveLength(rule.steps[1]);
+      for (const way of item.steps!) expect(rule.ways).toContain(way);
+    }
+    const first = ways.filter(({ stage }) => stage.stage === 9);
+    expect(
+      first.every(({ item }) => item.steps!.every((way) => way === 'right' || way === 'down')),
+    ).toBe(true);
+    expect(first.every(({ item }) => item.steps!.length <= 3)).toBe(true);
+  });
+
+  it('show the start only: the way’s stones with the ground on, nothing else without', () => {
+    for (const { stage, item } of ways) {
+      expect(item.given).toEqual([item.route![0]]);
+      expect(item.ground).toBe(stage.way!.ground);
+      expect(item.cells).toEqual(
+        item.ground ? [...item.route!].sort((a, b) => a - b) : [item.route![0]],
+      );
+      expect(item.given).not.toContain(item.route!.at(-1));
+    }
+  });
+});
+
+describe('finding a stone', () => {
+  const finds = turnsOf('find');
+
+  it('comes on levels 11, 12 and 13 with every kind of clue', () => {
+    expect(new Set(finds.map(({ stage }) => stage.stage))).toEqual(new Set([11, 12, 13]));
+    expect(new Set(finds.map(({ item }) => item.clue!.kind))).toEqual(
+      new Set([
+        'number',
+        'tensOnes',
+        'rowsAbove',
+        'rowsBelow',
+        'after',
+        'before',
+        'rowEnd',
+        'rowStart',
+      ]),
+    );
+  });
+
+  it('tells the truth, whatever the clue', () => {
+    for (const { stage, item } of finds) {
+      const { kind, target, count, anchor } = item.clue!;
+      expect(stage.find!.clues).toContain(kind);
+      expect(target).toBeGreaterThanOrEqual(1);
+      expect(target).toBeLessThanOrEqual(100);
+      if (kind === 'tensOnes') {
+        // "4 tens and 7 ones": both parts are there to be read.
+        expect(Math.floor(target / 10)).toBeGreaterThan(0);
+        expect(target % 10).toBeGreaterThan(0);
+      }
+      if (kind === 'rowsAbove') expect(target).toBe(anchor! - 10 * count!);
+      if (kind === 'rowsBelow') expect(target).toBe(anchor! + 10 * count!);
+      if (kind === 'rowsAbove' || kind === 'rowsBelow') {
+        expect(count).toBeGreaterThanOrEqual(1);
+        expect(count).toBeLessThanOrEqual(4);
+      }
+      if (kind === 'after') expect(target).toBe(anchor! + 1);
+      if (kind === 'before') expect(target).toBe(anchor! - 1);
+      if (kind === 'rowEnd') expect(target).toBe(count! * 10);
+      if (kind === 'rowStart') expect(target).toBe((count! - 1) * 10 + 1);
+      if (kind === 'rowEnd' || kind === 'rowStart') {
+        expect(count).toBeGreaterThanOrEqual(2);
+        expect(count).toBeLessThanOrEqual(9);
+      }
+    }
+  });
+
+  it('shows the number a clue leans on, and no other', () => {
+    for (const { item } of finds) {
+      const { kind, anchor } = item.clue!;
+      const leans = ['rowsAbove', 'rowsBelow', 'after', 'before'].includes(kind);
+      expect(anchor !== undefined).toBe(leans);
+      expect(item.given).toEqual(leans ? [anchor] : []);
+      expect(item.cells).toEqual([]);
+      expect(asks(item)).toEqual([]);
+      expect(goal(item)).toBe(item.clue!.target);
+      expect(litBy(item)).toEqual([item.clue!.target, ...item.given]);
+    }
+  });
+
+  it('never asks for a stone that is on show: a ruler, or one lit earlier in the round', () => {
+    for (const stage of gardenStages.filter((stage) => stage.find))
+      for (const seed of SEEDS) {
+        const rulers = rulerStones(stage.find!);
+        const lit = new Set<number>();
+        for (const item of createRound(stage, seeded(seed))) {
+          if (item.task === 'find') {
+            expect(rulers).not.toContain(item.clue!.target);
+            expect(lit.has(item.clue!.target)).toBe(false);
+          }
+          for (const stone of litBy(item)) lit.add(stone);
+        }
+      }
+  });
+
+  it('keeps the top row and left column as rulers at first, then only the corners', () => {
+    expect(rulerStones(gardenStage('garden-11')!.find!)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 21, 31, 41, 51, 61, 71, 81, 91,
+    ]);
+    expect(rulerStones(gardenStage('garden-12')!.find!)).toEqual([1, 10, 91, 100]);
+  });
+
+  it('asks every kind of riddle before one comes again', () => {
+    const stage = gardenStage('garden-12')!;
+    for (const seed of SEEDS) {
+      const kinds = createRound(stage, seeded(seed)).map((item) => item.clue!.kind);
+      expect(new Set(kinds.slice(0, stage.find!.clues.length)).size).toBe(stage.find!.clues.length);
+    }
+  });
+
+  it('says what was right about a wrong stone: the column, the row or neither', () => {
+    expect(findSlip(47, 37)).toBe('findRow');
+    expect(findSlip(47, 87)).toBe('findRow');
+    expect(findSlip(47, 45)).toBe('findStone');
+    expect(findSlip(47, 50)).toBe('findStone');
+    expect(findSlip(47, 58)).toBe('findBoth');
+  });
+});
+
+describe('levels 9 to 13', () => {
+  const late = gardenStages.filter((stage) => stage.tasks);
+  const rounds = late.flatMap((stage) =>
+    SEEDS.map((seed) => ({ stage, items: createRound(stage, seeded(seed)) })),
+  );
+
+  it('deal their kinds of turn in order and end on the last kind', () => {
+    expect(late.map((stage) => stage.stage)).toEqual([9, 10, 11, 12, 13]);
+    for (const { stage, items } of rounds) {
+      expect(items).toHaveLength(stage.turns);
+      expect(items.map((item) => item.task)).toEqual(items.map((_, turn) => taskOf(stage, turn)));
+      expect(items.map((item) => item.finale)).toEqual(
+        items.map((_, index) => index === items.length - 1),
+      );
+      expect(items.at(-1)!.task).toBe(stage.tasks!.at(-1));
+    }
+    const master = gardenStage('garden-13')!;
+    expect(Array.from({ length: master.turns }, (_, turn) => taskOf(master, turn))).toEqual([
+      'find',
+      'way',
+      'fill',
+      'find',
+      'way',
+      'fill',
+      'find',
+      'way',
+      'fill',
+    ]);
+  });
+
+  it('keep every turn off the stones lit before it', () => {
+    for (const { items } of rounds) {
+      const lit = new Set<number>();
+      for (const item of items) {
+        const fresh =
+          item.task === 'way'
+            ? item.route!
+            : item.task === 'find'
+              ? [item.clue!.target]
+              : item.cells;
+        for (const stone of fresh) expect(lit.has(stone)).toBe(false);
+        for (const stone of litBy(item)) lit.add(stone);
+      }
+    }
+  });
+
+  it('give the master level cut-outs with one number, like the big pieces', () => {
+    for (const { stage, items } of rounds)
+      for (const item of items.filter((item) => item.task === 'fill')) {
+        expect(stage.stage).toBe(13);
+        expect(item.given).toHaveLength(1);
+        expect(item.cells).toContain(item.given[0]);
+        expect(item.cells.length).toBeGreaterThanOrEqual(4);
+        expect(connected(item.cells)).toBe(true);
+        expect(asks(item)).toEqual(blanks(item));
+        expect(goal(item)).toBeNull();
+      }
+  });
+
+  it('bring a missed turn back as the same kind, before the moon piece', () => {
+    for (const stage of late) {
+      const items = createRound(stage, seeded(5));
+      for (let index = 0; index < items.length - 1; index++) {
+        const again = withRepeat(stage, items, index, 0, seeded(index + 1))!;
+        const repeat = again.at(-2)!;
+        expect(again).toHaveLength(items.length + 1);
+        expect(again.at(-1)).toBe(items.at(-1));
+        expect(repeat.task).toBe(items[index].task);
+        expect(repeat.finale).toBe(false);
+        if (repeat.task === 'find') expect(repeat.clue!.kind).toBe(items[index].clue!.kind);
+        if (repeat.task === 'way') expect(repeat.ground).toBe(items[index].ground);
+      }
+      expect(withRepeat(stage, items, 0, MAX_REPEATS, seeded(1))).toBeNull();
+    }
+  });
+
+  it('time a turn by its work: a find is one stone, a way half its arrows', () => {
+    const [find] = createRound(gardenStage('garden-11')!, seeded(2));
+    expect(turnWork(find)).toBe(1);
+    for (const { item } of turnsOf('way'))
+      expect(turnWork(item)).toBe(Math.max(1, Math.ceil(item.steps!.length / 2)));
+    for (const { item } of turnsOf('fill')) expect(turnWork(item)).toBe(blanks(item).length);
+    const [low, high] = paceRange('normal', gardenStage('garden-11')!);
+    expect(low).toBe(high);
+    expect(low).toBe(turnSeconds('normal', 1));
+    const [short, long] = paceRange('normal', gardenStage('garden-13')!);
+    expect(short).toBe(turnSeconds('normal', 1));
+    expect(long).toBeGreaterThan(short);
+  });
+
+  it('need three stars for mastery only on the master level', () => {
+    expect(late.filter((stage) => stage.strict).map((stage) => stage.stage)).toEqual([13]);
   });
 });

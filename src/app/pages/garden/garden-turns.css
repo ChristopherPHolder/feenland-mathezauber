@@ -1,0 +1,186 @@
+/* Ways and finds: the arrow chips of a way, the clue of a find, and the layouts that give the
+   whole garden the room when nothing is typed. */
+
+/* A way: "Start at 32" and its arrows in a row, the question and the stone to write below. */
+.ask-card.is-way {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.way-line {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 5px;
+  margin: 0;
+}
+.way-start {
+  margin-right: 4px;
+  color: var(--garden-ink);
+  font-size: 19px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.way-chip {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--garden-mist);
+  border: 2px solid var(--garden-deep);
+  color: var(--garden-ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  box-sizing: border-box;
+}
+/* The tens steps (up and down) wear another coat, and their arrow already tells them apart. */
+.way-chip.is-tens {
+  background: var(--warm-ground);
+  border-color: var(--amber-ink);
+  color: var(--amber-ink);
+}
+
+/* A find: the clue is the whole question, so it is written big. */
+.ask-card.is-find .ask {
+  font-size: clamp(21px, 7cqi, 30px);
+}
+.tap-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  height: fit-content;
+  margin: auto;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--garden-mist);
+  border: 2px dashed var(--garden-deep);
+  color: var(--garden-ink);
+  font-size: 17px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+.tap-hint svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tap-hint.is-guided {
+  border-style: solid;
+  box-shadow: 0 0 0 4px var(--gold);
+}
+/* A level of finds has no pad at all: its slot keeps one height for the hint and for Next. */
+.is-tap-only .pad-slot {
+  min-height: 56px;
+}
+/* A level that mixes its turns keeps one card height, so the garden's box never jumps between
+   a find, a way and a cut-out. A find's longer help may run on over the hidden pad. */
+.is-mixed .ask-card {
+  min-height: var(--ask-room, 116px);
+}
+.is-mixed.is-tap .status {
+  height: var(--status-room, 2.9em);
+}
+
+/* Wide screens: with no pad the controls need less of the width. */
+@media (orientation: landscape) and (min-width: 640px) {
+  .is-tap-only .play-area {
+    grid-template-columns: minmax(0, 2.4fr) minmax(250px, 1fr);
+  }
+}
+/* A phone on its side: a find turn lifts the garden up beside the HUD, which moves above the
+   controls, so a hundred stones are each big enough to tap. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.playing.is-tap {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 6px 8px;
+  }
+  .is-tap app-game-header {
+    grid-column: 1 / -1;
+  }
+  .is-tap .play-area {
+    display: contents;
+  }
+  .is-tap .board {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .is-tap .hud {
+    grid-area: 2 / 2;
+    flex-wrap: wrap;
+  }
+  .is-tap .controls {
+    grid-area: 3 / 2;
+  }
+  .is-tap ui-coach-dialog {
+    grid-area: 3 / 2;
+  }
+  .ask-card.is-way {
+    row-gap: 2px;
+  }
+  .way-start {
+    font-size: 16px;
+  }
+  .way-chip {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 19px;
+  }
+  .tap-hint {
+    padding: 4px 12px;
+    font-size: 15px;
+  }
+  .is-tap-only .pad-slot {
+    min-height: 48px;
+  }
+  .is-mixed .ask-card {
+    --ask-room: 72px;
+  }
+  /* Here a find turn rebuilds the page anyway, so the hidden pad gives its room up too. */
+  .is-tap ui-number-pad.is-away {
+    display: none;
+  }
+  .is-tap .pad-slot {
+    min-height: 48px;
+  }
+  .is-mixed.is-tap .status {
+    height: auto;
+  }
+}
+/* Upright phones */
+@media (orientation: portrait) and (max-width: 520px) {
+  /* Room for the longest help of a find, so the garden above keeps its size. */
+  .is-tap-only .status {
+    --status-room: 5.6em;
+  }
+  .is-mixed .ask-card {
+    --ask-room: 101px;
+  }
+  .way-start {
+    font-size: 17px;
+  }
+  .way-chip {
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+  }
+}
+
+/* The found stone is in the top half of the whole garden: the cheer card goes below it. */
+ui-reward-burst.is-low {
+  align-items: end;
+  padding: 0 6% 6%;
+}

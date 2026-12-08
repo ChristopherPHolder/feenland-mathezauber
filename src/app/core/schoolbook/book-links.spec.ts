@@ -10,6 +10,14 @@ import { duelQuestion } from '../../pages/dragon-duel/duel-questions';
 import { buildRound, drumStage } from '../../pages/drums/drum-patterns';
 import { createCommission, glassStage } from '../../pages/glass/glass-levels';
 import { gondolaStage } from '../../pages/gondola/gondola-levels';
+import {
+  CHANGE,
+  createRound as gardenRound,
+  GardenItem,
+  gardenStage,
+  nextBlank,
+  wayTo,
+} from '../../pages/garden/garden-math';
 import { fewestCoins } from '../../pages/market/market-money';
 import { marketStage, MarketTurn } from '../../pages/market/market-levels';
 import {
@@ -140,6 +148,43 @@ function panText(loads: readonly Load[]): string {
     .filter((load) => load.kind !== 'sack')
     .map((load) => (load.kind === 'mystery' ? '□' : `${load.amount}`));
   return [...(sacks.length ? [`${sacks.length} × ${sacks[0]!.amount}`] : []), ...rest].join(' + ');
+}
+
+/** One step on the hundred square as a sum: 46 + 10, 40 − 1. */
+const squareStep = (from: number, change: number) =>
+  chain(change > 0 ? '+' : '−', [from, Math.abs(change)]);
+
+/**
+ * A turn in the hundred garden as the steps a child takes: every blank of a cut-out from a
+ * stone already known, every arrow of a way, every row a riddle counts up or down.
+ */
+function gardenAsks(item: GardenItem): { asks: Ask[]; problems: string[] } {
+  const asks: Ask[] = [];
+  const problems: string[] = [];
+  if (item.task === 'way') {
+    item.steps!.forEach((way, index) => asks.push(squareStep(item.route![index]!, CHANGE[way])));
+  } else if (item.task === 'find') {
+    const { kind, target, count = 0, anchor = 0 } = item.clue!;
+    asks.push(shown(target));
+    if (kind === 'rowsAbove' || kind === 'rowsBelow')
+      for (let row = 0; row < count; row++)
+        asks.push(
+          kind === 'rowsAbove'
+            ? squareStep(anchor - row * 10, -10)
+            : squareStep(anchor + row * 10, 10),
+        );
+    if (kind === 'after') asks.push(squareStep(anchor, 1));
+    if (kind === 'before') asks.push(squareStep(anchor, -1));
+  } else {
+    const filled: number[] = [];
+    for (let stone = nextBlank(item, filled); stone !== null; stone = nextBlank(item, filled)) {
+      const way = wayTo(stone, [...item.given, ...filled]);
+      if (way) asks.push(squareStep(way.from, CHANGE[way.link]));
+      else problems.push(`stone ${stone} touches no known number`);
+      filled.push(stone);
+    }
+  }
+  return { asks, problems };
 }
 
 /** One round of a level as sums, by game. Undefined for games without sums (shapes). */
@@ -335,6 +380,14 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
         return [line, ask(`${item.label} = □`, sumValue(item.label))];
       }),
     );
+  const garden = gardenStage(levelId);
+  if (garden) {
+    const turns = gardenRound(garden, random).map(gardenAsks);
+    return {
+      asks: turns.flatMap((turn) => turn.asks),
+      problems: turns.flatMap((turn) => turn.problems),
+    };
+  }
   const glass = glassStage(levelId);
   if (glass) {
     // The book mirrors across and down (pages 17, 51, 181), lays rectangles, squares and
@@ -521,6 +574,11 @@ describe('the knowledge checks', () => {
     expect(rowsOf('bakery-6').tables).toEqual([8]);
     expect(rowsOf('practice-30-36').tables).toEqual([6]);
     expect(rowsOf('crocodile-16').divisors).toEqual([2, 5, 10]);
+  });
+
+  it('catch steps on the hundred square before page 47, and slanted steps after it', () => {
+    expect(problemsAt('garden-2', 46).length).toBeGreaterThan(0);
+    expect(problemsAt('garden-7', 48).length).toBeGreaterThan(0);
   });
 
   it('catch halving before the book teaches it', () => {

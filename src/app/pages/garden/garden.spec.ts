@@ -2,6 +2,7 @@ import { seeded } from '../../core/random';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
@@ -9,7 +10,15 @@ import { GameMusic } from '../../shared/game-music';
 import { Garden } from './garden';
 import { GardenFrame } from './garden-frame';
 import { ALL_STONES } from './garden-layout';
-import { blanks, GardenItem, nextBlank, turnSeconds } from './garden-math';
+import {
+  blanks,
+  GardenItem,
+  gardenStage,
+  litBy,
+  nextBlank,
+  rulerStones,
+  turnSeconds,
+} from './garden-math';
 import { gardenTranslations } from './garden-messages';
 import { GardenScores } from './garden-scores';
 
@@ -77,9 +86,14 @@ function useItem(fixture: ComponentFixture<Garden>, patch: Partial<GardenItem>) 
       ...state,
       items,
       filled: [],
-      selected: nextBlank(next, []),
+      selected:
+        next.task === 'fill'
+          ? nextBlank(next, [])
+          : next.task === 'way'
+            ? next.route!.at(-1)!
+            : null,
       typed: '',
-      momo: next.given[0],
+      momo: next.task === 'find' ? null : next.given[0],
     };
   });
   fixture.detectChanges();
@@ -132,22 +146,22 @@ describe('the hundred garden', () => {
   it('shows the rule, the firefly choice and the empty garden on the intro', () => {
     const fixture = setup('garden-2');
     const text = element(fixture).textContent!;
-    expect(text).toContain('Level 2 of 8');
+    expect(text).toContain('Level 2 of 13');
     expect(text).toContain(en.columns);
     expect(text).toContain(en.jarEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(8);
+    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(13);
     expect(element(fixture).querySelector('.level-pill[aria-current="page"]')!.textContent).toBe(
       '2',
     );
     expect(element(fixture).querySelectorAll('.pace-choice').length).toBe(4);
-    expect(element(fixture).querySelectorAll('.lantern').length).toBe(8);
+    expect(element(fixture).querySelectorAll('.lantern').length).toBe(13);
     expect(element(fixture).querySelectorAll('.lantern.is-lit').length).toBe(0);
     expect(element(fixture).querySelector('app-garden-demo')).not.toBeNull();
   });
 
   it('falls back to the first level for an unknown id', () => {
     const fixture = setup('garden-77');
-    expect(element(fixture).textContent).toContain('Level 1 of 8');
+    expect(element(fixture).textContent).toContain('Level 1 of 13');
   });
 
   it('lays a tap target over every blank stone and names the stones without their number', () => {
@@ -515,7 +529,7 @@ describe('the hundred garden', () => {
     expect(element(fixture).querySelectorAll('.lantern.is-lit')).toHaveLength(2);
     expect(element(fixture).querySelectorAll('.lantern.is-gold')).toHaveLength(1);
     expect(element(fixture).querySelector('.lantern-row')!.getAttribute('aria-label')).toBe(
-      'Lanterns: 2 of 8 lit',
+      'Lanterns: 2 of 13 lit',
     );
     expect(text).toContain('Level 1: golden lantern');
     expect(text).toContain('Level 3: lantern not lit yet');
@@ -580,8 +594,437 @@ describe('the hundred garden', () => {
     );
     expect(element(fixture).querySelector('canvas')!.getAttribute('aria-hidden')).toBe('true');
     expect(element(fixture).querySelector('.turn-strip')!.getAttribute('aria-label')).toBe(
-      '0 of 6 cut-outs done',
+      '0 of 6 done',
     );
+  });
+
+  // ---- Momo's ways -------------------------------------------------------------------------
+
+  /** 32 → → ↓ lands on 44. */
+  const WAY: Partial<GardenItem> = {
+    route: [32, 33, 34, 44],
+    steps: ['right', 'right', 'down'],
+    cells: [32, 33, 34, 44],
+    given: [32],
+    ground: true,
+  };
+  const demoKind = (fixture: ComponentFixture<Garden>) =>
+    (
+      fixture.debugElement.query(By.css('app-garden-demo')).componentInstance as {
+        kind(): string;
+      }
+    ).kind();
+  /** Lets the reward show and the next turn begin. */
+  function moveOn(fixture: ComponentFixture<Garden>) {
+    vi.advanceTimersByTime(5000);
+    fixture.detectChanges();
+  }
+
+  it('shows each new level’s rule and the film of its first kind of turn', () => {
+    const film = {
+      'garden-2': 'fill',
+      'garden-9': 'way',
+      'garden-11': 'find',
+      'garden-13': 'find',
+    };
+    const rule = {
+      'garden-9': en.ways,
+      'garden-10': en.longWays,
+      'garden-11': en.find,
+      'garden-12': en.riddles,
+      'garden-13': en.master,
+    };
+    for (const [id, kind] of Object.entries(film)) {
+      expect(demoKind(setup(id)), id).toBe(kind);
+      TestBed.resetTestingModule();
+    }
+    for (const [id, text] of Object.entries(rule)) {
+      expect(element(setup(id)).querySelector('.trick-card')!.textContent, id).toContain(text);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('shows a way as a row of arrows and asks where Momo lands', () => {
+    const fixture = setup('garden-9');
+    start(fixture);
+    expect(item(fixture).task).toBe('way');
+    useItem(fixture, WAY);
+    const line = element(fixture).querySelector('.way-line')!;
+    expect(line.getAttribute('role')).toBe('img');
+    expect(line.getAttribute('aria-label')).toBe('Start at 32. Right, right, down.');
+    expect(line.querySelector('.way-start')!.textContent).toBe('Start at 32');
+    expect([...line.querySelectorAll('.way-chip')].map((chip) => chip.textContent)).toEqual([
+      '→',
+      '→',
+      '↓',
+    ]);
+    expect(line.querySelectorAll('.way-chip.is-tens')).toHaveLength(1);
+    expect(element(fixture).querySelector('.ask')!.textContent).toBe(en.askWay);
+    expect(element(fixture).querySelector('.turn-name')!.textContent).toBe('Way 1 of 7');
+    // The landing stone is the one being written; nothing on it or in its name says 44.
+    expect(round(fixture).selected).toBe(44);
+    expect(targets(fixture).map((b) => Number(b.dataset['stone']))).toEqual([44]);
+    expect(target(fixture, 44).getAttribute('aria-label')).toBe(en.landLabel);
+    expect(target(fixture, 44).getAttribute('aria-pressed')).toBe('true');
+    expect(element(fixture).querySelectorAll('.stone-shown')).toHaveLength(1);
+    expect(internals(fixture).frame()).toMatchObject({
+      task: 'way',
+      focus: [32, 33, 34, 44],
+      cells: [32, 33, 34, 44],
+      shown: [32],
+      selected: 44,
+      momo: 32,
+      route: [32, 33, 34, 44],
+      arrows: true,
+      poked: null,
+      runs: 0,
+    });
+    typeKeys(fixture, '4');
+    expect(internals(fixture).frame().typed).toBe('4');
+    expect(element(fixture).querySelector('.field')!.textContent).toBe('4');
+  });
+
+  it('names what the arrows change after a slip, never the landing number', () => {
+    const fixture = setup('garden-9');
+    start(fixture);
+    useItem(fixture, WAY);
+    typeKeys(fixture, 35);
+    ok(fixture);
+    expect(status(fixture)).toBe(
+      'Not quite. Follow the arrows one at a time: → is 1 more, ↓ is 10 more. ' + en.comeBackWay,
+    );
+    expect(status(fixture)).not.toContain('44');
+    expect(internals(fixture).frame()).toMatchObject({ help: null, wobbles: 1, typed: '' });
+    expect(round(fixture).items).toHaveLength(8);
+    expect(round(fixture).items.at(-2)!.task).toBe('way');
+    // The second slip points at the first step of the way and still keeps the number back.
+    typeKeys(fixture, 45);
+    ok(fixture);
+    expect(internals(fixture).frame().help).toEqual({ from: 32, to: 33, link: 'right' });
+    expect(status(fixture)).not.toContain('44');
+    expect(round(fixture).items).toHaveLength(8);
+    // Only the directions a way uses are named.
+    useItem(fixture, {
+      route: [71, 61, 62],
+      steps: ['up', 'right'],
+      cells: [71],
+      given: [71],
+      ground: false,
+    });
+    typeKeys(fixture, 99);
+    ok(fixture);
+    expect(status(fixture)).toContain('↑ is 10 less, → is 1 more.');
+    expect(status(fixture)).not.toMatch(/←|↓|62/);
+  });
+
+  it('lets Momo run the way once the landing number is right', () => {
+    const fixture = setup('garden-9');
+    start(fixture);
+    useItem(fixture, WAY);
+    typeKeys(fixture, 44);
+    ok(fixture);
+    expect(round(fixture).phase).toBe('solved');
+    expect(internals(fixture).frame()).toMatchObject({
+      phase: 'solved',
+      shown: [32, 33, 34, 44],
+      momo: 44,
+      runs: 1,
+      solves: 1,
+    });
+    expect(status(fixture)).toContain('Momo lands on 44!');
+    expect(element(fixture).querySelectorAll('.stone-shown')).toHaveLength(4);
+    expect(element(fixture).querySelector('ui-reward-burst')!.textContent).toContain(
+      en.rewardClean,
+    );
+    expect(points(fixture)).toBe('20');
+    // The next way waits for the run: three hops of 0.3 s on top of the usual pause.
+    vi.advanceTimersByTime(2600 + 800);
+    fixture.detectChanges();
+    expect(round(fixture).index).toBe(0);
+    vi.advanceTimersByTime(200);
+    fixture.detectChanges();
+    expect(round(fixture).index).toBe(1);
+    expect(internals(fixture).frame().lit).toEqual([32, 33, 34, 44]);
+  });
+
+  it('keeps the landing stone unmarked when a way is worked out in the head', () => {
+    const fixture = setup('garden-10');
+    start(fixture);
+    const way = item(fixture);
+    expect(way.ground).toBe(false);
+    expect(way.steps!.length).toBeGreaterThanOrEqual(4);
+    const frame = internals(fixture).frame();
+    expect(frame).toMatchObject({
+      selected: null,
+      arrows: false,
+      cells: [way.route![0]],
+      focus: way.route,
+      shown: [way.route![0]],
+    });
+    expect(targets(fixture)).toHaveLength(0);
+    expect(element(fixture).querySelectorAll('.stone-shown')).toHaveLength(1);
+    expect(element(fixture).querySelectorAll('.way-chip')).toHaveLength(way.steps!.length);
+    typeKeys(fixture, way.route!.at(-1)!);
+    ok(fixture);
+    expect(round(fixture).phase).toBe('solved');
+    expect(internals(fixture).frame().shown).toEqual(way.route);
+  });
+
+  it('plays a round of ways through to three stars', () => {
+    const fixture = setup('garden-9');
+    start(fixture);
+    for (let guard = 0; guard < 40 && round(fixture).phase !== 'complete'; guard++) {
+      if (round(fixture).phase === 'solved') moveOn(fixture);
+      else writeRight(fixture);
+    }
+    expect(round(fixture).phase).toBe('complete');
+    expect(element(fixture).querySelectorAll('.outcome .star.earned')).toHaveLength(3);
+    expect(TestBed.inject(GardenScores).stars()['garden-9']).toBe(3);
+    const frame = internals(fixture).frame();
+    expect(frame.focus).toBe(ALL_STONES);
+    expect([...frame.lit].sort((a, b) => a - b)).toEqual(
+      [...new Set(round(fixture).items.flatMap((way) => [...way.route!]))].sort((a, b) => a - b),
+    );
+    expect(frame.runs).toBe(7);
+  });
+
+  // ---- Finding a stone on the whole garden ---------------------------------------------------
+
+  const find = (target: number, extra: Partial<GardenItem['clue']> = {}): Partial<GardenItem> => ({
+    clue: { kind: 'number', target, ...extra } as GardenItem['clue'],
+    given: extra?.anchor === undefined ? [] : [extra.anchor],
+  });
+  const ask = (fixture: ComponentFixture<Garden>) =>
+    element(fixture).querySelector('.ask')!.textContent;
+
+  it('lays the whole garden out to tap, with rulers and no number pad', () => {
+    const fixture = setup('garden-11');
+    start(fixture);
+    expect(item(fixture).task).toBe('find');
+    useItem(fixture, find(47));
+    const rulers = rulerStones(gardenStage('garden-11')!.find!);
+    expect(rulers).toHaveLength(19);
+    expect(element(fixture).querySelector('ui-number-pad')).toBeNull();
+    expect(element(fixture).querySelector('.readout')).toBeNull();
+    expect(element(fixture).querySelector('.tap-hint')!.textContent).toContain(en.tapHint);
+    expect(ask(fixture)).toBe('Where is 47?');
+    expect(element(fixture).querySelector('.turn-name')!.textContent).toBe('Riddle 1 of 10');
+    expect(element(fixture).querySelector('.stones')!.getAttribute('aria-label')).toBe(
+      en.findLabel,
+    );
+    // Every stone without a number is a button named by its place, never by its number.
+    expect(targets(fixture)).toHaveLength(81);
+    expect(element(fixture).querySelectorAll('.stone-shown')).toHaveLength(19);
+    for (const button of targets(fixture)) {
+      const stone = Number(button.dataset['stone']);
+      expect(button.getAttribute('aria-label')).toBe(
+        `Row ${Math.floor((stone - 1) / 10) + 1}, stone ${((stone - 1) % 10) + 1}`,
+      );
+      expect(button.hasAttribute('aria-pressed')).toBe(false);
+    }
+    expect(target(fixture, 47).getAttribute('aria-label')).toBe('Row 5, stone 7');
+    // One tab stop for the whole garden.
+    expect(targets(fixture).filter((button) => button.tabIndex === 0)).toHaveLength(1);
+    expect(internals(fixture).frame()).toMatchObject({
+      task: 'find',
+      focus: ALL_STONES,
+      cells: [],
+      shown: rulers,
+      selected: null,
+      momo: null,
+      route: null,
+      arrows: false,
+      poked: null,
+    });
+    expect(element(fixture).querySelector('.game')!.classList).toContain('is-tap-only');
+  });
+
+  it('shows what a wrong stone is and says what was right, never where the stone is', () => {
+    const fixture = setup('garden-11');
+    start(fixture);
+    useItem(fixture, find(47));
+    target(fixture, 37).click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(
+      `That is 37. The column is right: each row down is 10 more. ${en.comeBackFind}`,
+    );
+    expect(internals(fixture).frame()).toMatchObject({ poked: 37, wobbles: 1, momo: null });
+    expect(internals(fixture).frame().shown).toContain(37);
+    // The stone keeps its number and is no button any more.
+    expect(target(fixture, 37)).toBeNull();
+    expect(
+      element(fixture).querySelector('.stone-shown[data-stone="37"]')!.getAttribute('aria-label'),
+    ).toBe('Stone 37');
+    expect(round(fixture).items).toHaveLength(11);
+    expect(round(fixture).items.at(-2)!.clue!.kind).toBe('number');
+    target(fixture, 45).click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(
+      'That is 45. The row is right: each stone to the right is 1 more.',
+    );
+    target(fixture, 58).click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(`That is 58. ${en.find_findBoth}`);
+    expect(internals(fixture).frame()).toMatchObject({ poked: 58, wobbles: 3 });
+    expect(targets(fixture)).toHaveLength(78);
+    for (const text of [en.find_findRow, en.find_findStone, en.find_findBoth, en.comeBackFind])
+      expect(text).not.toMatch(/\{|47/);
+    // The right stone: Momo hops there.
+    target(fixture, 47).click();
+    fixture.detectChanges();
+    expect(round(fixture).phase).toBe('solved');
+    expect(status(fixture)).toContain('Found it: 47!');
+    expect(internals(fixture).frame()).toMatchObject({ momo: 47, hops: 1, poked: null });
+    expect(internals(fixture).frame().shown).toEqual(expect.arrayContaining([37, 45, 58, 47]));
+    expect(points(fixture)).toBe('10');
+    expect(element(fixture).querySelector('.next')!.textContent).toContain(en.nextTurn);
+    moveOn(fixture);
+    expect(round(fixture).index).toBe(1);
+    // What was lit stays lit, and the stones tapped by mistake are blank again.
+    expect(internals(fixture).frame().lit).toEqual([47]);
+    expect(target(fixture, 37)).not.toBeNull();
+    expect(target(fixture, 47)).toBeNull();
+  });
+
+  it('puts every kind of clue into words', () => {
+    const fixture = setup('garden-12');
+    start(fixture);
+    const clues: [Partial<GardenItem>, string][] = [
+      [find(47, { kind: 'tensOnes' }), '4 tens and 7 ones'],
+      [find(17, { kind: 'tensOnes' }), '1 ten and 7 ones'],
+      [find(41, { kind: 'tensOnes' }), '4 tens and 1 one'],
+      [find(44, { kind: 'rowsAbove', count: 3, anchor: 74 }), '3 rows above 74'],
+      [find(64, { kind: 'rowsAbove', count: 1, anchor: 74 }), '1 row above 74'],
+      [find(94, { kind: 'rowsBelow', count: 2, anchor: 74 }), '2 rows below 74'],
+      [find(84, { kind: 'rowsBelow', count: 1, anchor: 74 }), '1 row below 74'],
+      [find(41, { kind: 'after', anchor: 40 }), 'The number after 40'],
+      [find(39, { kind: 'before', anchor: 40 }), 'The number before 40'],
+      [find(80, { kind: 'rowEnd', count: 8 }), 'The end of row 8'],
+      [find(21, { kind: 'rowStart', count: 3 }), 'The start of row 3'],
+    ];
+    for (const [turn, words] of clues) {
+      useItem(fixture, turn);
+      expect(ask(fixture)).toBe(words);
+      // The number a clue leans on shows on its stone; the corners are the only rulers.
+      expect(internals(fixture).frame().shown).toEqual([1, 10, 91, 100, ...turn.given!]);
+      expect(target(fixture, turn.clue!.target)).not.toBeNull();
+    }
+  });
+
+  it('walks over the stones with the arrow keys and leaves the digits alone', () => {
+    const fixture = setup('garden-12');
+    start(fixture);
+    useItem(fixture, find(47));
+    target(fixture, 45).focus();
+    key(fixture, 'ArrowRight');
+    expect(document.activeElement).toBe(target(fixture, 46));
+    key(fixture, 'ArrowDown');
+    expect(document.activeElement).toBe(target(fixture, 56));
+    expect(targets(fixture).filter((button) => button.tabIndex === 0)).toEqual([
+      target(fixture, 56),
+    ]);
+    // A stone that shows its number is stepped over; at the rim the focus stays.
+    target(fixture, 46).click();
+    fixture.detectChanges();
+    target(fixture, 45).focus();
+    key(fixture, 'ArrowRight');
+    expect(document.activeElement).toBe(target(fixture, 47));
+    target(fixture, 9).focus();
+    key(fixture, 'ArrowRight');
+    expect(document.activeElement).toBe(target(fixture, 9));
+    key(fixture, 'ArrowUp');
+    expect(document.activeElement).toBe(target(fixture, 9));
+    key(fixture, '5');
+    expect(round(fixture).typed).toBe('');
+    expect(round(fixture).phase).toBe('play');
+  });
+
+  it('plays a round of finds through and lights every stone found', () => {
+    const fixture = setup('garden-12');
+    start(fixture);
+    for (let guard = 0; guard < 40 && round(fixture).phase !== 'complete'; guard++) {
+      if (round(fixture).phase === 'solved') moveOn(fixture);
+      else {
+        target(fixture, item(fixture).clue!.target).click();
+        fixture.detectChanges();
+      }
+    }
+    expect(round(fixture).phase).toBe('complete');
+    expect(element(fixture).querySelectorAll('.outcome .star.earned')).toHaveLength(3);
+    const lit = [...new Set(round(fixture).items.flatMap((turn) => [...litBy(turn)]))];
+    expect([...internals(fixture).frame().lit].sort((a, b) => a - b)).toEqual(
+      lit.sort((a, b) => a - b),
+    );
+    expect(TestBed.inject(GardenScores).best()['garden-12']).toBeGreaterThan(0);
+  });
+
+  // ---- The master level ----------------------------------------------------------------------
+
+  it('deals finds, ways and cut-outs in turn and keeps the pad’s room', () => {
+    const fixture = setup('garden-13');
+    start(fixture);
+    const game = element(fixture).querySelector('.game')!;
+    expect(game.classList).toContain('is-mixed');
+    expect(game.classList).not.toContain('is-tap-only');
+    // A find: the pad keeps its place but is put away, the hint says to tap.
+    expect(item(fixture).task).toBe('find');
+    expect(game.classList).toContain('is-tap');
+    expect(element(fixture).querySelector('ui-number-pad')!.classList).toContain('is-away');
+    expect(element(fixture).querySelector('.tap-hint')).not.toBeNull();
+    expect(targets(fixture).length).toBeGreaterThan(90);
+    target(fixture, item(fixture).clue!.target).click();
+    fixture.detectChanges();
+    moveOn(fixture);
+    // A way worked out in the head.
+    expect(item(fixture).task).toBe('way');
+    expect(game.classList).not.toContain('is-tap');
+    expect(element(fixture).querySelector('ui-number-pad')!.classList).not.toContain('is-away');
+    expect(element(fixture).querySelector('.tap-hint')).toBeNull();
+    expect(element(fixture).querySelector('.way-line')).not.toBeNull();
+    expect(internals(fixture).frame()).toMatchObject({
+      task: 'way',
+      arrows: false,
+      selected: null,
+    });
+    writeRight(fixture);
+    moveOn(fixture);
+    // A big cut-out with one number.
+    expect(item(fixture).task).toBe('fill');
+    expect(ask(fixture)).toBe(en.ask);
+    expect(element(fixture).querySelector('.way-line')).toBeNull();
+    expect(targets(fixture)).toHaveLength(blanks(item(fixture)).length);
+    expect(internals(fixture).frame()).toMatchObject({ task: 'fill', route: null, arrows: false });
+    // And so on to the end.
+    for (let guard = 0; guard < 80 && round(fixture).phase !== 'complete'; guard++) {
+      if (round(fixture).phase === 'solved') moveOn(fixture);
+      else if (item(fixture).task === 'find') {
+        target(fixture, item(fixture).clue!.target).click();
+        fixture.detectChanges();
+      } else writeRight(fixture);
+    }
+    expect(round(fixture).phase).toBe('complete');
+    expect(round(fixture).items.map((turn) => turn.task)).toEqual([
+      'find',
+      'way',
+      'fill',
+      'find',
+      'way',
+      'fill',
+      'find',
+      'way',
+      'fill',
+    ]);
+    expect(TestBed.inject(GardenScores).stars()['garden-13']).toBe(3);
+  });
+
+  it('times a turn by its work when the fireflies are invited', () => {
+    localStorage.setItem('feenland.garden-pace.v1', 'normal');
+    const fixture = setup('garden-11');
+    start(fixture);
+    expect(internals(fixture).frame().fireflies).toBe(3);
+    vi.advanceTimersByTime(turnSeconds('normal', 1) * 1000 + 200);
+    fixture.detectChanges();
+    expect(internals(fixture).frame().fireflies).toBe(0);
   });
 });
 
@@ -600,7 +1043,11 @@ describe('garden messages', () => {
 
   it('never puts a number into a slip rule', () => {
     for (const locale of ['en', 'de', 'es', 'fr'] as const)
-      for (const [name, text] of Object.entries(gardenTranslations[locale]))
-        if (name.startsWith('slip_')) expect(text).not.toMatch(/\{/);
+      for (const [name, text] of Object.entries(gardenTranslations[locale])) {
+        if (/^(slip_|find_|way_|comeBack)/.test(name)) expect(text).not.toMatch(/\{/);
+        // A way's slip only lists what its arrows change; a wrong stone only says what it is.
+        if (name === 'waySlip') expect(text.match(/\{\w+\}/g)).toEqual(['{rules}']);
+        if (name === 'findWas') expect(text.match(/\{\w+\}/g)).toEqual(['{n}']);
+      }
   });
 });

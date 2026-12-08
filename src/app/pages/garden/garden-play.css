@@ -233,7 +233,7 @@
   color: var(--muted);
 }
 .status {
-  min-height: 2.9em;
+  min-height: var(--status-room, 2.9em);
   margin: 0;
   font-size: 17px;
   line-height: 1.45;
@@ -326,7 +326,7 @@ ui-number-pad.is-guided {
     border-width: 2px;
   }
   .status {
-    min-height: 2.7em;
+    --status-room: 2.7em;
     font-size: 14px;
     line-height: 1.35;
   }
@@ -349,7 +349,7 @@ ui-number-pad.is-guided {
     padding: 6px 10px;
   }
   .status {
-    min-height: 2.8em;
+    --status-room: 2.8em;
     font-size: 15px;
     line-height: 1.4;
   }

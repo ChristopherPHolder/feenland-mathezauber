@@ -26,11 +26,30 @@
 .stone .top {
   fill: #dfe6f5;
 }
+/* The whole garden seen small: blank slate stones, like the game's. */
+.stone.small .side {
+  fill: #3b4a5c;
+}
+.stone.small .top {
+  fill: #62748a;
+}
 .stone.known .side {
   fill: #c9a86a;
 }
 .stone.known .top {
   fill: #fff4d2;
+}
+.stone.poked .side {
+  fill: #a8607c;
+}
+.stone.poked .top {
+  fill: #f4c2d1;
+}
+.stone.found .side {
+  fill: #5fa893;
+}
+.stone.found .top {
+  fill: #bfeedd;
 }
 .stone.selected .top {
   fill: #fff;
@@ -44,6 +63,41 @@
   dominant-baseline: central;
 }
 .number.asking {
+  fill: #e2467c;
+}
+.stone.small .number {
+  font-size: 10.5px;
+}
+.stone.poked .number {
+  fill: #8a1746;
+}
+.way-arrow {
+  fill: #ffcf4a;
+  stroke: #23304f;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.chip rect {
+  fill: var(--paper);
+  stroke: #9bb3cc;
+  stroke-width: 1.5;
+}
+.chip text,
+.clue text {
+  font: 700 12px var(--font-sans);
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.chip.on rect {
+  fill: #ffe066;
+  stroke: #c48a00;
+}
+.clue .clue-number {
+  font-size: 38px;
+}
+.clue .clue-ask {
+  font-size: 22px;
   fill: #e2467c;
 }
 .rule rect {
@@ -155,14 +209,28 @@
   .momo-jump.up {
     animation: hop 0.45s ease-out;
   }
+  .momo-jump.up-b {
+    animation: hop-b 0.45s ease-out;
+  }
   .rule {
     animation: pop 0.3s ease-out 0.3s backwards;
+  }
+  .way-arrow,
+  .stone.poked .number,
+  .stone.found .number {
+    animation: pop 0.3s ease-out backwards;
   }
   .number.asking {
     animation: ask 1.2s ease-in-out infinite;
   }
 }
 @keyframes hop {
+  45% {
+    translate: 0 -16px;
+  }
+}
+/* A second name for the same hop, so two hops in a row both play. */
+@keyframes hop-b {
   45% {
     translate: 0 -16px;
   }
@@ -178,7 +246,9 @@
     opacity: 0.35;
   }
 }
-.rule {
+.rule,
+.way-arrow,
+.stone .number {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -187,6 +257,10 @@
   transition: none;
 }
 :host-context(.calm-motion) .momo-jump.up,
+:host-context(.calm-motion) .momo-jump.up-b,
+:host-context(.calm-motion) .way-arrow,
+:host-context(.calm-motion) .stone.poked .number,
+:host-context(.calm-motion) .stone.found .number,
 :host-context(.calm-motion) .rule,
 :host-context(.calm-motion) .number.asking {
   animation: none;

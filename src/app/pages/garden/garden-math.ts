@@ -856,7 +856,8 @@ export function withRepeat(
     missed.task === 'way'
       ? placeWay(stage.way!, used, false, random)
       : missed.task === 'find'
-        ? placeFind(stage.find!, used, false, random)
+        ? // The same kind of clue again, so the riddle that went wrong is the one practised.
+          placeFind(stage.find!, used, false, random, missed.clue!.kind)
         : placePiece(stage, missed.shape as ShapeId, used, false, random);
   const next = [...items];
   next.splice(items.length - 1, 0, again);

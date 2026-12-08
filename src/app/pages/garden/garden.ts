@@ -26,13 +26,13 @@ import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { GardenDemo } from './garden-demo';
-import { GardenFrame } from './garden-frame';
+import { GardenFrame, RUN_HOP } from './garden-frame';
 import { GUIDE_KEY, GUIDED_TIMES } from './garden-guide';
 import { ALL_STONES } from './garden-layout';
 import {
-  blanks,
   colOf,
   createRound,
+  findSlip,
   FIREFLIES,
   firefliesLeft,
   GARDEN_PACES,
@@ -41,17 +41,25 @@ import {
   gardenPosition,
   gardenStage,
   gardenStages,
+  goal,
   GOLDEN_STREAK,
   isMastered,
+  litBy,
   nextBlank,
+  onBoard,
   paceRange,
   parseGardenPace,
   roundStars,
   rowOf,
+  rulerStones,
+  SIDE,
   slipRule,
+  stoneAt,
   TOTAL_STAGES,
   turnPoints,
   turnSeconds,
+  turnWork,
+  Way,
   wayTo,
   withRepeat,
 } from './garden-math';
@@ -80,6 +88,10 @@ interface Round {
   readonly stoneSlips: number;
   /** The child picked a stone on this cut-out, so the halo moves on to the pad. */
   readonly touched: boolean;
+  /** A find turn: the stones tapped by mistake, which show their number until it ends. */
+  readonly tapped: readonly number[];
+  /** A find turn: the stone tapped last by mistake. */
+  readonly poked: number | null;
   /** This turn is a missed shape coming back. */
   readonly repeat: boolean;
   readonly repeats: number;
@@ -104,9 +116,12 @@ interface Round {
   readonly hops: number;
   readonly wobbles: number;
   readonly solves: number;
+  readonly runs: number;
 }
 
 interface Status {
+  /** Said to screen readers only: what the scene shows at the start of a turn. */
+  readonly quiet?: boolean;
   readonly key: GardenMessageKey;
   readonly values?: Record<string, string | number>;
   readonly extras?: readonly { key: GardenMessageKey; values?: Record<string, string | number> }[];
@@ -118,6 +133,7 @@ const SOLVE_DELAY = 2600;
 /** How long a child may wait before the next thing to tap hops again. */
 const IDLE_MS = 6000;
 
+const WAY_SIGN: Record<Way, string> = { right: '→', left: '←', down: '↓', up: '↑' };
 const ARROWS: Record<string, readonly [row: number, col: number]> = {
   ArrowRight: [0, 1],
   ArrowLeft: [0, -1],
@@ -142,7 +158,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
   ],
   providers: [GameMusic, GardenSounds],
   templateUrl: './garden.html',
-  styleUrls: ['./garden.css', './garden-play.css', './garden-motion.css'],
+  styleUrls: ['./garden.css', './garden-play.css', './garden-turns.css', './garden-motion.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -201,19 +217,67 @@ export class Garden {
   );
   /** A fresh cut-out: the stones to write wear the halo until one is picked or a digit typed. */
   protected readonly guideStones = computed(
-    () => this.guide() && !this.round().touched && !this.round().typed,
+    () => this.guide() && this.task() === 'fill' && !this.round().touched && !this.round().typed,
   );
-  protected readonly guidePad = computed(() => this.guide() && !this.guideStones());
+  protected readonly guidePad = computed(
+    () => this.guide() && !this.guideStones() && this.task() !== 'find',
+  );
+  /** On the whole garden the hint to tap a stone wears the halo, never a stone. */
+  protected readonly guideTap = computed(() => this.guide() && this.task() === 'find');
 
   protected readonly item = computed(() => this.round().items[this.round().index]);
+  protected readonly task = computed(() => this.item().task);
+  /** A level of find turns only never types: the garden takes the pad's room. */
+  protected readonly tapOnly = computed(() =>
+    (this.stage().tasks ?? ['fill']).every((task) => task === 'find'),
+  );
+  /** A level that mixes its kinds of turn keeps the controls one size all round. */
+  protected readonly mixed = computed(() => new Set(this.stage().tasks ?? ['fill']).size > 1);
+  /** The film on the level card shows the level's first kind of turn. */
+  protected readonly demoKind = computed(() => (this.stage().tasks ?? ['fill'])[0]);
   protected readonly finale = computed(() => this.item().finale);
   protected readonly playing = computed(() => this.started() && this.round().phase === 'play');
-  /** The numbers on show on this cut-out: the given ones and those written right. */
+  /** The stones lit by the turns already finished this round. */
+  private readonly lit = computed(() => {
+    const round = this.round();
+    return [...new Set(round.items.slice(0, round.index).flatMap((past) => [...litBy(past)]))];
+  });
+  /**
+   * The numbers on show this turn. A cut-out: the given ones and those written right. A way:
+   * its start, and every stone once Momo has run it. A find: the rulers, the number the clue
+   * leans on and the stones tapped by mistake, then the stone itself.
+   */
   protected readonly shown = computed(() => {
     const round = this.round();
-    return round.phase === 'play' ? [...this.item().given, ...round.filled] : this.item().cells;
+    const item = this.item();
+    const play = round.phase === 'play';
+    if (item.task === 'find') {
+      const rulers = rulerStones(this.stage().find!);
+      const found = play ? [] : [item.clue!.target];
+      return [...new Set([...rulers, ...item.given, ...round.tapped, ...found])];
+    }
+    if (item.task === 'way') return play ? item.given : item.route!;
+    return play ? [...item.given, ...round.filled] : item.cells;
   });
   protected readonly blanksLeft = computed(() => this.item().cells.length - this.shown().length);
+  /** The stones the tap layer lays out: a cut-out, a way's start and landing, or all hundred. */
+  protected readonly targetCells = computed(() => {
+    const item = this.item();
+    if (item.task === 'find') return ALL_STONES;
+    if (item.task !== 'way') return item.cells;
+    if (this.round().phase !== 'play') return item.route!;
+    return item.ground ? [item.route![0], goal(item)!] : [item.route![0]];
+  });
+  /** The stones the tap layer names by their number: on a find turn the lit ones too. */
+  protected readonly targetShown = computed(() =>
+    this.task() === 'find' ? [...this.shown(), ...this.lit()] : this.shown(),
+  );
+  /** Seconds Momo needs to run this turn's way once it is answered. */
+  protected readonly runSeconds = computed(() =>
+    this.task() === 'way' && this.round().phase === 'solved'
+      ? this.item().steps!.length * RUN_HOP
+      : 0,
+  );
   protected readonly stars = computed(() => roundStars(this.round().clean, this.round().base));
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
@@ -240,18 +304,26 @@ export class Garden {
     const round = this.round();
     const item = this.item();
     const complete = round.phase === 'complete';
-    const before = round.items.slice(0, round.index).flatMap((past) => past.cells);
+    const play = round.phase === 'play';
+    const before = this.lit();
+    const way = !complete && item.task === 'way';
+    const find = !complete && item.task === 'find';
     return {
       turn: round.index,
       phase: round.phase,
-      focus: complete ? ALL_STONES : item.cells,
+      task: item.task,
+      focus: complete || find ? ALL_STONES : way ? item.route! : item.cells,
       cells: complete ? [] : item.cells,
       shown: complete ? [] : this.shown(),
-      lit: complete ? [...before, ...item.cells] : before,
-      selected: round.phase === 'play' ? round.selected : null,
+      lit: complete ? [...new Set([...before, ...litBy(item)])] : before,
+      // A way told in chips only keeps its landing stone unmarked: the readout shows the digits.
+      selected: play && !find && (!way || item.ground) ? round.selected : null,
       typed: round.typed,
       momo: complete ? null : round.momo,
-      help: round.phase === 'play' ? round.help : null,
+      help: play ? round.help : null,
+      route: way ? item.route! : null,
+      arrows: way && !!item.ground,
+      poked: find && play ? round.poked : null,
       golden: round.golden,
       finale: !complete && item.finale,
       fireflies: !this.timed() || complete ? -1 : this.hovering(),
@@ -260,6 +332,7 @@ export class Garden {
       hops: round.hops,
       wobbles: round.wobbles,
       solves: round.solves,
+      runs: round.runs,
     };
   });
   protected readonly loadWorld: WorldLoader<GardenFrame> = () =>
@@ -267,15 +340,81 @@ export class Garden {
 
   protected readonly turnName = computed(() => {
     const round = this.round();
+    const task = this.task();
     if (this.finale()) return this.t('finaleTurn');
-    if (round.repeat) return this.t('repeatTurn');
-    return this.t('turnCount', { n: round.index + 1, total: round.base });
+    if (round.repeat)
+      return this.t(task === 'way' ? 'repeatWay' : task === 'find' ? 'repeatFind' : 'repeatTurn');
+    return this.t(
+      task === 'way' ? 'turnCountWay' : task === 'find' ? 'turnCountFind' : 'turnCount',
+      { n: round.index + 1, total: round.base },
+    );
   });
-  /** A stone's accessible name: its number when shown, else where it lies from a known one. */
+  /** A way's arrows as words: "Right, right, down". */
+  private readonly stepWords = computed(() => {
+    const words = (this.item().steps ?? []).map((way) => this.t(`dir_${way}`)).join(', ');
+    return words.charAt(0).toLocaleUpperCase(this.i.locale()) + words.slice(1);
+  });
+  /** A way's arrows as chips; the tens steps (up and down) are tinted apart from the ones. */
+  protected readonly waySteps = computed(() =>
+    (this.item().steps ?? []).map((way) => ({
+      arrow: WAY_SIGN[way],
+      tens: way === 'down' || way === 'up',
+    })),
+  );
+  /** A way read out: "Start at 32. Right, right, down." */
+  protected readonly waySentence = computed(() =>
+    this.t('waySentence', { n: this.item().given[0], steps: this.stepWords() }),
+  );
+  /** A find turn's clue in words: "3 rows above 74". */
+  protected readonly clueText = computed(() => {
+    const clue = this.item().clue;
+    if (!clue) return '';
+    const n = clue.anchor ?? clue.target;
+    switch (clue.kind) {
+      case 'tensOnes': {
+        const tens = Math.floor(clue.target / 10);
+        const ones = clue.target % 10;
+        return this.t('clue_tensOnes', {
+          tens: this.t(tens === 1 ? 'tens_one' : 'tens_many', { n: tens }),
+          ones: this.t(ones === 1 ? 'ones_one' : 'ones_many', { n: ones }),
+        });
+      }
+      case 'rowsAbove':
+        return this.t(clue.count === 1 ? 'clue_rowAbove' : 'clue_rowsAbove', {
+          n,
+          count: clue.count!,
+        });
+      case 'rowsBelow':
+        return this.t(clue.count === 1 ? 'clue_rowBelow' : 'clue_rowsBelow', {
+          n,
+          count: clue.count!,
+        });
+      case 'rowEnd':
+      case 'rowStart':
+        return this.t(`clue_${clue.kind}`, { count: clue.count! });
+      default:
+        return this.t(`clue_${clue.kind}`, { n });
+    }
+  });
+  protected readonly askText = computed(() => {
+    const task = this.task();
+    if (task === 'way') return this.t('askWay');
+    if (task === 'find') return this.clueText();
+    return this.t(this.blanksLeft() === 1 ? 'askOne' : 'ask');
+  });
+  protected readonly nextText = computed(() => this.t(this.stage().tasks ? 'nextTurn' : 'next'));
+  /**
+   * A stone's accessible name: its number when shown; else where it lies, never its number. On
+   * a cut-out that is the step from a known stone, on the whole garden its row and place.
+   */
   protected readonly stoneName = computed(() => {
     const known = this.shown();
+    const task = this.task();
     return (stone: number, blank: boolean) => {
       if (!blank) return this.t('stoneShown', { n: stone });
+      if (task === 'find')
+        return this.t('stonePlace', { row: rowOf(stone) + 1, col: colOf(stone) + 1 });
+      if (task === 'way') return this.t('landLabel');
       const way = wayTo(stone, known);
       return way
         ? this.t(`stone_${way.link}` as GardenMessageKey, { n: way.from })
@@ -283,18 +422,31 @@ export class Garden {
     };
   });
 
+  /**
+   * On a find turn the whole garden is in view and the cheer card sits over its top rows: when
+   * the stone that was found is up there, the card moves to the bottom so it stays in sight.
+   */
+  protected readonly rewardLow = computed(() => {
+    const item = this.item();
+    return item.task === 'find' && rowOf(item.clue!.target) < SIDE / 2;
+  });
   protected readonly reward = computed(() => {
     const round = this.round();
     if (round.phase !== 'solved') return null;
     const clean = round.slips === 0;
     const kind: RewardBurstKind = this.finale() ? 'big' : round.golden ? 'golden' : 'plain';
+    const task = this.task();
     const cheer: GardenMessageKey = this.finale()
       ? 'rewardFinale'
       : round.golden
         ? 'rewardGolden'
         : clean
           ? 'rewardClean'
-          : 'rewardDone';
+          : task === 'way'
+            ? 'rewardWay'
+            : task === 'find'
+              ? 'rewardFind'
+              : 'rewardDone';
     return {
       kind,
       cheer: this.t(cheer),
@@ -370,10 +522,21 @@ export class Garden {
   private beginTurn() {
     const item = this.item();
     this.mood();
-    this.status.set({
-      key: 'sceneStart',
-      values: { count: item.cells.length, n: item.given[0] },
-    });
+    this.status.set(
+      item.task === 'way'
+        ? {
+            quiet: true,
+            key: 'sceneWay',
+            values: { n: item.given[0], count: item.steps!.length, steps: this.stepWords() },
+          }
+        : item.task === 'find'
+          ? { quiet: true, key: 'sceneFind', values: { clue: this.clueText() } }
+          : {
+              quiet: true,
+              key: 'sceneStart',
+              values: { count: item.cells.length, n: item.given[0] },
+            },
+    );
     this.startFlies();
     if (this.round().golden && this.round().index > 0) this.sounds.play('golden');
     if (item.finale) this.sounds.play('finale', 0, 0.3);
@@ -383,10 +546,19 @@ export class Garden {
 
   // ---- Writing the stones ------------------------------------------------------------------
 
-  /** A tap on a blank stone: it is the one being written now. */
+  /** A tap on a blank stone: it is the one being written now, or the child's find. */
   protected select(stone: number) {
     if (!this.playing()) return;
     const round = this.round();
+    if (this.task() === 'find') {
+      this.tap(stone);
+      return;
+    }
+    // A way has one stone to write, the landing, and it is selected from the start.
+    if (this.task() === 'way') {
+      if (stone === round.selected) this.round.set({ ...round, touched: true });
+      return;
+    }
     if (this.shown().includes(stone) || !this.item().cells.includes(stone)) return;
     this.armIdle();
     if (stone === round.selected) {
@@ -425,8 +597,65 @@ export class Garden {
     const round = this.round();
     if (round.selected === null || !round.typed) return;
     const typed = Number(round.typed);
-    if (typed === round.selected) this.fill(round.selected);
-    else this.miss(round.selected, typed);
+    if (typed !== round.selected) this.miss(round.selected, typed);
+    else if (this.task() === 'way') this.land(round.selected);
+    else this.fill(round.selected);
+  }
+
+  /** The right landing number: Momo runs the whole way and every stone turns up its number. */
+  private land(stone: number) {
+    const round = this.round();
+    const steps = this.item().steps!.length;
+    this.round.set({ ...round, typed: '', help: null, momo: stone, runs: round.runs + 1 });
+    for (let hop = 1; hop <= steps; hop++) this.sounds.play('hop', hop, (hop - 1) * RUN_HOP);
+    this.solve();
+  }
+
+  // ---- Finding a stone on the whole garden -------------------------------------------------
+
+  /** A tap on a blank stone of the whole garden: the find, or a stone that shows what it is. */
+  private tap(stone: number) {
+    const round = this.round();
+    const target = this.item().clue!.target;
+    if (this.shown().includes(stone) || this.lit().includes(stone)) return;
+    if (stone === target) {
+      this.round.set({ ...round, poked: null, momo: stone, hops: round.hops + 1 });
+      this.sounds.play('found');
+      this.solve();
+      return;
+    }
+    const queued = this.queueRepeat(round);
+    this.round.set({
+      ...round,
+      items: queued ?? round.items,
+      repeats: round.repeats + (queued ? 1 : 0),
+      slips: round.slips + 1,
+      tapped: [...round.tapped, stone],
+      poked: stone,
+      touched: true,
+      streak: 0,
+      golden: false,
+      wobbles: round.wobbles + 1,
+    });
+    this.status.set({
+      key: 'findWas',
+      values: { n: stone },
+      extras: [
+        { key: `find_${findSlip(target, stone)}` },
+        ...(queued ? [{ key: 'comeBackFind' as const }] : []),
+      ],
+    });
+    this.sounds.play('poke');
+    this.mood();
+    this.armIdle();
+    this.focusNear(stone);
+  }
+
+  /** The first slip of a turn brings its kind back later, unless it is itself one come back. */
+  private queueRepeat(round: Round) {
+    return round.slips === 0 && !round.repeat
+      ? withRepeat(this.stage(), round.items, round.index, round.repeats, this.random)
+      : null;
   }
 
   /** The right number: the stone keeps it, Momo hops onto it, the next blank is up. */
@@ -456,13 +685,19 @@ export class Garden {
   /** A wrong number: the stone wobbles and the status names the rule, never the number. */
   private miss(stone: number, typed: number) {
     const round = this.round();
+    const item = this.item();
     const known = this.shown();
-    const queued =
-      round.slips === 0 && !round.repeat
-        ? withRepeat(this.stage(), round.items, round.index, round.repeats, this.random)
-        : null;
+    const queued = this.queueRepeat(round);
     const stoneSlips = round.stoneSlips + 1;
-    const way = stoneSlips >= 2 ? wayTo(stone, known) : null;
+    const onWay = item.task === 'way';
+    // From the second slip an arrow shows one step: towards the stone, or the way's first.
+    const way =
+      stoneSlips < 2
+        ? null
+        : onWay
+          ? { from: item.route![0], link: item.steps![0], to: item.route![1] }
+          : wayTo(stone, known);
+    const rule = slipRule(stone, typed, known);
     this.round.set({
       ...round,
       items: queued ?? round.items,
@@ -472,21 +707,36 @@ export class Garden {
       typed: '',
       streak: 0,
       golden: false,
-      help: way ? { from: way.from, to: stone, link: way.link } : null,
+      help: way ? { from: way.from, to: 'to' in way ? way.to : stone, link: way.link } : null,
       wobbles: round.wobbles + 1,
     });
-    this.status.set({
-      key: `slip_${slipRule(stone, typed, known)}` as GardenMessageKey,
-      extras: queued ? [{ key: 'comeBack' }] : [],
-    });
+    this.status.set(
+      onWay && rule !== 'swapped'
+        ? {
+            key: 'waySlip',
+            values: { rules: this.wayRules(item.steps!) },
+            extras: queued ? [{ key: 'comeBackWay' }] : [],
+          }
+        : {
+            key: `slip_${rule}` as GardenMessageKey,
+            extras: queued ? [{ key: onWay ? 'comeBackWay' : 'comeBack' }] : [],
+          },
+    );
     this.sounds.play('slip');
     this.mood();
     this.armIdle();
   }
 
+  /** What each arrow of a way changes, once per direction: "→ is 1 more, ↓ is 10 more". */
+  private wayRules(steps: readonly Way[]) {
+    return [...new Set(steps)].map((way) => this.t(`way_${way}`)).join(', ');
+  }
+
   private solve() {
     const round = this.round();
     const item = this.item();
+    // Momo runs a way before anything celebrates.
+    const run = item.task === 'way' ? item.steps!.length * RUN_HOP : 0;
     const caught =
       round.repeat || round.fireflies !== 'here' ? 0 : firefliesLeft(this.flies.share());
     this.flies.stop();
@@ -524,17 +774,18 @@ export class Garden {
       solves: round.solves + 1,
     });
     this.status.set({
-      key: 'solved',
+      key: item.task === 'way' ? 'solvedWay' : item.task === 'find' ? 'solvedFind' : 'solved',
+      values: { n: goal(item) ?? 0 },
       extras: [
         ...(clean && !round.repeat ? [{ key: 'cleanBonus' as const }] : []),
         ...(caught ? [{ key: 'fireflyBonus' as const, values: { n: caught } }] : []),
         ...(streak === GOLDEN_STREAK && !round.golden ? [{ key: 'goldenStart' as const }] : []),
       ],
     });
-    this.sounds.play('solve', streak, 0.25);
-    for (let n = 0; n < caught; n++) this.sounds.play('firefly', n, 0.7 + n * 0.18);
+    this.sounds.play('solve', streak, 0.25 + run);
+    for (let n = 0; n < caught; n++) this.sounds.play('firefly', n, 0.7 + run + n * 0.18);
     this.mood();
-    this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
+    this.timer = setTimeout(() => this.advance(), SOLVE_DELAY + run * 1000);
   }
 
   /** Moves on to the next cut-out now instead of waiting. */
@@ -563,7 +814,7 @@ export class Garden {
   // ---- The fireflies -----------------------------------------------------------------------
 
   private startFlies() {
-    const seconds = turnSeconds(this.pace(), blanks(this.item()).length);
+    const seconds = turnSeconds(this.pace(), turnWork(this.item()));
     this.lastHovering = seconds ? FIREFLIES : 0;
     this.round.update((round) => ({ ...round, fireflies: seconds ? 'here' : 'none' }));
     this.flies.start(seconds);
@@ -596,6 +847,14 @@ export class Garden {
       return;
     }
     if (!this.playing()) return;
+    if (this.task() === 'find') {
+      // The stones are buttons: Enter and Space tap the focused one by themselves.
+      if (event.key in ARROWS) {
+        event.preventDefault();
+        this.stride(...ARROWS[event.key]);
+      }
+      return;
+    }
     if (event.key in ARROWS) {
       event.preventDefault();
       this.walk(...ARROWS[event.key]);
@@ -618,7 +877,8 @@ export class Garden {
   private walk(dRow: number, dCol: number) {
     const round = this.round();
     const from = round.selected;
-    if (from === null) return;
+    // A way has one stone to write: there is nowhere to walk to.
+    if (from === null || this.task() !== 'fill') return;
     const shown = this.shown();
     const ahead = this.item()
       .cells.filter((stone) => stone !== from && !shown.includes(stone))
@@ -634,6 +894,39 @@ export class Garden {
     if (!ahead.length) return;
     this.select(ahead[0].stone);
     this.focusSelected();
+  }
+
+  /** On the whole garden the arrow keys move the focus to the next stone that can be tapped. */
+  private stride(dRow: number, dCol: number) {
+    const root = this.host.nativeElement;
+    const active = root.ownerDocument.activeElement;
+    const from = active instanceof HTMLElement ? Number(active.dataset['stone']) : NaN;
+    if (!active?.classList.contains('stone-target') || !from) {
+      root.querySelector<HTMLElement>('.stone-target')?.focus({ preventScroll: true });
+      return;
+    }
+    let row = rowOf(from) + dRow;
+    let col = colOf(from) + dCol;
+    for (; onBoard(row, col); row += dRow, col += dCol) {
+      const next = root.querySelector<HTMLElement>(
+        `.stone-target[data-stone="${stoneAt(row, col)}"]`,
+      );
+      if (!next) continue;
+      next.focus({ preventScroll: true });
+      return;
+    }
+  }
+
+  /** A stone tapped by mistake stops being a button: the focus moves to the nearest one left. */
+  private focusNear(stone: number) {
+    requestAnimationFrame(() => {
+      const targets = [...this.host.nativeElement.querySelectorAll<HTMLElement>('.stone-target')];
+      const far = (other: number) =>
+        Math.abs(rowOf(other) - rowOf(stone)) + Math.abs(colOf(other) - colOf(stone));
+      targets
+        .sort((a, b) => far(Number(a.dataset['stone'])) - far(Number(b.dataset['stone'])))[0]
+        ?.focus({ preventScroll: true });
+    });
   }
 
   protected openHelp() {
@@ -676,7 +969,9 @@ export class Garden {
   private focusSelected() {
     requestAnimationFrame(() =>
       this.host.nativeElement
-        .querySelector<HTMLElement>('.stone-target[aria-pressed="true"], ui-number-pad .key')
+        .querySelector<HTMLElement>(
+          '.stone-target[aria-pressed="true"], .stone-target[tabindex="0"], ui-number-pad .key',
+        )
         ?.focus({ preventScroll: true }),
     );
   }
@@ -688,14 +983,18 @@ export class Garden {
       index,
       phase: 'play',
       filled: [],
-      selected: nextBlank(item, []),
+      selected:
+        item.task === 'fill' ? nextBlank(item, []) : item.task === 'way' ? goal(item) : null,
       typed: '',
       slips: 0,
       stoneSlips: 0,
       touched: false,
+      tapped: [],
+      poked: null,
       repeat: index >= round.base - 1 && index < round.items.length - 1,
       help: null,
-      momo: item.given[0],
+      // On the whole garden Momo waits beside it until a stone is found.
+      momo: item.task === 'find' ? null : item.given[0],
       fireflies: 'none',
       caught: 0,
       golden: round.streak >= GOLDEN_STREAK,
@@ -717,6 +1016,8 @@ export class Garden {
       slips: 0,
       stoneSlips: 0,
       touched: false,
+      tapped: [],
+      poked: null,
       repeat: false,
       repeats: 0,
       help: null,
@@ -735,6 +1036,7 @@ export class Garden {
       hops: 0,
       wobbles: 0,
       solves: 0,
+      runs: 0,
     };
     return this.turnState(base, 0);
   }

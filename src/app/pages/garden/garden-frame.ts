@@ -78,3 +78,9 @@ export interface GardenFrame {
    */
   readonly runs: number;
 }
+
+/**
+ * Seconds between Momo's landings while she runs a way. The page times its sounds and the next
+ * turn by it, and both scenes hop by it, so the three stay in step.
+ */
+export const RUN_HOP = 0.3;

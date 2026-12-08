@@ -522,6 +522,19 @@ export const curriculumEn = {
   garden7Help: 'Stones corner to corner: down and right is 11 more, like 62, 73, 84.',
   garden8: 'Big cut-outs',
   garden8Help: 'Five to eight stones and only one number. Three stars to master it.',
+  gardenWays: 'Momo’s ways',
+  gardenWhole: 'The whole garden',
+  garden9: 'Momo’s ways',
+  garden9Help: 'Follow the arrows from a number: → is 1 more, ↓ is 10 more. Where does Momo land?',
+  garden10: 'Long ways',
+  garden10Help: 'Four to six arrows in all four directions, worked out in your head.',
+  garden11: 'Where does the number live?',
+  garden11Help: 'The whole hundred square: tap the stone of 47, or of 4 tens and 7 ones.',
+  garden12: 'Number riddles',
+  garden12Help:
+    'Riddles on the whole square: 3 rows above 74, the number after 40, the end of row 8.',
+  garden13: 'Garden master',
+  garden13Help: 'Riddles, ways and big cut-outs in turn. Three stars to master it.',
 };
 export type CurriculumKey = keyof typeof curriculumEn;
 type CurriculumMessages = { readonly [K in CurriculumKey]: string };
@@ -1050,6 +1063,19 @@ export const curriculumDe: CurriculumMessages = {
   garden7Help: 'Steine Ecke an Ecke: nach rechts unten ist 11 mehr, wie 62, 73, 84.',
   garden8: 'Große Ausschnitte',
   garden8Help: 'Fünf bis acht Steine und nur eine Zahl. Drei Sterne zum Meistern.',
+  gardenWays: 'Momos Wege',
+  gardenWhole: 'Der ganze Garten',
+  garden9: 'Momos Wege',
+  garden9Help: 'Folge den Pfeilen von einer Zahl aus: → ist 1 mehr, ↓ ist 10 mehr. Wo landet Momo?',
+  garden10: 'Lange Wege',
+  garden10Help: 'Vier bis sechs Pfeile in alle vier Richtungen, im Kopf gerechnet.',
+  garden11: 'Wo wohnt die Zahl?',
+  garden11Help:
+    'Das ganze Hunderterfeld: Tippe auf den Stein der 47 oder von 4 Zehnern und 7 Einern.',
+  garden12: 'Zahlenrätsel',
+  garden12Help: 'Rätsel im ganzen Feld: 3 Zeilen über 74, die Zahl nach 40, das Ende von Zeile 8.',
+  garden13: 'Gartenmeister',
+  garden13Help: 'Rätsel, Wege und große Ausschnitte im Wechsel. Drei Sterne zum Meistern.',
 };
 
 export const curriculumEs: CurriculumMessages = {
@@ -1574,6 +1600,20 @@ export const curriculumEs: CurriculumMessages = {
   garden7Help: 'Piedras de esquina a esquina: abajo a la derecha es 11 más, como 62, 73, 84.',
   garden8: 'Recortes grandes',
   garden8Help: 'De cinco a ocho piedras y un solo número. Tres estrellas para dominarlo.',
+  gardenWays: 'Los caminos de Momo',
+  gardenWhole: 'Todo el jardín',
+  garden9: 'Los caminos de Momo',
+  garden9Help: 'Sigue las flechas desde un número: → es 1 más, ↓ es 10 más. ¿Adónde llega Momo?',
+  garden10: 'Caminos largos',
+  garden10Help: 'De cuatro a seis flechas en las cuatro direcciones, calculadas de cabeza.',
+  garden11: '¿Dónde vive el número?',
+  garden11Help: 'Toda la tabla del cien: toca la piedra del 47 o de 4 decenas y 7 unidades.',
+  garden12: 'Adivinanzas de números',
+  garden12Help:
+    'Adivinanzas en toda la tabla: 3 filas encima del 74, el número después del 40, el final de la fila 8.',
+  garden13: 'Maestro del jardín',
+  garden13Help:
+    'Adivinanzas, caminos y recortes grandes por turnos. Tres estrellas para dominarlo.',
 };
 
 export const curriculumFr: CurriculumMessages = {
@@ -2108,4 +2148,19 @@ export const curriculumFr: CurriculumMessages = {
   garden7Help: 'Des pierres coin à coin : en bas à droite, c’est 11 de plus, comme 62, 73, 84.',
   garden8: 'Grandes découpes',
   garden8Help: 'Cinq à huit pierres et un seul nombre. Trois étoiles pour le maîtriser.',
+  gardenWays: 'Les chemins de Momo',
+  gardenWhole: 'Tout le jardin',
+  garden9: 'Les chemins de Momo',
+  garden9Help:
+    'Suis les flèches à partir d’un nombre : → c’est 1 de plus, ↓ c’est 10 de plus. Où arrive Momo ?',
+  garden10: 'Longs chemins',
+  garden10Help: 'De quatre à six flèches dans les quatre directions, calculées de tête.',
+  garden11: 'Où habite le nombre ?',
+  garden11Help: 'Tout le tableau des cent : touche la pierre de 47, ou de 4 dizaines et 7 unités.',
+  garden12: 'Devinettes de nombres',
+  garden12Help:
+    'Des devinettes dans tout le tableau : 3 lignes au-dessus de 74, le nombre après 40, la fin de la ligne 8.',
+  garden13: 'Maître du jardin',
+  garden13Help:
+    'Devinettes, chemins et grandes découpes tour à tour. Trois étoiles pour le maîtriser.',
 };

@@ -7,6 +7,8 @@ export type GardenSound =
   | 'select'
   | 'key'
   | 'hop'
+  | 'poke'
+  | 'found'
   | 'slip'
   | 'solve'
   | 'firefly'
@@ -41,6 +43,9 @@ function spring(s: SoundOut, at: number, midi: number, volume = 1) {
   s.synth.slide(s.out, at, 0.11, to * 0.62, to, 0.05 * volume, 'triangle');
 }
 
+/** The highest step a hop climbs to: two octaves of the pentatonic. */
+const HOP_STEPS = 9;
+
 type Voice = (s: SoundOut, at: number, key: number, step: number) => void;
 
 const VOICES: Record<GardenSound, Voice> = {
@@ -67,13 +72,43 @@ const VOICES: Record<GardenSound, Voice> = {
     synth.hiss(out, at, 0.012, 2300, 0.035, 'bandpass', 4);
   },
   // A right number: Momo springs up and lands on the stone, one note higher with every hop.
+  // Along a way the hops come quickly one after another, so past the first the spring and the
+  // glock's sparkle step back and the run reads as a scale of paws, not a pile of boings.
   hop: (s, at, key, step) => {
     const { synth, out } = s;
-    const midi = key + degree(s, Math.min(Math.max(step, 0), 9));
-    spring(s, at, midi + 12);
-    paw(s, at + 0.12);
+    const n = Math.min(Math.max(step, 0), HOP_STEPS);
+    const midi = key + degree(s, n);
+    spring(s, at, midi + 12, n === 0 ? 1 : 0.55);
+    paw(s, at + 0.12, n === 0 ? 1 : 0.8);
     synth.note('kalimba', out, at + 0.12, midi + 12, 0.25, 0.85);
-    synth.note('glock', out, at + 0.12, midi + 24, 0.2, 0.25);
+    if (n % 2 === 0) synth.note('glock', out, at + 0.12, midi + 24, 0.2, 0.25);
+  },
+  // A tap on the wrong stone of the whole garden: a soft wooden "tok" as the stone is turned
+  // over, and the little flip of its number coming up. Curious, not a telling-off.
+  poke: (s, at, key) => {
+    const { synth, out } = s;
+    synth.partial(out, at, 330, 0.11, 0.002, 0.07, 'sine', 1.4);
+    synth.hiss(out, at, 0.02, 1800, 0.05, 'bandpass', 2);
+    synth.slide(out, at + 0.06, 0.09, 520, 760, 0.025, 'triangle');
+    synth.note('kalimba', out, at + 0.15, key + 7, 0.18, 0.4);
+  },
+  // The right stone: Momo lands on it and it lights, a bright third and fifth ringing up.
+  found: (s, at, key, step) => {
+    const { synth, out } = s;
+    const lift = degree(s, Math.min(Math.max(step, 0), 4));
+    paw(s, at, 1.1);
+    synth.note('kalimba', out, at, key + 12 + lift, 0.3, 0.9);
+    [4, 7, 12].forEach((tone, index) =>
+      synth.note(
+        'glock',
+        out,
+        at + 0.05 + index * 0.06,
+        key + 12 + lift + (s.minor && tone === 4 ? 3 : tone),
+        0.4,
+        0.4,
+      ),
+    );
+    glow(s, at + 0.26, key + 24 + lift, 0.8);
   },
   // Not that number: the stone gives a hollow wobble and the kalimba asks "hm-hm?". Never harsh.
   slip: (s, at, key) => {
@@ -148,8 +183,9 @@ const VOICES: Record<GardenSound, Voice> = {
 
 /**
  * The Hundred Garden's sounds on the app's shared audio engine: Momo's paws on the stepping
- * stones, a springy hop that climbs the scale across a cut-out, the kalimba's gentle "hm-hm?"
- * for a slip, a harp run and a flip for a finished cut-out, glassy pings for fireflies caught
+ * stones, a springy hop that climbs the scale across a cut-out or along one of her ways, a
+ * wooden "tok" for a wrong stone turned over and a bright landing for the one found, the
+ * kalimba's gentle "hm-hm?" for a slip, a harp run and a flip for a finished cut-out, glassy pings for fireflies caught
  * in the jar and a falling whistle for one flying off, the moonlight sweep, the moon coming out
  * for the moon piece and a thumping foot for a new best. Everything is in the tune's key.
  * Component-scoped next to `GameMusic`; the lifecycle and the sound button live in `SoundEffects`.
