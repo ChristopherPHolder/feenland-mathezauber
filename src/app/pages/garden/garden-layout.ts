@@ -16,7 +16,7 @@ export const CAMERA = {
   /** How steeply the camera looks down at a cut-out, in degrees above the ground. */
   tilt: 60,
   /** The whole garden is seen from higher up, so the back row stays easy to tap. */
-  boardTilt: 70,
+  boardTilt: 76,
 } as const;
 
 /** Half of a stone's footprint: stones are a little smaller than their square. */
@@ -51,6 +51,8 @@ export const DEFAULT_SIZE = { width: 800, height: 600 } as const;
 
 /** Room kept free around the framed stones, as shares of the scene's width and height. */
 const PAD = { side: 0.05, top: 0.08, bottom: 0.06 } as const;
+/** The whole garden is tapped stone by stone, so it takes nearly all of the scene. */
+const BOARD_PAD = { side: 0.015, top: 0.02, bottom: 0.02 } as const;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const HALF_FOV = Math.tan((CAMERA.fov * Math.PI) / 360);
@@ -126,12 +128,13 @@ export function poseFor(
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
   const whole = stones.length >= SIDE * SIDE;
-  const box = bounds(stones, whole ? 0.25 : 0.8);
+  const box = bounds(stones, whole ? 0.12 : 0.8);
+  const pad = whole ? BOARD_PAD : PAD;
   const free = {
-    left: w * PAD.side,
-    right: w * (1 - PAD.side),
-    top: h * PAD.top,
-    bottom: h * (1 - PAD.bottom),
+    left: w * pad.side,
+    right: w * (1 - pad.side),
+    top: h * pad.top,
+    bottom: h * (1 - pad.bottom),
   };
   const nearest = h / (2 * HALF_FOV * largestStone(w, h));
   const fits = (pose: GardenPose) => {

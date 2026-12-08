@@ -1,4 +1,4 @@
-import type { Link } from './garden-math';
+import type { GardenTask, Link } from './garden-math';
 
 export type GardenPhase = 'intro' | 'play' | 'solved' | 'complete';
 
@@ -15,6 +15,12 @@ export interface GardenFrame {
   /** Which turn of the round this is, so a scene starts each turn fresh. */
   readonly turn: number;
   readonly phase: GardenPhase;
+  /**
+   * The kind of turn. `fill`: a cut-out to write. `way`: Momo follows arrows from a numbered
+   * stone (`route`). `find`: the whole garden lies in view and the child taps a stone; nothing
+   * rises (`cells` is empty) and only rulers, anchors and stones tapped so far show numbers.
+   */
+  readonly task: GardenTask;
   /** The stones the camera frames: this turn's cut-out, or all hundred. */
   readonly focus: readonly number[];
   /** This turn's cut-out: its stones rise out of the grass. Empty outside a turn. */
@@ -34,6 +40,21 @@ export interface GardenFrame {
    * changes ("+1", "+10"). It names the rule, never the number.
    */
   readonly help: { readonly from: number; readonly to: number; readonly link: Link } | null;
+  /**
+   * A way turn: every stone of Momo's way in order, from her start to where she lands; null on
+   * other turns. The scene must not mark the last stone in any way unless it is in `cells`.
+   */
+  readonly route: readonly number[] | null;
+  /**
+   * A way walked on the ground: an arrow lies between each pair of stones of `route`. False
+   * when only the page shows the arrows, as chips.
+   */
+  readonly arrows: boolean;
+  /**
+   * A find turn: the stone tapped last by mistake, or null. It wobbles and turns up its number
+   * (it is in `shown` from then on), so the child can steer from it.
+   */
+  readonly poked: number | null;
   /** Moonlight: three clean cut-outs in a row, the stones glow gold. */
   readonly golden: boolean;
   /** The moon piece, the round's last turn: the moon hangs full over the garden. */
@@ -51,4 +72,15 @@ export interface GardenFrame {
   readonly wobbles: number;
   /** A cut-out was finished: Momo flips, the fireflies fly into the jar. */
   readonly solves: number;
+  /**
+   * A way was answered: Momo runs the whole `route` hop by hop, and each stone turns up its
+   * number as she lands on it (they are all in `shown` from this moment).
+   */
+  readonly runs: number;
 }
+
+/**
+ * Seconds between Momo's landings while she runs a way. The page times its sounds and the next
+ * turn by it, and both scenes hop by it, so the three stay in step.
+ */
+export const RUN_HOP = 0.3;

@@ -75,6 +75,16 @@ export const bookLinks: readonly BookLink[] = [
   link(3, '46', 'crocodile-2'),
   // Numbers on the 0–100 number line with every ten labelled.
   link(3, '46', 'star-catcher-5'),
+  // The Hunderterfeld: one stone right is 1 more, one stone down is 10 more.
+  link(3, '47', 'garden-1'),
+  link(3, '47', 'garden-2'),
+  // "Wo wohnt die Zahl?": finding a number on the whole square, by its tens and ones.
+  link(3, '47', 'garden-11'),
+  // "Ausschnitte aus dem Hunderterfeld: Ergänze die fehlenden Zahlen!"
+  link(3, '48', 'garden-3'),
+  link(3, '48', 'garden-5'),
+  // Cut-outs at the rim: after 40 the next row starts with 41.
+  link(3, '48', 'garden-6'),
   // Laying out an outline with triangles, squares and rectangles.
   link(3, '53', 'glass-5'),
   // The same, turning the pieces to fit.
@@ -88,6 +98,13 @@ export const bookLinks: readonly BookLink[] = [
   link(3, '60', 'unicorn-race-7'),
   // A 2, 5 or 10 times fact against a number.
   link(3, '60', 'crocodile-13'),
+  // Mathe-Check 3: the four neighbours of a number as a cross.
+  link(3, '67', 'garden-4'),
+  // The treasure map: follow the arrows from a number, first two ways, then all four.
+  link(3, '67', 'garden-9'),
+  link(3, '67', 'garden-10'),
+  // "3 Zeilen über 74": rows above and below, the number before and after, row ends.
+  link(3, '67', 'garden-12'),
 
   // Chapter 4, pages 69–84: tens and ones to 100 without crossing, charts, sharing.
   // Counting on in tens from any number: 3, 13, 23 is page 75's 34 + 20.
@@ -210,6 +227,10 @@ export const bookLinks: readonly BookLink[] = [
   link(11, '198–203', 'unicorn-race-15'),
   link(11, '198–203', 'dragon-duel-8'),
   link(11, '198–203', 'bakery-12'),
+  // Cut-outs of the hundred square again, bigger and with one number only.
+  link(11, '200', 'garden-8'),
+  // Everything on the hundred square in turn: riddles, ways and big cut-outs.
+  link(11, '200', 'garden-13'),
 ];
 
 /** The last page a link names: everything the level asks is taught by then. */

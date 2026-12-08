@@ -18,13 +18,13 @@ import { GardenKit, hash, TINT } from './garden-models';
 /** The most lanterns the rim holds: one per level of the game. */
 const MAX_LANTERNS = 24;
 /** How far out from the middle the lanterns stand, just past the pebble rim. */
-const LANTERN_X = 5.74;
+const LANTERN_X = 5.72;
 /** The moon's reflection lies in a little pond behind the back left corner. */
 const POND = { x: -6.5, z: -6.3, r: 1.05 } as const;
 
-const UNLIT = new Color('#4d6670');
-const WARM = new Color(TINT.lantern);
-const GOLD = new Color('#ffe27a');
+const UNLIT = new Color('#6a8792');
+const WARM = new Color('#ffac47');
+const GOLD = new Color('#ffe672');
 
 /** Where lantern `index` of `count` stands: left and right of the garden in turn, back to front. */
 export function lanternPlace(index: number, count: number): { x: number; z: number } {
@@ -36,8 +36,10 @@ export function lanternPlace(index: number, count: number): { x: number; z: numb
 }
 
 /**
- * The lanterns along the rim, one per level: dark until the level is played, warm for one or
- * two stars, gold for three. Also holds the moon in the pond, which swells on the moon piece.
+ * The lanterns along the rim, one per level: paper lanterns standing in the grass, seen from
+ * above as a ribbed paper globe around a dark wooden cap. Dull and dark until the level is
+ * played, glowing orange for one or two stars, bigger and gold with a wide halo for three. Also
+ * holds the moon in the pond, which swells on the moon piece.
  */
 export class LanternRow {
   private state = '';
@@ -46,8 +48,13 @@ export class LanternRow {
   private readonly color = new Color();
 
   constructor(
-    private readonly posts: InstancedMesh,
-    private readonly orbs: InstancedMesh,
+    /** The paper globe, lit from inside. */
+    private readonly papers: InstancedMesh,
+    /** The wood: a foot, a cap and a knob for each lantern. */
+    private readonly wood: InstancedMesh,
+    /** The glow over the top of a lit lantern. */
+    private readonly tops: InstancedMesh,
+    /** The pool of light on the lawn. */
     private readonly glows: InstancedMesh,
     private readonly moonDisc: Mesh,
   ) {}
@@ -57,42 +64,61 @@ export class LanternRow {
     if (key === this.state) return;
     this.state = key;
     const count = Math.min(MAX_LANTERNS, lanterns.length);
+    const matrix = this.matrix;
     this.stars.length = 0;
     for (let index = 0; index < count; index++) {
       const { x, z } = lanternPlace(index, count);
       const stars = lanterns[index]!;
       this.stars.push(stars);
-      this.posts.setMatrixAt(
+      const s = stars === 3 ? 1.14 : 1;
+      const foot = 0.05;
+      const globe = 0.2 * s;
+      const top = foot + globe * 1.84;
+      this.papers.setMatrixAt(
         index,
-        this.matrix.makeScale(0.035, 0.62, 0.035).setPosition(x, 0.31, z),
+        matrix.makeScale(globe, globe * 0.92, globe).setPosition(x, foot + globe * 0.92, z),
       );
-      const size = stars === 3 ? 0.2 : 0.17;
-      this.orbs.setMatrixAt(
-        index,
-        this.matrix.makeScale(size, size * 1.12, size).setPosition(x, 0.74, z),
+      this.papers.setColorAt(index, stars === 0 ? UNLIT : stars === 3 ? GOLD : WARM);
+      this.wood.setMatrixAt(
+        index * 3,
+        matrix.makeScale(0.13 * s, foot, 0.13 * s).setPosition(x, foot / 2, z),
       );
-      this.orbs.setColorAt(index, stars === 0 ? UNLIT : stars === 3 ? GOLD : WARM);
-      const reach = stars === 0 ? 0 : stars === 3 ? 3.4 : 2.6;
-      this.glows.setMatrixAt(index, this.matrix.makeScale(reach, 1, reach).setPosition(x, 0.02, z));
+      this.wood.setMatrixAt(
+        index * 3 + 1,
+        matrix.makeScale(0.1 * s, 0.05, 0.1 * s).setPosition(x, top - 0.005, z),
+      );
+      this.wood.setMatrixAt(
+        index * 3 + 2,
+        matrix.makeScale(0.034, 0.06, 0.034).setPosition(x, top + 0.04, z),
+      );
+      const halo = stars === 0 ? 0 : stars === 3 ? 1.15 : 0.8;
+      this.tops.setMatrixAt(index, matrix.makeScale(halo, 1, halo).setPosition(x, top + 0.08, z));
+      const reach = stars === 0 ? 0 : stars === 3 ? 3.6 : 2.6;
+      this.glows.setMatrixAt(index, matrix.makeScale(reach, 1, reach).setPosition(x, 0.02, z));
     }
-    for (const mesh of [this.posts, this.orbs, this.glows]) {
+    this.wood.count = count * 3;
+    this.wood.instanceMatrix.needsUpdate = true;
+    for (const mesh of [this.papers, this.tops, this.glows]) {
       mesh.count = count;
       mesh.instanceMatrix.needsUpdate = true;
     }
-    if (this.orbs.instanceColor) this.orbs.instanceColor.needsUpdate = true;
+    if (this.papers.instanceColor) this.papers.instanceColor.needsUpdate = true;
     this.update(0);
   }
 
-  /** The lit lanterns' pools of light flicker a little, like candles. */
+  /** The lit lanterns' light flickers a little, like candles. */
   update(t: number) {
     for (let index = 0; index < this.stars.length; index++) {
       const stars = this.stars[index]!;
       const flicker = 0.88 + 0.12 * Math.sin(t * 5.1 + index * 2.3) * Math.sin(t * 2.3 + index);
-      const strength = stars === 0 ? 0 : (stars === 3 ? 0.62 : 0.42) * flicker;
-      this.color.copy(stars === 3 ? GOLD : WARM).multiplyScalar(strength);
-      this.glows.setColorAt(index, this.color);
+      const tint = stars === 3 ? GOLD : WARM;
+      const pool = stars === 0 ? 0 : (stars === 3 ? 0.62 : 0.4) * flicker;
+      this.glows.setColorAt(index, this.color.copy(tint).multiplyScalar(pool));
+      const halo = stars === 0 ? 0 : (stars === 3 ? 0.6 : 0.34) * flicker;
+      this.tops.setColorAt(index, this.color.copy(tint).multiplyScalar(halo));
     }
     if (this.glows.instanceColor) this.glows.instanceColor.needsUpdate = true;
+    if (this.tops.instanceColor) this.tops.instanceColor.needsUpdate = true;
   }
 
   /** How full the moon in the pond is, 0 an ordinary night to 1 the moon piece. */
@@ -102,21 +128,62 @@ export class LanternRow {
   }
 }
 
-/** A rounded square with a soft edge: the mossy bed the stones lie in. */
-function bedTexture() {
-  const size = 256;
+function canvasTexture(width: number, height: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const c = canvas.getContext('2d');
-  if (c) {
-    c.filter = 'blur(5px)';
-    c.fillStyle = '#ffffff';
-    c.beginPath();
-    c.roundRect(14, 14, size - 28, size - 28, 26);
-    c.fill();
-  }
+  canvas.width = width;
+  canvas.height = height;
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+  return { texture, context: canvas.getContext('2d') };
+}
+
+/**
+ * A rounded square with a soft edge: the mossy bed the stones lie in. The edge is worked out
+ * pixel by pixel, since Safari ignores a canvas `filter` blur.
+ */
+function bedTexture() {
+  const size = 256;
+  const { texture, context: c } = canvasTexture(size, size);
+  if (c) {
+    const image = c.createImageData(size, size);
+    const inset = 14;
+    const radius = 26;
+    const soft = 9;
+    const straight = size / 2 - inset - radius;
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        // How far the pixel is outside the rounded square (negative inside it).
+        const qx = Math.abs(x + 0.5 - size / 2) - straight;
+        const qy = Math.abs(y + 0.5 - size / 2) - straight;
+        const out =
+          Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+        const edge = Math.max(0, Math.min(1, 0.5 - out / (2 * soft)));
+        const at = (y * size + x) * 4;
+        image.data[at] = image.data[at + 1] = image.data[at + 2] = 255;
+        image.data[at + 3] = Math.round(edge * edge * (3 - 2 * edge) * 255);
+      }
+    c.putImageData(image, 0, 0);
+  }
+  return texture;
+}
+
+/**
+ * A paper lantern's skin, white so each lantern's colour tints it: brightest round the middle
+ * where the light sits, with the darker rings of its ribs from top to bottom.
+ */
+function paperTexture() {
+  const { texture, context: c } = canvasTexture(32, 128);
+  if (c) {
+    const shade = c.createLinearGradient(0, 0, 0, 128);
+    shade.addColorStop(0, '#b9a38c');
+    shade.addColorStop(0.3, '#fff6e6');
+    shade.addColorStop(0.62, '#ffffff');
+    shade.addColorStop(1, '#a48a70');
+    c.fillStyle = shade;
+    c.fillRect(0, 0, 32, 128);
+    c.fillStyle = 'rgba(96, 58, 30, 0.34)';
+    for (let rib = 1; rib < 9; rib++) c.fillRect(0, Math.round((rib * 128) / 9) - 1, 32, 3);
+  }
   return texture;
 }
 
@@ -379,36 +446,42 @@ export function buildScenery(kit: GardenKit, scene: Scene): LanternRow {
   }
   add(pondStones);
 
-  // The lanterns: a post, a paper globe, and a pool of light on the lawn.
-  const posts = new InstancedMesh(
-    kit.cylinder,
-    kit.mat('#3b3350', { roughness: 0.7 }),
-    MAX_LANTERNS,
-  );
-  const orbs = new InstancedMesh(
+  // The lanterns: a paper globe on a wooden foot with a cap, a glow over its top and a pool of
+  // light on the lawn.
+  const papers = new InstancedMesh(
     kit.ball,
-    new MeshBasicMaterial({ color: '#ffffff' }),
+    new MeshBasicMaterial({ color: '#ffffff', map: paperTexture() }),
     MAX_LANTERNS,
   );
-  const glows = new InstancedMesh(
-    kit.flat,
-    new MeshBasicMaterial({
-      map: kit.glowMap,
-      transparent: true,
-      depthWrite: false,
-      blending: AdditiveBlending,
-    }),
-    MAX_LANTERNS,
+  const wood = new InstancedMesh(
+    kit.cylinder,
+    kit.mat('#35294a', { roughness: 0.7 }),
+    MAX_LANTERNS * 3,
   );
+  const light = () =>
+    new InstancedMesh(
+      kit.flat,
+      new MeshBasicMaterial({
+        map: kit.glowMap,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+      MAX_LANTERNS,
+    );
+  const tops = light();
+  const glows = light();
   glows.renderOrder = 1;
-  for (const mesh of [posts, orbs, glows]) {
+  tops.renderOrder = 2;
+  for (const mesh of [papers, wood, tops, glows]) {
     mesh.count = 0;
     mesh.frustumCulled = false;
     add(mesh);
   }
-  orbs.setColorAt(0, UNLIT);
+  papers.setColorAt(0, UNLIT);
+  tops.setColorAt(0, color.setRGB(0, 0, 0));
   glows.setColorAt(0, color.setRGB(0, 0, 0));
-  const row = new LanternRow(posts, orbs, glows, moonDisc);
+  const row = new LanternRow(papers, wood, tops, glows, moonDisc);
   row.moon(0);
   return row;
 }

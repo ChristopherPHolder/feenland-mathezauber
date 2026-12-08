@@ -49,7 +49,7 @@ export const TINT = {
 } as const;
 
 /** How thick a stepping stone is, top to underside. */
-const STONE_THICK = 0.22;
+export const STONE_THICK = 0.22;
 
 /** A whole number hashed to 0 … 1, so each stone and flower is the same on every visit. */
 export function hash(n: number, salt = 0): number {
@@ -403,14 +403,24 @@ export class MomoModel {
     this.onLand = undefined;
   }
 
-  /** Starts a hop from where she is to a point; `onLand` runs once when she touches down. */
-  hopTo(x: number, y: number, z: number, onLand?: () => void) {
+  /**
+   * Starts a hop from where she is to a point; `onLand` runs once when she touches down. A hop
+   * takes as long and goes as high as its length asks for, unless `pace` says otherwise: a run
+   * along a way keeps a beat, a leap across the garden is a big one.
+   */
+  hopTo(
+    x: number,
+    y: number,
+    z: number,
+    onLand?: () => void,
+    pace: { readonly seconds?: number; readonly height?: number } = {},
+  ) {
     this.from.copy(this.root.position);
     this.to.set(x, y, z);
     const far = Math.hypot(x - this.from.x, z - this.from.z);
     // A leap across the garden takes a little longer and goes higher than a step.
-    this.hopSeconds = HOP_SECONDS + Math.min(0.38, far * 0.06);
-    this.hopHeight = 0.42 + Math.min(0.9, far * 0.14);
+    this.hopSeconds = Math.max(0.08, pace.seconds ?? HOP_SECONDS + Math.min(0.38, far * 0.06));
+    this.hopHeight = pace.height ?? 0.42 + Math.min(0.9, far * 0.14);
     this.hop = 0;
     this.onLand = onLand;
     if (far > 0.05) this.facing = Math.atan2(x - this.from.x, z - this.from.z);

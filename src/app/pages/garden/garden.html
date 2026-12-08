@@ -1,6 +1,10 @@
 <section
   class="game"
   [class.playing]="started() && round().phase !== 'complete'"
+  [class.finished]="started() && round().phase === 'complete'"
+  [class.is-tap]="started() && round().phase !== 'complete' && task() === 'find'"
+  [class.is-tap-only]="tapOnly()"
+  [class.is-mixed]="mixed()"
   aria-labelledby="game-title"
 >
   <app-game-header
@@ -28,7 +32,7 @@
         }
       </nav>
       <div class="intro-grid">
-        <app-garden-demo class="demo" />
+        <app-garden-demo class="demo" [kind]="demoKind()" />
         <div class="intro-side">
           <div class="trick-card">
             <h3>
@@ -264,12 +268,13 @@
         </app-three-stage>
         <app-garden-stones
           [focus]="frame().focus"
-          [cells]="item().cells"
-          [shown]="shown()"
-          [selected]="round().phase === 'play' ? round().selected : null"
+          [cells]="targetCells()"
+          [shown]="targetShown()"
+          [selected]="frame().selected"
           [disabled]="!playing()"
           [guided]="guideStones()"
-          [label]="t('pieceLabel')"
+          [roving]="task() === 'find'"
+          [label]="t(task() === 'find' ? 'findLabel' : 'pieceLabel')"
           [stoneName]="stoneName()"
           (pick)="select($event)"
         />
@@ -278,21 +283,35 @@
         }
         @if (reward(); as reward) {
           <ui-reward-burst
+            [class.is-low]="rewardLow()"
             [kind]="reward.kind"
             [cheer]="reward.cheer"
             [points]="reward.points"
             [badges]="reward.badges"
-            [wait]="scene.ready() ? 0.5 : 0"
+            [wait]="(scene.ready() ? 0.5 : 0) + runSeconds()"
           />
         }
       </section>
       <div class="controls">
-        <div class="ask-card" [class.is-finale]="finale()">
+        <div
+          class="ask-card"
+          [class.is-finale]="finale()"
+          [class.is-way]="task() === 'way'"
+          [class.is-find]="task() === 'find'"
+        >
+          @if (task() === 'way') {
+            <p class="way-line" role="img" [attr.aria-label]="waySentence()">
+              <span class="way-start">{{ t('wayStart', { n: item().given[0] }) }}</span>
+              @for (step of waySteps(); track $index) {
+                <span class="way-chip" [class.is-tens]="step.tens">{{ step.arrow }}</span>
+              }
+            </p>
+          }
           <div class="ask-copy">
             <p class="turn-name">{{ turnName() }}</p>
-            <p class="ask">{{ t(blanksLeft() === 1 ? 'askOne' : 'ask') }}</p>
+            <p class="ask">{{ askText() }}</p>
           </div>
-          @if (round().phase === 'play') {
+          @if (round().phase === 'play' && task() !== 'find') {
             <p class="readout" aria-hidden="true">
               <span class="readout-label">{{ t('readout') }}</span>
               <span class="field" [class.is-empty]="!round().typed">{{
@@ -302,34 +321,44 @@
           }
         </div>
         <p class="status" role="status" aria-live="polite" aria-atomic="true">
-          <span [class.sr-only]="status()?.key === 'sceneStart'">{{ statusText() }}</span>
+          <span [class.sr-only]="status()?.quiet">{{ statusText() }}</span>
         </p>
 
         <div class="pad-slot">
-          <ui-number-pad
-            [class.is-guided]="guidePad()"
-            [class.is-away]="round().phase === 'solved'"
-            [value]="round().typed"
-            [disabled]="!playing()"
-            [answerLabel]="t('answerLabel')"
-            [padLabel]="t('keypadLabel')"
-            [deleteLabel]="t('delete')"
-            [okLabel]="t('ok')"
-            (digit)="typeDigit($event)"
-            (erase)="eraseDigit()"
-            (submit)="submit()"
-          />
+          @if (!tapOnly()) {
+            <ui-number-pad
+              [class.is-guided]="guidePad()"
+              [class.is-away]="round().phase === 'solved' || task() === 'find'"
+              [value]="round().typed"
+              [disabled]="!playing() || task() === 'find'"
+              [answerLabel]="t('answerLabel')"
+              [padLabel]="t('keypadLabel')"
+              [deleteLabel]="t('delete')"
+              [okLabel]="t('ok')"
+              (digit)="typeDigit($event)"
+              (erase)="eraseDigit()"
+              (submit)="submit()"
+            />
+          }
           @if (round().phase === 'solved') {
             <button class="button primary next" type="button" (click)="advance()">
-              {{ t('next') }}<ui-icon kind="arrow" />
+              {{ nextText() }}<ui-icon kind="arrow" />
             </button>
+          } @else if (task() === 'find') {
+            <p class="tap-hint" [class.is-guided]="guideTap()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="9" width="18" height="12" rx="4" />
+                <path d="M12 2v9M8 7l4 4 4-4" />
+              </svg>
+              {{ t('tapHint') }}
+            </p>
           }
         </div>
       </div>
     </div>
     @if (coaching()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
-        <app-garden-demo />
+        <app-garden-demo [kind]="task()" />
       </ui-coach-dialog>
     }
   }

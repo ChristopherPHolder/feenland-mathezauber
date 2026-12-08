@@ -38,7 +38,8 @@ export function stoneTarget(pose: GardenPose, stone: number, width: number, heig
 }
 
 /**
- * The tap targets of a cut-out, laid exactly over its stones in the scene behind. The scene
+ * The tap targets of a cut-out (or of the whole garden), laid exactly over its stones in the
+ * scene behind. The scene
  * (3D or flat) draws the stones and their numbers; this layer is see-through and only carries
  * the buttons, their names for screen readers, the focus ring and the "tap here" halo. Both
  * stand on `poseFor` and `stoneQuad` from `garden-layout.ts`, so they agree to the pixel.
@@ -56,8 +57,10 @@ export function stoneTarget(pose: GardenPose, stone: number, width: number, heig
           [class.is-guided]="guided()"
           [attr.data-stone]="place.stone"
           [attr.aria-label]="place.name"
-          [attr.aria-pressed]="place.selected"
+          [attr.aria-pressed]="roving() ? null : place.selected"
+          [attr.tabindex]="roving() ? (place.stone === tabStop() ? 0 : -1) : null"
           [disabled]="disabled()"
+          (focus)="focused.set(place.stone)"
           [style.left.%]="place.left"
           [style.top.%]="place.top"
           [style.width.%]="place.width"
@@ -151,6 +154,11 @@ export class GardenStones {
   readonly disabled = input(false);
   /** Ring the blank stones: "tap one of these". */
   readonly guided = input(false);
+  /**
+   * The whole garden is one tab stop: the stones are picked, not pressed in turn, and the page
+   * moves the focus between them with the arrow keys.
+   */
+  readonly roving = input(false);
   /** The group's name, e.g. "The stones of the cut-out". */
   readonly label = input.required<string>();
   /** A stone's accessible name: its number when shown, where it lies when blank. */
@@ -159,6 +167,14 @@ export class GardenStones {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly size = signal({ width: 0, height: 0 });
+  /** The stone that last had the focus. */
+  protected readonly focused = signal<number | null>(null);
+  /** The one stone Tab stops at: the one last focused while it is blank, else the first blank. */
+  protected readonly tabStop = computed(() => {
+    const blank = this.placed().filter((place) => place.blank);
+    const last = this.focused();
+    return (blank.find((place) => place.stone === last) ?? blank[0])?.stone ?? null;
+  });
 
   protected readonly placed = computed<PlacedStone[]>(() => {
     const width = this.size().width || DEFAULT_SIZE.width;

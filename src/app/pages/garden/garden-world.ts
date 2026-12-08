@@ -2,8 +2,6 @@ import {
   AdditiveBlending,
   BufferGeometry,
   Color,
-  Float32BufferAttribute,
-  Group,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -17,33 +15,55 @@ import { approach, easeOutBack, EventCounter, shake, smooth } from '../../shared
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import type { GardenFrame } from './garden-frame';
+import { ArrowShapes, GroundArrow, WayArrows } from './garden-arrows';
+import { RUN_HOP, type GardenFrame } from './garden-frame';
 import {
   ALL_STONES,
   CAMERA,
   cameraPlace,
   GardenPose,
   poseFor,
+  project,
   STONE_TOP,
   stonePlace,
 } from './garden-layout';
 import { CHANGE, colOf, FIREFLIES, Link, rowOf, SIDE, stepFrom, STONES, WAYS } from './garden-math';
-import { GardenKit, hash, MomoModel, TINT } from './garden-models';
+import { GardenKit, hash, MomoModel, STONE_THICK, TINT } from './garden-models';
 import { buildScenery, LanternRow } from './garden-scenery';
 
 /** How high a stone nobody has written on stands; a cut-out's stones rise to `STONE_TOP`. */
 const BLANK_TOP = 0.08;
 /** A stone finished earlier in the round stands a little proud of the blank ones. */
 const LIT_TOP = 0.11;
-/** The camera's flight from one cut-out to the next. */
+/** A stone that shows its number without being part of a cut-out: a ruler, a stone turned up. */
+const KNOWN_TOP = 0.1;
+/** How much darker the blank stones go while a cut-out or a way has the stage. */
+const DIMMED = 0.6;
+/** The camera's flight from one cut-out to the next; a little longer when it also zooms. */
 const SWOOP_SECONDS = 0.7;
 const MOMO_SCALE = 0.86;
+/** Along a way Momo lands on the start after `RUN_START` seconds, then once every `RUN_HOP`. */
+const RUN_START = 0.12;
+/** How long a stone tapped by mistake takes to turn over and show its number. */
+const TURN_UP = 0.42;
+/** The help label's height on screen in CSS pixels, whatever the zoom. */
+const BADGE_PX = 40;
+const BADGE_ASPECT = 224 / 120;
+/**
+ * The deepest the help label may lie on the ground. It is centred on the line between two rows
+ * of stones, and numbers keep 0.33 clear of that line, so it never lies on one.
+ */
+const BADGE_DEEP = 0.6;
 /** Fireflies caught this round that drift over the garden; more than this many look the same. */
 const AMBIENT = 24;
 /** Pinned particles: a halo and a body for each hovering firefly, then the drifting ones. */
 const PINNED = FIREFLIES * 2 + AMBIENT;
-/** Where Momo waits when the game has no stone for her: on the grass left of the front rows. */
-const BESIDE = { x: -5.38, z: 3.5 } as const;
+/**
+ * Where Momo waits when the game has no stone for her: on the pebble rim left of the garden,
+ * as close to the stones as she gets without covering one. How far back along the rim depends
+ * on the screen: see `findBeside`.
+ */
+const BESIDE_X = -5.25;
 
 const DIRECTION: Record<Link, readonly [x: number, z: number]> = {
   right: [1, 0],
@@ -90,59 +110,19 @@ export function restStone(cells: readonly number[], lit: readonly number[]): num
   return best;
 }
 
-/** A flat arrow along a curve from `a` over `c` to `b` on the ground, `width` wide. */
-function arrowGeometry(
-  a: readonly [number, number],
-  c: readonly [number, number],
-  b: readonly [number, number],
-  width: number,
-  head: number,
-): BufferGeometry {
-  const steps = 14;
-  const positions: number[] = [];
-  const index: number[] = [];
-  const point = (t: number): [number, number] => [
-    (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0],
-    (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1],
-  ];
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  // The shaft stops where the head begins.
-  const shaftEnd = 1 - Math.min(0.6, head / Math.max(0.01, length));
-  let normal: [number, number] = [0, 0];
-  for (let i = 0; i <= steps; i++) {
-    const t = (i / steps) * shaftEnd;
-    const [x, z] = point(t);
-    const [x2, z2] = point(t + 0.01);
-    const run = Math.hypot(x2 - x, z2 - z) || 1;
-    normal = [-(z2 - z) / run, (x2 - x) / run];
-    positions.push(x + (normal[0] * width) / 2, 0, z + (normal[1] * width) / 2);
-    positions.push(x - (normal[0] * width) / 2, 0, z - (normal[1] * width) / 2);
-    if (i > 0) {
-      const at = i * 2;
-      index.push(at - 2, at, at - 1, at - 1, at, at + 1);
-    }
-  }
-  const [bx, bz] = point(shaftEnd);
-  const base = positions.length / 3;
-  positions.push(bx + normal[0] * width * 1.5, 0, bz + normal[1] * width * 1.5);
-  positions.push(bx - normal[0] * width * 1.5, 0, bz - normal[1] * width * 1.5);
-  positions.push(b[0], 0, b[1]);
-  index.push(base, base + 2, base + 1);
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(index);
-  return geometry;
-}
+type FlatMesh = Mesh<BufferGeometry, MeshBasicMaterial>;
 
 /** A number lying on a stone: made the first time the stone shows it, then kept. */
 interface StoneLabel {
-  readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
+  readonly mesh: FlatMesh;
   readonly label: TextLabel;
   /** How far it has faded in, 0 hidden to 1 shown. */
   alpha: number;
   wanted: boolean;
-  /** When it last appeared, for its pop. */
+  /** When it appears (it stays hidden until then), for its pop. */
   shownAt: number;
+  /** It turns up with its stone, like a card, instead of popping. */
+  flip: boolean;
 }
 
 /** One hop Momo still has to make. */
@@ -154,6 +134,13 @@ interface Stop {
   readonly dwell: number;
   /** A happy backflip once she lands. */
   readonly flip: boolean;
+  /** The moment on the world's clock she has to land by: a run along a way keeps a beat. */
+  readonly by?: number;
+  /** How long the hop takes and how high it goes, when its length should not decide. */
+  readonly seconds?: number;
+  readonly height?: number;
+  /** What her landing sets off. */
+  readonly land?: () => void;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -164,6 +151,11 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  * flat; the stone being written wears a pink ring and the typed digits; finished cut-outs keep
  * a soft glow. Momo the moon rabbit hops onto every stone written right and rests beside the
  * cut-out, fireflies hover over it, and lanterns stand along the rim.
+ *
+ * On a way turn chunky arrows lie between the way's stones (when the frame says so) and Momo
+ * runs the way once it is answered, each stone turning up its number as she lands. On a find
+ * turn the whole garden lies in view, a stone tapped by mistake turns over to show its number
+ * in a rosy "not this one" tint, and Momo leaps across to the stone that was found.
  *
  * The camera stands exactly where `poseFor(frame.focus, …)` says once it has settled, so the
  * page's tap targets lie on the stones. It only draws; the game decides.
@@ -185,15 +177,20 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   private readonly turn = new Float32Array(STONES + 1);
   private readonly labels: (StoneLabel | undefined)[] = [];
   private readonly labelled: StoneLabel[] = [];
-  private readonly ring: Mesh<BufferGeometry, MeshBasicMaterial>;
-  private readonly question: Mesh<BufferGeometry, MeshBasicMaterial>;
-  private readonly typed: Mesh<BufferGeometry, MeshBasicMaterial>;
+  /** When a stone last turned over to show its number. */
+  private readonly turnedAt = new Float32Array(STONES + 1).fill(-10);
+  private readonly ring: FlatMesh;
+  private readonly question: FlatMesh;
+  private readonly typed: FlatMesh;
   private readonly typedLabel = new TextLabel('', { ink: TINT.typed, width: 192, height: 192 });
   private readonly questionLabel = new TextLabel('?', { ink: '#8f7fe0', width: 192, height: 192 });
-  private readonly arrow = new Group();
-  private readonly arrowBody: Mesh<BufferGeometry, MeshBasicMaterial>;
-  private readonly arrowEdge: Mesh<BufferGeometry, MeshBasicMaterial>;
-  private readonly badge: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private readonly arrowShapes = new ArrowShapes();
+  /** The help arrow, its label, and the arrows of a way walked on the ground. */
+  private readonly arrow = new GroundArrow(this.arrowShapes, '#ff8a1f');
+  private readonly way = new WayArrows(this.arrowShapes);
+  private readonly badge: FlatMesh;
+  /** Where the help label lies: a point on a line between two rows, and the side it leans to. */
+  private helpAt: { x: number; z: number; side: number } | null = null;
   private readonly badgeLabel = new TextLabel('', {
     ink: TINT.ink,
     fill: '#fff8dc',
@@ -202,7 +199,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     height: 120,
     radius: 0.45,
   });
-  private readonly moonbeam: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private readonly moonbeam: FlatMesh;
   private readonly momo: MomoModel;
   private readonly fx = new ParticleSystem({ capacity: 300, pinned: PINNED });
   private readonly plan: Stop[] = [];
@@ -212,8 +209,24 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   private readonly hops = new EventCounter();
   private readonly wobbles = new EventCounter();
   private readonly solves = new EventCounter();
+  private readonly runs = new EventCounter();
   private wobbleAt = -10;
   private selected: number | null = null;
+  /** Find: the stone tapped last by mistake, and every stone tapped by mistake this turn. */
+  private poked: number | null = null;
+  private readonly nopes = new Set<number>();
+  /** Find: the stone that was found, lit from the moment Momo lands on it. */
+  private found: number | null = null;
+  /** Stones the frame shows already that wait for Momo to land before they turn up. */
+  private readonly pending = new Set<number>();
+  /** Momo has run this turn's way: she rests by its end, not by its start. */
+  private ran = false;
+  private restLookX = 0;
+  private restLookZ = 0;
+  private beside = { x: BESIDE_X, z: 0.5 };
+  /** How wide the hovering fireflies circle, and how far in front of the middle. */
+  private orbit = 1;
+  private orbitFront = 0.3;
   private helpKey = '';
   private cellsKey = '';
   private focusKey = '';
@@ -237,18 +250,25 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   private poseFrom: GardenPose = this.pose;
   private poseTo: GardenPose = this.pose;
   private swoop = 1;
+  private swoopSeconds = SWOOP_SECONDS;
   private sized = false;
 
   private readonly matrix = new Matrix4();
   private readonly quaternion = new Quaternion();
+  private readonly tumble = new Quaternion();
+  private readonly across = new Vector3(1, 0, 0);
   private readonly position = new Vector3();
   private readonly scale = new Vector3(1, 1, 1);
   private readonly up = new Vector3(0, 1, 0);
   private readonly color = new Color();
   private readonly blank = new Color(TINT.blank);
   private readonly blankCool = new Color('#7d9bab');
-  private readonly cell = new Color(TINT.cell).multiplyScalar(0.93);
+  private readonly cell = new Color(TINT.cell).multiplyScalar(0.97);
   private readonly lit = new Color(TINT.lit);
+  /** A stone that shows its number outside a cut-out: pale, but quieter than a cut-out's. */
+  private readonly known = new Color('#d3e2e6');
+  /** A stone tapped by mistake: rosy, "not this one". */
+  private readonly nope = new Color('#f2aaa2');
   private readonly gold = new Color('#ffe07a');
   private readonly goldGlow = new Color(TINT.gold);
   private readonly moonGlow = new Color('#bfd4ff');
@@ -317,31 +337,15 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     this.question.scale.set(0.8, 1, 0.8);
     this.typed.scale.set(0.8, 1, 0.8);
 
-    // The help arrow: a dark edge under an orange body, and the step's change on a badge.
-    this.arrowEdge = new Mesh(
-      new BufferGeometry(),
-      new MeshBasicMaterial({
-        color: '#3a1d5c',
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-      }),
-    );
-    this.arrowBody = new Mesh(
-      new BufferGeometry(),
-      new MeshBasicMaterial({ color: '#ff8a1f', transparent: true, depthWrite: false }),
-    );
+    // The help arrow's label says what the step changes, and keeps its size on screen.
     this.badge = new Mesh(
       kit.flat,
       new MeshBasicMaterial({ map: this.badgeLabel.texture, transparent: true, depthWrite: false }),
     );
-    this.badge.scale.set(0.5, 1, 0.27);
-    this.arrowEdge.renderOrder = 6;
-    this.arrowBody.renderOrder = 7;
-    this.badge.renderOrder = 8;
-    this.arrow.add(this.arrowEdge, this.arrowBody, this.badge);
-    this.arrow.visible = false;
-    this.scene.add(this.arrow);
+    this.badge.renderOrder = 9;
+    this.badge.visible = false;
+    this.arrow.group.position.y = STONE_TOP + 0.02;
+    this.scene.add(this.way.root, this.arrow.group, this.badge);
 
     // Moonlight on the moon piece: a pool of cool light on the lawn around the cut-out.
     this.moonbeam = new Mesh(
@@ -361,7 +365,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
 
     this.momo = new MomoModel(kit);
     this.momo.root.scale.setScalar(MOMO_SCALE);
-    this.momo.place(BESIDE.x, 0, BESIDE.z);
+    this.momo.place(this.beside.x, 0.03, this.beside.z);
     this.scene.add(this.momo.shadow, this.momo.root);
     this.scene.add(this.fx);
     this.fx.hide();
@@ -372,20 +376,64 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     const before = this.frame;
     this.frame = frame;
     const t = this.elapsed;
+    const calm = this.calm;
+    const find = frame.task === 'find';
     const hopped = this.hops.take(frame.hops) > 0;
     const wobbled = this.wobbles.take(frame.wobbles) > 0;
     const solved = this.solves.take(frame.solves) > 0;
+    const ran = this.runs.take(frame.runs) > 0 && !!frame.route;
     const cellsKey = frame.cells.join(',');
     const newCells = cellsKey !== this.cellsKey;
     const newTurn = frame.turn !== this.turnSeen || newCells;
     this.cellsKey = cellsKey;
     this.turnSeen = frame.turn;
-    if (newTurn) this.caught = false;
+    if (newTurn || frame.phase === 'complete') {
+      this.caught = false;
+      this.ran = false;
+      this.found = null;
+      this.poked = null;
+      this.nopes.clear();
+      this.pending.clear();
+    }
+
+    // A world built in the middle of a finished turn shows it as it ended.
+    if (first && frame.phase === 'solved') {
+      this.ran = frame.task === 'way';
+      if (find) this.found = frame.momo;
+    }
+
+    // A way that was answered: its stones turn up one by one as Momo lands on them.
+    if (ran && frame.route) {
+      this.ran = true;
+      const known = new Set([...(before?.shown ?? []), ...frame.lit]);
+      if (!calm) for (const stone of frame.route) if (!known.has(stone)) this.pending.add(stone);
+    }
+    // A stone that was found lights when Momo lands on it.
+    const crossing = hopped && find && frame.momo !== null;
+    if (crossing && frame.momo !== null) {
+      if (calm) this.found = frame.momo;
+      else this.pending.add(frame.momo);
+    }
+    // A stone tapped by mistake turns over and shows its number.
+    const poked = frame.poked !== null && (frame.poked !== this.poked || wobbled);
+    if (frame.poked !== null) this.nopes.add(frame.poked);
+    this.poked = frame.poked;
 
     this.retarget(frame);
     this.aim(frame, first);
     this.showLabels(frame, t, first);
     this.showHelp(frame);
+    // A way walked on the ground: an arrow between each pair of its stones.
+    this.way.show(frame.arrows && frame.phase !== 'complete' ? frame.route : null, t, first);
+
+    if (poked && frame.poked !== null && !first && !calm) {
+      this.turnedAt[frame.poked] = t;
+      const label = this.labels[frame.poked];
+      if (label) {
+        label.shownAt = t + TURN_UP * 0.5;
+        label.flip = true;
+      }
+    }
 
     // The stone being written.
     this.selected = frame.selected;
@@ -396,28 +444,31 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     }
 
     // Fireflies: one flies off when the count drops while the child is still writing.
-    const hovering = frame.cells.length ? Math.max(0, Math.min(FIREFLIES, frame.fireflies)) : 0;
-    if (!newTurn && frame.phase === 'play' && hovering < this.hovering && !this.calm)
+    const staged = frame.cells.length > 0 || find;
+    const hovering = staged ? Math.max(0, Math.min(FIREFLIES, frame.fireflies)) : 0;
+    if (!newTurn && frame.phase === 'play' && hovering < this.hovering && !calm)
       for (let i = hovering; i < this.hovering; i++) this.flyOff(i);
     this.hovering = hovering;
     this.ambient = Math.min(AMBIENT, Math.max(0, frame.jar));
 
     if (solved) {
       this.caught = true;
-      frame.cells.forEach((stone, index) => (this.pulseAt[stone] = t + 0.25 + index * 0.09));
-      if (!this.calm) this.swirl();
+      // After a run the stones have bobbed already, one by one.
+      if (!ran)
+        frame.cells.forEach((stone, index) => (this.pulseAt[stone] = t + 0.25 + index * 0.09));
+      if (!calm) this.swirl();
     }
 
-    this.planMomo(frame, before, { first, hopped, solved, newCells });
+    this.planMomo(frame, before, { first, hopped, solved, ran, crossing, newTurn });
     this.phase = frame.phase;
     this.lanterns.show(frame.lanterns);
   }
 
   // ---- Stones ----------------------------------------------------------------------------------
 
-  /** A blank stone's own mossy colour, a touch darker while a cut-out has the stage. */
+  /** A blank stone's own mossy colour, darker while a cut-out has the stage. */
   private blankTint(stone: number, dimmed: boolean) {
-    const shade = (0.9 + hash(stone, 22) * 0.2) * (dimmed ? 0.78 : 1);
+    const shade = (0.9 + hash(stone, 22) * 0.2) * (dimmed ? DIMMED : 1);
     this.color.copy(this.blank).lerp(this.blankCool, hash(stone, 23) * 0.6);
     this.tintTo[stone * 3] = this.color.r * shade;
     this.tintTo[stone * 3 + 1] = this.color.g * shade;
@@ -442,10 +493,17 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       this.blankTint(stone, staged);
       this.glowTo[stone * 3] = this.glowTo[stone * 3 + 1] = this.glowTo[stone * 3 + 2] = 0;
     }
+    // Numbers outside a cut-out lie on pale stones: rulers, anchors, a way Momo has run.
+    for (const stone of frame.shown) {
+      if (this.pending.has(stone)) continue;
+      if (this.nopes.has(stone)) this.target(stone, KNOWN_TOP, this.nope, this.slipColor, 0.16);
+      else this.target(stone, KNOWN_TOP, this.known, this.moonGlow, 0.1);
+    }
     for (const stone of frame.lit) this.target(stone, LIT_TOP, this.lit, this.warmGlow, 0.5);
     for (const stone of frame.cells)
       if (frame.golden) this.target(stone, STONE_TOP, this.gold, this.goldGlow, 1);
-      else this.target(stone, STONE_TOP, this.cell, this.moonGlow, frame.finale ? 0.7 : 0.4);
+      else this.target(stone, STONE_TOP, this.cell, this.moonGlow, frame.finale ? 0.85 : 0.6);
+    if (this.found !== null) this.target(this.found, LIT_TOP, this.lit, this.warmGlow, 0.9);
     if (staged) {
       const places = frame.cells.map(stonePlace);
       const xs = places.map((p) => p.x);
@@ -453,14 +511,36 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       this.centreX = (Math.min(...xs) + Math.max(...xs)) / 2;
       this.centreZ = (Math.min(...zs) + Math.max(...zs)) / 2;
       this.reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+      // They circle the cut-out rather than cross it, so their light never lies on a number.
+      this.orbit = 0.95 + this.reach * 0.5;
+      this.orbitFront = 0.3;
+    } else {
+      // With no cut-out the fireflies keep Momo company beside the garden, clear of the stones.
+      this.centreX = this.beside.x - 0.12;
+      this.centreZ = this.beside.z;
+      this.reach = 0;
+      this.orbit = 0.3;
+      this.orbitFront = 0;
     }
+  }
+
+  /** How high a stone's top stands right now, with its bob. */
+  private readonly topOf = (stone: number) =>
+    this.top[stone]! + this.bob(stone, this.elapsed) * 0.09;
+
+  /** How far a finished cut-out's stone has bobbed up right now, 0 to 1. */
+  private bob(stone: number, t: number): number {
+    const age = t - this.pulseAt[stone]!;
+    return age > 0 && age < 0.4 ? Math.sin((age / 0.4) * Math.PI) : 0;
   }
 
   /** Moves every stone towards its target and writes the instances. */
   private writeStones(dt: number) {
     const t = this.elapsed;
-    const twinkle = this.phase === 'complete' && !this.calm;
+    const calm = this.calm;
+    const twinkle = this.phase === 'complete' && !calm;
     const ease = dt > 0 ? 1 - Math.exp(-11 * dt) : 1;
+    const half = STONE_THICK / 2;
     for (let stone = 1; stone <= STONES; stone++) {
       const i = stone * 3;
       this.top[stone] = lerp(this.top[stone]!, this.topTo[stone]!, ease);
@@ -470,11 +550,20 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       }
       const { x, z } = stonePlace(stone);
       // A finished cut-out's stones bob up one after another.
-      const age = t - this.pulseAt[stone]!;
-      const pulse = age > 0 && age < 0.4 ? Math.sin((age / 0.4) * Math.PI) : 0;
-      const shiver = stone === this.selected ? shake(t, this.wobbleAt, 0.45, 0.055) : 0;
+      const pulse = this.bob(stone, t);
+      let shiver = 0;
+      if (stone === this.selected) shiver = shake(t, this.wobbleAt, 0.45, 0.055);
+      else if (stone === this.poked) shiver = shake(t, this.wobbleAt + TURN_UP * 0.8, 0.4, 0.05);
       this.quaternion.setFromAxisAngle(this.up, this.turn[stone]!);
       this.position.set(x + shiver, this.top[stone]! + pulse * 0.09, z);
+      // A stone tapped by mistake hops up and turns over, about its own middle.
+      const turned = (t - this.turnedAt[stone]!) / TURN_UP;
+      if (turned > 0 && turned < 1 && !calm) {
+        const angle = smooth(turned) * Math.PI;
+        this.quaternion.multiply(this.tumble.setFromAxisAngle(this.across, angle));
+        this.position.y += Math.sin(turned * Math.PI) * 0.34 - half + half * Math.cos(angle);
+        this.position.z += half * Math.sin(angle);
+      }
       this.matrix.compose(this.position, this.quaternion, this.scale);
       this.stones.setMatrixAt(stone - 1, this.matrix);
       const bright = 1 + pulse * 0.25;
@@ -499,36 +588,61 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
 
   // ---- Numbers ---------------------------------------------------------------------------------
 
-  /** Numbers lie only on stones the frame shows or has lit; every other stone stays blank. */
+  private labelFor(stone: number): StoneLabel {
+    let label = this.labels[stone];
+    if (!label) {
+      const text = new TextLabel(String(stone), { ink: TINT.ink, width: 192, height: 192 });
+      const mesh = new Mesh(
+        this.kit.flat,
+        new MeshBasicMaterial({
+          map: text.texture,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        }),
+      );
+      const { x, z } = stonePlace(stone);
+      mesh.position.set(x, 0, z);
+      mesh.renderOrder = 3;
+      mesh.visible = false;
+      this.scene.add(mesh);
+      label = { mesh, label: text, alpha: 0, wanted: false, shownAt: -10, flip: false };
+      this.labels[stone] = label;
+      this.labelled.push(label);
+    }
+    return label;
+  }
+
+  /**
+   * Numbers lie only on stones the frame shows or has lit; every other stone stays blank. A
+   * stone still waiting for Momo keeps its number down until she lands.
+   */
   private showLabels(frame: GardenFrame, t: number, first: boolean) {
     for (const label of this.labelled) label.wanted = false;
     const show = (stone: number) => {
-      let label = this.labels[stone];
-      if (!label) {
-        const text = new TextLabel(String(stone), { ink: TINT.ink, width: 192, height: 192 });
-        const mesh = new Mesh(
-          this.kit.flat,
-          new MeshBasicMaterial({
-            map: text.texture,
-            transparent: true,
-            opacity: 0,
-            depthWrite: false,
-          }),
-        );
-        const { x, z } = stonePlace(stone);
-        mesh.position.set(x, 0, z);
-        mesh.renderOrder = 3;
-        mesh.visible = false;
-        this.scene.add(mesh);
-        label = { mesh, label: text, alpha: 0, wanted: false, shownAt: -10 };
-        this.labels[stone] = label;
-        this.labelled.push(label);
+      if (this.pending.has(stone)) return;
+      const label = this.labelFor(stone);
+      if (label.alpha < 0.01 && !label.wanted) {
+        label.shownAt = first ? -10 : t;
+        label.flip = false;
       }
-      if (label.alpha < 0.01 && !label.wanted) label.shownAt = first ? -10 : t;
       label.wanted = true;
     };
     for (const stone of frame.lit) show(stone);
     for (const stone of frame.shown) show(stone);
+  }
+
+  /** Momo has landed on a stone that was waiting for her: it turns up its number. */
+  private reveal(stone: number) {
+    const frame = this.frame;
+    if (!this.pending.delete(stone) || !frame) return;
+    this.retarget(frame);
+    this.pulseAt[stone] = this.elapsed;
+    if (!frame.shown.includes(stone) && !frame.lit.includes(stone)) return;
+    const label = this.labelFor(stone);
+    label.wanted = true;
+    label.flip = false;
+    label.shownAt = this.elapsed;
   }
 
   private writeLabels(dt: number) {
@@ -537,15 +651,15 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       const label = this.labels[stone];
       if (!label) continue;
       label.alpha = approach(label.alpha, label.wanted ? 1 : 0, label.wanted ? 16 : 10, dt);
-      const visible = label.alpha > 0.01;
+      const age = t - label.shownAt;
+      const visible = label.alpha > 0.01 && age >= 0;
       label.mesh.visible = visible;
       if (!visible) continue;
-      const pop = this.calm ? 1 : 0.55 + 0.45 * easeOutBack((t - label.shownAt) / 0.32);
-      const age = t - this.pulseAt[stone]!;
-      const pulse = age > 0 && age < 0.4 ? Math.sin((age / 0.4) * Math.PI) * 0.09 : 0;
+      const pop = this.calm ? 1 : 0.55 + 0.45 * easeOutBack(age / 0.32);
+      const turn = this.calm || !label.flip ? pop : Math.max(0.02, easeOutBack(age / 0.3));
       label.mesh.material.opacity = label.alpha;
-      label.mesh.scale.set(0.8 * pop, 1, 0.8 * pop);
-      label.mesh.position.y = this.top[stone]! + pulse + 0.006;
+      label.mesh.scale.set(0.8 * (label.flip ? 1 : pop), 1, 0.8 * turn);
+      label.mesh.position.y = this.top[stone]! + this.bob(stone, t) * 0.09 + 0.006;
     }
   }
 
@@ -574,62 +688,62 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     this.question.material.opacity = 0.6 + beat * 0.4;
   }
 
-  // ---- The help arrow --------------------------------------------------------------------------
+  // ---- Arrows: the help arrow and a way's arrows -------------------------------------------------
 
+  /**
+   * The help arrow: short and chunky in the gap between the known stone and the one being
+   * written, so it covers neither number. Its label lies on the line between two rows of stones,
+   * which no number reaches, and `writeBadge` keeps it a readable size on screen.
+   */
   private showHelp(frame: GardenFrame) {
     const help = frame.phase === 'play' ? frame.help : null;
     const key = help ? `${help.from}>${help.to}` : '';
     if (key === this.helpKey) return;
     this.helpKey = key;
-    this.arrow.visible = !!help;
+    this.arrow.group.visible = !!help;
+    this.badge.visible = !!help;
+    this.helpAt = null;
     if (!help) return;
     const from = stonePlace(help.from);
     const [dx, dz] = DIRECTION[help.link];
-    const run = Math.hypot(dx, dz);
-    const ux = dx / run;
-    const uz = dz / run;
-    let a: [number, number];
-    let b: [number, number];
-    let c: [number, number];
-    let badgeX: number;
-    let badgeZ: number;
-    if (run > 1) {
-      // A slanted step: straight across the corner the two stones share. The badge lies
-      // beside it on one of the other two stones at that corner, a blank one if there is one.
-      a = [from.x + ux * 0.38, from.z + uz * 0.38];
-      b = [from.x + dx - ux * 0.38, from.z + dz - uz * 0.38];
-      c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const numbered = new Set([...frame.shown, ...frame.lit]);
-      const beside = (side: number) => {
-        const x = c[0] - uz * 0.36 * side;
-        const z = c[1] + ux * 0.36 * side;
-        const stone = Math.round(z + (SIDE - 1) / 2) * SIDE + Math.round(x + (SIDE - 1) / 2) + 1;
-        return { x, z, free: !numbered.has(stone) };
-      };
-      const spot = [beside(1), beside(-1)].find((option) => option.free) ?? beside(1);
-      badgeX = spot.x;
-      badgeZ = spot.z;
-    } else {
-      // A step to the side arcs past the back of the stones, a step up or down past their
-      // right (their left on the right rim), so it never crosses a number.
-      const sx = dx !== 0 ? 0 : colOf(help.from) === SIDE - 1 ? -1 : 1;
-      const sz = dx !== 0 ? -1 : 0;
-      const off = dx !== 0 ? 0.3 : 0.37;
-      a = [from.x + sx * off + ux * 0.06, from.z + sz * off + uz * 0.06];
-      b = [from.x + dx + sx * off - ux * 0.06, from.z + dz + sz * off - uz * 0.06];
-      c = [from.x + dx / 2 + sx * (off + 0.5), from.z + dz / 2 + sz * (off + 0.5)];
-      // The badge sits on the top of the arc: where four stones meet, clear of every number.
-      badgeX = 0.25 * a[0] + 0.5 * c[0] + 0.25 * b[0];
-      badgeZ = 0.25 * a[1] + 0.5 * c[1] + 0.25 * b[1];
-    }
-    this.arrowBody.geometry.dispose();
-    this.arrowEdge.geometry.dispose();
-    this.arrowBody.geometry = arrowGeometry(a, c, b, 0.09, 0.2);
-    this.arrowEdge.geometry = arrowGeometry(a, c, b, 0.15, 0.2);
-    this.arrowBody.position.y = STONE_TOP + 0.022;
-    this.arrowEdge.position.y = STONE_TOP + 0.02;
+    this.arrow.aim(from.x, from.z, dx, dz);
     this.badgeLabel.update(changeText(help.link));
-    this.badge.position.set(badgeX, STONE_TOP + 0.03, badgeZ);
+    if (dz === 0) {
+      // A step to the side: the label lies over the arrow, on the line behind the two stones.
+      this.helpAt = { x: from.x + dx / 2, z: from.z - 0.5, side: 0 };
+    } else if (dx === 0) {
+      // A step up or down: beside the arrow, on the side with fewer numbers next to it (the
+      // right when it is a tie), and never out over the rim.
+      const numbered = new Set([...frame.shown, ...frame.lit]);
+      const crowd = (way: 'left' | 'right') =>
+        [help.from, help.to].filter((stone) => {
+          const next = stepFrom(stone, way);
+          return next === null || numbered.has(next);
+        }).length;
+      const side = crowd('left') < crowd('right') ? -1 : 1;
+      this.helpAt = { x: from.x, z: from.z + dz / 2, side };
+    } else {
+      // A slanted step crosses the corner four stones share: the label lies on the known
+      // stone's side of it, away from the arrow's head.
+      this.helpAt = { x: from.x + dx / 2, z: from.z + dz / 2, side: -dx };
+    }
+    this.writeBadge();
+  }
+
+  /** Keeps the help label `BADGE_PX` high on screen at any zoom, beside or over its arrow. */
+  private writeBadge() {
+    const at = this.helpAt;
+    if (!at) return;
+    const { pose, width, height } = this;
+    const y = STONE_TOP + 0.03;
+    const here = project(pose, at.x, y, at.z, width, height);
+    const perX = Math.abs(project(pose, at.x + 1, y, at.z, width, height).x - here.x);
+    const perZ = Math.abs(project(pose, at.x, y, at.z + 1, width, height).y - here.y);
+    if (!(perX > 1 && perZ > 1)) return;
+    const deep = Math.min(BADGE_DEEP, BADGE_PX / perZ);
+    const wide = (deep * perZ * BADGE_ASPECT) / perX;
+    this.badge.scale.set(wide, 1, deep);
+    this.badge.position.set(at.x + at.side * (0.22 + wide / 2), y, at.z);
   }
 
   // ---- Momo ------------------------------------------------------------------------------------
@@ -639,26 +753,53 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     return { x, y: this.topTo[stone]!, z, dwell, flip };
   }
 
-  /** Where Momo rests for this frame: beside the cut-out, or beside the garden. */
+  /**
+   * Where Momo rests for this frame, and what she looks at from there. Beside the cut-out; by
+   * the start of a way until she has run it, then by its end; beside the garden on a find turn,
+   * where she covers no stone that could be tapped, and next to the stone once it is found.
+   */
   private restStop(frame: GardenFrame): Stop {
-    const stone = frame.cells.length ? restStone(frame.cells, frame.lit) : null;
-    if (stone !== null) return this.stopAt(stone, 0);
-    if (frame.momo !== null && !frame.lit.includes(frame.momo) && !frame.cells.length)
-      return this.stopAt(frame.momo, 0);
-    return { x: BESIDE.x, y: 0, z: BESIDE.z, dwell: 0, flip: false };
+    const beside = (stones: readonly number[], avoid: readonly number[]) => {
+      const stone = stones.length ? restStone(stones, avoid) : null;
+      if (stone === null) return null;
+      const places = stones.map(stonePlace);
+      this.restLookX = places.reduce((sum, p) => sum + p.x, 0) / places.length;
+      this.restLookZ = places.reduce((sum, p) => sum + p.z, 0) / places.length;
+      return this.stopAt(stone, 0);
+    };
+    let stop: Stop | null = null;
+    if (frame.phase === 'complete') stop = null;
+    else if (frame.task === 'way' && frame.route?.length) {
+      // Chosen without a look at the way itself, so where she sits says nothing about it.
+      const anchor = this.ran ? frame.route.at(-1)! : frame.route[0]!;
+      stop = beside([anchor], [...frame.lit, ...frame.cells, ...frame.shown]);
+    } else if (frame.task === 'find') {
+      if (frame.phase === 'solved' && frame.momo !== null)
+        stop = beside([frame.momo], [...frame.lit, ...frame.shown]);
+    } else stop = beside(frame.cells, frame.lit);
+    if (stop) return stop;
+    this.restLookX = 0;
+    this.restLookZ = this.beside.z;
+    return { x: this.beside.x, y: 0.03, z: this.beside.z, dwell: 0, flip: false };
   }
 
   private planMomo(
     frame: GardenFrame,
     before: GardenFrame | undefined,
-    event: { first: boolean; hopped: boolean; solved: boolean; newCells: boolean },
+    event: {
+      first: boolean;
+      hopped: boolean;
+      solved: boolean;
+      ran: boolean;
+      crossing: boolean;
+      newTurn: boolean;
+    },
   ) {
     const rest = this.restStop(frame);
-    // At rest she turns to the cut-out, but never so far that her face is lost.
-    const towards = frame.cells.length
-      ? Math.atan2(this.centreX - rest.x, this.centreZ - rest.z)
-      : 0.35;
+    // At rest she turns to what she waits by, but never so far that her face is lost.
+    const towards = Math.atan2(this.restLookX - rest.x, this.restLookZ - rest.z);
     this.restFacing = Math.max(-1.05, Math.min(1.05, towards));
+    const plan = this.plan;
     if (event.first) {
       this.momo.place(rest.x, rest.y, rest.z);
       this.momo.facing = this.restFacing;
@@ -670,29 +811,108 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       const lit = [...frame.lit].sort((a, b) => a - b);
       const every = Math.max(1, Math.ceil(lit.length / 6));
       const lap = lit.filter((_, index) => index % every === 0);
-      this.plan.length = 0;
-      lap.forEach((stone, index) =>
-        this.plan.push(this.stopAt(stone, 0.12, index === lap.length - 1)),
-      );
-      this.plan.push(rest);
+      plan.length = 0;
+      lap.forEach((stone, index) => plan.push(this.stopAt(stone, 0.12, index === lap.length - 1)));
+      plan.push(rest);
+      return;
+    }
+    if (event.ran && frame.route) {
+      // The whole way, hop by hop on a steady beat; each landing turns up its stone.
+      const route = frame.route;
+      const start = this.elapsed + RUN_START;
+      plan.length = 0;
+      this.wait = 0;
+      route.forEach((stone, index) => {
+        const last = index === route.length - 1;
+        const { x, z } = stonePlace(stone);
+        const y = frame.cells.includes(stone) ? STONE_TOP : KNOWN_TOP;
+        plan.push({
+          x,
+          y,
+          z,
+          dwell: last ? 0.36 : 0,
+          flip: false,
+          by: start + index * RUN_HOP,
+          height: index === 0 ? 0.24 : 0.42,
+          land: () => this.arrive(stone, index, last),
+        });
+      });
+      plan.push({ ...rest, flip: event.solved });
+      return;
+    }
+    if (event.crossing && frame.momo !== null) {
+      this.cross(frame.momo, { ...rest, flip: event.solved });
       return;
     }
     if (event.hopped && frame.momo !== null) {
-      this.plan.length = 0;
-      this.plan.push(this.stopAt(frame.momo, event.solved ? 0.9 : 0.34, event.solved), rest);
+      // Onto the stone written right, and off it again before she hides its number for long:
+      // the flip for a finished cut-out happens beside it.
+      plan.length = 0;
+      plan.push(this.stopAt(frame.momo, event.solved ? 0.3 : 0.34), {
+        ...rest,
+        flip: event.solved,
+      });
       return;
     }
     if (event.solved) {
-      const at = this.momo.root.position;
-      this.plan.unshift({ x: at.x, y: at.y, z: at.z, dwell: 0.8, flip: true });
+      // On her way already: she flips where she ends up. Otherwise right where she rests.
+      const last = plan.pop() ?? rest;
+      plan.push({ ...last, flip: true });
       return;
     }
-    if (event.newCells || before?.phase !== frame.phase) {
+    const travelling = plan.some((stop) => stop.land);
+    if (event.newTurn || (before?.phase !== frame.phase && !travelling)) {
       // Keep a flip she still owes, then go to the new place.
-      const owed = this.plan.filter((stop) => stop.flip).slice(0, 1);
-      this.plan.length = 0;
-      this.plan.push(...owed, rest);
+      const owed = plan.filter((stop) => stop.flip).slice(0, 1);
+      plan.length = 0;
+      plan.push(...owed.map((stop) => ({ ...stop, land: undefined })), rest);
     }
+  }
+
+  /** Momo lands on stone `index` of the way she is running. */
+  private arrive(stone: number, index: number, last: boolean) {
+    this.reveal(stone);
+    this.pulseAt[stone] = this.elapsed;
+    this.way.pass(index - 1, this.elapsed);
+    if (last && !this.calm) {
+      const { x, z } = stonePlace(stone);
+      this.burst(x, this.topTo[stone]!, z);
+    }
+  }
+
+  /** Across the garden to the stone that was found, in two or three big hops. */
+  private cross(target: number, rest: Stop) {
+    const from = this.momo.root.position;
+    const to = stonePlace(target);
+    const far = Math.hypot(to.x - from.x, to.z - from.z);
+    const hops = far > 6.5 ? 3 : far > 2.4 ? 2 : 1;
+    const plan = this.plan;
+    plan.length = 0;
+    this.wait = 0;
+    const pace = { seconds: 0.36, height: 0.5 + (far / hops) * 0.14 };
+    for (let hop = 1; hop < hops; hop++) {
+      // She touches down on the stone nearest to the straight line.
+      const col = Math.round(lerp(from.x, to.x, hop / hops) + (SIDE - 1) / 2);
+      const row = Math.round(lerp(from.z, to.z, hop / hops) + (SIDE - 1) / 2);
+      const stone =
+        Math.max(0, Math.min(SIDE - 1, row)) * SIDE + Math.max(0, Math.min(SIDE - 1, col)) + 1;
+      if (stone !== target) plan.push({ ...this.stopAt(stone, 0), ...pace });
+    }
+    plan.push({
+      x: to.x,
+      y: LIT_TOP,
+      z: to.z,
+      dwell: 0.4,
+      flip: false,
+      ...pace,
+      land: () => {
+        this.found = target;
+        this.pending.add(target);
+        this.reveal(target);
+        if (!this.calm) this.burst(to.x, LIT_TOP, to.z);
+      },
+    });
+    plan.push(rest);
   }
 
   private moveMomo(dt: number) {
@@ -708,10 +928,21 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
           this.wait = calm ? 0 : next.dwell;
           if (next.flip) momo.flip();
           if (!calm && !near) this.puff(next.x, next.y, next.z);
+          next.land?.();
         };
         if (near) land();
-        else momo.hopTo(next.x, next.y, next.z, land);
-      } else if (!this.plan.length) momo.facing = this.restFacing;
+        else {
+          const seconds = next.by === undefined ? next.seconds : next.by - this.elapsed;
+          momo.hopTo(next.x, next.y, next.z, land, {
+            seconds: seconds === undefined ? undefined : Math.max(0.1, seconds),
+            height: next.height,
+          });
+        }
+      } else if (!this.plan.length) {
+        momo.facing = this.restFacing;
+        // Nothing left to land on: no stone may go on waiting for her.
+        if (this.pending.size) for (const stone of [...this.pending]) this.reveal(stone);
+      }
     }
     momo.update(dt, calm);
   }
@@ -721,13 +952,12 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   /** Where hovering firefly `index` is right now. */
   private hoverPoint(index: number, out: Vector3): Vector3 {
     const t = this.drift;
-    // They circle the cut-out rather than cross it, so their light never lies on a number.
     const turn = t * 0.55 + (index * Math.PI * 2) / FIREFLIES;
-    const r = 0.95 + this.reach * 0.5;
+    const r = this.orbit;
     return out.set(
       this.centreX + Math.cos(turn) * r,
       0.75 + Math.sin(t * 1.9 + index * 2.1) * 0.12,
-      this.centreZ + Math.sin(turn) * r * 0.8 + 0.3,
+      this.centreZ + Math.sin(turn) * r * 0.8 + this.orbitFront,
     );
   }
 
@@ -784,6 +1014,25 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     }
   }
 
+  /** The bigger sparkle for the end of a way and for a stone that was found. */
+  private burst(x: number, y: number, z: number) {
+    const spec = this.fx.spec.reset();
+    spec.drag = 2;
+    spec.hold = 0.35;
+    spec.shape = ParticleShape.Sparkle;
+    for (let k = 0; k < 22; k++) {
+      const turn = (k / 22) * Math.PI * 2;
+      const inner = k % 2 === 0;
+      spec.life = inner ? 0.75 : 1;
+      spec.size = inner ? 0.2 : 0.28;
+      spec.fall = inner ? 2 : 0.6;
+      spec.twinkle = inner ? 0 : 0.4;
+      spec.color.set(inner ? '#fff7d0' : TINT.gold);
+      const out = inner ? 2.3 : 1.3;
+      this.fx.emit(x, y + 0.1, z, Math.cos(turn) * out, inner ? 1.3 : 2.4, Math.sin(turn) * out);
+    }
+  }
+
   private writeFireflies(dt: number) {
     const fx = this.fx;
     const staged = this.phase === 'play' || this.phase === 'solved';
@@ -802,6 +1051,8 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     const spanX = pose.distance * 0.34;
     const spanZ = pose.distance * 0.24;
     const size = 0.22 + pose.distance * 0.014;
+    // On a find turn every stone is there to be read and tapped: they glimmer more faintly.
+    const strength = this.frame?.task === 'find' && this.phase !== 'complete' ? 0.35 : 0.7;
     const t = this.drift;
     for (let index = 0; index < AMBIENT; index++) {
       const slot = FIREFLIES * 2 + index;
@@ -817,7 +1068,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       const z = pose.z + Math.sin(turn) * spanZ * out;
       const y = 0.6 + hash(index, 33) * 0.5 + Math.sin(t * 1.3 + index) * 0.1;
       const glimmer = 0.55 + 0.45 * Math.sin(t * (2.2 + a) + index * 2.4);
-      fx.pin(slot, x, y, z, size, this.fireflyGlow, 0.7 * glimmer, ParticleShape.Glow, 0.3);
+      fx.pin(slot, x, y, z, size, this.fireflyGlow, strength * glimmer, ParticleShape.Glow, 0.3);
     }
   }
 
@@ -889,10 +1140,37 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     }
     this.poseFrom = this.pose;
     this.swoop = 0;
+    // Out to the whole garden or back in is further than to the next cut-out: give it time.
+    const zoom = Math.abs(Math.log(this.poseTo.distance / this.pose.distance));
+    this.swoopSeconds = SWOOP_SECONDS + Math.min(0.4, zoom * 0.35);
+  }
+
+  /**
+   * Picks Momo's place on the rim beside the whole garden. A phone shows hardly any lawn round
+   * the garden, least of all at the front, so she moves back along the rim until all of her is
+   * on screen.
+   */
+  private findBeside() {
+    const { width, height } = this;
+    const pose = poseFor(ALL_STONES, width, height);
+    let z = 0.5;
+    for (; z > -4.5; z -= 1) {
+      const middle = project(pose, 0, 0.3, z, width, height).x;
+      const perUnit = project(pose, 1, 0.3, z, width, height).x - middle;
+      // The lawn's x at the left edge of the screen, in this row.
+      if (-middle / perUnit + 0.6 <= BESIDE_X) break;
+    }
+    const before = this.beside;
+    this.beside = { x: BESIDE_X, z };
+    const at = this.momo.root.position;
+    if (!this.plan.length && Math.hypot(at.x - before.x, at.z - before.z) < 0.05)
+      this.momo.place(BESIDE_X, 0.03, z);
+    if (this.frame) this.retarget(this.frame);
   }
 
   protected override layout(aspect: number) {
     super.layout(aspect);
+    this.findBeside();
     const focus = this.frame?.focus.length ? this.frame.focus : ALL_STONES;
     this.poseTo = poseFor(focus, this.width, this.height);
     this.sized = true;
@@ -910,7 +1188,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
 
   private fly(dt: number) {
     if (this.swoop >= 1) return;
-    this.swoop = Math.min(1, this.swoop + dt / SWOOP_SECONDS);
+    this.swoop = Math.min(1, this.swoop + dt / this.swoopSeconds);
     if (this.swoop >= 1) {
       this.pose = this.poseTo;
       this.place();
@@ -919,13 +1197,15 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     const from = this.poseFrom;
     const to = this.poseTo;
     const e = smooth(this.swoop);
-    // A small rise in the middle makes it a swoop rather than a slide.
+    // A small rise in the middle makes it a swoop rather than a slide; a flight that zooms
+    // needs none. The distance changes by equal shares, so zooming in does not rush at the end.
     const far = Math.hypot(to.x - from.x, to.z - from.z);
-    const lift = Math.sin(this.swoop * Math.PI) * Math.min(2.2, far * 0.22);
+    const alike = Math.min(from.distance, to.distance) / Math.max(from.distance, to.distance);
+    const lift = Math.sin(this.swoop * Math.PI) * Math.min(2.2, far * 0.22) * alike ** 2;
     this.pose = {
       x: lerp(from.x, to.x, e),
       z: lerp(from.z, to.z, e),
-      distance: lerp(from.distance, to.distance, e) + lift,
+      distance: from.distance * (to.distance / from.distance) ** e + lift,
       tilt: lerp(from.tilt, to.tilt, e),
     };
     this.place();
@@ -938,23 +1218,28 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     this.writeStones(dt);
     this.writeLabels(dt);
     this.writeSelected();
+    this.way.write(t, this.calm, this.topOf);
     this.moveMomo(dt);
     this.writeFireflies(dt);
     this.sprinkle(dt);
     this.fx.update(dt);
     this.lanterns.update(this.drift);
 
-    // The help arrow breathes; the badge holds still so it stays readable.
-    if (this.arrow.visible) {
-      const beat = this.calm ? 1 : 0.78 + 0.22 * Math.sin(t * 5);
-      this.arrowBody.material.opacity = beat;
+    // The help arrow breathes; its label holds still so it stays readable.
+    if (this.arrow.group.visible) {
+      const beat = this.calm ? 0 : Math.sin(t * 5);
+      this.arrow.body.material.opacity = 0.89 + 0.11 * beat;
+      this.arrow.group.scale.setScalar(1 + 0.05 * beat);
+      this.writeBadge();
     }
 
-    // Moonlight for the moon piece, warm light for a golden streak.
+    // Moonlight for the moon piece, warm light for a golden streak. The pool of light lies
+    // around a cut-out; a find turn has none and keeps its stones easy to read.
     const staged = !!frame && frame.cells.length > 0 && frame.phase !== 'complete';
-    this.moonlight = approach(this.moonlight, frame?.finale && staged ? 1 : 0, 3, dt);
+    const moonlit = !!frame?.finale && (staged || frame.task === 'find');
+    this.moonlight = approach(this.moonlight, moonlit ? 1 : 0, 3, dt);
     const beam = this.moonbeam;
-    beam.visible = this.moonlight > 0.01;
+    beam.visible = this.moonlight > 0.01 && staged;
     if (beam.visible) {
       const size = (this.reach + 5.5) * (1 + (this.calm ? 0 : Math.sin(t * 1.1) * 0.03));
       beam.position.x = this.centreX;
@@ -969,6 +1254,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   override dispose() {
     super.dispose();
     this.kit.dispose();
+    this.arrowShapes.dispose();
     for (const label of this.labelled) label.label.texture.dispose();
     this.typedLabel.texture.dispose();
     this.questionLabel.texture.dispose();
