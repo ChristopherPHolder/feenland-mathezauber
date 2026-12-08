@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Feenland has 259 selectable levels across nineteen games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Feenland has 267 selectable levels across twenty games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -17,27 +17,28 @@ The research on session length for young children is thin. This is what it suppo
 
 These estimates assume a seven-year-old answering steadily, animations included.
 
-| Game                 | One level is                                                     | Estimate                                                    |
-| -------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
-| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                     | 10 × (8–15 s + spell) ≈ 2–3 min                             |
-| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables) | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min             |
-| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls         | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                         |
-| Unicorn Rainbow Race | one heat (six per track)                                         | 60–90 s per heat; two or three heats in a sitting           |
-| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last      | 6–7 × 20–30 s ≈ 2–3.5 min                                   |
-| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                  | 6 × 20–40 s ≈ 2–4 min                                       |
-| The Firework Show    | 12 fireworks and the grand finale, then the show                 | 12 × 8–12 s + finale and show ≈ 2–3 min                     |
-| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                   | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min       |
-| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min             |
-| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min             |
-| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                 |
-| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)           | 7 × 15–30 s ≈ 2–3.5 min                                     |
-| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare) | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                |
-| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min          |
-| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read  | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min |
-| Dragon Duels         | one duel: 34–46 sprite energy, 2–5 a hit (15–19 sums), boss 50   | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min     |
-| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min        |
-| The Glass Workshop   | 5 windows or towers and a showpiece (fewer on the piece levels)  | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model) |
-| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
+| Game                 | One level is                                                       | Estimate                                                    |
+| -------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                       | 10 × (8–15 s + spell) ≈ 2–3 min                             |
+| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)   | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min             |
+| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls           | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                         |
+| Unicorn Rainbow Race | one heat (six per track)                                           | 60–90 s per heat; two or three heats in a sitting           |
+| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last        | 6–7 × 20–30 s ≈ 2–3.5 min                                   |
+| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                    | 6 × 20–40 s ≈ 2–4 min                                       |
+| The Firework Show    | 12 fireworks and the grand finale, then the show                   | 12 × 8–12 s + finale and show ≈ 2–3 min                     |
+| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                     | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min       |
+| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers        | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min             |
+| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)              | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min             |
+| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last     | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                 |
+| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)             | 7 × 15–30 s ≈ 2–3.5 min                                     |
+| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare)   | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                |
+| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)      | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min          |
+| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read    | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min |
+| Dragon Duels         | one duel: 34–46 sprite energy, 2–5 a hit (15–19 sums), boss 50     | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min     |
+| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again         | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min        |
+| The Glass Workshop   | 5 windows or towers and a showpiece (fewer on the piece levels)    | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model) |
+| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again     | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
+| The Hundred Garden   | 5–7 cut-outs of 2–5 blank stones and the moon piece, up to 2 again | 8 × 15–25 s ≈ 2–3.5 min; big cut-outs ≈ 4 min               |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -279,6 +280,18 @@ A commission is five windows or towers and a showpiece worth double; the turn an
 A gem is a one, ten gems fuse into a bar (a ten), ten bars into a crystal block (a hundred) and, on the thousand level, ten blocks into a giant crystal (a thousand). The cart shows its piles like a number: blocks left, bars in the middle, gems right, gems in ten-frames and bars with a gap after five. Building taps the bins (+ and − per pile) and sends the cart; a wrong cart bumps back and only the wrong pile's bin wobbles ("look at the bars"), never a count. Adding pours the second cart in pile by pile, ones first, and the child must tap Fuse for every pile of ten: moving on with ten in a pile is a slip ("ten gems in one pile? They want to become a bar"), and Fuse on fewer than ten is one too. Taking away pays pile by pile; a short pile asks "can a bar help?", and the child taps Crack on the nearest pile above (cracking when there is enough, or skipping a nearer pile, is a slip). The game never fuses or cracks on its own. While adding or taking away, the order scroll shows the sum as a written column that follows the child's own taps: every fuse writes the small carried 1 over the next column, and every crack crosses the digit out and writes the new one over it (403 − 128 becomes 3, 9 and 13 after a block and a bar), so the written method grows out of the gems before Mine master hides them. The answer row stays empty until the child types or the cart is sent. After adding or taking away the child reads the cart: four choices on levels 5 and 8 (the no-fuse and no-crack slips among them, in counting order), the number pad elsewhere. Rounding offers four shelves in a row, four tens (or hundreds) with the number between two of them, so the child first finds the two it sits between and then the nearer one; a guess is right one time in four, and where the right pair sits in the row comes from the number, so the answer is in every spot about equally often. A 5 rolls up. A far shelf bumps the cart back with "which two shelves does the number sit between?", a neighbour with the rule for the deciding pile; neither names a shelf, and no shelf is ever taken away.
 
 Every generator guarantees its level's regrouping, and the tests check it over many seeded rounds: levels 5 and 6 fuse exactly once in the ones and stay under 100, level 7 fuses once in the ones, once in the tens or both (the royal order always twice), levels 8 and 9 crack exactly one bar, and level 10 always cracks a block, through a zero on every other order and on the royal one. The thousand level (`mine-13`, places 4) adds to exactly 1000 on even orders and the royal one (999 + 1, 970 + 30, 456 + 544: the blocks always fuse) and takes away from 1000 on odd orders (1000 − 1, 1000 − 40, 1000 − 358: the giant crystal always cracks first), with a one-digit, ten or three-digit second number by position; its pads leave out the one pile without a button, so three pads stay readable on a phone. Levels 1–4 and 11 never regroup: level 4's steps stay inside one pile. A round is six orders and the royal crown order (double points); an order missed on the first try comes back once before the royal order (at most two) with new numbers from the same generator position, so it asks for the same regroup but can't be answered from memory, but stars count only the seven first orders (six first tries for three stars, four for two). Three first tries in a row start the mother lode (points double until a slip). The lantern (No rush, Relaxed, Normal, Fast, remembered) burns as long as the order takes: `orderEffort` adds up a typical eight-year-old's seconds for the order's moves (read 4 s, a tap 0.9 s, deciding a pile 1.6 s, a fuse or crack 3.2 s, counting a pile 2.2 s, a digit 1 s, picking a choice 2.6 s), and the oil is 1.8× that + 4 s on Relaxed, 1.25× + 3 s on Normal and 0.95× + 1 s on Fast. The child-model simulation in `mine-pace.spec.ts` (each child their own speed, every move varying on top) checks that on Normal 83–91% of children finish each level's orders with a median 5–8 s spare, Relaxed lets 99% finish and Fast about 40–60%. The level card shows the round's average (about 32 s for 456 + 278 sums on Normal, 14 s for a ten-more step). When it goes out Moss lights a new one and only the 15-point lantern bonus is lost.
+
+### The Hundred Garden: 8 levels (`pages/garden/garden-math.ts`)
+
+| Topic         | Levels, easiest first                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Neighbours    | left and right 34 · 35 · □ · up and down 27 ↓ 37 ↓ □ · corners 45 → □ ↓ □                        |
+| Cut-outs      | crosses □ ← 68 → □ · book shapes (L, T, Z, squares) · at the rim 39 · 40 ↓ □                     |
+| Tricky pieces | slanted steps 62 ↘ 73 ↘ □ · big cut-outs of five to eight stones (needs three stars for mastery) |
+
+The school book's "Ausschnitte aus dem Hunderterfeld" (Zahlenreise 2, pp. 48, 67 and 200). The board is the hundred square: 1 top left, 100 bottom right, so a step right is +1, left −1, down +10, up −10 and a slanted step ±11 or ±9. A cut-out is a shape (`SHAPES`, or a grown one for the big levels) laid on the board with one stone showing its number (`given`: the first, the last, the middle or any). The child taps a blank stone and types its number; blanks can be filled in any order, and a stone that is not next to a known one yet is harder on purpose. After a slip `slipRule` names the step from the nearest known neighbour (`wayTo`), a swapped-digits slip gets its own line, and nothing ever shows the number.
+
+A round is `turns` cut-outs with the moon piece last (a `finale` shape, worth double). `createRound` lays the cut-outs on different parts of the board, keeps them clear of each other so the lit garden at the end reads as separate pieces, keeps `inner` levels off the rim and puts `rim` cut-outs against the left or right rim; it retries whole layouts until none touches another, which the spec checks over hundreds of seeds. A missed shape comes back once with new numbers before the moon piece (`MAX_REPEATS` 2); repeats earn half points and no stars. Three clean cut-outs in a row (`GOLDEN_STREAK`) start the moonlight, which doubles points until a slip. The fireflies are the optional pace (`GARDEN_PACES`: a 4 s look, then 14, 9 or 6 s per blank stone): three hover, they leave one by one, and each one left when the cut-out is done is worth 5 points and goes into the jar. Stars come from clean cut-outs (`roundStars`: three quarters for three, half for two); the last level needs three stars for mastery.
 
 ## Adding a level
 

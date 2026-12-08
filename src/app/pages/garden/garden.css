@@ -1,0 +1,483 @@
+/* The page, the intro and the finish card. Play layout lives in garden-play.css. */
+:host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  --garden-deep: #1f6f66;
+  --garden-ink: #124a45;
+  --garden-mist: #dff1ea;
+  --garden-edge: #a9d6c6;
+  display: block;
+  min-height: calc(100dvh - var(--safe-y));
+  background: linear-gradient(#cfe7e4, #e3f1e6 45%, #f6f1e0);
+  padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left));
+  color: var(--ink);
+  box-sizing: border-box;
+}
+.game {
+  max-width: 1240px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel {
+  background: var(--cream);
+  border-radius: var(--radius-panel);
+  padding: clamp(16px, 3vw, 24px);
+  box-shadow: var(--shadow-panel);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.best-line {
+  margin: 0;
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+
+/* Intro */
+.level-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 16px;
+  padding: 0;
+}
+.level-pill {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 30%;
+  border: 2px solid var(--garden-deep);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.level-pill:hover {
+  background: var(--garden-mist);
+}
+.level-pill[aria-current='page'] {
+  background: var(--garden-deep);
+  color: var(--paper);
+}
+.intro-grid,
+.outcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 3vw, 28px);
+}
+.demo {
+  min-width: 0;
+}
+.intro-side {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.trick-card {
+  padding: 12px 16px;
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+}
+.trick-card h3,
+.collection h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--amber-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.collection h3 {
+  color: var(--garden-ink);
+}
+.trick-card p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+.trick-card .example {
+  margin-left: 8px;
+  font-size: 20px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--garden-ink);
+  white-space: nowrap;
+}
+.pace {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pace legend {
+  padding: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.pace-help {
+  margin: 2px 0 8px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.pace-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.pace-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 2px solid var(--garden-deep);
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  cursor: pointer;
+  text-align: center;
+}
+.pace-choice.selected {
+  background: var(--success-ground);
+  border-color: var(--success-strong);
+}
+.pace-choice:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.pace-choice input {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--success-strong);
+}
+.pace-art {
+  width: 56px;
+  height: 32px;
+}
+.pace-art .moon {
+  fill: #ffd36b;
+  stroke: #b98a1c;
+  stroke-width: 1.5;
+}
+.pace-art .glow {
+  fill: #ffe45c;
+  opacity: 0.45;
+}
+.pace-art .bug {
+  fill: #e8a400;
+  stroke: #8a5a00;
+  stroke-width: 1.2;
+}
+.pace-art .fly.is-far {
+  opacity: 0.22;
+}
+.pace-choice strong {
+  font-size: 16px;
+}
+.pace-time {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.start-dock {
+  margin-top: 12px;
+}
+.start-dock .button {
+  max-width: 360px;
+  margin: 0 auto;
+}
+.collection {
+  margin-top: 6px;
+}
+.collection h3 span {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.collection-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.jar {
+  flex: none;
+  width: 30px;
+  height: 38px;
+}
+.jar .lid {
+  fill: #b98a4a;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.jar .glass {
+  fill: #e8f3f6;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.jar .spark {
+  fill: none;
+}
+.jar.is-filled .glass {
+  fill: #fff6c2;
+}
+.jar.is-filled .spark {
+  fill: #e8a400;
+}
+.lantern-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lantern {
+  width: 24px;
+  height: 32px;
+}
+.lantern svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #8fa39c;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lantern .pane {
+  stroke-dasharray: 3 2.5;
+}
+.lantern.is-lit svg {
+  stroke: var(--ink);
+}
+.lantern.is-lit .pane {
+  fill: #ffe9a8;
+  stroke-dasharray: none;
+}
+.lantern.is-lit .cap,
+.lantern.is-lit .foot {
+  fill: var(--garden-deep);
+}
+.lantern.is-gold .pane {
+  fill: var(--gold);
+}
+.lantern.is-gold .cap,
+.lantern.is-gold .foot {
+  fill: var(--gold-deep);
+}
+
+/* The garden at the end of the round */
+.outcome:focus {
+  outline: none;
+}
+.outcome {
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+}
+.outcome-art {
+  aspect-ratio: 8 / 6.4;
+  width: 100%;
+  min-height: 0;
+  border-radius: var(--radius-surface);
+  overflow: hidden;
+  background: linear-gradient(#16383f, #1f5148 60%, #2f7d62);
+}
+.outcome-copy {
+  min-width: 0;
+}
+.outcome h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 36px);
+}
+.stars {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.star {
+  width: 48px;
+  height: 48px;
+  color: var(--star-empty);
+}
+.star ui-icon {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.star.earned {
+  color: var(--star-earned-big);
+}
+.score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 24px;
+}
+.new-best {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.tile {
+  padding: 6px 10px;
+  border-radius: var(--radius-chip);
+  background: var(--garden-mist);
+  border: 2px solid var(--garden-edge);
+}
+.tile dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tile dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.outcome-help {
+  color: var(--muted);
+}
+.save-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-chip);
+  background: #fff2d2;
+}
+.outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .intro-grid,
+  .outcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .outcome-art {
+    max-width: 420px;
+    margin: auto;
+  }
+  .demo {
+    width: 100%;
+    max-width: 440px;
+    margin: auto;
+  }
+}
+/* Phones: the whole card fits one screen, so nothing needs reading past the fold. */
+@media (max-width: 520px) {
+  .panel.intro {
+    padding: 12px;
+  }
+  .level-strip {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .level-pill {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    font-size: 16px;
+  }
+  .trick-card p,
+  .pace-help,
+  .pace-time {
+    display: none;
+  }
+  .trick-card {
+    padding: 8px 12px;
+  }
+  .pace legend {
+    font-size: 17px;
+  }
+  .pace-options {
+    gap: 6px;
+  }
+  .pace-choice input {
+    top: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+  }
+  .pace-choice strong {
+    font-size: 14px;
+  }
+  .intro-side {
+    gap: 8px;
+  }
+  .start-dock {
+    margin-top: 10px;
+  }
+  .outcome-art {
+    aspect-ratio: 8 / 5.4;
+  }
+  .lantern {
+    width: 21px;
+    height: 28px;
+  }
+}
+/* A phone on its side: film and choices side by side, Start always in reach. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .panel.intro {
+    padding: 10px 14px;
+  }
+  .level-strip {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .level-pill {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    font-size: 15px;
+  }
+  .intro-grid {
+    grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+  }
+  .trick-card p,
+  .pace-help,
+  .pace-time {
+    display: none;
+  }
+  .start-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: 6px;
+    padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(#fffdf500, var(--cream) 16px);
+  }
+}

@@ -333,6 +333,23 @@ import { Component, input } from '@angular/core';
         <path d="M2 60h60" />
       </svg>
     }
+    @case ('hundred-garden') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M2 44q30-9 60 0v18H2z" fill="#2f7d62" stroke="none" />
+        <rect x="5" y="46" width="16" height="12" rx="4" fill="#fbf5e3" />
+        <rect x="24" y="46" width="16" height="12" rx="4" fill="#ffd257" />
+        <rect x="43" y="46" width="16" height="12" rx="4" fill="#fbf5e3" />
+        <path d="M27 22c-4-9-3-17 0-17s5 7 3 16zM34 21c0-9 3-16 6-15s2 9-2 16z" fill="#fff3df" />
+        <path d="M28.5 18c-1-4-1-8 0-9M36 17c1-4 2-6 3-7" stroke="#ff9fb8" stroke-width="1.6" />
+        <ellipse cx="32" cy="33" rx="11" ry="12" fill="#fff3df" />
+        <circle cx="28" cy="31" r="1.7" class="dot" />
+        <circle cx="36" cy="31" r="1.7" class="dot" />
+        <path d="M30 36.5q2 2 4 0" stroke-width="1.6" />
+        <circle cx="53" cy="13" r="6.5" class="gold" />
+        <circle cx="10" cy="20" r="2" class="gold" stroke-width="1.2" />
+        <circle cx="16" cy="32" r="1.6" class="gold" stroke-width="1.2" />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />
