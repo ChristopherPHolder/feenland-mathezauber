@@ -16,6 +16,7 @@ import { ScalesScores } from './pages/scales/scales-scores';
 import { MarketScores } from './pages/market/market-scores';
 import { ClockScores } from './pages/clock/clock-scores';
 import { MineScores } from './pages/mine/mine-scores';
+import { GardenScores } from './pages/garden/garden-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison';
 import { raceLevelEntries } from './pages/unicorn-race/race-questions';
@@ -33,6 +34,7 @@ import { scalesLevels } from './pages/scales/scales-levels';
 import { duelLevels } from './pages/dragon-duel/duel';
 import { DuelScores } from './pages/dragon-duel/duel-scores';
 import { mineCatalog } from './pages/mine/mine-math';
+import { gardenLevels } from './pages/garden/garden-math';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-levels';
 import { schoolbookLevels } from './core/schoolbook/schoolbook';
@@ -206,6 +208,13 @@ export const worlds: readonly World[] = [
         emblem: '💎',
         levels: mineCatalog,
       },
+      {
+        id: 'hundred-garden',
+        title: 'gardenChapter',
+        description: 'gardenChapterHelp',
+        emblem: '🐇',
+        levels: gardenLevels,
+      },
     ],
   },
   {
@@ -266,6 +275,7 @@ export function provideLevelBests(): Provider {
       inject(MarketScores).best,
       inject(ClockScores).best,
       inject(MineScores).best,
+      inject(GardenScores).best,
       inject(DuelScores).best,
     ],
   };

@@ -24,6 +24,7 @@ import { MarketRoute } from './pages/market/market-route';
 import { MarketRoomRoute } from './pages/market/market-room-route';
 import { ClockRoute } from './pages/clock/clock-route';
 import { MineRoute } from './pages/mine/mine-route';
+import { GardenRoute } from './pages/garden/garden-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
 import { LessonPage } from './pages/lesson/lesson-page';
@@ -285,6 +286,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: MineRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^garden-[1-8]$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: GardenRoute,
   },
   {
     path: 'adventure/market-room',

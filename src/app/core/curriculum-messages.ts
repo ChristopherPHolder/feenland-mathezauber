@@ -498,6 +498,30 @@ export const curriculumEn = {
   mine12Help: 'Everything mixed, the gems turned to digits. Three stars to master it.',
   mine13: 'A thousand',
   mine13Help: 'Ten blocks fuse into a giant crystal: to 1000 and back, like 999 + 1 and 1000 − 1.',
+  // Hundred garden
+  gardenChapter: 'The Hundred Garden',
+  gardenChapterHelp:
+    'Momo the moon rabbit hops across a hundred stepping stones. Fill in cut-outs of the hundred square: right is 1 more, down is 10 more.',
+  gardenPlay: 'Hop through the garden',
+  gardenNeighbours: 'Neighbours',
+  gardenCutOuts: 'Cut-outs',
+  gardenBigPieces: 'Tricky pieces',
+  garden1: 'Left and right',
+  garden1Help: 'Rows of stones: one to the right is 1 more, like 34, 35, 36.',
+  garden2: 'Up and down',
+  garden2Help: 'Columns of stones: one down is 10 more, like 27, 37, 47.',
+  garden3: 'Corners',
+  garden3Help: 'Corners and squares: a step right and a step down, like 45, 46 and 55.',
+  garden4: 'Crosses',
+  garden4Help: 'All four neighbours of a number, like 58, 67, 69 and 78 around 68.',
+  garden5: 'Book shapes',
+  garden5Help: 'Cut-outs like in the school book: L, T and Z shapes with one number.',
+  garden6: 'At the rim',
+  garden6Help: 'Cut-outs at the edge: after 40 the next row starts with 41.',
+  garden7: 'Slanted steps',
+  garden7Help: 'Stones corner to corner: down and right is 11 more, like 62, 73, 84.',
+  garden8: 'Big cut-outs',
+  garden8Help: 'Five to eight stones and only one number. Three stars to master it.',
 };
 export type CurriculumKey = keyof typeof curriculumEn;
 type CurriculumMessages = { readonly [K in CurriculumKey]: string };
@@ -1001,6 +1025,31 @@ export const curriculumDe: CurriculumMessages = {
   mine13: 'Tausend',
   mine13Help:
     'Zehn Blöcke verschmelzen zu einem Riesenkristall: bis 1000 und zurück, wie 999 + 1 und 1000 − 1.',
+  // Hundred garden
+  gardenChapter: 'Der Hundertergarten',
+  gardenChapterHelp:
+    'Momo, der Mondhase, hüpft über hundert Trittsteine. Fülle Ausschnitte aus dem Hunderterfeld aus: rechts ist 1 mehr, unten ist 10 mehr.',
+  gardenPlay: 'Durch den Garten hüpfen',
+  gardenNeighbours: 'Nachbarn',
+  gardenCutOuts: 'Ausschnitte',
+  gardenBigPieces: 'Knifflige Stücke',
+  garden1: 'Links und rechts',
+  garden1Help: 'Steinreihen: ein Stein nach rechts ist 1 mehr, wie 34, 35, 36.',
+  garden2: 'Oben und unten',
+  garden2Help: 'Steinspalten: ein Stein nach unten ist 10 mehr, wie 27, 37, 47.',
+  garden3: 'Ecken',
+  garden3Help:
+    'Ecken und Quadrate: ein Schritt nach rechts und einer nach unten, wie 45, 46 und 55.',
+  garden4: 'Kreuze',
+  garden4Help: 'Alle vier Nachbarn einer Zahl, wie 58, 67, 69 und 78 rund um 68.',
+  garden5: 'Formen aus dem Buch',
+  garden5Help: 'Ausschnitte wie im Schulbuch: L-, T- und Z-Formen mit einer Zahl.',
+  garden6: 'Am Rand',
+  garden6Help: 'Ausschnitte am Rand: nach 40 beginnt die nächste Zeile mit 41.',
+  garden7: 'Schräge Schritte',
+  garden7Help: 'Steine Ecke an Ecke: nach rechts unten ist 11 mehr, wie 62, 73, 84.',
+  garden8: 'Große Ausschnitte',
+  garden8Help: 'Fünf bis acht Steine und nur eine Zahl. Drei Sterne zum Meistern.',
 };
 
 export const curriculumEs: CurriculumMessages = {
@@ -1501,6 +1550,30 @@ export const curriculumEs: CurriculumMessages = {
   mine13: 'Mil',
   mine13Help:
     'Diez bloques se funden en un cristal gigante: hasta 1000 y de vuelta, como 999 + 1 y 1000 − 1.',
+  // Hundred garden
+  gardenChapter: 'El jardín del cien',
+  gardenChapterHelp:
+    'Momo, la coneja de la luna, salta sobre cien piedras. Completa recortes de la tabla del cien: a la derecha es 1 más, abajo es 10 más.',
+  gardenPlay: 'Salta por el jardín',
+  gardenNeighbours: 'Vecinos',
+  gardenCutOuts: 'Recortes',
+  gardenBigPieces: 'Piezas difíciles',
+  garden1: 'Izquierda y derecha',
+  garden1Help: 'Filas de piedras: una a la derecha es 1 más, como 34, 35, 36.',
+  garden2: 'Arriba y abajo',
+  garden2Help: 'Columnas de piedras: una hacia abajo es 10 más, como 27, 37, 47.',
+  garden3: 'Esquinas',
+  garden3Help: 'Esquinas y cuadrados: un paso a la derecha y uno abajo, como 45, 46 y 55.',
+  garden4: 'Cruces',
+  garden4Help: 'Los cuatro vecinos de un número, como 58, 67, 69 y 78 alrededor de 68.',
+  garden5: 'Formas del libro',
+  garden5Help: 'Recortes como en el libro del cole: formas de L, T y Z con un número.',
+  garden6: 'En el borde',
+  garden6Help: 'Recortes en el borde: después de 40 la fila siguiente empieza con 41.',
+  garden7: 'Pasos en diagonal',
+  garden7Help: 'Piedras de esquina a esquina: abajo a la derecha es 11 más, como 62, 73, 84.',
+  garden8: 'Recortes grandes',
+  garden8Help: 'De cinco a ocho piedras y un solo número. Tres estrellas para dominarlo.',
 };
 
 export const curriculumFr: CurriculumMessages = {
@@ -2011,4 +2084,28 @@ export const curriculumFr: CurriculumMessages = {
   mine13: 'Mille',
   mine13Help:
     'Dix blocs fusionnent en un cristal géant : jusqu’à 1000 et retour, comme 999 + 1 et 1000 − 1.',
+  // Hundred garden
+  gardenChapter: 'Le jardin des cent',
+  gardenChapterHelp:
+    'Momo, la lapine de la lune, saute sur cent pierres. Complète des découpes du tableau des cent : à droite c’est 1 de plus, en bas c’est 10 de plus.',
+  gardenPlay: 'Saute dans le jardin',
+  gardenNeighbours: 'Voisins',
+  gardenCutOuts: 'Découpes',
+  gardenBigPieces: 'Pièces difficiles',
+  garden1: 'À gauche et à droite',
+  garden1Help: 'Des rangées de pierres : une à droite, c’est 1 de plus, comme 34, 35, 36.',
+  garden2: 'En haut et en bas',
+  garden2Help: 'Des colonnes de pierres : une vers le bas, c’est 10 de plus, comme 27, 37, 47.',
+  garden3: 'Coins',
+  garden3Help: 'Des coins et des carrés : un pas à droite et un pas en bas, comme 45, 46 et 55.',
+  garden4: 'Croix',
+  garden4Help: 'Les quatre voisins d’un nombre, comme 58, 67, 69 et 78 autour de 68.',
+  garden5: 'Formes du livre',
+  garden5Help: 'Des découpes comme dans le livre d’école : des formes en L, T et Z avec un nombre.',
+  garden6: 'Au bord',
+  garden6Help: 'Des découpes au bord : après 40, la ligne suivante commence par 41.',
+  garden7: 'Pas en diagonale',
+  garden7Help: 'Des pierres coin à coin : en bas à droite, c’est 11 de plus, comme 62, 73, 84.',
+  garden8: 'Grandes découpes',
+  garden8Help: 'Cinq à huit pierres et un seul nombre. Trois étoiles pour le maîtriser.',
 };

@@ -23,7 +23,8 @@ export type ThemeName =
   | 'scales'
   | 'treasure'
   | 'castle'
-  | 'wall';
+  | 'wall'
+  | 'garden';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -577,6 +578,40 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
     arp: { instrument: 'celesta', pattern: '0.1.2.1.', register: 72, volume: 0.3, pan: 0.3 },
     drums: { kick: 'x...x...', lowtom: '..x...x.', clap: '....x...' },
     fill: { kick: 'x...x.x.', lowtom: 'x.x.xxxx' },
+  },
+
+  // A moonlit hop in G for the hundred garden: a kalimba skipping over plucked strings, with
+  // crickets (the shaker) and a wood block for Momo's feet.
+  garden: {
+    bpm: 96,
+    volume: 1.3,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    swing: 0.25,
+    tonic: 67,
+    sections: [
+      {
+        chords: 'G | Em | C | D | G | Em | C D | G',
+        melody:
+          'D5 G5:2 B5 D6:2 B5:2 | E5 G5:2 B5 E6:2 B5:2 | C5 E5:2 G5 C6:2 A5:2 | A5:2 F#5:2 D5:4 | ' +
+          'D5 G5:2 B5 D6:2 E6:2 | D6:2 B5 G5 E5:4 | E5:2 G5:2 F#5:2 A5:2 | G5:4 r:4',
+      },
+      {
+        chords: 'C | G | Am | D | C | G | Am D7 | G',
+        melody:
+          'E5:2 G5 C6:3 G5:2 | D5:2 G5 B5:3 G5:2 | C5 E5 A5:2 C6:2 A5:2 | A5:2 F#5:2 D5:2 F#5:2 | ' +
+          'G5 A5 G5 E5 C5:2 E5:2 | D5 E5 D5 B4 G4:2 B4:2 | C5:2 E5:2 F#5:2 A5:2 | G5:6 r:2',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'kalimba', volume: 1.15 },
+    leadAlt: { instrument: 'flute', volume: 0.95 },
+    pad: { instrument: 'pad', centre: 62, volume: 0.55 },
+    bass: { instrument: 'pizz', pattern: 'R..5R...', register: 43, volume: 1.1 },
+    comp: { instrument: 'pizz', pattern: '..x...x.', register: 62, volume: 0.45, pan: -0.25 },
+    arp: { instrument: 'harp', pattern: '0.2.1.3.', register: 71, volume: 0.35, pan: 0.3 },
+    drums: { woodblock: 'x..x....', shaker: '..x...xx', triangle: '....x...' },
+    fill: { woodblock: 'x..x.x.x', shaker: '..x...xx', triangle: '....x...' },
   },
 };
 

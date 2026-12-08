@@ -33,6 +33,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'clock-tower': 'clockPlay',
   'dragon-duel': 'duelPlay',
   'gem-mine': 'minePlay',
+  'hundred-garden': 'gardenPlay',
 };
 @Component({
   selector: 'app-welcome',

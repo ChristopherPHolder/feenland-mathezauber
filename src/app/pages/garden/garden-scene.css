@@ -1,0 +1,296 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Twilight grass: lighter under the camera, deep at the rim. */
+.grass-near {
+  stop-color: #2f6f5f;
+}
+.grass-far {
+  stop-color: #15343c;
+}
+.tuft {
+  fill: none;
+  stroke: #4c9a78;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+/* Blank stones: mossy slate that keeps quiet. */
+.stone .top {
+  fill: #62748a;
+  stroke: #62748a;
+  stroke-width: var(--edge, 4px);
+  stroke-linejoin: round;
+}
+.stone .side {
+  fill: #3b4a5c;
+  stroke: #3b4a5c;
+  stroke-width: var(--edge, 4px);
+  stroke-linejoin: round;
+}
+.stone.mossy .top {
+  fill: #5f7a84;
+  stroke: #5f7a84;
+}
+/* The cut-out: pale moonstone, standing higher. */
+.stone.cell .top {
+  fill: #dfe6f5;
+  stroke: #dfe6f5;
+}
+.stone.cell .side {
+  fill: #8e9ab8;
+  stroke: #8e9ab8;
+}
+/* A stone with its number: warm cream. */
+.stone.shown .top {
+  fill: #fff4d2;
+  stroke: #fff4d2;
+}
+.stone.shown .side {
+  fill: #c9a86a;
+  stroke: #c9a86a;
+}
+/* Stones finished earlier in the round glow like the moon. */
+.stone.lit .top {
+  fill: #bfeedd;
+  stroke: #bfeedd;
+}
+.stone.lit .side {
+  fill: #5fa893;
+  stroke: #5fa893;
+}
+.stone.selected .top {
+  fill: #fff;
+  stroke: #fff;
+}
+.ring {
+  fill: none;
+  stroke: #e2467c;
+  stroke-width: calc(var(--edge, 4px) * 0.9);
+  stroke-linejoin: round;
+}
+.number {
+  fill: #23304f;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.number.asking {
+  fill: #e2467c;
+}
+.stone {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+:host(.is-golden) .stone.shown .top,
+:host(.is-golden) .stone.lit .top {
+  fill: #ffe69a;
+  stroke: #ffe69a;
+}
+:host(.is-golden) .stone.shown .side,
+:host(.is-golden) .stone.lit .side {
+  fill: #d49a2a;
+  stroke: #d49a2a;
+}
+.moon-wash {
+  fill: #ffd66b;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+/* The help arrow: the rule of the step. */
+.help-line {
+  fill: none;
+  stroke: #ff7fa8;
+  stroke-linecap: round;
+}
+.help-head {
+  fill: #ff7fa8;
+}
+.help-chip {
+  fill: var(--cream);
+  stroke: #e2467c;
+  stroke-width: 2;
+}
+.help-text {
+  fill: #8a1746;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Momo the moon rabbit. */
+.momo {
+  transition: transform 0.42s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+.momo-shadow {
+  fill: #0b1f24;
+  opacity: 0.35;
+}
+.momo-fur {
+  fill: #fffaf0;
+  stroke: #cdbfd6;
+  stroke-width: 0.8;
+}
+.momo-ear {
+  fill: #f6a6c1;
+}
+.momo-mark {
+  fill: #ffcf4a;
+}
+.momo-eye {
+  fill: #23304f;
+}
+.momo-nose {
+  fill: #e2467c;
+}
+.momo-cheek {
+  fill: #f6a6c1;
+  opacity: 0.7;
+}
+.momo-paw {
+  fill: #fffaf0;
+  stroke: #cdbfd6;
+  stroke-width: 0.8;
+}
+
+.spark {
+  fill: #fffbd0;
+}
+.moon {
+  fill: #fff6cf;
+}
+.moon-sea {
+  fill: #ecdca0;
+}
+.string {
+  fill: none;
+  stroke: #0e262c;
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.lantern-body {
+  fill: #56677a;
+}
+.lantern.glowing .lantern-body {
+  fill: #fff1b8;
+}
+.lantern.gold .lantern-body {
+  fill: #ffc93d;
+}
+.jar-glass {
+  fill: #cfeaf2;
+  fill-opacity: 0.28;
+  stroke: #d8f1f7;
+  stroke-width: 1.6;
+}
+.jar-lid {
+  fill: #c9a86a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .number.asking {
+    animation: ask 1.2s ease-in-out infinite;
+  }
+  .stone.wobble-a {
+    animation: wobble-a 0.5s ease-out;
+  }
+  .stone.wobble-b {
+    animation: wobble-b 0.5s ease-out;
+  }
+  .momo.hop-a .momo-jump {
+    animation: hop-a 0.42s ease-out;
+  }
+  .momo.hop-b .momo-jump {
+    animation: hop-b 0.42s ease-out;
+  }
+  .firefly {
+    animation: hover 2.6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.9s);
+  }
+  :host(.is-solved) .stone.cell .top {
+    animation: shine 0.9s ease-out;
+  }
+  .lantern.glowing {
+    animation: sway 3.4s ease-in-out infinite;
+  }
+}
+@keyframes ask {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* Two names for the same shake, so a second slip on the same stone plays it again. */
+@keyframes wobble-a {
+  20% {
+    translate: -4px 0;
+  }
+  45% {
+    translate: 4px 0;
+  }
+  70% {
+    translate: -2px 0;
+  }
+}
+@keyframes wobble-b {
+  20% {
+    translate: -4px 0;
+  }
+  45% {
+    translate: 4px 0;
+  }
+  70% {
+    translate: -2px 0;
+  }
+}
+@keyframes hop-a {
+  45% {
+    translate: 0 -22px;
+  }
+}
+@keyframes hop-b {
+  45% {
+    translate: 0 -22px;
+  }
+}
+@keyframes hover {
+  50% {
+    translate: 3px -7px;
+  }
+}
+@keyframes shine {
+  30% {
+    fill: #fff;
+    stroke: #fff;
+  }
+}
+@keyframes sway {
+  50% {
+    opacity: 0.8;
+  }
+}
+:host-context(.calm-motion) .number.asking,
+:host-context(.calm-motion) .stone.wobble-a,
+:host-context(.calm-motion) .stone.wobble-b,
+:host-context(.calm-motion) .momo.hop-a .momo-jump,
+:host-context(.calm-motion) .momo.hop-b .momo-jump,
+:host-context(.calm-motion) .firefly,
+:host-context(.calm-motion) .lantern.glowing,
+:host-context(.calm-motion) .stone.cell .top {
+  animation: none;
+}
+:host-context(.calm-motion) .momo {
+  transition: none;
+}

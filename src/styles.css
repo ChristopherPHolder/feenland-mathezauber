@@ -450,6 +450,14 @@ main.focused-game {
   --loader-ink: var(--cream);
   --loader-pill: #1a1428cc;
 }
+.is-route-tone[data-tone='garden'] {
+  --loader-ground: linear-gradient(#16383f, #1f5148 55%, #2f7d62);
+  --loader-orb: #1f5148;
+  --loader-star: var(--gold);
+  --loader-dot: #f4ff8a;
+  --loader-ink: var(--cream);
+  --loader-pill: #0f2b28cc;
+}
 .is-route-tone[data-tone='potion'] {
   --loader-ground: linear-gradient(#e6e0ff, #f4eefc 40%, #e9f6ee);
   --loader-star: var(--violet);
