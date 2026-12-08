@@ -1026,6 +1026,54 @@ describe('the hundred garden', () => {
     fixture.detectChanges();
     expect(internals(fixture).frame().fireflies).toBe(0);
   });
+
+  it('moves the cheer card below when it would cover the stone Momo ends on', () => {
+    const low = (fixture: ComponentFixture<Garden>) =>
+      element(fixture).querySelector('ui-reward-burst')!.classList.contains('is-low');
+    // A stone found in the top half of the whole garden, and one in the bottom half.
+    let fixture = setup('garden-11');
+    start(fixture);
+    useItem(fixture, find(23));
+    target(fixture, 23).click();
+    fixture.detectChanges();
+    expect(low(fixture)).toBe(true);
+    TestBed.resetTestingModule();
+    fixture = setup('garden-11');
+    start(fixture);
+    useItem(fixture, find(84));
+    target(fixture, 84).click();
+    fixture.detectChanges();
+    expect(low(fixture)).toBe(false);
+    TestBed.resetTestingModule();
+    // A way over four rows that ends at its top: 80 ↓ ← ↑ ↑ → ↑ lands on 60.
+    fixture = setup('garden-10');
+    start(fixture);
+    useItem(fixture, {
+      route: [80, 90, 89, 79, 69, 70, 60],
+      steps: ['down', 'left', 'up', 'up', 'right', 'up'],
+      cells: [80],
+      given: [80],
+      ground: false,
+    });
+    typeKeys(fixture, 60);
+    ok(fixture);
+    expect(internals(fixture).frame().momo).toBe(60);
+    expect(low(fixture)).toBe(true);
+    TestBed.resetTestingModule();
+    // A short way stays clear of the card wherever it ends.
+    fixture = setup('garden-9');
+    start(fixture);
+    useItem(fixture, {
+      ...WAY,
+      route: [44, 34, 33],
+      steps: ['up', 'left'],
+      cells: [44, 34, 33],
+      given: [44],
+    });
+    typeKeys(fixture, 33);
+    ok(fixture);
+    expect(low(fixture)).toBe(false);
+  });
 });
 
 describe('garden messages', () => {
