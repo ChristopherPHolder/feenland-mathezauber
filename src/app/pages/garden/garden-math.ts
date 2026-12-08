@@ -257,7 +257,61 @@ export type GardenTrick =
   | 'pieces'
   | 'rim'
   | 'slants'
-  | 'big';
+  | 'big'
+  | 'ways'
+  | 'longWays'
+  | 'find'
+  | 'riddles'
+  | 'master';
+
+/**
+ * What a turn asks for:
+ * - `fill`: write the missing numbers on a cut-out;
+ * - `way`: Momo starts on a numbered stone and follows arrows; type the number she lands on;
+ * - `find`: the whole garden lies blank; tap the stone a clue names.
+ */
+export type GardenTask = 'fill' | 'way' | 'find';
+
+/** How a level lays Momo's ways. */
+export interface WayRule {
+  /** Fewest and most arrows of a way. */
+  readonly steps: readonly [number, number];
+  /** The directions the arrows may point. */
+  readonly ways: readonly Way[];
+  /**
+   * The way's stones rise and its arrows lie on the ground between them, so the child can walk
+   * it with a finger. Without it only the start stone rises and the arrows show as chips.
+   */
+  readonly ground: boolean;
+}
+
+/**
+ * What a find clue says:
+ * - `number`: "Where is 47?";
+ * - `tensOnes`: "4 tens and 7 ones";
+ * - `rowsAbove` / `rowsBelow`: "3 rows above 74" (74 shows as an anchor);
+ * - `after` / `before`: "the number after 40" (40 shows as an anchor);
+ * - `rowEnd` / `rowStart`: "the end of row 8".
+ */
+export type ClueKind =
+  | 'number'
+  | 'tensOnes'
+  | 'rowsAbove'
+  | 'rowsBelow'
+  | 'after'
+  | 'before'
+  | 'rowEnd'
+  | 'rowStart';
+
+/** How a level asks for stones on the whole garden. */
+export interface FindRule {
+  readonly clues: readonly ClueKind[];
+  /**
+   * The numbers on show from the start: `frame` is the top row and the left column (1–10 and
+   * 1, 11 … 91), `corners` only 1, 10, 91 and 100.
+   */
+  readonly rulers: 'frame' | 'corners';
+}
 
 export interface GardenStage {
   readonly stage: number;
@@ -276,6 +330,13 @@ export interface GardenStage {
   readonly turns: number;
   /** Three stars are needed to master the level. */
   readonly strict?: boolean;
+  /**
+   * The kinds of turn, taken in this order round and round; cut-outs only when left out. The
+   * last turn, the moon piece, takes the last kind listed.
+   */
+  readonly tasks?: readonly GardenTask[];
+  readonly way?: WayRule;
+  readonly find?: FindRule;
 }
 
 export const gardenStages: readonly GardenStage[] = [
@@ -369,6 +430,76 @@ export const gardenStages: readonly GardenStage[] = [
     turns: 7,
     strict: true,
   },
+  {
+    stage: 9,
+    group: 'gardenWays',
+    trick: 'ways',
+    example: '32 → → ↓ □',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 7,
+    tasks: ['way'],
+    way: { steps: [2, 3], ways: ['right', 'down'], ground: true },
+  },
+  {
+    stage: 10,
+    group: 'gardenWays',
+    trick: 'longWays',
+    example: '71 ↑ ↑ → → → □',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 7,
+    tasks: ['way'],
+    way: { steps: [4, 6], ways: ['right', 'left', 'down', 'up'], ground: false },
+  },
+  {
+    stage: 11,
+    group: 'gardenWhole',
+    trick: 'find',
+    example: '47 = ?',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 10,
+    tasks: ['find'],
+    find: { clues: ['number', 'number', 'tensOnes'], rulers: 'frame' },
+  },
+  {
+    stage: 12,
+    group: 'gardenWhole',
+    trick: 'riddles',
+    example: '74 ↑ ↑ ↑ ?',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 10,
+    tasks: ['find'],
+    find: {
+      clues: ['rowsAbove', 'rowsBelow', 'after', 'before', 'rowEnd', 'rowStart', 'tensOnes'],
+      rulers: 'corners',
+    },
+  },
+  {
+    stage: 13,
+    group: 'gardenWhole',
+    trick: 'master',
+    example: '□ 44 □ · → ↓ · ?',
+    shapes: ['grow5', 'stairs', 'cup', 'cross', 'zigzag'],
+    finale: ['grow6', 'grow7'],
+    given: ['any'],
+    zone: 'any',
+    turns: 9,
+    strict: true,
+    tasks: ['find', 'way', 'fill'],
+    way: { steps: [3, 5], ways: ['right', 'left', 'down', 'up'], ground: false },
+    find: { clues: ['rowsAbove', 'rowsBelow', 'after', 'before', 'tensOnes'], rulers: 'corners' },
+  },
 ];
 
 export const TOTAL_STAGES = gardenStages.length;
@@ -395,20 +526,71 @@ export function gardenPosition(stage: GardenStage): number {
 
 // ---- Rounds ------------------------------------------------------------------------------------
 
-/** One turn: a cut-out of the garden with a number on some of its stones. */
+/** A find turn's clue: what it says, the stone it means and the number it leans on. */
+export interface FindClue {
+  readonly kind: ClueKind;
+  /** The stone to tap. */
+  readonly target: number;
+  /** `rowsAbove` / `rowsBelow`: how many rows. `rowEnd` / `rowStart`: which row, from 1. */
+  readonly count?: number;
+  /** The number the clue starts from ("3 rows above 74"): it shows on its stone. */
+  readonly anchor?: number;
+}
+
+/**
+ * One turn. A cut-out (`fill`) has a number on some of its stones and the child writes the
+ * rest. A way (`way`) has `route` and `steps`: the child types the number of the last stone.
+ * A find (`find`) has a `clue` and no cut-out: the child taps the stone on the whole garden.
+ */
 export interface GardenItem {
-  readonly shape: ShapeId;
-  /** The stones of the cut-out, in counting order. */
+  readonly task: GardenTask;
+  /** The cut-out's shape; `way` and `find` for the other kinds of turn. */
+  readonly shape: ShapeId | 'way' | 'find';
+  /**
+   * The stones that rise from the grass, in counting order: the cut-out, the stones of a way
+   * walked on the ground (or only its start), nothing on a find turn.
+   */
   readonly cells: readonly number[];
   /** The stones whose number shows from the start. */
   readonly given: readonly number[];
   /** The moon piece that ends the round, worth double. */
   readonly finale: boolean;
+  /** A way: every stone Momo steps on, from her start to where she lands. */
+  readonly route?: readonly number[];
+  /** A way: its arrows, one per step. */
+  readonly steps?: readonly Way[];
+  /** A way: its stones rise and the arrows lie on the ground between them. */
+  readonly ground?: boolean;
+  /** A find: the clue. */
+  readonly clue?: FindClue;
 }
 
-/** The stones the child fills in, in counting order. */
+/** The stones of a cut-out without a number at the start, in counting order. */
 export function blanks(item: GardenItem): number[] {
   return item.cells.filter((stone) => !item.given.includes(stone));
+}
+
+/**
+ * The stones whose number the child types this turn: a cut-out's blanks, the last stone of a
+ * way, none on a find turn (there the child taps).
+ */
+export function asks(item: GardenItem): number[] {
+  if (item.task === 'way') return [item.route!.at(-1)!];
+  return item.task === 'find' ? [] : blanks(item);
+}
+
+/** The stone a turn ends on: where Momo lands, or the stone to find. */
+export function goal(item: GardenItem): number | null {
+  if (item.task === 'way') return item.route!.at(-1)!;
+  return item.task === 'find' ? item.clue!.target : null;
+}
+
+/** The numbers on show over a whole find level, from the first turn on. */
+export function rulerStones(rule: FindRule): number[] {
+  if (rule.rulers === 'corners') return [1, SIDE, STONES - SIDE + 1, STONES];
+  const top = Array.from({ length: SIDE }, (_, col) => stoneAt(0, col));
+  const side = Array.from({ length: SIDE - 1 }, (_, row) => stoneAt(row + 1, 0));
+  return [...top, ...side];
 }
 
 function inZone(cells: readonly number[], zone: Zone): boolean {
@@ -467,25 +649,170 @@ export function placePiece(
       attempt < 200 ? cells.some((stone) => crowds(stone, used)) : cells.some((s) => used.has(s));
     if (taken && attempt < 2000) continue;
     const given = pickGiven(cells, pick(random, stage.given), random);
-    return { shape, cells, given: [given], finale };
+    return { task: 'fill', shape, cells, given: [given], finale };
   }
 }
 
-/** One way to lay a round, and how many of its cut-outs ended up beside a lit stone. */
+/** The widest and tallest a way may spread, so its stones stay large on a phone. */
+const WAY_SPAN = { cols: 5, rows: 4 } as const;
+
+const BACK: Record<Way, Way> = { right: 'left', left: 'right', down: 'up', up: 'down' };
+
+/**
+ * Lays one of Momo's ways: a start stone and a few arrows, never straight back the way she
+ * came and never onto a stone twice, so each arrow is a new step to count. It keeps clear of
+ * lit stones like a cut-out does. The moon piece takes the longest way the level has.
+ */
+export function placeWay(
+  rule: WayRule,
+  used: ReadonlySet<number>,
+  finale: boolean,
+  random: Random = Math.random,
+): GardenItem {
+  for (let attempt = 0; ; attempt++) {
+    const count = finale ? rule.steps[1] : randomInt(random, rule.steps[0], rule.steps[1]);
+    const route = [randomInt(random, 1, STONES)];
+    const steps: Way[] = [];
+    while (steps.length < count) {
+      const open = rule.ways.filter((way) => {
+        const next = stepFrom(route.at(-1)!, way);
+        return next !== null && !route.includes(next) && way !== BACK[steps.at(-1) ?? way];
+      });
+      if (!open.length) break;
+      const way = pick(random, open);
+      steps.push(way);
+      route.push(stepFrom(route.at(-1)!, way)!);
+    }
+    if (steps.length < count) continue;
+    const cols = route.map(colOf);
+    const rows = route.map(rowOf);
+    if (Math.max(...cols) - Math.min(...cols) >= WAY_SPAN.cols) continue;
+    if (Math.max(...rows) - Math.min(...rows) >= WAY_SPAN.rows) continue;
+    // A way that only ever goes one direction is a row or a column; ask for a turn in it.
+    if (count >= 3 && rule.ways.length > 1 && new Set(steps).size < 2 && attempt < 400) continue;
+    const taken =
+      attempt < 300 ? route.some((stone) => crowds(stone, used)) : route.some((s) => used.has(s));
+    if (taken && attempt < 2000) continue;
+    return {
+      task: 'way',
+      shape: 'way',
+      cells: rule.ground ? [...route].sort((a, b) => a - b) : [route[0]],
+      given: [route[0]],
+      finale,
+      route,
+      steps,
+      ground: rule.ground,
+    };
+  }
+}
+
+/** What a way adds up to: +1 and +10 for each arrow right and down, less for left and up. */
+export function wayChange(steps: readonly Way[]): number {
+  return steps.reduce((sum, way) => sum + CHANGE[way], 0);
+}
+
+function clueFor(kind: ClueKind, target: number, random: Random): FindClue | null {
+  const row = rowOf(target);
+  const col = colOf(target);
+  switch (kind) {
+    case 'number':
+      return { kind, target };
+    case 'tensOnes':
+      // 30 is "3 tens and 0 ones", which a child reads as row 3: keep to numbers with ones.
+      return col < SIDE - 1 && target > SIDE ? { kind, target } : null;
+    case 'rowsAbove':
+    case 'rowsBelow': {
+      // The anchor lies below the target for "above", and above it for "below".
+      const reach = kind === 'rowsAbove' ? SIDE - 1 - row : row;
+      if (reach < 1) return null;
+      const count = randomInt(random, 1, Math.min(reach, 4));
+      const anchor = stoneAt(kind === 'rowsAbove' ? row + count : row - count, col);
+      return { kind, target, count, anchor };
+    }
+    case 'after':
+      return target > 1 ? { kind, target, anchor: target - 1 } : null;
+    case 'before':
+      return target < STONES ? { kind, target, anchor: target + 1 } : null;
+    case 'rowEnd':
+      return col === SIDE - 1 ? { kind, target, count: row + 1 } : null;
+    case 'rowStart':
+      return col === 0 ? { kind, target, count: row + 1 } : null;
+  }
+}
+
+/**
+ * Asks for one stone on the whole garden. The stone is not on show already (a ruler, a lit
+ * stone, an earlier target or its anchor), and neither is the number the clue leans on.
+ */
+export function placeFind(
+  rule: FindRule,
+  used: ReadonlySet<number>,
+  finale: boolean,
+  random: Random = Math.random,
+  asked?: ClueKind,
+): GardenItem {
+  const rulers = rulerStones(rule);
+  for (let attempt = 0; ; attempt++) {
+    // The kind asked for gives way when the garden has no room left for it.
+    const kind = asked !== undefined && attempt < 300 ? asked : pick(random, rule.clues);
+    const target =
+      kind === 'rowEnd' || kind === 'rowStart'
+        ? stoneAt(randomInt(random, 1, SIDE - 2), kind === 'rowEnd' ? SIDE - 1 : 0)
+        : randomInt(random, 1, STONES);
+    const clue = clueFor(kind, target, random);
+    if (!clue) continue;
+    if (used.has(target) || rulers.includes(target)) continue;
+    // An anchor already lit is fine, but a fresh one reads better as "the number the clue names".
+    if (clue.anchor !== undefined && used.has(clue.anchor) && attempt < 500) continue;
+    return {
+      task: 'find',
+      shape: 'find',
+      cells: [],
+      given: clue.anchor === undefined ? [] : [clue.anchor],
+      finale,
+      clue,
+    };
+  }
+}
+
+/** The kind of turn a level asks for on a given turn of the round. */
+export function taskOf(stage: GardenStage, turn: number): GardenTask {
+  const tasks = stage.tasks ?? ['fill'];
+  return turn === stage.turns - 1 ? tasks.at(-1)! : tasks[turn % tasks.length];
+}
+
+/** The stones a turn puts on show for the rest of the round once it is finished. */
+export function litBy(item: GardenItem): readonly number[] {
+  if (item.task === 'way') return item.route!;
+  return item.task === 'find' ? [item.clue!.target, ...item.given] : item.cells;
+}
+
+/** One way to lay a round, and how many of its turns ended up beside a lit stone. */
 function layRound(stage: GardenStage, random: Random) {
   const used = new Set<number>();
   const items: GardenItem[] = [];
   let crowded = 0;
-  // Every shape of the level turns up before one repeats.
+  // Every shape of the level, and every kind of clue, turns up before one repeats.
   let bag: ShapeId[] = [];
+  let clues: ClueKind[] = [];
   for (let turn = 0; turn < stage.turns; turn++) {
     const finale = turn === stage.turns - 1;
-    if (!bag.length) bag = shuffle(random, stage.shapes);
-    const shape = finale ? pick(random, stage.finale) : bag.pop()!;
-    const item = placePiece(stage, shape, used, finale, random);
-    if (item.cells.some((stone) => crowds(stone, used)) || !inZone(item.cells, stage.zone))
-      crowded++;
-    for (const stone of item.cells) used.add(stone);
+    const task = taskOf(stage, turn);
+    let item: GardenItem;
+    if (task === 'way') {
+      item = placeWay(stage.way!, used, finale, random);
+      if (item.route!.some((stone) => crowds(stone, used))) crowded++;
+    } else if (task === 'find') {
+      if (!clues.length) clues = shuffle(random, stage.find!.clues);
+      item = placeFind(stage.find!, used, finale, random, clues.pop());
+    } else {
+      if (!bag.length) bag = shuffle(random, stage.shapes);
+      const shape = finale ? pick(random, stage.finale) : bag.pop()!;
+      item = placePiece(stage, shape, used, finale, random);
+      if (item.cells.some((stone) => crowds(stone, used)) || !inZone(item.cells, stage.zone))
+        crowded++;
+    }
+    for (const stone of litBy(item)) used.add(stone);
     items.push(item);
   }
   return { items, crowded };
@@ -523,8 +850,14 @@ export function withRepeat(
   random: Random = Math.random,
 ): GardenItem[] | null {
   if (repeats >= MAX_REPEATS || index >= items.length - 1) return null;
-  const used = new Set(items.flatMap((item) => item.cells));
-  const again = placePiece(stage, items[index].shape, used, false, random);
+  const used = new Set(items.flatMap((item) => [...litBy(item)]));
+  const missed = items[index];
+  const again =
+    missed.task === 'way'
+      ? placeWay(stage.way!, used, false, random)
+      : missed.task === 'find'
+        ? placeFind(stage.find!, used, false, random)
+        : placePiece(stage, missed.shape as ShapeId, used, false, random);
   const next = [...items];
   next.splice(items.length - 1, 0, again);
   return next;
@@ -573,6 +906,18 @@ export function nextBlank(item: GardenItem, filled: readonly number[]): number |
 
 /** What a slip is told by: the rule of the step, never the number. */
 export type SlipRule = Link | 'apart' | 'swapped';
+
+/**
+ * Why a tap on the whole garden missed, as the rule to try again with: the column was right
+ * (look at the tens: another row), the row was right (look at the ones: along the row), or
+ * neither.
+ */
+export type FindSlip = 'findRow' | 'findStone' | 'findBoth';
+
+export function findSlip(target: number, tapped: number): FindSlip {
+  if (colOf(target) === colOf(tapped)) return 'findRow';
+  return rowOf(target) === rowOf(tapped) ? 'findStone' : 'findBoth';
+}
 
 /**
  * Why a typed number is wrong, as the rule to try again with. Swapped digits (54 for 45) get
@@ -645,12 +990,30 @@ export function turnSeconds(pace: GardenPace, blankStones: number): number {
   return base ? LOOK_SECONDS + base * blankStones : 0;
 }
 
+/**
+ * How much there is to do on a turn, counted in stones to write: a cut-out's blanks, half the
+ * arrows of a way (they are added in the head, then one number is typed), one for a find.
+ */
+export function turnWork(item: GardenItem): number {
+  if (item.task === 'way') return Math.max(1, Math.ceil(item.steps!.length / 2));
+  return item.task === 'find' ? 1 : blanks(item).length;
+}
+
 /** The shortest and longest wait a level has at this pace, for the level card. */
 export function paceRange(pace: GardenPace, stage: GardenStage): readonly [number, number] {
-  const sizes = [...stage.shapes, ...stage.finale].map((shape) =>
-    shape.startsWith('grow') ? Number(shape.slice(4)) : SHAPES[shape as NamedShape].length,
-  );
-  return [turnSeconds(pace, Math.min(...sizes) - 1), turnSeconds(pace, Math.max(...sizes) - 1)];
+  const tasks = stage.tasks ?? ['fill'];
+  const work: number[] = [];
+  if (tasks.includes('fill'))
+    work.push(
+      ...[...stage.shapes, ...stage.finale].map(
+        (shape) =>
+          (shape.startsWith('grow') ? Number(shape.slice(4)) : SHAPES[shape as NamedShape].length) -
+          1,
+      ),
+    );
+  if (tasks.includes('way')) work.push(...stage.way!.steps.map((n) => Math.ceil(n / 2)));
+  if (tasks.includes('find')) work.push(1);
+  return [turnSeconds(pace, Math.min(...work)), turnSeconds(pace, Math.max(...work))];
 }
 
 /** Fireflies still hovering once `share` of the time is left (1 at the start, 0 at the end). */
