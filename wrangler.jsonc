@@ -10,6 +10,9 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
-  // Anonymous usage events (docs/analytics.md). Free tier: 100,000 rows a day, kept 3 months.
-  "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "fun_math_usage" }],
+  // Anonymous usage events (docs/analytics.md) need the USAGE binding to Workers Analytics Engine:
+  //   "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "fun_math_usage" }],
+  // Deploys fail with code 10089 until Analytics Engine is enabled once for the account at
+  // https://dash.cloudflare.com/4c26d155727fa4cf673af44bbb2bab16/workers/analytics-engine.
+  // Until the binding is back, /api/events accepts the app's events and stores nothing.
 }
