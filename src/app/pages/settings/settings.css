@@ -6,11 +6,15 @@
   margin: auto;
   padding: 24px 40px 48px;
 }
-.back-link {
+.back-link,
+.privacy-link {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
+}
+.privacy-link {
+  margin-top: 8px;
 }
 .settings-intro {
   display: flex;

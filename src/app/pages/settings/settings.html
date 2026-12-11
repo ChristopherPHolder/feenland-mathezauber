@@ -62,9 +62,25 @@
           />
         </label>
       </section>
-      <section aria-labelledby="about-title">
+      <section class="switches" aria-labelledby="about-title">
         <h2 id="about-title">{{ i.t('about') }}</h2>
         <p>{{ i.t('aboutText') }}</p>
+        <p id="statistics-help">{{ i.t('statisticsHelp') }}</p>
+        <label class="switch-row">
+          <span>{{ i.t('statistics') }}</span>
+          <input
+            #statistics
+            type="checkbox"
+            switch
+            role="switch"
+            aria-describedby="statistics-help"
+            [checked]="usage.sharing()"
+            (change)="usage.setSharing(statistics.checked)"
+          />
+        </label>
+        <a class="privacy-link" routerLink="/privacy"
+          >{{ i.t('privacy') }}<ui-icon kind="arrow"
+        /></a>
       </section>
     </div>
   </div>

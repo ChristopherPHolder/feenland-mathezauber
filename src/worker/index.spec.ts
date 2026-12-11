@@ -1,0 +1,76 @@
+import worker, { browserFamily, type AnalyticsDataset } from './index';
+
+function dataset() {
+  const rows: Parameters<AnalyticsDataset['writeDataPoint']>[0][] = [];
+  return { rows, USAGE: { writeDataPoint: (row) => rows.push(row) } satisfies AnalyticsDataset };
+}
+
+const body = JSON.stringify({
+  visit: 'abc123def456',
+  app: 'local',
+  locale: 'en',
+  device: 'phone',
+  events: [
+    { name: 'visit', page: '/', count: 0 },
+    { name: 'level_open', game: 'crocodile', level: 'crocodile-2' },
+  ],
+});
+
+function post(payload: string, headers: Record<string, string> = {}) {
+  return new Request('https://fun-math.example.dev/api/events', {
+    method: 'POST',
+    body: payload,
+    headers: { 'User-Agent': 'Mozilla/5.0 (iPad) Version/18 Safari/605.1.15', ...headers },
+  });
+}
+
+describe('The usage events endpoint', () => {
+  it('stores one row per event with country and browser family, but no IP or user agent', async () => {
+    const { rows, USAGE } = dataset();
+    const request = Object.assign(post(body, { 'CF-Connecting-IP': '203.0.113.9' }), {
+      cf: { country: 'AT' },
+    });
+    const response = await worker.fetch(request, { USAGE });
+    expect(response.status).toBe(204);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toEqual({
+      indexes: ['level_open'],
+      blobs: [
+        'level_open',
+        '',
+        'crocodile',
+        'crocodile-2',
+        '',
+        'abc123def456',
+        'local',
+        'en',
+        'phone',
+        'AT',
+        'safari',
+      ],
+      doubles: [0, 0, 0],
+    });
+    expect(JSON.stringify(rows)).not.toContain('203.0.113.9');
+    expect(JSON.stringify(rows)).not.toContain('Mozilla');
+  });
+
+  it('refuses other sites, other methods, garbage and oversized bodies', async () => {
+    const { rows, USAGE } = dataset();
+    const status = async (request: Request) => (await worker.fetch(request, { USAGE })).status;
+    expect(await status(post(body, { Origin: 'https://elsewhere.example' }))).toBe(403);
+    expect(await status(new Request('https://fun-math.example.dev/api/events'))).toBe(405);
+    expect(await status(post('{not json'))).toBe(400);
+    expect(await status(post('x'.repeat(20_000)))).toBe(413);
+    expect(await status(new Request('https://fun-math.example.dev/api/other'))).toBe(404);
+    expect(rows).toEqual([]);
+  });
+
+  it('names only the browser family', () => {
+    expect(
+      browserFamily('Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36 Edg/131.0'),
+    ).toBe('edge');
+    expect(browserFamily('Mozilla/5.0 (iPhone) CriOS/131.0 Mobile Safari/604.1')).toBe('chrome');
+    expect(browserFamily('Mozilla/5.0 (X11; Linux) Gecko/20100101 Firefox/133.0')).toBe('firefox');
+    expect(browserFamily(null)).toBe('other');
+  });
+});

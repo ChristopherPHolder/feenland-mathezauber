@@ -7,6 +7,7 @@ import { Locale } from '../../core/messages';
 import { Icon } from '@feenland/ui';
 import { MotionPreference } from '../../core/motion';
 import { PlaytestStore } from '../../core/playtest-store';
+import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 @Component({
   selector: 'app-settings',
   imports: [NgOptimizedImage, RouterLink, Icon],
@@ -19,6 +20,8 @@ export class Settings {
   protected readonly sound = inject(PlaytestStore);
   protected readonly audio = this.sound.audio;
   protected readonly motion = inject(MotionPreference);
+  /** Anonymous statistics: on unless a parent switches them off here. */
+  protected readonly usage = inject(UsageAnalytics);
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly backTarget = computed(() => {

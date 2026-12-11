@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { ErrorHandler, inject, Injectable } from '@angular/core';
+import { ErrorHandler, inject, Injectable, Injector } from '@angular/core';
+import { UsageAnalytics } from './analytics/usage-analytics';
 
 /**
  * A tab that stays open across a deploy still runs the old build, and the old build's lazy chunks
@@ -52,11 +53,20 @@ export function reloadFresh(document: Document, now: number, url?: string): bool
   return true;
 }
 
-/** Reloads the page when a `@defer` block's chunk is missing; every other error is logged as usual. */
+/**
+ * Reloads the page when a `@defer` block's chunk is missing; every other error is logged as usual.
+ * Each error also goes to the anonymous usage statistics, so breakage on real devices shows up.
+ */
 @Injectable()
 export class StaleBuildErrorHandler extends ErrorHandler {
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   override handleError(error: unknown) {
+    try {
+      this.injector.get(UsageAnalytics).error(error);
+    } catch {
+      /* Reporting an error must never raise another. */
+    }
     if (isMissingChunk(error) && reloadFresh(this.document, Date.now())) return;
     super.handleError(error);
   }

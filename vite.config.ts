@@ -2,7 +2,11 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import { ngp } from '@push-based/vite-plugin-ngp';
 import { defineConfig } from 'vite-plus';
 
+/** The commit a build came from, reported with the anonymous usage statistics. */
+const build = (process.env['GITHUB_SHA'] ?? 'local').slice(0, 7);
+
 export default defineConfig(({ mode }) => ({
+  define: { __FEENLAND_BUILD__: JSON.stringify(build) },
   plugins: [
     ngp({
       budgets: [
@@ -204,6 +208,8 @@ export default defineConfig(({ mode }) => ({
         // The Cloudflare plugin writes .wrangler/ during the build; it is not an input of any step.
         cache: { input: [{ auto: true }, '!.wrangler/**'] },
       },
+      // Prints the anonymous usage statistics; needs CLOUDFLARE_ANALYTICS_TOKEN (docs/analytics.md).
+      stats: { command: 'node scripts/usage-stats.mjs', cache: false },
       // Production deployment. Wrangler reads CLOUDFLARE_API_TOKEN, which Vite Task passes through.
       deploy: {
         command: 'wrangler deploy',

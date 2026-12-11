@@ -127,6 +127,10 @@ export const en = {
   languageHelp: 'Choose the language for your adventure.',
   about: 'About your adventure',
   aboutText: 'Your progress stays on this device.',
+  privacy: 'Privacy',
+  statistics: 'Anonymous statistics',
+  statisticsHelp:
+    'Helps us see which games are played and where they get hard. No names and no tracking: this device is never recognised again.',
   missing: 'Mystery Castle',
   numbers: 'Number Kingdom',
   tens: 'Addition Island',
@@ -507,6 +511,10 @@ export const translations: Record<Locale, Messages> = {
     languageHelp: 'Wähle die Sprache für dein Abenteuer.',
     about: 'Über dein Abenteuer',
     aboutText: 'Dein Fortschritt bleibt auf diesem Gerät.',
+    privacy: 'Datenschutz',
+    statistics: 'Anonyme Statistik',
+    statisticsHelp:
+      'Hilft uns zu sehen, welche Spiele gespielt werden und wo sie schwierig werden. Keine Namen, kein Tracking: Dieses Gerät wird nie wiedererkannt.',
     level: 'Finde die fehlende Zahl',
     caught: 'Fürs Erste hast du alles geschafft!',
     caughtText: 'Du hast jedes Abenteuer gemeistert. Spiel sie so oft du willst noch einmal.',
@@ -887,6 +895,10 @@ export const translations: Record<Locale, Messages> = {
     languageHelp: 'Elige el idioma de tu aventura.',
     about: 'Sobre tu aventura',
     aboutText: 'Tu progreso se guarda en este dispositivo.',
+    privacy: 'Privacidad',
+    statistics: 'Estadísticas anónimas',
+    statisticsHelp:
+      'Nos ayuda a ver qué juegos se juegan y dónde se vuelven difíciles. Sin nombres ni rastreo: este dispositivo nunca se reconoce de nuevo.',
     level: 'Encuentra el número que falta',
     caught: '¡Por ahora lo has completado todo!',
     caughtText: 'Has dominado todas las aventuras. Vuelve a jugarlas cuando quieras.',
@@ -1267,6 +1279,10 @@ export const translations: Record<Locale, Messages> = {
     languageHelp: 'Choisis la langue de ton aventure.',
     about: 'À propos de ton aventure',
     aboutText: 'Ta progression reste sur cet appareil.',
+    privacy: 'Confidentialité',
+    statistics: 'Statistiques anonymes',
+    statisticsHelp:
+      'Nous aide à voir quels jeux sont joués et où ils deviennent difficiles. Aucun nom, aucun pistage : cet appareil n’est jamais reconnu.',
     level: 'Trouve le nombre manquant',
     caught: 'Tu as tout découvert pour le moment !',
     caughtText: 'Tu as maîtrisé toutes les aventures. Rejoue-les quand tu veux.',

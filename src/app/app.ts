@@ -70,7 +70,8 @@ import { warmThree } from './shared/three/warm-three';
     </main>
     @if (!focusedGame()) {
       <footer>
-        Feenland Mathezauber<span>{{ i.t('subtitle') }}</span>
+        Feenland Mathezauber<span>{{ i.t('subtitle') }}</span
+        ><a routerLink="/privacy">{{ i.t('privacy') }}</a>
       </footer>
     }
   }`,

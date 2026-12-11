@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 
 /** A 3D world a game drives with plain state: it draws, it never decides anything. */
 export interface StateWorld<S> {
@@ -74,6 +75,7 @@ export class ThreeStage<S> {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
+  private readonly analytics = inject(UsageAnalytics);
   private instance?: StateWorld<S>;
   private destroyed = false;
 
@@ -90,7 +92,10 @@ export class ThreeStage<S> {
   }
 
   private async mount() {
-    if (!supportsWebGL(this.document)) return;
+    if (!supportsWebGL(this.document)) {
+      this.analytics.rendered2d('no-webgl');
+      return;
+    }
     let World: WorldClass<S>;
     try {
       World = await this.world()();
@@ -105,11 +110,15 @@ export class ThreeStage<S> {
     } catch {
       this.instance?.dispose();
       this.instance = undefined;
+      this.analytics.rendered2d('world-failed');
       return;
     }
     // A lost GL context (memory pressure on a tablet) drops back to the 2D scene until the
     // browser restores it; Three.js then uploads the world again and it comes back.
-    canvas.addEventListener('webglcontextlost', () => this.ready.set(false));
+    canvas.addEventListener('webglcontextlost', () => {
+      this.ready.set(false);
+      this.analytics.rendered2d('context-lost');
+    });
     canvas.addEventListener('webglcontextrestored', () => {
       if (!this.destroyed) this.ready.set(true);
     });
