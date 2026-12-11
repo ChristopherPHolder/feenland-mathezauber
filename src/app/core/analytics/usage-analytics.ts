@@ -46,6 +46,8 @@ export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_
 const FLUSH_AFTER_MS = 4_000;
 const FLUSH_AT_EVENTS = 20;
 const MAX_ERRORS_PER_VISIT = 5;
+/** A losing fanfare this soon after a recorded result belongs to that same round. */
+const SAME_ROUND_MS = 3_000;
 /** A round left after less active play than this was only a peek, not a quit. */
 const MIN_QUIT_SECONDS = 3;
 /** The characters a detail may hold; the Worker drops a detail with anything else. */
@@ -117,6 +119,8 @@ export class UsageAnalytics {
   private timer?: ReturnType<typeof setTimeout>;
   private started = false;
   private errors = new Set<string>();
+  /** The last finish, still queued, in case the losing fanfare follows it (a lost race). */
+  private lastFinish?: { readonly event: UsageEvent; readonly at: number };
   /** The level being played and the active (visible) time of its current round. */
   private playing?: LevelPage & {
     inRound: boolean;
@@ -178,18 +182,28 @@ export class UsageAnalytics {
   /** A round ended with a result: the level was finished with these stars. */
   roundFinished(levelId: string, stars: number | undefined, mastered: boolean) {
     const playing = this.playing?.level === levelId ? this.playing : undefined;
-    this.track('level_finish', {
+    const event = this.track('level_finish', {
       game: playing?.game ?? levelPage(this.catalog, `/adventure/${levelId}`)?.game,
       level: levelId,
       stars: stars ?? 0,
       count: mastered ? 1 : 0,
       seconds: playing ? this.roundSeconds() : undefined,
     });
+    this.lastFinish = event && { event, at: this.now() };
     this.endRound();
   }
 
   /** A round was lost: the losing fanfare played. */
   roundLost(kind: 'lose' | 'nearly' | 'time-up') {
+    // A lost race records its result first and plays the sad trombone after: one round, one
+    // outcome, so the finish just recorded becomes the loss, with its time and stars.
+    const last = this.lastFinish;
+    this.lastFinish = undefined;
+    if (last && this.now() - last.at < SAME_ROUND_MS) {
+      const index = this.queue.indexOf(last.event);
+      if (index >= 0) this.queue[index] = { ...last.event, name: 'level_lost', detail: kind };
+      return;
+    }
     const playing = this.playing;
     if (!playing) return;
     this.track('level_lost', {
@@ -234,11 +248,16 @@ export class UsageAnalytics {
     }
   }
 
-  private track(name: UsageEventName, fields: Omit<UsageEvent, 'name'> = {}) {
-    if (!this.started || !this.transport || this.declined()) return;
-    this.queue.push({ name, ...fields });
+  private track(
+    name: UsageEventName,
+    fields: Omit<UsageEvent, 'name'> = {},
+  ): UsageEvent | undefined {
+    if (!this.started || !this.transport || this.declined()) return undefined;
+    const event: UsageEvent = { name, ...fields };
+    this.queue.push(event);
     if (this.queue.length >= FLUSH_AT_EVENTS) this.flush();
     else this.timer ??= setTimeout(() => this.flush(), FLUSH_AFTER_MS);
+    return event;
   }
 
   private navigated(path: string) {

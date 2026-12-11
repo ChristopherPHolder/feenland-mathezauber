@@ -14,6 +14,7 @@ import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
+import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 import { BookTrail } from '../../core/schoolbook/book-trail';
 import { GameHeader } from '../../shared/game-header';
 import { CoachDialog, Icon } from '@feenland/ui';
@@ -115,6 +116,7 @@ export class NumberWallComponent {
   protected readonly sound = inject(PlaytestStore);
   private readonly audio = inject(GameAudio);
   private readonly progress = inject(ProgressService);
+  private readonly analytics = inject(UsageAnalytics);
   private readonly document = inject(DOCUMENT);
   protected readonly levels = levels;
   protected readonly paces = paces;
@@ -354,6 +356,7 @@ export class NumberWallComponent {
   }
   protected start(level: WallLevel) {
     this.audio.start('wall');
+    this.analytics.roundStarted();
     this.level.set(level);
     this.walls.set(generateWorld(level));
     this.wallIndex.set(0);
@@ -610,6 +613,9 @@ export class NumberWallComponent {
       mastered: starred === levels.length,
       stars: Math.min(3, starred),
     });
+    // The walls record progress themselves, not through CompletionService: tell the statistics
+    // the round ended, with this world's own rating.
+    this.analytics.roundFinished('number-wall', rating, starred === levels.length);
     this.trollProgress.set(undefined);
     this.phase.set('summary');
     this.audio.finish(rating);

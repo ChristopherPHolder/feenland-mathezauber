@@ -44,6 +44,11 @@ user agent.
 | `render_2d`    | `app-three-stage` could not run its 3D world                      | no-webgl / world-failed / context-lost       |
 | `error`        | the app's `ErrorHandler`                                          | name and message, URLs removed, 120 chars    |
 
+The Number Wall records progress itself, so it reports its finish (with the world's rating as
+stars) and its start straight to `UsageAnalytics`. A lost race records its result and then
+plays the losing fanfare: a loss within 3 seconds of a finish turns that finish into the loss,
+so each round has exactly one outcome.
+
 **Rounds.** A round starts when a level opens and again when the game's music first goes to
 intensity 1 (`GameMusic.play(…, 1)` or `intensity(1)`), so time spent in a level's menu is not
 counted. It ends with a finish or a loss. Active time counts only while the page is visible.

@@ -119,6 +119,45 @@ describe('Anonymous usage statistics', () => {
     ]);
   });
 
+  it('counts a race that records its result and then loses as one loss', async () => {
+    const { usage, router, events, wait } = setup();
+    usage.start();
+    await router.navigateByUrl('/adventure/crocodile-1');
+    wait(70);
+    usage.roundFinished('crocodile-1', 1, false);
+    wait(0.3);
+    usage.roundLost('lose');
+    await router.navigateByUrl('/games');
+    const outcomes = events().filter((event) => /^level_(finish|lost|quit)$/.test(event.name));
+    expect(outcomes).toEqual([
+      {
+        name: 'level_lost',
+        detail: 'lose',
+        game: croc.chapter.id,
+        level: 'crocodile-1',
+        stars: 1,
+        count: 0,
+        seconds: 70,
+      },
+    ]);
+  });
+
+  it('keeps a finish when a later round is lost', async () => {
+    const { usage, router, events, wait } = setup();
+    usage.start();
+    await router.navigateByUrl('/adventure/crocodile-1');
+    usage.roundFinished('crocodile-1', 3, true);
+    wait(5);
+    usage.roundStarted();
+    wait(40);
+    usage.roundLost('time-up');
+    const outcomes = events().filter((event) => /^level_(finish|lost)$/.test(event.name));
+    expect(outcomes.map((event) => [event.name, event.seconds])).toEqual([
+      ['level_finish', 0],
+      ['level_lost', 40],
+    ]);
+  });
+
   it('only counts time while the page is visible', async () => {
     const { usage, router, events, wait } = setup();
     usage.start();
