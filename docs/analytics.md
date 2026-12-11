@@ -1,0 +1,84 @@
+# Anonymous usage statistics
+
+The app counts how it is played without a consent banner. That only works because the
+statistics are anonymous and nothing is stored on or read from the device for them. Every
+change here has to keep it that way. Issue #509 has the reasoning.
+
+## How it works
+
+```
+app (core/analytics/usage-analytics.ts)
+  │  sendBeacon, batches of up to 20 events, every 4 s and when the page is hidden
+  ▼
+POST /api/events  (src/worker/index.ts, the only path that runs the Worker)
+  │  parseUsageBatch drops unknown events and fields, clamps numbers
+  ▼
+Workers Analytics Engine, dataset fun_math_usage (free tier, kept 3 months)
+```
+
+- `wrangler.jsonc` sends only `/api/*` to the Worker (`run_worker_first`). Every other request
+  is still a static file or the app's `index.html`.
+- `src/app/core/analytics/usage-events.ts` is the schema. The app and the Worker share it, so
+  the Worker stores only what is listed there.
+- `UsageAnalytics.start()` runs from `app.config.ts`. Nothing is sent in development, in tests
+  (`isDevMode()`), when the browser sends Global Privacy Control or Do Not Track, or after a
+  parent switches **Anonymous statistics** off in Settings.
+
+## What is recorded
+
+Every batch carries a random **visit id** that lives in memory for one open tab, plus the app
+version (commit), the UI language and a device class (phone, tablet or desktop, from the
+pointer type and the window size). The Worker adds the country Cloudflare reports and the
+browser family (chrome, safari, firefox, edge, other). It never keeps the IP address or the
+user agent.
+
+| Event          | Sent by                                                           | Fields                                       |
+| -------------- | ----------------------------------------------------------------- | -------------------------------------------- |
+| `visit`        | app start                                                         | entry page, referrer domain, installed (0/1) |
+| `page`         | every navigation                                                  | path (route and level ids only)              |
+| `level_open`   | navigating to `/adventure/<level>` or a lesson game               | game (catalog chapter id), level             |
+| `level_finish` | `CompletionService.finish`                                        | stars, mastered (0/1), active seconds        |
+| `level_lost`   | `GameMusic.lose()`, `nearly()`, `timeUp()`                        | lose / nearly / time-up, active seconds      |
+| `level_quit`   | leaving a level mid-round after 3+ active seconds                 | active seconds                               |
+| `setting`      | music, effects, calm motion or language switched during the visit | `music:off`, `language:de`…                  |
+| `render_2d`    | `app-three-stage` could not run its 3D world                      | no-webgl / world-failed / context-lost       |
+| `error`        | the app's `ErrorHandler`                                          | name and message, URLs removed, 120 chars    |
+
+The Number Wall records progress itself, so it reports its finish (with the world's rating as
+stars) and its start straight to `UsageAnalytics`. A lost race records its result and then
+plays the losing fanfare: a loss within 3 seconds of a finish turns that finish into the loss,
+so each round has exactly one outcome.
+
+**Rounds.** A round starts when a level opens and again when the game's music first goes to
+intensity 1 (`GameMusic.play(…, 1)` or `intensity(1)`), so time spent in a level's menu is not
+counted. It ends with a finish or a loss. Active time counts only while the page is visible.
+
+## Rules for new code
+
+- Never send anything a child typed (horse, dragon or room names), individual answers, saved
+  progress, or anything else that could recognise a child or a returning device.
+- Never keep an analytics id in cookies, localStorage, sessionStorage or IndexedDB. The one
+  stored value is the parent's opt-out, `feenland.statistics-off`.
+- Only report setting **changes** made during a visit, never the stored choices.
+- A new event or field goes into `usage-events.ts`, this page, the privacy notice
+  (`pages/privacy/privacy-text.ts`, all four languages) and `scripts/usage-stats.mjs`.
+
+## Reading the numbers
+
+```sh
+CLOUDFLARE_ANALYTICS_TOKEN=… vp run stats                  # last 7 days
+CLOUDFLARE_ANALYTICS_TOKEN=… node scripts/usage-stats.mjs --days 30
+```
+
+The token is a Cloudflare API token with **Account → Account Analytics → Read**, made at
+<https://dash.cloudflare.com/profile/api-tokens>. The wrangler login cannot read this API.
+
+In the dataset, blobs are: 1 event, 2 page, 3 game, 4 level, 5 detail, 6 visit, 7 app version,
+8 language, 9 device, 10 country, 11 browser. Doubles are: 1 seconds, 2 stars, 3 count. Weight
+counts by `_sample_interval`, because Cloudflare samples at high volume.
+
+## Limits
+
+These statistics count visits, not people. A child who plays on Monday and Tuesday is two
+visits, and nobody can tell they are the same child. Returning players, retention and players
+across devices need accounts (planned for later, kept separate from the statistics) or consent.

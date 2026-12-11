@@ -3,6 +3,7 @@ import {
   ApplicationConfig,
   ErrorHandler,
   inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import {
@@ -12,6 +13,7 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { UsageAnalytics } from './core/analytics/usage-analytics';
 import { WORLD_CATALOG } from './core/catalog';
 import { provideLevelBests, worlds } from './game-catalog';
 import { pageTransition } from './core/page-transition';
@@ -24,6 +26,8 @@ export const appConfig: ApplicationConfig = {
     provideLevelBests(),
     // A tab left open across a deploy loads the next page afresh instead of showing nothing.
     { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
+    // Anonymous, banner-free usage statistics (docs/analytics.md).
+    provideAppInitializer(() => inject(UsageAnalytics).start()),
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),

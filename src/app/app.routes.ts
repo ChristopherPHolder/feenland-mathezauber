@@ -8,6 +8,7 @@ import { GamesRoute } from './pages/games/games-route';
 import { HatcheryRoute } from './pages/hatchery/hatchery-route';
 import { WallRoute } from './pages/number-wall/wall-route';
 import { SettingsRoute } from './pages/settings/settings-route';
+import { PrivacyRoute } from './pages/privacy/privacy-route';
 import { LockRoute } from './pages/treasure-lock/lock-route';
 import { PotionRoute } from './pages/potions/potion-route';
 import { BakeryRoute } from './pages/bakery/bakery-route';
@@ -77,6 +78,7 @@ const pages: Routes = [
   },
   { path: 'hatchery', component: HatcheryRoute },
   { path: 'settings', component: SettingsRoute },
+  { path: 'privacy', component: PrivacyRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.
   { path: 'worlds', pathMatch: 'full', redirectTo: 'games' },
   {

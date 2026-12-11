@@ -1,4 +1,5 @@
 import { DestroyRef, effect, inject, Injectable, Injector, untracked } from '@angular/core';
+import { UsageAnalytics } from '../core/analytics/usage-analytics';
 import { AudioEngine, type Buses } from '../core/audio/audio-engine';
 import { Band } from '../core/audio/band';
 import * as stingers from '../core/audio/stingers';
@@ -21,6 +22,8 @@ import { theme, type ThemeName } from '../core/audio/themes';
 export class GameMusic {
   private readonly engine = inject(AudioEngine);
   private readonly injector = inject(Injector);
+  /** A round starting or being lost is also what the usage statistics count. */
+  private readonly analytics = inject(UsageAnalytics);
   private band?: Band;
   private current?: ThemeName;
   private wanted?: ThemeName;
@@ -69,12 +72,14 @@ export class GameMusic {
     if (this.current !== name) this.stopBand(0.5);
     this.sync();
     this.band?.setIntensity(this.hurried ? 2 : intensity);
+    if (intensity >= 1) this.analytics.roundStarted();
   }
 
   /** 0 calm, 1 playing, 2 excited. */
   intensity(level: number) {
     this.level = level;
     this.band?.setIntensity(this.hurried ? Math.max(2, level) : level);
+    if (level >= 1) this.analytics.roundStarted();
   }
 
   /** The last seconds of a timer: the band speeds up and plays everything it has. */
@@ -149,16 +154,19 @@ export class GameMusic {
 
   /** The sad trombone, for a race or duel that was lost. */
   lose(): number {
+    this.analytics.roundLost('lose');
     return this.sting((buses, at, tonic) => stingers.sadTrombone(buses, at, tonic));
   }
 
   /** A gentle "aww" for a round that ended without a win, softer than `lose`. */
   nearly(): number {
+    this.analytics.roundLost('nearly');
     return this.sting((buses, at, tonic) => stingers.nearly(buses, at, tonic));
   }
 
   /** An alarm bell and an "uh-oh" for a timer running out. */
   timeUp(): number {
+    this.analytics.roundLost('time-up');
     return this.sting((buses, at, tonic) => stingers.timeUp(buses, at, tonic));
   }
 

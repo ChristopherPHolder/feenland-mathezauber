@@ -88,6 +88,12 @@ footer {
   color: var(--muted);
   font-size: 13px;
 }
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: inherit;
+}
 .page {
   max-width: 1180px;
   margin: auto;
@@ -165,6 +171,9 @@ footer {
     flex-direction: column;
     text-align: center;
     font-size: 12px;
+  }
+  footer a {
+    align-self: center;
   }
   .page {
     padding: 28px 20px;
