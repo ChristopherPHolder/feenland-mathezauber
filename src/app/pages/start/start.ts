@@ -80,7 +80,7 @@ import { Players } from '../../core/players/players';
               [class.is-current]="player.id === players.active()"
               [disabled]="!!fetching()"
               (click)="play(player.id)"
-              [attr.aria-label]="t('playAs', { name: player.name || '…' })"
+              [attr.aria-label]="playerLabel(player)"
             >
               <ui-avatar [spec]="player.avatar ?? fallback(player.colour)" />
               <span class="name">{{ player.name || '…' }}</span>
@@ -175,6 +175,15 @@ export class Start {
 
   protected kidQuery(username: string) {
     return { ...this.nextQuery(), username };
+  }
+
+  /**
+   * "Play as Mia", plus "Playing now" on the current player's card: an accessible name must hold
+   * all of the card's visible words (WCAG 2.5.3, label in name).
+   */
+  protected playerLabel(player: { readonly id: string; readonly name: string }) {
+    const label = this.t('playAs', { name: player.name || '…' });
+    return player.id === this.players.active() ? `${label}. ${this.t('playingNow')}` : label;
   }
 
   protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {
