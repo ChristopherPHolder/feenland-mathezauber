@@ -774,18 +774,20 @@ function shuffle<T>(random: Random, items: readonly T[]): T[] {
   return copy;
 }
 /**
- * One question with four shuffled choices; avoids repeating `previous` twice in a row. A stretch
- * question comes from the harder end of the skill.
+ * One question with four shuffled choices. It avoids the sums in `avoid`: the one just asked, so
+ * nothing repeats twice in a row, and missed ones still waiting to come back. A stretch question
+ * comes from the harder end of the skill.
  */
 export function raceQuestion(
   skill: RaceSkill,
   random: Random = Math.random,
-  previous?: string,
+  avoid: string | readonly string[] = [],
   stretch = false,
 ): RaceQuestion {
+  const avoided = typeof avoid === 'string' ? [avoid] : avoid;
   const draw = () => (stretch ? stretchFact(random, skill) : fact(random, skill));
   let next = draw();
-  for (let tries = 0; tries < 6 && next.text === previous; tries++) next = draw();
+  for (let tries = 0; tries < 6 && avoided.includes(next.text); tries++) next = draw();
   return questionFor(next, skill, random);
 }
 /** A sum asked again, with fresh near misses in a new order so the place is not remembered. */
