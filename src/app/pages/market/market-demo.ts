@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
 import { MONEY_LOOK } from './market-frame';
 import type { MarketSkill } from './market-levels';
@@ -332,6 +333,7 @@ const trackX = (n: number) => 30 + n * 26;
 })
 export class MarketDemo {
   private readonly i = inject(LocaleService);
+  private readonly hero = inject(Hero).words;
   readonly film = input.required<Film>();
   /** The turn on screen uses the usual numbers: show the other set. */
   readonly alternate = input(false);
@@ -372,7 +374,7 @@ export class MarketDemo {
   });
 
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
-    return marketText(this.i.locale(), key, values);
+    return marketText(this.i.locale(), this.hero(), key, values);
   }
   protected money(euros: number) {
     return formatMoney(euros * EURO, this.i.locale());

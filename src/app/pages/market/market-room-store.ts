@@ -18,7 +18,7 @@ import { MarketScores } from './market-scores';
 const KEY = 'feenland.market-room.v1';
 
 /**
- * Lumi's treehouse room: how many of each treat she owns and where the child put them. The
+ * The hero's treehouse room: how many of each treat they owns and where the child put them. The
  * treats themselves come from the market's shelf (`MarketScores`); this store only adds the
  * copies and the arrangement, and keeps both on the device.
  */
@@ -31,7 +31,7 @@ export class RoomStore {
     ...parseRoomSave(stored),
   }));
 
-  /** Every item Lumi owns, in the order she first bought each treat. */
+  /** Every item the hero owns, in the order they first bought each treat. */
   readonly owned = computed(() => ownedItems(this.scores.shelf(), this.save().counts));
   /** What stands on each spot. */
   readonly placed = computed(() => keepOwned(this.save().placed, this.owned()));

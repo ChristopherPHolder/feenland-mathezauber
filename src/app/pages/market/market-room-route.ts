@@ -5,12 +5,12 @@ import { routeShellStyles } from '../../shared/loading/route-shell';
 import { WorldLoader } from '../../shared/three/three-stage';
 import { MarketRoom } from './market-room';
 
-/** The market's small loading scene: a coin flips into Lumi's basket. */
+/** The market's small loading scene: a coin flips into the hero's basket. */
 const loaderScene: WorldLoader<null> | undefined = () =>
   import('./market-loader-world').then((m) => m.MarketLoaderWorld);
 
 /**
- * Lumi's treehouse room. Like the market's levels, the route commits on the tap and shows this
+ * The hero's treehouse room. Like the market's levels, the route commits on the tap and shows this
  * shell at once; the room's own code downloads inside the `@defer` block.
  */
 @Component({

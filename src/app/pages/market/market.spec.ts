@@ -1,4 +1,5 @@
 import { seeded } from '../../core/random';
+import { heroTable } from '../../core/players/hero-words';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -21,7 +22,8 @@ function step(fixture: ComponentFixture<unknown>, ms: number) {
   }
 }
 
-const en = marketTranslations.en;
+/** The test player, Mia, did not say girl or boy. */
+const en = heroTable(marketTranslations.en, { name: 'Mia', gender: null });
 
 interface Internals {
   random: () => number;
@@ -203,7 +205,7 @@ describe('The Fairy Market', () => {
       en.errandThanks.replace('{friend}', 'Hazel'),
     );
     expect(localStorage.getItem('feenland.market-errands.v1')).toContain('bruno');
-    // Both cookies come into Lumi's room as their own copies.
+    // Both cookies come into the hero's room as their own copies.
     expect(TestBed.inject(RoomStore).owned()).toEqual(
       expect.arrayContaining(['cookie-1', 'cookie-2']),
     );
@@ -212,7 +214,7 @@ describe('The Fairy Market', () => {
     expect(root.querySelector('#errand-bruno .sticker')).toBeTruthy();
   });
 
-  it('shows the level card with the tip, the timer choice and Lumi’s empty shelf', () => {
+  it('shows the level card with the tip, the timer choice and Mia’s empty shelf', () => {
     const fixture = setup('market-1');
     const text = element(fixture).textContent!;
     expect(text).toContain(en.coinByCoin);
@@ -274,7 +276,7 @@ describe('The Fairy Market', () => {
     expect(text).toContain(en.receipt);
     expect(element(fixture).querySelectorAll('.receipt li')).toHaveLength(7);
     expect(TestBed.inject(MarketScores).shelf().length).toBeGreaterThan(0);
-    expect(text).toContain('New on Lumi’s shelf');
+    expect(text).toContain('New on Mia’s shelf');
     expect(element(fixture).querySelector('.outcome .room-link')?.getAttribute('href')).toBe(
       '/adventure/market-room?from=market-1',
     );
@@ -420,7 +422,7 @@ describe('The Fairy Market', () => {
     const fixture = setup('market-8');
     start(fixture);
     const turn = current(fixture);
-    expect(element(fixture).querySelector('.ask')!.textContent).toContain('Lumi pays with €10');
+    expect(element(fixture).querySelector('.ask')!.textContent).toContain('Mia pays with €10');
     type(fixture, 10);
     expect(status(fixture)).toBe(en.changePaid);
     type(fixture, (1000 - turn.price) / 100);
@@ -428,7 +430,7 @@ describe('The Fairy Market', () => {
     expect(internals(fixture).round().phase).toBe('solved');
   });
 
-  it('lets Lumi count out change at the till on level 10', () => {
+  it('lets Mia count out change at the till on level 10', () => {
     const fixture = setup('market-10');
     start(fixture);
     for (let index = 0; index < 7; index++) {

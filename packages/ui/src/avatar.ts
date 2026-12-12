@@ -9,6 +9,12 @@ import { UNICORN } from './avatar/unicorn';
 
 export { AVATAR_CREATURES, AVATAR_HATS } from './avatar/spec';
 export type { AvatarCreature, AvatarHat, AvatarSpec } from './avatar/spec';
+/** The shades an avatar's two colours give, so a 3D hero is painted like its portrait. */
+export {
+  mix as mixColour,
+  palette as avatarPalette,
+  type Palette as AvatarPalette,
+} from './avatar/paint';
 
 /** A happy bounce, or standing still. */
 export type AvatarMood = 'idle' | 'cheer';

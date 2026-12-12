@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { Fraction } from './fractions';
 
 const en = {
@@ -22,8 +23,10 @@ const en = {
   title: 'The Fairy Picnic',
   level: 'Level {n} of {total}',
   allLevels: 'All picnic levels',
-  story:
-    'Lumi’s friends are having a picnic in the meadow, and everything has to be shared fairly. Cheeky ants keep sneaking in!',
+  story: heroLine(
+    '{name}’s friends are having a picnic in the meadow, and everything has to be shared fairly. Cheeky ants keep sneaking in!',
+    'Your friends are having a picnic in the meadow, and everything has to be shared fairly. Cheeky ants keep sneaking in!',
+  ),
   trickTitle: 'Today’s picnic',
   tip1: 'Two friends, one pie: cut it into two pieces of the same size.',
   tip2: 'Four friends: cut it in half, then halve the halves.',
@@ -204,8 +207,10 @@ const de: Messages = {
   title: 'Das Feenpicknick',
   level: 'Level {n} von {total}',
   allLevels: 'Alle Picknick-Level',
-  story:
-    'Lumis Freunde machen ein Picknick auf der Wiese, und alles muss gerecht geteilt werden. Freche Ameisen schleichen sich immer wieder heran!',
+  story: heroLine(
+    'Die Freunde von {name} machen ein Picknick auf der Wiese, und alles muss gerecht geteilt werden. Freche Ameisen schleichen sich immer wieder heran!',
+    'Deine Freunde machen ein Picknick auf der Wiese, und alles muss gerecht geteilt werden. Freche Ameisen schleichen sich immer wieder heran!',
+  ),
   trickTitle: 'Heute beim Picknick',
   tip1: 'Zwei Freunde, ein Kuchen: Schneide ihn in zwei gleich große Stücke.',
   tip2: 'Vier Freunde: Halbiere den Kuchen und halbiere die Hälften noch mal.',
@@ -383,8 +388,10 @@ const es: Messages = {
   title: 'El picnic de las hadas',
   level: 'Nivel {n} de {total}',
   allLevels: 'Todos los niveles del picnic',
-  story:
-    'Los amigos de Lumi hacen un picnic en el prado y hay que repartirlo todo de forma justa. ¡Unas hormigas traviesas no paran de acercarse!',
+  story: heroLine(
+    'Los amigos de {name} hacen un picnic en el prado y hay que repartirlo todo de forma justa. ¡Unas hormigas traviesas no paran de acercarse!',
+    'Tus amigos hacen un picnic en el prado y hay que repartirlo todo de forma justa. ¡Unas hormigas traviesas no paran de acercarse!',
+  ),
   trickTitle: 'El picnic de hoy',
   tip1: 'Dos amigos, una tarta: córtala en dos trozos iguales.',
   tip2: 'Cuatro amigos: córtala por la mitad y luego cada mitad otra vez.',
@@ -562,8 +569,10 @@ const fr: Messages = {
   title: 'Le pique-nique des fées',
   level: 'Niveau {n} sur {total}',
   allLevels: 'Tous les niveaux du pique-nique',
-  story:
-    'Les amis de Lumi pique-niquent dans le pré, et tout doit être partagé de façon juste. Des fourmis coquines n’arrêtent pas de s’approcher !',
+  story: heroLine(
+    'Les amis de {name} pique-niquent dans le pré, et tout doit être partagé de façon juste. Des fourmis coquines n’arrêtent pas de s’approcher !',
+    'Tes amis pique-niquent dans le pré, et tout doit être partagé de façon juste. Des fourmis coquines n’arrêtent pas de s’approcher !',
+  ),
   trickTitle: 'Le pique-nique du jour',
   tip1: 'Deux amis, une tarte : coupe-la en deux morceaux de même taille.',
   tip2: 'Quatre amis : coupe-la en deux, puis coupe chaque moitié en deux.',
@@ -724,11 +733,13 @@ export const picnicTranslations: Record<Locale, Messages> = { en, de, es, fr };
 
 export function picnicText(
   locale: Locale,
+  hero: HeroWords,
   key: PicnicMessageKey,
   values: Record<string, string | number> = {},
 ): string {
-  return picnicTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in values ? String(values[name]) : match,
+  return heroText(picnicTranslations[locale][key], hero).replace(
+    /\{(\w+)\}/g,
+    (match, name: string) => (name in values ? String(values[name]) : match),
   );
 }
 

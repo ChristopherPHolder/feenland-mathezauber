@@ -32,19 +32,20 @@ import {
 } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
+import { LUMI_AVATAR } from '../../core/players/hero';
 import { MarketFrame, MONEY_LOOK } from './market-frame';
 import { GOOD_IDS, GoodId } from './market-levels';
 import {
   buildCustomer,
   buildGood,
-  buildLumi,
+  buildBasket,
   buildMoney,
   buildOlli,
   buildPriceTag,
   COIN_RADIUS,
   CustomerModel,
   Kit,
-  Lumi,
   moneyWidth,
   NOTE_SIZE,
   Olli,
@@ -61,9 +62,9 @@ const TAG_AT = new Vector3(1.68, TOP, 0.42);
 const TILL_AT = new Vector3(-1.72, TOP, 0.3);
 const TRAY_AT = new Vector3(-0.42, TOP, 0.42);
 const OLLI_AT = new Vector3(-0.45, 0.22, -0.62);
-const LUMI_AT = new Vector3(2.55, 0.78, 0.78);
-/** The role swap: Lumi floats behind the counter at the till, Olli watches by the window. */
-const LUMI_TILL = new Vector3(-0.45, 0.86, -0.5);
+const HERO_AT = new Vector3(2.55, 0.78, 0.78);
+/** The role swap: the hero floats behind the counter at the till, Olli watches by the window. */
+const HERO_TILL = new Vector3(-0.45, 0.86, -0.5);
 const OLLI_ASIDE = new Vector3(-1.85, 0.22, -1.45);
 /** The customer stands on a little wooden step so they can see over the counter. */
 const STEP_HEIGHT = 0.42;
@@ -75,7 +76,7 @@ const CHANGE_AT = new Vector3(-1.3, TOP, 0.74);
 
 /**
  * Paying with a note and getting change (shopper role), in seconds after `pays`: the note goes
- * into the till, Olli counts the change out one coin at a time, then it slides over to Lumi's
+ * into the till, Olli counts the change out one coin at a time, then it slides over to the hero's
  * basket. The treat still flies as in `PAY_SECONDS`.
  */
 export const CHANGE_SECONDS = {
@@ -84,7 +85,7 @@ export const CHANGE_SECONDS = {
   /** The first change coin lands on the counter; the others follow this far apart. */
   firstCoin: 0.8,
   coinGap: 0.15,
-  /** The change starts sliding to Lumi (later if there are more than four pieces). */
+  /** The change starts sliding to the hero (later if there are more than four pieces). */
   slide: 1.3,
   /** It is in her basket. */
   done: 1.75,
@@ -108,7 +109,7 @@ const TRAY_LEAN = -0.95;
 const TREE_CENTRE = new Vector3(0, 0, 1.2);
 const TREE_RADIUS = 4.6;
 
-/** Where treats sit in Lumi's basket, most visible first. */
+/** Where treats sit in the hero's basket, most visible first. */
 const BASKET_SLOTS: readonly (readonly [number, number, number])[] = [
   [0.0, 0.06, 0.08],
   [-0.1, 0.03, 0.01],
@@ -130,7 +131,7 @@ export const PAY_SECONDS = {
   /** The treat starts its hop into the basket (or back to the shelf). */
   lift: 0.5,
   /**
-   * It lands; Lumi does a little hop. With two or three treats they leave 0.08 s apart from
+   * It lands; the hero does a little hop. With two or three treats they leave 0.08 s apart from
    * 0.45 s and the last one lands by about 1.23 s.
    */
   landed: 1.2,
@@ -198,8 +199,8 @@ interface Flight {
   readonly keep?: boolean;
   /** Coins and notes keep their face to the child instead of spinning. */
   readonly flat?: boolean;
-  /** A treat (or, at Lumi's till, the change) on its way into someone's basket. */
-  readonly into?: 'lumi' | 'customer';
+  /** A treat (or, at the hero's till, the change) on its way into someone's basket. */
+  readonly into?: 'hero' | 'customer';
   /** Runs once when it lands. */
   readonly land?: () => void;
 }
@@ -247,9 +248,9 @@ function barkTexture(): CanvasTexture {
 
 /**
  * The Fairy Market in 3D: the inside of a hollow tree with a wooden counter, Olli the otter
- * behind it with his brass till, Lumi floating at the end with her basket, shelves of treats,
+ * behind it with his brass till, the hero floating at the end with the basket, shelves of treats,
  * a round window whose sky turns to sunset, lanterns that glow gold for Lucky Shopper and
- * Lumi's own little shelf filling up with everything she ever bought.
+ * The hero's own little shelf filling up with everything ever bought.
  *
  * It only draws the frame: the treat with its price tag, the coins on the tray, and short
  * scenes for each event (a coin drops in, the till rings and the treat hops into the basket,
@@ -258,7 +259,11 @@ function barkTexture(): CanvasTexture {
 export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   private readonly kit = new Kit();
   private readonly olli: Olli;
-  private readonly lumi: Lumi;
+  private hero: HeroModel;
+  private heroKey = '';
+  /** The hero's wicker basket; it moves to a new hero if the look changes. */
+  private readonly basket: Group;
+  private readonly basketItems: Group;
   private readonly tag: PriceTag;
   private readonly tray = new Group();
   private readonly till = new Group();
@@ -269,7 +274,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   private readonly lights: InstancedMesh;
   private readonly warm = new PointLight('#ffcf85', 1.4, 9, 1.5);
   private readonly shelfSlots: Vector3[] = [];
-  private readonly lumiShelf = new Group();
+  private readonly heroShelf = new Group();
   private readonly sparkles = new Group();
   private readonly confetti: InstancedMesh;
   private readonly confettiSeeds: {
@@ -293,12 +298,12 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   /** Tags on the counter's edge, one per treat in a row. */
   private readonly edgeTags: PriceTag[] = [];
   private goodCount = 1;
-  /** When the last treat lands in the basket: Lumi hops then. */
+  /** When the last treat lands in the basket: the hero hops then. */
   private hopAt = -10;
   private role: MarketFrame['role'] = 'shopper';
   private narrow = false;
-  /** Where Lumi floats when nothing moves her, so her bob starts there. */
-  private lumiBaseY = LUMI_AT.y;
+  /** Where the hero floats when nothing moves it, so its bob starts there. */
+  private heroBaseY = HERO_AT.y;
   private customer: CustomerModel | null = null;
   private readonly customerAt = new Vector3();
   private customerEnterAt = -10;
@@ -387,7 +392,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       this.scene.add(bar);
     }
 
-    // Shelves of treats on the back wall, and Lumi's own shelf under the window.
+    // Shelves of treats on the back wall, and the hero's own shelf under the window.
     const plank = roundedBox(2.4, 0.08, 0.42, 0.03);
     const shelfWood = kit.mat('#c08a58');
     const stock: GoodId[] = [
@@ -436,16 +441,16 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
         }
       }
     }
-    const lumiAt = this.onWall(-2.35, 0, 0.25);
+    const heroAt = this.onWall(-2.35, 0, 0.25);
     for (const y of [1.45, 1.92]) {
       const board = new Mesh(roundedBox(1.5, 0.07, 0.36, 0.03), kit.mat('#d9a066'));
-      board.position.copy(lumiAt.position).setY(y);
-      board.rotation.y = lumiAt.angle;
+      board.position.copy(heroAt.position).setY(y);
+      board.rotation.y = heroAt.angle;
       this.scene.add(board);
     }
-    this.lumiShelf.position.set(lumiAt.position.x, 0, lumiAt.position.z);
-    this.lumiShelf.rotation.y = lumiAt.angle;
-    this.scene.add(this.lumiShelf);
+    this.heroShelf.position.set(heroAt.position.x, 0, heroAt.position.z);
+    this.heroShelf.rotation.y = heroAt.angle;
+    this.scene.add(this.heroShelf);
 
     // A string of fairy lights along the top and two hanging lanterns.
     const bulbs = 26;
@@ -564,11 +569,13 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       this.scene.add(edge.root);
     }
 
-    // Lumi floats at the end of the counter with her basket.
-    this.lumi = buildLumi(kit);
-    this.lumi.root.position.copy(LUMI_AT);
-    this.lumi.root.rotation.y = -0.45;
-    this.scene.add(this.lumi.root);
+    // The hero floats (or rides a cloud) at the end of the counter with the basket.
+    const basket = buildBasket(kit);
+    this.basket = basket.root;
+    this.basketItems = basket.items;
+    this.hero = this.dressHero(LUMI_AVATAR);
+    this.hero.root.position.copy(HERO_AT);
+    this.hero.root.rotation.y = -0.45;
     // The customer's step, for the role swap.
     this.step = new Mesh(roundedBox(0.66, STEP_HEIGHT, 0.56, 0.06), kit.mat('#b97a45'));
     this.step.visible = false;
@@ -629,16 +636,40 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       new Vector3(-2.1, 0.45, 0.8),
       new Vector3(-0.5, 2.7, -0.6),
       new Vector3(-2.35, 2.2, 0.5),
-      // Lumi's side: placed in `layout`, closer in on narrow screens.
+      // The hero's side: placed in `layout`, closer in on narrow screens.
       new Vector3(),
       new Vector3(),
     ];
+  }
+
+  /**
+   * Builds the hero for `spec` unless it already is that look: the player's own creature, in
+   * the old one's place, with the basket moved over into its hands.
+   */
+  private dressHero(spec: MarketFrame['hero']): HeroModel {
+    const key = JSON.stringify(spec);
+    if (key === this.heroKey) return this.hero;
+    this.heroKey = key;
+    const old = this.hero as HeroModel | undefined;
+    const hero = buildHero(this.kit, spec);
+    if (old) {
+      hero.root.position.copy(old.root.position);
+      hero.root.rotation.copy(old.root.rotation);
+      hero.root.scale.copy(old.root.scale);
+      old.root.removeFromParent();
+    }
+    hero.hold.add(this.basket);
+    hero.arms[0].rotation.set(-0.7, 0, -0.15);
+    this.scene.add(hero.root);
+    this.hero = hero;
+    return hero;
   }
 
   setState(frame: MarketFrame) {
     const now = this.elapsed;
     const previous = this.frame;
     this.frame = frame;
+    this.dressHero(frame.hero);
     const shopping = frame.phase === 'shop';
 
     if (frame.role !== this.role) {
@@ -736,7 +767,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.popAt = popAt;
     // An empty counter (Shop Day, before picking) keeps the one-treat framing.
     if (Math.max(1, ids.length) !== this.goodCount) {
-      // Lumi makes room for a row of treats, so the camera reframes.
+      // The hero makes room for a row of treats, so the camera reframes.
       this.goodCount = Math.max(1, ids.length);
       if (this.width > 1) this.layout(this.width / this.height);
     }
@@ -766,9 +797,9 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     const till = this.role === 'till' && !!this.customer;
     const putBack = frame.outcome === 'putBack';
     const basket = new Vector3();
-    (till ? this.customer!.basketItems : this.lumi.basketItems).getWorldPosition(basket);
+    (till ? this.customer!.basketItems : this.basketItems).getWorldPosition(basket);
     basket.y += 0.08;
-    // The coins on the tray go into the till, or, at Lumi's till, over to the customer.
+    // The coins on the tray go into the till, or, at the hero's till, over to the customer.
     this.pieces.forEach((piece, index) => {
       if (!till || putBack) {
         this.paying.push({ mesh: piece.mesh, from: piece.mesh.position.clone() });
@@ -834,7 +865,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
         start,
         end,
         lift: 0.9 + index * 0.1,
-        into: putBack ? undefined : till ? 'customer' : 'lumi',
+        into: putBack ? undefined : till ? 'customer' : 'hero',
         land: till && !putBack ? () => this.addToCustomerBasket(id) : undefined,
       });
       if (!putBack) this.hopAt = Math.max(this.hopAt, end);
@@ -843,12 +874,12 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
 
   /**
    * Olli counts the change out of the drawer onto the counter, one piece after another, and
-   * then it all slides over into Lumi's basket.
+   * then it all slides over into the hero's basket.
    */
   private countChange(values: readonly Denomination[], base: number) {
     const drawer = this.till.localToWorld(new Vector3(0, 0.16, 0.42));
     const basket = new Vector3();
-    this.lumi.basketItems.getWorldPosition(basket);
+    this.basketItems.getWorldPosition(basket);
     basket.y += 0.1;
     const scale = 0.85;
     let x = CHANGE_AT.x;
@@ -914,7 +945,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     });
   }
 
-  /** At Lumi's till: the animal who is buying, walking in when a new one comes. */
+  /** At the hero's till: the animal who is buying, walking in when a new one comes. */
   private syncCustomer(frame: MarketFrame, previous: MarketFrame | undefined, now: number) {
     const kind = this.role === 'till' ? frame.customer : null;
     if (kind === (this.customer?.kind ?? null)) {
@@ -953,29 +984,29 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   }
 
   /**
-   * Puts everyone in their place for the role: Lumi at the end of the counter with Olli at his
-   * till, or Lumi at the till with Olli watching by the window and the customer on their step.
+   * Puts everyone in their place for the role: the hero at the end of the counter with Olli at his
+   * till, or the hero at the till with Olli watching by the window and the customer on their step.
    * A row of treats or a narrow board moves the spot at the end of the counter.
    */
   private placeCast() {
     const row = this.goodCount > 1;
     const spot = new Vector3(
-      this.narrow ? (row ? 2.5 : 2.05) : row && this.goodCount > 2 ? 2.75 : LUMI_AT.x,
-      LUMI_AT.y,
-      this.narrow ? (row ? 1.0 : 1.2) : LUMI_AT.z,
+      this.narrow ? (row ? 2.5 : 2.05) : row && this.goodCount > 2 ? 2.75 : HERO_AT.x,
+      HERO_AT.y,
+      this.narrow ? (row ? 1.0 : 1.2) : HERO_AT.z,
     );
     const till = this.role === 'till';
-    this.lumi.root.position.copy(till ? LUMI_TILL : spot);
-    this.lumi.root.rotation.y = till ? 0 : -0.45;
-    this.lumi.root.scale.setScalar(till ? 1.12 : 1);
-    this.lumi.basket.visible = !till;
-    this.lumiBaseY = this.lumi.root.position.y;
+    this.hero.root.position.copy(till ? HERO_TILL : spot);
+    this.hero.root.rotation.y = till ? 0 : -0.45;
+    this.hero.root.scale.setScalar(till ? 1.12 : 1);
+    this.basket.visible = !till;
+    this.heroBaseY = this.hero.root.position.y;
     this.olli.root.position.copy(till ? OLLI_ASIDE : OLLI_AT);
     this.olli.root.rotation.y = till ? 0.45 : 0;
     this.customerAt.set(spot.x, STEP_HEIGHT, spot.z + 0.1);
     this.step.position.set(spot.x, STEP_HEIGHT / 2, spot.z + 0.1);
     this.customer?.root.position.copy(this.customerAt);
-    // The customer and their step need a little more room than Lumi.
+    // The customer and their step need a little more room than the hero.
     const right = spot.x + (till ? 0.6 : 0.45);
     this.frameBox[3].set(right, till ? STEP_HEIGHT : 0.45, spot.z + (till ? 0.1 : 0));
     this.frameBox[4].set(right, 2.25, spot.z);
@@ -1016,18 +1047,18 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.pieces = next;
   }
 
-  /** Lumi's basket shows the treats bought this round, once they have landed. */
+  /** The hero's basket shows the treats bought this round, once they have landed. */
   private syncBasket() {
     const frame = this.frame;
     if (!frame) return;
     const flying = this.flights.filter(
-      (flight) => flight.into === 'lumi' && this.elapsed < flight.end,
+      (flight) => flight.into === 'hero' && this.elapsed < flight.end,
     ).length;
     const shown = frame.basket.slice(0, Math.max(0, frame.basket.length - flying)).slice(-6);
     const key = shown.join(',');
     if (key === this.basketKey) return;
     this.basketKey = key;
-    const items = this.lumi.basketItems;
+    const items = this.basketItems;
     for (const child of [...items.children]) child.removeFromParent();
     // The newest treat sits on top at the front; older ones settle behind it.
     [...shown].reverse().forEach((id, index) => {
@@ -1042,13 +1073,13 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
 
   private fillShelf(count: number) {
     this.shelfCount = count;
-    for (const child of [...this.lumiShelf.children]) child.removeFromParent();
+    for (const child of [...this.heroShelf.children]) child.removeFromParent();
     GOOD_IDS.slice(0, Math.max(0, Math.min(12, count))).forEach((id, index) => {
       const good = buildGood(this.kit, id);
       const row = Math.floor(index / 6);
       good.scale.setScalar(0.38);
       good.position.set(-0.6 + (index % 6) * 0.24, (row ? 1.45 : 1.92) + 0.04, 0.03);
-      this.lumiShelf.add(good);
+      this.heroShelf.add(good);
     });
   }
 
@@ -1119,7 +1150,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.camera.clearViewOffset();
     super.layout(aspect);
     const { width, height } = this;
-    // On narrow boards Lumi (or the customer) stands in front of the counter's end, so the
+    // On narrow boards the hero (or the customer) stands in front of the counter's end, so the
     // shop can come closer.
     this.narrow = aspect < 1.45;
     this.placeCast();
@@ -1164,12 +1195,12 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     const tillRole = this.role === 'till';
     const bought = this.payOutcome === 'bought';
     const cheering = cheer >= 0 && cheer < 2.4 ? Math.sin(clamp01(cheer / 2.4) * Math.PI) : 0;
-    // At Lumi's till, everyone is glad when a customer pays.
+    // At the hero's till, everyone is glad when a customer pays.
     const glad =
       tillRole && bought && pay >= 0.9 && pay < 2.1 ? Math.sin(((pay - 0.9) / 1.2) * Math.PI) : 0;
     const slipping = slip >= 0 && slip < 0.9 ? Math.sin(clamp01(slip / 0.9) * Math.PI) : 0;
 
-    // Olli: a gentle bob, reaching for the till, a kind head shake, arms up to cheer. When Lumi
+    // Olli: a gentle bob, reaching for the till, a kind head shake, arms up to cheer. When the hero
     // works the till he only watches proudly and cheers.
     const olli = this.olli;
     olli.body.position.y = calm ? 0 : Math.sin(t * 1.7) * 0.02;
@@ -1193,32 +1224,32 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       !tillRole && slipping ? 0.1 * slipping : calm ? 0 : Math.sin(t * 0.9) * 0.03;
     if (olliCheer && !calm) olli.body.position.y += Math.abs(Math.sin(t * 6)) * 0.08 * olliCheer;
 
-    // Lumi: floating, wings fluttering, a hop when a treat lands, a spin for the cheer. At the
+    // The hero: floating, wings fluttering, a hop when a treat lands, a spin for the cheer. At the
     // till she reaches for the drawer and shrugs kindly at a slip.
-    const lumi = this.lumi;
+    const hero = this.hero;
     const hopLength = PAY_SECONDS.done - PAY_SECONDS.landed;
     const hop =
       bought && t > this.hopAt && t < this.hopAt + hopLength
         ? Math.sin(((t - this.hopAt) / hopLength) * Math.PI)
         : 0;
-    lumi.root.position.y =
-      this.lumiBaseY +
+    hero.root.position.y =
+      this.heroBaseY +
       (calm ? 0 : Math.sin(t * 2.1) * 0.05) +
       (tillRole ? 0 : hop * 0.22) +
       cheering * 0.15;
-    lumi.body.rotation.y =
+    hero.body.rotation.y =
       cheer >= 0 && cheer < 1.2 && !calm ? smooth(cheer / 1.2) * Math.PI * 2 : 0;
     const shrug = tillRole ? slipping : 0;
-    lumi.head.rotation.z = shrug * 0.2 + (calm ? 0 : Math.sin(t * 1.3) * 0.06);
+    hero.head.rotation.z = shrug * 0.2 + (calm ? 0 : Math.sin(t * 1.3) * 0.06);
     if (tillRole) {
       const reach = pay >= 0 && pay < 0.9 ? Math.sin(clamp01(pay / 0.9) * Math.PI) : 0;
-      lumi.arms[0].rotation.set(
+      hero.arms[0].rotation.set(
         -reach * 0.5,
         0,
         -0.25 - reach * 0.9 - shrug * 0.9 - cheering * 2.4,
       );
-    } else lumi.arms[0].rotation.set(-0.7, 0, -0.15);
-    lumi.arms[1].rotation.z =
+    } else hero.arms[0].rotation.set(-0.7, 0, -0.15);
+    hero.arms[1].rotation.z =
       0.25 + shrug * 0.9 + cheering * 2.4 + (calm ? 0 : Math.sin(t * 8) * 0.2 * cheering);
 
     // The customer hops in on a new turn, hops for joy when the treat lands, waves, tilts their
@@ -1244,11 +1275,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       customer.head.rotation.z = slipping ? 0.35 * slipping : calm ? 0 : Math.sin(t * 1.1) * 0.04;
       customer.tail.rotation.y = calm ? 0 : Math.sin(t * (3 + joy * 8)) * (0.15 + joy * 0.3);
     }
-    const flap = calm ? 0 : Math.sin(t * 16) * 0.35;
-    lumi.wings.forEach((wing, index) => {
-      const side = index < 2 ? -1 : 1;
-      wing.rotation.y = side * (0.55 + flap);
-    });
+    hero.animate(t, calm, cheering);
 
     // The tray: new coins drop in, pieces glide to their places, and wobble on a slip.
     for (const piece of this.pieces) {

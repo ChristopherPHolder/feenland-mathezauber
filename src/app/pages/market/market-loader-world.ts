@@ -33,7 +33,7 @@ export function tossPhase(t: number) {
 }
 
 /**
- * The market's loading scene: a gold coin flips through the air and drops into Lumi's wicker
+ * The market's loading scene: a gold coin flips through the air and drops into the hero's wicker
  * basket, which already holds an apple and a cupcake; the basket gives a happy bounce and the
  * next coin comes. Under calm motion it holds one posed frame with the coin mid-air.
  */

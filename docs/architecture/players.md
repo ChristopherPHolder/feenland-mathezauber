@@ -132,3 +132,37 @@ A device a grown-up set up for a class (see accounts.md, "Classroom devices in t
 `feenland.device.classroom`: the device token and the last class list. "Who's playing?" then
 shows the class: a child taps their face, then their pictures. Just try it and new guests are
 not offered there. Each child who logs in becomes a player on the device as above.
+
+## The hero
+
+Phase 2 of #514: the player is the hero of the Fairy Market and rides in the Unicorn Race, where
+Lumi used to be. With no player (specs, a page opened before the registry exists) the hero is
+Lumi again: the fairy in mint and gold, under the name the text gives her.
+
+- **`Hero`** (`core/players/hero.ts`, `@Service`) gives the hero as signals: `name` (null in a
+  trial or when blank), `gender`, `words` (both, for text), `avatar` (the player's avatar, a
+  default one in their colour, or `LUMI_AVATAR`) and `creature`. `storedHeroLook(storage)` reads
+  the same look straight from storage for code that runs before Angular, such as loader scenes.
+- **Hero lines** (`core/players/hero-words.ts`): a message about the hero is one string with two
+  forms, `heroLine(named, you)`. The named form says `{name}` and picks gendered words with
+  `{girl word|boy word}`; the you form talks to the child (you, du, tú, tu). A trial has no
+  name, so it always gets the you form; a player who did not say girl or boy gets the named form
+  only for lines without a `{…|…}` choice, so the game never guesses. German possessives use
+  "von {name}" so names ending in s or x stay right. `LocaleService.messages` and each market
+  text function (`marketText(locale, hero, key)` and friends) tell the lines with
+  `heroTable`/`heroText`; `heroLineProblems` checks every table in the specs. The market's
+  read-aloud says the same words, so it says the player's name.
+- **In 2D** the market's shop, the room's flat picture and the piggy bank draw the hero with
+  `ui-avatar`.
+- **In 3D** `shared/three/hero` builds the avatar as a creature from a world's `Kit`
+  (`shared/three/toy-kit.ts`): `buildHero(kit, spec)` gives a fairy (Lumi's model in the
+  player's colours: dress = body, hair and wing tint = accent), a unicorn, a dragon or an otter,
+  all with the same rig (`root`, `body`, `head`, shoulder and hip pivots, `hold` for a basket,
+  `animate(t, calm, lively)`, `sit()`) and any of the avatar hats. Fairies and dragons fly; the
+  unicorn and the otter ride a little cloud. Shapes are baked per look and shared, so a world
+  with two heroes builds them once and frees them with its kit. The market and room worlds take
+  the look from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes.
+- **The race**: `buildRider(kit, spec, RIDER_SCALE)` sits the hero on the player's pony
+  (`Pony.saddle`); it holds the mane while running and waves both arms after the finish. The
+  race loader reads the look with `storedHeroLook`. The pony keeps the name the child gave it in
+  the stable (Lumi by default), so the race's text is about the pony, not the hero.

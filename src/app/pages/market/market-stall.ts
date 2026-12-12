@@ -14,6 +14,7 @@ import {
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { MarketDemo, Film } from './market-demo';
@@ -101,7 +102,7 @@ const CHEERS: readonly Key[] = ['cheer1', 'cheer2', 'cheer3'];
 const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 'voiceCheer3'];
 
 /**
- * Shop Day: Lumi runs her own stall for a day of forest customers. Each one shows a picture
+ * Shop Day: the hero runs their own stall for a day of forest customers. Each one shows a picture
  * order; the child puts it on the counter, rings up the total, takes the note and counts out
  * the change. Happy customers leave a tip. At closing time the child counts the takings.
  */
@@ -133,6 +134,8 @@ export class MarketStall {
   readonly leave = output();
 
   private readonly i = inject(LocaleService);
+  private readonly hero = inject(Hero).words;
+  private readonly heroLook = inject(Hero).avatar;
   private readonly document = inject(DOCUMENT);
   private readonly sounds = inject(MarketSounds);
   private readonly piggy = inject(PiggyStore);
@@ -151,7 +154,7 @@ export class MarketStall {
   protected readonly idle = signal(false);
   protected readonly coaching = signal(false);
   protected readonly newBest = signal(false);
-  /** Pocket money the finished day put into Lumi's piggy bank, in cents. */
+  /** Pocket money the finished day put into the hero's piggy bank, in cents. */
   protected readonly pocket = signal(0);
 
   protected readonly goods = GOOD_IDS;
@@ -291,6 +294,7 @@ export class MarketStall {
       pays: state.pays,
       slips: state.slipCount,
       cheers: state.cheers,
+      hero: this.heroLook(),
     };
   });
   protected readonly loadWorld: WorldLoader<MarketFrame> = () =>
@@ -314,10 +318,10 @@ export class MarketStall {
   }
 
   protected t(key: Key, values: Record<string, string | number> = {}) {
-    return stallText(this.i.locale(), key, values);
+    return stallText(this.i.locale(), this.hero(), key, values);
   }
   protected v(key: VoiceMessageKey) {
-    return voiceText(this.i.locale(), key);
+    return voiceText(this.i.locale(), this.hero(), key);
   }
   /** Olli reads the current step aloud, after an optional lead such as "Right!". */
   protected readAloud(lead = '') {

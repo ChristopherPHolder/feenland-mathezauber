@@ -13,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Icon } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import type { GoodId } from './market-levels';
@@ -80,7 +81,7 @@ interface Press {
 }
 
 /**
- * Lumi's treehouse room: every treat she bought at the market waits in a toy box, and the child
+ * The hero's treehouse room: every treat they bought at the market waits in a toy box, and the child
  * puts them on the window sill, the shelves, the bed, the table or the rug. Tap a treat and then
  * a glowing spot, drag it there, or do the same with the keyboard; a placed treat moves or goes
  * back the same way. The 3D room only draws; every spot is a button over it.
@@ -97,6 +98,8 @@ export class MarketRoom {
   protected readonly room = inject(RoomStore);
   protected readonly sounds = inject(MarketSounds);
   private readonly i = inject(LocaleService);
+  private readonly hero = inject(Hero).words;
+  private readonly heroLook = inject(Hero).avatar;
   private readonly route = inject(ActivatedRoute);
   protected readonly loadWorld = loadWorld;
   protected readonly spots = spotViews();
@@ -145,6 +148,7 @@ export class MarketRoom {
       holding: !!held,
       cheers: this.cheers().count,
       cheerSpot: this.cheers().spot,
+      hero: this.heroLook(),
     };
   });
 
@@ -156,11 +160,15 @@ export class MarketRoom {
   });
 
   protected t(key: RoomMessageKey, values: Record<string, string | number> = {}) {
-    return roomText(this.i.locale(), key, values);
+    return roomText(this.i.locale(), this.hero(), key, values);
   }
 
   protected goodName(good: GoodId) {
-    return marketText(this.i.locale(), `name${capitalise(good) as Capitalize<GoodId>}`);
+    return marketText(
+      this.i.locale(),
+      this.hero(),
+      `name${capitalise(good) as Capitalize<GoodId>}`,
+    );
   }
 
   protected placeName(view: SpotView) {

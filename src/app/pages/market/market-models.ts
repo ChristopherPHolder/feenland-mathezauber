@@ -1,41 +1,32 @@
 import {
-  BufferGeometry,
-  CircleGeometry,
-  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
-  Float32BufferAttribute,
   Group,
-  Material,
-  Matrix3,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
-  MeshStandardMaterialParameters,
-  Object3D,
-  OctahedronGeometry,
-  PlaneGeometry,
   Shape,
   ShapeGeometry,
-  SphereGeometry,
   TorusGeometry,
   Vector3,
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
+import { Kit } from '../../shared/three/toy-kit';
 import { MONEY_LOOK } from './market-frame';
 import type { GoodId } from './market-levels';
 import { Denomination, faceUnit, faceValue, isNote } from './market-money';
 
 /**
  * The Fairy Market's models, shared by the shop and its loading scene: Olli the otter behind
- * his counter, Lumi the fairy with her basket, the twelve treats, coins and notes, and the
- * price tag. Soft, rounded toy shapes like the other games' characters.
+ * his counter, the hero's basket, the customers, the twelve treats, coins and notes, and the
+ * price tag. Soft, rounded toy shapes like the other games' characters. The hero is the
+ * player's own creature (`shared/three/hero`).
  *
- * Shapes and materials live in a `Kit`, one per world, so the kit frees everything at once.
+ * Shapes and materials live in a `Kit` (`shared/three/toy-kit.ts`), one per world, so the kit
+ * frees everything at once.
  */
 
-const UP = new Vector3(0, 1, 0);
+export { Kit };
 
 /** A rounded box: a rounded rectangle extruded with a soft bevel, centred on its origin. */
 export function roundedBox(width: number, height: number, depth: number, radius: number) {
@@ -89,160 +80,6 @@ function wingShape(length: number, width: number, lift: number) {
   shape.bezierCurveTo(length * 0.3, width * 0.9 + lift, length * 0.95, width + lift, length, lift);
   shape.bezierCurveTo(length * 0.9, -width * 0.5 + lift, length * 0.35, -width * 0.45, 0, 0);
   return new ShapeGeometry(shape, 18);
-}
-
-/** Merges every mesh under `root` into one geometry, with each mesh's colour in its vertices. */
-function mergeColored(root: Object3D): BufferGeometry {
-  root.updateMatrixWorld(true);
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-  const point = new Vector3();
-  const normal = new Vector3();
-  const normalMatrix = new Matrix3();
-  root.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const geometry = object.geometry as BufferGeometry;
-    const position = geometry.getAttribute('position');
-    const normalAttribute = geometry.getAttribute('normal');
-    const color = (object.material as MeshStandardMaterial).color;
-    normalMatrix.getNormalMatrix(object.matrixWorld);
-    const offset = positions.length / 3;
-    for (let index = 0; index < position.count; index++) {
-      point.fromBufferAttribute(position, index).applyMatrix4(object.matrixWorld);
-      normal.fromBufferAttribute(normalAttribute, index).applyMatrix3(normalMatrix).normalize();
-      positions.push(point.x, point.y, point.z);
-      normals.push(normal.x, normal.y, normal.z);
-      colors.push(color.r, color.g, color.b);
-    }
-    const index = geometry.getIndex();
-    if (index) for (let at = 0; at < index.count; at++) indices.push(offset + index.getX(at));
-    else for (let at = 0; at < position.count; at++) indices.push(offset + at);
-  });
-  const merged = new BufferGeometry();
-  merged.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  merged.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  merged.setIndex(indices);
-  return merged;
-}
-
-/** Shapes, materials and labels one world shares between all its characters, treats and coins. */
-export class Kit {
-  readonly ball = new SphereGeometry(1, 20, 14);
-  readonly smallBall = new SphereGeometry(1, 10, 8);
-  readonly hemisphere = new SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  readonly cylinder = new CylinderGeometry(1, 1, 1, 24);
-  readonly cone = new ConeGeometry(1, 1, 12);
-  readonly sparkle = new OctahedronGeometry(1);
-  readonly disc = new CircleGeometry(1, 28);
-  readonly plane = new PlaneGeometry(1, 1);
-  private readonly owned = new Set<BufferGeometry>([
-    this.ball,
-    this.smallBall,
-    this.hemisphere,
-    this.cylinder,
-    this.cone,
-    this.sparkle,
-    this.disc,
-    this.plane,
-  ]);
-  private readonly materials = new Map<string, MeshStandardMaterial>();
-  private readonly baked = new Map<string, BufferGeometry>();
-  private readonly labels = new Map<string, { label: TextLabel; material: MeshBasicMaterial }>();
-  /** The material for baked parts: their colours live in the vertices. */
-  readonly painted = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.7,
-    side: DoubleSide,
-  });
-
-  /**
-   * One mesh for a group of parts that never move apart: `build` makes them once per key, and
-   * their shapes and colours are merged into a single geometry. One draw instead of twenty.
-   */
-  bake(key: string, build: () => Object3D): Mesh {
-    let geometry = this.baked.get(key);
-    if (!geometry) {
-      const parts = build();
-      geometry = mergeColored(parts);
-      parts.traverse((object) => {
-        if (object instanceof Mesh && !this.owned.has(object.geometry)) object.geometry.dispose();
-      });
-      this.baked.set(key, geometry);
-    }
-    return new Mesh(geometry, this.painted);
-  }
-
-  /** A shared material for these settings; the same settings always give the same material. */
-  mat(color: string, extra: MeshStandardMaterialParameters = {}): MeshStandardMaterial {
-    const key = `${color}|${JSON.stringify(extra)}`;
-    let material = this.materials.get(key);
-    if (!material) {
-      material = new MeshStandardMaterial({ color, roughness: 0.75, ...extra });
-      this.materials.set(key, material);
-    }
-    return material;
-  }
-
-  /** A shared see-through material showing `text`, drawn once per key. */
-  label(key: string, text: string, style: ConstructorParameters<typeof TextLabel>[1]) {
-    let entry = this.labels.get(key);
-    if (!entry) {
-      const label = new TextLabel(text, style);
-      const material = new MeshBasicMaterial({ map: label.texture, transparent: true });
-      entry = { label, material };
-      this.labels.set(key, entry);
-    }
-    return entry.material;
-  }
-
-  /** An ellipsoid from the shared ball. */
-  blob(material: Material, rx: number, ry: number, rz: number, x = 0, y = 0, z = 0) {
-    const mesh = new Mesh(this.ball, material);
-    mesh.scale.set(rx, ry, rz);
-    mesh.position.set(x, y, z);
-    return mesh;
-  }
-
-  /** A tapered rod from one point to another. */
-  rod(
-    material: Material,
-    from: Vector3,
-    to: Vector3,
-    startRadius: number,
-    endRadius = startRadius,
-  ) {
-    const direction = to.clone().sub(from);
-    const length = direction.length();
-    const mesh = new Mesh(new CylinderGeometry(endRadius, startRadius, length, 10), material);
-    mesh.position.copy(from).addScaledVector(direction, 0.5);
-    mesh.quaternion.setFromUnitVectors(UP, direction.normalize());
-    return mesh;
-  }
-
-  /** A cylinder from the shared one: radius, height, centred at a point. */
-  can(material: Material, radius: number, height: number, x = 0, y = 0, z = 0) {
-    const mesh = new Mesh(this.cylinder, material);
-    mesh.scale.set(radius, height, radius);
-    mesh.position.set(x, y, z);
-    return mesh;
-  }
-
-  dispose() {
-    for (const geometry of this.owned) geometry.dispose();
-    for (const material of this.materials.values()) material.dispose();
-    this.materials.clear();
-    for (const geometry of this.baked.values()) geometry.dispose();
-    this.baked.clear();
-    for (const { label, material } of this.labels.values()) {
-      label.texture.dispose();
-      material.dispose();
-    }
-    this.labels.clear();
-    this.painted.dispose();
-  }
 }
 
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -774,19 +611,7 @@ export function buildOlli(kit: Kit): Olli {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Lumi the fairy
-
-export interface Lumi {
-  /** Her shoes are at the origin; she floats wherever the world puts this. */
-  readonly root: Group;
-  readonly body: Group;
-  readonly head: Group;
-  readonly wings: readonly Mesh[];
-  readonly arms: readonly Group[];
-  /** The wicker basket she carries; treats go into `basketItems`. */
-  readonly basket: Group;
-  readonly basketItems: Group;
-}
+// The hero's basket
 
 /** The wicker basket: an open woven bowl with a rim and a handle. */
 export function buildBasket(kit: Kit): { root: Group; items: Group } {
@@ -822,150 +647,6 @@ export function buildBasket(kit: Kit): { root: Group; items: Group } {
   items.position.y = 0.03;
   root.add(items);
   return { root, items };
-}
-
-/**
- * Lumi, about 1.45 tall: golden hair down her back with a pink flower clip, blue eyes, a pale
- * mint leaf dress with a hem of leaves, gold slippers and gauzy wings. She carries her basket
- * in front of her on the −x side.
- */
-export function buildLumi(kit: Kit): Lumi {
-  const root = new Group();
-  const body = new Group();
-  root.add(body);
-  const skin = kit.mat('#ffd9c2', { roughness: 0.7 });
-  const hair = kit.mat('#f4d27a', { roughness: 0.55 });
-  body.add(
-    kit.bake('lumi-body', () => {
-      const g = new Group();
-      const dress = kit.mat('#bde8cf', { roughness: 0.6 });
-      const leaf = kit.mat('#8fd1a6');
-      const gold = kit.mat('#f2c14e', { metalness: 0.4, roughness: 0.35 });
-      for (const side of [-1, 1]) {
-        g.add(kit.rod(skin, v(side * 0.065, 0.06, 0), v(side * 0.065, 0.45, 0), 0.03, 0.033));
-        const shoe = kit.blob(gold, 0.05, 0.035, 0.075, side * 0.065, 0.035, 0.025);
-        g.add(shoe, kit.blob(gold, 0.018, 0.018, 0.018, side * 0.065, 0.07, 0.09));
-      }
-      // A bell-shaped dress from the waist to the knees, with a hem of leaves.
-      g.add(kit.rod(dress, v(0, 0.42, 0), v(0, 0.82, 0), 0.27, 0.1));
-      for (let index = 0; index < 11; index++) {
-        const angle = (index / 11) * Math.PI * 2;
-        const piece = kit.blob(
-          leaf,
-          0.075,
-          0.032,
-          0.05,
-          Math.sin(angle) * 0.27,
-          0.42,
-          Math.cos(angle) * 0.27,
-        );
-        piece.rotation.y = angle;
-        piece.rotation.x = 0.5;
-        g.add(piece);
-      }
-      g.add(
-        kit.rod(kit.mat('#9edbb6'), v(0, 0.78, 0), v(0, 1.0, 0), 0.1, 0.085),
-        kit.blob(leaf, 0.06, 0.025, 0.03, -0.05, 0.96, 0.08),
-        kit.blob(leaf, 0.06, 0.025, 0.03, 0.05, 0.96, 0.08),
-        kit.rod(skin, v(0, 0.98, 0), v(0, 1.08, 0), 0.034),
-        // Long golden hair down her back.
-        kit.blob(hair, 0.16, 0.26, 0.09, 0, 1.0, -0.1),
-      );
-      return g;
-    }),
-  );
-  const head = new Group();
-  head.position.y = 1.2;
-  head.add(
-    kit.bake('lumi-head', () => {
-      const g = new Group();
-      g.add(
-        kit.blob(skin, 0.155, 0.16, 0.15, 0, 0, 0),
-        kit.blob(hair, 0.17, 0.16, 0.16, 0, 0.035, -0.035),
-        kit.blob(hair, 0.15, 0.06, 0.1, 0, 0.1, 0.07),
-        kit.blob(hair, 0.06, 0.13, 0.07, -0.13, -0.06, -0.02),
-        kit.blob(hair, 0.06, 0.13, 0.07, 0.13, -0.06, -0.02),
-        kit.blob(kit.mat('#f27aa8'), 0.04, 0.04, 0.03, 0.12, 0.12, 0.06),
-        kit.blob(kit.mat('#ffd34d'), 0.015, 0.015, 0.015, 0.12, 0.12, 0.09),
-        kit.blob(kit.mat('#c2410c', { roughness: 0.5 }), 0.03, 0.012, 0.01, 0, -0.075, 0.145),
-      );
-      for (const side of [-1, 1]) {
-        g.add(
-          kit.blob(kit.mat('#ffffff'), 0.03, 0.034, 0.015, side * 0.055, -0.005, 0.135),
-          kit.blob(
-            kit.mat('#3a6fd8', { roughness: 0.3 }),
-            0.022,
-            0.026,
-            0.012,
-            side * 0.055,
-            -0.008,
-            0.145,
-          ),
-          kit.blob(
-            kit.mat('#16264f', { roughness: 0.2 }),
-            0.011,
-            0.013,
-            0.01,
-            side * 0.055,
-            -0.008,
-            0.153,
-          ),
-          kit.blob(kit.mat('#ffffff'), 0.006, 0.006, 0.005, side * 0.055 + 0.008, 0.004, 0.158),
-          kit.blob(kit.mat('#ff9fb2'), 0.028, 0.016, 0.01, side * 0.09, -0.05, 0.12),
-        );
-      }
-      return g;
-    }),
-  );
-  body.add(head);
-
-  const wingMaterial = kit.mat('#d9f4ff', {
-    emissive: '#8fd0ff',
-    emissiveIntensity: 0.5,
-    transparent: true,
-    opacity: 0.5,
-    side: DoubleSide,
-    depthWrite: false,
-    roughness: 0.2,
-  });
-  const upper = wingShape(0.46, 0.28, 0.2);
-  const lower = wingShape(0.32, 0.15, -0.12);
-  const wings: Mesh[] = [];
-  for (const side of [-1, 1])
-    for (const geometry of [upper, lower]) {
-      const wing = new Mesh(geometry, wingMaterial);
-      wing.position.set(side * 0.03, 0.92, -0.1);
-      wing.scale.x = side;
-      wing.rotation.y = side * 0.5;
-      wings.push(wing);
-      body.add(wing);
-    }
-
-  const arms: Group[] = [];
-  for (const side of [-1, 1]) {
-    const shoulder = new Group();
-    shoulder.position.set(side * 0.11, 0.97, 0);
-    shoulder.add(
-      kit.bake('lumi-arm', () => {
-        const g = new Group();
-        g.add(
-          kit.rod(skin, v(0, 0, 0), v(0, -0.28, 0), 0.03, 0.026),
-          kit.blob(skin, 0.036, 0.036, 0.036, 0, -0.3, 0),
-        );
-        return g;
-      }),
-    );
-    shoulder.rotation.z = side * 0.25;
-    arms.push(shoulder);
-    body.add(shoulder);
-  }
-  // The basket arm reaches forward to hold it.
-  arms[0].rotation.x = -0.7;
-  arms[0].rotation.z = -0.15;
-  const basket = buildBasket(kit);
-  basket.root.position.set(-0.13, 0.62, 0.26);
-  body.add(basket.root);
-  return { root, body, head, wings, arms, basket: basket.root, basketItems: basket.items };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ import {
 } from './market-money';
 
 /**
- * Shop Day: Lumi runs her own stall. Forest animals come one at a time with a picture order;
+ * Shop Day: the hero runs their own stall. Forest animals come one at a time with a picture order;
  * the child puts the goods on the counter, rings up the total, gives change from the till,
  * and at closing time counts the day's takings.
  *
@@ -42,7 +42,7 @@ export interface StallDay {
   readonly orders: readonly StallOrder[];
 }
 
-/** Lumi's till drawer: enough of every coin and note to give any change under 20 €. */
+/** The hero's till drawer: enough of every coin and note to give any change under 20 €. */
 export const STALL_TILL: readonly Denomination[] = [1000, 500, 200, 200, 100, 100, 100];
 
 /**
@@ -206,7 +206,7 @@ export function takings(orders: readonly StallOrder[]): number {
   return orders.reduce((sum, order) => sum + order.total, 0);
 }
 
-/** The takings as Lumi sorts them at closing time: the fewest notes and coins. */
+/** The takings as the hero sorts them at closing time: the fewest notes and coins. */
 export function takingsPile(amount: number): Denomination[] {
   return fewestCoins(amount, [2000, 1000, 500, 200, 100]) ?? [];
 }

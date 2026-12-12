@@ -16,6 +16,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionService } from '../../core/completion';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { MessageKey } from '../../core/messages';
 import { localQuestion, questionWords } from '../../core/practice';
 import { ProgressService } from '../../core/progress';
@@ -142,6 +143,7 @@ const MODE_EMBLEM: Readonly<Record<RaceMode, string>> = { race: '🏁', chase: '
 })
 export class UnicornRace {
   protected readonly i = inject(LocaleService);
+  private readonly hero = inject(Hero);
   protected readonly store = inject(RaceStore);
   protected readonly sounds = inject(RaceSounds);
   private readonly music = inject(GameMusic);
@@ -192,6 +194,7 @@ export class UnicornRace {
     outfit: this.outfit(),
     horse: this.horse(),
     sky: this.sky(),
+    hero: this.hero.avatar(),
   }));
   protected readonly outfit = computed(() => this.store.save().outfit);
   /** The child's horse from the Stable, and its name or, until it has one, Lumi's. */

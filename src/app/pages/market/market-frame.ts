@@ -1,3 +1,5 @@
+import type { AvatarSpec } from '../../core/players/avatar-spec';
+import { LUMI_AVATAR } from '../../core/players/hero';
 import type { Customer, GoodId } from './market-levels';
 import type { Denomination } from './market-money';
 
@@ -26,21 +28,21 @@ export interface MarketFrame {
   readonly extras: readonly { readonly good: GoodId; readonly priceText: string }[];
   /** Nothing on the counter yet (Shop Day, before the child picks the order). */
   readonly empty?: boolean;
-  /** Who stands behind the till: Olli (Lumi shops) or Lumi herself (Olli watches). */
+  /** Who stands behind the till: Olli (the hero shops) or the hero (Olli watches). */
   readonly role: 'shopper' | 'till';
-  /** The animal buying from Lumi when she works the till. */
+  /** The animal buying from the hero at the till. */
   readonly customer: Customer | null;
   /** The note or notes handed over to pay, lying on the counter by the till. */
   readonly paid: readonly Denomination[];
-  /** The change Olli counts out once Lumi's purchase went through (shopper role only). */
+  /** The change Olli counts out once the hero's purchase went through (shopper role only). */
   readonly change: readonly Denomination[];
   /** Coins and notes the child has put on the counter tray, in the order they went down. */
   readonly tray: readonly Denomination[];
-  /** How the turn ended: the treat went into Lumi's basket, or Olli put it back on the shelf. */
+  /** How the turn ended: the treat went into the hero's basket, or Olli put it back on the shelf. */
   readonly outcome: 'none' | 'bought' | 'putBack';
-  /** Treats bought this round, in order: they fill Lumi's basket. */
+  /** Treats bought this round, in order: they fill the hero's basket. */
   readonly basket: readonly GoodId[];
-  /** Different treats ever bought, 0 to 12: they fill Lumi's shelf by the window. */
+  /** Different treats ever bought, 0 to 12: they fill the hero's shelf by the window. */
   readonly shelf: number;
   /** How far the sun has gone down, 0 (midday) to 1 (set). Always 0 without a timer. */
   readonly sunset: number;
@@ -54,8 +56,10 @@ export interface MarketFrame {
   readonly pays: number;
   /** A wrong answer: Olli shakes his head kindly. */
   readonly slips: number;
-  /** The round is over: Olli and Lumi cheer. */
+  /** The round is over: Olli and the hero cheer. */
   readonly cheers: number;
+  /** How the hero looks: the player's avatar (issue #514). */
+  readonly hero: AvatarSpec;
 }
 
 /** A calm frame for the level card and the finish card. */
@@ -82,6 +86,7 @@ export function stillFrame(partial: Partial<MarketFrame> = {}): MarketFrame {
     pays: 0,
     slips: 0,
     cheers: 0,
+    hero: LUMI_AVATAR,
     ...partial,
   };
 }

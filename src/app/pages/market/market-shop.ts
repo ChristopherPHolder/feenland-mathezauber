@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { Avatar } from '@feenland/ui';
 import { GOOD_EMOJI, MarketFrame, MONEY_LOOK } from './market-frame';
 import { GOOD_IDS } from './market-levels';
 import { isNote } from './market-money';
@@ -18,11 +19,12 @@ function mix(a: string, b: string, t: number): string {
 /**
  * The flat Fairy Market: Olli's shop as a drawing, for devices without WebGL and for tests.
  * It draws the same frame as the 3D shop: the treat and its price tag on the counter, the
- * coins on the tray, Olli behind the counter, Lumi with her basket, the sun in the window and
- * Lumi's shelf. Decorative; the game's DOM controls and status carry everything.
+ * coins on the tray, Olli behind the counter, the hero with their basket, the sun in the window and
+ * the hero's shelf. Decorative; the game's DOM controls and status carry everything.
  */
 @Component({
   selector: 'app-market-shop',
+  imports: [Avatar],
   host: { 'aria-hidden': 'true' },
   template: `
     <svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
@@ -33,7 +35,7 @@ function mix(a: string, b: string, t: number): string {
       <circle cx="62" cy="70" r="36" [attr.fill]="sky()" />
       <circle cx="62" [attr.cy]="sunY()" r="11" fill="#ffd23f" [attr.opacity]="sunShown()" />
       <path d="M26 70h72M62 34v72" stroke="#8a5a2b" stroke-width="4" />
-      <!-- Lumi's shelf under the window -->
+      <!-- The hero's shelf under the window -->
       <rect x="18" y="118" width="88" height="6" rx="3" fill="#a46b35" />
       @for (good of shelfGoods(); track good; let index = $index) {
         <text [attr.x]="26 + (index % 6) * 14" [attr.y]="index < 6 ? 116 : 104" class="mini">
@@ -115,17 +117,15 @@ function mix(a: string, b: string, t: number): string {
           <circle [attr.cx]="coin.x" [attr.cy]="coin.y" r="6.5" [attr.fill]="coin.fill" />
         }
       }
-      <!-- Lumi the fairy with her basket -->
-      <g transform="translate(340 120)" class="lumi" [class.hop]="frame().outcome === 'bought'">
-        <ellipse cx="-14" cy="6" rx="16" ry="24" fill="#d9f3ff" opacity="0.75" />
-        <ellipse cx="14" cy="6" rx="16" ry="24" fill="#d9f3ff" opacity="0.75" />
-        <path d="M-14 46 0 6l14 40z" fill="#bfe8cf" />
-        <circle cx="0" cy="-6" r="14" fill="#f8d9c4" />
-        <path d="M-15 -6q0-18 15-18t15 18q-6-8-15-8t-15 8z" fill="#f4d35e" />
-        <circle cx="-5" cy="-6" r="2" fill="#2e6fd1" />
-        <circle cx="5" cy="-6" r="2" fill="#2e6fd1" />
-        <path d="M-4 1q4 3 8 0" fill="none" stroke="#c0596f" stroke-width="1.4" />
-        <path d="M-6 48h5M2 48h5" stroke="#e5b93c" stroke-width="4" stroke-linecap="round" />
+      <!-- The hero, the player's own avatar, with the basket -->
+      <g transform="translate(340 120)">
+        <foreignObject x="-34" y="-30" width="68" height="68">
+          <ui-avatar
+            class="hero"
+            [spec]="frame().hero"
+            [mood]="frame().outcome === 'bought' ? 'cheer' : 'idle'"
+          />
+        </foreignObject>
         <path d="M-30 40h26l-4 16h-18z" fill="#c8924e" />
         @for (good of basketGoods(); track $index) {
           <text
@@ -159,6 +159,10 @@ function mix(a: string, b: string, t: number): string {
     }
     .mini {
       font-size: 10px;
+    }
+    .hero {
+      display: block;
+      width: 100%;
     }
     .treat {
       font-size: 30px;

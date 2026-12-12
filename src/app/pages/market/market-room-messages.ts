@@ -1,17 +1,24 @@
 import { Locale } from '../../core/messages';
+import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { RoomSurface } from './market-room-layout';
 
-/** Lumi's treehouse room. Treat names come from the market's own messages. */
+/** The hero's treehouse room. Treat names come from the market's own messages. */
 const en = {
-  roomTitle: 'Lumi’s room',
-  roomDetail: 'Her treehouse in the hollow tree',
-  roomOpen: 'Lumi’s room',
+  roomTitle: heroLine('{name}’s room', 'Your room'),
+  roomDetail: heroLine(
+    '{Her|His} treehouse in the hollow tree',
+    'Your treehouse in the hollow tree',
+  ),
+  roomOpen: heroLine('{name}’s room', 'Your room'),
   roomPutAway: 'Put it in your room',
   roomToMarket: 'To the market',
   roomToyBox: 'Toy box',
   roomToyCount: '{n} left to place',
   roomAllPlaced: 'Everything is in the room!',
-  roomEmpty: 'Lumi’s room is waiting. Buy treats at the market and they come here!',
+  roomEmpty: heroLine(
+    '{name}’s room is waiting. Buy treats at the market and they come here!',
+    'Your room is waiting. Buy treats at the market and they come here!',
+  ),
   roomGoShop: 'Go shopping',
   roomHint: 'Tap a treat, then a glowing spot. Or drag it!',
   roomHintHolding: 'Now tap a glowing spot in the room.',
@@ -19,12 +26,12 @@ const en = {
   roomPutBack: 'Back in the toy box',
   roomNew: 'New',
   roomCopies: '{n} of them',
-  roomSpots: 'Places in Lumi’s room',
+  roomSpots: heroLine('Places in {name}’s room', 'Places in your room'),
   roomSpotFree: '{place}: free',
   roomSpotHas: '{place}: {good}',
   roomPicked: '{good} is in your hand. Choose a spot.',
   roomLifted: 'You picked up {good}. Choose a new spot.',
-  roomPlaced: '{good}: {place}. Lumi loves it!',
+  roomPlaced: heroLine('{good}: {place}. {name} loves it!', '{good}: {place}. Lovely!'),
   roomSwapped: '{good} and {other} swapped places.',
   roomBack: '{good} is back in the toy box.',
   roomDropped: '{good} stays where it was.',
@@ -43,15 +50,18 @@ export type RoomMessageKey = keyof typeof en;
 type Messages = Record<RoomMessageKey, string>;
 
 const de: Messages = {
-  roomTitle: 'Lumis Zimmer',
-  roomDetail: 'Ihr Baumhaus im hohlen Baum',
-  roomOpen: 'Lumis Zimmer',
+  roomTitle: heroLine('Das Zimmer von {name}', 'Dein Zimmer'),
+  roomDetail: heroLine('{Ihr|Sein} Baumhaus im hohlen Baum', 'Dein Baumhaus im hohlen Baum'),
+  roomOpen: heroLine('Das Zimmer von {name}', 'Dein Zimmer'),
   roomPutAway: 'Ab in dein Zimmer',
   roomToMarket: 'Zum Markt',
   roomToyBox: 'Spielzeugkiste',
   roomToyCount: 'Noch {n} zum Einräumen',
   roomAllPlaced: 'Alles ist im Zimmer!',
-  roomEmpty: 'Lumis Zimmer wartet. Kauf Sachen auf dem Markt, dann kommen sie hierher!',
+  roomEmpty: heroLine(
+    'Das Zimmer von {name} wartet. Kauf Sachen auf dem Markt, dann kommen sie hierher!',
+    'Dein Zimmer wartet. Kauf Sachen auf dem Markt, dann kommen sie hierher!',
+  ),
   roomGoShop: 'Einkaufen gehen',
   roomHint: 'Tippe eine Sache an, dann einen leuchtenden Platz. Oder zieh sie hin!',
   roomHintHolding: 'Jetzt tippe auf einen leuchtenden Platz im Zimmer.',
@@ -59,12 +69,12 @@ const de: Messages = {
   roomPutBack: 'Zurück in die Kiste',
   roomNew: 'Neu',
   roomCopies: '{n} Stück',
-  roomSpots: 'Plätze in Lumis Zimmer',
+  roomSpots: heroLine('Plätze im Zimmer von {name}', 'Plätze in deinem Zimmer'),
   roomSpotFree: '{place}: frei',
   roomSpotHas: '{place}: {good}',
   roomPicked: '{good} ist in deiner Hand. Such einen Platz aus.',
   roomLifted: 'Du hast {good} hochgehoben. Such einen neuen Platz aus.',
-  roomPlaced: '{good}: {place}. Lumi freut sich!',
+  roomPlaced: heroLine('{good}: {place}. {name} freut sich!', '{good}: {place}. Wie schön!'),
   roomSwapped: '{good} und {other} haben die Plätze getauscht.',
   roomBack: '{good} ist wieder in der Spielzeugkiste.',
   roomDropped: '{good} bleibt, wo es war.',
@@ -80,15 +90,18 @@ const de: Messages = {
 };
 
 const es: Messages = {
-  roomTitle: 'El cuarto de Lumi',
-  roomDetail: 'Su casita en el árbol hueco',
-  roomOpen: 'El cuarto de Lumi',
+  roomTitle: heroLine('El cuarto de {name}', 'Tu cuarto'),
+  roomDetail: heroLine('Su casita en el árbol hueco', 'Tu casita en el árbol hueco'),
+  roomOpen: heroLine('El cuarto de {name}', 'Tu cuarto'),
   roomPutAway: 'Ponlo en tu cuarto',
   roomToMarket: 'Al mercado',
   roomToyBox: 'Baúl de juguetes',
   roomToyCount: 'Quedan {n} por colocar',
   roomAllPlaced: '¡Todo está en el cuarto!',
-  roomEmpty: 'El cuarto de Lumi te espera. ¡Compra cosas en el mercado y vendrán aquí!',
+  roomEmpty: heroLine(
+    'El cuarto de {name} te espera. ¡Compra cosas en el mercado y vendrán aquí!',
+    'Tu cuarto te espera. ¡Compra cosas en el mercado y vendrán aquí!',
+  ),
   roomGoShop: 'Ir de compras',
   roomHint: 'Toca una cosa y luego un sitio que brilla. ¡O arrástrala!',
   roomHintHolding: 'Ahora toca un sitio que brilla en el cuarto.',
@@ -96,12 +109,12 @@ const es: Messages = {
   roomPutBack: 'Al baúl',
   roomNew: 'Nuevo',
   roomCopies: '{n} iguales',
-  roomSpots: 'Sitios del cuarto de Lumi',
+  roomSpots: heroLine('Sitios del cuarto de {name}', 'Sitios de tu cuarto'),
   roomSpotFree: '{place}: libre',
   roomSpotHas: '{place}: {good}',
   roomPicked: 'Tienes {good} en la mano. Elige un sitio.',
   roomLifted: 'Has cogido {good}. Elige un sitio nuevo.',
-  roomPlaced: '{good}: {place}. ¡A Lumi le encanta!',
+  roomPlaced: heroLine('{good}: {place}. ¡A {name} le encanta!', '{good}: {place}. ¡Qué bonito!'),
   roomSwapped: '{good} y {other} han cambiado de sitio.',
   roomBack: '{good} vuelve al baúl.',
   roomDropped: '{good} se queda donde estaba.',
@@ -117,15 +130,18 @@ const es: Messages = {
 };
 
 const fr: Messages = {
-  roomTitle: 'La chambre de Lumi',
-  roomDetail: 'Sa cabane dans l’arbre creux',
-  roomOpen: 'La chambre de Lumi',
+  roomTitle: heroLine('La chambre de {name}', 'Ta chambre'),
+  roomDetail: heroLine('Sa cabane dans l’arbre creux', 'Ta cabane dans l’arbre creux'),
+  roomOpen: heroLine('La chambre de {name}', 'Ta chambre'),
   roomPutAway: 'Range-le dans ta chambre',
   roomToMarket: 'Au marché',
   roomToyBox: 'Coffre à jouets',
   roomToyCount: 'Encore {n} à ranger',
   roomAllPlaced: 'Tout est dans la chambre !',
-  roomEmpty: 'La chambre de Lumi t’attend. Achète des choses au marché, elles arriveront ici !',
+  roomEmpty: heroLine(
+    'La chambre de {name} t’attend. Achète des choses au marché, elles arriveront ici !',
+    'Ta chambre t’attend. Achète des choses au marché, elles arriveront ici !',
+  ),
   roomGoShop: 'Faire les courses',
   roomHint: 'Touche un objet, puis une place qui brille. Ou fais-le glisser !',
   roomHintHolding: 'Touche maintenant une place qui brille dans la chambre.',
@@ -133,12 +149,12 @@ const fr: Messages = {
   roomPutBack: 'Dans le coffre',
   roomNew: 'Nouveau',
   roomCopies: '{n} pareils',
-  roomSpots: 'Places dans la chambre de Lumi',
+  roomSpots: heroLine('Places dans la chambre de {name}', 'Places dans ta chambre'),
   roomSpotFree: '{place} : libre',
   roomSpotHas: '{place} : {good}',
   roomPicked: 'Tu tiens {good}. Choisis une place.',
   roomLifted: 'Tu as pris {good}. Choisis une nouvelle place.',
-  roomPlaced: '{good} : {place}. Lumi adore !',
+  roomPlaced: heroLine('{good} : {place}. {name} adore !', '{good} : {place}. C’est joli !'),
   roomSwapped: '{good} et {other} ont échangé leur place.',
   roomBack: '{good} retourne dans le coffre.',
   roomDropped: '{good} reste à sa place.',
@@ -157,11 +173,13 @@ export const roomTranslations: Record<Locale, Messages> = { en, de, es, fr };
 
 export function roomText(
   locale: Locale,
+  hero: HeroWords,
   key: RoomMessageKey,
   values: Record<string, string | number> = {},
 ): string {
-  return roomTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in values ? String(values[name]) : match,
+  return heroText(roomTranslations[locale][key], hero).replace(
+    /\{(\w+)\}/g,
+    (match, name: string) => (name in values ? String(values[name]) : match),
   );
 }
 
