@@ -16,12 +16,22 @@ export function buildUnicorn(kit: Kit, look: Look): CreatureParts {
     kit.bake(`unicorn-body|${look.key}`, () => {
       const g = new Group();
       g.add(
-        kit.blob(coat, 0.21, 0.29, 0.19, 0, 0.66, 0),
-        kit.blob(kit.mat(look.bodyLight), 0.13, 0.2, 0.07, 0, 0.62, 0.13),
-        kit.rod(coat, v(0, 0.86, 0), v(0, 1.1, 0.03), 0.1, 0.085),
-        // The mane runs down the back of the neck.
-        kit.blob(mane, 0.06, 0.13, 0.06, 0, 1.03, -0.08),
-        kit.blob(mane, 0.055, 0.11, 0.05, 0, 0.9, -0.1),
+        kit.blob(coat, 0.235, 0.3, 0.21, 0, 0.64, 0),
+        kit.blob(kit.mat(look.bodyLight), 0.14, 0.2, 0.08, 0, 0.6, 0.14),
+        kit.rod(coat, v(0, 0.84, 0), v(0, 1.04, 0.04), 0.115, 0.105),
+        // The mane tumbles down the back and one side of the neck.
+        kit.blob(mane, 0.075, 0.14, 0.08, 0.05, 1.0, -0.08),
+        kit.blob(mane, 0.065, 0.12, 0.07, 0.08, 0.87, -0.07),
+        kit.blob(mane, 0.05, 0.09, 0.06, 0.1, 0.76, -0.04),
+        kit.blob(
+          kit.mat(look.accentLight, { roughness: 0.5 }),
+          0.035,
+          0.09,
+          0.04,
+          0.1,
+          0.93,
+          -0.01,
+        ),
       );
       return g;
     }),
@@ -63,28 +73,29 @@ export function buildUnicorn(kit: Kit, look: Look): CreatureParts {
   );
   body.add(tail);
 
-  const head = pivot(0, 1.2, 0.03);
+  const head = pivot(0, 1.17, 0.05);
   head.add(
     kit.bake(`unicorn-head|${look.key}`, () => {
       const g = new Group();
       const muzzle = kit.mat(look.bodyPale);
       g.add(
-        kit.blob(coat, 0.15, 0.15, 0.15, 0, 0.01, 0),
-        kit.blob(muzzle, 0.105, 0.085, 0.12, 0, -0.07, 0.11),
+        kit.blob(coat, 0.17, 0.165, 0.165, 0, 0.01, 0),
+        kit.blob(coat, 0.12, 0.1, 0.12, 0, -0.04, 0.09),
+        kit.blob(muzzle, 0.12, 0.095, 0.11, 0, -0.085, 0.15),
       );
       for (const side of [-1, 1]) {
-        g.add(kit.blob(kit.mat(look.bodyShade), 0.016, 0.012, 0.01, side * 0.035, -0.06, 0.226));
+        g.add(kit.blob(kit.mat(look.bodyShade), 0.018, 0.013, 0.01, side * 0.042, -0.07, 0.255));
         const ear = new Mesh(kit.cone, coat);
-        ear.scale.set(0.045, 0.11, 0.035);
-        ear.position.set(side * 0.085, 0.15, -0.03);
+        ear.scale.set(0.042, 0.1, 0.032);
+        ear.position.set(side * 0.095, 0.16, -0.04);
         ear.rotation.z = -side * 0.35;
         const inner = new Mesh(kit.cone, kit.mat(look.accentLight));
         inner.scale.set(0.025, 0.07, 0.02);
-        inner.position.set(side * 0.087, 0.145, -0.012);
+        inner.position.set(side * 0.097, 0.155, -0.024);
         inner.rotation.z = -side * 0.35;
         g.add(ear, inner);
       }
-      eyes(kit, g, 0.07, 0.025, 0.125, 1.05);
+      eyes(kit, g, 0.078, 0.035, 0.138, 1.2);
       // The golden horn with two spiral rings, tipped a little forward.
       const horn = new Group();
       const cone = new Mesh(kit.cone, gold);
@@ -99,15 +110,15 @@ export function buildUnicorn(kit: Kit, look: Look): CreatureParts {
         ring.position.y = y;
         horn.add(ring);
       }
-      horn.position.set(0, 0.215, 0.06);
+      horn.position.set(0, 0.235, 0.05);
       horn.rotation.x = 0.3;
       g.add(
         horn,
         // A forelock and the mane over the top of the head.
-        kit.blob(mane, 0.06, 0.045, 0.05, 0.02, 0.13, 0.08),
-        kit.blob(mane, 0.07, 0.07, 0.11, 0, 0.12, -0.06),
-        kit.blob(mane, 0.06, 0.1, 0.07, 0, 0.04, -0.13),
-        kit.blob(kit.mat('#c2410c', { roughness: 0.5 }), 0.03, 0.01, 0.01, 0, -0.115, 0.19),
+        kit.blob(mane, 0.07, 0.05, 0.05, 0.05, 0.14, 0.1),
+        kit.blob(mane, 0.08, 0.08, 0.12, 0.02, 0.13, -0.06),
+        kit.blob(mane, 0.07, 0.12, 0.08, 0.06, 0.03, -0.13),
+        kit.blob(kit.mat('#c2410c', { roughness: 0.5 }), 0.035, 0.01, 0.01, 0, -0.13, 0.235),
       );
       return g;
     }),
@@ -138,8 +149,8 @@ export function buildUnicorn(kit: Kit, look: Look): CreatureParts {
     legs,
     wings: [],
     tail,
-    hat: { at: v(0, 0.15, -0.05), scale: 0.95, tip: 0.35 },
-    clip: v(0.11, 0.1, 0.07),
+    hat: { at: v(0, 0.16, -0.06), scale: 1, tip: 0.4 },
+    clip: v(-0.12, 0.13, 0.06),
     flies: false,
   };
 }

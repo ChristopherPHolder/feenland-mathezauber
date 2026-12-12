@@ -1,6 +1,6 @@
 import { Group, Mesh, TorusGeometry } from 'three';
 import type { Kit } from '../toy-kit';
-import { type CreatureParts, eyes, type Look, pivot, v } from './parts';
+import { type CreatureParts, eyes, type Look, mixColour, pivot, v } from './parts';
 
 /**
  * The otter, about 1.4 tall: a long, round otter in the body colour with a pale muzzle, a big
@@ -17,8 +17,16 @@ export function buildOtter(kit: Kit, look: Look): CreatureParts {
       const g = new Group();
       g.add(
         kit.blob(fur, 0.23, 0.38, 0.21, 0, 0.6, 0),
-        kit.blob(kit.mat(look.accentLight), 0.15, 0.29, 0.08, 0, 0.58, 0.14),
-        kit.rod(fur, v(0, 0.88, 0), v(0, 1.08, 0.02), 0.12, 0.11),
+        kit.blob(
+          kit.mat(mixColour(look.accentLight, look.bodyPale, 0.45)),
+          0.15,
+          0.28,
+          0.08,
+          0,
+          0.58,
+          0.14,
+        ),
+        kit.rod(fur, v(0, 0.88, 0), v(0, 1.04, 0.02), 0.13, 0.12),
       );
       // The scarf: a woolly ring round the neck and an end that hangs down in front.
       const ring = new Mesh(new TorusGeometry(0.125, 0.05, 8, 20), scarf);
@@ -62,32 +70,32 @@ export function buildOtter(kit: Kit, look: Look): CreatureParts {
   );
   body.add(tail);
 
-  const head = pivot(0, 1.2, 0.02);
+  const head = pivot(0, 1.18, 0.03);
   head.add(
     kit.bake(`otter-head|${look.key}`, () => {
       const g = new Group();
       const white = kit.mat('#fffefb');
       g.add(
-        kit.blob(fur, 0.19, 0.15, 0.16, 0, 0.01, 0),
-        kit.blob(pale, 0.075, 0.06, 0.07, -0.045, -0.06, 0.11),
-        kit.blob(pale, 0.075, 0.06, 0.07, 0.045, -0.06, 0.11),
-        kit.blob(pale, 0.05, 0.035, 0.05, 0, -0.1, 0.1),
-        kit.blob(kit.mat('#2a1a12', { roughness: 0.25 }), 0.042, 0.03, 0.03, 0, -0.03, 0.18),
+        kit.blob(fur, 0.21, 0.165, 0.175, 0, 0.01, 0),
+        kit.blob(pale, 0.08, 0.065, 0.075, -0.048, -0.06, 0.125),
+        kit.blob(pale, 0.08, 0.065, 0.075, 0.048, -0.06, 0.125),
+        kit.blob(pale, 0.055, 0.035, 0.05, 0, -0.105, 0.115),
+        kit.blob(kit.mat('#2a1a12', { roughness: 0.25 }), 0.045, 0.032, 0.032, 0, -0.025, 0.2),
       );
       for (const side of [-1, 1]) {
-        g.add(kit.blob(kit.mat(look.bodyShade), 0.042, 0.036, 0.025, side * 0.15, 0.09, -0.02));
+        g.add(kit.blob(kit.mat(look.bodyShade), 0.042, 0.036, 0.025, side * 0.17, 0.1, -0.02));
         for (const tilt of [-0.15, 0.1]) {
           const whisker = kit.rod(
             white,
-            v(side * 0.09, -0.06, 0.16),
-            v(side * 0.2, -0.06 + tilt * 0.4, 0.17),
+            v(side * 0.1, -0.06, 0.175),
+            v(side * 0.22, -0.06 + tilt * 0.4, 0.185),
             0.004,
             0.002,
           );
           g.add(whisker);
         }
       }
-      eyes(kit, g, 0.078, 0.03, 0.135, 0.95);
+      eyes(kit, g, 0.082, 0.035, 0.15, 1.05);
       return g;
     }),
   );

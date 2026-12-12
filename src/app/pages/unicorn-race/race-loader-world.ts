@@ -1,3 +1,6 @@
+import { storedHeroLook } from '../../core/players/hero';
+import { buildRider, type HeroModel } from '../../shared/three/hero/hero';
+import { Kit } from '../../shared/three/toy-kit';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -22,7 +25,7 @@ import {
 import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { Pony, RAINBOW } from './race-pony';
+import { Pony, RAINBOW, RIDER_SCALE } from './race-pony';
 import { savedLook } from './saved-look';
 
 /** How fast Lumi gallops, in track units a second: a happy canter, not a flat-out sprint. */
@@ -72,6 +75,8 @@ const NARROW = { width: 3.7, x: 0.05 };
  */
 export class RaceLoaderWorld extends Stage implements StateWorld<null> {
   private readonly pony: Pony;
+  private readonly kit = new Kit();
+  private readonly rider: HeroModel;
   private readonly lane: CanvasTexture;
   private readonly ribbon: Mesh<BufferGeometry, MeshBasicMaterial>;
   private readonly ribbonRest: Float32Array;
@@ -98,6 +103,9 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     // The child's own horse gallops here, so the loader already shows the horse they made.
     const { horse, outfit } = savedLook(this.storage(host));
     this.pony = new Pony('player', outfit, horse);
+    // The player's hero rides it, as in the race.
+    this.rider = buildRider(this.kit, storedHeroLook(this.storage(host)), RIDER_SCALE);
+    this.pony.saddle.add(this.rider.root);
     this.sun.position.set(-3, 9, 7);
     this.sun.intensity = 2.1;
     this.fill.intensity = 0.7;
@@ -179,6 +187,11 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
     }
   }
 
+  override dispose() {
+    this.kit.dispose();
+    super.dispose();
+  }
+
   protected update(dt: number, t: number) {
     if (this.calm) return;
     this.animate(dt, PRIME_SECONDS + t);
@@ -218,6 +231,7 @@ export class RaceLoaderWorld extends Stage implements StateWorld<null> {
       celebrating: false,
       cheering: false,
     });
+    this.rider.animate(now, false);
     this.travelled += dt * GROUND_SPEED;
 
     // The lane's arrows and the meadow's grass slide back under the hooves.

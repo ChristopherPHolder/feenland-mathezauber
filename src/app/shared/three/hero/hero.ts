@@ -77,6 +77,30 @@ function buildCloud(kit: Kit): Mesh {
   });
 }
 
+/**
+ * The hero as a rider, `scale` times life size, seated with their hips at the origin and
+ * facing −z (the way a race pony runs): add it to the pony's saddle. Both hands reach forward
+ * to the mane; `cheerRider` throws them up.
+ */
+export function buildRider(kit: Kit, spec: AvatarSpec, scale: number): HeroModel {
+  const hero = buildHero(kit, spec);
+  hero.sit();
+  hero.root.scale.setScalar(scale);
+  hero.root.rotation.y = Math.PI;
+  hero.root.position.y = -hero.legs[0].position.y * scale;
+  cheerRider(hero, 0, 0);
+  return hero;
+}
+
+/** A rider's arms: holding on at 0, both up and waving at 1. */
+export function cheerRider(hero: HeroModel, cheer: number, t: number) {
+  hero.arms.forEach((arm, index) => {
+    const side = index ? 1 : -1;
+    const wave = cheer ? Math.sin(t * 9 + index) * 0.25 * cheer : 0;
+    arm.rotation.set(-1.15 * (1 - cheer), 0, side * (0.3 + cheer * 2.2 + wave));
+  });
+}
+
 export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
   const creature = BUILDERS[spec.creature] ? spec.creature : 'fairy';
   const parts = BUILDERS[creature](kit, lookOf(spec));

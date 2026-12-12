@@ -2,6 +2,7 @@ import { computed, inject, Service } from '@angular/core';
 import type { AvatarSpec } from './avatar-spec';
 import { type HeroForm, type HeroWords, heroText } from './hero-words';
 import { defaultAvatar } from './player-colours';
+import { type PlayerColour, readRegistry, TRIAL } from './player-storage';
 import { Players } from './players';
 
 /**
@@ -14,6 +15,22 @@ export const LUMI_AVATAR: AvatarSpec = {
   accent: '#f4d27a',
   hat: 'flower',
 };
+
+/** The hero's look: their own avatar, else one in their favourite colour, else Lumi's. */
+export function heroLook(avatar: AvatarSpec | null, colour: PlayerColour | null): AvatarSpec {
+  return avatar ?? (colour ? defaultAvatar(colour) : LUMI_AVATAR);
+}
+
+/**
+ * The hero's look read straight from device storage, for a 3D loading scene that runs before
+ * the app's services: the player who is playing, or the trial's creature.
+ */
+export function storedHeroLook(local: Storage | undefined): AvatarSpec {
+  const registry = readRegistry(local);
+  if (registry?.active === TRIAL) return heroLook(registry.trialAvatar, null);
+  const player = registry?.players.find((one) => one.id === registry.active);
+  return heroLook(player?.avatar ?? null, player?.colour ?? null);
+}
 
 /**
  * The hero of the games: the player who is playing now (issue #514). Games read the hero's
@@ -40,12 +57,9 @@ export class Hero {
     if (!this.name()) return 'you';
     return this.gender() ?? 'named';
   });
-  readonly avatar = computed<AvatarSpec>(() => {
-    const own = this.players.avatar();
-    if (own) return own;
-    const colour = this.players.current()?.colour ?? null;
-    return colour ? defaultAvatar(colour) : LUMI_AVATAR;
-  });
+  readonly avatar = computed<AvatarSpec>(() =>
+    heroLook(this.players.avatar(), this.players.current()?.colour ?? null),
+  );
   readonly creature = computed(() => this.avatar().creature);
 
   /** `text` told about (or to) the hero, if it is a hero line. */

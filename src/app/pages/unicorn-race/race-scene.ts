@@ -251,7 +251,8 @@ export class RaceScene {
       this.built.racers.join() === course.racers.join() &&
       this.built.outfit === course.outfit &&
       sameHorse(this.built.horse, course.horse) &&
-      this.built.sky === course.sky
+      this.built.sky === course.sky &&
+      JSON.stringify(this.built.hero) === JSON.stringify(course.hero)
     )
       return;
     const previous = this.canvasEl ?? this.canvas().nativeElement;
