@@ -28,7 +28,13 @@ import { MineRoute } from './pages/mine/mine-route';
 import { GardenRoute } from './pages/garden/garden-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
-import { MyPlayerRoute, NewPlayerRoute, StartRoute } from './pages/start/start-route';
+import {
+  ClassDeviceRoute,
+  KidLoginRoute,
+  MyPlayerRoute,
+  NewPlayerRoute,
+  StartRoute,
+} from './pages/start/start-route';
 import { accountRoutes } from './pages/account/account-routes';
 import { playerGuard } from './core/players/player-guard';
 import { LessonPage } from './pages/lesson/lesson-page';
@@ -84,6 +90,8 @@ const pages: Routes = [
   { path: 'start', component: StartRoute },
   { path: 'start/new', component: NewPlayerRoute },
   { path: 'start/me', component: MyPlayerRoute },
+  { path: 'start/login', component: KidLoginRoute },
+  { path: 'start/device', component: ClassDeviceRoute },
   // The grown-up pages (issue #514): sign-up and sign-in, families and classrooms, kids.
   ...accountRoutes,
   { path: 'settings', component: SettingsRoute },

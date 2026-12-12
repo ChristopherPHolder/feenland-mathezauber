@@ -164,6 +164,24 @@ h1 {
   background: var(--paper);
   font-size: 30px;
 }
+.class-name {
+  margin: calc(var(--space-small) * -1) 0 var(--space-large);
+  color: var(--muted);
+  font-size: 20px;
+}
+.empty {
+  grid-column: 1 / -1;
+  font-size: 19px;
+}
+.fetching {
+  min-height: 1.5em;
+  margin: calc(var(--space-small) * -1) 0 var(--space-medium);
+  font-size: 19px;
+  font-weight: 600;
+}
+.player:disabled {
+  opacity: 0.6;
+}
 .more {
   display: flex;
   flex-wrap: wrap;

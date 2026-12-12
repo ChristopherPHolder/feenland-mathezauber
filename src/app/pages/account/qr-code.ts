@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { qrDrawing } from '../../core/accounts/login-card';
+import { qrDrawing } from '../../core/accounts/qr-drawing';
 
 /** A QR code drawn as crisp SVG, with the four-module quiet zone scanners need. */
 @Component({

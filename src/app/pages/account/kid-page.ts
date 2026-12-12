@@ -6,8 +6,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Avatar } from '@feenland/ui';
 import { USERNAME_PATTERN, type Kid } from '../../core/accounts/accounts-api';
-import { PLAYER_HANDOFF } from '../../core/accounts/classroom-device';
 import { GrownUpApi, type KidChange, type PairingCode } from '../../core/accounts/grown-up-api';
+import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { loadable } from './loadable';
@@ -105,11 +105,9 @@ function formOf(kid: Kid): KidForm {
           <button type="button" class="button secondary small" (click)="makeCode()">
             {{ t('makeCode') }}
           </button>
-          @if (handoff) {
-            <button type="button" class="button secondary small" (click)="playHere(kid)">
-              {{ t('playHere', { name: kid.name }) }}
-            </button>
-          }
+          <button type="button" class="button secondary small" (click)="playHere(kid)">
+            {{ t('playHere', { name: kid.name }) }}
+          </button>
         </div>
       </section>
 
@@ -239,7 +237,7 @@ export class KidPage {
   private readonly locale = inject(LocaleService);
   private readonly document = inject(DOCUMENT);
   private readonly fresh = inject(FreshPictures);
-  protected readonly handoff = inject(PLAYER_HANDOFF, { optional: true });
+  private readonly accounts = inject(PlayerAccounts);
   protected readonly errorKey = errorMessage;
   protected readonly ids = toSignal(
     this.route.paramMap.pipe(
@@ -330,8 +328,9 @@ export class KidPage {
 
   protected async playHere(kid: Kid) {
     await this.attempt(async () => {
-      this.handoff?.(await this.api.kidToken(kid.id, this.t('thisDevice')));
-      this.tokens.reload();
+      const signedIn = await this.api.kidToken(kid.id, this.t('thisDevice'));
+      // The app restarts on the home page, playing as the kid.
+      await this.accounts.signIn(signedIn.token, signedIn.player, '/');
     });
   }
 

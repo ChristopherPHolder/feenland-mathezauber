@@ -1,10 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Avatar, Icon } from '@feenland/ui';
-import { PLAYER_HANDOFF } from '../../core/accounts/classroom-device';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { GrownUps } from '../../core/accounts/grown-ups';
+import { PlayerAccounts } from '../../core/accounts/player-accounts';
+import { Players } from '../../core/players/players';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
@@ -110,14 +111,12 @@ import { ConfirmDialog } from './confirm-dialog';
       @if (ownFailure(); as failure) {
         <p class="alert" role="alert">{{ t(failure) }}</p>
       }
-      @if (handoff) {
-        @if (playingHere()) {
-          <p class="note" role="status">{{ t('playingHere') }}</p>
-        } @else {
-          <button type="button" class="button secondary small" (click)="playAlong()">
-            {{ t('playAlong') }}
-          </button>
-        }
+      @if (playingHere()) {
+        <p class="note" role="status">{{ t('playingHere') }}</p>
+      } @else {
+        <button type="button" class="button secondary small" (click)="playAlong()">
+          {{ t('playAlong') }}
+        </button>
       }
     </section>
 
@@ -254,13 +253,16 @@ export class AccountHome {
   protected readonly grownUps = inject(GrownUps);
   private readonly api = inject(GrownUpApi);
   private readonly router = inject(Router);
-  protected readonly handoff = inject(PLAYER_HANDOFF, { optional: true });
+  private readonly accounts = inject(PlayerAccounts);
+  private readonly players = inject(Players);
   protected readonly errorKey = errorMessage;
   protected readonly fallbackAvatar = defaultAvatar('blue');
 
   protected readonly groups = loadable({ loader: () => this.api.groups() });
   protected readonly ownPlayer = loadable({ loader: () => this.api.ownPlayer() });
-  protected readonly playingHere = signal(false);
+  protected readonly playingHere = computed(
+    () => !!this.ownPlayer.value() && this.players.current()?.id === this.ownPlayer.value()?.id,
+  );
   protected readonly ownFailure = signal<ReturnType<typeof errorMessage> | null>(null);
   protected readonly deleteFailure = signal<ReturnType<typeof errorMessage> | null>(null);
   protected readonly joinError = signal<ReturnType<typeof errorMessage> | 'joinRequired' | null>(
@@ -294,8 +296,8 @@ export class AccountHome {
     this.ownFailure.set(null);
     try {
       const signedIn = await this.api.ownPlayerToken(this.t('ownPlayerTitle'));
-      this.handoff?.(signedIn);
-      this.playingHere.set(true);
+      // The app restarts on the home page, playing as the grown-up's own player.
+      await this.accounts.signIn(signedIn.token, signedIn.player, '/');
     } catch (error) {
       this.ownFailure.set(errorMessage(error));
     }

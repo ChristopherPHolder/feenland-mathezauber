@@ -1,58 +1,33 @@
-import { encode } from 'uqr';
 import { USERNAME_PATTERN } from './accounts-api';
 
-/**
- * A kid's printed login card (issue #514) carries a QR code with this link. It names the
- * username only, never a token: a lost card opens the picture-password step and no more, so
- * the five-tries lockout still protects the kid.
- */
-export const LOGIN_CARD_PATH = '/start/login';
-export const LOGIN_CARD_PARAM = 'username';
+/** The page a login card's QR code opens: `/start/login?username=otter-427`. */
+export const LOGIN_PATH = '/start/login';
 
-/** The link a login card's QR code opens, such as `https://…/start/login?username=otter-427`. */
+/**
+ * What a printed login card's QR code holds: the app's login page with the username, so a
+ * phone's own camera opens the right page too. `origin` is the app's, such as
+ * `https://feenland.example`.
+ */
 export function loginCardUrl(origin: string, username: string): string {
-  const url = new URL(LOGIN_CARD_PATH, origin);
-  url.searchParams.set(LOGIN_CARD_PARAM, username);
-  return url.toString();
+  return `${origin}${LOGIN_PATH}?username=${encodeURIComponent(username)}`;
 }
 
-/**
- * The username a scanned code carries: a login-card link from any host, or a bare username.
- * Anything else is `null`.
- */
-export function loginCardUsername(scanned: string): string | null {
-  const text = scanned.trim();
-  if (USERNAME_PATTERN.test(text)) return text;
+/** Reads a scanned login card: the URL above, or just the username. Null for anything else. */
+export function parseLoginCard(text: string): string | null {
+  const trimmed = text.trim();
+  const bare = normaliseUsername(trimmed);
+  if (bare) return bare;
   try {
-    const url = new URL(text);
-    const username = url.searchParams.get(LOGIN_CARD_PARAM) ?? '';
-    return url.pathname === LOGIN_CARD_PATH && USERNAME_PATTERN.test(username) ? username : null;
+    const url = new URL(trimmed);
+    if (url.pathname !== LOGIN_PATH) return null;
+    return normaliseUsername(url.searchParams.get('username') ?? '');
   } catch {
     return null;
   }
 }
 
-/** A QR code as one SVG path of unit squares, `size` modules wide (quiet zone not included). */
-export interface QrDrawing {
-  readonly size: number;
-  readonly path: string;
-}
-
-export function qrDrawing(text: string): QrDrawing {
-  const { size, data } = encode(text, { ecc: 'M', border: 0 });
-  let path = '';
-  data.forEach((row, y) => {
-    // Runs of dark modules become one rectangle each, which keeps the path short.
-    let x = 0;
-    while (x < size) {
-      if (!row[x]) {
-        x++;
-        continue;
-      }
-      const start = x;
-      while (x < size && row[x]) x++;
-      path += `M${start} ${y}h${x - start}v1h${start - x}z`;
-    }
-  });
-  return { size, path };
+/** A typed username as the server knows it (`Otter-427 ` → `otter-427`), or null. */
+export function normaliseUsername(typed: string): string | null {
+  const username = typed.trim().toLowerCase().replace(/\s+/g, '');
+  return USERNAME_PATTERN.test(username) && username.length <= 30 ? username : null;
 }

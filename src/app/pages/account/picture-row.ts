@@ -1,16 +1,16 @@
 import { Component, computed, input } from '@angular/core';
-import { PICTURES } from '../../core/accounts/accounts-api';
+import { LOGIN_PICTURES, LoginPicture } from '@feenland/ui';
 import type { PictureSequence } from '../../core/accounts/grown-up-api';
-import { PICTURE_SYMBOLS } from '../../core/accounts/picture-symbols';
 import { accountTranslator } from './account-text';
 
 /** A picture password, in order, each picture with its number and its name. */
 @Component({
   selector: 'app-picture-row',
+  imports: [LoginPicture],
   template: `<ol>
     @for (picture of named(); track $index) {
       <li>
-        <span class="symbol" aria-hidden="true">{{ picture.symbol }}</span>
+        <ui-login-picture [picture]="picture.name" />
         <span class="name">{{ t('pictureStep', { n: $index + 1, picture: picture.label }) }}</span>
       </li>
     }
@@ -35,9 +35,8 @@ import { accountTranslator } from './account-text';
       background: var(--paper);
       text-align: center;
     }
-    .symbol {
-      font-size: 34px;
-      line-height: 1.2;
+    ui-login-picture {
+      width: 48px;
     }
     .name {
       font-size: 14px;
@@ -51,8 +50,8 @@ export class PictureRow {
   protected readonly t = accountTranslator();
   protected readonly named = computed(() =>
     this.pictures().map((id) => {
-      const name = PICTURES[id] ?? 'star';
-      return { symbol: PICTURE_SYMBOLS[name], label: this.t(name) };
+      const name = LOGIN_PICTURES[id] ?? 'star';
+      return { name, label: this.t(name) };
     }),
   );
 }

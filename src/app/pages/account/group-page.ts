@@ -4,8 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Avatar, Icon } from '@feenland/ui';
-import { ClassroomDevice } from '../../core/accounts/classroom-device';
 import { GrownUpApi, type Invite } from '../../core/accounts/grown-up-api';
+import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { loadable } from './loadable';
@@ -138,9 +138,6 @@ type Failure = ReturnType<typeof errorMessage>;
                 <li>
                   <span>
                     <strong>{{ device.label || t('thisDevice') }}</strong>
-                    @if (device.id === classroomDevice.current()?.id) {
-                      · {{ t('thisDevice') }}
-                    }
                     <span class="help">{{
                       device.lastUsedAt
                         ? t('lastUsed', { date: date(device.lastUsedAt) })
@@ -302,7 +299,7 @@ export class GroupPage {
   private readonly router = inject(Router);
   private readonly locale = inject(LocaleService);
   private readonly document = inject(DOCUMENT);
-  protected readonly classroomDevice = inject(ClassroomDevice);
+  private readonly accounts = inject(PlayerAccounts);
   protected readonly errorKey = errorMessage;
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('group') ?? '')),
@@ -317,7 +314,7 @@ export class GroupPage {
   protected readonly deviceLabel = signal('');
   protected readonly failure = signal<Failure | null>(null);
   protected readonly thisDeviceHere = computed(
-    () => this.classroomDevice.current()?.group.id === this.id(),
+    () => this.accounts.classroom()?.group.id === this.id(),
   );
 
   protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {
@@ -353,7 +350,9 @@ export class GroupPage {
     await this.attempt(async () => {
       const label = this.deviceLabel().trim();
       const device = await this.api.classroomDevice(this.id(), label || undefined);
-      this.classroomDevice.set({ id: device.id, token: device.deviceToken, group: device.group });
+      // The player side keeps the device token and shows the class in "Who's playing?".
+      const paired = await this.accounts.pairDevice(device.deviceToken);
+      if (paired !== 'ok') this.failure.set(paired === 'offline' ? 'errOffline' : 'errGeneric');
       this.group.reload();
     });
   }
@@ -361,20 +360,19 @@ export class GroupPage {
   protected async removeDevice(deviceId: string) {
     await this.attempt(async () => {
       await this.api.removeClassroomDevice(deviceId);
-      if (this.classroomDevice.current()?.id === deviceId) this.classroomDevice.clear();
       this.group.reload();
     });
   }
 
-  protected async stopThisDevice() {
-    const current = this.classroomDevice.current();
-    if (current) await this.removeDevice(current.id);
+  /** Only this device forgets the class; its sign-in stays in the list to sign out. */
+  protected stopThisDevice() {
+    this.accounts.forgetDevice();
   }
 
   protected async deleteGroup() {
     await this.attempt(async () => {
       await this.api.deleteGroup(this.id());
-      if (this.thisDeviceHere()) this.classroomDevice.clear();
+      if (this.thisDeviceHere()) this.accounts.forgetDevice();
       await this.router.navigateByUrl('/account');
     });
   }

@@ -1,10 +1,11 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { Kid } from '../../core/accounts/accounts-api';
-import { ClassroomDevice, PLAYER_HANDOFF } from '../../core/accounts/classroom-device';
-import type { SignedInPlayer } from '../../core/accounts/grown-up-api';
+import type { Kid, Player } from '../../core/accounts/accounts-api';
+import type { ClassroomDevice } from '../../core/accounts/account-storage';
+import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { mockAccountsFetch, type SentRequest } from '../../core/accounts/testing-fetch';
 import { type World, WORLD_CATALOG } from '../../core/catalog';
 import { openRoute, navigate } from '../../testing/route-harness';
@@ -74,17 +75,41 @@ const catalog: readonly World[] = [
 
 type Answers = Parameters<typeof mockAccountsFetch>[0];
 
-function setUp(answers: Answers, handoff?: (signedIn: SignedInPlayer) => void): SentRequest[] {
+/** The player side, as far as the grown-up pages use it: signing a player in here, classroom devices. */
+class FakePlayerAccounts {
+  readonly signedIn: { token: string; player: Player; next: string }[] = [];
+  readonly classroom = signal<ClassroomDevice | null>(null);
+
+  signIn(token: string, player: Player, next = '/') {
+    this.signedIn.push({ token, player, next });
+    return Promise.resolve();
+  }
+
+  pairDevice(token: string) {
+    this.classroom.set({ token, group: { id: 'g1', name: 'Class 2b' }, kids: [] });
+    return Promise.resolve('ok' as const);
+  }
+
+  forgetDevice() {
+    this.classroom.set(null);
+  }
+}
+
+function setUp(answers: Answers): SentRequest[] {
   localStorage.clear();
   const sent = mockAccountsFetch(answers);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([...accountRoutes, { path: '**', children: [] }]),
       { provide: WORLD_CATALOG, useValue: catalog },
-      ...(handoff ? [{ provide: PLAYER_HANDOFF, useValue: handoff }] : []),
+      { provide: PlayerAccounts, useClass: FakePlayerAccounts },
     ],
   });
   return sent;
+}
+
+function playerAccounts() {
+  return TestBed.inject(PlayerAccounts) as unknown as FakePlayerAccounts;
 }
 
 /** Lets fetches, form submissions and navigations finish, then renders. */
@@ -193,17 +218,13 @@ describe('grown-up pages', () => {
   });
 
   it("lists a grown-up's families and classrooms and plays along on this device", async () => {
-    const handedOff: SignedInPlayer[] = [];
     const own = { ...kid('a1', 'Anna', ''), username: null, kind: 'adult', groups: [] };
-    const sent = setUp(
-      {
-        ...session,
-        'GET /api/groups': { body: { groups: [classroom] } },
-        'GET /api/me/player': { body: own },
-        'POST /api/me/player/token': { body: { token: 'tok', player: own } },
-      },
-      (signedIn) => handedOff.push(signedIn),
-    );
+    const sent = setUp({
+      ...session,
+      'GET /api/groups': { body: { groups: [classroom] } },
+      'GET /api/me/player': { body: own },
+      'POST /api/me/player/token': { body: { token: 'tok', player: own } },
+    });
     const harness = await openRoute('/account');
     await flush(harness);
     const card = page(harness).querySelector<HTMLAnchorElement>('.groups a');
@@ -212,8 +233,9 @@ describe('grown-up pages', () => {
     expect(card?.getAttribute('href')).toBe('/account/groups/g1');
     button(harness, 'Play along on this device').click();
     await flush(harness);
-    expect(handedOff.map((s) => s.token)).toEqual(['tok']);
-    expect(text(page(harness))).toContain('your player is signed in on this device');
+    expect(playerAccounts().signedIn.map(({ token, next }) => ({ token, next }))).toEqual([
+      { token: 'tok', next: '/' },
+    ]);
     expect(calls(sent)).toContain('POST /api/me/player/token');
   });
 
@@ -331,12 +353,12 @@ describe('grown-up pages', () => {
     type(page(harness).querySelector('#device-label'), 'iPad 3');
     await submit(harness, page(harness).querySelector('.device-form'));
     expect(sent.find((r) => r.path === '/api/groups/g1/device')?.body).toEqual({ label: 'iPad 3' });
-    expect(TestBed.inject(ClassroomDevice).current()).toEqual({
-      id: 'd1',
-      token: 'device-token',
-      group: { id: 'g1', name: 'Class 2b' },
-    });
+    expect(playerAccounts().classroom()?.token).toBe('device-token');
     expect(text(page(harness))).toContain('This device is set up for Class 2b.');
+    button(harness, 'Stop using this device for the class').click();
+    await flush(harness);
+    expect(playerAccounts().classroom()).toBeNull();
+    expect(page(harness).querySelector('.device-form')).not.toBeNull();
 
     button(harness, 'Make an invite code').click();
     await flush(harness);
@@ -369,6 +391,7 @@ describe('grown-up pages', () => {
       'POST /api/kids/k1/pairing': {
         body: { code: '123456', expiresAt: '2026-12-12T10:10:00.000Z' },
       },
+      'POST /api/kids/k1/token': { body: { token: 'kid-token', player: mia } },
     });
     const harness = await openRoute('/account/groups/g1/kids/k1');
     await flush(harness);
@@ -405,6 +428,15 @@ describe('grown-up pages', () => {
     page(harness).querySelector<HTMLButtonElement>('.devices button')!.click();
     await flush(harness);
     expect(calls(sent)).toContain('DELETE /api/kids/k1/tokens/t1');
+
+    button(harness, 'Let Mila play on this device').click();
+    await flush(harness);
+    expect(sent.find((r) => r.path === '/api/kids/k1/token')?.body).toEqual({
+      label: 'This device',
+    });
+    expect(playerAccounts().signedIn.map(({ token, next }) => ({ token, next }))).toEqual([
+      { token: 'kid-token', next: '/' },
+    ]);
   });
 
   it('refuses a username that does not fit the pattern', async () => {

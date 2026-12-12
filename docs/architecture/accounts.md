@@ -306,21 +306,19 @@ carries on.
 - **API client**: `core/accounts/grown-up-api.ts` (`GrownUpApi`) is a thin typed client for the
   grown-up routes above; `accounts-http.ts` turns every failure into an `AccountsError`
   (`status`, the server's `code`, `retryAfter`), with status 0 and `offline` without a network.
-- **Login cards** (`core/accounts/login-card.ts`): the QR code carries
-  `<origin>/start/login?username=<username>`, never a token, so a lost card opens only the
-  picture-password step, which the lockout protects. `loginCardUsername(scanned)` reads a
-  scanned code back (a card link from any host, or a bare username) for the kid log-in. The
-  QR code is drawn by `uqr` as one SVG path. Picture passwords are only ever in the responses
-  that make them (adding a kid, a reset), so the pages keep them in memory (`FreshPictures`)
-  until the tab closes; any other card offers to make new ones. The cards have print CSS (two
-  per row, cut lines, no app header).
-- **Handing a player token to this device**: "Play along on this device" (own player) and "Let
-  Mia play on this device" (`POST /api/kids/:id/token`) pass `{ token, player }` to the
-  `PLAYER_HANDOFF` injection token (`core/accounts/classroom-device.ts`). The player session
-  provides it; until it does, those buttons do not show.
-- **Classroom devices**: "Use this device for Class 2b" stores the device token in
-  `ClassroomDevice` under `feenland.device.classroom`, a device key that never moves between
-  players. The kid log-in reads it to show the roster.
+- **Login cards**: the QR code carries `loginCardUrl(origin, username)` (see "The app's side"
+  below), never a token, so a lost card opens only the picture-password step, which the lockout
+  protects. `qrDrawing` (`core/accounts/qr-drawing.ts`, kept apart so the kid log-in does not
+  load `uqr`) draws it as one SVG path; the pictures are `ui-login-picture`. Picture passwords
+  are only ever in the responses that make them (adding a kid, a reset), so the pages keep them
+  in memory (`FreshPictures`) until the tab closes; any other card offers to make new ones. The
+  cards have print CSS (two per row, cut lines, no app header).
+- **Playing on this device**: "Play along on this device" (own player,
+  `POST /api/me/player/token`) and "Let Mia play on this device" (`POST /api/kids/:id/token`)
+  hand the token to `PlayerAccounts.signIn`, which restarts the app as that player.
+- **Classroom devices**: "Use this device for Class 2b" makes a device token and passes it to
+  `PlayerAccounts.pairDevice`, the same check `/start/device` runs; "Stop using this device"
+  forgets it on this device only (the device's sign-in stays in the list to sign out).
 - **Entry points**: the welcome screen has _Create an account_ and _Grown-ups: sign in_;
   "Who's playing?" links to `/account`; the header has a grown-ups button beside the player
   chip (hidden on phones, where the chip leads to "Who's playing?"). Those few strings are in
@@ -328,6 +326,30 @@ carries on.
   (`account-messages.ts`) stay out of the first download.
 - **Specs**: `pages/account/account.spec.ts` drives the pages through the router with `fetch`
   mocked (`core/accounts/testing-fetch.ts`).
+
+## The app's side
+
+The player side of the app (kid login, sync, play history, classroom devices) is described in
+[players.md](players.md), "Accounts on the device". What other screens need from it:
+
+- **Signing a child in** with a token from anywhere (`POST /api/kids/:id/token`,
+  `POST /api/me/player/token`, an upgraded guest): `PlayerAccounts.signIn(token, player, next)`
+  in `src/app/core/accounts/player-accounts.ts`. It makes the server player a player on the
+  device under the same id, keeps the token in that player's device key, pulls their saves and
+  restarts the app as them at `next`. A guest whose id the server took (`id` in
+  `POST /api/groups/:id/kids`) keeps its saves, which then upload.
+- **Login cards.** The QR code holds `loginCardUrl(origin, username)` from
+  `src/app/core/accounts/login-card.ts`: `https://<app>/start/login?username=otter-427`. The app's
+  scanner reads it (or a bare username), and a phone's own camera opens the same page with the
+  username filled in. The pictures are `ui-login-picture` from `@feenland/ui`
+  (`LOGIN_PICTURES`, in `PICTURES` order; a spec checks the two lists agree).
+- **Classroom devices in the app.** After `POST /api/groups/:id/device`, send the device to
+  `/start/device#token=<deviceToken>` (a link, or a QR code of that URL). The fragment never
+  reaches a server or a referrer; `?token=` works too. The page checks the token with
+  `GET /api/devices/roster`, keeps it in the device key `feenland.device.classroom`, removes it
+  from the address and history, and from then on "Who's playing?" lists the class. A 401 on a
+  later roster fetch forgets the device; `/start/device` also lets a grown-up stop using the
+  device for the class.
 
 ## Running it
 

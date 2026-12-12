@@ -54,7 +54,7 @@ describe('Start screen', () => {
   });
 
   it("asks who's playing once players exist", () => {
-    configure({ version: 1, active: 'mia', players: [mia, leo], trialAvatar: null });
+    configure({ version: 2, active: 'mia', players: [mia, leo], trialAvatar: null });
     const { page } = render(Start);
     expect(text(page.querySelector('h1'))).toBe("Who's playing?");
     const cards = [...page.querySelectorAll<HTMLButtonElement>('button.player')];
@@ -135,7 +135,7 @@ describe('Making a player', () => {
 
 describe('My player', () => {
   it('saves changes and asks before removing a player', () => {
-    configure({ version: 1, active: 'mia', players: [mia], trialAvatar: null });
+    configure({ version: 2, active: 'mia', players: [mia], trialAvatar: null });
     const { fixture, page } = render(MyPlayer);
     const name = page.querySelector<HTMLInputElement>('input[type=text]')!;
     expect(name.value).toBe('Mia');
