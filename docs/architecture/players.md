@@ -62,6 +62,41 @@ side is [accounts.md](accounts.md).
 - **My player** for a linked child shows the username and changes only their look (avatar and
   colour, also sent with `PATCH /api/players/me`); a grown-up changes name, age and the rest.
 
+### Keeping a guest's progress everywhere
+
+Every guest's progress lives on the device, and none of it is ever lost on the way into an
+account: the guest **becomes** the account's player, under its own background id. Code:
+`core/accounts/guest-upgrade.ts` (`GuestUpgrade`), `guest-saves.ts`, `bringGuest` in
+`player-accounts.ts`; screens: the _Keep my progress everywhere_ panel in My player, a small
+_Keep my stars everywhere_ link in "Who's playing?" (the playing guest only, never a pop-up),
+`/account/keep` (accounts.md) and `pages/start/bring-stars.ts`.
+
+- **Who may go.** Guests only (`guestsOf`): never the trial, never a linked player. A guest from
+  older saves who has no name yet (`setUp: false`) names themselves first (`needsName`). Not on a
+  classroom device.
+- **A grown-up keeps a guest's progress** (`GuestUpgrade.upgrade(guestId, groupId)`):
+  `POST /api/groups/:id/kids` with the guest's `id`, name, look and the details the server takes
+  (age only 4–11), then `POST /api/kids/:id/token`, then `PlayerAccounts.linkHere`: the token goes
+  into the guest's device key and the same player gets its account link, keeping its id, place
+  and saves. Then every save goes up at once (`uploadSaves`: from the live keys while the guest
+  plays, else from its bundle, in pushes the server takes) and the record notes what the server
+  has, so the first sync sends nothing twice and never takes the empty server as newer. A save
+  that did not make it stays a change and goes with the next sync.
+- **Safe to fail.** Nothing on the device changes until the server has the kid and a token, so
+  going offline midway leaves the guest as it was. Trying again after the server made the kid
+  gets `409 id_taken`; when that id is in one of the grown-up's own groups the kid is picked up
+  again (with a fresh picture password, since the first was never shown) instead of made twice.
+  An id the grown-up cannot see is `taken`, and nothing changes.
+- **A child's first login on a device with guests** (`logIn` answers `bring`): only when this
+  account is not on the device yet, the account has no saves (`GET /api/players/me/saves`), and
+  a guest with a name and saves is here. The child sees the guest's creature with a star, an
+  arrow and their own creature: _Yes, bring my stars_ uploads that guest's saves to the account,
+  the account's player takes the guest's place (`Players.adoptGuest`: same saves or bundle, same
+  spot in the list; the guest's look when the account has none) and the app restarts as them.
+  With several guests the child first taps the one that is them, or _None of these_. _No,
+  thanks_ keeps both. An account that already has progress is never offered this and never
+  overwritten: the child simply logs in and the guest stays. Offline, nothing changes.
+
 ### Saves sync
 
 Only linked players sync; guests and the trial never do.

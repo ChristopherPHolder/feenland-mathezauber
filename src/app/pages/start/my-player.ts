@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Avatar, Icon } from '@feenland/ui';
+import { needsName } from '../../core/accounts/guest-saves';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
@@ -75,6 +76,34 @@ const LINKED_SECTIONS: readonly PlayerField[] = ['avatar', 'colour'];
         </div>
         <p class="status" role="status">{{ savedNote() ? t('saved') : '' }}</p>
       </form>
+      @if (!player.account && !accounts.classroom()) {
+        <section class="panel keep" aria-labelledby="keep-title">
+          <div class="keep-art" aria-hidden="true">
+            <ui-avatar [spec]="player.avatar ?? draft().avatar" />
+            <ui-icon kind="arrow" />
+            <svg viewBox="0 0 96 64" class="devices">
+              <rect x="4" y="6" width="36" height="52" rx="6" />
+              <circle cx="22" cy="51" r="2.5" />
+              <rect x="50" y="14" width="38" height="28" rx="4" />
+              <path d="M44 48h50l-4 6H48z" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="keep-title">{{ l('keepTitle') }}</h2>
+            <p>{{ l('keepText') }}</p>
+            @if (canKeep()) {
+              <a
+                class="button primary"
+                routerLink="/account/keep"
+                [queryParams]="{ players: player.id }"
+                ><ui-icon kind="star" />{{ l('keepButton') }}</a
+              >
+            } @else {
+              <p class="note">{{ l('keepNameFirst') }}</p>
+            }
+          </div>
+        </section>
+      }
       @if (player.account) {
         <button type="button" class="remove" (click)="logOutDialog.showModal()">
           {{ l('logOut') }}
@@ -132,6 +161,11 @@ export class MyPlayer {
   protected readonly savedNote = signal(false);
   protected readonly draft = signal<PlayerDraft>(this.fromPlayer());
   private readonly current = computed(() => this.players.current());
+  /** A guest from older saves names themselves first; then a grown-up can keep their progress. */
+  protected readonly canKeep = computed(() => {
+    const player = this.current();
+    return !!player && !needsName(player);
+  });
 
   constructor() {
     if (!this.current()) void this.router.navigateByUrl('/start');

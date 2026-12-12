@@ -60,6 +60,20 @@ const en = {
   logInAgain: 'Log in again',
   logInAgainHelp: 'Log in again so your stars are kept everywhere.',
   fetching: "Getting {name}'s stars…",
+  keepTitle: 'Keep my progress everywhere',
+  keepText:
+    'Your stars and dragons can come with you to every tablet and computer. A grown-up helps.',
+  keepButton: 'Ask a grown-up',
+  keepNameFirst: 'Save your name first.',
+  keepHint: 'Keep my stars everywhere',
+  bringTitle: 'Bring your stars?',
+  bringWhich: 'Which one is you?',
+  bringFrom: '{name} on this device',
+  bringTo: '{name}, logged in',
+  bringYes: 'Yes, bring my stars',
+  bringNo: 'No, thanks',
+  bringNone: 'None of these',
+  bringBusy: 'Bringing your stars…',
 };
 
 export type LoginMessageKey = keyof typeof en;
@@ -126,6 +140,20 @@ const de: Record<LoginMessageKey, string> = {
   logInAgain: 'Wieder anmelden',
   logInAgainHelp: 'Melde dich wieder an, damit deine Sterne überall bleiben.',
   fetching: 'Die Sterne von {name} werden geholt …',
+  keepTitle: 'Meinen Fortschritt überall behalten',
+  keepText:
+    'Deine Sterne und Drachen kommen mit auf jedes Tablet und jeden Computer. Ein Erwachsener hilft dabei.',
+  keepButton: 'Einen Erwachsenen fragen',
+  keepNameFirst: 'Speichere zuerst deinen Namen.',
+  keepHint: 'Meine Sterne überall behalten',
+  bringTitle: 'Deine Sterne mitnehmen?',
+  bringWhich: 'Welche Figur bist du?',
+  bringFrom: '{name} auf diesem Gerät',
+  bringTo: '{name}, angemeldet',
+  bringYes: 'Ja, Sterne mitnehmen',
+  bringNo: 'Nein, danke',
+  bringNone: 'Keine davon',
+  bringBusy: 'Deine Sterne kommen mit…',
 };
 
 const es: Record<LoginMessageKey, string> = {
@@ -188,6 +216,20 @@ const es: Record<LoginMessageKey, string> = {
   logInAgain: 'Volver a entrar',
   logInAgainHelp: 'Vuelve a entrar para que tus estrellas se guarden en todas partes.',
   fetching: 'Trayendo las estrellas de {name}…',
+  keepTitle: 'Guardar mi progreso en todas partes',
+  keepText:
+    'Tus estrellas y dragones pueden ir contigo a cualquier tableta u ordenador. Te ayuda una persona adulta.',
+  keepButton: 'Pedir ayuda a un adulto',
+  keepNameFirst: 'Primero guarda tu nombre.',
+  keepHint: 'Guardar mis estrellas en todas partes',
+  bringTitle: '¿Te llevas tus estrellas?',
+  bringWhich: '¿Cuál eres tú?',
+  bringFrom: '{name} en este dispositivo',
+  bringTo: '{name}, con tu cuenta',
+  bringYes: 'Sí, llevar mis estrellas',
+  bringNo: 'No, gracias',
+  bringNone: 'Ninguno de estos',
+  bringBusy: 'Llevando tus estrellas…',
 };
 
 const fr: Record<LoginMessageKey, string> = {
@@ -250,6 +292,20 @@ const fr: Record<LoginMessageKey, string> = {
   logInAgain: 'Se reconnecter',
   logInAgainHelp: 'Reconnecte-toi pour garder tes étoiles partout.',
   fetching: 'On va chercher les étoiles de {name}…',
+  keepTitle: 'Garder ma progression partout',
+  keepText:
+    'Tes étoiles et tes dragons te suivent sur chaque tablette et chaque ordinateur. Un adulte t’aide.',
+  keepButton: 'Demander à un adulte',
+  keepNameFirst: 'Enregistre d’abord ton nom.',
+  keepHint: 'Garder mes étoiles partout',
+  bringTitle: 'Emporter tes étoiles ?',
+  bringWhich: 'Lequel est à toi ?',
+  bringFrom: '{name} sur cet appareil',
+  bringTo: '{name}, avec ton compte',
+  bringYes: 'Oui, emporter mes étoiles',
+  bringNo: 'Non, merci',
+  bringNone: 'Aucun de ceux-là',
+  bringBusy: 'Tes étoiles arrivent…',
 };
 
 const translations: Record<Locale, Record<LoginMessageKey, string>> = { en, de, es, fr };

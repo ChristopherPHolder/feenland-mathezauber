@@ -248,3 +248,116 @@ describe('My player, logged in', () => {
     expect(restarts).toEqual(['/start']);
   });
 });
+
+describe('Keeping a guest’s progress everywhere', () => {
+  const guest = freshProfile('guest-1', 1, { name: 'Mia' });
+
+  it('shows the guest a picture of their stars going to every device, and asks a grown-up', async () => {
+    await configure({ active: guest.id, players: [guest] });
+    const { page } = render(MyPlayer);
+    const panel = page.querySelector('.keep')!;
+    expect(text(panel.querySelector('h2'))).toBe('Keep my progress everywhere');
+    expect(panel.querySelector('.keep-art')?.getAttribute('aria-hidden')).toBe('true');
+    expect(panel.querySelector('a')?.getAttribute('href')).toBe('/account/keep?players=guest-1');
+  });
+
+  it('asks a guest from older saves to save their name first', async () => {
+    const unnamed = freshProfile('old', 1, { setUp: false });
+    await configure({ active: unnamed.id, players: [unnamed] });
+    const { page } = render(MyPlayer);
+    expect(page.querySelector('.keep a')).toBeNull();
+    expect(text(page.querySelector('.keep .note'))).toBe('Save your name first.');
+  });
+
+  it('leaves it out for a player who has an account', async () => {
+    const linked = freshProfile('kid-1', 1, {
+      name: 'Mia',
+      account: {
+        playerId: 'kid-1',
+        username: 'otter-427',
+        kind: 'child',
+        tokenKey: accountKey('kid-1'),
+      },
+    });
+    await configure({ active: linked.id, players: [linked] });
+    expect(render(MyPlayer).page.querySelector('.keep')).toBeNull();
+  });
+
+  it("hints at it quietly in 'Who's playing?' for the playing guest only", async () => {
+    await configure({ active: guest.id, players: [guest] });
+    const hint = [...render(Start).page.querySelectorAll('a')].find(
+      (link) => text(link) === 'Keep my stars everywhere',
+    );
+    expect(hint?.getAttribute('href')).toBe('/account/keep?players=guest-1');
+
+    TestBed.resetTestingModule();
+    await configure({ active: null, players: [guest] });
+    expect(text(render(Start).page)).not.toContain('Keep my stars everywhere');
+  });
+});
+
+describe('A first login on a device with a guest', () => {
+  const guest = freshProfile('guest-1', 1, { name: 'Leo', colour: 'green' });
+  const reply = (call: FakeCall): FakeReply => {
+    if (call.path === '/api/players/login')
+      return { status: 200, body: { token: 'tok-1', player: serverPlayer({ avatar: null }) } };
+    if (call.method === 'GET') return { status: 200, body: { docs: [], rev: 0 } };
+    if (call.method === 'PUT') return { status: 200, body: { rev: 1, docs: [] } };
+    if (call.method === 'PATCH') return { status: 200, body: serverPlayer() };
+    return { status: 204 };
+  };
+
+  it('asks with pictures whether to bring the guest’s stars, and brings them', async () => {
+    await configure(
+      { active: guest.id, players: [guest] },
+      reply,
+      '/start/login?username=otter-427',
+    );
+    localStorage.setItem('feenland.progress', '{"stars":4}');
+    const { fixture, page } = render(KidLogin);
+    tap(page, 'Fish', 'Sun', 'House');
+    await settle(fixture);
+
+    const title = page.querySelector('h1');
+    expect(text(title)).toBe('Bring your stars?');
+    expect(document.activeElement).toBe(title);
+    expect([...page.querySelectorAll('figcaption')].map(text)).toEqual([
+      'Leo on this device',
+      'Mia, logged in',
+    ]);
+    expect(page.querySelector('.top a, .top button')).toBeNull();
+    expect(restarts).toEqual([]);
+
+    [...page.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => text(button) === 'Yes, bring my stars')!
+      .click();
+    await settle(fixture);
+    expect(api.calls.find((call) => call.method === 'PUT')?.body).toEqual({
+      docs: [{ key: 'feenland.progress', value: '{"stars":4}' }],
+    });
+    expect(readRegistry(localStorage)?.players.map((player) => player.id)).toEqual(['kid-1']);
+    expect(restarts).toEqual(['/']);
+  });
+
+  it('keeps both players when the child says no', async () => {
+    await configure(
+      { active: guest.id, players: [guest] },
+      reply,
+      '/start/login?username=otter-427',
+    );
+    localStorage.setItem('feenland.progress', '{"stars":4}');
+    const { fixture, page } = render(KidLogin);
+    tap(page, 'Fish', 'Sun', 'House');
+    await settle(fixture);
+    [...page.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => text(button) === 'No, thanks')!
+      .click();
+    await settle(fixture);
+    expect(api.calls.some((call) => call.method === 'PUT')).toBe(false);
+    expect(readRegistry(localStorage)?.players.map((player) => player.id)).toEqual([
+      'guest-1',
+      'kid-1',
+    ]);
+    expect(restarts).toEqual(['/']);
+  });
+});

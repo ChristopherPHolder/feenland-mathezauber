@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Avatar, Icon } from '@feenland/ui';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { GrownUps } from '../../core/accounts/grown-ups';
+import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
+import { LocaleService } from '../../core/locale';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { Players } from '../../core/players/players';
 import { defaultAvatar } from '../../core/players/player-colours';
@@ -71,6 +73,20 @@ import { ConfirmDialog } from './confirm-dialog';
       </a>
     </div>
 
+    @if (deviceGuests().length > 0) {
+      <section class="panel" aria-labelledby="device-title">
+        <h2 id="device-title">{{ t('keepDeviceTitle') }}</h2>
+        <div class="faces" aria-hidden="true">
+          @for (guest of deviceGuests(); track guest.id) {
+            <ui-avatar [spec]="guest.avatar ?? guestAvatar(guest.colour)" />
+          }
+        </div>
+        <p>{{ t('keepDeviceHelp', { names: guestNames() }) }}</p>
+        <a class="button primary small" routerLink="/account/keep"
+          ><ui-icon kind="star" />{{ t('keepTitle') }}</a
+        >
+      </section>
+    }
     <section class="panel" aria-labelledby="join-title">
       <h2 id="join-title">{{ t('joinTitle') }}</h2>
       <p class="help">{{ t('joinHelp') }}</p>
@@ -194,6 +210,17 @@ import { ConfirmDialog } from './confirm-dialog';
       gap: var(--space-medium);
       margin-bottom: var(--space-section);
     }
+    .faces {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-small);
+      margin-bottom: var(--space-compact);
+    }
+    .faces ui-avatar {
+      width: 56px;
+      border-radius: 50%;
+      background: var(--ground);
+    }
     .new-kind {
       justify-content: space-between;
       text-align: left;
@@ -255,10 +282,19 @@ export class AccountHome {
   private readonly router = inject(Router);
   private readonly accounts = inject(PlayerAccounts);
   private readonly players = inject(Players);
+  private readonly locale = inject(LocaleService);
   protected readonly errorKey = errorMessage;
   protected readonly fallbackAvatar = defaultAvatar('blue');
+  protected readonly guestAvatar = defaultAvatar;
 
   protected readonly groups = loadable({ loader: () => this.api.groups() });
+  /** Guests playing on this device, whose progress the grown-up can keep in a group. */
+  protected readonly deviceGuests = inject(GuestUpgrade).ready;
+  protected readonly guestNames = computed(() =>
+    new Intl.ListFormat(this.locale.locale(), { type: 'conjunction' }).format(
+      this.deviceGuests().map((guest) => guest.name),
+    ),
+  );
   protected readonly ownPlayer = loadable({ loader: () => this.api.ownPlayer() });
   protected readonly playingHere = computed(
     () => !!this.ownPlayer.value() && this.players.current()?.id === this.ownPlayer.value()?.id,
