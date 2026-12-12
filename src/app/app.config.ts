@@ -13,6 +13,7 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { SavesSync } from './core/accounts/saves-sync';
 import { UsageAnalytics } from './core/analytics/usage-analytics';
 import { WORLD_CATALOG } from './core/catalog';
 import { provideLevelBests, worlds } from './game-catalog';
@@ -28,6 +29,8 @@ export const appConfig: ApplicationConfig = {
     { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
     // Anonymous, banner-free usage statistics (docs/analytics.md).
     provideAppInitializer(() => inject(UsageAnalytics).start()),
+    // A linked player's saves and play history follow them (docs/architecture/players.md).
+    provideAppInitializer(() => inject(SavesSync).start()),
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),

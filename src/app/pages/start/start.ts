@@ -1,9 +1,11 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Avatar, AVATAR_CREATURES, type AvatarCreature, Icon } from '@feenland/ui';
+import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
+import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { safeNext } from '../../core/players/player-guard';
@@ -18,8 +20,28 @@ import { Players } from '../../core/players/players';
 @Component({
   selector: 'app-start',
   imports: [Avatar, Icon, NgOptimizedImage, RouterLink],
-  template: `<section class="start" aria-labelledby="start-title">
-    @if (players.players().length === 0) {
+  template: `<section class="start" aria-labelledby="start-title" [attr.aria-busy]="!!fetching()">
+    @if (accounts.classroom(); as classroom) {
+      <h1 id="start-title">{{ l('classTitle') }}</h1>
+      <p class="class-name">{{ l('classOf', { name: classroom.group.name }) }}</p>
+      <ul class="players">
+        @for (kid of classroom.kids; track kid.id) {
+          <li>
+            <a
+              class="player"
+              routerLink="/start/login"
+              [queryParams]="kidQuery(kid.username)"
+              [attr.aria-label]="l('classPlayAs', { name: kid.name })"
+            >
+              <ui-avatar [spec]="kid.avatar ?? fallback(null)" />
+              <span class="name">{{ kid.name }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="empty">{{ l('classEmpty') }}</li>
+        }
+      </ul>
+    } @else if (players.players().length === 0) {
       <div class="welcome">
         <div class="art">
           <img ngSrc="/images/feenland.webp" width="1536" height="1024" priority alt="" />
@@ -33,6 +55,12 @@ import { Players } from '../../core/players/players';
             <span class="label"
               ><strong>{{ t('guest') }}</strong
               ><small>{{ t('guestHelp') }}</small></span
+            ><ui-icon kind="arrow" />
+          </a>
+          <a class="button secondary big" routerLink="/start/login" [queryParams]="nextQuery()">
+            <span class="label"
+              ><strong>{{ l('logIn') }}</strong
+              ><small>{{ l('logInHelp') }}</small></span
             ><ui-icon kind="arrow" />
           </a>
           <button type="button" class="try" (click)="openTrial()">
@@ -50,6 +78,7 @@ import { Players } from '../../core/players/players';
               type="button"
               class="player"
               [class.is-current]="player.id === players.active()"
+              [disabled]="!!fetching()"
               (click)="play(player.id)"
               [attr.aria-label]="t('playAs', { name: player.name || '…' })"
             >
@@ -67,7 +96,16 @@ import { Players } from '../../core/players/players';
             <span class="name">{{ t('newPlayer') }}</span>
           </a>
         </li>
+        <li>
+          <a class="player new" routerLink="/start/login" [queryParams]="nextQuery()">
+            <span class="plus" aria-hidden="true"><ui-icon kind="lock" /></span>
+            <span class="name">{{ l('logIn') }}</span>
+          </a>
+        </li>
       </ul>
+      <p class="fetching" role="status">
+        {{ fetching() ? l('fetching', { name: fetching() }) : '' }}
+      </p>
       <div class="more">
         @if (players.current()) {
           <a class="button secondary" routerLink="/start/me">{{ t('changeMe') }}</a>
@@ -110,7 +148,10 @@ import { Players } from '../../core/players/players';
 export class Start {
   protected readonly i = inject(LocaleService);
   protected readonly players = inject(Players);
+  protected readonly accounts = inject(PlayerAccounts);
   private readonly router = inject(Router);
+  /** The name of the linked player whose saves are on their way, while a switch waits. */
+  protected readonly fetching = signal('');
   protected readonly creatures = AVATAR_CREATURES;
   protected readonly trialDialog = viewChild<ElementRef<HTMLDialogElement>>('trial');
   private readonly next = toSignal(
@@ -123,6 +164,14 @@ export class Start {
     return playerText(this.i.locale(), key, values);
   }
 
+  protected l(key: LoginMessageKey, values: Record<string, string | number> = {}) {
+    return loginText(this.i.locale(), key, values);
+  }
+
+  protected kidQuery(username: string) {
+    return { ...this.nextQuery(), username };
+  }
+
   protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {
     return defaultAvatar(colour);
   }
@@ -131,12 +180,24 @@ export class Start {
     return defaultAvatar('turquoise', creature);
   }
 
-  protected play(id: string) {
+  protected async play(id: string) {
+    const player = this.players.players().find((candidate) => candidate.id === id);
+    if (player?.account && this.accounts.needsLogIn(id) && player.account.username) {
+      void this.router.navigate(['/start/login'], {
+        queryParams: { ...this.nextQuery(), username: player.account.username },
+      });
+      return;
+    }
     if (id === this.players.active() && !this.players.needsSetUp()) {
       void this.router.navigateByUrl(this.next());
       return;
     }
-    this.players.switchTo(id, this.next());
+    if (!player?.account) {
+      this.players.switchTo(id, this.next());
+      return;
+    }
+    this.fetching.set(player.name || '…');
+    await this.accounts.switchTo(id, this.next());
   }
 
   protected openTrial() {

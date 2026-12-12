@@ -28,7 +28,13 @@ import { MineRoute } from './pages/mine/mine-route';
 import { GardenRoute } from './pages/garden/garden-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
-import { MyPlayerRoute, NewPlayerRoute, StartRoute } from './pages/start/start-route';
+import {
+  ClassDeviceRoute,
+  KidLoginRoute,
+  MyPlayerRoute,
+  NewPlayerRoute,
+  StartRoute,
+} from './pages/start/start-route';
 import { playerGuard } from './core/players/player-guard';
 import { LessonPage } from './pages/lesson/lesson-page';
 import { lessonGames } from './core/schoolbook/lesson-games';
@@ -83,6 +89,8 @@ const pages: Routes = [
   { path: 'start', component: StartRoute },
   { path: 'start/new', component: NewPlayerRoute },
   { path: 'start/me', component: MyPlayerRoute },
+  { path: 'start/login', component: KidLoginRoute },
+  { path: 'start/device', component: ClassDeviceRoute },
   { path: 'settings', component: SettingsRoute },
   { path: 'privacy', component: PrivacyRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.

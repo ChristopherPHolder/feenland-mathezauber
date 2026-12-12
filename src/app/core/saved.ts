@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Signal, signal } from '@angular/core';
+import { SaveWrites } from './save-writes';
 
 /**
  * A value kept on this device under one storage key, read once when it is created and written
@@ -38,6 +39,7 @@ export function saved<T>(
   { area = 'local', format = 'json' }: SavedOptions = {},
 ): Saved<T> {
   const view = inject(DOCUMENT).defaultView;
+  const writes = area === 'local' ? inject(SaveWrites) : null;
   const storage = (): Storage | undefined =>
     area === 'local' ? view?.localStorage : view?.sessionStorage;
 
@@ -57,6 +59,7 @@ export function saved<T>(
     try {
       storage()?.setItem(key, format === 'text' ? String(value) : JSON.stringify(value));
       saveFailed.set(false);
+      writes?.written(key);
     } catch {
       saveFailed.set(true);
     }

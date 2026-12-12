@@ -47,7 +47,7 @@ describe('Players', () => {
   });
 
   it('restarts into a second player with a fresh save', () => {
-    const players = setUp({ version: 1, active: 'mia', players: [mia], trialAvatar: null });
+    const players = setUp({ version: 2, active: 'mia', players: [mia], trialAvatar: null });
     const leo = players.create({ name: 'Leo' }, '/games');
     expect(restarts).toEqual(['/games']);
     expect(readRegistry(localStorage)?.pending).toEqual({ to: leo.id, discard: false });
@@ -55,7 +55,7 @@ describe('Players', () => {
 
   it('asks for a switch and restarts at the page that was asked for', () => {
     const leo = freshProfile('leo', 2, { name: 'Leo' });
-    const players = setUp({ version: 1, active: 'mia', players: [mia, leo], trialAvatar: null });
+    const players = setUp({ version: 2, active: 'mia', players: [mia, leo], trialAvatar: null });
     players.switchTo('leo', '/hatchery');
     expect(readRegistry(localStorage)?.pending?.to).toBe('leo');
     expect(restarts).toEqual(['/hatchery']);
@@ -73,7 +73,7 @@ describe('Players', () => {
   it('removes a waiting player and their bundle at once', () => {
     const leo = freshProfile('leo', 2, { name: 'Leo' });
     localStorage.setItem(BUNDLE_PREFIX + 'leo', '{}');
-    const players = setUp({ version: 1, active: 'mia', players: [mia, leo], trialAvatar: null });
+    const players = setUp({ version: 2, active: 'mia', players: [mia, leo], trialAvatar: null });
     players.remove('leo');
     expect(players.players().map((player) => player.id)).toEqual(['mia']);
     expect(localStorage.getItem(BUNDLE_PREFIX + 'leo')).toBeNull();
@@ -81,7 +81,7 @@ describe('Players', () => {
   });
 
   it('removes the player who is playing on the next start', () => {
-    const players = setUp({ version: 1, active: 'mia', players: [mia], trialAvatar: null });
+    const players = setUp({ version: 2, active: 'mia', players: [mia], trialAvatar: null });
     players.remove('mia');
     expect(readRegistry(localStorage)?.pending).toEqual({ to: null, discard: true });
     expect(restarts).toEqual(['/start']);
@@ -107,15 +107,15 @@ describe('playerGuard', () => {
   });
 
   it('lets a player and a trial in', () => {
-    setUp({ version: 1, active: 'mia', players: [mia], trialAvatar: null });
+    setUp({ version: 2, active: 'mia', players: [mia], trialAvatar: null });
     expect(guard('/games')).toBe(true);
-    setUp({ version: 1, active: TRIAL, players: [], trialAvatar: null });
+    setUp({ version: 2, active: TRIAL, players: [], trialAvatar: null });
     expect(guard('/games')).toBe(true);
   });
 
   it('asks a player made from older saves for a name first', () => {
     const old = freshProfile('old', 1, { setUp: false });
-    setUp({ version: 1, active: 'old', players: [old], trialAvatar: null });
+    setUp({ version: 2, active: 'old', players: [old], trialAvatar: null });
     expect(path(guard('/games'))).toBe('/start/new?next=%2Fgames&setup=1');
   });
 

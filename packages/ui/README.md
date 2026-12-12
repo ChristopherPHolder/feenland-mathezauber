@@ -40,6 +40,7 @@ long-standing base classes listed below.
 | `styles/base.css`        | Reset, type, focus ring, `.button` `.primary` `.secondary`, `.panel`, `.lead`, `dialog`, `.sr-only`, `.ui-pill`, and the reduced/calm motion rules.               |
 | `src/avatar.ts`          | `ui-avatar`: a player's portrait (fairy, unicorn, dragon or otter) in their body and accent colours with their hat; `cheer` bounces. Art in `src/avatar/`.        |
 | `src/avatar-builder.ts`  | `ui-avatar-builder`: the live preview and the creature, colour and hat radio groups that edit an `AvatarSpec` through `[(spec)]`; all words come from inputs.     |
+| `src/login-picture.ts`   | `ui-login-picture`: one of the twelve picture-password pictures (`LOGIN_PICTURES`, in the API's id order), flat and bold; labelled or decorative.                 |
 | `src/icon.ts`            | `ui-icon`: the line icons (`IconKind`).                                                                                                                           |
 | `src/coach-dialog.ts`    | `ui-coach-dialog`: the full-screen "how to play" dialog around a projected demo film, with one button; emits `done` (also on Escape).                             |
 | `src/reward-burst.ts`    | `ui-reward-burst`: the glow, sparkles and cheer card over a board after a win, with bonus tags and points; `tone` plain, gold, rainbow or big.                    |

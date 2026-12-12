@@ -17,6 +17,13 @@ import type { AvatarSpec } from './avatar-spec';
 
 export const REGISTRY_KEY = 'feenland.players';
 export const BUNDLE_PREFIX = 'feenland.player.';
+/**
+ * A linked player's token and sync state (core/accounts/account-storage.ts), one device key per
+ * player. Device keys never move into a bundle and never sync, so another player never sees it.
+ */
+export const ACCOUNT_PREFIX = 'feenland.device.account.';
+/** The registry version this build writes. Version 1 (no account links) is read and upgraded. */
+export const REGISTRY_VERSION = 2;
 /** Session storage: marks the tab that is trying the game. A new tab or a restart ends the trial. */
 export const TRIAL_MARK = 'feenland.trial';
 export const TRIAL = 'trial';
@@ -47,6 +54,24 @@ export const PLAYER_COLOURS = [
 export type PlayerColour = (typeof PLAYER_COLOURS)[number];
 export type PlayerGender = 'girl' | 'boy';
 
+/** A player who logged in: the account on the server this device's player belongs to. */
+export interface PlayerAccountLink {
+  /**
+   * The player's id on the server. A linked player keeps it as their id on the device too, so a
+   * guest upgraded to an account keeps its background id.
+   */
+  readonly playerId: string;
+  /** `otter-427`; null for a grown-up's own player. */
+  readonly username: string | null;
+  readonly kind: 'child' | 'adult';
+  /** The device key that keeps the player's token: `feenland.device.account.<id>`. */
+  readonly tokenKey: string;
+}
+
+export function accountKey(id: string): string {
+  return ACCOUNT_PREFIX + id;
+}
+
 export interface PlayerProfile {
   /** The background id, made on this device when the player was created and kept for good. */
   readonly id: string;
@@ -59,13 +84,15 @@ export interface PlayerProfile {
   readonly createdAt: number;
   /** False for a player made from saves that predate players: they still pick a name. */
   readonly setUp: boolean;
+  /** Set once the player logged in; null for a guest, who only plays on this device. */
+  readonly account: PlayerAccountLink | null;
 }
 
 /** Who plays now: a player's id, `TRIAL`, or nobody yet (the start screen). */
 export type ActivePlayer = string | null;
 
 export interface PlayerRegistry {
-  readonly version: 1;
+  readonly version: typeof REGISTRY_VERSION;
   readonly active: ActivePlayer;
   readonly players: readonly PlayerProfile[];
   /** The creature the trial plays as. */
@@ -75,7 +102,7 @@ export interface PlayerRegistry {
 }
 
 export const EMPTY_REGISTRY: PlayerRegistry = {
-  version: 1,
+  version: REGISTRY_VERSION,
   active: null,
   players: [],
   trialAvatar: null,
@@ -115,6 +142,19 @@ export function parseAvatar(stored: unknown): AvatarSpec | null {
   };
 }
 
+function parseAccount(stored: unknown, id: string): PlayerAccountLink | null {
+  if (!stored || typeof stored !== 'object') return null;
+  const value = stored as Record<string, unknown>;
+  const username = value['username'];
+  if (value['playerId'] !== id || value['tokenKey'] !== accountKey(id)) return null;
+  return {
+    playerId: id,
+    username: typeof username === 'string' && username ? username : null,
+    kind: value['kind'] === 'adult' ? 'adult' : 'child',
+    tokenKey: accountKey(id),
+  };
+}
+
 function parseProfile(stored: unknown): PlayerProfile | null {
   if (!stored || typeof stored !== 'object') return null;
   const value = stored as Record<string, unknown>;
@@ -133,6 +173,7 @@ function parseProfile(stored: unknown): PlayerProfile | null {
     avatar: parseAvatar(value['avatar']),
     createdAt: typeof value['createdAt'] === 'number' ? value['createdAt'] : 0,
     setUp: value['setUp'] !== false,
+    account: parseAccount(value['account'], id),
   };
 }
 
@@ -141,10 +182,14 @@ function parseActive(value: unknown, players: readonly PlayerProfile[]): ActiveP
   return typeof value === 'string' && players.some((player) => player.id === value) ? value : null;
 }
 
+/**
+ * Reads a stored registry. Version 1 (before accounts) reads as version 2 with no player linked;
+ * the next write stores it as version 2.
+ */
 export function parseRegistry(stored: unknown): PlayerRegistry | null {
   if (!stored || typeof stored !== 'object') return null;
   const value = stored as Record<string, unknown>;
-  if (value['version'] !== 1) return null;
+  if (value['version'] !== 1 && value['version'] !== REGISTRY_VERSION) return null;
   const seen = new Set<string>();
   const players = (Array.isArray(value['players']) ? value['players'] : [])
     .map(parseProfile)
@@ -155,7 +200,7 @@ export function parseRegistry(stored: unknown): PlayerRegistry | null {
     });
   const pending = value['pending'] as Record<string, unknown> | undefined;
   return {
-    version: 1,
+    version: REGISTRY_VERSION,
     active: parseActive(value['active'], players),
     players,
     trialAvatar: parseAvatar(value['trialAvatar']),
@@ -175,6 +220,17 @@ export function readRegistry(local: Storage | undefined): PlayerRegistry | null 
     return parseRegistry(JSON.parse(local?.getItem(REGISTRY_KEY) ?? 'null'));
   } catch {
     return null;
+  }
+}
+
+/** A registry written by a later build than this one: leave it alone. */
+function isNewerRegistry(local: Storage): boolean {
+  try {
+    const version = (JSON.parse(local.getItem(REGISTRY_KEY) ?? 'null') as { version?: unknown })
+      ?.version;
+    return typeof version === 'number' && version > REGISTRY_VERSION;
+  } catch {
+    return false;
   }
 }
 
@@ -236,6 +292,8 @@ export function bootPlayers(
   now: number,
 ): PlayerRegistry {
   if (!local) return EMPTY_REGISTRY;
+  // An older tab of the app must never overwrite players a newer one saved.
+  if (isNewerRegistry(local)) return EMPTY_REGISTRY;
   let registry = readRegistry(local);
   if (!registry) {
     registry = EMPTY_REGISTRY;
@@ -272,6 +330,7 @@ export function freshProfile(
     readAloud: true,
     avatar: null,
     setUp: true,
+    account: null,
     ...details,
     createdAt: now,
   };
@@ -308,7 +367,10 @@ function carryOut(
     }
     clearSession(session);
   }
-  if (pending.discard && active && active !== TRIAL) local.removeItem(BUNDLE_PREFIX + active);
+  if (pending.discard && active && active !== TRIAL) {
+    local.removeItem(BUNDLE_PREFIX + active);
+    local.removeItem(accountKey(active));
+  }
   try {
     if (pending.to === TRIAL) session?.setItem(TRIAL_MARK, '1');
     else session?.removeItem(TRIAL_MARK);
