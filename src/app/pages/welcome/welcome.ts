@@ -52,8 +52,8 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
     DragonFace,
   ],
   template: ` <section class="home" aria-labelledby="welcome-title">
-    <div class="hero">
-      <div class="hero-copy">
+    <app-treasure-opening>
+      <header>
         @if (hello(); as hello) {
           <p class="hello">
             <ui-avatar [spec]="hello.avatar" [picture]="(hello.avatar | avatarPicture)()" />{{
@@ -62,13 +62,10 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
           </p>
         }
         <p class="greeting">{{ i.t('welcome') }}</p>
-        <h1 id="welcome-title">Feenland<br /><span>Mathezauber</span></h1>
-        <p class="intro">{{ i.t('intro') }}</p>
-      </div>
-      <div class="illustration">
-        <app-treasure-opening />
-      </div>
+        <h1 id="welcome-title">Feenland <span>Mathezauber</span></h1>
+      </header>
       <div class="adventure-actions">
+        <p class="intro">{{ i.t('intro') }}</p>
         @if (p.next(); as next) {
           <a class="button primary" [routerLink]="['/adventure', next.id]"
             ><span class="play" aria-hidden="true"><ui-icon kind="play" /></span
@@ -87,113 +84,115 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
           ><ui-icon kind="grid" />{{ i.t('allGames') }}</a
         >
       </div>
-    </div>
-    <a class="hatchery-card" routerLink="/hatchery" [class.is-ready]="hatchery.ready()">
-      <span class="hatchery-art" aria-hidden="true">
-        @if (homeDragon(); as dragon) {
-          @if (portraits.pictures()[dragon.id]; as picture) {
-            <img [src]="picture" width="256" height="256" alt="" />
-          } @else if (hatchery.growing()) {
-            <ui-dragon-face
-              class="hatchery-egg"
-              [colors]="dragon"
-              [form]="hatchery.stage(dragon)"
-            />
+    </app-treasure-opening>
+    <div class="contents">
+      <a class="hatchery-card" routerLink="/hatchery" [class.is-ready]="hatchery.ready()">
+        <span class="hatchery-art" aria-hidden="true">
+          @if (homeDragon(); as dragon) {
+            @if (portraits.pictures()[dragon.id]; as picture) {
+              <img [src]="picture" width="256" height="256" alt="" />
+            } @else if (hatchery.growing()) {
+              <ui-dragon-face
+                class="hatchery-egg"
+                [colors]="dragon"
+                [form]="hatchery.stage(dragon)"
+              />
+            }
           }
-        }
-        @if (!hatchery.growing()) {
-          <app-egg-icon class="hatchery-egg" [dragon]="hatchery.egg()" [warmth]="eggWarmth()" />
-        }
-      </span>
-      <span class="hatchery-copy">
-        @if (!hatchery.growing()) {
-          <strong>{{ h('homeTitle') }}</strong>
-          <span>{{
-            hatchery.ready()
-              ? h('homeReady')
-              : h('warmth', {
-                  n: i.format(hatchery.progress()),
-                  total: i.format(hatchery.needed()),
-                })
-          }}</span>
-          <small>{{
-            hatchery.favorite()
-              ? h('homeFavorite', { name: hatchery.name(hatchery.favorite()!) })
-              : h('homeNoDragon')
-          }}</small>
-        } @else if (hatchery.raising(); as dragon) {
-          <strong>{{ h('growTitle', { name: hatchery.name(dragon) }) }}</strong>
-          <span>{{
-            hatchery.ready()
-              ? h('growReadyTitle', { name: hatchery.name(dragon) })
-              : h('growth', {
-                  n: i.format(hatchery.progress()),
-                  total: i.format(hatchery.needed()),
-                })
-          }}</span>
-          <small>{{ h(stages[hatchery.stage(dragon)]) }}</small>
-        } @else {
-          <strong>{{ h('allGrand') }}</strong>
-          <small>{{ h('allGrandHelp') }}</small>
-        }
-      </span>
-      <span class="hatchery-go">{{ h('homeAction') }}<ui-icon kind="arrow" /></span>
-    </a>
-    <section class="games" aria-labelledby="games-title">
-      <h2 id="games-title">{{ i.t('homeGames') }}</h2>
-      <ul class="game-list">
-        @for (game of games(); track game.chapter.id) {
-          <li
-            class="game-card"
-            [attr.data-game]="game.chapter.id"
-            [style.--world-color]="game.color"
-            [style.--world-ground]="game.ground"
-          >
-            <span class="game-emblem"
-              ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem"
-            /></span>
-            <div class="game-copy">
-              <h3 [id]="'game-' + game.chapter.id">{{ i.t(game.chapter.title) }}</h3>
-              <p>{{ i.t(game.chapter.description) }}</p>
-              <p class="game-meta">
-                <ui-icon kind="star" />{{
-                  i.t('chapterStars', { n: game.stars, total: game.total })
-                }}
-              </p>
-            </div>
-            <div class="game-actions">
-              <a
-                class="button primary game-link"
-                [routerLink]="['/adventure', game.entry]"
-                [attr.aria-describedby]="'game-' + game.chapter.id"
-                >{{ i.t(game.play) }}<ui-icon kind="arrow"
-              /></a>
-              <a class="levels-link" routerLink="/games" [fragment]="game.chapter.id"
-                >{{ i.t('allLevelsCount', { n: game.levels }) }}<ui-icon kind="arrow"
-              /></a>
-            </div>
-          </li>
-        }
-      </ul>
-    </section>
-    <section class="journey" aria-labelledby="journey-title">
-      <h2 id="journey-title">{{ i.t('journey') }}</h2>
-      <dl>
-        <div>
-          <dt><ui-icon kind="star" />{{ i.t('mastered') }}</dt>
-          <dd>{{ i.format(p.progress().mastered.length) }}</dd>
-        </div>
-        <div>
-          <dt><ui-icon kind="cup" />{{ i.t('chapters') }}</dt>
-          <dd>{{ i.format(p.progress().chapters.length) }}</dd>
-        </div>
-        <div>
-          <dt><ui-icon kind="gem" />{{ i.t('explored') }}</dt>
-          <dd>{{ i.format(p.progress().explored.length) }}</dd>
-        </div>
-      </dl>
-    </section>
-    <p class="invitation">{{ i.t('invitation') }}</p>
+          @if (!hatchery.growing()) {
+            <app-egg-icon class="hatchery-egg" [dragon]="hatchery.egg()" [warmth]="eggWarmth()" />
+          }
+        </span>
+        <span class="hatchery-copy">
+          @if (!hatchery.growing()) {
+            <strong>{{ h('homeTitle') }}</strong>
+            <span>{{
+              hatchery.ready()
+                ? h('homeReady')
+                : h('warmth', {
+                    n: i.format(hatchery.progress()),
+                    total: i.format(hatchery.needed()),
+                  })
+            }}</span>
+            <small>{{
+              hatchery.favorite()
+                ? h('homeFavorite', { name: hatchery.name(hatchery.favorite()!) })
+                : h('homeNoDragon')
+            }}</small>
+          } @else if (hatchery.raising(); as dragon) {
+            <strong>{{ h('growTitle', { name: hatchery.name(dragon) }) }}</strong>
+            <span>{{
+              hatchery.ready()
+                ? h('growReadyTitle', { name: hatchery.name(dragon) })
+                : h('growth', {
+                    n: i.format(hatchery.progress()),
+                    total: i.format(hatchery.needed()),
+                  })
+            }}</span>
+            <small>{{ h(stages[hatchery.stage(dragon)]) }}</small>
+          } @else {
+            <strong>{{ h('allGrand') }}</strong>
+            <small>{{ h('allGrandHelp') }}</small>
+          }
+        </span>
+        <span class="hatchery-go">{{ h('homeAction') }}<ui-icon kind="arrow" /></span>
+      </a>
+      <section class="games" aria-labelledby="games-title">
+        <h2 id="games-title">{{ i.t('homeGames') }}</h2>
+        <ul class="game-list">
+          @for (game of games(); track game.chapter.id) {
+            <li
+              class="game-card"
+              [attr.data-game]="game.chapter.id"
+              [style.--world-color]="game.color"
+              [style.--world-ground]="game.ground"
+            >
+              <span class="game-emblem"
+                ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem"
+              /></span>
+              <div class="game-copy">
+                <h3 [id]="'game-' + game.chapter.id">{{ i.t(game.chapter.title) }}</h3>
+                <p>{{ i.t(game.chapter.description) }}</p>
+                <p class="game-meta">
+                  <ui-icon kind="star" />{{
+                    i.t('chapterStars', { n: game.stars, total: game.total })
+                  }}
+                </p>
+              </div>
+              <div class="game-actions">
+                <a
+                  class="button primary game-link"
+                  [routerLink]="['/adventure', game.entry]"
+                  [attr.aria-describedby]="'game-' + game.chapter.id"
+                  >{{ i.t(game.play) }}<ui-icon kind="arrow"
+                /></a>
+                <a class="levels-link" routerLink="/games" [fragment]="game.chapter.id"
+                  >{{ i.t('allLevelsCount', { n: game.levels }) }}<ui-icon kind="arrow"
+                /></a>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+      <section class="journey" aria-labelledby="journey-title">
+        <h2 id="journey-title">{{ i.t('journey') }}</h2>
+        <dl>
+          <div>
+            <dt><ui-icon kind="star" />{{ i.t('mastered') }}</dt>
+            <dd>{{ i.format(p.progress().mastered.length) }}</dd>
+          </div>
+          <div>
+            <dt><ui-icon kind="cup" />{{ i.t('chapters') }}</dt>
+            <dd>{{ i.format(p.progress().chapters.length) }}</dd>
+          </div>
+          <div>
+            <dt><ui-icon kind="gem" />{{ i.t('explored') }}</dt>
+            <dd>{{ i.format(p.progress().explored.length) }}</dd>
+          </div>
+        </dl>
+      </section>
+      <p class="invitation">{{ i.t('invitation') }}</p>
+    </div>
   </section>`,
   styleUrl: './welcome.css',
 })

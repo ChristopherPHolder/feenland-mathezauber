@@ -53,13 +53,12 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
         }
       </ul>
     } @else if (!players.ready().length) {
-      <div class="welcome">
-        <div class="art">
-          <app-treasure-opening />
-        </div>
-        <div class="choices">
+      <app-treasure-opening>
+        <header>
           <h1 id="start-title">{{ t('startTitle') }}</h1>
           <p class="ask">{{ t('startQuestion') }}</p>
+        </header>
+        <div class="choices">
           @if (players.unclaimed()) {
             <p class="kept">{{ t('welcomeKept') }}</p>
           }
@@ -107,7 +106,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
             ><small>{{ t('justTryHelp') }}</small>
           </button>
         </div>
-      </div>
+      </app-treasure-opening>
     } @else {
       <h1 id="start-title">{{ t('whoTitle') }}</h1>
       <ul class="players">
