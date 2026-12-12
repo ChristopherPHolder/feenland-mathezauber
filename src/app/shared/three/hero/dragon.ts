@@ -155,6 +155,7 @@ export function buildDragon(kit: Kit, look: Look): CreatureParts {
     tail,
     hat: { at: v(0, 0.15, -0.01), scale: 1, tip: 0.1 },
     clip: v(0.12, 0.1, 0.07),
+    restArms: { forward: 0.55, out: 0.05 },
     flies: true,
   };
 }

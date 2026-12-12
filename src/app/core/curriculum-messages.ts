@@ -373,8 +373,8 @@ export const curriculumEn = {
   // Fairy market
   marketChapter: 'The Fairy Market',
   marketChapterHelp: heroLine(
-    '{name} goes shopping at Olli the otter’s shop: pay with coins, check if there is enough, and work out what is left.',
-    'Go shopping at Olli the otter’s shop: pay with coins, check if there is enough, and work out what is left.',
+    '{name} goes shopping at Olli’s shop: pay with coins, check if there is enough, and work out what is left.',
+    'Go shopping at Olli’s shop: pay with coins, check if there is enough, and work out what is left.',
   ),
   marketPlay: 'Go shopping',
   marketCoins: 'Coins and notes',
@@ -923,8 +923,8 @@ export const curriculumDe: CurriculumMessages = {
   // Feenmarkt
   marketChapter: 'Der Feenmarkt',
   marketChapterHelp: heroLine(
-    '{name} kauft bei Olli dem Otter ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
-    'Kauf bei Olli dem Otter ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
+    '{name} kauft in Ollis Laden ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
+    'Kauf in Ollis Laden ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
   ),
   marketPlay: 'Einkaufen gehen',
   marketCoins: 'Münzen und Scheine',
@@ -1478,8 +1478,8 @@ export const curriculumEs: CurriculumMessages = {
   // Mercado de las hadas
   marketChapter: 'El mercado de las hadas',
   marketChapterHelp: heroLine(
-    '{name} va de compras a la tienda de Olli la nutria: paga con monedas, mira si le alcanza y calcula lo que le queda.',
-    'Ve de compras a la tienda de Olli la nutria: paga con monedas, mira si te alcanza y calcula lo que te queda.',
+    '{name} va de compras a la tienda de Olli: paga con monedas, mira si le alcanza y calcula lo que le queda.',
+    'Ve de compras a la tienda de Olli: paga con monedas, mira si te alcanza y calcula lo que te queda.',
   ),
   marketPlay: 'Ir de compras',
   marketCoins: 'Monedas y billetes',
@@ -2034,8 +2034,8 @@ export const curriculumFr: CurriculumMessages = {
   // Marché des fées
   marketChapter: 'Le marché des fées',
   marketChapterHelp: heroLine(
-    '{name} fait ses courses chez Olli la loutre : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
-    'Fais tes courses chez Olli la loutre : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
+    '{name} fait ses courses chez Olli : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
+    'Fais tes courses chez Olli : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
   ),
   marketPlay: 'Faire les courses',
   marketCoins: 'Pièces et billets',

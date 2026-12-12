@@ -498,9 +498,16 @@ export function buildPriceTag(kit: Kit, mount: 'hook' | 'edge' = 'hook'): PriceT
 }
 
 // ---------------------------------------------------------------------------------------------
-// Olli the otter
+// Olli the otter (or Olli the badger)
+
+/**
+ * What kind of animal keeps the shop: Olli is an otter, but when the hero is an otter too the
+ * shop is kept by Olli the badger, so a child who plays an otter never meets a second one.
+ */
+export type KeeperKind = 'otter' | 'badger';
 
 export interface Olli {
+  readonly kind: KeeperKind;
   readonly root: Group;
   /** Everything above the floor: it bobs and bounces. */
   readonly body: Group;
@@ -509,20 +516,27 @@ export interface Olli {
   readonly arms: readonly Group[];
 }
 
+const KEEPER_LOOKS: Record<
+  KeeperKind,
+  { readonly fur: string; readonly cream: string; readonly dark: string; readonly paw: string }
+> = {
+  otter: { fur: '#8b5a36', cream: '#f2e0c2', dark: '#3b2416', paw: '#5c3820' },
+  badger: { fur: '#8e8a86', cream: '#d9d4cc', dark: '#24211f', paw: '#33302d' },
+};
+
 /**
  * Olli the otter, about 2.5 tall, standing behind his counter and facing +z: a long brown body
  * with a cream chest, a green apron, a wide flat head with a cream muzzle, a big dark nose,
- * whiskers, small round ears and shiny eyes.
+ * whiskers, small round ears and shiny eyes. Olli the badger wears the same apron on a grey
+ * body with dark paws, and has a white face with a black stripe over each eye.
  */
-export function buildOlli(kit: Kit): Olli {
-  const fur = '#8b5a36';
-  const cream = '#f2e0c2';
-  const dark = '#3b2416';
+export function buildOlli(kit: Kit, kind: KeeperKind = 'otter'): Olli {
+  const { fur, cream, dark, paw } = KEEPER_LOOKS[kind];
   const root = new Group();
   const body = new Group();
   root.add(body);
   body.add(
-    kit.bake('olli-body', () => {
+    kit.bake(`olli-body|${kind}`, () => {
       const g = new Group();
       const furM = kit.mat(fur);
       const creamM = kit.mat(cream);
@@ -550,7 +564,8 @@ export function buildOlli(kit: Kit): Olli {
   const head = new Group();
   head.position.set(0, 2.08, 0.04);
   head.add(
-    kit.bake('olli-head', () => {
+    kit.bake(`olli-head|${kind}`, () => {
+      if (kind === 'badger') return badgerHead(kit, fur, dark);
       const g = new Group();
       const furM = kit.mat(fur);
       const creamM = kit.mat(cream);
@@ -591,11 +606,11 @@ export function buildOlli(kit: Kit): Olli {
   body.add(head);
   const arms: Group[] = [];
   const arm = () =>
-    kit.bake('olli-arm', () => {
+    kit.bake(`olli-arm|${kind}`, () => {
       const g = new Group();
       g.add(
-        kit.rod(kit.mat(fur), v(0, 0, 0), v(0, -0.44, 0.04), 0.09, 0.075),
-        kit.blob(kit.mat('#5c3820'), 0.085, 0.075, 0.085, 0, -0.48, 0.05),
+        kit.rod(kit.mat(kind === 'badger' ? paw : fur), v(0, 0, 0), v(0, -0.44, 0.04), 0.09, 0.075),
+        kit.blob(kit.mat(paw), 0.085, 0.075, 0.085, 0, -0.48, 0.05),
       );
       return g;
     });
@@ -607,7 +622,57 @@ export function buildOlli(kit: Kit): Olli {
     arms.push(shoulder);
     body.add(shoulder);
   }
-  return { root, body, head, arms };
+  return { kind, root, body, head, arms };
+}
+
+/**
+ * A badger's head: broad and white, a black stripe from the nose back over each eye and ear,
+ * grey cheeks, small round ears with white rims and a big black nose.
+ */
+function badgerHead(kit: Kit, fur: string, dark: string): Group {
+  const g = new Group();
+  const white = kit.mat('#fbf8f2');
+  const black = kit.mat(dark, { roughness: 0.45 });
+  const furM = kit.mat(fur);
+  g.add(
+    kit.blob(white, 0.33, 0.25, 0.29, 0, 0, 0),
+    kit.blob(white, 0.17, 0.12, 0.16, 0, -0.06, 0.22),
+    kit.blob(kit.mat(dark, { roughness: 0.3 }), 0.07, 0.05, 0.045, 0, -0.03, 0.37),
+    kit.blob(kit.mat('white'), 0.02, 0.011, 0.01, -0.02, -0.01, 0.41),
+    kit.blob(kit.mat('#6b3a28'), 0.04, 0.02, 0.02, 0, -0.15, 0.3),
+  );
+  for (const side of [-1, 1]) {
+    // The stripe runs from beside the nose up over the eye and back over the top of the head,
+    // a white stripe left down the middle: dabs laid close together on the head's surface.
+    const inset = Math.sqrt(1 - (0.13 / 0.33) ** 2);
+    for (let dab = 0; dab <= 14; dab++) {
+      const angle = -0.2 + (dab / 14) * 2.3;
+      g.add(
+        kit.blob(
+          black,
+          0.07,
+          0.07,
+          0.035,
+          side * 0.13,
+          Math.sin(angle) * 0.25 * inset,
+          Math.cos(angle) * 0.29 * inset,
+        ),
+      );
+    }
+    g.add(
+      // Grey cheeks below the stripe.
+      kit.blob(furM, 0.1, 0.1, 0.14, side * 0.24, -0.06, 0.02),
+      // A shiny eye in a pale ring, so it shows inside the stripe.
+      kit.blob(kit.mat('#f1e9dc'), 0.042, 0.047, 0.02, side * 0.13, 0.07, 0.282),
+      kit.blob(kit.mat('#120d0b', { roughness: 0.2 }), 0.03, 0.036, 0.02, side * 0.13, 0.07, 0.29),
+      kit.blob(kit.mat('white'), 0.011, 0.011, 0.008, side * 0.13 + 0.01, 0.085, 0.305),
+      kit.blob(kit.mat('#f5a3a8'), 0.045, 0.028, 0.02, side * 0.2, -0.07, 0.22),
+      // A small round ear, black with a white rim.
+      kit.blob(white, 0.06, 0.055, 0.035, side * 0.29, 0.13, -0.06),
+      kit.blob(black, 0.042, 0.04, 0.03, side * 0.29, 0.13, -0.045),
+    );
+  }
+  return g;
 }
 
 // ---------------------------------------------------------------------------------------------

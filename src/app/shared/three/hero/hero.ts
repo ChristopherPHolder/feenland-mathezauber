@@ -5,7 +5,7 @@ import { buildDragon } from './dragon';
 import { buildFairy } from './fairy';
 import { buildHat, clipped } from './hats';
 import { buildOtter } from './otter';
-import { type CreatureParts, lookOf } from './parts';
+import { type CreatureParts, type Gesture, type HeroGesture, lookOf } from './parts';
 import { buildUnicorn } from './unicorn';
 
 /**
@@ -14,13 +14,14 @@ import { buildUnicorn } from './unicorn';
  * and facing +z, so a world poses a fairy, a unicorn, a dragon or an otter alike:
  *
  * - move `root` round the world and turn it; bob `body`, turn `head`;
- * - raise an arm by turning its shoulder round z (`arms[1].rotation.z` up to about 2.4 waves);
- * - carry things in `hold`, in front on the −x side, where the −x hand reaches with
- *   `arms[0].rotation.set(-0.7, 0, -0.15)`;
- * - call `animate` every frame: wings flutter or flap, tails swish, the cloud bobs.
+ * - say what the hero does with `gesture` (carry, reach, wave, cheer, shrug, travel), and each
+ *   creature does it its own way: a fairy waves a hand, a unicorn lifts and paws a forehoof;
+ * - carry things in `hold`: in front of the −x hand, or on a unicorn's back;
+ * - call `animate` every frame: it poses the gesture, wings flutter or flap, tails swish.
  *
  * Fairies and dragons fly; a unicorn and an otter ride a little cloud, so every hero can float
- * wherever Lumi used to. Shapes come from the world's `Kit` and are baked per look, so two
+ * wherever Lumi used to. The unicorn is a real little horse on four legs, the race pony's shape
+ * (`shared/three/horse`). Shapes come from the world's `Kit` and are baked per look, so two
  * heroes in one world share them and the kit frees them with the world.
  */
 export interface HeroModel {
@@ -28,23 +29,28 @@ export interface HeroModel {
   readonly root: Group;
   readonly body: Group;
   readonly head: Group;
-  /** Shoulder pivots, −x then +x. */
-  readonly arms: readonly Group[];
-  /** Hip pivots, −x then +x. */
-  readonly legs: readonly Group[];
-  /** In front of the −x hand: put a basket here. */
+  /** Where carried things go: put a basket here. */
   readonly hold: Group;
   /** The cloud a walker rides, or null for a flyer. */
   readonly cloud: Mesh | null;
   readonly flies: boolean;
+  /** Walks on four legs (the unicorn), so it shows its side best and turns to travel. */
+  readonly fourLegged: boolean;
+  /** What the hero does from now on, until the next gesture; parts left out go back to rest. */
+  gesture(gesture: HeroGesture): void;
   /**
-   * Moves what the creature moves by itself, at scene time `t`: `lively` (0 to 1) beats faster
-   * for a visit or a cheer; `calm` holds everything still.
+   * Moves what the creature moves by itself, at scene time `t`, and poses the gesture: `lively`
+   * (0 to 1) beats faster for a visit or a cheer; `calm` holds everything still.
    */
   animate(t: number, calm: boolean, lively?: number): void;
-  /** Sits astride something, legs forward and apart, without the cloud: a rider. */
+  /** Sits astride something (a unicorn lies down on it), without the cloud: a rider. */
   sit(): void;
 }
+
+/** A person's arms hang down by their sides, a little out. */
+const ARMS_DOWN = { forward: 0, out: 0.25 };
+
+const REST: Gesture = { carry: false, reach: 0, wave: 0, cheer: 0, shrug: 0, speed: 0 };
 
 const BUILDERS: Readonly<
   Record<AvatarCreature, (kit: Kit, look: ReturnType<typeof lookOf>) => CreatureParts>
@@ -79,26 +85,17 @@ function buildCloud(kit: Kit): Mesh {
 
 /**
  * The hero as a rider, `scale` times life size, seated with their hips at the origin and
- * facing −z (the way a race pony runs): add it to the pony's saddle. Both hands reach forward
- * to the mane; `cheerRider` throws them up.
+ * facing −z (the way a race pony runs): add it to the pony's saddle. Hands reach forward to the
+ * mane; a `cheer` gesture throws them up. A unicorn lies on the saddle with its legs folded
+ * and tosses its head for the cheer.
  */
 export function buildRider(kit: Kit, spec: AvatarSpec, scale: number): HeroModel {
   const hero = buildHero(kit, spec);
   hero.sit();
   hero.root.scale.setScalar(scale);
   hero.root.rotation.y = Math.PI;
-  hero.root.position.y = -hero.legs[0].position.y * scale;
-  cheerRider(hero, 0, 0);
+  hero.animate(0, true);
   return hero;
-}
-
-/** A rider's arms: holding on at 0, both up and waving at 1. */
-export function cheerRider(hero: HeroModel, cheer: number, t: number) {
-  hero.arms.forEach((arm, index) => {
-    const side = index ? 1 : -1;
-    const wave = cheer ? Math.sin(t * 9 + index) * 0.25 * cheer : 0;
-    arm.rotation.set(-1.15 * (1 - cheer), 0, side * (0.3 + cheer * 2.2 + wave));
-  });
 }
 
 export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
@@ -111,35 +108,74 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
   if (hat) {
     if (clipped(spec.hat)) {
       hat.position.copy(parts.clip);
-      hat.rotation.set(-0.2, 0.5, -0.3);
+      hat.rotation.set(...(parts.clipTurn ?? [-0.2, 0.5, -0.3]));
     } else {
       hat.position.copy(parts.hat.at);
       hat.scale.setScalar(parts.hat.scale);
-      hat.rotation.set(-parts.hat.tip, 0, 0.08);
+      hat.rotation.set(-parts.hat.tip, parts.hat.turn ?? 0, 0.08);
     }
     parts.head.add(hat);
   }
 
-  const hold = new Group();
-  hold.position.set(-0.13, 0.62, 0.26);
-  parts.body.add(hold);
+  let hold = parts.hold;
+  if (!hold) {
+    hold = new Group();
+    hold.position.set(-0.13, 0.62, 0.26);
+    parts.body.add(hold);
+  }
 
   const cloud = parts.flies ? null : buildCloud(kit);
-  if (cloud) root.add(cloud);
+  if (cloud) {
+    cloud.scale.z = parts.cloudLength ?? 1;
+    root.add(cloud);
+  }
 
   const half = parts.wings.length / 2;
-  const { tail, wings } = parts;
+  const { tail, wings, arms, motion } = parts;
+  let gesture = REST;
+  let riding = false;
+  /** A hand's arm: carrying, reaching for the till, shrugging or cheering. */
+  const posePerson = (t: number, calm: boolean) => {
+    const { carry, reach, wave, cheer, shrug } = gesture;
+    if (riding) {
+      // Holding on to the mane, or both arms up and waving.
+      arms.forEach((arm, index) => {
+        const side = index ? 1 : -1;
+        const waggle = cheer && !calm ? Math.sin(t * 9 + index) * 0.25 * cheer : 0;
+        arm.rotation.set(-1.15 * (1 - cheer), 0, side * (0.3 + cheer * 2.2 + waggle));
+      });
+      return;
+    }
+    // Any gesture lifts the arm out of its rest (an otter's paws held up at its chest).
+    const { forward, out } = parts.restArms ?? ARMS_DOWN;
+    const busy = Math.min(1, reach + shrug + cheer);
+    if (carry) arms[0].rotation.set(-0.7, 0, -0.15);
+    else
+      arms[0].rotation.set(
+        -forward * (1 - busy) - reach * 0.5,
+        0,
+        -out - reach * 0.9 - shrug * 0.9 - cheer * 2.4,
+      );
+    const joy = Math.max(wave, cheer);
+    const waggle = calm ? 0 : Math.sin(t * 9) * 0.25 * joy;
+    arms[1].rotation.x = -forward * (1 - Math.min(1, joy + shrug));
+    arms[1].rotation.z = out + wave * 2.05 + shrug * 0.9 + cheer * 2.15 + waggle;
+  };
   return {
     creature,
     root,
     body: parts.body,
     head: parts.head,
-    arms: parts.arms,
-    legs: parts.legs,
     hold,
     cloud,
     flies: parts.flies,
+    fourLegged: !!motion,
+    gesture(next) {
+      gesture = { ...REST, ...next };
+    },
     animate(t, calm, lively = 0) {
+      if (motion) motion.pose(gesture, t, calm, lively, riding);
+      else posePerson(t, calm);
       if (creature === 'dragon') {
         // Big slow beats from the shoulders.
         const beat = calm ? 0.15 : 0.45 * Math.sin(t * (5 + 4 * lively));
@@ -158,7 +194,7 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
       if (tail) {
         tail.rotation.y = calm ? 0 : Math.sin(t * (2.2 + 5 * lively)) * (0.22 + 0.25 * lively);
         // An otter paddles with its tail.
-        tail.rotation.x = calm || creature !== 'otter' ? 0 : Math.sin(t * 3.1) * 0.15;
+        if (creature === 'otter') tail.rotation.x = calm ? 0 : Math.sin(t * 3.1) * 0.15;
       }
       if (cloud) {
         cloud.position.y = calm ? 0 : Math.sin(t * 1.7 + 1) * 0.02;
@@ -166,11 +202,19 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
       }
     },
     sit() {
+      riding = true;
       if (cloud) cloud.visible = false;
-      parts.legs.forEach((leg, index) => {
-        const side = index ? 1 : -1;
-        leg.rotation.set(-1.35, 0, side * 0.35);
-      });
+      let seat: number;
+      if (motion) seat = motion.sit();
+      else {
+        parts.legs.forEach((leg, index) => {
+          const side = index ? 1 : -1;
+          leg.rotation.set(-1.35, 0, side * 0.35);
+        });
+        seat = parts.legs[0].position.y;
+      }
+      // The seat sits on the root's origin, whatever the rider is scaled to.
+      parts.body.position.y = -seat;
     },
   };
 }

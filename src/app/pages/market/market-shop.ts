@@ -61,20 +61,38 @@ function mix(a: string, b: string, t: number): string {
           [class.glow]="frame().golden"
         />
       }
-      <!-- Olli the otter behind the counter -->
+      <!-- Olli behind the counter: the otter, or the badger when the hero is an otter -->
       <g transform="translate(205 128)" [class.shake]="frame().slips > 0">
-        <ellipse cx="0" cy="40" rx="30" ry="34" fill="#8a5a36" />
-        <ellipse cx="0" cy="46" rx="18" ry="22" fill="#f2dcc0" />
-        <path d="M-18 24h36v34h-36z" fill="#5fa86b" opacity="0.9" />
-        <circle cx="0" cy="0" r="24" fill="#8a5a36" />
-        <circle cx="-19" cy="-16" r="6" fill="#6e4528" />
-        <circle cx="19" cy="-16" r="6" fill="#6e4528" />
-        <ellipse cx="0" cy="8" rx="14" ry="10" fill="#f2dcc0" />
-        <circle cx="-8" cy="-4" r="3" fill="#1d1d2b" />
-        <circle cx="8" cy="-4" r="3" fill="#1d1d2b" />
-        <ellipse cx="0" cy="4" rx="4" ry="3" fill="#3a2418" />
-        <path d="M-4 10q4 4 8 0" fill="none" stroke="#3a2418" stroke-width="1.6" />
-        <path d="M-6 7l-14-3M-6 9l-14 2M6 7l14-3M6 9l14 2" stroke="#3a2418" stroke-width="0.8" />
+        @if (badger()) {
+          <ellipse cx="0" cy="40" rx="30" ry="34" fill="#8e8a86" />
+          <ellipse cx="0" cy="46" rx="18" ry="22" fill="#d9d4cc" />
+          <path d="M-18 24h36v34h-36z" fill="#5fa86b" opacity="0.9" />
+          <circle cx="0" cy="0" r="24" fill="#fbf8f2" />
+          <circle cx="-19" cy="-16" r="6" fill="#fbf8f2" />
+          <circle cx="19" cy="-16" r="6" fill="#fbf8f2" />
+          <circle cx="-19" cy="-16" r="4" fill="#24211f" />
+          <circle cx="19" cy="-16" r="4" fill="#24211f" />
+          <path d="M-6 8L-15 -8L-12 -22L-5 -20z M6 8L15 -8L12 -22L5 -20z" fill="#24211f" />
+          <circle cx="-9" cy="-4" r="2.6" fill="#fbf8f2" />
+          <circle cx="9" cy="-4" r="2.6" fill="#fbf8f2" />
+          <circle cx="-9" cy="-4" r="1.6" fill="#120d0b" />
+          <circle cx="9" cy="-4" r="1.6" fill="#120d0b" />
+          <ellipse cx="0" cy="6" rx="4.5" ry="3.2" fill="#24211f" />
+          <path d="M-4 12q4 4 8 0" fill="none" stroke="#3a2418" stroke-width="1.6" />
+        } @else {
+          <ellipse cx="0" cy="40" rx="30" ry="34" fill="#8a5a36" />
+          <ellipse cx="0" cy="46" rx="18" ry="22" fill="#f2dcc0" />
+          <path d="M-18 24h36v34h-36z" fill="#5fa86b" opacity="0.9" />
+          <circle cx="0" cy="0" r="24" fill="#8a5a36" />
+          <circle cx="-19" cy="-16" r="6" fill="#6e4528" />
+          <circle cx="19" cy="-16" r="6" fill="#6e4528" />
+          <ellipse cx="0" cy="8" rx="14" ry="10" fill="#f2dcc0" />
+          <circle cx="-8" cy="-4" r="3" fill="#1d1d2b" />
+          <circle cx="8" cy="-4" r="3" fill="#1d1d2b" />
+          <ellipse cx="0" cy="4" rx="4" ry="3" fill="#3a2418" />
+          <path d="M-4 10q4 4 8 0" fill="none" stroke="#3a2418" stroke-width="1.6" />
+          <path d="M-6 7l-14-3M-6 9l-14 2M6 7l14-3M6 9l14 2" stroke="#3a2418" stroke-width="0.8" />
+        }
       </g>
       <!-- The counter -->
       <rect x="40" y="178" width="330" height="72" fill="#b97a3f" />
@@ -198,6 +216,8 @@ export class MarketShop {
     const t = this.frame().sunset;
     return t < 0.5 ? mix(SKY[0], SKY[1], t * 2) : mix(SKY[1], SKY[2], (t - 0.5) * 2);
   });
+  /** Olli is a badger when the hero is an otter, so there are never two otters. */
+  protected readonly badger = computed(() => this.frame().hero.creature === 'otter');
   protected readonly sunY = computed(() => 52 + this.frame().sunset * 46);
   protected readonly sunShown = computed(() => (this.frame().sunset >= 1 ? 0 : 1));
   protected readonly shelfGoods = computed(() => GOOD_IDS.slice(0, this.frame().shelf));

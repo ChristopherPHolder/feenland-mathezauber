@@ -127,6 +127,7 @@ export function buildOtter(kit: Kit, look: Look): CreatureParts {
     tail,
     hat: { at: v(0, 0.14, -0.01), scale: 1.05, tip: 0.1 },
     clip: v(0.12, 0.09, 0.06),
+    restArms: { forward: 0.95, out: -0.16 },
     flies: false,
   };
 }
