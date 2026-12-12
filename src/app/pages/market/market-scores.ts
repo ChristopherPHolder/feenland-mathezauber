@@ -8,7 +8,7 @@ const LEVEL_ID = /^market-\d{1,2}$/;
 export interface MarketSave {
   /** Most points won per level. */
   readonly best: Readonly<Record<string, number>>;
-  /** Every different treat Lumi ever bought, in the order she first bought it. */
+  /** Every different treat the hero ever bought, in the order they first bought it. */
   readonly shelf: readonly GoodId[];
 }
 
@@ -36,7 +36,7 @@ export function parseMarketSave(value: unknown): MarketSave {
   return { best, shelf };
 }
 
-/** Best points per market level and Lumi's shelf of every treat she has bought. */
+/** Best points per market level and the hero's shelf of every treat they have bought. */
 @Service()
 export class MarketScores {
   /** Stored as `{ version: 1, best, shelf }`. */

@@ -4,7 +4,7 @@ import { EURO } from './market-money';
 
 const KEY = 'feenland.market-piggy.v1';
 
-/** The big wishes Lumi can save for, cheapest first. Prices are whole euros, kept in cents. */
+/** The big wishes the hero can save for, cheapest first. Prices are whole euros, kept in cents. */
 export const WISHES = [
   { id: 'unicorn', price: 20 * EURO, emoji: '🦄' },
   { id: 'skates', price: 30 * EURO, emoji: '🛼' },
@@ -17,7 +17,7 @@ export type WishId = (typeof WISHES)[number]['id'];
 export type Wish = (typeof WISHES)[number];
 export const WISH_IDS = WISHES.map((wish) => wish.id);
 
-/** Lumi's sticker book, in the order the stickers come. After the last it starts again. */
+/** The hero's sticker book, in the order the stickers come. After the last it starts again. */
 export const STICKERS = ['⭐', '🌈', '🦋', '🌸', '🍓', '🐞', '🌙', '🍄', '🐝', '🌻', '🐢', '🎈'];
 /** A sticker costs one euro. */
 export const STICKER_PRICE = EURO;
@@ -30,9 +30,9 @@ export const VISIT_POCKET = 2 * EURO;
 export interface PiggySave {
   /** Cents in the piggy bank. */
   readonly saved: number;
-  /** The wish Lumi saves for now, or none yet. */
+  /** The wish the hero saves for now, or none yet. */
   readonly wish: WishId | null;
-  /** Lumi's wish book: every wish she has unwrapped, in order. */
+  /** The hero's wish book: every wish they has unwrapped, in order. */
   readonly book: readonly WishId[];
   /** How many stickers are in the sticker book. */
   readonly stickers: number;
@@ -98,7 +98,7 @@ export function checkMore(saved: number, price: number, euros: number): MoreResu
   return 'off';
 }
 
-/** Lumi's piggy bank, her wish, her wish book and her sticker book, kept on the device. */
+/** The hero's piggy bank, their wish, their wish book and their sticker book, kept on the device. */
 @Service()
 export class PiggyStore {
   private readonly document = inject(DOCUMENT);

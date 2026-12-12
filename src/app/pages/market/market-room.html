@@ -15,7 +15,7 @@
   <div class="room-layout">
     <div class="stage-box" [class.holding]="held() !== null">
       <app-three-stage class="stage" [world]="loadWorld" [state]="frame()">
-        <app-market-room-flat />
+        <app-market-room-flat [hero]="frame().hero" />
       </app-three-stage>
       <div class="spots" role="group" [attr.aria-label]="t('roomSpots')">
         @for (view of spots; track view.spot.id) {

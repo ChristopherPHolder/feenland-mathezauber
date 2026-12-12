@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { heroTable } from '../../core/players/hero-words';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -7,7 +8,8 @@ import { MarketRoom } from './market-room';
 import { roomTranslations } from './market-room-messages';
 import { RoomStore } from './market-room-store';
 
-const en = roomTranslations.en;
+/** The test player, Mia, did not say girl or boy. */
+const en = heroTable(roomTranslations.en, { name: 'Mia', gender: null });
 const SCORES = 'feenland.market-scores.v1';
 const ROOM = 'feenland.market-room.v1';
 
@@ -52,11 +54,11 @@ function pointer(target: HTMLElement, type: string, x: number, y: number) {
   target.dispatchEvent(event);
 }
 
-describe('Lumi’s room', () => {
+describe('The hero’s room', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => TestBed.resetTestingModule());
 
-  it('waits for treats from the market when Lumi has bought none', () => {
+  it('waits for treats from the market when Mia has bought none', () => {
     const fixture = setup([]);
     expect(element(fixture).textContent).toContain(en.roomEmpty);
     const shop = element(fixture).querySelector('.toy-box a.button')!;
@@ -75,7 +77,7 @@ describe('Lumi’s room', () => {
     expect(element(fixture).querySelector('.stage-box')!.classList).toContain('holding');
     tap(fixture, spot(fixture, 'shelf-2'));
     expect(spot(fixture, 'shelf-2').getAttribute('aria-label')).toBe('Top shelf, middle: Apple');
-    expect(status(fixture)).toBe('Apple: Top shelf, middle. Lumi loves it!');
+    expect(status(fixture)).toBe('Apple: Top shelf, middle. Mia loves it!');
     expect(toy(fixture, 'Apple')).toBeUndefined();
     expect(saved().placed).toEqual({ 'shelf-2': 'apple-1' });
     expect(saved().seen).toEqual(['apple-1']);
@@ -138,7 +140,7 @@ describe('Lumi’s room', () => {
     }
     expect(saved().placed).toEqual({ 'floor-1': 'kite-1' });
     expect(element(fixture).querySelector('.ghost')).toBeNull();
-    expect(status(fixture)).toBe('Kite: Rug, left. Lumi loves it!');
+    expect(status(fixture)).toBe('Kite: Rug, left. Mia loves it!');
   });
 
   it('counts copies from a shopping trip into the toy box', () => {
@@ -171,7 +173,7 @@ describe('Lumi’s room', () => {
     for (const messages of Object.values(roomTranslations))
       for (const [key, text] of Object.entries(messages)) {
         expect(text.trim()).not.toBe('');
-        expect(holes(text)).toEqual(holes(en[key as keyof typeof en]));
+        expect(holes(text)).toEqual(holes(roomTranslations.en[key as keyof typeof en]));
       }
   });
 });

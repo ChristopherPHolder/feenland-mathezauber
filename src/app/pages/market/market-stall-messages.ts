@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import { marketText, MarketMessageKey } from './market-messages';
 
 /**
@@ -7,17 +8,20 @@ import { marketText, MarketMessageKey } from './market-messages';
  */
 const en = {
   stallOpen: 'Shop Day',
-  stallOpening: 'Lumi opens her stall. Here comes the first customer!',
+  stallOpening: heroLine(
+    '{name} opens {her|his} stall. Here comes the first customer!',
+    'You open your stall. Here comes the first customer!',
+  ),
   stallCustomer: 'Customer {n} of {total}',
   stallCustomersHud: '{n} of {total} customers served',
-  stallBoard: 'Lumi’s stall',
+  stallBoard: heroLine('{name}’s stall', 'Your stall'),
   stallOrder: 'The order',
   stallOrderItem: '{good}, {done}',
   stallOrderDone: 'on the counter',
   stallOrderWaiting: 'not yet',
   stallAskPick: 'Put the order on the counter.',
   stallSayOrder: '{customer} would like: {goods}.',
-  stallShelves: 'Lumi’s shelves',
+  stallShelves: heroLine('{name}’s shelves', 'Your shelves'),
   stallAdd: 'Put {good} on the counter, {price}',
   stallCounter: 'The counter',
   stallCounterEmpty: 'Tap the shelves.',
@@ -34,7 +38,10 @@ const en = {
   stallTotalOff: 'Not quite. Start with the biggest price and count on.',
   stallTotalRight: 'Right! That’s {amount}.',
   stallGiveShort: 'A little more change, please! Count up from the price to the note.',
-  stallTip: 'A happy customer! A tip coin for Lumi’s jar.',
+  stallTip: heroLine(
+    'A happy customer! A tip coin for {name}’s jar.',
+    'A happy customer! A tip coin for your jar.',
+  ),
   stallThanks: 'Thank you! Nothing is lost. Be quicker for a tip next time.',
   stallWaiting: 'The customer is still waiting. Keep going, you can do it!',
   stallNext: 'Next customer',
@@ -42,12 +49,21 @@ const en = {
   stallJar: 'Tip jar',
   stallJarCount: 'Tip jar: {n}',
   stallTakingsTitle: 'Today’s takings',
-  stallAskTakings: 'Count the money in the till. How much did Lumi take today?',
+  stallAskTakings: heroLine(
+    'Count the money in the till. How much did {name} take today?',
+    'Count the money in the till. How much did you take today?',
+  ),
   stallTakingsLabel: 'Money in the till',
   stallTakingsPieces: 'That’s how many notes and coins there are. Each one counts its own value.',
-  stallTakingsTips: 'The tip jar is Lumi’s own. Count only the money in the till.',
+  stallTakingsTips: heroLine(
+    'The tip jar is {name}’s own. Count only the money in the till.',
+    'The tip jar is your own. Count only the money in the till.',
+  ),
   stallTakingsOff: 'Not quite. Start with the biggest note and count on, one at a time.',
-  stallTakingsRight: 'Right! Lumi took {amount} today.',
+  stallTakingsRight: heroLine(
+    'Right! {name} took {amount} today.',
+    'Right! You took {amount} today.',
+  ),
   stallDone: 'The stall is closed!',
   stallPerfect: 'A perfect shop day!',
   stallSales: 'Today’s sales',
@@ -62,17 +78,20 @@ type Messages = Record<StallMessageKey, string>;
 
 const de: Messages = {
   stallOpen: 'Ladentag',
-  stallOpening: 'Lumi öffnet ihren Stand. Da kommt schon die erste Kundschaft!',
+  stallOpening: heroLine(
+    '{name} öffnet {ihren|seinen} Stand. Da kommt schon die erste Kundschaft!',
+    'Du öffnest deinen Stand. Da kommt schon die erste Kundschaft!',
+  ),
   stallCustomer: 'Kunde {n} von {total}',
   stallCustomersHud: '{n} von {total} Kunden bedient',
-  stallBoard: 'Lumis Stand',
+  stallBoard: heroLine('Der Stand von {name}', 'Dein Stand'),
   stallOrder: 'Die Bestellung',
   stallOrderItem: '{good}, {done}',
   stallOrderDone: 'liegt auf der Theke',
   stallOrderWaiting: 'fehlt noch',
   stallAskPick: 'Leg die Bestellung auf die Theke.',
   stallSayOrder: '{customer} möchte: {goods}.',
-  stallShelves: 'Lumis Regale',
+  stallShelves: heroLine('Die Regale von {name}', 'Deine Regale'),
   stallAdd: '{good} auf die Theke legen, {price}',
   stallCounter: 'Die Theke',
   stallCounterEmpty: 'Tipp auf die Regale.',
@@ -90,7 +109,10 @@ const de: Messages = {
   stallTotalOff: 'Nicht ganz. Fang beim größten Preis an und zähl weiter.',
   stallTotalRight: 'Richtig! Das macht {amount}.',
   stallGiveShort: 'Ein bisschen mehr Wechselgeld, bitte! Zähl vom Preis bis zum Schein weiter.',
-  stallTip: 'Zufriedene Kundschaft! Eine Trinkgeldmünze für Lumis Glas.',
+  stallTip: heroLine(
+    'Zufriedene Kundschaft! Eine Trinkgeldmünze für das Glas von {name}.',
+    'Zufriedene Kundschaft! Eine Trinkgeldmünze für dein Glas.',
+  ),
   stallThanks: 'Danke! Nichts ist verloren. Sei nächstes Mal schneller für ein Trinkgeld.',
   stallWaiting: 'Die Kundschaft wartet noch. Mach weiter, du schaffst das!',
   stallNext: 'Nächste Kundschaft',
@@ -98,12 +120,21 @@ const de: Messages = {
   stallJar: 'Trinkgeldglas',
   stallJarCount: 'Trinkgeld: {n}',
   stallTakingsTitle: 'Die Einnahmen von heute',
-  stallAskTakings: 'Zähl das Geld in der Kasse. Wie viel hat Lumi heute eingenommen?',
+  stallAskTakings: heroLine(
+    'Zähl das Geld in der Kasse. Wie viel hat {name} heute eingenommen?',
+    'Zähl das Geld in der Kasse. Wie viel hast du heute eingenommen?',
+  ),
   stallTakingsLabel: 'Geld in der Kasse',
   stallTakingsPieces: 'So viele Scheine und Münzen sind es. Jedes Stück zählt seinen eigenen Wert.',
-  stallTakingsTips: 'Das Trinkgeldglas gehört Lumi. Zähl nur das Geld in der Kasse.',
+  stallTakingsTips: heroLine(
+    'Das Trinkgeldglas gehört {name}. Zähl nur das Geld in der Kasse.',
+    'Das Trinkgeldglas gehört dir. Zähl nur das Geld in der Kasse.',
+  ),
   stallTakingsOff: 'Nicht ganz. Fang beim größten Schein an und zähl Stück für Stück weiter.',
-  stallTakingsRight: 'Richtig! Lumi hat heute {amount} eingenommen.',
+  stallTakingsRight: heroLine(
+    'Richtig! {name} hat heute {amount} eingenommen.',
+    'Richtig! Du hast heute {amount} eingenommen.',
+  ),
   stallDone: 'Der Stand ist zu!',
   stallPerfect: 'Ein perfekter Ladentag!',
   stallSales: 'Verkauft heute',
@@ -115,17 +146,20 @@ const de: Messages = {
 
 const es: Messages = {
   stallOpen: 'Día de tienda',
-  stallOpening: 'Lumi abre su puesto. ¡Ya llega el primer cliente!',
+  stallOpening: heroLine(
+    '{name} abre su puesto. ¡Ya llega el primer cliente!',
+    'Abres tu puesto. ¡Ya llega el primer cliente!',
+  ),
   stallCustomer: 'Cliente {n} de {total}',
   stallCustomersHud: '{n} de {total} clientes atendidos',
-  stallBoard: 'El puesto de Lumi',
+  stallBoard: heroLine('El puesto de {name}', 'Tu puesto'),
   stallOrder: 'El pedido',
   stallOrderItem: '{good}, {done}',
   stallOrderDone: 'en el mostrador',
   stallOrderWaiting: 'todavía no',
   stallAskPick: 'Pon el pedido en el mostrador.',
   stallSayOrder: '{customer} quiere: {goods}.',
-  stallShelves: 'Las estanterías de Lumi',
+  stallShelves: heroLine('Las estanterías de {name}', 'Tus estanterías'),
   stallAdd: 'Poner {good} en el mostrador, {price}',
   stallCounter: 'El mostrador',
   stallCounterEmpty: 'Toca las estanterías.',
@@ -142,7 +176,10 @@ const es: Messages = {
   stallTotalOff: 'No del todo. Empieza por el precio más grande y sigue contando.',
   stallTotalRight: '¡Bien! Son {amount}.',
   stallGiveShort: '¡Un poco más de cambio, por favor! Cuenta del precio hasta el billete.',
-  stallTip: '¡Un cliente feliz! Una moneda de propina para el bote de Lumi.',
+  stallTip: heroLine(
+    '¡Un cliente feliz! Una moneda de propina para el bote de {name}.',
+    '¡Un cliente feliz! Una moneda de propina para tu bote.',
+  ),
   stallThanks: '¡Gracias! No se pierde nada. La próxima vez, más rápido para una propina.',
   stallWaiting: 'El cliente sigue esperando. ¡Sigue, tú puedes!',
   stallNext: 'Siguiente cliente',
@@ -150,12 +187,18 @@ const es: Messages = {
   stallJar: 'Bote de propinas',
   stallJarCount: 'Propinas: {n}',
   stallTakingsTitle: 'La caja de hoy',
-  stallAskTakings: 'Cuenta el dinero de la caja. ¿Cuánto ganó Lumi hoy?',
+  stallAskTakings: heroLine(
+    'Cuenta el dinero de la caja. ¿Cuánto ganó {name} hoy?',
+    'Cuenta el dinero de la caja. ¿Cuánto ganaste hoy?',
+  ),
   stallTakingsLabel: 'Dinero en la caja',
   stallTakingsPieces: 'Eso es cuántos billetes y monedas hay. Cada uno cuenta su propio valor.',
-  stallTakingsTips: 'El bote de propinas es de Lumi. Cuenta solo el dinero de la caja.',
+  stallTakingsTips: heroLine(
+    'El bote de propinas es de {name}. Cuenta solo el dinero de la caja.',
+    'El bote de propinas es tuyo. Cuenta solo el dinero de la caja.',
+  ),
   stallTakingsOff: 'No del todo. Empieza por el billete más grande y sigue contando, uno a uno.',
-  stallTakingsRight: '¡Bien! Lumi ganó {amount} hoy.',
+  stallTakingsRight: heroLine('¡Bien! {name} ganó {amount} hoy.', '¡Bien! Ganaste {amount} hoy.'),
   stallDone: '¡El puesto está cerrado!',
   stallPerfect: '¡Un día de tienda perfecto!',
   stallSales: 'Ventas de hoy',
@@ -167,17 +210,20 @@ const es: Messages = {
 
 const fr: Messages = {
   stallOpen: 'Jour de boutique',
-  stallOpening: 'Lumi ouvre son étal. Voici le premier client !',
+  stallOpening: heroLine(
+    '{name} ouvre son étal. Voici le premier client !',
+    'Tu ouvres ton étal. Voici le premier client !',
+  ),
   stallCustomer: 'Client {n} sur {total}',
   stallCustomersHud: '{n} clients servis sur {total}',
-  stallBoard: 'L’étal de Lumi',
+  stallBoard: heroLine('L’étal de {name}', 'Ton étal'),
   stallOrder: 'La commande',
   stallOrderItem: '{good}, {done}',
   stallOrderDone: 'sur le comptoir',
   stallOrderWaiting: 'pas encore',
   stallAskPick: 'Pose la commande sur le comptoir.',
   stallSayOrder: '{customer} voudrait : {goods}.',
-  stallShelves: 'Les étagères de Lumi',
+  stallShelves: heroLine('Les étagères de {name}', 'Tes étagères'),
   stallAdd: 'Poser {good} sur le comptoir, {price}',
   stallCounter: 'Le comptoir',
   stallCounterEmpty: 'Touche les étagères.',
@@ -194,7 +240,10 @@ const fr: Messages = {
   stallTotalOff: 'Pas tout à fait. Commence par le plus grand prix et compte la suite.',
   stallTotalRight: 'Bravo ! Ça fait {amount}.',
   stallGiveShort: 'Encore un peu de monnaie, s’il te plaît ! Compte du prix jusqu’au billet.',
-  stallTip: 'Un client content ! Une pièce de pourboire pour le pot de Lumi.',
+  stallTip: heroLine(
+    'Un client content ! Une pièce de pourboire pour le pot de {name}.',
+    'Un client content ! Une pièce de pourboire pour ton pot.',
+  ),
   stallThanks: 'Merci ! Rien n’est perdu. Sois plus rapide la prochaine fois pour un pourboire.',
   stallWaiting: 'Le client attend encore. Continue, tu vas y arriver !',
   stallNext: 'Client suivant',
@@ -202,13 +251,22 @@ const fr: Messages = {
   stallJar: 'Pot à pourboires',
   stallJarCount: 'Pourboires : {n}',
   stallTakingsTitle: 'La recette du jour',
-  stallAskTakings: 'Compte l’argent de la caisse. Combien Lumi a-t-elle gagné aujourd’hui ?',
+  stallAskTakings: heroLine(
+    'Compte l’argent de la caisse. Combien {name} a-t-{elle|il} gagné aujourd’hui ?',
+    'Compte l’argent de la caisse. Combien as-tu gagné aujourd’hui ?',
+  ),
   stallTakingsLabel: 'Argent dans la caisse',
   stallTakingsPieces: 'C’est le nombre de billets et de pièces. Chacun compte sa propre valeur.',
-  stallTakingsTips: 'Le pot à pourboires est à Lumi. Compte seulement l’argent de la caisse.',
+  stallTakingsTips: heroLine(
+    'Le pot à pourboires est à {name}. Compte seulement l’argent de la caisse.',
+    'Le pot à pourboires est à toi. Compte seulement l’argent de la caisse.',
+  ),
   stallTakingsOff:
     'Pas tout à fait. Commence par le plus gros billet et compte la suite, un par un.',
-  stallTakingsRight: 'Bravo ! Lumi a gagné {amount} aujourd’hui.',
+  stallTakingsRight: heroLine(
+    'Bravo ! {name} a gagné {amount} aujourd’hui.',
+    'Bravo ! Tu as gagné {amount} aujourd’hui.',
+  ),
   stallDone: 'L’étal est fermé !',
   stallPerfect: 'Un jour de boutique parfait !',
   stallSales: 'Ventes du jour',
@@ -223,11 +281,12 @@ export const stallTranslations: Record<Locale, Messages> = { en, de, es, fr };
 /** A Shop Day line, or a shared market line, with its `{placeholders}` filled in. */
 export function stallText(
   locale: Locale,
+  hero: HeroWords,
   key: StallMessageKey | MarketMessageKey,
   values: Record<string, string | number> = {},
 ): string {
-  if (!(key in en)) return marketText(locale, key as MarketMessageKey, values);
-  return stallTranslations[locale][key as StallMessageKey].replace(
+  if (!(key in en)) return marketText(locale, hero, key as MarketMessageKey, values);
+  return heroText(stallTranslations[locale][key as StallMessageKey], hero).replace(
     /\{(\w+)\}/g,
     (match, name: string) => (name in values ? String(values[name]) : match),
   );

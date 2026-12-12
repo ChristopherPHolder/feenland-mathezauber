@@ -199,7 +199,7 @@ describe('change', () => {
     expect(crossing.length).toBeGreaterThan(nine.length * 0.4);
   });
 
-  it('lets Lumi give every change from the till, to a customer, with the smallest note that pays', () => {
+  it('lets the hero give every change from the till, to a customer, with the smallest note that pays', () => {
     for (const round of rounds(10))
       round.forEach((turn, index) => {
         expect(turn.customer).toBeDefined();

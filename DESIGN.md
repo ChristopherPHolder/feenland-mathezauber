@@ -93,4 +93,6 @@ The shared header is a pill with Home, Games and an unobtrusive Settings gear; o
 
 Use English, German, Spanish and French message keys for every player-facing string, including previews, prerequisites, result feedback and statuses. Keep content IDs independent of language. Respect the system reduced-motion preference: all authored transitions/animations become zero-duration. Current completion uses restrained static celebration rather than mandatory animation.
 
+The player's avatar is the hero: the market, the room, the piggy bank and the race draw it (`ui-avatar` in 2D, the creature kit in `shared/three/hero` in 3D) in the player's colours, and text names the player or, with no name, talks to the child. Lumi (the fairy in mint and gold) is the look when there is no player. Never guess a child's gender: without one, gendered lines use "you".
+
 Use the same fairy and authored SVG icons; keep actions touch-friendly and focusable. Preserve earned IDs as content grows. Do not imply a permanent world ending, fabricate learning rewards, lock a game or level behind progress, or rely on color alone.

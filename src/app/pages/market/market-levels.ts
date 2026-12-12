@@ -14,7 +14,7 @@ import { pick, randomInt, type Random } from '../../core/random';
 export { seeded, type Random } from '../../core/random';
 
 /**
- * The Fairy Market: Lumi shops at Olli the otter's little shop with a purse of coins. A level
+ * The Fairy Market: the hero shops at Olli the otter's little shop with a purse of coins. A level
  * is one money skill (pay exactly, enough?, what's left) practised over a round of purchases
  * that ends with a big buy worth double.
  *
@@ -44,7 +44,7 @@ export type MarketSkill =
   | 'party'
   | 'jar';
 
-/** The animals who come to buy when Lumi works the till. */
+/** The animals who come to buy when the hero works the till. */
 export const CUSTOMERS = ['fox', 'rabbit', 'hedgehog', 'squirrel'] as const;
 export type Customer = (typeof CUSTOMERS)[number];
 
@@ -79,19 +79,19 @@ export interface MarketTurn {
   readonly price: number;
   /** A shopping list of two or three treats, `good` first; absent for a single treat. */
   readonly items?: readonly Item[];
-  /** The note handed over to pay, on change turns: by Lumi, or by the customer at the till. */
+  /** The note handed over to pay, on change turns: by the hero, or by the customer at the till. */
   readonly paid?: readonly Denomination[];
-  /** The coins in the till drawer Lumi gives change from, when she works the till. */
+  /** The coins in the till drawer the hero gives change from, when they work the till. */
   readonly till?: readonly Denomination[];
-  /** Who is buying, when Lumi works the till. */
+  /** Who is buying, when the hero works the till. */
   readonly customer?: Customer;
-  /** Party plan: the treats Lumi may add if they still fit the budget (the wants). */
+  /** Party plan: the treats the hero may add if they still fit the budget (the wants). */
   readonly offers?: readonly Item[];
-  /** Wish jar: the purse is the jar Lumi saves in, and the treat is her big wish. */
+  /** Wish jar: the purse is the jar the hero saves in, and the treat is their big wish. */
   readonly jar?: boolean;
   /** Wish jar: the pocket money that goes into the jar after this day. */
   readonly pocket?: number;
-  /** The coins and notes in Lumi's purse before she buys. */
+  /** The coins and notes in the hero's purse before they buy. */
   readonly purse: readonly Denomination[];
   /** What the child does, in order. A turn whose purse is too small stops after "enough". */
   readonly steps: readonly Step[];
@@ -305,7 +305,7 @@ function listTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
   };
 }
 
-/** Level 8: Lumi pays with a 10 € note. How much change comes back? */
+/** Level 8: the hero pays with a 10 € note. How much change comes back? */
 function change10Turn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
   const price = euros(big ? randomInt(random, 1, 3) : randomInt(random, 2, 9));
   return {
@@ -337,7 +337,7 @@ function change20Turn(random: Random, big: boolean, previous?: GoodId): MarketTu
 /** The till drawer: enough of every coin and note to give any change under 20 €. */
 const TILL: readonly Denomination[] = [1000, 500, 200, 200, 100, 100, 100];
 
-/** Level 10: Lumi works the till. A customer pays with a note; Lumi counts out the change. */
+/** Level 10: the hero works the till. A customer pays with a note; the hero counts out the change. */
 function tillTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
   const price = euros(big ? randomInt(random, 2, 8) : randomInt(random, 1, 18));
   const note: Denomination = big ? 2000 : price < 500 ? 500 : price < 1000 ? 1000 : 2000;
@@ -355,7 +355,7 @@ function tillTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
 
 /**
  * Level 11: a party on a 10 € budget. The cupcake for the party is on the list (a need);
- * Lumi may add up to two wants that still fit, then says what is left. Any plan within the
+ * The hero may add up to two wants that still fit, then says what is left. Any plan within the
  * budget is right.
  */
 function partyTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn {
@@ -385,7 +385,7 @@ function partyTurn(random: Random, big: boolean, previous?: GoodId): MarketTurn 
 }
 
 /**
- * Level 12: the wish jar. Lumi saves her pocket money for a big wish. Every day asks how much
+ * Level 12: the wish jar. The hero saves their pocket money for a big wish. Every day asks how much
  * more she needs; on the last day the jar is full enough and she buys it.
  */
 function jarRound(random: Random, turns: number): MarketTurn[] {

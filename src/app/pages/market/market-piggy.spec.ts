@@ -1,4 +1,5 @@
 import { seeded } from '../../core/random';
+import { heroTable } from '../../core/players/hero-words';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -9,7 +10,8 @@ import { MarketPiggy } from './market-piggy';
 import { piggyTranslations } from './market-piggy-messages';
 import { PiggyStore } from './piggy-store';
 
-const en = piggyTranslations.en;
+/** The test player, Mia, did not say girl or boy. */
+const en = heroTable(piggyTranslations.en, { name: 'Mia', gender: null });
 const KEY = 'feenland.market-piggy.v1';
 
 const seed = (save: object) =>
@@ -112,7 +114,7 @@ describe('the finish card’s pocket money', () => {
   });
 });
 
-describe('Lumi’s piggy bank screen', () => {
+describe('The hero’s piggy bank screen', () => {
   beforeEach(() => localStorage.clear());
 
   function setup() {

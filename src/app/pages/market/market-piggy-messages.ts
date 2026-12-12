@@ -1,9 +1,10 @@
 import { Locale } from '../../core/messages';
+import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { WishId } from './piggy-store';
 
-/** Words for Lumi's piggy bank, kept apart from the market's own messages. */
+/** Words for the hero's piggy bank, kept apart from the market's own messages. */
 const en = {
-  piggyTitle: 'Lumi’s piggy bank',
+  piggyTitle: heroLine('{name}’s piggy bank', 'Your piggy bank'),
   piggyOpen: 'Piggy bank',
   piggyWishTag: 'Wish: {name}, {price}',
   piggyClose: 'Close',
@@ -14,15 +15,18 @@ const en = {
   piggyNoWish: 'Pick a wish to save for!',
   piggyPick: 'Pick a wish',
   piggyChange: 'Change wish',
-  piggyPickTitle: 'What does Lumi wish for?',
+  piggyPickTitle: heroLine('What does {name} wish for?', 'What do you wish for?'),
   piggyPickHelp: 'Pick one. You can change it any time.',
   piggyVisits: 'About {n} more visits',
   piggyVisitsOne: 'About 1 more visit',
   piggyReady: 'There’s enough in the piggy bank!',
   piggyUnwrap: 'Buy {wish}!',
-  piggyUnwrapTitle: 'A present for Lumi!',
+  piggyUnwrapTitle: heroLine('A present for {name}!', 'A present for you!'),
   piggyUnwrapTap: 'Tap the present to open it',
-  piggyGot: 'Wish come true: {wish}! Off it goes into Lumi’s wish book.',
+  piggyGot: heroLine(
+    'Wish come true: {wish}! Off it goes into {name}’s wish book.',
+    'Wish come true: {wish}! Off it goes into your wish book.',
+  ),
   piggyNext: 'Pick the next wish',
   piggyAsk: 'How much more do you need?',
   piggyAskBonus: 'Work it out for a bonus sticker.',
@@ -30,7 +34,10 @@ const en = {
   piggyKeypad: 'Number pad',
   piggyDelete: 'Delete',
   piggyOk: 'OK',
-  piggyRight: 'Right! A bonus sticker for Lumi’s book.',
+  piggyRight: heroLine(
+    'Right! A bonus sticker for {name}’s book.',
+    'Right! A bonus sticker for your book.',
+  ),
   piggyRightAgain: 'Right!',
   piggyAskDone: 'You worked it out! Ask again after the next visit.',
   piggyMorePrice: 'That’s the whole price. Some is already in the piggy bank.',
@@ -46,8 +53,11 @@ const en = {
   piggySpend: 'Buy a sticker for {price}',
   piggySpendLess: '{price} less in the piggy bank',
   piggySavedDone: 'All in the piggy bank!',
-  piggySpentDone: 'A new sticker for Lumi’s book!',
-  piggyWishReady: 'Lumi can buy {wish}! Open the piggy bank.',
+  piggySpentDone: heroLine('A new sticker for {name}’s book!', 'A new sticker for your book!'),
+  piggyWishReady: heroLine(
+    '{name} can buy {wish}! Open the piggy bank.',
+    'You can buy {wish}! Open the piggy bank.',
+  ),
   piggyNeedWish: 'Open the piggy bank and pick a wish to save for.',
   wishUnicorn: 'Unicorn plush',
   wishTheUnicorn: 'the unicorn plush',
@@ -67,26 +77,29 @@ export type PiggyMessageKey = keyof typeof en;
 type Messages = Record<PiggyMessageKey, string>;
 
 const de: Messages = {
-  piggyTitle: 'Lumis Sparschwein',
+  piggyTitle: heroLine('Das Sparschwein von {name}', 'Dein Sparschwein'),
   piggyOpen: 'Sparschwein',
   piggyWishTag: 'Wunsch: {name}, {price}',
   piggyClose: 'Schließen',
   piggySaved: '{amount} gespart',
   piggyJar: 'Sparschwein mit {saved}. Wunsch: {name}, {price}.',
   piggyJarEmpty: 'Sparschwein mit {saved}.',
-  piggyWishFor: 'Lumi spart für',
+  piggyWishFor: heroLine('{name} spart für', 'Du sparst für'),
   piggyNoWish: 'Such dir einen Wunsch aus!',
   piggyPick: 'Wunsch aussuchen',
   piggyChange: 'Wunsch ändern',
-  piggyPickTitle: 'Was wünscht sich Lumi?',
+  piggyPickTitle: heroLine('Was wünscht sich {name}?', 'Was wünschst du dir?'),
   piggyPickHelp: 'Such dir einen aus. Du kannst ihn jederzeit ändern.',
   piggyVisits: 'Noch etwa {n} Besuche',
   piggyVisitsOne: 'Noch etwa 1 Besuch',
   piggyReady: 'Im Sparschwein ist genug Geld!',
   piggyUnwrap: 'Kauf {wish}!',
-  piggyUnwrapTitle: 'Ein Geschenk für Lumi!',
+  piggyUnwrapTitle: heroLine('Ein Geschenk für {name}!', 'Ein Geschenk für dich!'),
   piggyUnwrapTap: 'Tipp auf das Geschenk, um es zu öffnen',
-  piggyGot: 'Wunsch erfüllt: {wish}! Ab damit in Lumis Wunschbuch.',
+  piggyGot: heroLine(
+    'Wunsch erfüllt: {wish}! Ab damit ins Wunschbuch von {name}.',
+    'Wunsch erfüllt: {wish}! Ab damit in dein Wunschbuch.',
+  ),
   piggyNext: 'Nächsten Wunsch aussuchen',
   piggyAsk: 'Wie viel fehlt noch?',
   piggyAskBonus: 'Rechne es aus und hol dir einen Bonus-Sticker.',
@@ -94,7 +107,10 @@ const de: Messages = {
   piggyKeypad: 'Zahlentasten',
   piggyDelete: 'Löschen',
   piggyOk: 'OK',
-  piggyRight: 'Richtig! Ein Bonus-Sticker für Lumis Buch.',
+  piggyRight: heroLine(
+    'Richtig! Ein Bonus-Sticker für das Buch von {name}.',
+    'Richtig! Ein Bonus-Sticker für dein Buch.',
+  ),
   piggyRightAgain: 'Richtig!',
   piggyAskDone: 'Gut gerechnet! Frag nach dem nächsten Besuch wieder.',
   piggyMorePrice: 'Das ist der ganze Preis. Ein Teil ist schon im Sparschwein.',
@@ -110,8 +126,14 @@ const de: Messages = {
   piggySpend: 'Sticker für {price} kaufen',
   piggySpendLess: '{price} weniger im Sparschwein',
   piggySavedDone: 'Alles im Sparschwein!',
-  piggySpentDone: 'Ein neuer Sticker für Lumis Buch!',
-  piggyWishReady: 'Lumi kann {wish} kaufen! Öffne das Sparschwein.',
+  piggySpentDone: heroLine(
+    'Ein neuer Sticker für das Buch von {name}!',
+    'Ein neuer Sticker für dein Buch!',
+  ),
+  piggyWishReady: heroLine(
+    '{name} kann {wish} kaufen! Öffne das Sparschwein.',
+    'Du kannst {wish} kaufen! Öffne das Sparschwein.',
+  ),
   piggyNeedWish: 'Öffne das Sparschwein und such dir einen Wunsch aus.',
   wishUnicorn: 'Einhorn-Kuscheltier',
   wishTheUnicorn: 'das Einhorn-Kuscheltier',
@@ -128,26 +150,29 @@ const de: Messages = {
 };
 
 const es: Messages = {
-  piggyTitle: 'La hucha de Lumi',
+  piggyTitle: heroLine('La hucha de {name}', 'Tu hucha'),
   piggyOpen: 'Hucha',
   piggyWishTag: 'Deseo: {name}, {price}',
   piggyClose: 'Cerrar',
   piggySaved: '{amount} ahorrados',
   piggyJar: 'Hucha con {saved}. Deseo: {name}, {price}.',
   piggyJarEmpty: 'Hucha con {saved}.',
-  piggyWishFor: 'Ahorra para',
+  piggyWishFor: heroLine('Ahorra para', 'Ahorras para'),
   piggyNoWish: '¡Elige un deseo para ahorrar!',
   piggyPick: 'Elegir un deseo',
   piggyChange: 'Cambiar deseo',
-  piggyPickTitle: '¿Qué desea Lumi?',
+  piggyPickTitle: heroLine('¿Qué desea {name}?', '¿Qué deseas?'),
   piggyPickHelp: 'Elige uno. Puedes cambiarlo cuando quieras.',
   piggyVisits: 'Unas {n} visitas más',
   piggyVisitsOne: 'Una visita más',
   piggyReady: '¡Hay bastante en la hucha!',
   piggyUnwrap: '¡Compra {wish}!',
-  piggyUnwrapTitle: '¡Un regalo para Lumi!',
+  piggyUnwrapTitle: heroLine('¡Un regalo para {name}!', '¡Un regalo para ti!'),
   piggyUnwrapTap: 'Toca el regalo para abrirlo',
-  piggyGot: '¡Deseo cumplido: {wish}! Al libro de deseos de Lumi.',
+  piggyGot: heroLine(
+    '¡Deseo cumplido: {wish}! Al libro de deseos de {name}.',
+    '¡Deseo cumplido: {wish}! A tu libro de deseos.',
+  ),
   piggyNext: 'Elegir el siguiente deseo',
   piggyAsk: '¿Cuánto te falta?',
   piggyAskBonus: 'Calcúlalo y gana una pegatina extra.',
@@ -155,7 +180,10 @@ const es: Messages = {
   piggyKeypad: 'Teclado numérico',
   piggyDelete: 'Borrar',
   piggyOk: 'OK',
-  piggyRight: '¡Correcto! Una pegatina extra para el libro de Lumi.',
+  piggyRight: heroLine(
+    '¡Correcto! Una pegatina extra para el libro de {name}.',
+    '¡Correcto! Una pegatina extra para tu libro.',
+  ),
   piggyRightAgain: '¡Correcto!',
   piggyAskDone: '¡Lo has calculado! Vuelve a preguntar tras la próxima visita.',
   piggyMorePrice: 'Ese es el precio entero. Una parte ya está en la hucha.',
@@ -171,8 +199,14 @@ const es: Messages = {
   piggySpend: 'Comprar una pegatina por {price}',
   piggySpendLess: '{price} menos en la hucha',
   piggySavedDone: '¡Todo en la hucha!',
-  piggySpentDone: '¡Una pegatina nueva para el libro de Lumi!',
-  piggyWishReady: '¡Lumi puede comprar {wish}! Abre la hucha.',
+  piggySpentDone: heroLine(
+    '¡Una pegatina nueva para el libro de {name}!',
+    '¡Una pegatina nueva para tu libro!',
+  ),
+  piggyWishReady: heroLine(
+    '¡{name} puede comprar {wish}! Abre la hucha.',
+    '¡Puedes comprar {wish}! Abre la hucha.',
+  ),
   piggyNeedWish: 'Abre la hucha y elige un deseo para ahorrar.',
   wishUnicorn: 'Unicornio de peluche',
   wishTheUnicorn: 'el unicornio de peluche',
@@ -189,26 +223,29 @@ const es: Messages = {
 };
 
 const fr: Messages = {
-  piggyTitle: 'La tirelire de Lumi',
+  piggyTitle: heroLine('La tirelire de {name}', 'Ta tirelire'),
   piggyOpen: 'Tirelire',
   piggyWishTag: 'Souhait : {name}, {price}',
   piggyClose: 'Fermer',
   piggySaved: '{amount} d’économies',
   piggyJar: 'Tirelire avec {saved}. Souhait : {name}, {price}.',
   piggyJarEmpty: 'Tirelire avec {saved}.',
-  piggyWishFor: 'Elle économise pour',
+  piggyWishFor: heroLine('{Elle|Il} économise pour', 'Tu économises pour'),
   piggyNoWish: 'Choisis un souhait !',
   piggyPick: 'Choisir un souhait',
   piggyChange: 'Changer de souhait',
-  piggyPickTitle: 'De quoi rêve Lumi ?',
+  piggyPickTitle: heroLine('De quoi rêve {name} ?', 'De quoi rêves-tu ?'),
   piggyPickHelp: 'Choisis-en un. Tu peux le changer quand tu veux.',
   piggyVisits: 'Encore environ {n} visites',
   piggyVisitsOne: 'Encore environ 1 visite',
   piggyReady: 'Il y a assez dans la tirelire !',
   piggyUnwrap: 'Achète {wish} !',
-  piggyUnwrapTitle: 'Un cadeau pour Lumi !',
+  piggyUnwrapTitle: heroLine('Un cadeau pour {name} !', 'Un cadeau pour toi !'),
   piggyUnwrapTap: 'Touche le cadeau pour l’ouvrir',
-  piggyGot: 'Souhait exaucé : {wish} ! Direction le livre des souhaits de Lumi.',
+  piggyGot: heroLine(
+    'Souhait exaucé : {wish} ! Direction le livre des souhaits de {name}.',
+    'Souhait exaucé : {wish} ! Direction ton livre des souhaits.',
+  ),
   piggyNext: 'Choisir le souhait suivant',
   piggyAsk: 'Combien te manque-t-il ?',
   piggyAskBonus: 'Calcule-le pour gagner un autocollant bonus.',
@@ -216,7 +253,10 @@ const fr: Messages = {
   piggyKeypad: 'Pavé numérique',
   piggyDelete: 'Effacer',
   piggyOk: 'OK',
-  piggyRight: 'Bravo ! Un autocollant bonus pour le livre de Lumi.',
+  piggyRight: heroLine(
+    'Bravo ! Un autocollant bonus pour le livre de {name}.',
+    'Bravo ! Un autocollant bonus pour ton livre.',
+  ),
   piggyRightAgain: 'Bravo !',
   piggyAskDone: 'Tu as trouvé ! Redemande après la prochaine visite.',
   piggyMorePrice: 'C’est le prix entier. Une partie est déjà dans la tirelire.',
@@ -232,8 +272,14 @@ const fr: Messages = {
   piggySpend: 'Un autocollant pour {price}',
   piggySpendLess: '{price} de moins dans la tirelire',
   piggySavedDone: 'Tout est dans la tirelire !',
-  piggySpentDone: 'Un nouvel autocollant pour le livre de Lumi !',
-  piggyWishReady: 'Lumi peut acheter {wish} ! Ouvre la tirelire.',
+  piggySpentDone: heroLine(
+    'Un nouvel autocollant pour le livre de {name} !',
+    'Un nouvel autocollant pour ton livre !',
+  ),
+  piggyWishReady: heroLine(
+    '{name} peut acheter {wish} ! Ouvre la tirelire.',
+    'Tu peux acheter {wish} ! Ouvre la tirelire.',
+  ),
   piggyNeedWish: 'Ouvre la tirelire et choisis un souhait.',
   wishUnicorn: 'Licorne en peluche',
   wishTheUnicorn: 'la licorne en peluche',
@@ -253,11 +299,13 @@ export const piggyTranslations: Record<Locale, Messages> = { en, de, es, fr };
 
 export function piggyText(
   locale: Locale,
+  hero: HeroWords,
   key: PiggyMessageKey,
   values: Record<string, string | number> = {},
 ): string {
-  return piggyTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in values ? String(values[name]) : match,
+  return heroText(piggyTranslations[locale][key], hero).replace(
+    /\{(\w+)\}/g,
+    (match, name: string) => (name in values ? String(values[name]) : match),
   );
 }
 

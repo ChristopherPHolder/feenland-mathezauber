@@ -560,6 +560,8 @@ const REAR = {
     [2.12, 0],
   ] as Keys,
 };
+/** How big the player's hero rides, against life size in the market: small on a big pony. */
+export const RIDER_SCALE = 0.8;
 /** The moment in the rear the winner is at the top, when the world throws its confetti. */
 const REAR_TOP = 0.56;
 /** What the pony is doing this frame; the world works it out from the race. */
@@ -593,6 +595,8 @@ export class Pony {
   strikes = 0;
   /** True on the frame a rearing winner reaches the top. */
   reared = false;
+  /** On the middle of the back, moving with it: the player's hero rides here. */
+  readonly saddle = new Group();
   private readonly frame = new Group();
   private readonly body = new Group();
   private readonly neck = new Group();
@@ -693,6 +697,8 @@ export class Pony {
     this.frame.add(body);
     this.root.add(this.frame);
     body.add(new Mesh(loft(BODY, 18), coat));
+    this.saddle.position.set(0, 1.46, -0.12);
+    body.add(this.saddle);
     this.neck.position.copy(NECK_PIVOT);
     this.neck.add(new Mesh(loft(NECK), coat));
     body.add(this.neck);

@@ -24,7 +24,9 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { GoodId } from './market-levels';
-import { buildGood, buildLumi, Kit, Lumi, roundedBox } from './market-models';
+import { LUMI_AVATAR } from '../../core/players/hero';
+import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
+import { buildGood, Kit, roundedBox } from './market-models';
 import { EMPTY_ROOM_FRAME, RoomFrame } from './market-room-frame';
 import {
   BED_Y,
@@ -54,10 +56,10 @@ const BED_LENGTH = 2.5;
 const BED_DEPTH = 1.2;
 const TABLE_X = 0.78;
 const TABLE_RADIUS = 0.68;
-/** Where Lumi drifts while nothing happens: the open air between the bed and the table. */
-const LUMI_HOME = new Vector3(0.05, 1.72, 1.2);
-const LUMI_SCALE = 0.62;
-/** How long Lumi's visit to a new treat lasts before she drifts home. */
+/** Where the hero drifts while nothing happens: the open air between the bed and the table. */
+const HERO_HOME = new Vector3(0.05, 1.72, 1.2);
+const HERO_SCALE = 0.62;
+/** How long the hero's visit to a new treat lasts before drifting home. */
 const VISIT_SECONDS = 2.6;
 const TWIRL_SECONDS = 0.9;
 const POP_SECONDS = 0.55;
@@ -233,16 +235,17 @@ function heartShape(size: number) {
 }
 
 /**
- * Lumi's treehouse room in 3D: a cosy plank room in the hollow tree with a round window and its
+ * The hero's treehouse room in 3D: a cosy plank room in the hollow tree with a round window and its
  * sill, a mint bookcase, a bed with a patchwork quilt, a little round table, a rug and strings
  * of fairy lights. Every treat the child put in the room stands on its spot; free spots glow
- * while a treat is in the child's hand, and Lumi flies over and twirls whenever one lands.
+ * while a treat is in the child's hand, and the hero flies over and twirls whenever one lands.
  *
  * It only draws the frame. The spots are buttons in the DOM over the canvas.
  */
 export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
   private readonly kit = new Kit();
-  private readonly lumi: Lumi;
+  private hero: HeroModel;
+  private heroKey = '';
   private readonly placed = new Map<string, Placed>();
   private readonly glows = new Map<string, Mesh>();
   private readonly glowMaterial: MeshBasicMaterial;
@@ -256,8 +259,8 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
   private readonly lights: InstancedMesh;
   private readonly warm = new PointLight('#ffcf85', 1.6, 10, 1.4);
   private readonly cheerCount = new EventCounter();
-  private readonly lumiAt = LUMI_HOME.clone();
-  private readonly lumiTarget = LUMI_HOME.clone();
+  private readonly heroAt = HERO_HOME.clone();
+  private readonly heroTarget = HERO_HOME.clone();
   private readonly probe = new Vector3();
   private readonly matrix = new Matrix4();
   private readonly tint = new Color();
@@ -301,16 +304,28 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
       this.scene.add(glow);
     }
 
-    this.lumi = buildLumi(this.kit);
-    this.lumi.root.scale.setScalar(LUMI_SCALE);
-    this.lumi.root.position.copy(LUMI_HOME);
-    // Her basket stays at the market: both arms rest by her sides here.
-    this.lumi.basket.visible = false;
-    this.lumi.arms[0].rotation.set(0, 0, -0.25);
-    this.scene.add(this.lumi.root, this.sparkles);
+    this.hero = this.dressHero(LUMI_AVATAR);
+    this.scene.add(this.sparkles);
+  }
+
+  /** Builds the hero for `spec` unless it already is that look, in the old one's place. */
+  private dressHero(spec: RoomFrame['hero']): HeroModel {
+    const key = JSON.stringify(spec);
+    if (key === this.heroKey) return this.hero;
+    this.heroKey = key;
+    const old = this.hero as HeroModel | undefined;
+    const hero = buildHero(this.kit, spec);
+    hero.root.scale.setScalar(HERO_SCALE);
+    hero.root.position.copy(old?.root.position ?? HERO_HOME);
+    old?.root.removeFromParent();
+    // The basket stays at the market: both arms rest by the hero's sides here.
+    this.scene.add(hero.root);
+    this.hero = hero;
+    return hero;
   }
 
   setState(frame: RoomFrame) {
+    this.dressHero(frame.hero);
     const first = !this.started;
     this.started = true;
     const t = this.elapsed;
@@ -342,7 +357,7 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
     const calm = this.calm;
     this.updateItems(dt, t, calm);
     this.updateGlows(t, calm);
-    this.updateLumi(dt, t, calm);
+    this.updateHero(dt, t, calm);
     this.sparkles.update(dt);
     // The fairy lights twinkle softly, one after another.
     const palette = ['#ffd34d', '#ff9fb2', '#8fd0ff', '#b8f0b0'];
@@ -430,7 +445,7 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
   }
 
   // -------------------------------------------------------------------------------------------
-  // Lumi
+  // The hero
 
   private cheer(spotId: string, t: number) {
     const spot = SPOTS.get(spotId);
@@ -438,7 +453,7 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
     // She flies to just beside the treat, on the side towards the middle of the room.
     const [x, y, z] = spot.at;
     const side = x > 0 ? -1 : 1;
-    this.lumiTarget.set(x + side * 0.55, Math.max(0.7, y + 0.15), z + 0.75);
+    this.heroTarget.set(x + side * 0.55, Math.max(0.7, y + 0.15), z + 0.75);
     this.visitAt = t;
     this.twirlAt = t + 0.45;
     if (!this.calm) {
@@ -449,39 +464,35 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
     }
   }
 
-  private updateLumi(dt: number, t: number, calm: boolean) {
-    const lumi = this.lumi;
+  private updateHero(dt: number, t: number, calm: boolean) {
+    const hero = this.hero;
     if (t - this.visitAt > VISIT_SECONDS) {
       // Drifting home in slow loops.
-      this.lumiTarget.copy(LUMI_HOME);
+      this.heroTarget.copy(HERO_HOME);
       if (!calm) {
-        this.lumiTarget.x += Math.sin(t * 0.37) * 0.32;
-        this.lumiTarget.y += Math.sin(t * 0.53) * 0.12;
-        this.lumiTarget.z += Math.cos(t * 0.29) * 0.18;
+        this.heroTarget.x += Math.sin(t * 0.37) * 0.32;
+        this.heroTarget.y += Math.sin(t * 0.53) * 0.12;
+        this.heroTarget.z += Math.cos(t * 0.29) * 0.18;
       }
     }
     const rate = calm ? 3 : 2.2;
-    this.lumiAt.x = approach(this.lumiAt.x, this.lumiTarget.x, rate, dt);
-    this.lumiAt.y = approach(this.lumiAt.y, this.lumiTarget.y, rate, dt);
-    this.lumiAt.z = approach(this.lumiAt.z, this.lumiTarget.z, rate, dt);
+    this.heroAt.x = approach(this.heroAt.x, this.heroTarget.x, rate, dt);
+    this.heroAt.y = approach(this.heroAt.y, this.heroTarget.y, rate, dt);
+    this.heroAt.z = approach(this.heroAt.z, this.heroTarget.z, rate, dt);
     const float = calm ? 0 : Math.sin(t * 2.1) * 0.05;
-    lumi.root.position.set(this.lumiAt.x, this.lumiAt.y + float, this.lumiAt.z);
+    hero.root.position.set(this.heroAt.x, this.heroAt.y + float, this.heroAt.z);
     // She faces where she is heading, then turns back to the child.
-    const heading = this.lumiTarget.x - this.lumiAt.x;
+    const heading = this.heroTarget.x - this.heroAt.x;
     const twirl = clamp01((t - this.twirlAt) / TWIRL_SECONDS);
     const spin = calm || twirl <= 0 || twirl >= 1 ? 0 : smooth(twirl) * Math.PI * 2;
-    lumi.root.rotation.y = Math.max(-0.7, Math.min(0.7, heading * 1.5)) + spin;
-    lumi.body.rotation.z = calm ? 0 : Math.sin(t * 1.3) * 0.04;
-    lumi.head.rotation.y = calm ? 0 : Math.sin(t * 0.7) * 0.15;
+    hero.root.rotation.y = Math.max(-0.7, Math.min(0.7, heading * 1.5)) + spin;
+    hero.body.rotation.z = calm ? 0 : Math.sin(t * 1.3) * 0.04;
+    hero.head.rotation.y = calm ? 0 : Math.sin(t * 0.7) * 0.15;
     // A happy arm wave during a visit.
     const visiting = t - this.visitAt < VISIT_SECONDS;
     const wave = visiting && !calm ? Math.sin(t * 9) * 0.25 : 0;
-    lumi.arms[1].rotation.z = visiting ? 2.3 + wave : 0.25;
-    const flap = calm ? 0.2 : 0.35 * Math.sin(t * (visiting ? 22 : 14));
-    lumi.wings.forEach((wing, index) => {
-      const side = index < 2 ? -1 : 1;
-      wing.rotation.y = side * (0.5 + flap);
-    });
+    hero.arms[1].rotation.z = visiting ? 2.3 + wave : 0.25;
+    hero.animate(t, calm, visiting ? 1 : 0);
   }
 
   // -------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-/* Lumi's treehouse room: the room on the left (or on top), the toy box beside (or under) it. */
+/* The hero's treehouse room: the room on the left (or on top), the toy box beside (or under) it. */
 :host {
   --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   /* Room left for the room and the toy box under the game bar. */

@@ -16,6 +16,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, RewardBurst, RewardBurstKind, StackedFraction } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
+import type { HeroWords } from '../../core/players/hero-words';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
@@ -193,6 +195,7 @@ export function segments(
 })
 export class Picnic {
   protected readonly i = inject(LocaleService);
+  private readonly player = inject(Hero).words;
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(PicnicSounds);
   private readonly music = inject(GameMusic);
@@ -632,14 +635,17 @@ export class Picnic {
   }
 
   protected t(key: PicnicMessageKey, values: Values = {}) {
-    return picnicText(this.i.locale(), key, values);
+    return picnicText(this.i.locale(), this.player(), key, values);
   }
   protected words(f: Fraction) {
     return fractionWords(this.i.locale(), f);
   }
   private line(key: PicnicMessageKey, values: Values = {}, fractions: Fractions = {}) {
-    return segments(picnicTranslationsFor(this.i.locale(), key), values, fractions, (f) =>
-      this.words(f),
+    return segments(
+      picnicTranslationsFor(this.i.locale(), this.player(), key),
+      values,
+      fractions,
+      (f) => this.words(f),
     );
   }
   protected levelKey(stage: number) {
@@ -1006,6 +1012,10 @@ const foodKey = (food: Food): PicnicMessageKey =>
         : 'foodCake';
 
 /** The raw template for a key, with its placeholders still in. */
-function picnicTranslationsFor(locale: Parameters<typeof picnicText>[0], key: PicnicMessageKey) {
-  return picnicText(locale, key);
+function picnicTranslationsFor(
+  locale: Parameters<typeof picnicText>[0],
+  hero: HeroWords,
+  key: PicnicMessageKey,
+) {
+  return picnicText(locale, hero, key);
 }

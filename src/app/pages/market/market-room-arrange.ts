@@ -2,7 +2,7 @@ import { GOOD_IDS, GoodId } from './market-levels';
 import { ROOM_SPOT_IDS, RoomSpotId } from './market-room-layout';
 
 /**
- * Lumi's room as plain data: which of her treats stand on which spot. Every bought copy of a
+ * The hero's room as plain data: which of their treats stand on which spot. Every bought copy of a
  * treat is its own item ("apple-2" is her second apple), so she can put two apples on the sill.
  * All functions are pure; the store keeps the result and saves it.
  */
@@ -14,7 +14,7 @@ export type ItemKey = `${GoodId}-${number}`;
 export const MAX_COPIES = 3;
 
 export interface RoomSave {
-  /** How many of each treat Lumi bought, as far as the room counts them. */
+  /** How many of each treat the hero bought, as far as the room counts them. */
   readonly counts: Readonly<Partial<Record<GoodId, number>>>;
   /** What stands on each spot. */
   readonly placed: Readonly<Record<RoomSpotId, ItemKey>>;
@@ -40,13 +40,13 @@ export function itemGood(key: ItemKey): GoodId {
   return key.slice(0, key.lastIndexOf('-')) as GoodId;
 }
 
-/** How many copies of `good` Lumi owns: one for every treat on her shelf, more if counted. */
+/** How many copies of `good` the hero owns: one for every treat on their shelf, more if counted. */
 export function copiesOf(good: GoodId, shelf: readonly GoodId[], counts: RoomSave['counts']) {
   if (!shelf.includes(good)) return 0;
   return Math.min(MAX_COPIES, Math.max(1, counts[good] ?? 1));
 }
 
-/** Every item Lumi owns, in the order she first bought each treat. */
+/** Every item the hero owns, in the order they first bought each treat. */
 export function ownedItems(shelf: readonly GoodId[], counts: RoomSave['counts']): ItemKey[] {
   return shelf.flatMap((good) =>
     Array.from({ length: copiesOf(good, shelf, counts) }, (_, index) => itemKey(good, index + 1)),
@@ -114,7 +114,7 @@ export interface ToyRow {
   readonly items: readonly ItemKey[];
 }
 
-/** The items still in the toy box, grouped by treat in the order Lumi bought them. */
+/** The items still in the toy box, grouped by treat in the order the hero bought them. */
 export function toyBox(owned: readonly ItemKey[], placed: RoomSave['placed']): ToyRow[] {
   const inRoom = new Set(Object.values(placed));
   const rows: ToyRow[] = [];
@@ -128,7 +128,7 @@ export function toyBox(owned: readonly ItemKey[], placed: RoomSave['placed']): T
   return rows;
 }
 
-/** Drops spots holding items Lumi does not own (an edited or older save). */
+/** Drops spots holding items the hero does not own (an edited or older save). */
 export function keepOwned(
   placed: RoomSave['placed'],
   owned: readonly ItemKey[],

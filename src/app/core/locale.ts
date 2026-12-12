@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Service, signal } from '@angular/core';
 import { Locale, locales, MessageKey, translations } from './messages';
+import { Hero } from './players/hero';
+import { heroTable } from './players/hero-words';
 export function detectLocale(languages: readonly string[]): Locale {
   return (
     languages
@@ -11,9 +13,11 @@ export function detectLocale(languages: readonly string[]): Locale {
 @Service()
 export class LocaleService {
   private readonly document = inject(DOCUMENT);
+  private readonly hero = inject(Hero);
   private readonly selected = signal<Locale>(this.initial());
   readonly locale = this.selected.asReadonly();
-  readonly messages = computed(() => translations[this.locale()]);
+  /** The messages in the chosen language, with hero lines told about the player. */
+  readonly messages = computed(() => heroTable(translations[this.locale()], this.hero.words()));
   constructor() {
     this.apply();
   }

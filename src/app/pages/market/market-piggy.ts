@@ -1,6 +1,7 @@
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { NumberPad } from '@feenland/ui';
+import { Avatar, NumberPad } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { formatMoney } from './market-money';
 import { piggyText, PiggyMessageKey, WISH_NAME, WISH_THE } from './market-piggy-messages';
 import { MarketPiggyJar } from './market-piggy-jar';
@@ -24,19 +25,22 @@ export function visitsKey(n: number): PiggyMessageKey {
 }
 
 /**
- * Lumi's piggy bank: a chip that shows the jar and opens the piggy bank screen. There the
+ * The hero's piggy bank: a chip that shows the jar and opens the piggy bank screen. There the
  * child picks a wish, sees the jar fill and the visits still to go, can work out "how much
  * more?" for a bonus sticker, and unwraps the wish once the jar holds enough.
  */
 @Component({
   selector: 'app-market-piggy',
-  imports: [MarketPiggyJar, NumberPad],
+  imports: [Avatar, MarketPiggyJar, NumberPad],
   templateUrl: './market-piggy.html',
   styleUrls: ['./market-piggy.css'],
 })
 export class MarketPiggy {
   protected readonly store = inject(PiggyStore);
   private readonly locale = inject(LocaleService).locale;
+  private readonly hero = inject(Hero).words;
+  /** Whose piggy bank it is: the player's avatar beside the title. */
+  protected readonly avatar = inject(Hero).avatar;
   private readonly sounds = inject(MarketSounds, { optional: true });
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -74,7 +78,7 @@ export class MarketPiggy {
   });
 
   protected t(key: PiggyMessageKey, values: Record<string, string | number> = {}) {
-    return piggyText(this.locale(), key, values);
+    return piggyText(this.locale(), this.hero(), key, values);
   }
   protected money(cents: number) {
     return formatMoney(cents, this.locale());
@@ -166,7 +170,7 @@ export class MarketPiggy {
     this.sounds?.play('nope');
   }
 
-  /** The present opens: the wish leaves the piggy bank for Lumi's wish book. */
+  /** The present opens: the wish leaves the piggy bank for the hero's wish book. */
   protected unwrap() {
     const wish = this.store.unwrap();
     if (!wish) return;

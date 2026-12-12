@@ -19,14 +19,17 @@ import {
   Vector3,
 } from 'three';
 import { approach, shake } from '../../shared/three/motion';
+import { buildRider, cheerRider, type HeroModel } from '../../shared/three/hero/hero';
 import { Stage } from '../../shared/three/stage';
+import { Kit } from '../../shared/three/toy-kit';
+import type { AvatarSpec } from '../../core/players/avatar-spec';
 import { MAX_SPEED, RacerId, RacerState } from './race';
 import { liftOver, MIN_LIFT, ponyPullback } from './race-camera';
 import { Particles } from './race-particles';
 import type { RaceCup, Sky } from './race-questions';
 import type { Outfit } from './race-store';
 import type { Horse } from './horse';
-import { Pony, RAINBOW } from './race-pony';
+import { Pony, RAINBOW, RIDER_SCALE } from './race-pony';
 import { horizonFor, INK, LANE_X, Scenery, UNIT } from './race-scenery';
 /** Everything the scene needs to know per frame; the page owns the race, this only draws it. */
 export interface WorldFrame {
@@ -53,7 +56,10 @@ export interface Course {
   readonly horse: Horse;
   /** Later heats run at dusk and at night. */
   readonly sky: Sky;
+  /** The player's avatar, who rides their horse (issue #514); none rides without one. */
+  readonly hero: AvatarSpec | null;
 }
+
 const SUN_OFFSET = new Vector3(5, 12, 5);
 /** Rivals further than this from Lumi no longer pull the camera round. */
 const PACK_REACH = 12;
@@ -160,6 +166,9 @@ const random = (spread: number) => (Math.random() - 0.5) * spread;
 export class RaceWorld extends Stage {
   private readonly runners: readonly Runner[];
   private readonly lumi: Runner;
+  /** The hero's shapes, and the hero riding the player's pony. */
+  private readonly kit = new Kit();
+  private readonly rider: HeroModel | null;
   private readonly scenery: Scenery;
   private readonly trail = new Group();
   private readonly ribbons: Ribbon[] = [];
@@ -255,6 +264,8 @@ export class RaceWorld extends Stage {
     });
     this.lumi = this.runners.find((runner) => runner.id === 'player')!;
     const lumi = this.lumi.pony;
+    this.rider = course.hero ? buildRider(this.kit, course.hero, RIDER_SCALE) : null;
+    if (this.rider) lumi.saddle.add(this.rider.root);
     this.buildTrail();
     lumi.root.add(this.trail);
     for (const side of [-1, 1])
@@ -284,6 +295,7 @@ export class RaceWorld extends Stage {
     for (const runner of this.runners) paintTag(runner.tag, names[runner.id]);
   }
   override dispose() {
+    this.kit.dispose();
     // The Stage frees geometries, materials and textures; instanced meshes also hold buffers.
     this.scene.traverse((object) => {
       if (object instanceof InstancedMesh) object.dispose();
@@ -398,6 +410,12 @@ export class RaceWorld extends Stage {
         cheering: runner.turn >= 1 && !(isPlayer && won),
         calm,
       });
+      if (isPlayer && this.rider) {
+        // The rider holds on in the race and waves both arms on the finish line.
+        const cheer = runner.turn >= 1 ? 1 : 0;
+        cheerRider(this.rider, calm ? cheer * 0.8 : cheer, now);
+        this.rider.animate(now, calm, cheer);
+      }
       if (isPlayer) {
         playerZ = runner.shownZ;
         playerSpeed = velocity;

@@ -11,6 +11,9 @@ export {
   type AvatarHat,
   type AvatarMood,
   type AvatarSpec,
+  avatarPalette,
+  type AvatarPalette,
+  mixColour,
 } from './avatar';
 export { AvatarBuilder, type AvatarBuilderLabels, type AvatarColour } from './avatar-builder';
 export { CoachDialog } from './coach-dialog';
