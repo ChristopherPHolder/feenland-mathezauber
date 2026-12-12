@@ -3,6 +3,8 @@
   "name": "fun-math",
   "account_id": "4c26d155727fa4cf673af44bbb2bab16",
   "compatibility_date": "2026-10-18",
+  // Better Auth needs AsyncLocalStorage and node:crypto's native scrypt for password hashes.
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   // Only /api/* runs this script; every other request is a static file or the app's index.html.
   "main": "./src/worker/index.ts",
@@ -12,4 +14,14 @@
   },
   // Anonymous usage events (docs/analytics.md) go to Workers Analytics Engine.
   "analytics_engine_datasets": [{ "binding": "USAGE", "dataset": "fun_math_usage" }],
+  // Accounts (docs/architecture/accounts.md): grown-ups, groups, players, synced saves, play
+  // history. EU jurisdiction. Better Auth signs sessions with the BETTER_AUTH_SECRET secret.
+  "d1_databases": [
+    {
+      "binding": "ACCOUNTS",
+      "database_name": "fun-math-accounts",
+      "database_id": "35639af3-d8d6-4d8f-8b1c-c4621abf39b3",
+      "migrations_dir": "migrations",
+    },
+  ],
 }

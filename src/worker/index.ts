@@ -4,10 +4,17 @@ import {
   USAGE_ENDPOINT,
   type UsageBatch,
 } from '../app/core/analytics/usage-events';
+import { AUTH_BASE_PATH, createAuth } from './accounts/auth';
+import type { D1Database } from './accounts/db';
+import { ApiError, errorResponse } from './accounts/http';
+import { handleAccounts } from './accounts/router';
 
 /**
  * The app's Worker. Static files never reach it: `run_worker_first` in wrangler.jsonc sends only
  * `/api/*` here, so everything else is served as before.
+ *
+ * `/api/auth/*` is Better Auth (grown-up sign-up, sign-in, sessions) and the rest of `/api/*` is
+ * the accounts API in ./accounts (docs/architecture/accounts.md).
  *
  * `POST /api/events` stores the app's anonymous usage events in Workers Analytics Engine
  * (docs/analytics.md). It keeps no IP address and no user agent: it adds only the country
@@ -25,6 +32,10 @@ export interface AnalyticsDataset {
 
 export interface Env {
   readonly USAGE?: AnalyticsDataset;
+  /** The accounts database (D1, EU jurisdiction). Optional so the events path runs without it. */
+  readonly ACCOUNTS?: D1Database;
+  /** Signs Better Auth's session cookies; set with `wrangler secret put BETTER_AUTH_SECRET`. */
+  readonly BETTER_AUTH_SECRET?: string;
 }
 
 type CloudflareRequest = Request & { readonly cf?: { readonly country?: unknown } };
@@ -83,10 +94,24 @@ export async function handleEvents(request: CloudflareRequest, env: Env): Promis
   return new Response(null, { status: 204 });
 }
 
+/** Better Auth at `/api/auth/*`, for this request's origin. */
+export async function handleAuth(request: Request, env: Env): Promise<Response> {
+  const secret = env.BETTER_AUTH_SECRET;
+  if (!env.ACCOUNTS || !secret) return errorResponse(new ApiError(503, 'accounts_unavailable'));
+  const auth = createAuth({ ACCOUNTS: env.ACCOUNTS }, new URL(request.url).origin, secret);
+  return auth.handler(request);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === USAGE_ENDPOINT) return handleEvents(request, env);
+    if (pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`)) {
+      return handleAuth(request, env);
+    }
+    if (pathname.startsWith('/api/') && env.ACCOUNTS) {
+      return handleAccounts(request, { ...env, ACCOUNTS: env.ACCOUNTS });
+    }
     return new Response('Not found', { status: 404 });
   },
 };

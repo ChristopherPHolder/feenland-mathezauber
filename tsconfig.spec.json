@@ -9,6 +9,7 @@
     "src/**/*.d.ts",
     "src/**/*.spec.ts",
     "packages/*/src/**/*.spec.ts",
-    "src/test-setup.ts"
+    "src/test-setup.ts",
+    "src/**/testing/**/*.ts"
   ]
 }
