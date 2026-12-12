@@ -600,3 +600,28 @@ main.focused-game {
     display: none;
   }
 }
+
+/* Continue the opening's night sky behind the existing navigation. */
+app-root:has(app-treasure-opening) {
+  background: linear-gradient(#07193e 0 110px, transparent 110px);
+  &:has(app-start) {
+    --opening-header: 84px;
+  }
+  @media (max-width: 540px) {
+    --opening-header: 84px;
+    &:has(app-start) {
+      --opening-header: 74px;
+    }
+  }
+  .site-header .wordmark {
+    color: white;
+  }
+  .site-header nav,
+  .site-header .grown-ups-chip,
+  .site-header .player-chip:not(.is-trying) {
+    background: var(--paper);
+  }
+  .site-header :focus-visible {
+    outline-color: var(--sun);
+  }
+}
