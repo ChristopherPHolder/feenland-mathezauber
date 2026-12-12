@@ -104,6 +104,11 @@ describe('playerGuard', () => {
     expect(guard('/start')).toBe(true);
     expect(guard('/start/new?next=%2Fgames')).toBe(true);
     expect(guard('/privacy')).toBe(true);
+    // Parents and teachers reach their pages without a player of their own on the device.
+    expect(guard('/account')).toBe(true);
+    expect(guard('/account/sign-up')).toBe(true);
+    expect(guard('/account/groups/abc/cards?new=1')).toBe(true);
+    expect(path(guard('/accounts'))).toBe('/start?next=%2Faccounts');
   });
 
   it('lets a player and a trial in', () => {

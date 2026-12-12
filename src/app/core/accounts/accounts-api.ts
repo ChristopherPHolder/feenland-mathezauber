@@ -8,7 +8,7 @@
 
 /**
  * The picture-password pictures, by their stable id (the array index). A picture password is
- * three different ids in order, such as `[4, 0, 9]` for fish, sun, house.
+ * three different ids in order, such as `[4, 0, 9]` for fish, sun, heart.
  */
 export const PICTURES = [
   'sun',

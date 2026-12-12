@@ -4,6 +4,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Avatar, AVATAR_CREATURES, type AvatarCreature, Icon } from '@feenland/ui';
+import {
+  grownUpEntryText,
+  type GrownUpEntryKey,
+} from '../../core/accounts/grown-up-entry-messages';
 import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { safeNext } from '../../core/players/player-guard';
@@ -39,6 +43,15 @@ import { Players } from '../../core/players/players';
             <strong>{{ t('justTry') }}</strong
             ><small>{{ t('justTryHelp') }}</small>
           </button>
+          <div class="grown-ups">
+            <a class="button secondary" routerLink="/account/sign-up">
+              <span class="label"
+                ><strong>{{ a('createAccount') }}</strong
+                ><small>{{ a('createAccountHelp') }}</small></span
+              >
+            </a>
+            <a class="grown-up-link" routerLink="/account/sign-in">{{ a('grownUpSignIn') }}</a>
+          </div>
         </div>
       </div>
     } @else {
@@ -76,6 +89,7 @@ import { Players } from '../../core/players/players';
           <strong>{{ t('justTry') }}</strong
           ><small>{{ t('justTryHelp') }}</small>
         </button>
+        <a class="grown-up-link" routerLink="/account">{{ a('grownUpsLink') }}</a>
       </div>
     }
     <dialog #trial aria-labelledby="trial-title" aria-describedby="trial-text" closedby="any">
@@ -121,6 +135,11 @@ export class Start {
 
   protected t(key: PlayerMessageKey, values: Record<string, string | number> = {}) {
     return playerText(this.i.locale(), key, values);
+  }
+
+  /** The ways in for parents and teachers (issue #514). */
+  protected a(key: GrownUpEntryKey) {
+    return grownUpEntryText(this.i.locale(), key);
   }
 
   protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {

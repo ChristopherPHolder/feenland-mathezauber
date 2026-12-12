@@ -1,0 +1,523 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import type { RouterTestingHarness } from '@angular/router/testing';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { Kid } from '../../core/accounts/accounts-api';
+import { ClassroomDevice, PLAYER_HANDOFF } from '../../core/accounts/classroom-device';
+import type { SignedInPlayer } from '../../core/accounts/grown-up-api';
+import { mockAccountsFetch, type SentRequest } from '../../core/accounts/testing-fetch';
+import { type World, WORLD_CATALOG } from '../../core/catalog';
+import { openRoute, navigate } from '../../testing/route-harness';
+import { accountRoutes } from './account-routes';
+import { listProblem, parseNameList } from './add-kids';
+
+// jsdom has no modal dialogs.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute('open');
+};
+
+const anna = { id: 'u1', name: 'Anna', email: 'anna@example.com' };
+const session = { 'GET /api/auth/get-session': { body: { session: {}, user: anna } } };
+
+function kid(id: string, name: string, username: string): Kid {
+  return {
+    id,
+    name,
+    username,
+    age: null,
+    gender: null,
+    colour: null,
+    readAloud: true,
+    birthMonth: null,
+    classYear: null,
+    avatar: null,
+    createdAt: '2026-12-01T09:00:00.000Z',
+    lastPlayedAt: null,
+  };
+}
+
+const mia = kid('k1', 'Mia', 'otter-427');
+const leo = kid('k2', 'Leo', 'fox-12');
+const classroom = {
+  id: 'g1',
+  kind: 'classroom',
+  name: 'Class 2b',
+  role: 'owner',
+  createdAt: '2026-12-01T09:00:00.000Z',
+  kids: [mia, leo],
+  owners: [{ name: 'Anna', role: 'owner' }],
+  devices: [],
+};
+
+const catalog: readonly World[] = [
+  {
+    id: 'world',
+    title: 'games',
+    description: 'games',
+    emblem: '',
+    color: '',
+    ground: '',
+    chapters: [
+      {
+        id: 'bakery',
+        title: 'games',
+        description: 'games',
+        emblem: '',
+        levels: [{ id: 'bakery-2', title: 'home', description: 'home', skills: [], format: '' }],
+      },
+    ],
+  },
+];
+
+type Answers = Parameters<typeof mockAccountsFetch>[0];
+
+function setUp(answers: Answers, handoff?: (signedIn: SignedInPlayer) => void): SentRequest[] {
+  localStorage.clear();
+  const sent = mockAccountsFetch(answers);
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([...accountRoutes, { path: '**', children: [] }]),
+      { provide: WORLD_CATALOG, useValue: catalog },
+      ...(handoff ? [{ provide: PLAYER_HANDOFF, useValue: handoff }] : []),
+    ],
+  });
+  return sent;
+}
+
+/** Lets fetches, form submissions and navigations finish, then renders. */
+async function flush(harness: RouterTestingHarness) {
+  for (let round = 0; round < 6; round++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    harness.fixture.detectChanges();
+    await harness.fixture.whenStable();
+  }
+}
+
+const page = (harness: RouterTestingHarness) => harness.routeNativeElement as HTMLElement;
+const text = (element: Element | null | undefined) =>
+  element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+/** The picture password as a screen reader hears it: the symbols are hidden. */
+const pictureNames = (element: Element | null | undefined) =>
+  [...(element?.querySelectorAll('.name') ?? [])]
+    .filter((name) => name.closest('app-picture-row'))
+    .map((name) => text(name));
+const calls = (sent: SentRequest[]) => sent.map((request) => `${request.method} ${request.path}`);
+
+function type(element: Element | null, value: string) {
+  const input = element as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  input.dispatchEvent(new Event('change'));
+  input.dispatchEvent(new Event('blur'));
+}
+
+function button(harness: RouterTestingHarness, label: string) {
+  const found = [...page(harness).querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+    text(b).includes(label),
+  );
+  if (!found) throw new Error(`No button "${label}"`);
+  return found;
+}
+
+async function submit(harness: RouterTestingHarness, form: HTMLFormElement | null) {
+  form!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await flush(harness);
+}
+
+describe('grown-up pages', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks a signed-out grown-up to sign in, then shows the page they wanted', async () => {
+    let signedIn = false;
+    const sent = setUp({
+      'GET /api/auth/get-session': () => ({ body: signedIn ? { user: anna } : null }),
+      'POST /api/auth/sign-in/email': () => {
+        signedIn = true;
+        return { body: { user: anna } };
+      },
+      'GET /api/groups': { body: { groups: [] } },
+      'GET /api/me/player': { status: 404, body: { error: 'not_found' } },
+    });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    expect(text(page(harness).querySelector('h1'))).toBe('Sign in for grown-ups');
+    expect(text(page(harness).querySelector('.lead'))).toBe('Sign in to continue.');
+    const email = page(harness).querySelector('#auth-email');
+    expect(email?.getAttribute('autocomplete')).toBe('username');
+    expect(page(harness).querySelector('#auth-password')?.getAttribute('autocomplete')).toBe(
+      'current-password',
+    );
+    type(email, 'anna@example.com');
+    type(page(harness).querySelector('#auth-password'), 'a long password');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(calls(sent)).toContain('POST /api/auth/sign-in/email');
+    expect(text(page(harness).querySelector('h1'))).toBe('Hello Anna!');
+    expect(text(page(harness))).toContain('Nothing here yet');
+  });
+
+  it('checks the sign-up form before sending it', async () => {
+    const sent = setUp({
+      'GET /api/auth/get-session': { body: null },
+      'POST /api/auth/sign-up/email': {
+        status: 422,
+        body: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
+      },
+    });
+    const harness = await openRoute('/account/sign-up');
+    await flush(harness);
+    expect(text(page(harness).querySelector('h1'))).toBe('Create a grown-up account');
+    expect(page(harness).querySelector('#auth-password')?.getAttribute('autocomplete')).toBe(
+      'new-password',
+    );
+    type(page(harness).querySelector('#auth-name'), 'Anna');
+    type(page(harness).querySelector('#auth-email'), 'anna@example.com');
+    type(page(harness).querySelector('#auth-password'), 'short');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(calls(sent)).not.toContain('POST /api/auth/sign-up/email');
+    const password = page(harness).querySelector('#auth-password');
+    expect(password?.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(password);
+    expect(text(page(harness).querySelector('#auth-password-help'))).toBe(
+      'The password needs at least 8 characters.',
+    );
+
+    type(password, 'long enough now');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(calls(sent)).toContain('POST /api/auth/sign-up/email');
+    expect(text(page(harness).querySelector('[role="alert"]'))).toContain(
+      'There is already an account with this email address.',
+    );
+  });
+
+  it("lists a grown-up's families and classrooms and plays along on this device", async () => {
+    const handedOff: SignedInPlayer[] = [];
+    const own = { ...kid('a1', 'Anna', ''), username: null, kind: 'adult', groups: [] };
+    const sent = setUp(
+      {
+        ...session,
+        'GET /api/groups': { body: { groups: [classroom] } },
+        'GET /api/me/player': { body: own },
+        'POST /api/me/player/token': { body: { token: 'tok', player: own } },
+      },
+      (signedIn) => handedOff.push(signedIn),
+    );
+    const harness = await openRoute('/account');
+    await flush(harness);
+    const card = page(harness).querySelector<HTMLAnchorElement>('.groups a');
+    expect(text(card)).toContain('Class 2b');
+    expect(text(card)).toContain('2 kids');
+    expect(card?.getAttribute('href')).toBe('/account/groups/g1');
+    button(harness, 'Play along on this device').click();
+    await flush(harness);
+    expect(handedOff.map((s) => s.token)).toEqual(['tok']);
+    expect(text(page(harness))).toContain('your player is signed in on this device');
+    expect(calls(sent)).toContain('POST /api/me/player/token');
+  });
+
+  it('deletes the account only once the grown-up ticked that it cannot be undone', async () => {
+    const sent = setUp({
+      ...session,
+      'GET /api/groups': { body: { groups: [] } },
+      'DELETE /api/account': { status: 204 },
+    });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    button(harness, 'Delete my account').click();
+    await flush(harness);
+    const dialog = page(harness).querySelector('dialog');
+    expect(dialog?.hasAttribute('open')).toBe(true);
+    button(harness, 'Delete for good').click();
+    await flush(harness);
+    expect(calls(sent)).not.toContain('DELETE /api/account');
+    dialog?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+    button(harness, 'Delete for good').click();
+    await flush(harness);
+    expect(calls(sent)).toContain('DELETE /api/account');
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('makes a classroom and adds a pasted class list, then shows their login cards', async () => {
+    const added = [
+      { ...kid('n1', 'Ana', 'otter-111'), pictures: [4, 0, 9] },
+      { ...kid('n2', 'Ben', 'fox-22'), pictures: [1, 2, 3] },
+      { ...kid('n3', 'Cleo', 'owl-333'), pictures: [5, 6, 7] },
+    ];
+    const created = { ...classroom, id: 'g2', name: '2b', kids: [] };
+    const sent = setUp({
+      ...session,
+      'POST /api/groups': { status: 201, body: created },
+      'GET /api/groups/g2': () => ({ body: { ...created, kids: sentKids ? added : [] } }),
+      'POST /api/groups/g2/kids': () => {
+        sentKids = true;
+        return { status: 201, body: { kids: added } };
+      },
+    });
+    let sentKids = false;
+    const harness = await openRoute('/account/new?kind=classroom');
+    await flush(harness);
+    const classroomChoice = [
+      ...page(harness).querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    ].find((radio) => text(radio.parentElement).includes('teacher'));
+    expect(classroomChoice?.checked).toBe(true);
+    type(page(harness).querySelector('#group-name'), '2b');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(sent.find((r) => r.path === '/api/groups' && r.method === 'POST')?.body).toEqual({
+      kind: 'classroom',
+      name: '2b',
+    });
+    expect(TestBed.inject(Router).url).toBe('/account/groups/g2/add');
+    await flush(harness);
+
+    type(page(harness).querySelector('#kid-list'), 'Ana\nBen, Cleo\n\n');
+    type(page(harness).querySelector('#list-year'), '2');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(sent.find((r) => r.path === '/api/groups/g2/kids')?.body).toEqual({
+      kids: [
+        { name: 'Ana', classYear: 2 },
+        { name: 'Ben', classYear: 2 },
+        { name: 'Cleo', classYear: 2 },
+      ],
+    });
+    expect(TestBed.inject(Router).url).toBe('/account/groups/g2/cards?new=n1,n2,n3');
+    await flush(harness);
+    const cards = [...page(harness).querySelectorAll('.card')];
+    expect(cards).toHaveLength(3);
+    expect(text(cards[0])).toContain('otter-111');
+    expect(pictureNames(cards[0])).toEqual(['1. Fish', '2. Sun', '3. Heart']);
+    const qr = cards[0]?.querySelector('svg[role="img"]');
+    expect(qr?.getAttribute('aria-label')).toBe('QR code to log in as otter-111');
+    expect(qr?.querySelector('path')?.getAttribute('d')).toMatch(/^M0 0h7v1h-7z/);
+  });
+
+  it('offers new pictures on a card whose pictures are no longer known', async () => {
+    const sent = setUp({
+      ...session,
+      'GET /api/groups/g1': { body: classroom },
+      'POST /api/kids/k2/pictures': { body: { pictures: [11, 10, 9] } },
+    });
+    const harness = await openRoute('/account/groups/g1/cards');
+    await flush(harness);
+    expect(page(harness).querySelectorAll('.card')).toHaveLength(2);
+    expect(text(page(harness))).toContain('Ask a grown-up for your pictures.');
+    button(harness, 'New pictures for Leo').click();
+    await flush(harness);
+    expect(calls(sent)).toContain('POST /api/kids/k2/pictures');
+    expect(pictureNames(page(harness).querySelectorAll('.card')[1])).toEqual([
+      '1. Ball',
+      '2. House',
+      '3. Heart',
+    ]);
+  });
+
+  it('sets this device up for a classroom and invites a co-owner', async () => {
+    const sent = setUp({
+      ...session,
+      'GET /api/groups/g1': { body: classroom },
+      'POST /api/groups/g1/device': {
+        body: { id: 'd1', deviceToken: 'device-token', group: { id: 'g1', name: 'Class 2b' } },
+      },
+      'POST /api/groups/g1/invites': {
+        body: { code: 'ABCDE12345', expiresAt: '2026-12-19T09:00:00.000Z' },
+      },
+    });
+    const harness = await openRoute('/account/groups/g1');
+    await flush(harness);
+    expect(text(page(harness).querySelector('h1'))).toBe('Class 2b');
+    const links = [...page(harness).querySelectorAll<HTMLAnchorElement>('.kids a')];
+    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(['Change Mia', 'Change Leo']);
+    type(page(harness).querySelector('#device-label'), 'iPad 3');
+    await submit(harness, page(harness).querySelector('.device-form'));
+    expect(sent.find((r) => r.path === '/api/groups/g1/device')?.body).toEqual({ label: 'iPad 3' });
+    expect(TestBed.inject(ClassroomDevice).current()).toEqual({
+      id: 'd1',
+      token: 'device-token',
+      group: { id: 'g1', name: 'Class 2b' },
+    });
+    expect(text(page(harness))).toContain('This device is set up for Class 2b.');
+
+    button(harness, 'Make an invite code').click();
+    await flush(harness);
+    expect(text(page(harness).querySelector('.invite'))).toContain('ABCDE12345');
+    expect(text(page(harness).querySelector('.invite'))).toContain('/account/invite/ABCDE12345');
+  });
+
+  it("changes a kid's details and makes a new picture password", async () => {
+    const sent = setUp({
+      ...session,
+      'GET /api/groups/g1': { body: classroom },
+      'GET /api/kids/k1/tokens': {
+        body: {
+          tokens: [
+            {
+              id: 't1',
+              kind: 'player',
+              label: 'iPad 3',
+              createdAt: '2026-12-01T09:00:00.000Z',
+              lastUsedAt: null,
+            },
+          ],
+        },
+      },
+      'PATCH /api/kids/k1': (request) => ({
+        body: { ...mia, ...(request.body as object) },
+      }),
+      'POST /api/kids/k1/pictures': { body: { pictures: [2, 3, 4] } },
+      'DELETE /api/kids/k1/tokens/t1': { status: 204 },
+      'POST /api/kids/k1/pairing': {
+        body: { code: '123456', expiresAt: '2026-12-12T10:10:00.000Z' },
+      },
+    });
+    const harness = await openRoute('/account/groups/g1/kids/k1');
+    await flush(harness);
+    expect(text(page(harness).querySelector('h1'))).toBe('Mia');
+    expect((page(harness).querySelector('#kid-name') as HTMLInputElement).value).toBe('Mia');
+    type(page(harness).querySelector('#kid-name'), 'Mila');
+    type(page(harness).querySelector('#kid-age'), '7');
+    type(page(harness).querySelector('#kid-gender'), 'girl');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(sent.find((r) => r.method === 'PATCH')?.body).toEqual({
+      name: 'Mila',
+      age: 7,
+      gender: 'girl',
+      classYear: null,
+      birthMonth: null,
+    });
+    expect(text(page(harness).querySelector('h1'))).toBe('Mila');
+    expect(text(page(harness))).toContain('Saved.');
+
+    expect(text(page(harness))).toContain('we never show the pictures again');
+    button(harness, 'Make a new picture password').click();
+    await flush(harness);
+    expect(pictureNames(page(harness).querySelector('app-picture-row'))).toEqual([
+      '1. Star',
+      '2. Apple',
+      '3. Fish',
+    ]);
+
+    button(harness, 'Make a code').click();
+    await flush(harness);
+    expect(text(page(harness).querySelector('.code'))).toContain('123456');
+
+    expect(text(page(harness).querySelector('.devices'))).toContain('iPad 3');
+    page(harness).querySelector<HTMLButtonElement>('.devices button')!.click();
+    await flush(harness);
+    expect(calls(sent)).toContain('DELETE /api/kids/k1/tokens/t1');
+  });
+
+  it('refuses a username that does not fit the pattern', async () => {
+    const sent = setUp({
+      ...session,
+      'GET /api/groups/g1': { body: classroom },
+      'GET /api/kids/k1/tokens': { body: { tokens: [] } },
+    });
+    const harness = await openRoute('/account/groups/g1/kids/k1');
+    await flush(harness);
+    type(page(harness).querySelector('#kid-username'), 'Mia!');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(calls(sent)).not.toContain('PATCH /api/kids/k1');
+    expect(text(page(harness).querySelector('[role="alert"]'))).toContain('like otter-427');
+  });
+
+  it('shows each kid’s progress in an accessible table', async () => {
+    const play = {
+      game: 'bakery',
+      level: 'bakery-2',
+      rounds: 2,
+      seconds: 130,
+      correct: 18,
+      mistakes: 1,
+      bestStars: 2,
+      lastPlayedAt: '2026-12-10T09:00:00.000Z',
+    };
+    const overview = (days: number) => ({
+      body: {
+        from: '2026-12-05T00:00:00.000Z',
+        to: '2026-12-12T00:00:00.000Z',
+        days,
+        kids: [
+          {
+            id: 'k1',
+            name: 'Mia',
+            avatar: null,
+            seconds: 130,
+            rounds: 2,
+            stars: 2,
+            levels: [play],
+          },
+          { id: 'k2', name: 'Leo', avatar: null, seconds: 0, rounds: 0, stars: 0, levels: [] },
+        ],
+      },
+    });
+    const sent = setUp({
+      ...session,
+      'GET /api/groups/g1': { body: classroom },
+      'GET /api/groups/g1/overview?days=7': overview(7),
+      'GET /api/groups/g1/overview?days=30': overview(30),
+    });
+    const harness = await openRoute('/account/groups/g1/overview');
+    await flush(harness);
+    const table = page(harness).querySelector('table');
+    expect(text(table?.querySelector('caption'))).toBe('Each kid in the last 7 days');
+    expect(
+      [...(table?.querySelectorAll('thead th') ?? [])].every(
+        (th) => th.getAttribute('scope') === 'col',
+      ),
+    ).toBe(true);
+    const rows = [...(table?.querySelectorAll('tbody tr') ?? [])];
+    expect(rows.map((row) => text(row.querySelector('th[scope="row"]')))).toEqual(['Mia', 'Leo']);
+    expect(text(rows[0])).toContain('3 min');
+    expect(text(rows[1])).toContain('No rounds yet');
+    const details = page(harness).querySelector('details');
+    expect(text(details?.querySelector('summary'))).toBe('Levels Mia played');
+    expect(text(details?.querySelector('tbody th'))).toBe('Games: Home');
+    expect(text(details)).toContain('2 of 3 stars');
+
+    const thirty = [...page(harness).querySelectorAll<HTMLInputElement>('.periods input')][1];
+    thirty!.click();
+    await flush(harness);
+    expect(calls(sent)).toContain('GET /api/groups/g1/overview?days=30');
+    expect(text(page(harness).querySelector('caption'))).toBe('Each kid in the last 30 days');
+  });
+
+  it('signs out and leaves the grown-up pages', async () => {
+    let signedIn = true;
+    setUp({
+      'GET /api/auth/get-session': () => ({ body: signedIn ? { user: anna } : null }),
+      'POST /api/auth/sign-out': () => {
+        signedIn = false;
+        return { body: { success: true } };
+      },
+      'GET /api/groups': { body: { groups: [] } },
+    });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    button(harness, 'Sign out').click();
+    await flush(harness);
+    expect(TestBed.inject(Router).url).toBe('/account/sign-in');
+    await navigate(harness, '/account/groups/g1');
+    await flush(harness);
+    expect(text(page(harness).querySelector('h1'))).toBe('Sign in for grown-ups');
+  });
+});
+
+describe('a pasted class list', () => {
+  it('splits on lines and commas and drops blanks', () => {
+    expect(parseNameList(' Mia \n\nLeo,  Ana  Lou ;Ben')).toEqual(['Mia', 'Leo', 'Ana Lou', 'Ben']);
+  });
+
+  it('allows 1–40 names of up to 30 characters', () => {
+    expect(listProblem([])).toEqual({ key: 'listEmpty' });
+    expect(listProblem(Array.from({ length: 41 }, (_, n) => `Kid ${n}`))).toEqual({
+      key: 'listTooMany',
+      count: 41,
+    });
+    expect(listProblem(['Mia', 'A'.repeat(31)])).toEqual({
+      key: 'listTooLong',
+      names: 'A'.repeat(31),
+    });
+    expect(listProblem(['Mia', 'Leo'])).toBeNull();
+  });
+});

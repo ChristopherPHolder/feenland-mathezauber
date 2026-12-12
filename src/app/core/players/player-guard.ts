@@ -2,8 +2,11 @@ import { inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
 import { Players } from './players';
 
-/** Pages anyone may open before choosing who plays. */
-const OPEN = ['/start', '/privacy'];
+/**
+ * Pages anyone may open before choosing who plays: the start screens, the privacy page and the
+ * grown-up pages, which a parent or teacher reaches without a player of their own on the device.
+ */
+const OPEN = ['/start', '/privacy', '/account'];
 
 /** A `next` query value that is a path inside the app, or `/`. */
 export function safeNext(next: unknown): string {

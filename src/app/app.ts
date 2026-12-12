@@ -30,6 +30,7 @@ import { BookTrail } from './core/schoolbook/book-trail';
 import { Avatar, Icon } from '@feenland/ui';
 import { Players } from './core/players/players';
 import { playerChipText } from './core/players/player-chip-messages';
+import { grownUpEntryText } from './core/accounts/grown-up-entry-messages';
 import { warmThree } from './shared/three/warm-three';
 import { LanguagePicker } from './shared/language-picker';
 @Component({
@@ -84,6 +85,9 @@ import { LanguagePicker } from './shared/language-picker';
             }
             <span class="player-name" aria-hidden="true">{{ chipName() }}</span>
           </a>
+          <a class="grown-ups-chip" routerLink="/account" [attr.aria-label]="grownUpsLabel()"
+            ><ui-icon kind="lock"
+          /></a>
         } @else {
           <app-language-picker />
         }
@@ -119,6 +123,10 @@ export class App {
       ? playerChipText(this.i.locale(), 'chipTrial')
       : playerChipText(this.i.locale(), 'chipLabel', { name: this.chipName() }),
   );
+  /** The way for parents and teachers to their families and classrooms (issue #514). */
+  protected readonly grownUpsLabel = computed(() =>
+    grownUpEntryText(this.i.locale(), 'grownUpsLink'),
+  );
   /** Created at start so a saved calm-motion choice applies before any game draws. */
   private readonly motion = inject(MotionPreference);
   private readonly splash = inject(BootSplash);
@@ -147,11 +155,14 @@ export class App {
     ),
     { initialValue: false },
   );
-  /** The start screens keep the child on them until someone is chosen: no nav to wander off. */
+  /**
+   * The start screens keep the child on them until someone is chosen: no nav to wander off. The
+   * grown-up pages have their own way back, and may be open with nobody playing.
+   */
   protected readonly startScreen = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map(() => this.router.url.startsWith('/start')),
+      map(() => this.router.url.startsWith('/start') || this.router.url.startsWith('/account')),
     ),
     { initialValue: false },
   );

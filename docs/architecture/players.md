@@ -6,7 +6,8 @@ Issue #514. A device holds several players; whoever plays has their saves in the
 - **Start screen** (`/start`, `pages/start`): the first time it offers _Play as a guest_ and a
   small _Just try it_; once players exist it asks _Who's playing?_. The player guard
   (`core/players/player-guard.ts`) sends every other page there until someone is chosen, then
-  continues to the page that was asked for (`?next=`).
+  continues to the page that was asked for (`?next=`). The grown-up pages (`/account`, see
+  `accounts.md`) and the privacy page open without a player.
 - **Making a player** (`/start/new`): name, age, girl or boy, favourite colour, avatar
   (`ui-avatar-builder`). **My player** (`/start/me`) changes them and removes a player.
 - **Saves move at start-up** (`core/players/player-storage.ts`, called from `main.ts` before

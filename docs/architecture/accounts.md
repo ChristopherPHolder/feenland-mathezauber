@@ -278,6 +278,57 @@ GET /api/devices/roster
 A device token reads only this. A kid then signs in with `POST /api/players/login` (username
 from the roster plus their pictures) and gets their own player token.
 
+## The grown-up pages (client)
+
+Parents and teachers manage everything under `/account` (`src/app/pages/account`). The pages
+share one route shell (`account-routes.ts`, `account-route.ts`); their code loads together in
+its `@defer` block, and `data.account` names the page. The player guard lets `/account*` open
+with nobody playing, and the app header hides the game nav there, as on the start screens.
+
+| Route                                  | Page                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `/account/sign-up`, `/account/sign-in` | Email and password (8–128 characters), Signal Forms, autofill hints      |
+| `/account`                             | Families and classrooms, join by invite code, own player, delete account |
+| `/account/new?kind=family\|classroom`  | Make a group, then on to adding kids                                     |
+| `/account/invite/:code`                | Accept a co-owner invite (the link the group page shows)                 |
+| `/account/groups/:group`               | Kids, invite a co-owner, classroom devices, delete the group             |
+| `/account/groups/:group/add`           | One kid with optional details, or (classroom) a pasted list of names     |
+| `/account/groups/:group/kids/:kid`     | Change details, new picture password, pairing code, devices, export      |
+| `/account/groups/:group/cards`         | Printable login cards (`?new=<id>,<id>` for just the kids added)         |
+| `/account/groups/:group/overview`      | Progress table per kid (7, 30 or 90 days), levels per kid                |
+
+Every other page shows the sign-in form in its place until a grown-up is signed in, then
+carries on.
+
+- **Session**: `core/accounts/grown-ups.ts` (`GrownUps`) calls Better Auth's REST endpoints with
+  `fetch` and `credentials: 'same-origin'`; `status()` is `unknown` until the first
+  `get-session` answers. It never stores anything: the cookie is HTTP-only.
+- **API client**: `core/accounts/grown-up-api.ts` (`GrownUpApi`) is a thin typed client for the
+  grown-up routes above; `accounts-http.ts` turns every failure into an `AccountsError`
+  (`status`, the server's `code`, `retryAfter`), with status 0 and `offline` without a network.
+- **Login cards** (`core/accounts/login-card.ts`): the QR code carries
+  `<origin>/start/login?username=<username>`, never a token, so a lost card opens only the
+  picture-password step, which the lockout protects. `loginCardUsername(scanned)` reads a
+  scanned code back (a card link from any host, or a bare username) for the kid log-in. The
+  QR code is drawn by `uqr` as one SVG path. Picture passwords are only ever in the responses
+  that make them (adding a kid, a reset), so the pages keep them in memory (`FreshPictures`)
+  until the tab closes; any other card offers to make new ones. The cards have print CSS (two
+  per row, cut lines, no app header).
+- **Handing a player token to this device**: "Play along on this device" (own player) and "Let
+  Mia play on this device" (`POST /api/kids/:id/token`) pass `{ token, player }` to the
+  `PLAYER_HANDOFF` injection token (`core/accounts/classroom-device.ts`). The player session
+  provides it; until it does, those buttons do not show.
+- **Classroom devices**: "Use this device for Class 2b" stores the device token in
+  `ClassroomDevice` under `feenland.device.classroom`, a device key that never moves between
+  players. The kid log-in reads it to show the roster.
+- **Entry points**: the welcome screen has _Create an account_ and _Grown-ups: sign in_;
+  "Who's playing?" links to `/account`; the header has a grown-ups button beside the player
+  chip (hidden on phones, where the chip leads to "Who's playing?"). Those few strings are in
+  `core/accounts/grown-up-entry-messages.ts`, so the pages' own strings
+  (`account-messages.ts`) stay out of the first download.
+- **Specs**: `pages/account/account.spec.ts` drives the pages through the router with `fetch`
+  mocked (`core/accounts/testing-fetch.ts`).
+
 ## Running it
 
 ```sh

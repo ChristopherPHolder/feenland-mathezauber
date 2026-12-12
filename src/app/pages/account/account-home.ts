@@ -1,0 +1,313 @@
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, FormRoot, required } from '@angular/forms/signals';
+import { Router, RouterLink } from '@angular/router';
+import { Avatar, Icon } from '@feenland/ui';
+import { PLAYER_HANDOFF } from '../../core/accounts/classroom-device';
+import { GrownUpApi } from '../../core/accounts/grown-up-api';
+import { GrownUps } from '../../core/accounts/grown-ups';
+import { defaultAvatar } from '../../core/players/player-colours';
+import { loadable } from './loadable';
+import { accountTranslator, errorMessage } from './account-text';
+import { ConfirmDialog } from './confirm-dialog';
+
+/**
+ * A grown-up's home: their families and classrooms, making a new one, joining one by invite,
+ * their own player to play along with, and their account.
+ */
+@Component({
+  selector: 'app-account-home',
+  imports: [Avatar, ConfirmDialog, FormField, FormRoot, Icon, RouterLink],
+  template: `<h1>{{ t('homeTitle', { name: grownUps.user()?.name ?? '' }) }}</h1>
+    <p class="lead">{{ t('homeLead') }}</p>
+    @if (groups.error(); as error) {
+      <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
+    }
+    @if (groups.value(); as list) {
+      @if (list.length === 0) {
+        <p>{{ t('noGroups') }}</p>
+      } @else {
+        <ul class="groups">
+          @for (group of list; track group.id) {
+            <li>
+              <a class="group" [routerLink]="['/account/groups', group.id]">
+                <span class="kind">{{ t(group.kind) }}</span>
+                <strong>{{ group.name }}</strong>
+                <span class="meta"
+                  >{{
+                    group.kids.length === 1 ? t('kidsOne') : t('kidsMany', { n: group.kids.length })
+                  }}
+                  · {{ t(group.role === 'owner' ? 'roleOwner' : 'roleCoOwner') }}</span
+                >
+                <ui-icon kind="arrow" />
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    } @else if (groups.isLoading()) {
+      <p class="loading" role="status">{{ t('loading') }}</p>
+    }
+    <div class="new">
+      <a
+        class="button secondary new-kind"
+        routerLink="/account/new"
+        [queryParams]="{ kind: 'family' }"
+      >
+        <span
+          ><strong>{{ t('newFamily') }}</strong
+          ><small>{{ t('newFamilyHelp') }}</small></span
+        ><ui-icon kind="plus" />
+      </a>
+      <a
+        class="button secondary new-kind"
+        routerLink="/account/new"
+        [queryParams]="{ kind: 'classroom' }"
+      >
+        <span
+          ><strong>{{ t('newClassroom') }}</strong
+          ><small>{{ t('newClassroomHelp') }}</small></span
+        ><ui-icon kind="plus" />
+      </a>
+    </div>
+
+    <section class="panel" aria-labelledby="join-title">
+      <h2 id="join-title">{{ t('joinTitle') }}</h2>
+      <p class="help">{{ t('joinHelp') }}</p>
+      <form class="join" [formRoot]="join">
+        <div class="field">
+          <label for="join-code">{{ t('joinLabel') }}</label>
+          <input
+            id="join-code"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [formField]="join.code"
+            [attr.aria-invalid]="join.code().touched() && join.code().invalid() ? 'true' : null"
+            [attr.aria-describedby]="joinError() ? 'join-error' : null"
+          />
+          @if (joinError(); as error) {
+            <p class="error" id="join-error" role="alert">{{ t(error) }}</p>
+          }
+        </div>
+        <button type="submit" class="button primary small">{{ t('joinButton') }}</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="own-title">
+      <h2 id="own-title">{{ t('ownPlayerTitle') }}</h2>
+      <div class="own">
+        @if (ownPlayer.value(); as player) {
+          <ui-avatar [spec]="player.avatar ?? fallbackAvatar" />
+          <div>
+            <p class="own-name">{{ player.name }}</p>
+            <p class="help">{{ t('ownPlayerHelp') }}</p>
+          </div>
+        } @else {
+          <p class="help">{{ t('ownPlayerHelp') }}</p>
+        }
+      </div>
+      @if (ownFailure(); as failure) {
+        <p class="alert" role="alert">{{ t(failure) }}</p>
+      }
+      @if (handoff) {
+        @if (playingHere()) {
+          <p class="note" role="status">{{ t('playingHere') }}</p>
+        } @else {
+          <button type="button" class="button secondary small" (click)="playAlong()">
+            {{ t('playAlong') }}
+          </button>
+        }
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="me-title">
+      <h2 id="me-title">{{ t('accountTitle') }}</h2>
+      <p>{{ t('signedInAs', { email: grownUps.user()?.email ?? '' }) }}</p>
+      @if (deleteFailure(); as failure) {
+        <p class="alert" role="alert">{{ t(failure) }}</p>
+      }
+      <button type="button" class="danger-link" (click)="confirm.open()">
+        {{ t('deleteAccount') }}
+      </button>
+    </section>
+    <app-confirm-dialog
+      #confirm
+      [heading]="t('deleteAccountTitle')"
+      [text]="t('deleteAccountText')"
+      [checkLabel]="t('understand')"
+      [confirmLabel]="t('deleteForGood')"
+      [cancelLabel]="t('cancel')"
+      (confirmed)="deleteAccount()"
+    />`,
+  styleUrl: './account.css',
+  styles: `
+    .groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: var(--space-medium);
+      margin: 0 0 var(--space-large);
+      padding: 0;
+      list-style: none;
+    }
+    .group {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2px var(--space-compact);
+      align-items: center;
+      min-height: 100%;
+      padding: var(--space-roomy);
+      border-radius: var(--radius-panel);
+      background: var(--paper);
+      box-shadow: var(--shadow-rest);
+      text-decoration: none;
+    }
+    .group:hover {
+      background: var(--cream);
+    }
+    .group > * {
+      grid-column: 1;
+    }
+    .group ui-icon {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      width: 24px;
+      height: 24px;
+    }
+    .kind {
+      color: var(--lagoon);
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .group strong {
+      font-size: 22px;
+      overflow-wrap: anywhere;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .new {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: var(--space-medium);
+      margin-bottom: var(--space-section);
+    }
+    .new-kind {
+      justify-content: space-between;
+      text-align: left;
+    }
+    .new-kind strong,
+    .new-kind small {
+      display: block;
+    }
+    .new-kind small {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 400;
+    }
+    .new-kind ui-icon {
+      flex: none;
+      width: 24px;
+      height: 24px;
+    }
+    .join {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-compact);
+      align-items: flex-end;
+      margin-top: var(--space-medium);
+    }
+    .join .field {
+      flex: 1 1 220px;
+      max-width: 360px;
+    }
+    .join button {
+      margin-bottom: var(--space-roomy);
+    }
+    .own {
+      display: flex;
+      gap: var(--space-medium);
+      align-items: center;
+      margin-bottom: var(--space-medium);
+    }
+    .own ui-avatar {
+      flex: none;
+      width: 84px;
+      border-radius: 50%;
+      background: var(--paper);
+    }
+    .own p {
+      margin: 0;
+    }
+    .own-name {
+      font-size: 20px;
+      font-weight: 600;
+    }
+  `,
+})
+export class AccountHome {
+  protected readonly t = accountTranslator();
+  protected readonly grownUps = inject(GrownUps);
+  private readonly api = inject(GrownUpApi);
+  private readonly router = inject(Router);
+  protected readonly handoff = inject(PLAYER_HANDOFF, { optional: true });
+  protected readonly errorKey = errorMessage;
+  protected readonly fallbackAvatar = defaultAvatar('blue');
+
+  protected readonly groups = loadable({ loader: () => this.api.groups() });
+  protected readonly ownPlayer = loadable({ loader: () => this.api.ownPlayer() });
+  protected readonly playingHere = signal(false);
+  protected readonly ownFailure = signal<ReturnType<typeof errorMessage> | null>(null);
+  protected readonly deleteFailure = signal<ReturnType<typeof errorMessage> | null>(null);
+  protected readonly joinError = signal<ReturnType<typeof errorMessage> | 'joinRequired' | null>(
+    null,
+  );
+
+  private readonly joinModel = signal({ code: '' });
+  protected readonly join = form(
+    this.joinModel,
+    (path) => {
+      required(path.code);
+    },
+    {
+      submission: {
+        action: async () => {
+          this.joinError.set(null);
+          try {
+            const group = await this.api.acceptInvite(this.joinModel().code.trim());
+            await this.router.navigate(['/account/groups', group.id]);
+          } catch (error) {
+            this.joinError.set(errorMessage(error));
+          }
+          return undefined;
+        },
+        onInvalid: () => this.joinError.set('joinRequired'),
+      },
+    },
+  );
+
+  protected async playAlong() {
+    this.ownFailure.set(null);
+    try {
+      const signedIn = await this.api.ownPlayerToken(this.t('ownPlayerTitle'));
+      this.handoff?.(signedIn);
+      this.playingHere.set(true);
+    } catch (error) {
+      this.ownFailure.set(errorMessage(error));
+    }
+  }
+
+  protected async deleteAccount() {
+    this.deleteFailure.set(null);
+    try {
+      await this.grownUps.deleteAccount();
+      await this.router.navigateByUrl('/');
+    } catch (error) {
+      this.deleteFailure.set(errorMessage(error));
+    }
+  }
+}

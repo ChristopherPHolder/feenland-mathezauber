@@ -1,0 +1,145 @@
+/* Shared by the grown-up pages: calm, readable forms and lists for parents and teachers. */
+:host {
+  display: block;
+}
+h1 {
+  margin: 0 0 var(--space-small);
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin: 0 0 var(--space-compact);
+  font-size: 23px;
+  line-height: 1.2;
+}
+.lead {
+  margin: 0 0 var(--space-large);
+  max-width: 62ch;
+  line-height: 1.5;
+}
+section,
+.panel {
+  margin-bottom: var(--space-large);
+}
+.panel {
+  box-shadow: var(--shadow-rest);
+}
+.panel > p {
+  line-height: 1.5;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-roomy);
+}
+.field label,
+.field legend,
+.label {
+  font-weight: 600;
+}
+.optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+input[type='text'],
+input[type='email'],
+input[type='password'],
+select,
+textarea {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 2px solid #8aa2b8;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+}
+textarea {
+  min-height: 180px;
+  line-height: 1.5;
+  resize: vertical;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--pink-deep);
+}
+.help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.error {
+  margin: 0;
+  color: var(--pink-deep);
+  font-size: 15px;
+  font-weight: 600;
+}
+.alert {
+  margin: 0 0 var(--space-medium);
+  padding: 12px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--pink-ground);
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.note {
+  margin: 0 0 var(--space-medium);
+  padding: 12px 16px;
+  border-radius: var(--radius-chip);
+  background: var(--success-tint);
+  color: var(--success-strong);
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-compact);
+  align-items: center;
+}
+.button.small {
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 16px;
+}
+.button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+.danger-link {
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 2px solid var(--pink-deep);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.danger-link:hover {
+  background: var(--pink-ground);
+}
+.text-link {
+  font-weight: 600;
+}
+.loading {
+  color: var(--muted);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0 var(--space-medium);
+}
+.username {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.95em;
+}
