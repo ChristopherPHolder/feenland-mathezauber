@@ -19,7 +19,7 @@ import {
   Vector3,
 } from 'three';
 import { approach, shake } from '../../shared/three/motion';
-import { buildRider, cheerRider, type HeroModel } from '../../shared/three/hero/hero';
+import { buildRider, type HeroModel } from '../../shared/three/hero/hero';
 import { Stage } from '../../shared/three/stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { AvatarSpec } from '../../core/players/avatar-spec';
@@ -411,9 +411,9 @@ export class RaceWorld extends Stage {
         calm,
       });
       if (isPlayer && this.rider) {
-        // The rider holds on in the race and waves both arms on the finish line.
+        // The rider holds on in the race and cheers on the finish line.
         const cheer = runner.turn >= 1 ? 1 : 0;
-        cheerRider(this.rider, calm ? cheer * 0.8 : cheer, now);
+        this.rider.gesture({ cheer: calm ? cheer * 0.8 : cheer });
         this.rider.animate(now, calm, cheer);
       }
       if (isPlayer) {

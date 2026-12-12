@@ -2,7 +2,7 @@ import { Group, MeshStandardMaterial, Vector3 } from 'three';
 import { describe, expect, it } from 'vite-plus/test';
 import { LUMI } from './horse';
 import type { HairChain } from './race-hair';
-import { FORELEG, HIND_LEG, HorseLeg, LegAngles, TOE } from './race-legs';
+import { FORELEG, HIND_LEG, HorseLeg, LegAngles, TOE } from '../../shared/three/horse/legs';
 import { Pony } from './race-pony';
 
 function leg(plan = FORELEG) {

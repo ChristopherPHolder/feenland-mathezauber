@@ -157,12 +157,25 @@ Lumi again: the fairy in mint and gold, under the name the text gives her.
 - **In 3D** `shared/three/hero` builds the avatar as a creature from a world's `Kit`
   (`shared/three/toy-kit.ts`): `buildHero(kit, spec)` gives a fairy (Lumi's model in the
   player's colours: dress = body, hair and wing tint = accent), a unicorn, a dragon or an otter,
-  all with the same rig (`root`, `body`, `head`, shoulder and hip pivots, `hold` for a basket,
+  all with the same rig (`root`, `body`, `head`, `hold` for a basket, `gesture()`,
   `animate(t, calm, lively)`, `sit()`) and any of the avatar hats. Fairies and dragons fly; the
   unicorn and the otter ride a little cloud. Shapes are baked per look and shared, so a world
   with two heroes builds them once and frees them with its kit. The market and room worlds take
   the look from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes.
+- **Gestures, not limbs.** A world says what the hero does with
+  `gesture({ carry, reach, wave, cheer, shrug, speed })` and each creature does it its own way
+  (#524). The fairy, dragon and otter use their arms: the otter holds its paws up at its chest
+  and the dragon its claws forward when they rest. The unicorn is a real little horse on four
+  legs, built from the race pony's shape (`shared/three/horse`: the lofted body, neck and head,
+  `buildFace`, and the skinned legs with their stride solver), at `UNICORN_SCALE`: it carries the
+  basket on a saddle blanket on its back, trots when `speed` says it travels, lifts and paws a
+  forehoof to wave, noses toward the till to reach and rears for a cheer. `fourLegged` tells a
+  world to show its side: the market stands it side-on a step further along the counter, the
+  room turns it right round to trot where it goes.
+- **No second otter.** Olli the otter keeps the market's shop, but when the hero is an otter
+  the keeper is Olli the badger (`buildOlli(kit, 'badger')`, and the flat shop's drawing).
 - **The race**: `buildRider(kit, spec, RIDER_SCALE)` sits the hero on the player's pony
-  (`Pony.saddle`); it holds the mane while running and waves both arms after the finish. The
+  (`Pony.saddle`); it holds the mane while running and waves both arms after the finish. A
+  unicorn lies on the saddle with its legs folded and tosses its head for the cheer. The
   race loader reads the look with `storedHeroLook`. The pony keeps the name the child gave it in
   the stable (Lumi by default), so the race's text is about the pony, not the hero.

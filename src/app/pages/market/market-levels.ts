@@ -14,7 +14,7 @@ import { pick, randomInt, type Random } from '../../core/random';
 export { seeded, type Random } from '../../core/random';
 
 /**
- * The Fairy Market: the hero shops at Olli the otter's little shop with a purse of coins. A level
+ * The Fairy Market: the hero shops at Olli's little shop with a purse of coins. A level
  * is one money skill (pay exactly, enough?, what's left) practised over a round of purchases
  * that ends with a big buy worth double.
  *

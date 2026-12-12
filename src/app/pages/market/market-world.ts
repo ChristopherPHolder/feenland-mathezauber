@@ -42,6 +42,7 @@ import {
   buildBasket,
   buildMoney,
   buildOlli,
+  type KeeperKind,
   buildPriceTag,
   COIN_RADIUS,
   CustomerModel,
@@ -247,10 +248,11 @@ function barkTexture(): CanvasTexture {
 }
 
 /**
- * The Fairy Market in 3D: the inside of a hollow tree with a wooden counter, Olli the otter
- * behind it with his brass till, the hero floating at the end with the basket, shelves of treats,
- * a round window whose sky turns to sunset, lanterns that glow gold for Lucky Shopper and
- * The hero's own little shelf filling up with everything ever bought.
+ * The Fairy Market in 3D: the inside of a hollow tree with a wooden counter, Olli (an otter,
+ * or a badger when the hero is an otter) behind it with the brass till, the hero at the end
+ * with the basket, shelves of treats, a round window whose sky turns to sunset, lanterns that
+ * glow gold for Lucky Shopper and the hero's own little shelf filling up with everything ever
+ * bought.
  *
  * It only draws the frame: the treat with its price tag, the coins on the tray, and short
  * scenes for each event (a coin drops in, the till rings and the treat hops into the basket,
@@ -258,7 +260,7 @@ function barkTexture(): CanvasTexture {
  */
 export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   private readonly kit = new Kit();
-  private readonly olli: Olli;
+  private olli: Olli;
   private hero: HeroModel;
   private heroKey = '';
   /** The hero's wicker basket; it moves to a new hero if the look changes. */
@@ -575,7 +577,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.basketItems = basket.items;
     this.hero = this.dressHero(LUMI_AVATAR);
     this.hero.root.position.copy(HERO_AT);
-    this.hero.root.rotation.y = -0.45;
+    this.hero.root.rotation.y = this.heroTurn();
     // The customer's step, for the role swap.
     this.step = new Mesh(roundedBox(0.66, STEP_HEIGHT, 0.56, 0.06), kit.mat('#b97a45'));
     this.step.visible = false;
@@ -652,6 +654,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.heroKey = key;
     const old = this.hero as HeroModel | undefined;
     const hero = buildHero(this.kit, spec);
+    this.hireKeeper(spec.creature === 'otter' ? 'badger' : 'otter');
     if (old) {
       hero.root.position.copy(old.root.position);
       hero.root.rotation.copy(old.root.rotation);
@@ -659,22 +662,47 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       old.root.removeFromParent();
     }
     hero.hold.add(this.basket);
-    hero.arms[0].rotation.set(-0.7, 0, -0.15);
+    hero.root.rotation.y = this.heroTurn(hero);
     this.scene.add(hero.root);
     this.hero = hero;
     return hero;
+  }
+
+  /**
+   * Olli the otter keeps the shop, unless the hero is an otter: then Olli the badger does, so
+   * there are never two otters. The new keeper takes the old one's place.
+   */
+  private hireKeeper(kind: KeeperKind) {
+    if (this.olli.kind === kind) return;
+    const old = this.olli;
+    this.olli = buildOlli(this.kit, kind);
+    this.olli.root.position.copy(old.root.position);
+    this.olli.root.rotation.copy(old.root.rotation);
+    old.root.removeFromParent();
+    this.scene.add(this.olli.root);
+  }
+
+  /**
+   * How far the hero turns from the child: a little toward Olli, or square on at the till. A
+   * unicorn stands side-on, so it shows it is a horse and the basket on its back.
+   */
+  private heroTurn(hero = this.hero): number {
+    const till = this.role === 'till';
+    if (hero.fourLegged) return till ? -0.8 : -0.85;
+    return till ? 0 : -0.45;
   }
 
   setState(frame: MarketFrame) {
     const now = this.elapsed;
     const previous = this.frame;
     this.frame = frame;
+    const was = this.hero;
     this.dressHero(frame.hero);
     const shopping = frame.phase === 'shop';
 
-    if (frame.role !== this.role) {
+    if (frame.role !== this.role || this.hero !== was) {
       this.role = frame.role;
-      // The cast moves, so the camera reframes.
+      // The cast moves (or a longer hero came), so the camera reframes.
       if (this.width > 1) this.layout(this.width / this.height);
       else this.placeCast();
     }
@@ -996,18 +1024,21 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       this.narrow ? (row ? 1.0 : 1.2) : HERO_AT.z,
     );
     const till = this.role === 'till';
+    // A unicorn is long: it stands a step further along, clear of the price tag.
+    const long = this.hero.fourLegged && !till ? 0.3 : 0;
+    spot.x += long;
     this.hero.root.position.copy(till ? HERO_TILL : spot);
-    this.hero.root.rotation.y = till ? 0 : -0.45;
+    this.hero.root.rotation.y = this.heroTurn();
     this.hero.root.scale.setScalar(till ? 1.12 : 1);
     this.basket.visible = !till;
     this.heroBaseY = this.hero.root.position.y;
     this.olli.root.position.copy(till ? OLLI_ASIDE : OLLI_AT);
     this.olli.root.rotation.y = till ? 0.45 : 0;
-    this.customerAt.set(spot.x, STEP_HEIGHT, spot.z + 0.1);
-    this.step.position.set(spot.x, STEP_HEIGHT / 2, spot.z + 0.1);
+    this.customerAt.set(spot.x - long, STEP_HEIGHT, spot.z + 0.1);
+    this.step.position.set(spot.x - long, STEP_HEIGHT / 2, spot.z + 0.1);
     this.customer?.root.position.copy(this.customerAt);
     // The customer and their step need a little more room than the hero.
-    const right = spot.x + (till ? 0.6 : 0.45);
+    const right = spot.x + (till ? 0.6 : 0.45 + long);
     this.frameBox[3].set(right, till ? STEP_HEIGHT : 0.45, spot.z + (till ? 0.1 : 0));
     this.frameBox[4].set(right, 2.25, spot.z);
   }
@@ -1241,16 +1272,8 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       cheer >= 0 && cheer < 1.2 && !calm ? smooth(cheer / 1.2) * Math.PI * 2 : 0;
     const shrug = tillRole ? slipping : 0;
     hero.head.rotation.z = shrug * 0.2 + (calm ? 0 : Math.sin(t * 1.3) * 0.06);
-    if (tillRole) {
-      const reach = pay >= 0 && pay < 0.9 ? Math.sin(clamp01(pay / 0.9) * Math.PI) : 0;
-      hero.arms[0].rotation.set(
-        -reach * 0.5,
-        0,
-        -0.25 - reach * 0.9 - shrug * 0.9 - cheering * 2.4,
-      );
-    } else hero.arms[0].rotation.set(-0.7, 0, -0.15);
-    hero.arms[1].rotation.z =
-      0.25 + shrug * 0.9 + cheering * 2.4 + (calm ? 0 : Math.sin(t * 8) * 0.2 * cheering);
+    const reach = tillRole && pay >= 0 && pay < 0.9 ? Math.sin(clamp01(pay / 0.9) * Math.PI) : 0;
+    hero.gesture({ carry: !tillRole, reach, shrug, cheer: cheering });
 
     // The customer hops in on a new turn, hops for joy when the treat lands, waves, tilts their
     // head at a slip and wags their tail.

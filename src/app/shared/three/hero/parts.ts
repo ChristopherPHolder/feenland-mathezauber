@@ -21,26 +21,77 @@ export const EYE = '#16264f';
 export const GOLD = '#f2c14e';
 
 /**
+ * What the hero does this frame, as a world asks for it. Each creature shows it its own way: a
+ * fairy reaches with a hand, a unicorn noses at the till; a dragon waves an arm, a unicorn lifts
+ * and paws with a forehoof; an otter throws both paws up, a unicorn rears.
+ */
+export interface HeroGesture {
+  /** Carrying what is in `hold` (the market basket): in the −x hand, or on a unicorn's back. */
+  readonly carry?: boolean;
+  /** 0 to 1: reaching for something in front, on the −x side (the till drawer). */
+  readonly reach?: number;
+  /** 0 to 1: a hello. */
+  readonly wave?: number;
+  /** 0 to 1: a big happy cheer. */
+  readonly cheer?: number;
+  /** 0 to 1: a kind shrug after a slip. */
+  readonly shrug?: number;
+  /** How fast the hero travels, in world units a second, so walkers can walk or trot. */
+  readonly speed?: number;
+}
+
+/** A gesture with every part filled in. */
+export type Gesture = Required<HeroGesture>;
+
+/** The moves of a creature that is not built like a person (the unicorn), done its own way. */
+export interface CreatureMotion {
+  /** Poses the creature for the frame at scene time `t` (see `HeroModel.animate`). */
+  pose(gesture: Gesture, t: number, calm: boolean, lively: number, riding: boolean): void;
+  /** Settles it on a saddle; returns how high above its feet the seat is. */
+  sit(): number;
+}
+
+/**
  * What a creature builder makes. Every creature has the same rig, so a world animates a fairy,
  * a unicorn, a dragon and an otter alike (see `HeroModel` in hero.ts).
  */
 export interface CreatureParts {
   readonly body: Group;
   readonly head: Group;
-  /** Shoulder pivots, −x then +x; each arm hangs straight down from it. */
+  /** Shoulder pivots, −x then +x; each arm hangs straight down from it. None on a unicorn. */
   readonly arms: readonly Group[];
-  /** Hip pivots, −x then +x; each leg hangs straight down to the ground. */
+  /** Hip pivots, −x then +x; each leg hangs straight down to the ground. None on a unicorn. */
   readonly legs: readonly Group[];
   /** Wing blades: index < half are on the −x side. They swing round y from the shoulders. */
   readonly wings: readonly Mesh[];
   /** The tail's pivot, or null (the fairy has none). */
   readonly tail: Group | null;
-  /** Where on the head a hat sits (head space), how big, and how far it tips back. */
-  readonly hat: { readonly at: Vector3; readonly scale: number; readonly tip: number };
-  /** Where a flower or bow is clipped on, beside the hat seat (head space). */
+  /**
+   * Where on the head a hat sits (head space), how big, how far it tips back, and how far it
+   * turns round y to face the way the creature looks (a unicorn's head space faces −z).
+   */
+  readonly hat: {
+    readonly at: Vector3;
+    readonly scale: number;
+    readonly tip: number;
+    readonly turn?: number;
+  };
+  /** Where a flower or bow is clipped on, beside the hat seat (head space), and its turn. */
   readonly clip: Vector3;
+  readonly clipTurn?: readonly [number, number, number];
   /** Fairies and dragons fly; a unicorn or an otter rides a little cloud. */
   readonly flies: boolean;
+  /**
+   * How the arms hang at rest: turned forward round x and out round z (both arms mirrored).
+   * A person's hang down by their sides; an otter holds its paws up in front of its chest.
+   */
+  readonly restArms?: { readonly forward: number; readonly out: number };
+  /** Where carried things go, already in place; in front of the −x hand when not given. */
+  readonly hold?: Group;
+  /** How much longer than round the cloud is, front to back, for a long animal. */
+  readonly cloudLength?: number;
+  /** Its own way of moving, for a creature without arms. */
+  readonly motion?: CreatureMotion;
 }
 
 /** Two eyes with a highlight and rosy cheeks, at `±x`, height `y` and depth `z` (head space). */
