@@ -1,6 +1,8 @@
 import { Locale } from '../messages';
+import { PLAYER_CHIP_MESSAGES } from './player-chip-messages';
 
 const en = {
+  ...PLAYER_CHIP_MESSAGES.en,
   startTitle: 'Welcome to Feenland!',
   startQuestion: "Who's going on the adventure today?",
   guest: 'Play as a guest',
@@ -18,7 +20,6 @@ const en = {
     'Nothing is kept: no stars, no dragons, no treats. Pick who you want to be for this visit.',
   trialAs: 'Try as the {creature}',
   trialMake: 'Make my player instead',
-  trialBadge: 'Just trying',
   trialNotKept: 'Not kept: you are just trying. Make your player to keep your stars.',
   trialMakePlayer: 'Make my player',
   stepName: "What's your name?",
@@ -51,8 +52,6 @@ const en = {
   keptStars: 'We kept all your stars! Now tell us who you are.',
   greeting: 'Hi {name}!',
   switchPlayer: 'Switch player',
-  chipLabel: 'Playing as {name}. Switch player',
-  chipTrial: 'Just trying. Switch player',
   editTitle: 'My player',
   editHelp: 'Change your name, your colour or your avatar any time.',
   removePlayer: 'Remove this player',
@@ -82,6 +81,7 @@ const en = {
 export type PlayerMessageKey = keyof typeof en;
 
 const de: Record<PlayerMessageKey, string> = {
+  ...PLAYER_CHIP_MESSAGES.de,
   startTitle: 'Willkommen im Feenland!',
   startQuestion: 'Wer geht heute auf Abenteuer?',
   guest: 'Als Gast spielen',
@@ -99,7 +99,6 @@ const de: Record<PlayerMessageKey, string> = {
     'Nichts wird behalten: keine Sterne, keine Drachen, keine Leckereien. Such dir aus, wer du heute sein willst.',
   trialAs: 'Als {creature} ausprobieren',
   trialMake: 'Lieber meine Spielfigur machen',
-  trialBadge: 'Nur zum Ausprobieren',
   trialNotKept:
     'Nicht gespeichert: Du probierst nur aus. Mach deine Spielfigur, um deine Sterne zu behalten.',
   trialMakePlayer: 'Meine Spielfigur machen',
@@ -133,8 +132,6 @@ const de: Record<PlayerMessageKey, string> = {
   keptStars: 'Alle deine Sterne sind noch da! Jetzt sag uns, wer du bist.',
   greeting: 'Hallo {name}!',
   switchPlayer: 'Spielfigur wechseln',
-  chipLabel: 'Du spielst als {name}. Spielfigur wechseln',
-  chipTrial: 'Nur zum Ausprobieren. Spielfigur wechseln',
   editTitle: 'Meine Spielfigur',
   editHelp: 'Ändere deinen Namen, deine Farbe oder deine Figur, wann immer du willst.',
   removePlayer: 'Diese Spielfigur entfernen',
@@ -163,6 +160,7 @@ const de: Record<PlayerMessageKey, string> = {
 };
 
 const es: Record<PlayerMessageKey, string> = {
+  ...PLAYER_CHIP_MESSAGES.es,
   startTitle: '¡Te damos la bienvenida a Feenland!',
   startQuestion: '¿Quién se va de aventura hoy?',
   guest: 'Jugar como invitado',
@@ -180,7 +178,6 @@ const es: Record<PlayerMessageKey, string> = {
     'No se guarda nada: ni estrellas, ni dragones, ni golosinas. Elige quién quieres ser en esta visita.',
   trialAs: 'Probar como {creature}',
   trialMake: 'Mejor crear mi personaje',
-  trialBadge: 'Solo probando',
   trialNotKept:
     'No se guarda: solo estás probando. Crea tu personaje para quedarte con tus estrellas.',
   trialMakePlayer: 'Crear mi personaje',
@@ -214,8 +211,6 @@ const es: Record<PlayerMessageKey, string> = {
   keptStars: '¡Guardamos todas tus estrellas! Ahora dinos quién eres.',
   greeting: '¡Hola, {name}!',
   switchPlayer: 'Cambiar de personaje',
-  chipLabel: 'Juegas como {name}. Cambiar de personaje',
-  chipTrial: 'Solo probando. Cambiar de personaje',
   editTitle: 'Mi personaje',
   editHelp: 'Cambia tu nombre, tu color o tu personaje cuando quieras.',
   removePlayer: 'Quitar este personaje',
@@ -244,6 +239,7 @@ const es: Record<PlayerMessageKey, string> = {
 };
 
 const fr: Record<PlayerMessageKey, string> = {
+  ...PLAYER_CHIP_MESSAGES.fr,
   startTitle: 'Bienvenue au Feenland !',
   startQuestion: 'Qui part à l’aventure aujourd’hui ?',
   guest: 'Jouer en invité',
@@ -261,7 +257,6 @@ const fr: Record<PlayerMessageKey, string> = {
     'Rien n’est gardé : ni étoiles, ni dragons, ni friandises. Choisis qui tu veux être pour cette visite.',
   trialAs: 'Essayer en {creature}',
   trialMake: 'Plutôt créer mon personnage',
-  trialBadge: 'Juste pour essayer',
   trialNotKept: 'Pas gardé : tu essaies seulement. Crée ton personnage pour garder tes étoiles.',
   trialMakePlayer: 'Créer mon personnage',
   stepName: 'Comment tu t’appelles ?',
@@ -294,8 +289,6 @@ const fr: Record<PlayerMessageKey, string> = {
   keptStars: 'Toutes tes étoiles sont gardées ! Maintenant, dis-nous qui tu es.',
   greeting: 'Salut {name} !',
   switchPlayer: 'Changer de personnage',
-  chipLabel: 'Tu joues avec {name}. Changer de personnage',
-  chipTrial: 'Juste pour essayer. Changer de personnage',
   editTitle: 'Mon personnage',
   editHelp: 'Change ton prénom, ta couleur ou ton personnage quand tu veux.',
   removePlayer: 'Supprimer ce personnage',

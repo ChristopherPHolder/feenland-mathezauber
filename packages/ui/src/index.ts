@@ -22,6 +22,7 @@ export { Emblem } from './emblem';
 export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';
+export { LOGIN_PICTURES, LoginPicture, type LoginPictureName } from './login-picture';
 export { NumberPad } from './number-pad';
 export { RewardBurst, type RewardBurstKind } from './reward-burst';
 export { SoundToggle } from './sound-toggle';

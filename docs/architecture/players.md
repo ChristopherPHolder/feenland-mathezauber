@@ -23,6 +23,80 @@ Issue #514. A device holds several players; whoever plays has their saves in the
   the child picks a player or closes the tab (a session-storage mark). Finish cards show the
   stars as not kept.
 
+## Accounts on the device
+
+A child who logs in (`/start/login`) becomes a player on the device like any other, so the games
+still know nothing about accounts. Code: `core/accounts` (`player-accounts.ts`, `saves-sync.ts`,
+`play-history.ts`, `account-storage.ts`); screens: `pages/start` (`kid-login.ts`,
+`class-device.ts`, and the log in and log out parts of `start.ts` and `my-player.ts`). The server
+side is [accounts.md](accounts.md).
+
+- **Log in.** A username, typed or scanned from the login card's QR code (`BarcodeDetector` with
+  the camera where the browser has it; typing everywhere else), then three of the twelve
+  pictures in order (`ui-login-picture`). The third picture sends the login. A wrong try clears
+  the pictures with a shake and "Not quite! Try again."; a lockout (`429`) shows a short break
+  with the minutes and rests the pictures until it is over. No connection says so and keeps
+  the child where they are.
+- **Same id everywhere.** The logged-in player's id on the device is their id on the server.
+  A guest upgraded later (`POST /api/groups/:id/kids` with `id`) keeps its background id, so
+  nothing moves: `PlayerAccounts.signIn(token, player)` links the player in place and their
+  saves upload.
+- **The link.** `PlayerProfile.account` holds `{ playerId, username, kind, tokenKey }`. The
+  registry is version 2 since this; a version 1 registry reads as version 2 with no player
+  linked and is written back as version 2. A start never overwrites a registry of a later
+  version. If an older tab writes the registry without the link, the next start mends it from
+  the token's key.
+- **Where the token lives.** In a per-player **device key**, `feenland.device.account.<id>`,
+  never in the player's saves. Device keys never move into a bundle and never sync, and only
+  the playing player's key is ever read, so a token cannot reach another player, the trial or
+  the server's saves. Removing or logging out a player deletes their key. The same key keeps
+  the player's sync state (below). Chosen over keeping the token inside the bundle because the
+  bundle is exactly what the sync uploads.
+- **Log out** (My player) sends what is left, revokes the token (`POST /api/players/logout`)
+  and **removes the local copy**: the saves are on the server, and a shared tablet should not
+  keep a child's player for anyone to tap. Logging in again brings everything back. Without a
+  connection logging out waits ("Some stars still need to be sent"), so no star is lost. A
+  token the server stopped accepting (a grown-up signed the device out) keeps the player and
+  their unsent changes and asks them to log in again.
+- **My player** for a linked child shows the username and changes only their look (avatar and
+  colour, also sent with `PATCH /api/players/me`); a grown-up changes name, age and the rest.
+
+### Saves sync
+
+Only linked players sync; guests and the trial never do.
+
+- **Push.** Every save of the playing player (`isPlayerKey`, never device keys) is compared
+  with a fingerprint of what the server last accepted; a differing save is a change, noted with
+  the time it was first seen in that form. Changes go out with `PUT /api/players/me/saves`
+  (values are the stored strings; a removed save is `null`) four seconds after a `saved()`
+  write, when the page hides or closes (`keepalive`), when the connection comes back, and once a
+  minute for saves written outside `saved()`. A failed push stays queued and retries quietly
+  (30 s, doubling to 10 minutes).
+- **Pull.** On log in and when switching to a linked player (the start screen waits up to five
+  seconds, "Getting Mia's stars…"), and once per visit for the playing player. A pull never
+  writes into the running app, whose stores read their saves once: it lands in the player's
+  inbox, and the next start merges it before Angular boots (`bootAccounts` in `main.ts`).
+- **Merge.** Per save, the newer wins: the server's value replaces the device's unless the
+  device changed that save later and has not sent it yet. So a first pull into an empty player
+  takes everything from the server, and a save the server does not have is uploaded. No union
+  of progress yet: two devices changing the same save offline keep the later one.
+
+### Play history
+
+`levelCompletion` (shared) gives every recorded round to `PlayHistory`: level, game (from the
+catalog), when the round started (the completion's creation or `reset()`), how long it took and
+the stars, plus `correct` and `mistakes` where a game passes them in its outcome (none does yet,
+so they are 0). Linked players queue it in their device key (at most 300 waiting) and it goes out
+with the next push as `POST /api/players/me/events`; the server counts a resent round once. It
+is not the anonymous usage statistics and never shares an id with them.
+
+### Classroom devices
+
+A device a grown-up set up for a class (see accounts.md, "Classroom devices in the app") keeps
+`feenland.device.classroom`: the device token and the last class list. "Who's playing?" then
+shows the class: a child taps their face, then their pictures. Just try it and new guests are
+not offered there. Each child who logs in becomes a player on the device as above.
+
 ## The hero
 
 Phase 2 of #514: the player is the hero of the Fairy Market and rides in the Unicorn Race, where

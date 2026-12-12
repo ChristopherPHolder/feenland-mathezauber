@@ -49,7 +49,7 @@ describe('LevelWinnings', () => {
   });
 
   it('shows a trial round as not kept, with no stars or awards (#514)', () => {
-    writeRegistry(localStorage, { version: 1, active: TRIAL, players: [], trialAvatar: null });
+    writeRegistry(localStorage, { version: 2, active: TRIAL, players: [], trialAvatar: null });
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(CompletionService).finish({
       levelId: 'gondola-1',

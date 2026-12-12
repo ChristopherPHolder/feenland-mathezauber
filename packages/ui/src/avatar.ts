@@ -106,10 +106,12 @@ function draw(shapes: readonly Shape[], colours: Palette, mood: AvatarMood, axis
       aspect-ratio: 1;
       vertical-align: middle;
     }
+    /* Sized by its viewBox, not by height: 100%: WebKit left the page around a percentage-high
+       SVG in an aspect-ratio box with a stale height, so the footer drew over Home on iPhones. */
     svg {
       display: block;
       width: 100%;
-      height: 100%;
+      height: auto;
       stroke-linecap: round;
       stroke-linejoin: round;
     }

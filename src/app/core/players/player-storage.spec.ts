@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  accountKey,
   BUNDLE_PREFIX,
   bootPlayers,
   freshProfile,
@@ -47,7 +48,7 @@ const ids = (...list: string[]) => {
 
 function withPlayers(local: MemoryStorage, registry: Partial<PlayerRegistry>) {
   writeRegistry(local, {
-    version: 1,
+    version: 2,
     active: null,
     players: [],
     trialAvatar: null,
@@ -232,5 +233,80 @@ describe('parseRegistry', () => {
     expect(registry?.players[0]?.name).toHaveLength(30);
     expect(registry?.players[0]?.colour).toBeNull();
     expect(registry?.trialAvatar).toBeNull();
+  });
+});
+
+describe('registry versions', () => {
+  const linked = {
+    playerId: 'kid-1',
+    username: 'otter-427',
+    kind: 'child' as const,
+    tokenKey: accountKey('kid-1'),
+  };
+
+  it('reads a version 1 registry as version 2 with nobody linked', () => {
+    const local = new MemoryStorage();
+    local.setItem(
+      REGISTRY_KEY,
+      JSON.stringify({
+        version: 1,
+        active: 'mia',
+        players: [{ id: 'mia', name: 'Mia', createdAt: 1 }],
+        trialAvatar: null,
+      }),
+    );
+    const registry = bootPlayers(local, new MemoryStorage(), ids(), 2);
+    expect(registry.version).toBe(2);
+    expect(registry.active).toBe('mia');
+    expect(registry.players[0]?.account).toBeNull();
+    expect(JSON.parse(local.getItem(REGISTRY_KEY) ?? '{}').version).toBe(1);
+    writeRegistry(local, registry);
+    expect(readRegistry(local)?.version).toBe(2);
+  });
+
+  it('keeps an account link and drops one that points at another player', () => {
+    const registry = parseRegistry({
+      version: 2,
+      active: null,
+      players: [
+        { id: 'kid-1', name: 'Mia', account: linked },
+        { id: 'kid-2', name: 'Leo', account: { ...linked, tokenKey: accountKey('kid-1') } },
+      ],
+      trialAvatar: null,
+    });
+    expect(registry?.players[0]?.account).toEqual(linked);
+    expect(registry?.players[1]?.account).toBeNull();
+  });
+
+  it('never overwrites a registry from a later version', () => {
+    const local = new MemoryStorage();
+    const later = JSON.stringify({ version: 3, active: 'x', players: [] });
+    local.setItem(REGISTRY_KEY, later);
+    local.setItem('feenland.progress', '{}');
+    expect(bootPlayers(local, new MemoryStorage(), ids('new'), 1)).toEqual(
+      expect.objectContaining({ active: null, players: [] }),
+    );
+    expect(local.getItem(REGISTRY_KEY)).toBe(later);
+  });
+
+  it("removing the playing player also removes their token, never another player's", () => {
+    const local = new MemoryStorage();
+    withPlayers(local, {
+      active: 'kid-1',
+      players: [
+        freshProfile('kid-1', 1, { name: 'Mia', account: linked }),
+        freshProfile('kid-2', 1, { name: 'Leo' }),
+      ],
+      pending: { to: null, discard: true },
+    });
+    local.setItem(accountKey('kid-1'), '{"token":"a"}');
+    local.setItem(accountKey('kid-2'), '{"token":"b"}');
+    bootPlayers(local, new MemoryStorage(), ids(), 2);
+    expect(local.getItem(accountKey('kid-1'))).toBeNull();
+    expect(local.getItem(accountKey('kid-2'))).toBe('{"token":"b"}');
+  });
+
+  it('never moves a token into a bundle', () => {
+    expect(isPlayerKey(accountKey('kid-1'))).toBe(false);
   });
 });

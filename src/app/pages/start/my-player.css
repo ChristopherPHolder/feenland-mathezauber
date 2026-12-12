@@ -23,6 +23,32 @@ h1 {
 .lead {
   margin: 6px 0 0;
 }
+.username {
+  margin: var(--space-small) 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.note {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-medium);
+  margin: 0 0 var(--space-large);
+  padding: 12px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--pink-tint);
+  font-size: 18px;
+}
+.problem {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--pink-deep);
+  font-weight: 600;
+}
 .panel {
   margin-bottom: var(--space-medium);
 }
