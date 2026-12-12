@@ -34,7 +34,7 @@
   content: '';
   position: absolute;
   inset-inline: 0;
-  height: clamp(24px, 5vw, 80px);
+  height: clamp(24px, 3vw, 60px);
   pointer-events: none;
 }
 .heading::after {
@@ -56,29 +56,15 @@
   z-index: -1;
   left: 50%;
   top: 50%;
-  translate: -50% -43%;
-  width: clamp(100%, 180cqh, 132%);
+  translate: -50% -45%;
+  width: clamp(100%, 185cqh, 148%);
   aspect-ratio: 3/2;
-  mask-image: linear-gradient(transparent, black 16%, black 78%, transparent);
+  mask-image: linear-gradient(transparent, black 12%, black 80%, transparent);
 }
 app-three-stage {
   height: 100%;
 }
 
-/* Shorter stages need a lower flight path. Keep the point at 68.5%
-   (the treasure) fixed as the camera's field of view changes. */
-@container (aspect-ratio > 2/1) {
-  app-three-stage {
-    top: 10.275%;
-    height: 85%;
-  }
-}
-@container (aspect-ratio > 5/2) {
-  app-three-stage {
-    top: 17.125%;
-    height: 75%;
-  }
-}
 button {
   position: absolute;
   top: 0;
