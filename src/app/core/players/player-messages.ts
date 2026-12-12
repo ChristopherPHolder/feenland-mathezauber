@@ -22,7 +22,7 @@ const en = {
   trialTitle: 'Just try it?',
   trialText:
     'Nothing is kept: no stars, no dragons, no treats. Pick who you want to be for this visit.',
-  trialAs: 'Try as the {creature}',
+  trialAs: 'Try as the {kind}',
   trialMake: 'Make my player instead',
   trialNotKept: 'Not kept: you are just trying. Make your player to keep your stars.',
   trialMakePlayer: 'Make my player',
@@ -64,22 +64,8 @@ const en = {
   removeYes: 'Remove for good',
   cancel: 'Cancel',
   language: 'Language',
-  avatarPreview: 'Your avatar',
-  avatarCreature: 'Who are you?',
   fairy: 'Fairy',
-  unicorn: 'Unicorn',
-  dragon: 'Dragon',
-  otter: 'Otter',
-  avatarBody: 'Colour',
-  avatarAccent: 'Hair, mane and wings',
-  avatarHat: 'Hat',
-  hatNone: 'No hat',
-  hatFlower: 'Flower crown',
-  hatCrown: 'Crown',
-  hatWizard: 'Wizard hat',
-  hatBow: 'Bow',
-  hatCap: 'Cap',
-  hatStar: 'Star clip',
+  rider: 'Dragon rider',
 };
 
 export type PlayerMessageKey = keyof typeof en;
@@ -105,7 +91,7 @@ const de: Record<PlayerMessageKey, string> = {
   trialTitle: 'Einfach ausprobieren?',
   trialText:
     'Nichts wird behalten: keine Sterne, keine Drachen, keine Leckereien. Such dir aus, wer du heute sein willst.',
-  trialAs: 'Als {creature} ausprobieren',
+  trialAs: 'Als {kind} ausprobieren',
   trialMake: 'Lieber meine Spielfigur machen',
   trialNotKept:
     'Nicht gespeichert: Du probierst nur aus. Mach deine Spielfigur, um deine Sterne zu behalten.',
@@ -149,22 +135,8 @@ const de: Record<PlayerMessageKey, string> = {
   removeYes: 'Für immer entfernen',
   cancel: 'Abbrechen',
   language: 'Sprache',
-  avatarPreview: 'Deine Spielfigur',
-  avatarCreature: 'Wer bist du?',
   fairy: 'Fee',
-  unicorn: 'Einhorn',
-  dragon: 'Drache',
-  otter: 'Otter',
-  avatarBody: 'Farbe',
-  avatarAccent: 'Haare, Mähne und Flügel',
-  avatarHat: 'Hut',
-  hatNone: 'Kein Hut',
-  hatFlower: 'Blumenkranz',
-  hatCrown: 'Krone',
-  hatWizard: 'Zauberhut',
-  hatBow: 'Schleife',
-  hatCap: 'Kappe',
-  hatStar: 'Sternspange',
+  rider: 'Drachenreiter',
 };
 
 const es: Record<PlayerMessageKey, string> = {
@@ -188,7 +160,7 @@ const es: Record<PlayerMessageKey, string> = {
   trialTitle: '¿Solo probar?',
   trialText:
     'No se guarda nada: ni estrellas, ni dragones, ni golosinas. Elige quién quieres ser en esta visita.',
-  trialAs: 'Probar como {creature}',
+  trialAs: 'Probar como {kind}',
   trialMake: 'Mejor crear mi personaje',
   trialNotKept:
     'No se guarda: solo estás probando. Crea tu personaje para quedarte con tus estrellas.',
@@ -232,22 +204,8 @@ const es: Record<PlayerMessageKey, string> = {
   removeYes: 'Quitar para siempre',
   cancel: 'Cancelar',
   language: 'Idioma',
-  avatarPreview: 'Tu personaje',
-  avatarCreature: '¿Quién eres?',
   fairy: 'Hada',
-  unicorn: 'Unicornio',
-  dragon: 'Dragón',
-  otter: 'Nutria',
-  avatarBody: 'Color',
-  avatarAccent: 'Pelo, crin y alas',
-  avatarHat: 'Sombrero',
-  hatNone: 'Sin sombrero',
-  hatFlower: 'Corona de flores',
-  hatCrown: 'Corona',
-  hatWizard: 'Sombrero de mago',
-  hatBow: 'Lazo',
-  hatCap: 'Gorra',
-  hatStar: 'Broche de estrella',
+  rider: 'Jinete de dragón',
 };
 
 const fr: Record<PlayerMessageKey, string> = {
@@ -271,7 +229,7 @@ const fr: Record<PlayerMessageKey, string> = {
   trialTitle: 'Juste essayer ?',
   trialText:
     'Rien n’est gardé : ni étoiles, ni dragons, ni friandises. Choisis qui tu veux être pour cette visite.',
-  trialAs: 'Essayer en {creature}',
+  trialAs: 'Essayer en {kind}',
   trialMake: 'Plutôt créer mon personnage',
   trialNotKept: 'Pas gardé : tu essaies seulement. Crée ton personnage pour garder tes étoiles.',
   trialMakePlayer: 'Créer mon personnage',
@@ -314,22 +272,8 @@ const fr: Record<PlayerMessageKey, string> = {
   removeYes: 'Supprimer pour toujours',
   cancel: 'Annuler',
   language: 'Langue',
-  avatarPreview: 'Ton personnage',
-  avatarCreature: 'Qui es-tu ?',
   fairy: 'Fée',
-  unicorn: 'Licorne',
-  dragon: 'Dragon',
-  otter: 'Loutre',
-  avatarBody: 'Couleur',
-  avatarAccent: 'Cheveux, crinière et ailes',
-  avatarHat: 'Chapeau',
-  hatNone: 'Sans chapeau',
-  hatFlower: 'Couronne de fleurs',
-  hatCrown: 'Couronne',
-  hatWizard: 'Chapeau de magicien',
-  hatBow: 'Nœud',
-  hatCap: 'Casquette',
-  hatStar: 'Barrette étoile',
+  rider: 'Cavalier de dragon',
 };
 
 const translations: Record<Locale, Record<PlayerMessageKey, string>> = { en, de, es, fr };

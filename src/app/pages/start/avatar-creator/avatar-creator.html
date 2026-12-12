@@ -1,0 +1,102 @@
+<section class="creator" [attr.aria-label]="a('title')">
+  <div
+    class="preview"
+    (pointerdown)="dragStart($event)"
+    (pointermove)="dragMove($event)"
+    (pointerup)="dragEnd()"
+    (pointercancel)="dragEnd()"
+  >
+    <app-three-stage class="stand" [world]="loadWorld" [state]="world()">
+      <div class="flat"><ui-avatar [spec]="spec()" [label]="a('title')" /></div>
+    </app-three-stage>
+    <!-- Dragging turns the stand too; these do the same with a single tap or a key. -->
+    <button
+      type="button"
+      class="turn is-left"
+      [attr.aria-label]="a('turnLeft')"
+      [title]="a('turnLeft')"
+      (click)="turn(-1)"
+    >
+      <span aria-hidden="true">↺</span>
+    </button>
+    <button
+      type="button"
+      class="turn is-right"
+      [attr.aria-label]="a('turnRight')"
+      [title]="a('turnRight')"
+      (click)="turn(1)"
+    >
+      <span aria-hidden="true">↻</span>
+    </button>
+    <button
+      type="button"
+      class="surprise"
+      [attr.aria-label]="a('surprise')"
+      [title]="a('surprise')"
+      (click)="surprise()"
+    >
+      <span aria-hidden="true">🎲</span>
+    </button>
+  </div>
+
+  <div class="tabs" role="tablist" [attr.aria-label]="a('tabs')">
+    @for (entry of tabs(); track entry.id; let index = $index) {
+      <button
+        #tabButton
+        type="button"
+        role="tab"
+        class="tab"
+        [id]="id('tab-' + entry.id)"
+        [attr.aria-controls]="id('panel')"
+        [attr.aria-selected]="tab() === entry.id"
+        [tabindex]="tab() === entry.id ? 0 : -1"
+        (click)="chooseTab(entry.id)"
+        (keydown)="tabKey($event, index)"
+      >
+        <span class="tab-icon" aria-hidden="true">{{ entry.icon }}</span>
+        <span class="tab-label">{{ entry.label }}</span>
+      </button>
+    }
+  </div>
+
+  <div
+    class="panel"
+    role="tabpanel"
+    [id]="id('panel')"
+    [attr.aria-labelledby]="id('tab-' + tab())"
+    [attr.data-tab]="tab()"
+  >
+    @for (group of groups(); track group.id) {
+      <fieldset class="group" [class]="'is-' + group.style + ' is-' + group.id">
+        <legend class="group-title">{{ group.title }}</legend>
+        <div class="choices">
+          @for (choice of group.choices; track choice.id) {
+            @if (group.style === 'cards') {
+              <label class="card" [class.is-named]="choice.named">
+                <input
+                  type="radio"
+                  [name]="id(group.id)"
+                  [checked]="choice.checked"
+                  (change)="choose(choice.change)"
+                />
+                <ui-avatar class="art" [spec]="choice.look!" [picture]="choice.picture!()" />
+                <span [class]="choice.named ? 'card-name' : 'sr-only'">{{ choice.label }}</span>
+              </label>
+            } @else {
+              <label class="swatch" [style.--fill]="choice.fill">
+                <input
+                  type="radio"
+                  [name]="id(group.id)"
+                  [checked]="choice.checked"
+                  (change)="choose(choice.change)"
+                />
+                <span class="dot" aria-hidden="true"></span>
+                <span class="sr-only">{{ choice.label }}</span>
+              </label>
+            }
+          }
+        </div>
+      </fieldset>
+    }
+  </div>
+</section>

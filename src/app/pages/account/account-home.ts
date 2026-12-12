@@ -8,10 +8,11 @@ import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { LocaleService } from '../../core/locale';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { Players } from '../../core/players/players';
-import { defaultAvatar } from '../../core/players/player-colours';
+import { avatarLook, defaultAvatar } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
 import { ConfirmDialog } from './confirm-dialog';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /**
  * A grown-up's home: their families and classrooms, making a new one, joining one by invite,
@@ -19,7 +20,7 @@ import { ConfirmDialog } from './confirm-dialog';
  */
 @Component({
   selector: 'app-account-home',
-  imports: [Avatar, ConfirmDialog, FormField, FormRoot, Icon, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, FormField, FormRoot, Icon, RouterLink],
   template: `<h1>{{ t('homeTitle', { name: grownUps.user()?.name ?? '' }) }}</h1>
     <p class="lead">{{ t('homeLead') }}</p>
     @if (groups.error(); as error) {
@@ -78,7 +79,10 @@ import { ConfirmDialog } from './confirm-dialog';
         <h2 id="device-title">{{ t('keepDeviceTitle') }}</h2>
         <div class="faces" aria-hidden="true">
           @for (guest of deviceGuests(); track guest.id) {
-            <ui-avatar [spec]="guest.avatar ?? guestAvatar(guest.colour)" />
+            <ui-avatar
+              [spec]="guest.avatar ?? guestAvatar(guest.colour)"
+              [picture]="(guest.avatar ?? guestAvatar(guest.colour) | avatarPicture)()"
+            />
           }
         </div>
         <p>{{ t('keepDeviceHelp', { names: guestNames() }) }}</p>
@@ -115,7 +119,10 @@ import { ConfirmDialog } from './confirm-dialog';
       <h2 id="own-title">{{ t('ownPlayerTitle') }}</h2>
       <div class="own">
         @if (ownPlayer.value(); as player) {
-          <ui-avatar [spec]="player.avatar ?? fallbackAvatar" />
+          <ui-avatar
+            [spec]="look(player.avatar)"
+            [picture]="(look(player.avatar) | avatarPicture)()"
+          />
           <div>
             <p class="own-name">{{ player.name }}</p>
             <p class="help">{{ t('ownPlayerHelp') }}</p>
@@ -284,7 +291,9 @@ export class AccountHome {
   private readonly players = inject(Players);
   private readonly locale = inject(LocaleService);
   protected readonly errorKey = errorMessage;
-  protected readonly fallbackAvatar = defaultAvatar('blue');
+  protected look(avatar: unknown) {
+    return avatarLook(avatar, 'blue');
+  }
   protected readonly guestAvatar = defaultAvatar;
 
   protected readonly groups = loadable({ loader: () => this.api.groups() });

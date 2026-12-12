@@ -21,7 +21,7 @@
 >
   <div class="card">
     <header class="card-head">
-      <ui-avatar class="owner" [spec]="avatar()" />
+      <ui-avatar class="owner" [spec]="avatar()" [picture]="(avatar() | avatarPicture)()" />
       <h2 #heading id="piggy-heading" tabindex="-1">
         {{
           t(

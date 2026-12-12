@@ -1,7 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import { Avatar, AVATAR_CREATURES, AVATAR_HATS, type AvatarSpec } from './avatar';
+import { Avatar } from './avatar';
+import {
+  AVATAR_CAPES,
+  AVATAR_DRAGONS,
+  AVATAR_GLASSES,
+  AVATAR_HAIRS,
+  AVATAR_HATS,
+  AVATAR_TOPS,
+  AVATAR_WINGS,
+  type AvatarSpec,
+  startingAvatar,
+} from './avatar/spec';
 
-const FAIRY: AvatarSpec = { creature: 'fairy', body: '#9ee6c0', accent: '#f2c65a', hat: 'none' };
+const FAIRY = startingAvatar('girl');
+const RIDER = startingAvatar('boy', 'rider');
 
 function render(spec: AvatarSpec, label = '', mood: 'idle' | 'cheer' = 'idle') {
   const fixture = TestBed.createComponent(Avatar);
@@ -14,43 +26,79 @@ function render(spec: AvatarSpec, label = '', mood: 'idle' | 'cheer' = 'idle') {
 
 const fills = (el: Element) =>
   [...el.querySelectorAll('path')].map((path) => path.getAttribute('fill'));
+const outline = (el: Element) =>
+  [...el.querySelectorAll('path')].map((path) => path.getAttribute('d')).join();
 
 describe('Avatar', () => {
-  it('draws every creature in the given colours', () => {
-    for (const creature of AVATAR_CREATURES) {
-      const el = render({ ...FAIRY, creature, body: '#123456', accent: '#ABCDEF' });
-      expect(el.querySelectorAll('svg path').length).toBeGreaterThan(10);
-      expect(fills(el)).toContain('#123456');
-      expect(fills(el)).toContain('#abcdef');
-    }
+  it('draws the child in their own colours', () => {
+    const el = render({
+      ...FAIRY,
+      skin: '#A2663F',
+      hairColour: '#123456',
+      eyes: '#3d8c4e',
+      topColour: '#abcdef',
+    });
+    expect(el.querySelectorAll('svg path').length).toBeGreaterThan(20);
+    expect(fills(el)).toEqual(expect.arrayContaining(['#a2663f', '#123456', '#3d8c4e', '#abcdef']));
   });
 
-  it('gives each creature its own portrait', () => {
-    const outlines = AVATAR_CREATURES.map((creature) =>
-      [...render({ ...FAIRY, creature }).querySelectorAll('path')]
-        .map((path) => path.getAttribute('d'))
-        .join(),
+  it('gives a fairy wings and a rider a baby dragon', () => {
+    const fairy = fills(render({ ...FAIRY, wingColour: '#ffffff', dragonColour: '#010203' }));
+    const rider = fills(render({ ...RIDER, wingColour: '#ffffff', dragonColour: '#010203' }));
+    expect(rider).toContain('#010203');
+    expect(fairy).not.toContain('#010203');
+    expect(outline(render(FAIRY))).not.toBe(outline(render({ ...FAIRY, kind: 'rider' })));
+  });
+
+  it('draws every part of the creator differently', () => {
+    const parts: [keyof AvatarSpec, readonly string[]][] = [
+      ['hair', AVATAR_HAIRS],
+      ['glasses', AVATAR_GLASSES],
+      ['top', AVATAR_TOPS],
+      ['cape', AVATAR_CAPES],
+      ['wings', AVATAR_WINGS],
+    ];
+    for (const [part, options] of parts) {
+      const drawings = options.map((option) => outline(render({ ...FAIRY, [part]: option })));
+      expect(new Set(drawings).size, part).toBe(options.length);
+    }
+    const dragons = AVATAR_DRAGONS.map((dragon) => {
+      const el = render({ ...RIDER, dragon });
+      return outline(el) + fills(el).join();
+    });
+    expect(new Set(dragons).size).toBe(AVATAR_DRAGONS.length);
+  });
+
+  it('adds freckles and lashes', () => {
+    const plain = render({ ...FAIRY, freckles: false }).querySelectorAll('path').length;
+    expect(render({ ...FAIRY, freckles: true }).querySelectorAll('path').length).toBeGreaterThan(
+      plain,
     );
-    expect(new Set(outlines).size).toBe(AVATAR_CREATURES.length);
+    expect(outline(render({ ...FAIRY, figure: 'boy' }))).not.toBe(outline(render(FAIRY)));
   });
 
   it('puts the hat on top, and none for no hat', () => {
-    expect(render(FAIRY).querySelector('.hat')).toBeNull();
+    expect(render({ ...FAIRY, hat: 'none' }).querySelector('.hat')).toBeNull();
+    const hats = new Set<string>();
     for (const hat of AVATAR_HATS.filter((hat) => hat !== 'none')) {
-      const el = render({ ...FAIRY, hat });
-      const group = el.querySelector('.hat')!;
+      const group = render({ ...FAIRY, hat }).querySelector('.hat')!;
       expect(group.querySelectorAll('path').length).toBeGreaterThan(0);
       expect(group.parentElement!.lastElementChild).toBe(group);
+      hats.add(outline(group));
     }
+    expect(hats.size).toBe(AVATAR_HATS.length - 1);
   });
 
-  it('zooms out to fit a tall hat inside the portrait', () => {
-    const frame = (hat: AvatarSpec['hat']) =>
-      render({ ...FAIRY, hat })
-        .querySelector('svg > g')!
-        .getAttribute('transform');
-    expect(frame('none')).toBeNull();
-    expect(frame('wizard')).toContain('scale(');
+  it('lifts a hat onto high hair and zooms out to fit a tall one', () => {
+    const frame = (spec: AvatarSpec) =>
+      render(spec).querySelector('svg > g')!.getAttribute('transform');
+    expect(frame({ ...FAIRY, hair: 'long', hat: 'none' })).toBeNull();
+    expect(frame({ ...FAIRY, hat: 'wizard' })).toContain('scale(');
+    expect(
+      render({ ...FAIRY, hair: 'afro', hat: 'crown' })
+        .querySelector('.hat')!
+        .getAttribute('transform'),
+    ).toContain('translate(0 -');
   });
 
   it('is a named image with a label and hidden decoration without one', () => {
@@ -65,13 +113,6 @@ describe('Avatar', () => {
     expect(plain.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('paints token colours as styles, which read var()', () => {
-    const gold = [...render({ ...FAIRY, hat: 'crown' }).querySelectorAll('.hat path')].find(
-      (path) => path.getAttribute('fill') === 'var(--gold)',
-    ) as SVGPathElement;
-    expect(gold.style.fill).toBe('var(--gold)');
-  });
-
   it('cheers with an open smile', () => {
     const idle = render(FAIRY);
     const cheer = render(FAIRY, '', 'cheer');
@@ -81,13 +122,20 @@ describe('Avatar', () => {
     expect(fills(idle)).not.toContain('#a5304f');
   });
 
+  it('shows a picture instead of the drawing when it has one', () => {
+    const fixture = TestBed.createComponent(Avatar);
+    fixture.componentRef.setInput('spec', FAIRY);
+    fixture.componentRef.setInput('picture', 'data:image/png;base64,AAAA');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('svg')).toBeNull();
+    expect(el.querySelector('img')!.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    expect(el.querySelector('img')!.getAttribute('alt')).toBe('');
+  });
+
   it('falls back to a colour for a value that is not a hex colour', () => {
-    const el = render({ ...FAIRY, body: 'not a colour' });
-    expect(
-      fills(el).every(
-        (fill) => fill === 'none' || /^(#[0-9a-f]{6}|var\(--[a-z-]+\))$/i.test(fill!),
-      ),
-    ).toBe(true);
+    const el = render({ ...FAIRY, topColour: 'not a colour' });
+    expect(fills(el).every((fill) => fill === 'none' || /^#[0-9a-f]{6}$/.test(fill!))).toBe(true);
     expect(fills(el)).toContain('#b9a3d6');
   });
 });

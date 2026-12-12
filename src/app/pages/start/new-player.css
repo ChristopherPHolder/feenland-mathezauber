@@ -76,3 +76,13 @@ h1:focus {
     clip-path: inset(50%);
   }
 }
+/* The avatar step fits one screen: the creator takes the height, the gaps round it shrink. */
+.is-avatar .question-row {
+  margin-bottom: 10px;
+}
+.is-avatar h1 {
+  font-size: clamp(24px, 3.4vw, 34px);
+}
+.is-avatar .actions {
+  margin-top: 12px;
+}

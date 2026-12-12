@@ -221,6 +221,30 @@ describe('bootPlayers', () => {
 });
 
 describe('parseRegistry', () => {
+  it('reads a first-version avatar as a child, and fills in what a save lacks', () => {
+    const registry = parseRegistry({
+      version: 2,
+      active: 'a',
+      players: [
+        {
+          id: 'a',
+          name: 'A',
+          avatar: { creature: 'otter', body: '#3E63DD', accent: '#ffc53d', hat: 'cap' },
+        },
+      ],
+      trialAvatar: { v: 2, kind: 'fairy', hair: 'afro' },
+    });
+    expect(registry?.players[0]?.avatar).toMatchObject({
+      v: 2,
+      kind: 'rider',
+      topColour: '#3e63dd',
+      dragonColour: '#3e63dd',
+      hat: 'cap',
+    });
+    expect(registry?.trialAvatar).toMatchObject({ v: 2, kind: 'fairy', hair: 'afro', hat: 'none' });
+    expect(registry?.trialAvatar?.skin).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
   it('drops broken players and unknown active ids', () => {
     const registry = parseRegistry({
       version: 1,

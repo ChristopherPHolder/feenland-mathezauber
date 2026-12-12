@@ -59,8 +59,6 @@ const TABLE_RADIUS = 0.68;
 /** Where the hero drifts while nothing happens: the open air between the bed and the table. */
 const HERO_HOME = new Vector3(0.05, 1.72, 1.2);
 const HERO_SCALE = 0.62;
-/** How far a unicorn hero stands turned from the child at rest, to show its side. */
-const HORSE_REST_TURN = -0.65;
 /** How long the hero's visit to a new treat lasts before drifting home. */
 const VISIT_SECONDS = 2.6;
 const TWIRL_SECONDS = 0.9;
@@ -320,6 +318,7 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
     hero.root.scale.setScalar(HERO_SCALE);
     hero.root.position.copy(old?.root.position ?? HERO_HOME);
     old?.root.removeFromParent();
+    old?.dispose();
     // The basket stays at the market: both arms rest by the hero's sides here.
     this.scene.add(hero.root);
     this.hero = hero;
@@ -372,6 +371,7 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
   }
 
   override dispose() {
+    this.hero.dispose();
     this.kit.dispose();
     super.dispose();
   }
@@ -483,20 +483,16 @@ export class MarketRoomWorld extends Stage implements StateWorld<RoomFrame> {
     this.heroAt.z = approach(this.heroAt.z, this.heroTarget.z, rate, dt);
     const float = calm ? 0 : Math.sin(t * 2.1) * 0.05;
     hero.root.position.set(this.heroAt.x, this.heroAt.y + float, this.heroAt.z);
-    // She faces where she is heading, then turns back to the child. A unicorn turns right round
-    // to trot where it is going and stands three-quarters on, so it shows its side.
+    // The hero faces where they are heading, then turns back to the child.
     const heading = this.heroTarget.x - this.heroAt.x;
     const twirl = clamp01((t - this.twirlAt) / TWIRL_SECONDS);
     const spin = calm || twirl <= 0 || twirl >= 1 ? 0 : smooth(twirl) * Math.PI * 2;
-    const four = hero.fourLegged;
-    const limit = four ? 1.3 : 0.7;
-    const facing = Math.max(-limit, Math.min(limit, heading * (four ? 3 : 1.5)));
-    const going = four ? Math.min(1, Math.abs(heading) * 4) : 1;
-    hero.root.rotation.y = HORSE_REST_TURN * (1 - going) + facing * going + spin;
+    const facing = Math.max(-0.7, Math.min(0.7, heading * 1.5));
+    hero.root.rotation.y = facing + spin;
     const speed = Math.hypot(this.heroTarget.x - this.heroAt.x, this.heroTarget.z - this.heroAt.z);
     hero.body.rotation.z = calm ? 0 : Math.sin(t * 1.3) * 0.04;
     hero.head.rotation.y = calm ? 0 : Math.sin(t * 0.7) * 0.15;
-    // A happy wave during a visit; a unicorn trots through the air on its cloud.
+    // A happy wave during a visit.
     const visiting = t - this.visitAt < VISIT_SECONDS;
     hero.gesture({ wave: visiting ? 1 : 0, speed: speed * rate });
     hero.animate(t, calm, visiting ? 1 : 0);

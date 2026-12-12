@@ -1,16 +1,17 @@
-import type { AvatarCreature, AvatarHat, AvatarSpec } from '@feenland/ui';
-import { Box3, Mesh, SkinnedMesh, Vector3 } from 'three';
+import {
+  AVATAR_HAIRS,
+  AVATAR_HATS,
+  AVATAR_KINDS,
+  AVATAR_TOPS,
+  type AvatarKind,
+  type AvatarSpec,
+  startingAvatar,
+} from '@feenland/ui';
+import { Box3, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vite-plus/test';
 import { Kit } from '../toy-kit';
-import { buildHero, buildRider, type HeroModel } from './hero';
-import type { HeroGesture } from './parts';
-
-const CREATURES: readonly AvatarCreature[] = ['fairy', 'unicorn', 'dragon', 'otter'];
-const HATS: readonly AvatarHat[] = ['none', 'flower', 'bow', 'crown', 'wizard', 'cap', 'star'];
-
-function spec(creature: AvatarCreature, hat: AvatarHat = 'none'): AvatarSpec {
-  return { creature, body: '#3e63dd', accent: '#ffc53d', hat };
-}
+import { buildHero, buildRider, type HeroGesture, type HeroModel } from './hero';
+import { buildPerson } from './person/person';
 
 function box(hero: HeroModel) {
   hero.root.updateMatrixWorld(true);
@@ -23,82 +24,83 @@ function hold(hero: HeroModel, gesture: HeroGesture, calm = false) {
   for (let t = 0; t <= 1.5; t += 1 / 30) hero.animate(t, calm);
 }
 
-function headAt(hero: HeroModel) {
-  hero.root.updateMatrixWorld(true);
-  return hero.head.getWorldPosition(new Vector3());
-}
-
-/** The lowest point of the unicorn's legs (the cloud left out), in world space. */
-function lowestHoof(hero: HeroModel) {
-  hero.root.updateMatrixWorld(true);
-  let lowest = Infinity;
-  const point = new Vector3();
-  hero.body.traverse((object) => {
-    if (!(object instanceof SkinnedMesh)) return;
-    const position = object.geometry.getAttribute('position');
-    for (let index = 0; index < position.count; index++) {
-      object.getVertexPosition(index, point);
-      lowest = Math.min(lowest, point.applyMatrix4(object.matrixWorld).y);
-    }
-  });
-  return lowest;
+/** Every look a kind starts with, as a girl and as a boy. */
+function starts(kind: AvatarKind): AvatarSpec[] {
+  return [startingAvatar('girl', kind), startingAvatar('boy', kind)];
 }
 
 describe('The hero in 3D', () => {
-  for (const creature of CREATURES) {
-    it(`builds the shared rig for a ${creature} and plays every gesture`, () => {
+  for (const kind of AVATAR_KINDS) {
+    it(`builds a ${kind} and plays every gesture`, () => {
       const kit = new Kit();
-      const hero = buildHero(kit, spec(creature, 'crown'));
-      expect(hero.creature).toBe(creature);
-      expect(hero.hold.parent).not.toBeNull();
-      expect(hero.flies).toBe(creature === 'fairy' || creature === 'dragon');
-      expect(hero.fourLegged).toBe(creature === 'unicorn');
-      expect(hero.cloud !== null).toBe(!hero.flies);
-      const { y } = box(hero).getSize(new Vector3());
-      expect(y).toBeGreaterThan(1.1);
-      expect(y).toBeLessThan(2.2);
-      for (const gesture of [
-        { carry: true },
-        { reach: 1, shrug: 0.5 },
-        { wave: 1 },
-        { cheer: 1 },
-        { speed: 1.2 },
-      ])
-        hold(hero, gesture);
-      hold(hero, { wave: 1 }, true);
-      for (const value of box(hero).min.toArray()) expect(Number.isFinite(value)).toBe(true);
+      for (const spec of starts(kind)) {
+        const hero = buildHero(kit, spec);
+        expect(hero.kind).toBe(kind);
+        expect(hero.hold.parent).not.toBeNull();
+        expect(hero.flies).toBe(kind === 'fairy');
+        expect(hero.cloud !== null).toBe(kind === 'rider');
+        const { y } = box(hero).getSize(new Vector3());
+        expect(y).toBeGreaterThan(1.2);
+        expect(y).toBeLessThan(2.2);
+        for (const gesture of [
+          { carry: true },
+          { reach: 1, shrug: 0.5 },
+          { wave: 1 },
+          { cheer: 1 },
+          { speed: 1.2 },
+        ])
+          hold(hero, gesture);
+        hold(hero, { wave: 1 }, true);
+        for (const value of box(hero).min.toArray()) expect(Number.isFinite(value)).toBe(true);
+        hero.dispose();
+      }
       kit.dispose();
     });
   }
 
-  it('wears every hat on every creature', () => {
+  it('builds every hairstyle, top and hat', () => {
     const kit = new Kit();
-    for (const creature of CREATURES) {
-      for (const hat of HATS) expect(() => buildHero(kit, spec(creature, hat))).not.toThrow();
+    for (const kind of AVATAR_KINDS) {
+      const start = startingAvatar('girl', kind);
+      for (const hair of AVATAR_HAIRS)
+        expect(() => buildPerson(kit, { ...start, hair })).not.toThrow();
+      for (const top of AVATAR_TOPS)
+        expect(() => buildPerson(kit, { ...start, top })).not.toThrow();
+      for (const hat of AVATAR_HATS)
+        expect(() => buildPerson(kit, { ...start, hat })).not.toThrow();
     }
     kit.dispose();
   });
 
-  for (const creature of ['dragon', 'unicorn'] as const)
-    it(`shares shapes between two ${creature} heroes with the same look`, () => {
-      const kit = new Kit();
-      const geometries = (hero: HeroModel) => {
-        const found = new Set<unknown>();
-        hero.root.traverse((object) => {
-          if (object instanceof Mesh) found.add(object.geometry);
-        });
-        return found;
-      };
-      const first = geometries(buildHero(kit, spec(creature, 'wizard')));
-      const second = geometries(buildHero(kit, spec(creature, 'wizard')));
-      expect([...second].every((geometry) => first.has(geometry))).toBe(true);
-      kit.dispose();
-    });
-
-  it('falls back to the fairy for a creature it does not know', () => {
+  it('shares shapes between two heroes with the same look', () => {
     const kit = new Kit();
-    const hero = buildHero(kit, { ...spec('fairy'), creature: 'kraken' as AvatarCreature });
-    expect(hero.creature).toBe('fairy');
+    const geometries = (hero: HeroModel) => {
+      const found = new Set<unknown>();
+      hero.body.traverse((object) => {
+        if (object instanceof Mesh) found.add(object.geometry);
+      });
+      return found;
+    };
+    const spec = { ...startingAvatar('boy', 'rider'), hat: 'wizard' as const };
+    const first = geometries(buildHero(kit, spec));
+    const second = geometries(buildHero(kit, spec));
+    expect([...second].every((geometry) => first.has(geometry))).toBe(true);
+    kit.dispose();
+  });
+
+  it('gives a rider a baby dragon and frees it when the hero leaves', () => {
+    const kit = new Kit();
+    const hero = buildHero(kit, startingAvatar('girl', 'rider'));
+    const meshes = () => {
+      let count = 0;
+      hero.root.traverse((object) => {
+        if (object instanceof Mesh) count++;
+      });
+      return count;
+    };
+    const withDragon = meshes();
+    hero.dispose();
+    expect(meshes()).toBeLessThan(withDragon);
     kit.dispose();
   });
 
@@ -111,8 +113,8 @@ describe('The hero in 3D', () => {
       hero.body.traverse((object) => at.push(...object.matrixWorld.elements));
       return at.map((value) => value.toFixed(3)).join();
     };
-    for (const creature of CREATURES) {
-      const hero = buildHero(kit, spec(creature));
+    for (const kind of AVATAR_KINDS) {
+      const hero = buildHero(kit, startingAvatar('girl', kind));
       const poses = new Set<string>();
       for (const gesture of [{}, { wave: 1 }, { cheer: 1 }, { reach: 1 }]) {
         hold(hero, gesture, true);
@@ -123,10 +125,10 @@ describe('The hero in 3D', () => {
     kit.dispose();
   });
 
-  it('sits a rider on the saddle with the cloud left behind', () => {
+  it('sits a rider astride with the cloud left behind', () => {
     const kit = new Kit();
-    for (const creature of CREATURES) {
-      const rider = buildRider(kit, spec(creature), 0.8);
+    for (const kind of AVATAR_KINDS) {
+      const rider = buildRider(kit, startingAvatar('boy', kind), 0.8);
       expect(rider.cloud?.visible ?? false).toBe(false);
       expect(rider.root.scale.x).toBeCloseTo(0.8);
       hold(rider, { cheer: 1 });
@@ -137,66 +139,22 @@ describe('The hero in 3D', () => {
     }
     kit.dispose();
   });
-});
 
-describe('The unicorn hero', () => {
-  it('is a horse: longer than wide, standing on its hooves', () => {
+  it('holds a fairy’s wand up in front while the hand is free', () => {
     const kit = new Kit();
-    const hero = buildHero(kit, spec('unicorn'));
+    const hero = buildHero(kit, startingAvatar('girl', 'fairy'));
     hold(hero, {}, true);
-    hero.cloud?.removeFromParent();
-    const size = box(hero).getSize(new Vector3());
-    // It faces +z, so it is long front to back like a horse, not round like a person.
-    expect(size.z).toBeGreaterThan(size.x * 2);
-    expect(lowestHoof(hero)).toBeCloseTo(0, 1);
-    // Four legs: two fore and two hind, each one skin.
-    let legs = 0;
-    hero.root.traverse((object) => {
-      if (object instanceof SkinnedMesh) legs++;
-    });
-    expect(legs).toBe(4);
-    kit.dispose();
-  });
-
-  it('rears for a cheer, noses down to reach and lies down to ride', () => {
-    const kit = new Kit();
-    const hero = buildHero(kit, spec('unicorn'));
-    hold(hero, {}, true);
-    const standing = headAt(hero);
-    hold(hero, { cheer: 1 }, true);
-    expect(headAt(hero).y).toBeGreaterThan(standing.y + 0.1);
-    hold(hero, { reach: 1 }, true);
-    expect(headAt(hero).y).toBeLessThan(standing.y - 0.05);
-
-    const rider = buildRider(kit, spec('unicorn'), 1);
-    hold(rider, {}, true);
-    // Lying with its legs folded, it is much lower than it stands.
-    expect(box(rider).max.y).toBeLessThan(box(hero).max.y * 0.85);
-    kit.dispose();
-  });
-
-  it('trots when it travels and stands square when it stops', () => {
-    const kit = new Kit();
-    const hero = buildHero(kit, spec('unicorn'));
-    hold(hero, { speed: 1.2 });
-    const trotting = lowestHoof(hero);
-    hold(hero, {}, true);
-    hold(hero, {}, true);
-    expect(lowestHoof(hero)).toBeCloseTo(0, 1);
-    expect(Number.isFinite(trotting)).toBe(true);
-    kit.dispose();
-  });
-
-  it('carries the basket on its back', () => {
-    const kit = new Kit();
-    const hero = buildHero(kit, spec('unicorn'));
-    hold(hero, { carry: true }, true);
     hero.root.updateMatrixWorld(true);
-    const basket = hero.hold.getWorldPosition(new Vector3());
-    const head = headAt(hero);
-    // On top of the back, behind the head.
-    expect(basket.y).toBeGreaterThan(0.7);
-    expect(basket.z).toBeLessThan(head.z);
+    let star: Vector3 | null = null;
+    hero.body.traverse((object) => {
+      if (
+        object instanceof Mesh &&
+        object.geometry === kit.shape('puffy-star', () => object.geometry)
+      )
+        star = object.getWorldPosition(new Vector3());
+    });
+    // The wand's star is up at the chest, not down by the knees.
+    expect(star!.y).toBeGreaterThan(0.75);
     kit.dispose();
   });
 });

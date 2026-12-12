@@ -1,4 +1,4 @@
-import type { Avatar, Kid, Player } from './accounts-api';
+import type { Kid, Player, StoredAvatar } from './accounts-api';
 
 type StoredKid = { -readonly [Field in keyof Kid]: Kid[Field] } & {
   pictures: [number, number, number];
@@ -135,7 +135,7 @@ export class FakeAccountsServer {
     }
     if (route === 'PATCH /api/players/me') {
       if (!kid) return [401, { error: 'invalid_token' }];
-      if (body['avatar']) kid.avatar = body['avatar'] as Avatar;
+      if (body['avatar']) kid.avatar = body['avatar'] as StoredAvatar;
       return [200, this.player(kid)];
     }
     if (route === 'POST /api/players/me/events' || route === 'POST /api/players/logout')

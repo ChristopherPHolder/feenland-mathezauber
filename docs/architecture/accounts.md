@@ -44,9 +44,10 @@ play_group ──► device_token (classroom device: reads the roster only)
 | `tokens.ts`, `pictures.ts`, `usernames.ts` | Pure: tokens and hashes, picture passwords, usernames               |
 | `testing/`                                 | node:sqlite D1 stand-in and the spec harness (not in the app build) |
 
-`src/app/core/accounts/accounts-api.ts` is shared with the app: the picture list, avatar
-creatures and hats, colours, and the `Kid`, `Player` and `SaveDoc` shapes. Offer exactly those
-choices; the Worker validates against the same lists.
+`src/app/core/accounts/accounts-api.ts` is shared with the app: the picture list, the avatar
+parts (the same lists as `AvatarSpec` in `@feenland/ui`; `accounts-api.spec.ts` keeps them
+equal), colours, and the `Kid`, `Player` and `SaveDoc` shapes. Offer exactly those choices; the
+Worker validates against the same lists.
 
 ## Data model
 
@@ -108,7 +109,7 @@ Types used below: **Kid** and **Player** are in `accounts-api.ts`.
 // Kid
 { "id": "…uuid", "name": "Mia", "username": "otter-427", "age": 7, "gender": "girl",
   "colour": "pink", "readAloud": true, "birthMonth": 5, "classYear": 2,
-  "avatar": { "creature": "fairy", "body": "#ff88cc", "accent": "#ffffff", "hat": "crown" },
+  "avatar": { "v": 2, "kind": "fairy", "figure": "girl", "skin": "#f7d0b4", "hair": "braid", … },
   "createdAt": "2026-12-07T09:00:00.000Z", "lastPlayedAt": null }
 // Player = Kid + kind and groups
 { …Kid, "kind": "child", "groups": [{ "id": "…", "kind": "classroom", "name": "Class 2b" }] }
@@ -116,8 +117,15 @@ Types used below: **Kid** and **Player** are in `accounts-api.ts`.
 
 Profile fields: `name` 1–30 characters; `age` 4–11; `gender` `girl` | `boy` | null; `colour`
 one of `red orange yellow green turquoise blue purple pink` | null; `readAloud` boolean;
-`birthMonth` 1–12; `classYear` 1–4; `avatar` `{ creature: fairy|unicorn|dragon|otter, body:
-#rrggbb, accent: #rrggbb, hat: none|flower|crown|wizard|bow|cap|star }` (≤ 1 kB) or null.
+`birthMonth` 1–12; `classYear` 1–4; `avatar` (≤ 1 kB) or null: the child the player made,
+`{ v: 2, kind: fairy|rider, figure: girl|boy, hair, glasses, top, bottom, shoes, cape, held,
+hat, wings, dragon, freckles, gear }` with every part from its list in `accounts-api.ts` and
+the colours (`skin`, `eyes`, `hairColour`, `topColour`, `bottomColour`, `shoesColour`,
+`capeColour`, `wingColour`, `dragonColour`) as `#rrggbb`, stored lower case. A client a little
+older may leave out `cape`, `capeColour`, `gear` and `held` (no cape, the top's colour, no
+gear, empty hands). A first-version avatar from a client that is not updated (`{ creature:
+fairy|unicorn|dragon|otter, body, accent, hat: none|flower|crown|wizard|bow|cap|star }`) is
+still accepted and stored as given; clients read either version with `readAvatar`.
 
 ## Grown-up endpoints (Better Auth session cookie)
 

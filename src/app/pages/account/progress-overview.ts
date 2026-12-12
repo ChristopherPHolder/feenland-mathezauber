@@ -6,9 +6,10 @@ import { Avatar } from '@feenland/ui';
 import { findLevel, WORLD_CATALOG } from '../../core/catalog';
 import { GrownUpApi, type KidOverview, type LevelPlay } from '../../core/accounts/grown-up-api';
 import { LocaleService } from '../../core/locale';
-import { defaultAvatar } from '../../core/players/player-colours';
+import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 const PERIODS = [7, 30, 90] as const;
 
@@ -19,7 +20,7 @@ const PERIODS = [7, 30, 90] as const;
  */
 @Component({
   selector: 'app-progress-overview',
-  imports: [Avatar],
+  imports: [AvatarPicturePipe, Avatar],
   templateUrl: './progress-overview.html',
   styleUrl: './progress-overview.css',
 })
@@ -45,12 +46,8 @@ export class ProgressOverview {
   });
   protected readonly kids = computed(() => this.overview.value()?.kids ?? []);
 
-  protected fallback() {
-    return defaultAvatar('blue');
-  }
-
   protected avatarOf(kid: KidOverview) {
-    return kid.avatar ?? this.fallback();
+    return avatarLook(kid.avatar, 'blue');
   }
 
   /** Minutes, rounded up so a short round never shows as nothing. */

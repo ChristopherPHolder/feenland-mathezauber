@@ -1,3 +1,4 @@
+import { startingAvatar } from '@feenland/ui';
 import type { Player } from './accounts-api';
 
 /** One request the fake saw. */
@@ -59,7 +60,7 @@ export function serverPlayer(details: Partial<Player> = {}): Player {
     readAloud: true,
     birthMonth: null,
     classYear: 2,
-    avatar: { creature: 'dragon', body: '#ff88cc', accent: '#ffffff', hat: 'crown' },
+    avatar: { ...startingAvatar('girl', 'rider'), hat: 'crown' },
     createdAt: '2026-12-01T09:00:00.000Z',
     lastPlayedAt: null,
     kind: 'child',

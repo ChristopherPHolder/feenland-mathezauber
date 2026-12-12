@@ -14,22 +14,26 @@ import { type BringOffer, PlayerAccounts } from '../../core/accounts/player-acco
 import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { parseAvatar } from '../../core/players/player-storage';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /**
  * A child who just logged in for the first time on a device with guests, into an account with
- * no stars yet (issue #514): shown, not told. The guest's creature with a star, an arrow, and the
- * child's creature; yes brings the guest's saves into the account and the guest becomes this
+ * no stars yet (issue #514): shown, not told. The guest's avatar with a star, an arrow, and the
+ * child's avatar; yes brings the guest's saves into the account and the guest becomes this
  * child, no keeps both. With several guests the child first taps the one that is them.
  */
 @Component({
   selector: 'app-bring-stars',
-  imports: [Avatar, Icon],
+  imports: [AvatarPicturePipe, Avatar, Icon],
   template: `@if (guest(); as guest) {
       <h1 id="bring-title" tabindex="-1" #title>{{ t('bringTitle') }}</h1>
       <div class="move" role="group" aria-labelledby="bring-title">
         <figure>
           <span class="face">
-            <ui-avatar [spec]="guest.avatar ?? fallback(guest.colour)" />
+            <ui-avatar
+              [spec]="guest.avatar ?? fallback(guest.colour)"
+              [picture]="(guest.avatar ?? fallback(guest.colour) | avatarPicture)()"
+            />
             <span class="badge" aria-hidden="true"><ui-icon kind="star" /></span>
           </span>
           <figcaption>{{ t('bringFrom', { name: guest.name || t('earlierStars') }) }}</figcaption>
@@ -37,7 +41,11 @@ import { parseAvatar } from '../../core/players/player-storage';
         <span class="arrow" aria-hidden="true"><ui-icon kind="arrow" /></span>
         <figure>
           <span class="face"
-            ><ui-avatar [spec]="accountAvatar() ?? guest.avatar ?? fallback(guest.colour)"
+            ><ui-avatar
+              [spec]="accountAvatar() ?? guest.avatar ?? fallback(guest.colour)"
+              [picture]="
+                (accountAvatar() ?? guest.avatar ?? fallback(guest.colour) | avatarPicture)()
+              "
           /></span>
           <figcaption>{{ t('bringTo', { name: offer().player.name }) }}</figcaption>
         </figure>
@@ -63,7 +71,10 @@ import { parseAvatar } from '../../core/players/player-storage';
         @for (candidate of offer().guests; track candidate.id) {
           <li>
             <button type="button" class="guest" (click)="picked.set(candidate.id)">
-              <ui-avatar [spec]="candidate.avatar ?? fallback(candidate.colour)" />
+              <ui-avatar
+                [spec]="candidate.avatar ?? fallback(candidate.colour)"
+                [picture]="(candidate.avatar ?? fallback(candidate.colour) | avatarPicture)()"
+              />
               <span>{{ candidate.name || t('earlierStars') }}</span>
             </button>
           </li>

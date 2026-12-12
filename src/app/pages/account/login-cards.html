@@ -23,7 +23,7 @@
   @for (card of cards(); track card.kid.id) {
     <li class="card">
       <div class="who">
-        <ui-avatar [spec]="card.kid.avatar ?? fallback(card.kid)" />
+        <ui-avatar [spec]="look(card.kid)" [picture]="(look(card.kid) | avatarPicture)()" />
         <div>
           <p class="name">{{ card.kid.name }}</p>
           <p class="username-line">

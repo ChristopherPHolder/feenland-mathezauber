@@ -1,3 +1,4 @@
+import { startingAvatar } from '@feenland/ui';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
@@ -18,7 +19,7 @@ import { FakeAccountsServer } from './fake-accounts-server';
 import { GuestUpgrade, newKidFrom } from './guest-upgrade';
 import { PlayerAccounts } from './player-accounts';
 
-const avatar = { creature: 'dragon', body: '#ff88cc', accent: '#ffffff', hat: 'crown' } as const;
+const avatar = { ...startingAvatar('girl', 'rider'), hat: 'crown' } as const;
 const mia = freshProfile('guest-mia', 1, {
   name: 'Mia',
   age: 7,

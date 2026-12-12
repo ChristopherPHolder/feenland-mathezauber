@@ -107,3 +107,15 @@ label:not(.choice, .question) {
   background: var(--swatch);
   box-shadow: inset 0 0 0 2px #00000026;
 }
+/* The avatar creator fills a screen-high box and never scrolls inside. */
+.avatar app-avatar-creator {
+  height: clamp(400px, calc(100dvh - 312px), 820px);
+}
+/* A phone on its side is too short for the page and the creator: the creator then takes
+   exactly one screen, so scrolling to it shows all of it at once. */
+@media (max-height: 500px) {
+  .avatar app-avatar-creator {
+    height: calc(100dvh - 16px);
+    min-height: 300px;
+  }
+}

@@ -1,11 +1,25 @@
 import {
-  AVATAR_CREATURES,
+  AVATAR_BOTTOMS,
+  AVATAR_CAPES,
+  AVATAR_DRAGONS,
+  AVATAR_FIGURES,
+  AVATAR_GLASSES,
+  AVATAR_HAIRS,
   AVATAR_HATS,
+  AVATAR_HELD,
+  AVATAR_KINDS,
+  AVATAR_SHOES,
+  AVATAR_TOPS,
+  AVATAR_WINGS,
   COLOURS,
+  FIRST_AVATAR_CREATURES,
+  FIRST_AVATAR_HATS,
   GENDERS,
   GROUP_KINDS,
   SAVE_KEY_PATTERN,
   type Avatar,
+  type FirstAvatar,
+  type StoredAvatar,
   type Colour,
   type Gender,
   type GroupKind,
@@ -69,28 +83,106 @@ function intIn(value: unknown, min: number, max: number, code: string): number |
   throw badRequest(code);
 }
 
-export function parseAvatar(value: unknown): Avatar | null {
+const isIn = (list: readonly string[], value: unknown): value is string =>
+  typeof value === 'string' && list.includes(value);
+const isColour = (value: unknown): value is string =>
+  typeof value === 'string' && HEX_COLOUR.test(value);
+
+/** The parts every avatar has, and their lists. */
+const AVATAR_CHOICES = {
+  kind: AVATAR_KINDS,
+  figure: AVATAR_FIGURES,
+  hair: AVATAR_HAIRS,
+  glasses: AVATAR_GLASSES,
+  top: AVATAR_TOPS,
+  bottom: AVATAR_BOTTOMS,
+  shoes: AVATAR_SHOES,
+  hat: AVATAR_HATS,
+  wings: AVATAR_WINGS,
+  dragon: AVATAR_DRAGONS,
+} as const;
+const AVATAR_COLOURS = [
+  'skin',
+  'eyes',
+  'hairColour',
+  'topColour',
+  'bottomColour',
+  'shoesColour',
+  'wingColour',
+  'dragonColour',
+] as const;
+/**
+ * Parts added after the first child avatars: a client a little older may leave them out, and
+ * gets these (no cape, no gear, empty hands; a cape colour like the top's).
+ */
+const AVATAR_LATER = { cape: 'none', gear: false, held: 'none' } as const;
+
+/**
+ * An avatar as clients send it: the child they made (every part from its list, colours as
+ * `#rrggbb`, stored lower case), or a first-version creature avatar from a client that is not
+ * updated yet, kept as it is (clients turn it into a new one when they read it).
+ */
+export function parseAvatar(value: unknown): StoredAvatar | null {
   if (value === null) return null;
   if (!isObject(value)) throw badRequest('invalid_avatar');
-  const { creature, body, accent, hat } = value;
+  const avatar = value['v'] === 2 ? childAvatar(value) : firstAvatar(value);
+  if (bytes(JSON.stringify(avatar)) > MAX_AVATAR_BYTES) throw badRequest('invalid_avatar');
+  return avatar;
+}
+
+function childAvatar(value: Record<string, unknown>): Avatar {
+  const choices = Object.fromEntries(
+    Object.entries(AVATAR_CHOICES).map(([part, list]) => {
+      if (!isIn(list, value[part])) throw badRequest('invalid_avatar');
+      return [part, value[part]];
+    }),
+  );
+  const colours = Object.fromEntries(
+    AVATAR_COLOURS.map((part) => {
+      const colour = value[part];
+      if (!isColour(colour)) throw badRequest('invalid_avatar');
+      return [part, colour.toLowerCase()];
+    }),
+  );
+  const { cape = AVATAR_LATER.cape, capeColour = value['topColour'] } = value;
+  const { gear = AVATAR_LATER.gear, held = AVATAR_LATER.held, freckles } = value;
   if (
-    !(AVATAR_CREATURES as readonly unknown[]).includes(creature) ||
-    !(AVATAR_HATS as readonly unknown[]).includes(hat) ||
-    typeof body !== 'string' ||
-    !HEX_COLOUR.test(body) ||
-    typeof accent !== 'string' ||
-    !HEX_COLOUR.test(accent)
+    typeof freckles !== 'boolean' ||
+    typeof gear !== 'boolean' ||
+    !isIn(AVATAR_CAPES, cape) ||
+    !isIn(AVATAR_HELD, held) ||
+    !isColour(capeColour)
   ) {
     throw badRequest('invalid_avatar');
   }
-  const avatar = {
-    creature: creature as Avatar['creature'],
+  return {
+    v: 2,
+    ...choices,
+    ...colours,
+    freckles,
+    cape,
+    capeColour: capeColour.toLowerCase(),
+    gear,
+    held,
+  } as Avatar;
+}
+
+function firstAvatar(value: Record<string, unknown>): FirstAvatar {
+  const { creature, body, accent, hat } = value;
+  if (
+    !isIn(FIRST_AVATAR_CREATURES, creature) ||
+    !isIn(FIRST_AVATAR_HATS, hat) ||
+    !isColour(body) ||
+    !isColour(accent)
+  ) {
+    throw badRequest('invalid_avatar');
+  }
+  return {
+    creature: creature as FirstAvatar['creature'],
     body: body.toLowerCase(),
     accent: accent.toLowerCase(),
-    hat: hat as Avatar['hat'],
+    hat: hat as FirstAvatar['hat'],
   };
-  if (bytes(JSON.stringify(avatar)) > MAX_AVATAR_BYTES) throw badRequest('invalid_avatar');
-  return avatar;
 }
 
 /** Profile fields as a request names them; `undefined` means "not given, leave as it is". */
@@ -103,7 +195,7 @@ export interface KidFields {
   readAloud?: boolean;
   birthMonth?: number | null;
   classYear?: number | null;
-  avatar?: Avatar | null;
+  avatar?: StoredAvatar | null;
 }
 
 const KID_FIELD_PARSERS: { [K in keyof KidFields]-?: (value: unknown) => KidFields[K] } = {

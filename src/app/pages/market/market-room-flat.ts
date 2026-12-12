@@ -11,6 +11,7 @@ import {
   TABLE_Z,
   WALL_Z,
 } from './market-room-layout';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /** Stage units: the SVG is 100 tall and `ROOM_ASPECT` times as wide. */
 const W = 100 * ROOM_ASPECT;
@@ -70,7 +71,7 @@ const ROOM = {
  */
 @Component({
   selector: 'app-market-room-flat',
-  imports: [Avatar],
+  imports: [AvatarPicturePipe, Avatar],
   template: `<svg [attr.viewBox]="'0 0 ' + room.width + ' 100'" aria-hidden="true">
     <rect class="wall" [attr.width]="room.width" [attr.height]="room.floorLine" />
     <rect
@@ -175,7 +176,7 @@ const ROOM = {
       [attr.width]="room.hero.size"
       [attr.height]="room.hero.size"
     >
-      <ui-avatar class="hero" [spec]="hero()" />
+      <ui-avatar class="hero" [spec]="hero()" [picture]="(hero() | avatarPicture)()" />
     </foreignObject>
   </svg>`,
   styles: `

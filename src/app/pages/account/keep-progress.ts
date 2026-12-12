@@ -15,13 +15,14 @@ import type { GroupKind } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { needsName } from '../../core/accounts/guest-saves';
 import { GuestUpgrade, type UpgradeOutcome } from '../../core/accounts/guest-upgrade';
-import { defaultAvatar } from '../../core/players/player-colours';
+import { avatarLook, defaultAvatar } from '../../core/players/player-colours';
 import type { PlayerProfile } from '../../core/players/player-storage';
 import { Players } from '../../core/players/players';
 import { accountTranslator, errorMessage } from './account-text';
 import { FreshPictures } from './fresh-pictures';
 import { loadable } from './loadable';
 import { PictureRow } from './picture-row';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /** Where the players go: a group's id, or `new:family` / `new:classroom` to make one. */
 type Destination = string;
@@ -42,7 +43,7 @@ const MAX_GROUP_NAME = 40;
  */
 @Component({
   selector: 'app-keep-progress',
-  imports: [Avatar, Icon, PictureRow, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, Icon, PictureRow, RouterLink],
   template: `@if (kept().length === 0) {
       <h1 id="keep-title">{{ title() }}</h1>
       <p class="lead">{{ t('keepLead') }}</p>
@@ -68,7 +69,10 @@ const MAX_GROUP_NAME = 40;
                       [attr.aria-describedby]="unready(guest) ? 'needs-' + guest.id : null"
                       (change)="toggle(guest.id)"
                     />
-                    <ui-avatar [spec]="guest.avatar ?? fallback(guest)" />
+                    <ui-avatar
+                      [spec]="guest.avatar ?? fallback(guest)"
+                      [picture]="(guest.avatar ?? fallback(guest) | avatarPicture)()"
+                    />
                     <span class="choice-text">
                       <strong>{{ guest.name || '…' }}</strong>
                       @if (unready(guest)) {
@@ -181,7 +185,10 @@ const MAX_GROUP_NAME = 40;
           @if (run.outcome.kind === 'ok') {
             <li class="panel">
               <div class="who">
-                <ui-avatar [spec]="run.outcome.kid.avatar ?? fallback(run.guest)" />
+                <ui-avatar
+                  [spec]="look(run.outcome.kid.avatar, run.guest)"
+                  [picture]="(look(run.outcome.kid.avatar, run.guest) | avatarPicture)()"
+                />
                 <div>
                   <p class="name">{{ run.outcome.kid.name }}</p>
                   <p>
@@ -424,6 +431,11 @@ export class KeepProgress {
 
   protected fallback(guest: PlayerProfile) {
     return defaultAvatar(guest.colour);
+  }
+
+  /** The kid's look as the account holds it, else the guest's colour. */
+  protected look(avatar: unknown, guest: PlayerProfile) {
+    return avatarLook(avatar, guest.colour);
   }
 
   protected unready(guest: PlayerProfile) {

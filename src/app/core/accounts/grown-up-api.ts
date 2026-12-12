@@ -1,5 +1,14 @@
 import { Service } from '@angular/core';
-import type { Avatar, Colour, Gender, GroupKind, Kid, Player, SaveDoc } from './accounts-api';
+import type {
+  Avatar,
+  Colour,
+  StoredAvatar,
+  Gender,
+  GroupKind,
+  Kid,
+  Player,
+  SaveDoc,
+} from './accounts-api';
 import { accountsFetch } from './accounts-http';
 
 /**
@@ -107,7 +116,7 @@ export interface LevelPlay {
 export interface KidOverview {
   readonly id: string;
   readonly name: string;
-  readonly avatar: Avatar | null;
+  readonly avatar: StoredAvatar | null;
   readonly seconds: number;
   readonly rounds: number;
   readonly stars: number;

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vite-plus/test';
 import { LocaleService } from '../locale';
+import { startingAvatar } from './avatar-spec';
 import { Hero, LUMI_AVATAR } from './hero';
 import { defaultAvatar } from './player-colours';
 import {
@@ -29,21 +30,16 @@ function heroFor(registry: Partial<PlayerRegistry>, player?: Partial<PlayerProfi
 
 describe('Hero', () => {
   it('is the player who plays, with their name, gender and avatar', () => {
-    const avatar = {
-      creature: 'dragon',
-      body: '#3e63dd',
-      accent: '#ffc53d',
-      hat: 'crown',
-    } as const;
+    const avatar = { ...startingAvatar('boy', 'rider'), hat: 'crown' } as const;
     const hero = heroFor({}, { gender: 'boy', avatar });
     expect(hero.name()).toBe('Mia');
     expect(hero.form()).toBe('boy');
     expect(hero.avatar()).toEqual(avatar);
-    expect(hero.creature()).toBe('dragon');
+    expect(hero.kind()).toBe('rider');
   });
 
   it('has no name in a trial, and plays as the trial avatar', () => {
-    const avatar = defaultAvatar('green', 'otter');
+    const avatar = defaultAvatar('green', 'rider');
     const hero = heroFor({ active: TRIAL, trialAvatar: avatar });
     expect(hero.name()).toBeNull();
     expect(hero.form()).toBe('you');

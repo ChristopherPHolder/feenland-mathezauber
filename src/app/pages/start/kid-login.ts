@@ -12,7 +12,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Avatar, Icon, LOGIN_PICTURES, LoginPicture } from '@feenland/ui';
+import { Avatar, Icon, LOGIN_PICTURES, LoginPicture, startingAvatar } from '@feenland/ui';
 import { PICTURE_PASSWORD_LENGTH } from '../../core/accounts/accounts-api';
 import { normaliseUsername } from '../../core/accounts/login-card';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
@@ -21,6 +21,7 @@ import { LocaleService } from '../../core/locale';
 import { safeNext } from '../../core/players/player-guard';
 import { BringStars } from './bring-stars';
 import { CardScanner, canScanCards } from './card-scanner';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
 
@@ -34,7 +35,7 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
  */
 @Component({
   selector: 'app-kid-login',
-  imports: [Avatar, BringStars, CardScanner, Icon, LoginPicture, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, BringStars, CardScanner, Icon, LoginPicture, RouterLink],
   template: `<section class="login" aria-labelledby="login-title">
     <div class="top">
       @if (step() === 'bring') {
@@ -97,7 +98,10 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
     } @else {
       <div class="hello">
         @if (rosterKid(); as kid) {
-          <ui-avatar [spec]="kid.avatar ?? fallbackAvatar" />
+          <ui-avatar
+            [spec]="kid.avatar ?? fallbackAvatar"
+            [picture]="(kid.avatar ?? fallbackAvatar | avatarPicture)()"
+          />
         }
         <div>
           <h1 id="login-title" tabindex="-1" #picturesTitle>
@@ -166,12 +170,7 @@ export class KidLogin {
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   protected readonly pictures = LOGIN_PICTURES;
   protected readonly slots = Array.from({ length: PICTURE_PASSWORD_LENGTH }, (_, n) => n);
-  protected readonly fallbackAvatar = {
-    creature: 'fairy',
-    body: '#9ee6c0',
-    accent: '#f2c65a',
-    hat: 'none',
-  } as const;
+  protected readonly fallbackAvatar = startingAvatar('girl');
   protected readonly next = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((query) => safeNext(query.get('next')))),
     { initialValue: '/' },

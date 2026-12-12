@@ -1,5 +1,5 @@
 import type {
-  Avatar,
+  StoredAvatar,
   Colour,
   Gender,
   GroupKind,
@@ -40,10 +40,10 @@ export type GroupRole = 'owner' | 'co-owner';
 export const iso = (ms: number) => new Date(ms).toISOString();
 export const isoOrNull = (ms: number | null) => (ms === null ? null : iso(ms));
 
-function avatarOf(stored: string | null): Avatar | null {
+function avatarOf(stored: string | null): StoredAvatar | null {
   if (!stored) return null;
   try {
-    return JSON.parse(stored) as Avatar;
+    return JSON.parse(stored) as StoredAvatar;
   } catch {
     return null;
   }

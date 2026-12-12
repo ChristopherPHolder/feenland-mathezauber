@@ -14,6 +14,7 @@ import {
   type PlayerField,
   PlayerFieldView,
 } from './player-field';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 const STEPS: readonly PlayerField[] = ['name', 'age', 'gender', 'colour', 'avatar'];
 
@@ -27,8 +28,12 @@ const STEPS: readonly PlayerField[] = ['name', 'age', 'gender', 'colour', 'avata
  */
 @Component({
   selector: 'app-new-player',
-  imports: [Avatar, Icon, PlayerFieldView, RouterLink],
-  template: `<section class="steps" aria-labelledby="step-title">
+  imports: [AvatarPicturePipe, Avatar, Icon, PlayerFieldView, RouterLink],
+  template: `<section
+    class="steps"
+    [class.is-avatar]="step() === 'avatar'"
+    aria-labelledby="step-title"
+  >
     <div class="top">
       @if (index() === 0) {
         <a class="ui-pill" routerLink="/start" [queryParams]="nextQuery()"
@@ -45,7 +50,11 @@ const STEPS: readonly PlayerField[] = ['name', 'age', 'gender', 'colour', 'avata
           <span class="dot" [class.is-done]="n <= index()" aria-hidden="true"></span>
         }
       </p>
-      <ui-avatar class="mini" [spec]="draft().avatar" />
+      <ui-avatar
+        class="mini"
+        [spec]="draft().avatar"
+        [picture]="(draft().avatar | avatarPicture)()"
+      />
     </div>
     @if (setUp() && index() === 0) {
       <p class="kept">{{ t('keptStars') }}</p>

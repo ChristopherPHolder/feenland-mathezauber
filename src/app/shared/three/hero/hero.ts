@@ -1,67 +1,70 @@
-import type { AvatarCreature, AvatarSpec } from '@feenland/ui';
+import type { AvatarKind, AvatarSpec } from '@feenland/ui';
 import { Group, type Mesh } from 'three';
+import { DragonModel } from '../dragons/dragon-model';
+import { disposeTree } from '../stage';
 import type { Kit } from '../toy-kit';
-import { buildDragon } from './dragon';
-import { buildFairy } from './fairy';
-import { buildHat, clipped } from './hats';
-import { buildOtter } from './otter';
-import { type CreatureParts, type Gesture, type HeroGesture, lookOf } from './parts';
-import { buildUnicorn } from './unicorn';
+import { buildBuddy, seat } from './person/buddy';
+import { buildPerson, type Person } from './person/person';
 
 /**
- * The hero in 3D: the player's avatar (issue #514) as a creature that walks, flies and waves in
- * a game's world. Every creature has the same rig, about 1.45 tall with its feet at the origin
- * and facing +z, so a world poses a fairy, a unicorn, a dragon or an otter alike:
+ * What the hero does this frame, as a world asks for it: reach for the till, wave hello, cheer
+ * after a sale, shrug after a slip, carry the basket.
+ */
+export interface HeroGesture {
+  /** Carrying what is in `hold` (the market basket) in the −x hand. */
+  readonly carry?: boolean;
+  /** 0 to 1: reaching for something in front, on the −x side (the till drawer). */
+  readonly reach?: number;
+  /** 0 to 1: a hello. */
+  readonly wave?: number;
+  /** 0 to 1: a big happy cheer. */
+  readonly cheer?: number;
+  /** 0 to 1: a kind shrug after a slip. */
+  readonly shrug?: number;
+  /** How fast the hero travels, in world units a second. */
+  readonly speed?: number;
+}
+
+type Gesture = Required<HeroGesture>;
+
+/**
+ * The hero in 3D: the player's avatar (issue #514), the child they made, in a game's world.
+ * About 1.45 tall with the feet at the origin, facing +z:
  *
  * - move `root` round the world and turn it; bob `body`, turn `head`;
- * - say what the hero does with `gesture` (carry, reach, wave, cheer, shrug, travel), and each
- *   creature does it its own way: a fairy waves a hand, a unicorn lifts and paws a forehoof;
- * - carry things in `hold`: in front of the −x hand, or on a unicorn's back;
- * - call `animate` every frame: it poses the gesture, wings flutter or flap, tails swish.
+ * - say what the hero does with `gesture`, and carry things in `hold` (in front of the −x hand);
+ * - call `animate` every frame: it poses the gesture, blinks, flutters the wings.
  *
- * Fairies and dragons fly; a unicorn and an otter ride a little cloud, so every hero can float
- * wherever Lumi used to. The unicorn is a real little horse on four legs, the race pony's shape
- * (`shared/three/horse`). Shapes come from the world's `Kit` and are baked per look, so two
- * heroes in one world share them and the kit frees them with the world.
+ * A fairy flies on her wings. A dragon rider rides a little cloud with their baby dragon flying
+ * beside them. Shapes come from the world's `Kit` and are shared between heroes of one world;
+ * `dispose` frees only what the kit does not own (the hatchling).
  */
 export interface HeroModel {
-  readonly creature: AvatarCreature;
+  readonly kind: AvatarKind;
   readonly root: Group;
   readonly body: Group;
   readonly head: Group;
   /** Where carried things go: put a basket here. */
   readonly hold: Group;
-  /** The cloud a walker rides, or null for a flyer. */
+  /** The cloud a rider rides, or null for a fairy. */
   readonly cloud: Mesh | null;
   readonly flies: boolean;
-  /** Walks on four legs (the unicorn), so it shows its side best and turns to travel. */
-  readonly fourLegged: boolean;
   /** What the hero does from now on, until the next gesture; parts left out go back to rest. */
   gesture(gesture: HeroGesture): void;
   /**
-   * Moves what the creature moves by itself, at scene time `t`, and poses the gesture: `lively`
+   * Moves what the hero moves by itself, at scene time `t`, and poses the gesture: `lively`
    * (0 to 1) beats faster for a visit or a cheer; `calm` holds everything still.
    */
   animate(t: number, calm: boolean, lively?: number): void;
-  /** Sits astride something (a unicorn lies down on it), without the cloud: a rider. */
+  /** Sits astride something, hips at the origin, without the cloud or the hatchling: a rider. */
   sit(): void;
+  /** Frees what the world's kit does not own. Call it when the hero leaves the world. */
+  dispose(): void;
 }
-
-/** A person's arms hang down by their sides, a little out. */
-const ARMS_DOWN = { forward: 0, out: 0.25 };
 
 const REST: Gesture = { carry: false, reach: 0, wave: 0, cheer: 0, shrug: 0, speed: 0 };
 
-const BUILDERS: Readonly<
-  Record<AvatarCreature, (kit: Kit, look: ReturnType<typeof lookOf>) => CreatureParts>
-> = {
-  fairy: buildFairy,
-  unicorn: buildUnicorn,
-  dragon: buildDragon,
-  otter: buildOtter,
-};
-
-/** A puffy cloud for a walker to ride, about 0.7 across, its top at y = 0. */
+/** A puffy cloud for a rider to ride, about 0.7 across, its top at y = 0. */
 function buildCloud(kit: Kit): Mesh {
   return kit.bake('hero-cloud', () => {
     const g = new Group();
@@ -86,8 +89,7 @@ function buildCloud(kit: Kit): Mesh {
 /**
  * The hero as a rider, `scale` times life size, seated with their hips at the origin and
  * facing −z (the way a race pony runs): add it to the pony's saddle. Hands reach forward to the
- * mane; a `cheer` gesture throws them up. A unicorn lies on the saddle with its legs folded
- * and tosses its head for the cheer.
+ * mane; a `cheer` gesture throws them up.
  */
 export function buildRider(kit: Kit, spec: AvatarSpec, scale: number): HeroModel {
   const hero = buildHero(kit, spec);
@@ -99,122 +101,123 @@ export function buildRider(kit: Kit, spec: AvatarSpec, scale: number): HeroModel
 }
 
 export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
-  const creature = BUILDERS[spec.creature] ? spec.creature : 'fairy';
-  const parts = BUILDERS[creature](kit, lookOf(spec));
+  const person = buildPerson(kit, spec);
   const root = new Group();
-  root.add(parts.body);
+  root.add(person.body);
+  const flies = spec.kind === 'fairy';
 
-  const hat = buildHat(kit, spec.hat);
-  if (hat) {
-    if (clipped(spec.hat)) {
-      hat.position.copy(parts.clip);
-      hat.rotation.set(...(parts.clipTurn ?? [-0.2, 0.5, -0.3]));
-    } else {
-      hat.position.copy(parts.hat.at);
-      hat.scale.setScalar(parts.hat.scale);
-      hat.rotation.set(-parts.hat.tip, parts.hat.turn ?? 0, 0.08);
-    }
-    parts.head.add(hat);
+  const hold = new Group();
+  hold.position.set(-0.13, 0.62, 0.26);
+  person.body.add(hold);
+
+  const cloud = flies ? null : buildCloud(kit);
+  if (cloud) root.add(cloud);
+  let buddy: DragonModel | null = flies ? null : buildBuddy(spec);
+  if (buddy) {
+    buddy.root.scale.setScalar(0.32);
+    root.add(buddy.root);
   }
 
-  let hold = parts.hold;
-  if (!hold) {
-    hold = new Group();
-    hold.position.set(-0.13, 0.62, 0.26);
-    parts.body.add(hold);
-  }
-
-  const cloud = parts.flies ? null : buildCloud(kit);
-  if (cloud) {
-    cloud.scale.z = parts.cloudLength ?? 1;
-    root.add(cloud);
-  }
-
-  const half = parts.wings.length / 2;
-  const { tail, wings, arms, motion } = parts;
   let gesture = REST;
   let riding = false;
-  /** A hand's arm: carrying, reaching for the till, shrugging or cheering. */
-  const posePerson = (t: number, calm: boolean) => {
+  let cheering = false;
+  const pose = (t: number, calm: boolean) => {
     const { carry, reach, wave, cheer, shrug } = gesture;
+    const [left, right] = person.arms as [Group, Group];
+    const [leftElbow, rightElbow] = person.elbows as [Group, Group];
     if (riding) {
       // Holding on to the mane, or both arms up and waving.
-      arms.forEach((arm, index) => {
+      person.arms.forEach((arm, index) => {
         const side = index ? 1 : -1;
         const waggle = cheer && !calm ? Math.sin(t * 9 + index) * 0.25 * cheer : 0;
-        arm.rotation.set(-1.15 * (1 - cheer), 0, side * (0.3 + cheer * 2.2 + waggle));
+        arm.rotation.set(-0.95 * (1 - cheer), 0, side * (0.2 + cheer * 2.3 + waggle));
       });
+      for (const elbow of person.elbows) elbow.rotation.x = -0.6 * (1 - cheer) - 0.15;
       return;
     }
-    // Any gesture lifts the arm out of its rest (an otter's paws held up at its chest).
-    const { forward, out } = parts.restArms ?? ARMS_DOWN;
+    // The −x arm carries, reaches for the till, shrugs or cheers.
     const busy = Math.min(1, reach + shrug + cheer);
-    if (carry) arms[0].rotation.set(-0.7, 0, -0.15);
-    else
-      arms[0].rotation.set(
-        -forward * (1 - busy) - reach * 0.5,
-        0,
-        -out - reach * 0.9 - shrug * 0.9 - cheer * 2.4,
-      );
+    if (carry) {
+      left.rotation.set(-0.45, 0, -0.12);
+      leftElbow.rotation.x = -1.05;
+    } else {
+      left.rotation.set(-reach * 0.9, 0, -0.14 - reach * 0.5 - shrug * 0.9 - cheer * 2.5);
+      leftElbow.rotation.x = -0.12 - shrug * 0.9 - reach * 0.25 + busy * 0.05;
+    }
+    // The +x arm waves, shrugs or cheers.
     const joy = Math.max(wave, cheer);
-    const waggle = calm ? 0 : Math.sin(t * 9) * 0.25 * joy;
-    arms[1].rotation.x = -forward * (1 - Math.min(1, joy + shrug));
-    arms[1].rotation.z = out + wave * 2.05 + shrug * 0.9 + cheer * 2.15 + waggle;
+    const waggle = calm ? 0 : Math.sin(t * 9) * 0.28 * joy;
+    // A fairy with a wand holds it up in front of her when the hand is free.
+    const wand = person.wandHand ? 1 - Math.min(1, joy + shrug) : 0;
+    right.rotation.x = -shrug * 0.15 - wand * 0.35;
+    right.rotation.z = 0.14 + wave * 2.3 + shrug * 0.9 + cheer * 2.3 + waggle;
+    rightElbow.rotation.x = -0.12 - wave * 0.55 - shrug * 0.9 - wand * 1.1;
   };
+  // A fairy flying lets her legs trail a little, one knee bent.
+  const dangle = (t: number, calm: boolean) => {
+    if (riding) return;
+    const kick = flies && !calm ? Math.sin(t * 2.4) * 0.08 : 0;
+    person.legs[0]!.rotation.x = flies ? 0.12 + kick : 0;
+    person.legs[1]!.rotation.x = flies ? -0.05 - kick : 0;
+    person.knees[0]!.rotation.x = flies ? 0.35 + kick : 0;
+    person.knees[1]!.rotation.x = flies ? 0.15 : 0;
+  };
+
   return {
-    creature,
+    kind: spec.kind,
     root,
-    body: parts.body,
-    head: parts.head,
+    body: person.body,
+    head: person.head,
     hold,
     cloud,
-    flies: parts.flies,
-    fourLegged: !!motion,
+    flies,
     gesture(next) {
       gesture = { ...REST, ...next };
     },
     animate(t, calm, lively = 0) {
-      if (motion) motion.pose(gesture, t, calm, lively, riding);
-      else posePerson(t, calm);
-      if (creature === 'dragon') {
-        // Big slow beats from the shoulders.
-        const beat = calm ? 0.15 : 0.45 * Math.sin(t * (5 + 4 * lively));
-        wings.forEach((wing, index) => {
-          const side = index < half ? -1 : 1;
-          wing.rotation.y = side * (0.45 + beat);
-          wing.rotation.z = side * beat * 0.25;
-        });
-      } else {
-        // A fairy's quick flutter.
-        const flap = calm ? 0.2 : 0.35 * Math.sin(t * (14 + 8 * lively));
-        wings.forEach((wing, index) => {
-          wing.rotation.y = (index < half ? -1 : 1) * (0.5 + flap);
-        });
-      }
-      if (tail) {
-        tail.rotation.y = calm ? 0 : Math.sin(t * (2.2 + 5 * lively)) * (0.22 + 0.25 * lively);
-        // An otter paddles with its tail.
-        if (creature === 'otter') tail.rotation.x = calm ? 0 : Math.sin(t * 3.1) * 0.15;
-      }
+      pose(t, calm);
+      dangle(t, calm);
+      const look = calm
+        ? { x: 0, y: 0 }
+        : { x: Math.sin(t * 0.37) * 0.4, y: Math.sin(t * 0.23) * 0.25 };
+      person.live(t, calm, Math.max(gesture.cheer, gesture.wave * 0.5), look);
+      // A fairy's quick flutter.
+      const flap = calm ? 0 : 0.32 * Math.sin(t * (14 + 8 * lively));
+      person.wings.forEach((wing, index) => {
+        wing.rotation.y = (index < 2 ? -1 : 1) * (0.45 + flap);
+      });
       if (cloud) {
         cloud.position.y = calm ? 0 : Math.sin(t * 1.7 + 1) * 0.02;
         cloud.rotation.y = calm ? 0 : Math.sin(t * 0.4) * 0.15;
+      }
+      if (buddy) {
+        // The hatchling flies beside the rider's shoulder, bobbing and looking about.
+        buddy.root.position.set(
+          0.42 + (calm ? 0 : Math.sin(t * 0.9) * 0.04),
+          0.95 + (calm ? 0 : Math.sin(t * 2.2) * 0.05),
+          0.05,
+        );
+        buddy.root.rotation.y = -0.5;
+        // It hops once at the start of each cheer.
+        if (gesture.cheer > 0.5 && !cheering && !calm) buddy.cheer(t);
+        cheering = gesture.cheer > 0.5 || (cheering && gesture.cheer > 0.2);
+        buddy.update(t, true, calm);
       }
     },
     sit() {
       riding = true;
       if (cloud) cloud.visible = false;
-      let seat: number;
-      if (motion) seat = motion.sit();
-      else {
-        parts.legs.forEach((leg, index) => {
-          const side = index ? 1 : -1;
-          leg.rotation.set(-1.35, 0, side * 0.35);
-        });
-        seat = parts.legs[0].position.y;
-      }
+      if (buddy) buddy.root.visible = false;
+      seat(person);
       // The seat sits on the root's origin, whatever the rider is scaled to.
-      parts.body.position.y = -seat;
+    },
+    dispose() {
+      if (!buddy) return;
+      buddy.root.removeFromParent();
+      disposeTree(buddy.root);
+      buddy = null;
     },
   };
 }
+
+export type { Person };

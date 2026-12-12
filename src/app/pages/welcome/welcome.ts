@@ -16,6 +16,7 @@ import { STAGES } from '../../core/dragons/dragons';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { hatcheryText } from '../../core/dragons/hatchery-messages';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 const playLabels: Readonly<Record<string, MessageKey>> = {
   'fairy-defense': 'fairyPlay',
   crocodile: 'crocodilePlay',
@@ -40,12 +41,25 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
 };
 @Component({
   selector: 'app-welcome',
-  imports: [Avatar, RouterLink, TreasureOpening, Icon, Emblem, EggIcon, DragonFace],
+  imports: [
+    AvatarPicturePipe,
+    Avatar,
+    RouterLink,
+    TreasureOpening,
+    Icon,
+    Emblem,
+    EggIcon,
+    DragonFace,
+  ],
   template: ` <section class="home" aria-labelledby="welcome-title">
     <app-treasure-opening>
       <header>
         @if (hello(); as hello) {
-          <p class="hello"><ui-avatar [spec]="hello.avatar" />{{ hello.text }}</p>
+          <p class="hello">
+            <ui-avatar [spec]="hello.avatar" [picture]="(hello.avatar | avatarPicture)()" />{{
+              hello.text
+            }}
+          </p>
         }
         <p class="greeting">{{ i.t('welcome') }}</p>
         <h1 id="welcome-title">Feenland <span>Mathezauber</span></h1>
