@@ -536,6 +536,43 @@ main.focused-game {
 .player-chip:hover {
   background: var(--cream);
 }
+/* Beside the chip: the way for parents and teachers to /account. */
+.grown-ups-chip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffffffb3;
+  box-shadow: var(--shadow-rest);
+  color: var(--muted);
+}
+.grown-ups-chip ui-icon {
+  width: 22px;
+  height: 22px;
+}
+.grown-ups-chip:hover {
+  background: var(--cream);
+}
+/* A phone has no room beside the five nav pills and the chip: grown-ups go through the chip's
+   "Who's playing?", which links to /account. */
+@media (max-width: 520px) {
+  .grown-ups-chip {
+    display: none;
+  }
+}
+/* Printing (the grown-ups' login cards): only the page itself. */
+@media print {
+  app-root > .site-header,
+  app-root > footer {
+    display: none;
+  }
+  :root,
+  body {
+    background: #fff;
+  }
+}
 @media (max-width: 1100px) {
   .player-chip {
     padding-right: 3px;

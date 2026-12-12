@@ -1,0 +1,104 @@
+<h1>{{ t('overviewTitle', { group: group.value()?.name ?? '' }) }}</h1>
+<p class="lead">{{ t('overviewLead') }}</p>
+<fieldset class="periods">
+  <legend>{{ t('periodLabel') }}</legend>
+  @for (period of periods; track period) {
+    <label>
+      <input type="radio" name="period" [checked]="days() === period" (change)="days.set(period)" />
+      <span>{{ t('days', { n: period }) }}</span>
+    </label>
+  }
+</fieldset>
+@if (overview.error(); as error) {
+  <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
+} @else if (overview.isLoading() && !overview.hasValue()) {
+  <p class="loading" role="status">{{ t('loading') }}</p>
+}
+@if (overview.hasValue()) {
+  <div class="table-wrap" tabindex="0" role="region" aria-labelledby="overview-caption">
+    <table class="kids">
+      <caption id="overview-caption">
+        {{
+          t('tableCaption', { n: days() })
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('colKid') }}</th>
+          <th scope="col">{{ t('colTime') }}</th>
+          <th scope="col">{{ t('colRounds') }}</th>
+          <th scope="col">{{ t('colStars') }}</th>
+          <th scope="col">{{ t('colLevels') }}</th>
+          <th scope="col">{{ t('colLast') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (kid of kids(); track kid.id) {
+          <tr>
+            <th scope="row">
+              <span class="kid">
+                <ui-avatar [spec]="avatarOf(kid)" />
+                <span>{{ kid.name }}</span>
+              </span>
+            </th>
+            <td [attr.data-label]="t('colTime')">{{ minutes(kid.seconds) }}</td>
+            <td [attr.data-label]="t('colRounds')">{{ number(kid.rounds) }}</td>
+            <td [attr.data-label]="t('colStars')">★ {{ number(kid.stars) }}</td>
+            <td [attr.data-label]="t('colLevels')">{{ number(kid.levels.length) }}</td>
+            <td [attr.data-label]="t('colLast')">
+              {{ kid.levels.length ? date(kid.levels[0]?.lastPlayedAt) : t('noRounds') }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @for (kid of kids(); track kid.id) {
+    @if (kid.levels.length > 0) {
+      <details class="levels">
+        <summary>{{ t('levelsOf', { name: kid.name }) }}</summary>
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="t('levelsOf', { name: kid.name })"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ t('colLevel') }}</th>
+                <th scope="col">{{ t('colRounds') }}</th>
+                <th scope="col">{{ t('colTime') }}</th>
+                <th scope="col">{{ t('colRight') }}</th>
+                <th scope="col">{{ t('colMistakes') }}</th>
+                <th scope="col">{{ t('colBest') }}</th>
+                <th scope="col">{{ t('colLast') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (play of kid.levels; track play.game + play.level) {
+                <tr>
+                  <th scope="row">
+                    <span class="game">{{ gameName(play) }}<span class="sr-only">: </span></span>
+                    <span>{{ levelName(play) }}</span>
+                  </th>
+                  <td [attr.data-label]="t('colRounds')">{{ number(play.rounds) }}</td>
+                  <td [attr.data-label]="t('colTime')">{{ minutes(play.seconds) }}</td>
+                  <td [attr.data-label]="t('colRight')">{{ number(play.correct) }}</td>
+                  <td [attr.data-label]="t('colMistakes')">{{ number(play.mistakes) }}</td>
+                  <td [attr.data-label]="t('colBest')">
+                    <span aria-hidden="true"
+                      >{{ '★'.repeat(play.bestStars) }}{{ '☆'.repeat(3 - play.bestStars) }}</span
+                    >
+                    <span class="sr-only">{{ t('starsOf', { n: play.bestStars }) }}</span>
+                  </td>
+                  <td [attr.data-label]="t('colLast')">{{ date(play.lastPlayedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    }
+  }
+}

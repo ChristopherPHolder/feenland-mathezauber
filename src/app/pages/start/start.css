@@ -75,6 +75,34 @@ h1 {
   outline: 3px solid var(--focus);
   outline-offset: 5px;
 }
+.grown-ups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small) var(--space-medium);
+  align-items: center;
+  margin-top: var(--space-small);
+  padding-top: var(--space-medium);
+  border-top: 2px solid #d8e4ec;
+}
+.grown-ups .button {
+  justify-content: flex-start;
+  min-height: 56px;
+  padding: 10px 22px;
+  text-align: left;
+}
+.grown-ups .label strong {
+  font-size: 18px;
+}
+.grown-ups .label small {
+  color: var(--muted);
+}
+.grown-up-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 17px;
+  font-weight: 600;
+}
 .players {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

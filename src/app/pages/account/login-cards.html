@@ -1,0 +1,61 @@
+<div class="screen-only">
+  <h1>{{ t('cardsTitle', { group: group.value()?.name ?? '' }) }}</h1>
+  <p class="lead">{{ t('cardsHelp') }}</p>
+  @if (only().length > 0) {
+    <p>
+      {{ t('cardsNew') }}
+      <a class="text-link" [routerLink]="['/account/groups', groupId(), 'cards']">{{
+        t('cardsAll')
+      }}</a>
+    </p>
+  }
+  @if (failure(); as failure) {
+    <p class="alert" role="alert">{{ t(failure) }}</p>
+  }
+  <button type="button" class="button primary print" (click)="print()">{{ t('print') }}</button>
+</div>
+@if (group.error(); as error) {
+  <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
+} @else if (!group.hasValue()) {
+  <p class="loading" role="status">{{ t('loading') }}</p>
+}
+<ul class="cards">
+  @for (card of cards(); track card.kid.id) {
+    <li class="card">
+      <div class="who">
+        <ui-avatar [spec]="card.kid.avatar ?? fallback(card.kid)" />
+        <div>
+          <p class="name">{{ card.kid.name }}</p>
+          <p class="username-line">
+            <span class="label">{{ t('usernameLabel') }}</span>
+            <span class="username">{{ card.kid.username }}</span>
+          </p>
+        </div>
+      </div>
+      <div class="login">
+        <figure class="qr">
+          <app-qr-code
+            [text]="card.url"
+            [label]="t('qrLabel', { username: card.kid.username ?? '' })"
+          />
+          <figcaption>{{ t('cardScan') }}</figcaption>
+        </figure>
+        <div class="pictures">
+          <p class="label">{{ t('cardPictures') }}</p>
+          @if (card.pictures; as pictures) {
+            <app-picture-row [pictures]="pictures" />
+          } @else {
+            <p class="missing">{{ t('cardPicturesMissing') }}</p>
+            <button
+              type="button"
+              class="button secondary small screen-only"
+              (click)="newPictures(card.kid)"
+            >
+              {{ t('newPicturesFor', { name: card.kid.name }) }}
+            </button>
+          }
+        </div>
+      </div>
+    </li>
+  }
+</ul>
