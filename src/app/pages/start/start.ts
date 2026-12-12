@@ -160,6 +160,11 @@ export class Start {
   );
   protected readonly nextQuery = computed(() => (this.next() === '/' ? {} : { next: this.next() }));
 
+  constructor() {
+    // A classroom device shows the class list it last saw, then the current one.
+    if (this.accounts.classroom()) void this.accounts.refreshRoster();
+  }
+
   protected t(key: PlayerMessageKey, values: Record<string, string | number> = {}) {
     return playerText(this.i.locale(), key, values);
   }

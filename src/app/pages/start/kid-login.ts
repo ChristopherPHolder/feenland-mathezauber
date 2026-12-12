@@ -102,24 +102,36 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
           </p>
         </div>
       </div>
-      <ol
-        class="slots"
-        [class.is-shaking]="shake()"
-        [attr.aria-label]="t('picturesFor', { username: username() })"
-      >
-        @for (slot of slots; track slot) {
-          <li [class.is-filled]="chosen()[slot] !== undefined">
-            @if (chosen()[slot] !== undefined) {
-              <ui-login-picture
-                [picture]="pictures[chosen()[slot]!]!"
-                [label]="t(pictures[chosen()[slot]!]!)"
-              />
-            } @else {
-              <span class="sr-only">{{ t('pictureSlot', { n: slot + 1 }) }}</span>
-            }
-          </li>
-        }
-      </ol>
+      <div class="tray">
+        <ol
+          class="slots"
+          [class.is-shaking]="shake()"
+          [attr.aria-label]="t('picturesFor', { username: username() })"
+        >
+          @for (slot of slots; track slot) {
+            <li [class.is-filled]="chosen()[slot] !== undefined">
+              @if (chosen()[slot] !== undefined) {
+                <ui-login-picture
+                  [picture]="pictures[chosen()[slot]!]!"
+                  [label]="t(pictures[chosen()[slot]!]!)"
+                />
+              } @else {
+                <span class="sr-only">{{ t('pictureSlot', { n: slot + 1 }) }}</span>
+              }
+            </li>
+          }
+        </ol>
+        <button
+          type="button"
+          class="undo"
+          [disabled]="!chosen().length || busy()"
+          [attr.aria-label]="t('undo')"
+          (click)="undo()"
+        >
+          <ui-icon kind="back" />
+        </button>
+      </div>
+      <p class="feedback" role="alert">{{ problemText() }}</p>
       <p class="sr-only" role="status">{{ t('picturesChosen', { n: chosen().length }) }}</p>
       <div class="pad" role="group" aria-labelledby="login-title">
         @for (picture of pictures; track picture; let id = $index) {
@@ -133,17 +145,6 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
             <ui-login-picture [picture]="picture" />
           </button>
         }
-      </div>
-      <div class="below">
-        <button
-          type="button"
-          class="button secondary"
-          [disabled]="!chosen().length || busy()"
-          (click)="undo()"
-        >
-          <ui-icon kind="back" />{{ t('undo') }}
-        </button>
-        <p class="problem" role="alert">{{ problemText() }}</p>
       </div>
     }
   </section>`,

@@ -142,6 +142,7 @@ export class PlayerAccounts {
   async pairDevice(token: string): Promise<'ok' | 'invalid' | 'offline'> {
     const result = await this.client.roster(token);
     if (!result.ok) return result.status === 0 ? 'offline' : 'invalid';
+    if (!result.value?.group) return 'invalid';
     this.saveClassroom({ token, ...rosterOf(result.value) });
     return 'ok';
   }
@@ -151,8 +152,11 @@ export class PlayerAccounts {
     const device = this.classroomState();
     if (!device) return;
     const result = await this.client.roster(device.token);
-    if (result.ok) this.saveClassroom({ token: device.token, ...rosterOf(result.value) });
-    else if (result.status === 401) this.saveClassroom(null);
+    if (!result.ok) {
+      if (result.status === 401) this.saveClassroom(null);
+      return;
+    }
+    if (result.value?.group) this.saveClassroom({ token: device.token, ...rosterOf(result.value) });
   }
 
   forgetDevice() {

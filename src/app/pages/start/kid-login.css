@@ -68,6 +68,7 @@ h1:focus {
   display: flex;
   align-items: center;
   gap: var(--space-medium);
+  margin-bottom: var(--space-medium);
 }
 .hello ui-avatar {
   width: 88px;
@@ -96,10 +97,15 @@ h1:focus {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
+.tray {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 .slots {
   display: flex;
   gap: 14px;
-  margin: 0 0 var(--space-large);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -165,20 +171,33 @@ h1:focus {
 .picture:disabled {
   opacity: 0.45;
 }
-.below {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-medium);
-  margin-top: var(--space-large);
+.undo {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  color: var(--ink);
+  font-size: 18px;
 }
-.below .button ui-icon {
-  margin-right: 6px;
+.undo:disabled {
+  opacity: 0.4;
 }
-.below .problem {
-  margin: 0;
+.undo:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
-@media (min-width: 600px) {
+.feedback {
+  min-height: 1.5em;
+  margin: var(--space-small) 0 var(--space-medium);
+  color: var(--pink-deep);
+  font-size: 19px;
+  font-weight: 600;
+}
+@media (min-width: 360px) {
   .pad {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

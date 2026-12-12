@@ -72,6 +72,18 @@ export function accountKey(id: string): string {
   return ACCOUNT_PREFIX + id;
 }
 
+/** Whether any player on this device ever logged in, so the account code is worth loading. */
+export function hasAccounts(local: Storage | undefined): boolean {
+  try {
+    for (let index = 0; index < (local?.length ?? 0); index++) {
+      if (local?.key(index)?.startsWith(ACCOUNT_PREFIX)) return true;
+    }
+  } catch {
+    /* No storage: no accounts. */
+  }
+  return false;
+}
+
 export interface PlayerProfile {
   /** The background id, made on this device when the player was created and kept for good. */
   readonly id: string;

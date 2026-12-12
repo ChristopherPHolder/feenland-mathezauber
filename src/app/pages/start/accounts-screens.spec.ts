@@ -169,13 +169,13 @@ describe('A child logs in', () => {
     const { fixture, page } = render(KidLogin);
     tap(page, 'Fish', 'Sun', 'Moon');
     await settle(fixture);
-    expect(text(page.querySelector('.below [role=alert]'))).toBe('Not quite! Try again.');
+    expect(text(page.querySelector('.feedback'))).toBe('Not quite! Try again.');
     expect(page.querySelectorAll('.slots li.is-filled')).toHaveLength(0);
 
     api.reply = () => ({ status: 429, body: { error: 'locked', retryAfter: 600 } });
     tap(page, 'Fish', 'Sun', 'Moon');
     await settle(fixture);
-    expect(text(page.querySelector('.below [role=alert]'))).toBe(
+    expect(text(page.querySelector('.feedback'))).toBe(
       "Let's take a little break. Try again in 10 minutes.",
     );
     expect(pictureButtons(page).every((button) => button.disabled)).toBe(true);

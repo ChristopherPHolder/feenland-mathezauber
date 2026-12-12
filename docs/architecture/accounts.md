@@ -278,6 +278,30 @@ GET /api/devices/roster
 A device token reads only this. A kid then signs in with `POST /api/players/login` (username
 from the roster plus their pictures) and gets their own player token.
 
+## The app's side
+
+The player side of the app (kid login, sync, play history, classroom devices) is described in
+[players.md](players.md), "Accounts on the device". What other screens need from it:
+
+- **Signing a child in** with a token from anywhere (`POST /api/kids/:id/token`,
+  `POST /api/me/player/token`, an upgraded guest): `PlayerAccounts.signIn(token, player, next)`
+  in `src/app/core/accounts/player-accounts.ts`. It makes the server player a player on the
+  device under the same id, keeps the token in that player's device key, pulls their saves and
+  restarts the app as them at `next`. A guest whose id the server took (`id` in
+  `POST /api/groups/:id/kids`) keeps its saves, which then upload.
+- **Login cards.** The QR code holds `loginCardUrl(origin, username)` from
+  `src/app/core/accounts/login-card.ts`: `https://<app>/start/login?username=otter-427`. The app's
+  scanner reads it (or a bare username), and a phone's own camera opens the same page with the
+  username filled in. The pictures are `ui-login-picture` from `@feenland/ui`
+  (`LOGIN_PICTURES`, in `PICTURES` order; a spec checks the two lists agree).
+- **Classroom devices in the app.** After `POST /api/groups/:id/device`, send the device to
+  `/start/device#token=<deviceToken>` (a link, or a QR code of that URL). The fragment never
+  reaches a server or a referrer; `?token=` works too. The page checks the token with
+  `GET /api/devices/roster`, keeps it in the device key `feenland.device.classroom`, removes it
+  from the address and history, and from then on "Who's playing?" lists the class. A 401 on a
+  later roster fetch forgets the device; `/start/device` also lets a grown-up stop using the
+  device for the class.
+
 ## Running it
 
 ```sh
