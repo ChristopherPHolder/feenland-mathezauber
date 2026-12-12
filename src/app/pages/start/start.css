@@ -38,11 +38,68 @@ h1 {
   color: var(--muted);
   font-size: 20px;
 }
-.big {
-  justify-content: space-between;
-  min-height: 88px;
-  padding: 18px 24px;
-  text-align: left;
+.kept {
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: var(--radius-surface);
+  background: #e0efe4;
+  font-size: 18px;
+}
+.ways {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.way {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 92px;
+  padding: 14px 20px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-panel);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.way:hover {
+  border-color: var(--pink);
+  transform: translateY(-2px);
+}
+.way:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.way .label {
+  flex: 1;
+  min-width: 0;
+}
+.way .label small {
+  color: var(--muted);
+}
+.way-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font-size: 22px;
+}
+.is-login {
+  background: #dbe8ff;
+}
+.is-account {
+  background: #fde3ec;
+}
+.is-guest {
+  background: #def5e6;
 }
 .label strong,
 .try strong {
@@ -57,16 +114,18 @@ h1 {
   font-weight: 400;
 }
 .try {
-  min-height: 56px;
-  padding: 12px 24px;
-  border: 2px dashed #8aa2b8;
-  border-radius: var(--radius-button);
+  align-self: flex-start;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
 }
 .try strong {
-  font-size: 19px;
+  font-size: 18px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .try small {
   color: var(--muted);
@@ -74,27 +133,6 @@ h1 {
 .try:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 5px;
-}
-.grown-ups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-small) var(--space-medium);
-  align-items: center;
-  margin-top: var(--space-small);
-  padding-top: var(--space-medium);
-  border-top: 2px solid #d8e4ec;
-}
-.grown-ups .button {
-  justify-content: flex-start;
-  min-height: 56px;
-  padding: 10px 22px;
-  text-align: left;
-}
-.grown-ups .label strong {
-  font-size: 18px;
-}
-.grown-ups .label small {
-  color: var(--muted);
 }
 .grown-up-link {
   display: inline-flex;

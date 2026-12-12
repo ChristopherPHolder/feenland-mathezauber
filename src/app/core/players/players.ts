@@ -48,6 +48,15 @@ export class Players {
   );
   /** A player made from saves older than players still needs a name. */
   readonly needsSetUp = computed(() => this.current()?.setUp === false);
+  /**
+   * The saves from before players existed, while nobody has claimed them yet: the guest made
+   * from them that still has no name. They wait behind "Play as a guest" on the welcome screen.
+   */
+  readonly unclaimed = computed(
+    () => this.players().find((player) => player.setUp === false && !player.account) ?? null,
+  );
+  /** Players someone has made or logged in as; saves from before don't count until claimed. */
+  readonly ready = computed(() => this.players().filter((player) => player.setUp !== false));
 
   /**
    * Adds a player and makes them the one playing. With nobody playing yet the app carries on;

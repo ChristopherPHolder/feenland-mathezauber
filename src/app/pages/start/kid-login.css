@@ -215,3 +215,11 @@ h1:focus {
     min-height: 64px;
   }
 }
+.grown-up {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: var(--space-medium);
+  font-size: 18px;
+  font-weight: 600;
+}

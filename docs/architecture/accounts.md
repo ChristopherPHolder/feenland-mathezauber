@@ -329,7 +329,8 @@ carries on.
 - **Classroom devices**: "Use this device for Class 2b" makes a device token and passes it to
   `PlayerAccounts.pairDevice`, the same check `/start/device` runs; "Stop using this device"
   forgets it on this device only (the device's sign-in stays in the list to sign out).
-- **Entry points**: the welcome screen has _Create an account_ and _Grown-ups: sign in_;
+- **Entry points**: the welcome screen offers _Log in_, _Create an account_ and _Play as a
+  guest_ (plus a small _Just try it_); the log-in page links grown-ups to `/account/sign-in`;
   "Who's playing?" links to `/account`; the header has a grown-ups button beside the player
   chip (hidden on phones, where the chip leads to "Who's playing?"). Those few strings are in
   `core/accounts/grown-up-entry-messages.ts`, so the pages' own strings

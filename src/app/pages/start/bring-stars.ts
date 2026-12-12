@@ -32,7 +32,7 @@ import { parseAvatar } from '../../core/players/player-storage';
             <ui-avatar [spec]="guest.avatar ?? fallback(guest.colour)" />
             <span class="badge" aria-hidden="true"><ui-icon kind="star" /></span>
           </span>
-          <figcaption>{{ t('bringFrom', { name: guest.name }) }}</figcaption>
+          <figcaption>{{ t('bringFrom', { name: guest.name || t('earlierStars') }) }}</figcaption>
         </figure>
         <span class="arrow" aria-hidden="true"><ui-icon kind="arrow" /></span>
         <figure>
@@ -64,7 +64,7 @@ import { parseAvatar } from '../../core/players/player-storage';
           <li>
             <button type="button" class="guest" (click)="picked.set(candidate.id)">
               <ui-avatar [spec]="candidate.avatar ?? fallback(candidate.colour)" />
-              <span>{{ candidate.name }}</span>
+              <span>{{ candidate.name || t('earlierStars') }}</span>
             </button>
           </li>
         }

@@ -16,7 +16,9 @@ export function safeNext(next: unknown): string {
 /**
  * The app never drops straight into play: until someone has chosen to play as a player, as a
  * guest or just to try (issue #514), every page leads to the start screen, which then carries
- * on to the page that was asked for. A player made from older saves picks a name first.
+ * on to the page that was asked for. Saves from before players existed wait there too: the
+ * child chooses to log in, have a grown-up make an account, or keep playing as a guest, and
+ * only that last choice asks for a name.
  */
 export const playerGuard: CanActivateChildFn = (_route, state) => {
   const url = state.url;
@@ -25,8 +27,7 @@ export const playerGuard: CanActivateChildFn = (_route, state) => {
   const players = inject(Players);
   const router = inject(Router);
   const next = url === '/' ? {} : { next: url };
-  if (players.active() === null) return router.createUrlTree(['/start'], { queryParams: next });
-  if (players.needsSetUp())
-    return router.createUrlTree(['/start/new'], { queryParams: { ...next, setup: 1 } });
+  if (players.active() === null || players.needsSetUp())
+    return router.createUrlTree(['/start'], { queryParams: next });
   return true;
 };

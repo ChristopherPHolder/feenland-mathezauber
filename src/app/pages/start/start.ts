@@ -18,9 +18,11 @@ import { playerText, type PlayerMessageKey } from '../../core/players/player-mes
 import { Players } from '../../core/players/players';
 
 /**
- * The start screen (issue #514). The first time, it welcomes the child and offers to play as a
- * guest, with a small "just try it" beside it; once players exist on the device it asks who is
- * playing. Whatever page was asked for (`?next=`) opens once someone is chosen.
+ * The start screen (issue #514). The first time, it welcomes the child with three ways in: log
+ * in, create an account (for a grown-up) or play as a guest, plus a small "just try it". Saves
+ * from before players existed wait behind the guest choice, so nobody is pushed into typing a
+ * name. Once players exist on the device it asks who is playing. Whatever page was asked for
+ * (`?next=`) opens once someone is chosen.
  */
 @Component({
   selector: 'app-start',
@@ -46,41 +48,60 @@ import { Players } from '../../core/players/players';
           <li class="empty">{{ l('classEmpty') }}</li>
         }
       </ul>
-    } @else if (players.players().length === 0) {
+    } @else if (!players.ready().length) {
       <div class="welcome">
         <div class="art">
           <img ngSrc="/images/feenland.webp" width="1536" height="1024" priority alt="" />
         </div>
         <div class="choices">
           <h1 id="start-title">{{ t('startTitle') }}</h1>
-          <p class="ask">
-            {{ t('startQuestion') }}
-          </p>
-          <a class="button primary big" routerLink="/start/new" [queryParams]="nextQuery()">
-            <span class="label"
-              ><strong>{{ t('guest') }}</strong
-              ><small>{{ t('guestHelp') }}</small></span
-            ><ui-icon kind="arrow" />
-          </a>
-          <a class="button secondary big" routerLink="/start/login" [queryParams]="nextQuery()">
-            <span class="label"
-              ><strong>{{ l('logIn') }}</strong
-              ><small>{{ l('logInHelp') }}</small></span
-            ><ui-icon kind="arrow" />
-          </a>
+          <p class="ask">{{ t('startQuestion') }}</p>
+          @if (players.unclaimed()) {
+            <p class="kept">{{ t('welcomeKept') }}</p>
+          }
+          <ul class="ways">
+            <li>
+              <a class="way" routerLink="/start/login" [queryParams]="nextQuery()">
+                <span class="way-icon is-login" aria-hidden="true"><ui-icon kind="lock" /></span>
+                <span class="label"
+                  ><strong>{{ l('logIn') }}</strong
+                  ><small>{{ l('logInHelp') }}</small></span
+                >
+                <ui-icon kind="arrow" />
+              </a>
+            </li>
+            <li>
+              <a class="way" routerLink="/account/sign-up">
+                <span class="way-icon is-account" aria-hidden="true"><ui-icon kind="plus" /></span>
+                <span class="label"
+                  ><strong>{{ a('createAccount') }}</strong
+                  ><small>{{ a('createAccountHelp') }}</small></span
+                >
+                <ui-icon kind="arrow" />
+              </a>
+            </li>
+            <li>
+              <a class="way" routerLink="/start/new" [queryParams]="guestQuery()">
+                <span class="way-icon is-guest" aria-hidden="true"><ui-icon kind="play" /></span>
+                @if (players.unclaimed()) {
+                  <span class="label"
+                    ><strong>{{ t('guestKeep') }}</strong
+                    ><small>{{ t('guestKeepHelp') }}</small></span
+                  >
+                } @else {
+                  <span class="label"
+                    ><strong>{{ t('guest') }}</strong
+                    ><small>{{ t('guestHelp') }}</small></span
+                  >
+                }
+                <ui-icon kind="arrow" />
+              </a>
+            </li>
+          </ul>
           <button type="button" class="try" (click)="openTrial()">
             <strong>{{ t('justTry') }}</strong
             ><small>{{ t('justTryHelp') }}</small>
           </button>
-          <div class="grown-ups">
-            <a class="button secondary" routerLink="/account/sign-up">
-              <span class="label"
-                ><strong>{{ a('createAccount') }}</strong
-                ><small>{{ a('createAccountHelp') }}</small></span
-              >
-            </a>
-            <a class="grown-up-link" routerLink="/account/sign-in">{{ a('grownUpSignIn') }}</a>
-          </div>
         </div>
       </div>
     } @else {
@@ -97,7 +118,7 @@ import { Players } from '../../core/players/players';
               [attr.aria-label]="playerLabel(player)"
             >
               <ui-avatar [spec]="player.avatar ?? fallback(player.colour)" />
-              <span class="name">{{ player.name || '…' }}</span>
+              <span class="name">{{ player.name || t('earlierStars') }}</span>
               @if (player.id === players.active()) {
                 <span class="now">{{ t('playingNow') }}</span>
               }
@@ -182,6 +203,10 @@ export class Start {
     { initialValue: '/' },
   );
   protected readonly nextQuery = computed(() => (this.next() === '/' ? {} : { next: this.next() }));
+  /** Playing as a guest picks up the saves from before when there are some, else makes a player. */
+  protected readonly guestQuery = computed(() =>
+    this.players.unclaimed() ? { ...this.nextQuery(), setup: 1 } : this.nextQuery(),
+  );
   /**
    * A quiet way for the playing guest to keep their progress everywhere: one small link beside
    * the grown-ups' link, never a pop-up.
@@ -219,7 +244,7 @@ export class Start {
    * all of the card's visible words (WCAG 2.5.3, label in name).
    */
   protected playerLabel(player: { readonly id: string; readonly name: string }) {
-    const label = this.t('playAs', { name: player.name || '…' });
+    const label = this.t('playAs', { name: player.name || this.t('earlierStars') });
     return player.id === this.players.active() ? `${label}. ${this.t('playingNow')}` : label;
   }
 
@@ -239,7 +264,12 @@ export class Start {
       });
       return;
     }
-    if (id === this.players.active() && !this.players.needsSetUp()) {
+    if (player?.setUp === false) {
+      // Saves from before: they get a name first, then the game.
+      void this.router.navigate(['/start/new'], { queryParams: { ...this.nextQuery(), setup: 1 } });
+      return;
+    }
+    if (id === this.players.active()) {
       void this.router.navigateByUrl(this.next());
       return;
     }

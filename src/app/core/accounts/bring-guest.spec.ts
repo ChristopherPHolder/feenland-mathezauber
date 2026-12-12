@@ -169,11 +169,16 @@ describe('a first login on a device with a guest', () => {
     expect(await logIn()).toEqual({ kind: 'ok' });
   });
 
-  it('offers nothing for a guest who still has to pick a name', async () => {
+  it('offers the saves from before players existed, which nobody has named yet', async () => {
     const unnamed = freshProfile('old', 1, { setUp: false });
-    const { logIn } = setUp({ active: unnamed.id, players: [unnamed] });
+    const { kid, accounts, logIn } = setUp({ active: unnamed.id, players: [unnamed] });
     localStorage.setItem('feenland.progress', STARS);
-    expect(await logIn()).toEqual({ kind: 'ok' });
+    const offer = await offerOf(logIn());
+    expect(offer.guests.map((candidate) => candidate.id)).toEqual([unnamed.id]);
+
+    expect(await accounts.bringGuest(offer, unnamed.id)).toBe('ok');
+    const player = readRegistry(localStorage)!.players[0]!;
+    expect(player).toEqual(expect.objectContaining({ id: kid.id, name: kid.name, setUp: true }));
   });
 
   it('offers nothing on a classroom device, which children share', async () => {

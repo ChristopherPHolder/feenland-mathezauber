@@ -25,8 +25,9 @@ import { CardScanner, canScanCards } from './card-scanner';
 type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
 
 /**
- * A child logs in (issue #514): their username, typed or scanned from their login card, then
- * their three pictures in order from the twelve. After the third picture it checks at once. A
+ * Logging in (issue #514). A child gives their username, typed or scanned from their login
+ * card, then their three pictures in order from the twelve; a grown-up follows the link below
+ * to the grown-ups' sign-in. After the third picture it checks at once. A
  * wrong try clears the pictures with a gentle shake; after five the server asks for a break,
  * and the pictures rest until it is over. `?username=` (a login card's QR code, a classroom
  * roster) goes straight to the pictures.
@@ -90,6 +91,9 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
           </button>
         </div>
       </form>
+      @if (!accounts.classroom()) {
+        <a class="grown-up" routerLink="/account/sign-in">{{ t('grownUpLogIn') }}</a>
+      }
     } @else {
       <div class="hello">
         @if (rosterKid(); as kid) {
@@ -157,7 +161,7 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
 })
 export class KidLogin {
   protected readonly i = inject(LocaleService);
-  private readonly accounts = inject(PlayerAccounts);
+  protected readonly accounts = inject(PlayerAccounts);
   private readonly view = inject(DOCUMENT).defaultView;
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   protected readonly pictures = LOGIN_PICTURES;
