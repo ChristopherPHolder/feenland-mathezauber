@@ -265,6 +265,13 @@ describe('race questions', () => {
       previous = next;
     }
   });
+  it('leaves out every sum it is told to avoid, like missed ones waiting to come back', () => {
+    const random = seeded(5);
+    const waiting = ['4 + 4', '3 + 5', '2 + 6'];
+    for (let n = 0; n < 200; n++) {
+      expect(waiting).not.toContain(raceQuestion('plus10', random, waiting).text);
+    }
+  });
   it('gives every heat a par, the shadow run its old one, and allows for the run-up', () => {
     for (const track of raceTracks) {
       const middle = stageFor(track, 3);

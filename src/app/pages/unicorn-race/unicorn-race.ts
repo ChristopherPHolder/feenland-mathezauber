@@ -603,7 +603,10 @@ export class UnicornRace {
     this.bandLevel = level;
     this.music.intensity(level);
   }
-  /** A missed sum comes back after two others, with its choices in a new order. */
+  /**
+   * A missed sum comes back after two others, with its choices in a new order. Until then, fresh
+   * sums leave it out, so it does not turn up early as if it were new.
+   */
   private nextQuestion() {
     const skill = this.stage().skill;
     this.asked++;
@@ -618,7 +621,12 @@ export class UnicornRace {
       lessonSum ??
         (sum
           ? questionFor(sum, skill)
-          : raceQuestion(skill, Math.random, this.question().text, stretch)),
+          : raceQuestion(
+              skill,
+              Math.random,
+              [this.question().text, ...this.missed.map((missed) => missed.text)],
+              stretch,
+            )),
     );
     this.struck.set([]);
   }
