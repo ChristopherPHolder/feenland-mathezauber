@@ -16,9 +16,10 @@ import { Avatar, Icon, LOGIN_PICTURES, LoginPicture } from '@feenland/ui';
 import { PICTURE_PASSWORD_LENGTH } from '../../core/accounts/accounts-api';
 import { normaliseUsername } from '../../core/accounts/login-card';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
-import { PlayerAccounts } from '../../core/accounts/player-accounts';
+import { type BringOffer, PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { safeNext } from '../../core/players/player-guard';
+import { BringStars } from './bring-stars';
 import { CardScanner, canScanCards } from './card-scanner';
 
 type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
@@ -32,10 +33,12 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
  */
 @Component({
   selector: 'app-kid-login',
-  imports: [Avatar, CardScanner, Icon, LoginPicture, RouterLink],
+  imports: [Avatar, BringStars, CardScanner, Icon, LoginPicture, RouterLink],
   template: `<section class="login" aria-labelledby="login-title">
     <div class="top">
-      @if (step() === 'pictures' && !fromCard()) {
+      @if (step() === 'bring') {
+        <!-- Logged in already: the child answers the question to go on. -->
+      } @else if (step() === 'pictures' && !fromCard()) {
         <button type="button" class="ui-pill" (click)="otherUser()">
           <ui-icon kind="back" /><span>{{ t('back') }}</span>
         </button>
@@ -45,7 +48,9 @@ type Problem = 'missing' | 'wrong' | 'locked' | 'offline' | 'failed' | null;
         >
       }
     </div>
-    @if (step() === 'who') {
+    @if (step() === 'bring' && offer()) {
+      <app-bring-stars [offer]="offer()!" [next]="next()" />
+    } @else if (step() === 'who') {
       <h1 id="login-title">{{ t('loginTitle') }}</h1>
       <form class="who" (submit)="toPictures($event)" novalidate>
         <label for="login-username">{{ t('usernameLabel') }}</label>
@@ -163,7 +168,7 @@ export class KidLogin {
     accent: '#f2c65a',
     hat: 'none',
   } as const;
-  private readonly next = toSignal(
+  protected readonly next = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((query) => safeNext(query.get('next')))),
     { initialValue: '/' },
   );
@@ -173,7 +178,11 @@ export class KidLogin {
   protected readonly fromCard = signal(!!normaliseUsername(this.query.get('username') ?? ''));
   protected readonly typed = signal(this.query.get('username') ?? '');
   protected readonly username = signal(normaliseUsername(this.typed()) ?? '');
-  protected readonly step = signal<'who' | 'pictures'>(this.username() ? 'pictures' : 'who');
+  protected readonly step = signal<'who' | 'pictures' | 'bring'>(
+    this.username() ? 'pictures' : 'who',
+  );
+  /** A first login on a device with guests: whether to bring a guest's stars along. */
+  protected readonly offer = signal<BringOffer | null>(null);
   protected readonly chosen = signal<readonly number[]>([]);
   protected readonly busy = signal(false);
   protected readonly problem = signal<Problem>(null);
@@ -257,6 +266,11 @@ export class KidLogin {
     this.busy.set(true);
     const outcome = await this.accounts.logIn(this.username(), chosen, this.next());
     if (outcome.kind === 'ok') return; // The app restarts as this child.
+    if (outcome.kind === 'bring') {
+      this.offer.set(outcome.offer);
+      this.step.set('bring');
+      return;
+    }
     this.busy.set(false);
     this.chosen.set([]);
     if (outcome.kind === 'locked') {

@@ -90,6 +90,41 @@ export class Players {
     });
   }
 
+  /**
+   * A guest whose stars went into an account under another id (a child who logged in brought
+   * them along): the account's player takes the guest's place, saves and creation time, and the
+   * guest is gone. Nothing restarts; the account's link and token come next (core/accounts).
+   * Returns false, changing nothing, when the guest is not an unlinked guest here, the id is
+   * already on the device, or storage refuses.
+   */
+  adoptGuest(guestId: string, id: string, details: PlayerDetails): boolean {
+    const guest = this.players().find((player) => player.id === guestId);
+    const local = this.local();
+    if (!guest || guest.account || !local || guestId === TRIAL || id === TRIAL) return false;
+    if (this.players().some((player) => player.id === id)) return false;
+    const playing = this.active() === guestId;
+    if (!playing) {
+      // A waiting guest's saves are packed in their bundle; the account's player takes it over.
+      try {
+        const bundle = local.getItem(BUNDLE_PREFIX + guestId);
+        if (bundle !== null) local.setItem(BUNDLE_PREFIX + id, bundle);
+        local.removeItem(BUNDLE_PREFIX + guestId);
+      } catch {
+        return false;
+      }
+    }
+    const adopted: PlayerProfile = { ...guest, ...details, id, setUp: true };
+    const registry = this.registry();
+    const pending = registry.pending;
+    this.save({
+      ...registry,
+      active: playing ? id : registry.active,
+      players: this.players().map((player) => (player.id === guestId ? adopted : player)),
+      ...(pending ? { pending: { ...pending, to: pending.to === guestId ? id : pending.to } } : {}),
+    });
+    return true;
+  }
+
   /** Plays as another player (or nobody: back to the start screen), restarting at `next`. */
   switchTo(to: string | null, next = '/') {
     if (to === this.active()) {

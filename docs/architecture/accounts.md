@@ -290,6 +290,7 @@ with nobody playing, and the app header hides the game nav there, as on the star
 | `/account/sign-up`, `/account/sign-in` | Email and password (8–128 characters), Signal Forms, autofill hints      |
 | `/account`                             | Families and classrooms, join by invite code, own player, delete account |
 | `/account/new?kind=family\|classroom`  | Make a group, then on to adding kids                                     |
+| `/account/keep`                        | Keep guests' progress: pick guests and a group (or make one), see cards  |
 | `/account/invite/:code`                | Accept a co-owner invite (the link the group page shows)                 |
 | `/account/groups/:group`               | Kids, invite a co-owner, classroom devices, delete the group             |
 | `/account/groups/:group/add`           | One kid with optional details, or (classroom) a pasted list of names     |
@@ -316,6 +317,15 @@ carries on.
 - **Playing on this device**: "Play along on this device" (own player,
   `POST /api/me/player/token`) and "Let Mia play on this device" (`POST /api/kids/:id/token`)
   hand the token to `PlayerAccounts.signIn`, which restarts the app as that player.
+- **Keeping guests' progress** (`keep-progress.ts`, `/account/keep?players=<id>,<id>&group=<id>`):
+  the guests on this device (`GuestUpgrade.guests`; a guest without a name is shown but waits)
+  and the grown-up's groups or _A new family_ / _A new classroom_. Each guest goes through
+  `GuestUpgrade.upgrade` in turn (players.md, "Keeping a guest's progress everywhere"); the
+  page then shows each one's username and picture password (kept in `FreshPictures`), _Print
+  login cards_ (`cards?new=`) and _Back to playing_, which restarts the app so the sync starts.
+  A failure names the guest, changes nothing for it, and _Try again_ retries only those. Reached
+  from My player, the "Who's playing?" hint, the home page's _Already playing on this device_, a
+  group's _Add players from this device_, and right after making a group when guests are here.
 - **Classroom devices**: "Use this device for Class 2b" makes a device token and passes it to
   `PlayerAccounts.pairDevice`, the same check `/start/device` runs; "Stop using this device"
   forgets it on this device only (the device's sign-in stays in the list to sign out).

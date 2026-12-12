@@ -8,6 +8,7 @@ import {
   grownUpEntryText,
   type GrownUpEntryKey,
 } from '../../core/accounts/grown-up-entry-messages';
+import { needsName } from '../../core/accounts/guest-saves';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
@@ -123,6 +124,14 @@ import { Players } from '../../core/players/players';
         @if (players.current()) {
           <a class="button secondary" routerLink="/start/me">{{ t('changeMe') }}</a>
         }
+        @if (keepHint(); as guest) {
+          <a
+            class="grown-up-link"
+            routerLink="/account/keep"
+            [queryParams]="{ players: guest.id }"
+            >{{ l('keepHint') }}</a
+          >
+        }
         <button type="button" class="try" (click)="openTrial()">
           <strong>{{ t('justTry') }}</strong
           ><small>{{ t('justTryHelp') }}</small>
@@ -173,6 +182,15 @@ export class Start {
     { initialValue: '/' },
   );
   protected readonly nextQuery = computed(() => (this.next() === '/' ? {} : { next: this.next() }));
+  /**
+   * A quiet way for the playing guest to keep their progress everywhere: one small link beside
+   * the grown-ups' link, never a pop-up.
+   */
+  protected readonly keepHint = computed(() => {
+    const player = this.players.current();
+    if (!player || player.account || needsName(player) || this.accounts.classroom()) return null;
+    return player;
+  });
 
   constructor() {
     // A classroom device shows the class list it last saw, then the current one.

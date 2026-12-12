@@ -212,6 +212,35 @@ const en = {
   heart: 'Heart',
   house: 'House',
   ball: 'Ball',
+  keepTitleOne: 'Keep {name}’s progress everywhere',
+  keepTitle: 'Keep progress everywhere',
+  keepLead:
+    'Everything a player saved on this device (stars, dragons, treats and the rest) moves into one of your families or classrooms. They keep playing here as before, and can log in on any other device with a username and 3 pictures. Nothing is lost.',
+  keepWho: 'Players on this device',
+  keepNeedsName: 'Play as this player once and give them a name first.',
+  keepNoGuests: 'Every player on this device already has an account.',
+  keepWhere: 'Where should they go?',
+  keepNewFamily: 'A new family',
+  keepNewClassroom: 'A new classroom',
+  keepNewName: 'Name of the new family or classroom',
+  keepButton: 'Keep their progress',
+  keepPickPlayer: 'Choose at least one player.',
+  keepPickGroup: 'Choose a family or classroom.',
+  keepWorking: 'Moving {name}’s progress…',
+  keepDoneTitle: 'Done! Their progress is kept everywhere',
+  keepDoneLead:
+    'Here are their usernames and pictures. On another device they tap Log in, then their 3 pictures.',
+  keepDoneLater:
+    'Some of {name}’s saves are still on their way. They go as soon as this device is online.',
+  keepFailed: 'Nothing changed for {name}: {reason}',
+  keepTaken: 'This player already belongs to another account.',
+  keepRetry: 'Try again',
+  keepPlay: 'Back to playing',
+  keepByHand: 'Add other kids instead',
+  keepFromDevice: 'Add players from this device',
+  keepDeviceTitle: 'Already playing on this device',
+  keepDeviceHelp:
+    '{names} play here without an account. Keep their progress in a family or classroom, so it is safe and works on every device.',
 };
 
 export type AccountMessageKey = keyof typeof en;
@@ -432,6 +461,35 @@ const de: Record<AccountMessageKey, string> = {
   heart: 'Herz',
   house: 'Haus',
   ball: 'Ball',
+  keepTitleOne: 'Den Fortschritt von {name} überall behalten',
+  keepTitle: 'Fortschritt überall behalten',
+  keepLead:
+    'Alles, was eine Spielfigur auf diesem Gerät gespeichert hat (Sterne, Drachen, Leckereien und der Rest), kommt in eine deiner Familien oder Klassen. Hier geht das Spielen weiter wie bisher, und auf jedem anderen Gerät klappt die Anmeldung mit Benutzernamen und 3 Bildern. Nichts geht verloren.',
+  keepWho: 'Spielfiguren auf diesem Gerät',
+  keepNeedsName: 'Spiel einmal mit dieser Spielfigur und gib ihr zuerst einen Namen.',
+  keepNoGuests: 'Alle Spielfiguren auf diesem Gerät haben schon ein Konto.',
+  keepWhere: 'Wohin sollen sie?',
+  keepNewFamily: 'Eine neue Familie',
+  keepNewClassroom: 'Eine neue Klasse',
+  keepNewName: 'Name der neuen Familie oder Klasse',
+  keepButton: 'Fortschritt behalten',
+  keepPickPlayer: 'Wähle mindestens eine Spielfigur.',
+  keepPickGroup: 'Wähle eine Familie oder Klasse.',
+  keepWorking: 'Der Fortschritt von {name} zieht um…',
+  keepDoneTitle: 'Fertig! Der Fortschritt bleibt jetzt überall erhalten',
+  keepDoneLead:
+    'Hier sind die Benutzernamen und Bilder. Auf einem anderen Gerät tippen sie auf Anmelden und dann auf ihre 3 Bilder.',
+  keepDoneLater:
+    'Ein paar Spielstände von {name} sind noch unterwegs. Sie gehen los, sobald dieses Gerät online ist.',
+  keepFailed: 'Für {name} hat sich nichts geändert: {reason}',
+  keepTaken: 'Diese Spielfigur gehört schon zu einem anderen Konto.',
+  keepRetry: 'Noch einmal versuchen',
+  keepPlay: 'Zurück zum Spielen',
+  keepByHand: 'Stattdessen andere Kinder hinzufügen',
+  keepFromDevice: 'Spielfiguren von diesem Gerät hinzufügen',
+  keepDeviceTitle: 'Spielen schon auf diesem Gerät',
+  keepDeviceHelp:
+    '{names} spielen hier ohne Konto. Behalte ihren Fortschritt in einer Familie oder Klasse, dann ist er sicher und klappt auf jedem Gerät.',
 };
 
 const es: Record<AccountMessageKey, string> = {
@@ -650,6 +708,35 @@ const es: Record<AccountMessageKey, string> = {
   heart: 'Corazón',
   house: 'Casa',
   ball: 'Pelota',
+  keepTitleOne: 'Guardar el progreso de {name} en todas partes',
+  keepTitle: 'Guardar el progreso en todas partes',
+  keepLead:
+    'Todo lo que un jugador guardó en este dispositivo (estrellas, dragones, golosinas y lo demás) pasa a una de tus familias o clases. Aquí sigue jugando como antes, y en cualquier otro dispositivo puede entrar con un nombre de usuario y 3 imágenes. No se pierde nada.',
+  keepWho: 'Jugadores en este dispositivo',
+  keepNeedsName: 'Juega una vez con este jugador y ponle un nombre primero.',
+  keepNoGuests: 'Todos los jugadores de este dispositivo ya tienen una cuenta.',
+  keepWhere: '¿A dónde van?',
+  keepNewFamily: 'Una familia nueva',
+  keepNewClassroom: 'Una clase nueva',
+  keepNewName: 'Nombre de la familia o clase nueva',
+  keepButton: 'Guardar su progreso',
+  keepPickPlayer: 'Elige al menos un jugador.',
+  keepPickGroup: 'Elige una familia o una clase.',
+  keepWorking: 'Pasando el progreso de {name}…',
+  keepDoneTitle: '¡Listo! Su progreso se guarda en todas partes',
+  keepDoneLead:
+    'Aquí están sus nombres de usuario e imágenes. En otro dispositivo tocan Entrar y luego sus 3 imágenes.',
+  keepDoneLater:
+    'Algunas partidas de {name} todavía están en camino. Se envían en cuanto este dispositivo tenga conexión.',
+  keepFailed: 'No cambió nada para {name}: {reason}',
+  keepTaken: 'Este jugador ya pertenece a otra cuenta.',
+  keepRetry: 'Intentar de nuevo',
+  keepPlay: 'Volver a jugar',
+  keepByHand: 'Mejor añadir otros niños',
+  keepFromDevice: 'Añadir jugadores de este dispositivo',
+  keepDeviceTitle: 'Ya juegan en este dispositivo',
+  keepDeviceHelp:
+    '{names} juegan aquí sin cuenta. Guarda su progreso en una familia o clase: así está seguro y funciona en cualquier dispositivo.',
 };
 
 const fr: Record<AccountMessageKey, string> = {
@@ -868,6 +955,35 @@ const fr: Record<AccountMessageKey, string> = {
   heart: 'Cœur',
   house: 'Maison',
   ball: 'Ballon',
+  keepTitleOne: 'Garder la progression de {name} partout',
+  keepTitle: 'Garder la progression partout',
+  keepLead:
+    'Tout ce qu’un joueur a enregistré sur cet appareil (étoiles, dragons, friandises et le reste) passe dans une de tes familles ou classes. Ici, il continue de jouer comme avant, et sur tout autre appareil il se connecte avec un nom d’utilisateur et 3 images. Rien n’est perdu.',
+  keepWho: 'Joueurs sur cet appareil',
+  keepNeedsName: 'Joue une fois avec ce joueur et donne-lui d’abord un nom.',
+  keepNoGuests: 'Tous les joueurs de cet appareil ont déjà un compte.',
+  keepWhere: 'Où vont-ils ?',
+  keepNewFamily: 'Une nouvelle famille',
+  keepNewClassroom: 'Une nouvelle classe',
+  keepNewName: 'Nom de la nouvelle famille ou classe',
+  keepButton: 'Garder leur progression',
+  keepPickPlayer: 'Choisis au moins un joueur.',
+  keepPickGroup: 'Choisis une famille ou une classe.',
+  keepWorking: 'La progression de {name} déménage…',
+  keepDoneTitle: 'C’est fait ! Leur progression est gardée partout',
+  keepDoneLead:
+    'Voici leurs noms d’utilisateur et leurs images. Sur un autre appareil, ils touchent Se connecter, puis leurs 3 images.',
+  keepDoneLater:
+    'Quelques sauvegardes de {name} sont encore en route. Elles partent dès que cet appareil est en ligne.',
+  keepFailed: 'Rien n’a changé pour {name} : {reason}',
+  keepTaken: 'Ce joueur appartient déjà à un autre compte.',
+  keepRetry: 'Réessayer',
+  keepPlay: 'Retour au jeu',
+  keepByHand: 'Ajouter d’autres enfants à la place',
+  keepFromDevice: 'Ajouter les joueurs de cet appareil',
+  keepDeviceTitle: 'Jouent déjà sur cet appareil',
+  keepDeviceHelp:
+    '{names} jouent ici sans compte. Garde leur progression dans une famille ou une classe : elle est en sécurité et marche sur tous les appareils.',
 };
 
 const translations: Record<Locale, Record<AccountMessageKey, string>> = { en, de, es, fr };
