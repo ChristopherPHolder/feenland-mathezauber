@@ -100,6 +100,19 @@ const top = (event, column, limit = 15) => `
   WHERE ${since} AND blob1 = '${event}'
   GROUP BY value ORDER BY count DESC LIMIT ${limit}`;
 
+/** Like top(), for several columns: Analytics Engine SQL has no concat(), so they are joined here. */
+const topJoined = async (event, columns, separator, limit = 15) => {
+  const rows = await sql(`
+    SELECT ${columns.map((column, i) => `${column} AS c${i}`).join(', ')}, SUM(_sample_interval) AS count
+    FROM ${DATASET}
+    WHERE ${since} AND blob1 = '${event}'
+    GROUP BY ${columns.map((_, i) => `c${i}`).join(', ')} ORDER BY count DESC LIMIT ${limit}`);
+  return rows.map((row) => ({
+    value: columns.map((_, i) => row[`c${i}`]).join(separator),
+    count: row.count,
+  }));
+};
+
 const [
   perDay,
   devices,
@@ -122,8 +135,8 @@ const [
   sql(levelQuery('blob4')),
   sql(top('page', 'blob2', 20)),
   sql(top('setting', 'blob5')),
-  sql(top('error', "concat(blob5, '  @', blob2, '  ', blob11)", 15)),
-  sql(top('render_2d', "concat(blob5, '  ', blob9, '  ', blob11)")),
+  topJoined('error', ['blob5', 'blob2', 'blob11'], '  ·  '),
+  topJoined('render_2d', ['blob5', 'blob9', 'blob11'], '  ·  '),
   sql(top('visit', 'blob5')),
 ]);
 
