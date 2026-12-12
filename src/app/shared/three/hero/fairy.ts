@@ -133,8 +133,8 @@ export function buildFairy(kit: Kit, look: Look): CreatureParts {
     depthWrite: false,
     roughness: 0.2,
   });
-  const upper = kit.own(wingShape(0.46, 0.28, 0.2));
-  const lower = kit.own(wingShape(0.32, 0.15, -0.12));
+  const upper = kit.shape('fairy-wing-upper', () => wingShape(0.46, 0.28, 0.2));
+  const lower = kit.shape('fairy-wing-lower', () => wingShape(0.32, 0.15, -0.12));
   const wings: Mesh[] = [];
   for (const side of [-1, 1])
     for (const geometry of [upper, lower]) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { heroForm, heroLine, heroTable, heroText, NO_HERO } from './hero-words';
+import { translations } from '../messages';
+import { heroForm, heroLine, heroLineProblems, heroTable, heroText, NO_HERO } from './hero-words';
 
 const askLeft = heroLine(
   '{name} pays. How much is left in {her|his} purse?',
@@ -39,5 +40,20 @@ describe('hero lines', () => {
     const told = heroTable(table, { name: 'Mia', gender: null });
     expect(told).toEqual({ a: 'Plain', b: 'Mia’s shelf' });
     expect(heroTable({ a: 'Plain' }, NO_HERO)).toEqual({ a: 'Plain' });
+  });
+});
+
+describe('the app’s hero lines', () => {
+  for (const [locale, table] of Object.entries(translations)) {
+    it(`have both forms in ${locale}`, () => {
+      expect(heroLineProblems(table)).toEqual([]);
+    });
+  }
+
+  it('catch a you form that still names the hero', () => {
+    expect(heroLineProblems({ bad: heroLine('{name} pays {sum}', '{name} pays') })).toEqual([
+      'bad: the you form names or picks by gender',
+      'bad: the forms fill in different values',
+    ]);
   });
 });

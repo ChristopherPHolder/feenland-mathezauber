@@ -76,3 +76,33 @@ export function heroTable<T extends Readonly<Record<string, string>>>(
   }
   return (told ?? table) as T;
 }
+
+/** The `{placeholders}` of a text other than `{name}`, sorted. */
+function placeholders(text: string): string[] {
+  return [...text.matchAll(/\{(\w+)\}/g)]
+    .map(([, key]) => key)
+    .filter((key) => key !== 'name')
+    .sort();
+}
+
+/**
+ * What is wrong with the hero lines of a message table, for specs: an empty form, a `you` form
+ * that still names or picks by gender, or two forms that fill in different values.
+ */
+export function heroLineProblems(table: Readonly<Record<string, string>>): string[] {
+  const problems: string[] = [];
+  for (const [key, text] of Object.entries(table)) {
+    if (!isHeroLine(text)) continue;
+    const [named, you, ...rest] = text.split(SPLIT);
+    if (rest.length) problems.push(`${key}: more than two forms`);
+    if (!named.trim() || !you.trim()) problems.push(`${key}: an empty form`);
+    const picks = (form: string) => /\{[^{}|]*\|[^{}|]*\}/.test(form);
+    if (you.includes('{name}') || picks(you)) {
+      problems.push(`${key}: the you form names or picks by gender`);
+    }
+    if (placeholders(named).join() !== placeholders(you).join()) {
+      problems.push(`${key}: the forms fill in different values`);
+    }
+  }
+  return problems;
+}

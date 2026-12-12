@@ -119,7 +119,7 @@ export function buildDragon(kit: Kit, look: Look): CreatureParts {
   body.add(head);
 
   const wingMaterial = kit.mat(look.accent, { side: DoubleSide, roughness: 0.5 });
-  const blade = kit.own(dragonWing());
+  const blade = kit.shape('dragon-wing', dragonWing);
   const wings = [-1, 1].map((side) => {
     const wing = new Mesh(blade, wingMaterial);
     wing.position.set(side * 0.05, 0.86, -0.16);

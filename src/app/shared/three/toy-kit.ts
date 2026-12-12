@@ -86,6 +86,7 @@ export class Kit {
   ]);
   private readonly materials = new Map<string, MeshStandardMaterial>();
   private readonly baked = new Map<string, BufferGeometry>();
+  private readonly shapes = new Map<string, BufferGeometry>();
   private readonly labels = new Map<string, { label: TextLabel; material: MeshBasicMaterial }>();
   /** The material for baked parts: their colours live in the vertices. */
   readonly painted = new MeshStandardMaterial({
@@ -111,9 +112,17 @@ export class Kit {
     return new Mesh(geometry, this.painted);
   }
 
-  /** Hands the kit a geometry made outside `bake` (a wing blade, say), to free with the rest. */
-  own<T extends BufferGeometry>(geometry: T): T {
-    this.owned.add(geometry);
+  /**
+   * A geometry made outside `bake` (a wing blade, say), built once per key and freed with the
+   * rest: every hero in the world shares it.
+   */
+  shape(key: string, build: () => BufferGeometry): BufferGeometry {
+    let geometry = this.shapes.get(key);
+    if (!geometry) {
+      geometry = build();
+      this.shapes.set(key, geometry);
+      this.owned.add(geometry);
+    }
     return geometry;
   }
 
