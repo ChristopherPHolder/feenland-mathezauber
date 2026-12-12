@@ -1,0 +1,305 @@
+# Accounts API
+
+The server half of players and accounts (issue #514, phases 3 and 4): grown-up accounts,
+families and classrooms, children's profiles with usernames and picture passwords, device
+sign-in, save sync, play history and overviews. It runs in the app's Worker
+(`src/worker/index.ts`) on the D1 database `fun-math-accounts` (EU jurisdiction).
+
+```
+Grown-up (Better Auth user) ── owner / co-owner ──► play_group (family | classroom)
+   └─ own adult player (plays along, never counted)        └─ group_member ──► player (child)
+                                                                                 ├─ player_token (hashed)
+                                                                                 ├─ save_doc (key → value, rev)
+                                                                                 └─ play_event
+play_group ──► device_token (classroom device: reads the roster only)
+```
+
+## Principles
+
+- **Children are not Better Auth users.** They never have an email address or a typed password.
+  A child signs in with a username and a picture password, a pairing code, or because a
+  grown-up signed them in on a device. Each of those hands out a **player token** for exactly
+  one profile.
+- **Tokens** are 32 random bytes, base64url (43 characters), sent as
+  `Authorization: Bearer <token>`. The database keeps only their SHA-256 hash. They do not
+  expire; they are revoked on logout, by a grown-up (per device), or with the profile.
+- **Grown-ups reach a child only through a group they own or co-own.** Anything else is a 404,
+  so an id from another family reveals nothing.
+- **Collect as little as possible.** Sessions keep no IP address or user agent (a Better Auth
+  database hook drops them). Pairing-code lockouts key on a SHA-256 of the client IP, never the
+  IP itself. Better Auth's own sign-in rate limits use the IP as a short-lived key.
+- The statistics id from `docs/analytics.md` is never a player id and is never linked to one.
+
+## Code
+
+| File (`src/worker/accounts/`)              | Holds                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| `router.ts`                                | The route table, who may call each route, JSON errors               |
+| `context.ts`                               | Request context, the three guards (grown-up, player, device)        |
+| `auth.ts`                                  | The Better Auth configuration                                       |
+| `*-handlers.ts`                            | Endpoints: groups, kids, me (own player, account), players          |
+| `*-db.ts`                                  | All SQL: players, groups, access (tokens, codes, lockout), sync     |
+| `players.ts`                               | Multi-table player operations: views, new children, issuing tokens  |
+| `validation.ts`                            | Pure request validation; every limit is a named constant            |
+| `tokens.ts`, `pictures.ts`, `usernames.ts` | Pure: tokens and hashes, picture passwords, usernames               |
+| `testing/`                                 | node:sqlite D1 stand-in and the spec harness (not in the app build) |
+
+`src/app/core/accounts/accounts-api.ts` is shared with the app: the picture list, avatar
+creatures and hats, colours, and the `Kid`, `Player` and `SaveDoc` shapes. Offer exactly those
+choices; the Worker validates against the same lists.
+
+## Data model
+
+`migrations/0001_accounts.sql` creates Better Auth's tables (`user`, `session`, `account`,
+`verification`, `rateLimit`) and these. Times are epoch milliseconds in the database and ISO
+8601 strings in the API.
+
+| Table           | Key                   | Notes                                                                                                                       |
+| --------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `player`        | `id`                  | `kind` child or adult; adults have `owner_user_id`, children a unique `username`. `save_rev` is the last save revision.     |
+| `play_group`    | `id`                  | `kind` family or classroom, `name` 1–40                                                                                     |
+| `group_owner`   | `group_id, user_id`   | `role` owner or co-owner                                                                                                    |
+| `group_member`  | `group_id, player_id` | A child can be in several groups                                                                                            |
+| `player_token`  | `hash`                | Public `id` for revoking; `kind` player (picture login) or device (grown-up or code); `label`, `last_used_at`, `revoked_at` |
+| `device_token`  | `id`                  | Classroom device for one group; `hash` unique                                                                               |
+| `pairing_code`  | `code`                | 6 digits, 10 minutes, single use                                                                                            |
+| `group_invite`  | `code`                | 10 characters, 7 days, single use                                                                                           |
+| `save_doc`      | `player_id, key`      | `value` text ≤ 256 kB or NULL (removed), `rev`                                                                              |
+| `play_event`    | `id`                  | Unique on `(player_id, started_at, game, level)`, so a resent round counts once                                             |
+| `login_attempt` | `key`                 | `user:<username>` or `code:<ip hash>`: failures and `locked_until`                                                          |
+
+Foreign keys cascade: deleting a player deletes its tokens, codes, saves and play history;
+deleting a group deletes its memberships, owners, invites and devices.
+
+### Picture passwords
+
+Twelve pictures with stable ids: `0 sun, 1 moon, 2 star, 3 apple, 4 fish, 5 cat, 6 flower,
+7 tree, 8 boat, 9 heart, 10 house, 11 ball` (`PICTURES`). A password is three different ids in
+order (1,320 sequences). The server draws one when a child is created or reset and returns it
+**only in that response**, for the login card. It is stored as `pbkdf2-sha256$<iterations>$<salt>$<hash>`
+(WebCrypto PBKDF2-SHA-256, 20,000 iterations, 16-byte salt).
+
+With so few sequences the hash alone cannot protect a child: the **lockout** does. Five failed
+tries for a username lock it for 15 minutes (`429 { "error": "locked", "retryAfter": <s> }`
+plus a `Retry-After` header), even for the right pictures. An unknown username fails and locks
+the same way, so usernames cannot be probed. A grown-up's reset lifts the lock. Pairing codes
+lock the same way per client network.
+
+### Usernames
+
+A creature word and three digits (`otter-427`), unique, drawn when a child is created. A
+grown-up may change one to any free `^[a-z]+-[0-9]{2,4}$` (≤ 30 characters).
+
+## Conventions
+
+- Bodies are JSON (`Content-Type: application/json`, else 415) up to 64 kB (saves: 1 MB), else 413.
+- Errors are `{ "error": "<code>" }`, sometimes with details (`id`, `field`, `retryAfter`).
+  Validation errors are 400 and name the field: `invalid_name`, `invalid_age`, `invalid_avatar`…
+- Requests that change something and carry an `Origin` header must come from the app's own
+  origin (403 `cross_origin`). No response carries `Access-Control-Allow-Origin`, and all are
+  `Cache-Control: no-store`.
+- Unknown body fields are ignored, never stored.
+- 401 `sign_in_required` (no grown-up session), `token_required` / `invalid_token` (bearer).
+  503 `accounts_unavailable` until `BETTER_AUTH_SECRET` is set.
+
+Types used below: **Kid** and **Player** are in `accounts-api.ts`.
+
+```jsonc
+// Kid
+{ "id": "…uuid", "name": "Mia", "username": "otter-427", "age": 7, "gender": "girl",
+  "colour": "pink", "readAloud": true, "birthMonth": 5, "classYear": 2,
+  "avatar": { "creature": "fairy", "body": "#ff88cc", "accent": "#ffffff", "hat": "crown" },
+  "createdAt": "2026-12-07T09:00:00.000Z", "lastPlayedAt": null }
+// Player = Kid + kind and groups
+{ …Kid, "kind": "child", "groups": [{ "id": "…", "kind": "classroom", "name": "Class 2b" }] }
+```
+
+Profile fields: `name` 1–30 characters; `age` 4–11; `gender` `girl` | `boy` | null; `colour`
+one of `red orange yellow green turquoise blue purple pink` | null; `readAloud` boolean;
+`birthMonth` 1–12; `classYear` 1–4; `avatar` `{ creature: fairy|unicorn|dragon|otter, body:
+#rrggbb, accent: #rrggbb, hat: none|flower|crown|wizard|bow|cap|star }` (≤ 1 kB) or null.
+
+## Grown-up endpoints (Better Auth session cookie)
+
+### Better Auth: `/api/auth/*`
+
+Email and password, at least 8 characters, no email verification yet (no email sender). The
+app uses Better Auth's client or plain `fetch` with cookies:
+
+```http
+POST /api/auth/sign-up/email   { "name": "Anna", "email": "anna@example.com", "password": "…" }
+POST /api/auth/sign-in/email   { "email": "anna@example.com", "password": "…" }
+POST /api/auth/sign-out
+GET  /api/auth/get-session     → { "session": {…}, "user": { "id", "name", "email", … } } | null
+```
+
+Passkeys and email sign-in links come later as Better Auth plugins in `auth.ts` (`plugins`),
+once the app has its own domain and an email sender; the rest of the API does not change.
+
+### Groups
+
+| Method and path                       | Body              | Response                                                                                     |
+| ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/groups`                     |                   | `{ groups: [{ id, kind, name, role, createdAt, kids: Kid[] }] }`                             |
+| `POST /api/groups`                    | `{ kind, name }`  | 201 group (as above, `role: "owner"`, `kids: []`)                                            |
+| `GET /api/groups/:id`                 |                   | group + `owners: [{ name, role }]` + `devices: [{ id, label, createdAt, lastUsedAt }]`       |
+| `PATCH /api/groups/:id`               | `{ name }`        | group                                                                                        |
+| `DELETE /api/groups/:id`              |                   | 204. Owner only (403 `owner_only`). Deletes the kids in no other group, with all their data. |
+| `POST /api/groups/:id/kids`           | `{ kids: [...] }` | 201 `{ kids: [{ ...Kid, pictures: [a, b, c] }] }`                                            |
+| `POST /api/groups/:id/invites`        |                   | `{ code, expiresAt }` (7 days, single use)                                                   |
+| `POST /api/invites/:code`             |                   | the group, now with `role: "co-owner"`; 404 `invite_not_found`                               |
+| `POST /api/groups/:id/device`         | `{ label? }`      | `{ id, deviceToken, group: { id, name } }`                                                   |
+| `DELETE /api/devices/:id`             |                   | 204                                                                                          |
+| `GET /api/groups/:id/overview?days=7` |                   | see below                                                                                    |
+
+Owners and co-owners may do everything except delete the group. Adding kids takes 1–40 per
+call (a pasted class list):
+
+```jsonc
+POST /api/groups/:id/kids
+{ "kids": [
+  { "name": "Mia", "age": 7, "gender": "girl", "classYear": 2 },
+  { "id": "0b6f4f3e-5d1a-4c1e-9e2b-6a7d8c9e0f12", "name": "Leo" }   // upgrading a guest
+] }
+→ 201 { "kids": [{ "id": "…", "name": "Mia", "username": "otter-427", …, "pictures": [4, 0, 9] }, …] }
+```
+
+`id` is optional. A UUID that is not in use becomes the player's id, so a guest from a device
+keeps its background id and its saves upload under it. An id in use is
+`409 { "error": "id_taken", "id": "…" }` and nothing is created.
+
+The overview counts only the group's **children** (a grown-up's own player is never in a group):
+
+```jsonc
+GET /api/groups/:id/overview?days=7          // days 1–90, default 7
+{ "from": "…", "to": "…", "days": 7,
+  "kids": [{ "id": "…", "name": "Mia", "avatar": {…},
+             "seconds": 240, "rounds": 3, "stars": 5,       // stars: sum of each level's best
+             "levels": [{ "game": "bakery", "level": "bakery-2", "rounds": 2, "seconds": 120,
+                          "correct": 18, "mistakes": 1, "bestStars": 3,
+                          "lastPlayedAt": "…" }] }] }      // most recent first
+```
+
+Every child of the group is listed, also with no rounds in the window.
+
+### Kids
+
+| Method and path                        | Body                                                                       | Response                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `PATCH /api/kids/:id`                  | `{ name?, username?, age?, gender?, classYear?, birthMonth?, readAloud? }` | Kid; 409 `username_taken`                                                                 |
+| `DELETE /api/kids/:id`                 |                                                                            | 204: leaves all of this grown-up's groups; deleted with all data if in no group           |
+| `POST /api/kids/:id/pictures`          |                                                                            | `{ pictures: [a, b, c] }`: a new random picture password, lifts a lockout                 |
+| `GET /api/kids/:id/export`             |                                                                            | `{ format: "feenland-player", version: 1, exportedAt, player, saves: SaveDoc[], events }` |
+| `POST /api/kids/:id/token`             | `{ label? }`                                                               | `{ token, player }`: signs the kid in on this device                                      |
+| `GET /api/kids/:id/tokens`             |                                                                            | `{ tokens: [{ id, kind, label, createdAt, lastUsedAt }] }`                                |
+| `DELETE /api/kids/:id/tokens/:tokenId` |                                                                            | 204: signs that device out                                                                |
+| `POST /api/kids/:id/pairing`           |                                                                            | `{ code: "123456", expiresAt }` (10 minutes, single use)                                  |
+
+### The grown-up's own player and the account
+
+| Method and path             | Body         | Response                                                           |
+| --------------------------- | ------------ | ------------------------------------------------------------------ |
+| `GET /api/me/player`        |              | Player (`kind: "adult"`, `username: null`), made on the first call |
+| `POST /api/me/player/token` | `{ label? }` | `{ token, player }` to play along on this device                   |
+| `DELETE /api/account`       |              | 204, clears the session cookie                                     |
+
+Deleting an account deletes the grown-up, their sessions, their own player, and every group
+they own. A group that has a co-owner is **passed to the longest-standing co-owner** instead
+of deleted, so a second parent or co-teacher keeps it. Deleted groups take the children who
+are in no other group with them.
+
+## Player endpoints (Bearer player token)
+
+```jsonc
+POST /api/players/login  { "username": "otter-427", "pictures": [4, 0, 9], "label": "iPad 3" }
+                     or  { "code": "123456", "label": "Mia's tablet" }
+→ 200 { "token": "…43 chars…", "player": Player }
+→ 401 { "error": "wrong_login" } | { "error": "wrong_code" }
+→ 429 { "error": "locked", "retryAfter": 900 }
+```
+
+| Method and path                         | Body                                                             | Response                        |
+| --------------------------------------- | ---------------------------------------------------------------- | ------------------------------- |
+| `POST /api/players/logout`              |                                                                  | 204, revokes this token         |
+| `GET /api/players/me`                   |                                                                  | Player                          |
+| `PATCH /api/players/me`                 | `{ avatar?, colour?, readAloud?, pictures?: { current, next } }` | Player                          |
+| `GET /api/players/me/saves?since=<rev>` |                                                                  | `{ docs: SaveDoc[], rev }`      |
+| `PUT /api/players/me/saves`             | `{ docs: [{ key, value }] }`                                     | `{ rev, docs: [{ key, rev }] }` |
+| `POST /api/players/me/events`           | `{ events: [...] }`                                              | 204                             |
+
+`PATCH /api/players/me` changes only what a child owns. `name`, `username`, `age`, `gender`,
+`classYear` and `birthMonth` are refused with `403 { "error": "grown_up_only", "field": … }`.
+Changing the picture password needs the current one (`403 wrong_pictures`, counted towards the
+lockout).
+
+### Sync
+
+```jsonc
+PUT /api/players/me/saves
+{ "docs": [{ "key": "feenland.bakery.v1", "value": "{\"stars\":3}" },
+           { "key": "feenland.room", "value": null }] }          // null: the key was removed
+→ { "rev": 7, "docs": [{ "key": "feenland.bakery.v1", "rev": 7 }, { "key": "feenland.room", "rev": 7 }] }
+
+GET /api/players/me/saves?since=5
+→ { "docs": [{ "key": "feenland.room", "value": null, "rev": 7, "updatedAt": "…" }], "rev": 7 }
+```
+
+- `value` is the **text** local storage holds (a string), or `null` for a removed key. Anything
+  else is 400 `invalid_value`.
+- Keys match `^feenland\.[a-zA-Z0-9._-]{1,80}$`. At most 200 docs per push, 256 kB per value,
+  1 MB per body, 500 keys per player (413 `too_many_keys`).
+- Each push takes the player's next revision, and every key it writes gets that revision, in
+  one transaction. Pull with the last `rev` you saw as `since`; omit it to get everything.
+- Last write wins per key. The client merges (union, highest value) before it pushes.
+
+### Play history
+
+```jsonc
+POST /api/players/me/events
+{ "events": [{ "game": "bakery", "level": "bakery-2", "startedAt": "2026-12-07T08:59:00Z",
+               "seconds": 60, "correct": 9, "mistakes": 1, "stars": 2 }] }
+→ 204
+```
+
+Up to 100 events per call. `startedAt` is an ISO string or epoch milliseconds, from 2025 up to
+a day ahead. `game` matches `^[a-z0-9][a-z0-9-]{0,39}$`, `level` `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$`;
+`seconds` ≤ 6 h, `correct` and `mistakes` ≤ 10,000, `stars` 0–3. A round sent twice (same
+player, game, level and `startedAt`) is stored once. The player's `lastPlayedAt` moves to the
+latest round's end.
+
+## Classroom device endpoint (Bearer device token)
+
+```jsonc
+GET /api/devices/roster
+→ { "group": { "id": "…", "name": "Class 2b" },
+    "kids": [{ "id": "…", "name": "Mia", "username": "otter-427", "avatar": {…} }] }
+```
+
+A device token reads only this. A kid then signs in with `POST /api/players/login` (username
+from the roster plus their pictures) and gets their own player token.
+
+## Running it
+
+```sh
+# The secret (once per environment; any 32+ random bytes)
+openssl rand -base64 32 | npx wrangler secret put BETTER_AUTH_SECRET
+
+# Migrations: local for development, remote after review
+npx wrangler d1 migrations apply fun-math-accounts --local
+npx wrangler d1 migrations apply fun-math-accounts --remote
+
+# Local development: put BETTER_AUTH_SECRET=<random> in .dev.vars (git-ignored), then
+npm run dev
+```
+
+A new migration is a new numbered file in `migrations/` (`0002_….sql`); never edit one that has
+been applied. When a Better Auth plugin adds tables or columns (passkeys, magic links), generate
+them with `getMigrations` from `better-auth/db/migration` against a scratch database and copy
+the SQL into the new migration.
+
+## Tests
+
+The specs (`src/worker/accounts/*.spec.ts`) run the real handlers and the real Better Auth
+against real SQLite: `testing/sqlite-d1.ts` is a D1 stand-in over `node:sqlite` with every
+migration applied, which refuses the values D1 refuses. `testing/harness.ts` signs grown-ups up
+through the Worker and calls the API with a clock the spec can move (lockouts, expiries).
