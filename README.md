@@ -48,7 +48,7 @@ The dev server also runs through the Cloudflare plugin. To preview the productio
 npm run preview         # vp build, then vp preview
 ```
 
-Authentication stays in Wrangler's local credential store. Do not commit tokens or local environment files. There are no backend accounts or analytics. Progress and language preferences remain on the device.
+Authentication stays in Wrangler's local credential store. Do not commit tokens or local environment files. The Worker answers only `/api/*`: the [anonymous usage statistics](docs/analytics.md) and the [accounts API](docs/architecture/accounts.md) on D1, which needs the `BETTER_AUTH_SECRET` secret (locally in the git-ignored `.dev.vars`) and its migrations applied.
 
 ## Architecture
 
