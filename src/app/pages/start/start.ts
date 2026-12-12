@@ -4,6 +4,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Avatar, AVATAR_CREATURES, type AvatarCreature, Icon } from '@feenland/ui';
+import {
+  grownUpEntryText,
+  type GrownUpEntryKey,
+} from '../../core/accounts/grown-up-entry-messages';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
@@ -67,6 +71,15 @@ import { Players } from '../../core/players/players';
             <strong>{{ t('justTry') }}</strong
             ><small>{{ t('justTryHelp') }}</small>
           </button>
+          <div class="grown-ups">
+            <a class="button secondary" routerLink="/account/sign-up">
+              <span class="label"
+                ><strong>{{ a('createAccount') }}</strong
+                ><small>{{ a('createAccountHelp') }}</small></span
+              >
+            </a>
+            <a class="grown-up-link" routerLink="/account/sign-in">{{ a('grownUpSignIn') }}</a>
+          </div>
         </div>
       </div>
     } @else {
@@ -80,7 +93,7 @@ import { Players } from '../../core/players/players';
               [class.is-current]="player.id === players.active()"
               [disabled]="!!fetching()"
               (click)="play(player.id)"
-              [attr.aria-label]="t('playAs', { name: player.name || '…' })"
+              [attr.aria-label]="playerLabel(player)"
             >
               <ui-avatar [spec]="player.avatar ?? fallback(player.colour)" />
               <span class="name">{{ player.name || '…' }}</span>
@@ -114,6 +127,7 @@ import { Players } from '../../core/players/players';
           <strong>{{ t('justTry') }}</strong
           ><small>{{ t('justTryHelp') }}</small>
         </button>
+        <a class="grown-up-link" routerLink="/account">{{ a('grownUpsLink') }}</a>
       </div>
     }
     <dialog #trial aria-labelledby="trial-title" aria-describedby="trial-text" closedby="any">
@@ -169,12 +183,26 @@ export class Start {
     return playerText(this.i.locale(), key, values);
   }
 
+  /** The ways in for parents and teachers (issue #514). */
+  protected a(key: GrownUpEntryKey) {
+    return grownUpEntryText(this.i.locale(), key);
+  }
+
   protected l(key: LoginMessageKey, values: Record<string, string | number> = {}) {
     return loginText(this.i.locale(), key, values);
   }
 
   protected kidQuery(username: string) {
     return { ...this.nextQuery(), username };
+  }
+
+  /**
+   * "Play as Mia", plus "Playing now" on the current player's card: an accessible name must hold
+   * all of the card's visible words (WCAG 2.5.3, label in name).
+   */
+  protected playerLabel(player: { readonly id: string; readonly name: string }) {
+    const label = this.t('playAs', { name: player.name || '…' });
+    return player.id === this.players.active() ? `${label}. ${this.t('playingNow')}` : label;
   }
 
   protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {

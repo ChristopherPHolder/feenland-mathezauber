@@ -1,0 +1,245 @@
+import { Service } from '@angular/core';
+import type { Avatar, Colour, Gender, GroupKind, Kid, Player, SaveDoc } from './accounts-api';
+import { accountsFetch } from './accounts-http';
+
+/**
+ * A thin, typed client for the accounts API's grown-up routes (docs/architecture/accounts.md,
+ * "Grown-up endpoints"). Every call rides on the Better Auth session cookie; failures reject
+ * with an `AccountsError`.
+ */
+
+export type GroupRole = 'owner' | 'co-owner';
+/** Three different picture ids in order (`PICTURES` in accounts-api.ts). */
+export type PictureSequence = readonly [number, number, number];
+
+export interface Group {
+  readonly id: string;
+  readonly kind: GroupKind;
+  readonly name: string;
+  readonly role: GroupRole;
+  readonly createdAt: string;
+  readonly kids: readonly Kid[];
+}
+
+export interface ClassroomDeviceInfo {
+  readonly id: string;
+  readonly label: string;
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
+}
+
+export interface GroupDetail extends Group {
+  readonly owners: readonly { readonly name: string; readonly role: GroupRole }[];
+  readonly devices: readonly ClassroomDeviceInfo[];
+}
+
+/** What a grown-up gives when adding a kid; `id` keeps a guest's background id. */
+export interface NewKid {
+  readonly id?: string;
+  readonly name: string;
+  readonly age?: number;
+  readonly gender?: Gender | null;
+  readonly classYear?: number;
+  readonly birthMonth?: number;
+  readonly colour?: Colour;
+  readonly readAloud?: boolean;
+  readonly avatar?: Avatar;
+}
+
+/** A kid just created or reset: the only time the picture password is ever sent. */
+export interface KidWithPictures extends Kid {
+  readonly pictures: PictureSequence;
+}
+
+/** What a grown-up may change about a kid later. `null` clears an optional field. */
+export interface KidChange {
+  readonly name?: string;
+  readonly username?: string;
+  readonly age?: number | null;
+  readonly gender?: Gender | null;
+  readonly classYear?: number | null;
+  readonly birthMonth?: number | null;
+  readonly readAloud?: boolean;
+}
+
+export interface Invite {
+  readonly code: string;
+  readonly expiresAt: string;
+}
+
+export interface PairingCode {
+  /** Six digits. */
+  readonly code: string;
+  readonly expiresAt: string;
+}
+
+export interface SignedInPlayer {
+  readonly token: string;
+  readonly player: Player;
+}
+
+export interface ClassroomDeviceToken {
+  readonly id: string;
+  readonly deviceToken: string;
+  readonly group: { readonly id: string; readonly name: string };
+}
+
+export interface KidToken {
+  readonly id: string;
+  /** `player`: the kid signed in with pictures; `device`: a grown-up or a pairing code did. */
+  readonly kind: 'player' | 'device';
+  readonly label: string;
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
+}
+
+export interface LevelPlay {
+  readonly game: string;
+  readonly level: string;
+  readonly rounds: number;
+  readonly seconds: number;
+  readonly correct: number;
+  readonly mistakes: number;
+  readonly bestStars: number;
+  readonly lastPlayedAt: string;
+}
+
+export interface KidOverview {
+  readonly id: string;
+  readonly name: string;
+  readonly avatar: Avatar | null;
+  readonly seconds: number;
+  readonly rounds: number;
+  readonly stars: number;
+  /** Most recent first. */
+  readonly levels: readonly LevelPlay[];
+}
+
+export interface Overview {
+  readonly from: string;
+  readonly to: string;
+  readonly days: number;
+  readonly kids: readonly KidOverview[];
+}
+
+export interface PlayerExport {
+  readonly format: 'feenland-player';
+  readonly version: 1;
+  readonly exportedAt: string;
+  readonly player: Player;
+  readonly saves: readonly SaveDoc[];
+  readonly events: readonly unknown[];
+}
+
+const path = (strings: TemplateStringsArray, ...ids: readonly string[]) =>
+  strings.reduce((url, part, index) => url + encodeURIComponent(ids[index - 1] ?? '') + part);
+
+@Service()
+export class GrownUpApi {
+  groups() {
+    return accountsFetch<{ groups: Group[] }>('GET', '/api/groups').then((body) => body.groups);
+  }
+
+  createGroup(kind: GroupKind, name: string) {
+    return accountsFetch<Group>('POST', '/api/groups', { kind, name });
+  }
+
+  group(id: string) {
+    return accountsFetch<GroupDetail>('GET', path`/api/groups/${id}`);
+  }
+
+  renameGroup(id: string, name: string) {
+    return accountsFetch<Group>('PATCH', path`/api/groups/${id}`, { name });
+  }
+
+  deleteGroup(id: string) {
+    return accountsFetch<void>('DELETE', path`/api/groups/${id}`);
+  }
+
+  /** 1–40 kids per call; resolves to them with their new picture passwords. */
+  addKids(groupId: string, kids: readonly NewKid[]) {
+    return accountsFetch<{ kids: KidWithPictures[] }>('POST', path`/api/groups/${groupId}/kids`, {
+      kids,
+    }).then((body) => body.kids);
+  }
+
+  invite(groupId: string) {
+    return accountsFetch<Invite>('POST', path`/api/groups/${groupId}/invites`);
+  }
+
+  acceptInvite(code: string) {
+    return accountsFetch<Group>('POST', path`/api/invites/${code}`);
+  }
+
+  classroomDevice(groupId: string, label?: string) {
+    return accountsFetch<ClassroomDeviceToken>(
+      'POST',
+      path`/api/groups/${groupId}/device`,
+      label ? { label } : {},
+    );
+  }
+
+  removeClassroomDevice(deviceId: string) {
+    return accountsFetch<void>('DELETE', path`/api/devices/${deviceId}`);
+  }
+
+  overview(groupId: string, days = 7) {
+    return accountsFetch<Overview>('GET', path`/api/groups/${groupId}/overview` + `?days=${days}`);
+  }
+
+  updateKid(kidId: string, change: KidChange) {
+    return accountsFetch<Kid>('PATCH', path`/api/kids/${kidId}`, change);
+  }
+
+  removeKid(kidId: string) {
+    return accountsFetch<void>('DELETE', path`/api/kids/${kidId}`);
+  }
+
+  /** A new random picture password; also lifts a lockout. */
+  resetPictures(kidId: string) {
+    return accountsFetch<{ pictures: PictureSequence }>(
+      'POST',
+      path`/api/kids/${kidId}/pictures`,
+    ).then((body) => body.pictures);
+  }
+
+  exportKid(kidId: string) {
+    return accountsFetch<PlayerExport>('GET', path`/api/kids/${kidId}/export`);
+  }
+
+  /** Signs the kid in on this device. */
+  kidToken(kidId: string, label?: string) {
+    return accountsFetch<SignedInPlayer>(
+      'POST',
+      path`/api/kids/${kidId}/token`,
+      label ? { label } : {},
+    );
+  }
+
+  kidTokens(kidId: string) {
+    return accountsFetch<{ tokens: KidToken[] }>('GET', path`/api/kids/${kidId}/tokens`).then(
+      (body) => body.tokens,
+    );
+  }
+
+  revokeKidToken(kidId: string, tokenId: string) {
+    return accountsFetch<void>('DELETE', path`/api/kids/${kidId}/tokens/${tokenId}`);
+  }
+
+  /** A six-digit code another device can sign the kid in with, for ten minutes. */
+  pairingCode(kidId: string) {
+    return accountsFetch<PairingCode>('POST', path`/api/kids/${kidId}/pairing`);
+  }
+
+  ownPlayer() {
+    return accountsFetch<Player>('GET', '/api/me/player');
+  }
+
+  ownPlayerToken(label?: string) {
+    return accountsFetch<SignedInPlayer>('POST', '/api/me/player/token', label ? { label } : {});
+  }
+
+  deleteAccount() {
+    return accountsFetch<void>('DELETE', '/api/account');
+  }
+}

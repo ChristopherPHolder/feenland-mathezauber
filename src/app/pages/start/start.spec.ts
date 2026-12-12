@@ -58,8 +58,9 @@ describe('Start screen', () => {
     const { page } = render(Start);
     expect(text(page.querySelector('h1'))).toBe("Who's playing?");
     const cards = [...page.querySelectorAll<HTMLButtonElement>('button.player')];
+    // The current card's name holds its visible "Playing now" too (WCAG 2.5.3).
     expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
-      'Play as Mia',
+      'Play as Mia. Playing now',
       'Play as Leo',
     ]);
     expect(cards[0]?.classList.contains('is-current')).toBe(true);
