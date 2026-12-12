@@ -29,7 +29,7 @@ import { MotionPreference } from './core/motion';
 import { BookTrail } from './core/schoolbook/book-trail';
 import { Avatar, Icon } from '@feenland/ui';
 import { Players } from './core/players/players';
-import { playerText } from './core/players/player-messages';
+import { playerChipText } from './core/players/player-chip-messages';
 import { warmThree } from './shared/three/warm-three';
 import { LanguagePicker } from './shared/language-picker';
 @Component({
@@ -84,6 +84,8 @@ import { LanguagePicker } from './shared/language-picker';
             }
             <span class="player-name" aria-hidden="true">{{ chipName() }}</span>
           </a>
+        } @else {
+          <app-language-picker />
         }
       </header>
     }
@@ -109,13 +111,13 @@ export class App {
   /** The player chip in the header leads to "Who's playing?" (issue #514). */
   protected readonly chipName = computed(() =>
     this.players.trying()
-      ? playerText(this.i.locale(), 'trialBadge')
+      ? playerChipText(this.i.locale(), 'trialBadge')
       : (this.players.current()?.name ?? ''),
   );
   protected readonly chipLabel = computed(() =>
     this.players.trying()
-      ? playerText(this.i.locale(), 'chipTrial')
-      : playerText(this.i.locale(), 'chipLabel', { name: this.chipName() }),
+      ? playerChipText(this.i.locale(), 'chipTrial')
+      : playerChipText(this.i.locale(), 'chipLabel', { name: this.chipName() }),
   );
   /** Created at start so a saved calm-motion choice applies before any game draws. */
   private readonly motion = inject(MotionPreference);
