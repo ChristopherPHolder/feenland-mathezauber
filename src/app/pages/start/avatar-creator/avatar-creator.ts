@@ -24,12 +24,14 @@ import {
   AVATAR_SHOES,
   AVATAR_TOPS,
   AVATAR_WINGS,
+  type AvatarFigure,
   type AvatarSpec,
   EYE_COLOURS,
   HAIR_COLOURS,
   OUTFIT_COLOURS,
   sameAvatar,
   SKIN_TONES,
+  startingAvatar,
   surpriseAvatar,
 } from '@feenland/ui';
 import { LocaleService } from '../../../core/locale';
@@ -39,7 +41,7 @@ import { ThreeStage, type WorldLoader } from '../../../shared/three/three-stage'
 import { type AvatarMessageKey, avatarText } from './avatar-messages';
 import type { StandFocus, StandState } from './avatar-stand-world';
 
-type Tab = 'who' | 'face' | 'hair' | 'top' | 'bottom' | 'gear' | 'hat' | 'pet';
+type Tab = 'who' | 'face' | 'hair' | 'top' | 'bottom' | 'shoes' | 'gear' | 'hat' | 'pet';
 
 /** One answer: a picture card of the avatar wearing it, or a colour swatch. */
 interface Choice {
@@ -69,7 +71,8 @@ const TABS: readonly { readonly id: Tab; readonly icon: string }[] = [
   { id: 'face', icon: '🙂' },
   { id: 'hair', icon: '💇' },
   { id: 'top', icon: '👕' },
-  { id: 'bottom', icon: '👢' },
+  { id: 'bottom', icon: '👖' },
+  { id: 'shoes', icon: '👢' },
   { id: 'gear', icon: '🎒' },
   { id: 'hat', icon: '👑' },
   { id: 'pet', icon: '🦋' },
@@ -81,12 +84,27 @@ const FOCUS: Readonly<Record<Tab, StandFocus>> = {
   hair: 'face',
   top: 'full',
   bottom: 'full',
+  shoes: 'full',
   gear: 'full',
   hat: 'face',
   pet: 'full',
 };
 const loadWorld: WorldLoader<StandState> = () =>
   import('./avatar-stand-world').then((m) => m.AvatarStandWorld);
+/**
+ * The avatar as a girl or a boy: the kind's look for them (a girl fairy's petal dress, a boy
+ * fairy's leaves) and its hairstyle, keeping the skin, eyes and the colours the child chose.
+ */
+function asFigure(spec: AvatarSpec, figure: AvatarFigure): AvatarSpec {
+  const start = startingAvatar(figure, spec.kind);
+  return {
+    ...asKind({ ...spec, figure }, spec.kind),
+    hair: start.hair,
+    hat: start.hat,
+    topColour: spec.topColour,
+    capeColour: spec.capeColour,
+  };
+}
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /**
@@ -232,7 +250,7 @@ export class AvatarCreator {
               id: figure,
               key: `figure${capital(figure)}` as AvatarMessageKey,
               checked: spec.figure === figure,
-              change: { figure },
+              change: figure === spec.figure ? {} : asFigure(spec, figure),
             })),
             'head',
             true,
@@ -318,7 +336,7 @@ export class AvatarCreator {
               checked: spec.top === top,
               change: { top },
             })),
-            'body',
+            'torso',
           ),
           this.colours('top-colour', 'topColourTitle', (topColour) => ({ topColour })),
         ];
@@ -336,6 +354,9 @@ export class AvatarCreator {
             'legs',
           ),
           this.colours('bottom-colour', 'bottomColourTitle', (bottomColour) => ({ bottomColour })),
+        ];
+      case 'shoes':
+        return [
           this.cards(
             'shoes',
             'shoesTitle',
@@ -372,7 +393,7 @@ export class AvatarCreator {
               checked: spec.gear === gear,
               change: { gear },
             })),
-            'body',
+            'torso',
           ),
           this.cards(
             'held',
@@ -383,7 +404,7 @@ export class AvatarCreator {
               checked: spec.held === held,
               change: { held },
             })),
-            'body',
+            'torso',
           ),
         ];
       case 'hat':

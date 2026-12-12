@@ -29,7 +29,11 @@ const STEPS: readonly PlayerField[] = ['name', 'age', 'gender', 'colour', 'avata
 @Component({
   selector: 'app-new-player',
   imports: [AvatarPicturePipe, Avatar, Icon, PlayerFieldView, RouterLink],
-  template: `<section class="steps" aria-labelledby="step-title">
+  template: `<section
+    class="steps"
+    [class.is-avatar]="step() === 'avatar'"
+    aria-labelledby="step-title"
+  >
     <div class="top">
       @if (index() === 0) {
         <a class="ui-pill" routerLink="/start" [queryParams]="nextQuery()"

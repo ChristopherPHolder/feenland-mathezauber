@@ -225,27 +225,61 @@ export function tuckUnder(geometry: BufferGeometry, [brow, nape, sides]: Cover, 
  * and goes down to `nape` at the back. `lift` is how far it stands off the skin.
  */
 export function scalp(lift: number, brow: number, nape: number, sides = nape): BufferGeometry {
-  const geometry = new SphereGeometry(1, 48, 32);
-  const position = geometry.getAttribute('position');
-  const keep: boolean[] = [];
-  for (let index = 0; index < position.count; index++) {
-    const x = position.getX(index);
-    const y = position.getY(index);
-    const z = position.getZ(index);
-    keep.push(y >= hairline(z, brow, nape, sides));
-    position.setXYZ(index, x * (HEAD.rx + lift), y * (HEAD.ry + lift), z * (HEAD.rz + lift));
+  // Rows run from the crown down to the hairline, which they meet exactly all the way round,
+  // so the edge is a smooth curve rather than the steps of a sphere cut along its triangles.
+  const around = 56;
+  const rows = 22;
+  const vertices: number[] = [];
+  for (let row = 0; row <= rows; row++) {
+    const v = row / rows;
+    for (let column = 0; column <= around; column++) {
+      const phi = (column / around) * Math.PI * 2;
+      const edge = edgeAngle(Math.cos(phi), brow, nape, sides);
+      const polar = edge * v;
+      // The last rows roll in to the skin, so the hair has no shelf at its edge.
+      const roll = 1 - smoothstep(0.82, 1, v) * 0.85;
+      const out = lift * roll;
+      vertices.push(
+        Math.sin(polar) * Math.sin(phi) * (HEAD.rx + out),
+        Math.cos(polar) * (HEAD.ry + out),
+        Math.sin(polar) * Math.cos(phi) * (HEAD.rz + out),
+      );
+    }
   }
-  const index = geometry.getIndex()!;
-  const kept: number[] = [];
-  for (let at = 0; at < index.count; at += 3) {
-    const a = index.getX(at);
-    const b = index.getX(at + 1);
-    const c = index.getX(at + 2);
-    if (keep[a] || keep[b] || keep[c]) kept.push(a, b, c);
+  const indices: number[] = [];
+  const width = around + 1;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < around; column++) {
+      const a = row * width + column;
+      const b = a + width;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
   }
-  geometry.setIndex(kept);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
+}
+
+/** How far down from the crown the hairline is, as an angle, where the head faces `front`. */
+function edgeAngle(front: number, brow: number, nape: number, sides: number): number {
+  // On the unit sphere a point `polar` from the crown is at y = cos(polar) and z = sin(polar)
+  // times `front`; find where y comes down to the hairline.
+  let low = 0;
+  let high = Math.PI;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    const above = Math.cos(middle) >= hairline(Math.sin(middle) * front, brow, nape, sides);
+    if (above) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
+function smoothstep(from: number, to: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
 }
 
 /** A puffy five-pointed star facing +z, 1 across its points. */
