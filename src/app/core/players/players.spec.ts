@@ -118,10 +118,10 @@ describe('playerGuard', () => {
     expect(guard('/games')).toBe(true);
   });
 
-  it('asks a player made from older saves for a name first', () => {
+  it('sends saves from before players existed to the welcome screen, not a name form', () => {
     const old = freshProfile('old', 1, { setUp: false });
     setUp({ version: 2, active: 'old', players: [old], trialAvatar: null });
-    expect(path(guard('/games'))).toBe('/start/new?next=%2Fgames&setup=1');
+    expect(path(guard('/games'))).toBe('/start?next=%2Fgames');
   });
 
   it('only follows next links inside the app', () => {

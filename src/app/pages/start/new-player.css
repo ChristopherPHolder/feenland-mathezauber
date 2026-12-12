@@ -16,9 +16,6 @@
 .top .ui-pill {
   box-shadow: var(--shadow-rest);
 }
-.is-hidden {
-  visibility: hidden;
-}
 .progress {
   display: flex;
   gap: 8px;

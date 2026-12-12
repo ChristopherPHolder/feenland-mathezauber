@@ -3,8 +3,9 @@
 Issue #514. A device holds several players; whoever plays has their saves in the usual
 `feenland.*` keys, so no game knows players exist.
 
-- **Start screen** (`/start`, `pages/start`): the first time it offers _Play as a guest_ and a
-  small _Just try it_; once players exist it asks _Who's playing?_. The player guard
+- **Start screen** (`/start`, `pages/start`): the first time it offers three ways in, _Log in_,
+  _Create an account_ and _Play as a guest_, plus a small _Just try it_; once players exist it
+  asks _Who's playing?_. The player guard
   (`core/players/player-guard.ts`) sends every other page there until someone is chosen, then
   continues to the page that was asked for (`?next=`). The grown-up pages (`/account`, see
   `accounts.md`) and the privacy page open without a player.
@@ -18,8 +19,11 @@ Issue #514. A device holds several players; whoever plays has their saves in the
 - **Background id**: each player gets a random id when created (`crypto.randomUUID`); it stays
   theirs and is the id an account will keep when the guest is upgraded. It is never the
   anonymous statistics id.
-- **Older saves**: a device with saves but no registry becomes one guest player, who is asked
-  for a name and avatar (`/start/new?setup=1`); nothing is lost.
+- **Older saves**: a device with saves but no registry becomes one unnamed guest
+  (`Players.unclaimed`). It never forces a name form: the welcome screen still offers its three
+  ways in, its guest button turns into _Keep playing as a guest_ (`/start/new?setup=1`, which
+  names it and plays on with its saves), and a child who logs in instead is offered to bring
+  those stars along. Nothing is lost.
 - **Just try it** plays as `trial`: its saves live in the keys while it lasts and are wiped when
   the child picks a player or closes the tab (a session-storage mark). Finish cards show the
   stars as not kept.

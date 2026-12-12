@@ -43,14 +43,38 @@ const mia = freshProfile('mia', 1, { name: 'Mia', colour: 'blue' });
 const leo = freshProfile('leo', 2, { name: 'Leo' });
 
 describe('Start screen', () => {
-  it('welcomes a new device with a guest button and a small just-try choice', () => {
+  it('welcomes a new device with three ways in and a small just-try choice', () => {
     configure();
     const { page } = render(Start);
     expect(text(page.querySelector('h1'))).toBe('Welcome to Feenland!');
-    expect(text(page.querySelector('a.primary'))).toContain('Play as a guest');
-    expect(page.querySelector('a.primary')?.getAttribute('href')).toBe('/start/new');
+    const ways = [...page.querySelectorAll<HTMLAnchorElement>('a.way')];
+    expect(ways.map((way) => text(way.querySelector('strong')))).toEqual([
+      'Log in',
+      'Create an account',
+      'Play as a guest',
+    ]);
+    expect(ways.map((way) => way.getAttribute('href'))).toEqual([
+      '/start/login',
+      '/account/sign-up',
+      '/start/new',
+    ]);
     expect(text(page.querySelector('.try'))).toContain('Just try it');
     expect(page.querySelector('.players')).toBeNull();
+  });
+
+  it('keeps saves from before behind the guest choice instead of asking for a name', () => {
+    configure({
+      version: 2,
+      active: 'old',
+      players: [freshProfile('old', 1, { setUp: false })],
+      trialAvatar: null,
+    });
+    const { page } = render(Start);
+    expect(text(page.querySelector('h1'))).toBe('Welcome to Feenland!');
+    expect(text(page.querySelector('.kept'))).toContain('stars from before');
+    const guest = [...page.querySelectorAll<HTMLAnchorElement>('a.way')].at(-1)!;
+    expect(text(guest.querySelector('strong'))).toBe('Keep playing as a guest');
+    expect(guest.getAttribute('href')).toBe('/start/new?setup=1');
   });
 
   it("asks who's playing once players exist", () => {
@@ -131,6 +155,34 @@ describe('Making a player', () => {
     });
     expect(player.avatar?.body).toBe('#3e63dd');
     expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('names the saves from before and plays on with them', async () => {
+    configure({
+      version: 2,
+      active: null,
+      players: [freshProfile('old', 1, { setUp: false })],
+      trialAvatar: null,
+    });
+    await TestBed.inject(Router).navigateByUrl('/start/new?setup=1');
+    const { fixture, page } = render(NewPlayer);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text(page.querySelector('.kept'))).toContain('We kept all your stars');
+    expect(page.querySelector('.top a.ui-pill')?.getAttribute('href')).toBe('/start');
+    const name = page.querySelector<HTMLInputElement>('input[type=text]')!;
+    name.value = 'Ida';
+    name.dispatchEvent(new Event('input'));
+    for (let step = 0; step < 5; step++) {
+      next(page);
+      fixture.detectChanges();
+    }
+    const players = TestBed.inject(Players);
+    expect(players.players()).toEqual([
+      expect.objectContaining({ id: 'old', name: 'Ida', setUp: true }),
+    ]);
+    expect(readRegistry(localStorage)?.pending?.to).toBe('old');
+    expect(restarts).toEqual(['/']);
   });
 });
 

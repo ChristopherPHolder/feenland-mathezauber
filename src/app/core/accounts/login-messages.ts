@@ -3,7 +3,9 @@ import { Locale } from '../messages';
 /** The words of a child's login, classroom devices and logging out (issue #514). */
 const en = {
   logIn: 'Log in',
-  logInHelp: 'I have a username or a login card',
+  logInHelp: 'I already have an account or a login card',
+  grownUpLogIn: 'Parent or teacher? Sign in here',
+  earlierStars: 'Stars from before',
   loginTitle: 'Who are you?',
   usernameLabel: 'Your username',
   usernameHelp: 'It is on your login card, like otter-427.',
@@ -80,7 +82,9 @@ export type LoginMessageKey = keyof typeof en;
 
 const de: Record<LoginMessageKey, string> = {
   logIn: 'Anmelden',
-  logInHelp: 'Ich habe einen Benutzernamen oder eine Anmeldekarte',
+  logInHelp: 'Ich habe schon ein Konto oder eine Anmeldekarte',
+  grownUpLogIn: 'Eltern oder Lehrkraft? Hier anmelden',
+  earlierStars: 'Sterne von vorher',
   loginTitle: 'Wer bist du?',
   usernameLabel: 'Dein Benutzername',
   usernameHelp: 'Er steht auf deiner Anmeldekarte, zum Beispiel otter-427.',
@@ -158,7 +162,9 @@ const de: Record<LoginMessageKey, string> = {
 
 const es: Record<LoginMessageKey, string> = {
   logIn: 'Entrar',
-  logInHelp: 'Tengo un nombre de usuario o una tarjeta',
+  logInHelp: 'Ya tengo una cuenta o una tarjeta',
+  grownUpLogIn: '¿Madre, padre o docente? Inicia sesión aquí',
+  earlierStars: 'Estrellas de antes',
   loginTitle: '¿Quién eres?',
   usernameLabel: 'Tu nombre de usuario',
   usernameHelp: 'Está en tu tarjeta, por ejemplo otter-427.',
@@ -234,7 +240,9 @@ const es: Record<LoginMessageKey, string> = {
 
 const fr: Record<LoginMessageKey, string> = {
   logIn: 'Se connecter',
-  logInHelp: "J'ai un nom d'utilisateur ou une carte",
+  logInHelp: "J'ai déjà un compte ou une carte",
+  grownUpLogIn: 'Parent ou enseignant ? Connecte-toi ici',
+  earlierStars: 'Étoiles d’avant',
   loginTitle: 'Qui es-tu ?',
   usernameLabel: "Ton nom d'utilisateur",
   usernameHelp: 'Il est sur ta carte, par exemple otter-427.',

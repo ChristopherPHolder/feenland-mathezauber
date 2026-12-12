@@ -153,7 +153,8 @@ export class PlayerAccounts {
   /**
    * Whether a child who just logged in may bring a guest's stars along: only the first time on
    * this device, never on a classroom device, only into an account without saves (progress on
-   * the server is never overwritten), and only from guests who have a name and saves.
+   * the server is never overwritten), and only from guests with saves; the saves from before
+   * players existed count too, though nobody has named them yet.
    */
   private async bringOffer(token: string, player: Player): Promise<BringOffer | null> {
     if (this.classroom()) return null;
@@ -170,7 +171,7 @@ export class PlayerAccounts {
     if (this.players.players().some((candidate) => candidate.id === player.id)) return [];
     return guestsOf(this.players.players()).filter(
       (guest) =>
-        !needsName(guest) &&
+        (guest.setUp === false || !needsName(guest)) &&
         guestSaves(local, guest.id, this.players.active() === guest.id).length > 0,
     );
   }

@@ -22,7 +22,8 @@ const STEPS: readonly PlayerField[] = ['name', 'age', 'gender', 'colour', 'avata
  * colour and the avatar. Every question but the name can be skipped, and the last step starts
  * the game.
  *
- * With `?setup=1` it finishes a player made from older saves instead of making a new one.
+ * With `?setup=1` it finishes the guest made from saves older than players instead of making a
+ * new one; the welcome screen's "Keep playing as a guest" leads here.
  */
 @Component({
   selector: 'app-new-player',
@@ -30,11 +31,7 @@ const STEPS: readonly PlayerField[] = ['name', 'age', 'gender', 'colour', 'avata
   template: `<section class="steps" aria-labelledby="step-title">
     <div class="top">
       @if (index() === 0) {
-        <a
-          class="ui-pill"
-          [routerLink]="setUp() ? null : '/start'"
-          [queryParams]="nextQuery()"
-          [class.is-hidden]="setUp()"
+        <a class="ui-pill" routerLink="/start" [queryParams]="nextQuery()"
           ><ui-icon kind="back" /><span>{{ t('back') }}</span></a
         >
       } @else {
@@ -90,11 +87,12 @@ export class NewPlayer {
     initialValue: '/',
   });
   protected readonly nextQuery = computed(() => (this.next() === '/' ? {} : { next: this.next() }));
-  /** Finishing a player made from older saves, rather than making a new one. */
-  protected readonly setUp = toSignal(
-    this.query.pipe(map((query) => query.get('setup') === '1' && this.players.needsSetUp())),
+  private readonly setUpAsked = toSignal(
+    this.query.pipe(map((query) => query.get('setup') === '1')),
     { initialValue: false },
   );
+  /** Finishing the guest made from older saves, rather than making a new one. */
+  protected readonly setUp = computed(() => this.setUpAsked() && !!this.players.unclaimed());
   protected readonly draft = signal<PlayerDraft>(this.initialDraft());
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
 
@@ -123,10 +121,11 @@ export class NewPlayer {
   protected finish() {
     const draft = this.draft();
     const details = { ...draft, name: draft.name.trim(), setUp: true };
-    const current = this.players.current();
-    if (this.setUp() && current) {
-      this.players.update(current.id, details);
-      void this.router.navigateByUrl(this.next());
+    const unclaimed = this.players.unclaimed();
+    if (this.setUp() && unclaimed) {
+      this.players.update(unclaimed.id, details);
+      if (this.players.active() === unclaimed.id) void this.router.navigateByUrl(this.next());
+      else this.players.switchTo(unclaimed.id, this.next());
       return;
     }
     const startsNow = this.players.active() === null;
