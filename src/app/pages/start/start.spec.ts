@@ -93,19 +93,19 @@ describe('Start screen', () => {
     expect(restarts).toEqual(['/']);
   });
 
-  it('just trying keeps nothing and plays as the creature picked', async () => {
+  it('just trying keeps nothing and plays as the kind picked', async () => {
     configure();
     const { fixture, page } = render(Start);
     const router = TestBed.inject(Router);
     page.querySelector<HTMLButtonElement>('.try')!.click();
-    const dragon = [...page.querySelectorAll<HTMLButtonElement>('.creature')].find((button) =>
-      text(button).includes('Try as the Dragon'),
+    const rider = [...page.querySelectorAll<HTMLButtonElement>('.creature')].find((button) =>
+      text(button).includes('Try as the Dragon rider'),
     );
     expect(text(page.querySelector('#trial-text'))).toContain('Nothing is kept');
-    dragon!.click();
+    rider!.click();
     await fixture.whenStable();
     expect(TestBed.inject(Players).trying()).toBe(true);
-    expect(TestBed.inject(Players).avatar()?.creature).toBe('dragon');
+    expect(TestBed.inject(Players).avatar()?.kind).toBe('rider');
     expect(router.url).toBe('/');
   });
 });
@@ -153,7 +153,7 @@ describe('Making a player', () => {
       colour: 'blue',
       setUp: true,
     });
-    expect(player.avatar?.body).toBe('#3e63dd');
+    expect(player.avatar?.topColour).toBe('#3e63dd');
     expect(TestBed.inject(Router).url).toBe('/');
   });
 

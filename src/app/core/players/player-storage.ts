@@ -1,4 +1,4 @@
-import type { AvatarSpec } from './avatar-spec';
+import { type AvatarSpec, readAvatar } from './avatar-spec';
 
 /**
  * Players on this device (issue #514).
@@ -128,30 +128,12 @@ export function isPlayerKey(key: string): boolean {
   );
 }
 
-const CREATURES = new Set(['fairy', 'unicorn', 'dragon', 'otter']);
-const HATS = new Set(['none', 'flower', 'crown', 'wizard', 'bow', 'cap', 'star']);
-const HEX = /^#[0-9a-f]{6}$/i;
-
+/**
+ * A stored avatar, or null: a first-version avatar (a creature in two colours) comes back as a
+ * new one, and parts a save lacks are filled in (`readAvatar` in the design system).
+ */
 export function parseAvatar(stored: unknown): AvatarSpec | null {
-  if (!stored || typeof stored !== 'object') return null;
-  const value = stored as Record<string, unknown>;
-  if (
-    typeof value['creature'] !== 'string' ||
-    !CREATURES.has(value['creature']) ||
-    typeof value['body'] !== 'string' ||
-    !HEX.test(value['body']) ||
-    typeof value['accent'] !== 'string' ||
-    !HEX.test(value['accent'])
-  ) {
-    return null;
-  }
-  const hat = typeof value['hat'] === 'string' && HATS.has(value['hat']) ? value['hat'] : 'none';
-  return {
-    creature: value['creature'] as AvatarSpec['creature'],
-    body: value['body'],
-    accent: value['accent'],
-    hat: hat as AvatarSpec['hat'],
-  };
+  return readAvatar(stored);
 }
 
 function parseAccount(stored: unknown, id: string): PlayerAccountLink | null {

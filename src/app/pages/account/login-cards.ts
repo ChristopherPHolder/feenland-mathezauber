@@ -7,12 +7,13 @@ import { Avatar } from '@feenland/ui';
 import type { Kid } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { loginCardUrl } from '../../core/accounts/login-card';
-import { defaultAvatar } from '../../core/players/player-colours';
+import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
 import { FreshPictures } from './fresh-pictures';
 import { PictureRow } from './picture-row';
 import { QrCode } from './qr-code';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /**
  * Printable login cards (issue #514): per kid their avatar, name, username, a QR code that opens
@@ -22,7 +23,7 @@ import { QrCode } from './qr-code';
  */
 @Component({
   selector: 'app-login-cards',
-  imports: [Avatar, PictureRow, QrCode, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, PictureRow, QrCode, RouterLink],
   templateUrl: './login-cards.html',
   styleUrl: './login-cards.css',
 })
@@ -61,8 +62,8 @@ export class LoginCards {
     }));
   });
 
-  protected fallback(kid: Kid) {
-    return defaultAvatar(kid.colour);
+  protected look(kid: Kid) {
+    return avatarLook(kid.avatar, kid.colour);
   }
 
   protected print() {

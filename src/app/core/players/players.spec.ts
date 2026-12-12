@@ -63,9 +63,9 @@ describe('Players', () => {
 
   it('starts a trial with nothing to pack when nobody was playing', () => {
     const players = setUp();
-    players.tryIt(defaultAvatar('red', 'dragon'));
+    players.tryIt(defaultAvatar('red', 'rider'));
     expect(players.trying()).toBe(true);
-    expect(players.avatar()?.creature).toBe('dragon');
+    expect(players.avatar()?.kind).toBe('rider');
     expect(sessionStorage.getItem(TRIAL_MARK)).toBe('1');
     expect(restarts).toEqual([]);
   });

@@ -1,9 +1,10 @@
 import { Component, computed, inject, input, model } from '@angular/core';
-import { AvatarBuilder, type AvatarBuilderLabels, type AvatarSpec } from '@feenland/ui';
+import type { AvatarFigure, AvatarSpec } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { AVATAR_COLOURS, defaultAvatar } from '../../core/players/player-colours';
 import { playerText, type PlayerMessageKey } from '../../core/players/player-messages';
 import type { PlayerColour, PlayerGender } from '../../core/players/player-storage';
+import { AvatarCreator } from './avatar-creator/avatar-creator';
 
 /** What a player is while it is being made or changed. */
 export interface PlayerDraft {
@@ -33,7 +34,7 @@ export const AGES = [4, 5, 6, 7, 8, 9, 10, 11] as const;
  */
 @Component({
   selector: 'app-player-field',
-  imports: [AvatarBuilder],
+  imports: [AvatarCreator],
   template: `@switch (field()) {
     @case ('name') {
       <div class="name">
@@ -81,7 +82,7 @@ export const AGES = [4, 5, 6, 7, 8, 9, 10, 11] as const;
                 type="radio"
                 [name]="id('gender')"
                 [checked]="draft().gender === option.value"
-                (change)="set({ gender: option.value })"
+                (change)="pickGender(option.value)"
               /><span>{{ t(option.key) }}</span>
             </label>
           }
@@ -110,11 +111,10 @@ export const AGES = [4, 5, 6, 7, 8, 9, 10, 11] as const;
         @if (questionClass() === 'question') {
           <p class="question" aria-hidden="true">{{ t('stepAvatar') }}</p>
         }
-        <ui-avatar-builder
+        <app-avatar-creator
           [spec]="draft().avatar"
           (specChange)="set({ avatar: $event })"
-          [colours]="swatches()"
-          [labels]="builderLabels()"
+          [idPrefix]="id('avatar')"
         />
       </div>
     }
@@ -145,32 +145,6 @@ export class PlayerFieldView {
     { key: 'boy', value: 'boy' },
     { key: 'noSay', value: null },
   ];
-  protected readonly swatches = computed(() =>
-    AVATAR_COLOURS.map(({ name, hex }) => ({ hex, label: this.t(name) })),
-  );
-  protected readonly builderLabels = computed<AvatarBuilderLabels>(() => ({
-    preview: this.t('avatarPreview'),
-    creature: this.t('avatarCreature'),
-    creatures: {
-      fairy: this.t('fairy'),
-      unicorn: this.t('unicorn'),
-      dragon: this.t('dragon'),
-      otter: this.t('otter'),
-    },
-    body: this.t('avatarBody'),
-    accent: this.t('avatarAccent'),
-    hat: this.t('avatarHat'),
-    hats: {
-      none: this.t('hatNone'),
-      flower: this.t('hatFlower'),
-      crown: this.t('hatCrown'),
-      wizard: this.t('hatWizard'),
-      bow: this.t('hatBow'),
-      cap: this.t('hatCap'),
-      star: this.t('hatStar'),
-    },
-  }));
-
   protected t(key: PlayerMessageKey, values: Record<string, string | number> = {}) {
     return playerText(this.i.locale(), key, values);
   }
@@ -186,7 +160,15 @@ export class PlayerFieldView {
   protected pickColour(colour: PlayerColour) {
     if (!this.followColour()) return this.set({ colour });
     const avatar = this.draft().avatar;
-    this.set({ colour, avatar: { ...defaultAvatar(colour, avatar.creature), hat: avatar.hat } });
+    this.set({ colour, avatar: defaultAvatar(colour, avatar.kind, avatar.figure) });
+  }
+
+  /** While making a player, a girl or a boy starts as one; the avatar can still be changed. */
+  protected pickGender(gender: PlayerGender | null) {
+    if (!this.followColour() || !gender) return this.set({ gender });
+    const draft = this.draft();
+    const figure: AvatarFigure = gender;
+    this.set({ gender, avatar: defaultAvatar(draft.colour, draft.avatar.kind, figure) });
   }
 
   protected value(event: Event) {

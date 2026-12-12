@@ -3,7 +3,7 @@ import { Component, computed, ElementRef, inject, signal, viewChild } from '@ang
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Avatar, AVATAR_CREATURES, type AvatarCreature, Icon } from '@feenland/ui';
+import { Avatar, AVATAR_KINDS, type AvatarKind, Icon } from '@feenland/ui';
 import {
   grownUpEntryText,
   type GrownUpEntryKey,
@@ -16,6 +16,7 @@ import { defaultAvatar } from '../../core/players/player-colours';
 import { safeNext } from '../../core/players/player-guard';
 import { playerText, type PlayerMessageKey } from '../../core/players/player-messages';
 import { Players } from '../../core/players/players';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /**
  * The start screen (issue #514). The first time, it welcomes the child with three ways in: log
@@ -26,7 +27,7 @@ import { Players } from '../../core/players/players';
  */
 @Component({
   selector: 'app-start',
-  imports: [Avatar, Icon, TreasureOpening, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, Icon, TreasureOpening, RouterLink],
   template: `<section class="start" aria-labelledby="start-title" [attr.aria-busy]="!!fetching()">
     @if (accounts.classroom(); as classroom) {
       <h1 id="start-title">{{ l('classTitle') }}</h1>
@@ -40,7 +41,10 @@ import { Players } from '../../core/players/players';
               [queryParams]="kidQuery(kid.username)"
               [attr.aria-label]="l('classPlayAs', { name: kid.name })"
             >
-              <ui-avatar [spec]="kid.avatar ?? fallback(null)" />
+              <ui-avatar
+                [spec]="kid.avatar ?? fallback(null)"
+                [picture]="(kid.avatar ?? fallback(null) | avatarPicture)()"
+              />
               <span class="name">{{ kid.name }}</span>
             </a>
           </li>
@@ -117,7 +121,10 @@ import { Players } from '../../core/players/players';
               (click)="play(player.id)"
               [attr.aria-label]="playerLabel(player)"
             >
-              <ui-avatar [spec]="player.avatar ?? fallback(player.colour)" />
+              <ui-avatar
+                [spec]="player.avatar ?? fallback(player.colour)"
+                [picture]="(player.avatar ?? fallback(player.colour) | avatarPicture)()"
+              />
               <span class="name">{{ player.name || t('earlierStars') }}</span>
               @if (player.id === players.active()) {
                 <span class="now">{{ t('playingNow') }}</span>
@@ -164,10 +171,13 @@ import { Players } from '../../core/players/players';
       <h2 id="trial-title">{{ t('trialTitle') }}</h2>
       <p id="trial-text">{{ t('trialText') }}</p>
       <div class="creatures">
-        @for (creature of creatures; track creature) {
-          <button type="button" class="creature" (click)="tryAs(creature)">
-            <ui-avatar [spec]="trialAvatar(creature)" />
-            <span>{{ t('trialAs', { creature: t(creature) }) }}</span>
+        @for (kind of kinds; track kind) {
+          <button type="button" class="creature" (click)="tryAs(kind)">
+            <ui-avatar
+              [spec]="trialAvatar(kind)"
+              [picture]="(trialAvatar(kind) | avatarPicture)()"
+            />
+            <span>{{ t('trialAs', { kind: t(kind) }) }}</span>
           </button>
         }
       </div>
@@ -196,7 +206,7 @@ export class Start {
   private readonly router = inject(Router);
   /** The name of the linked player whose saves are on their way, while a switch waits. */
   protected readonly fetching = signal('');
-  protected readonly creatures = AVATAR_CREATURES;
+  protected readonly kinds = AVATAR_KINDS;
   protected readonly trialDialog = viewChild<ElementRef<HTMLDialogElement>>('trial');
   private readonly next = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((query) => safeNext(query.get('next')))),
@@ -252,8 +262,8 @@ export class Start {
     return defaultAvatar(colour);
   }
 
-  protected trialAvatar(creature: AvatarCreature) {
-    return defaultAvatar('turquoise', creature);
+  protected trialAvatar(kind: AvatarKind) {
+    return defaultAvatar('turquoise', kind);
   }
 
   protected async play(id: string) {
@@ -285,10 +295,10 @@ export class Start {
     this.trialDialog()?.nativeElement.showModal();
   }
 
-  protected tryAs(creature: AvatarCreature) {
+  protected tryAs(kind: AvatarKind) {
     this.trialDialog()?.nativeElement.close();
     const wasNobody = this.players.active() === null;
-    this.players.tryIt(this.trialAvatar(creature), this.next());
+    this.players.tryIt(this.trialAvatar(kind), this.next());
     if (wasNobody) void this.router.navigateByUrl(this.next());
   }
 }

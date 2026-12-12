@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, InjectionToken, Service } from '@angular/core';
-import type { Avatar, Colour, Player, SaveDoc } from './accounts-api';
+import type { Avatar, Colour, Player, SaveDoc, StoredAvatar } from './accounts-api';
 
 /** The `fetch` the accounts client calls; specs replace it. */
 export const ACCOUNTS_FETCH = new InjectionToken<typeof fetch>('ACCOUNTS_FETCH', {
@@ -56,7 +56,7 @@ export interface Roster {
     readonly id: string;
     readonly name: string;
     readonly username: string;
-    readonly avatar: Avatar | null;
+    readonly avatar: StoredAvatar | null;
   }[];
 }
 

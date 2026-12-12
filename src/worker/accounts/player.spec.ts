@@ -178,7 +178,32 @@ describe('Players', () => {
     const { h, kids, login } = await classroom();
     const [mia] = kids as [Kid];
     const token = await login(mia);
-    const avatar = { creature: 'dragon', body: '#ff8800', accent: '#222222', hat: 'wizard' };
+    const avatar = {
+      v: 2,
+      kind: 'fairy',
+      figure: 'boy',
+      skin: '#a2663f',
+      eyes: '#3d8c4e',
+      hair: 'afro',
+      hairColour: '#231c18',
+      freckles: false,
+      glasses: 'round',
+      top: 'leaves',
+      topColour: '#5cae58',
+      bottom: 'shorts',
+      bottomColour: '#3f8a45',
+      shoes: 'leafBoots',
+      shoesColour: '#8a5a3b',
+      cape: 'leafCape',
+      capeColour: '#5cae58',
+      gear: false,
+      held: 'lantern',
+      hat: 'wizard',
+      wings: 'dragonfly',
+      wingColour: '#b9f0c8',
+      dragon: 'water',
+      dragonColour: '#3e63dd',
+    };
     const looked = await h.call('PATCH', '/api/players/me', {
       token,
       body: { avatar, colour: 'orange', readAloud: false },

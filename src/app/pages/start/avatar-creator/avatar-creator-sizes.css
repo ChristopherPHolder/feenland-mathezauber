@@ -1,0 +1,94 @@
+/* The creator's sizes for big, narrow and short boxes, kept apart to stay in the style budget. */
+/* Narrow: the tabs show only their pictures (their names stay for screen readers). */
+@container creator (width < 560px) {
+  .tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tab {
+    min-height: 46px;
+  }
+  .tab-icon {
+    font-size: 24px;
+  }
+  .panel {
+    --card: 56px;
+    --dot: 34px;
+    gap: 6px 12px;
+    padding: 8px 6px;
+  }
+  .choices {
+    gap: 5px;
+  }
+}
+/* Big boxes get bigger answers rather than empty space. */
+@container creator (width > 700px) and (height > 700px) {
+  .panel {
+    --card: 84px;
+    --card-named: 140px;
+    --dot: 46px;
+    gap: 14px 24px;
+    padding: 16px;
+  }
+  .choices {
+    gap: 9px;
+  }
+  .group-title {
+    font-size: 16px;
+  }
+  .tab {
+    min-height: 62px;
+    font-size: 14px;
+  }
+  .tab-icon {
+    font-size: 26px;
+  }
+}
+/* Side by side with room to spare: the answers grow into the column. */
+@container creator (aspect-ratio > 1.15) and (height > 600px) {
+  .panel {
+    --card: 76px;
+    --card-named: 132px;
+    --dot: 42px;
+  }
+}
+/* Short boxes (a phone on its side): slimmer tabs and answers so it all still fits. */
+@container creator (height < 470px) {
+  .creator {
+    gap: 6px;
+  }
+  .tab {
+    min-height: 42px;
+    font-size: 11px;
+  }
+  .tab-icon {
+    font-size: 18px;
+  }
+  .panel {
+    --card: 50px;
+    --card-named: 86px;
+    --dot: 32px;
+    gap: 4px 12px;
+    padding: 6px;
+  }
+  .group-title {
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+  .choices {
+    gap: 4px;
+  }
+  .surprise {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+  }
+  .turn {
+    width: 44px;
+    height: 44px;
+  }
+}

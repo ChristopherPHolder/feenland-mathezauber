@@ -16,6 +16,7 @@ import {
   wishFor,
   WishId,
 } from './piggy-store';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 type View = 'bank' | 'pick' | 'unwrap';
 
@@ -31,7 +32,7 @@ export function visitsKey(n: number): PiggyMessageKey {
  */
 @Component({
   selector: 'app-market-piggy',
-  imports: [Avatar, MarketPiggyJar, NumberPad],
+  imports: [AvatarPicturePipe, Avatar, MarketPiggyJar, NumberPad],
   templateUrl: './market-piggy.html',
   styleUrls: ['./market-piggy.css'],
 })

@@ -14,6 +14,7 @@ import {
   type PlayerField,
   PlayerFieldView,
 } from './player-field';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 const SECTIONS: readonly PlayerField[] = ['avatar', 'name', 'colour', 'age', 'gender'];
 /** A child with an account changes their look here; a grown-up changes the rest. */
@@ -25,11 +26,11 @@ const LINKED_SECTIONS: readonly PlayerField[] = ['avatar', 'colour'];
  */
 @Component({
   selector: 'app-my-player',
-  imports: [Avatar, Icon, PlayerFieldView, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, Icon, PlayerFieldView, RouterLink],
   template: `@if (players.current(); as player) {
     <section class="me" aria-labelledby="me-title">
       <div class="head">
-        <ui-avatar [spec]="draft().avatar" />
+        <ui-avatar [spec]="draft().avatar" [picture]="(draft().avatar | avatarPicture)()" />
         <div>
           <h1 id="me-title">{{ t('editTitle') }}</h1>
           <p class="lead">{{ t('editHelp') }}</p>
@@ -79,7 +80,10 @@ const LINKED_SECTIONS: readonly PlayerField[] = ['avatar', 'colour'];
       @if (!player.account && !accounts.classroom()) {
         <section class="panel keep" aria-labelledby="keep-title">
           <div class="keep-art" aria-hidden="true">
-            <ui-avatar [spec]="player.avatar ?? draft().avatar" />
+            <ui-avatar
+              [spec]="player.avatar ?? draft().avatar"
+              [picture]="(player.avatar ?? draft().avatar | avatarPicture)()"
+            />
             <ui-icon kind="arrow" />
             <svg viewBox="0 0 96 64" class="devices">
               <rect x="4" y="6" width="36" height="52" rx="6" />

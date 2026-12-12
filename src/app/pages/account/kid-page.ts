@@ -9,13 +9,14 @@ import { USERNAME_PATTERN, type Kid } from '../../core/accounts/accounts-api';
 import { GrownUpApi, type KidChange, type PairingCode } from '../../core/accounts/grown-up-api';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
-import { defaultAvatar } from '../../core/players/player-colours';
+import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage, shortDate, shortTime } from './account-text';
 import { ConfirmDialog } from './confirm-dialog';
 import { FreshPictures } from './fresh-pictures';
 import { emptyKidForm, KidFields, kidSchema, type KidForm, toKidFields } from './kid-fields';
 import { PictureRow } from './picture-row';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 type Failure = ReturnType<typeof errorMessage>;
 
@@ -37,10 +38,10 @@ function formOf(kid: Kid): KidForm {
  */
 @Component({
   selector: 'app-kid-page',
-  imports: [Avatar, ConfirmDialog, FormRoot, KidFields, PictureRow, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, FormRoot, KidFields, PictureRow, RouterLink],
   template: `@if (kid(); as kid) {
       <div class="title">
-        <ui-avatar [spec]="kid.avatar ?? fallback(kid)" />
+        <ui-avatar [spec]="look(kid)" [picture]="(look(kid) | avatarPicture)()" />
         <div>
           <h1>{{ kid.name }}</h1>
           <p class="username">{{ kid.username }}</p>
@@ -303,8 +304,8 @@ export class KidPage {
     });
   }
 
-  protected fallback(kid: Kid) {
-    return defaultAvatar(kid.colour);
+  protected look(kid: Kid) {
+    return avatarLook(kid.avatar, kid.colour);
   }
 
   protected date(iso: string) {

@@ -29,8 +29,58 @@ export type PictureName = (typeof PICTURES)[number];
 /** How many pictures a picture password has. */
 export const PICTURE_PASSWORD_LENGTH = 3;
 
-export const AVATAR_CREATURES = ['fairy', 'unicorn', 'dragon', 'otter'] as const;
-export const AVATAR_HATS = ['none', 'flower', 'crown', 'wizard', 'bow', 'cap', 'star'] as const;
+/**
+ * The avatar's parts, as `packages/ui/src/avatar/spec.ts` lists them (a spec test keeps the two
+ * equal; the Worker cannot import the design system).
+ */
+export const AVATAR_KINDS = ['fairy', 'rider'] as const;
+export const AVATAR_FIGURES = ['girl', 'boy'] as const;
+export const AVATAR_HAIRS = [
+  'long',
+  'ponytail',
+  'pigtails',
+  'buns',
+  'braid',
+  'bob',
+  'curly',
+  'afro',
+  'short',
+  'spiky',
+] as const;
+export const AVATAR_GLASSES = ['none', 'round', 'square', 'star'] as const;
+export const AVATAR_TOPS = ['dress', 'leaves', 'vest', 'tunic', 'tee', 'hoodie', 'jacket'] as const;
+export const AVATAR_BOTTOMS = ['skirt', 'shorts', 'trousers', 'leggings'] as const;
+export const AVATAR_SHOES = ['boots', 'leafBoots', 'sneakers', 'slippers'] as const;
+export const AVATAR_CAPES = ['none', 'cape', 'leafCape'] as const;
+export const AVATAR_HELD = ['none', 'wand', 'lantern'] as const;
+export const AVATAR_HATS = [
+  'none',
+  'flower',
+  'tiara',
+  'crown',
+  'wizard',
+  'goggles',
+  'leaf',
+  'helmet',
+  'cap',
+  'beanie',
+  'bow',
+  'star',
+] as const;
+export const AVATAR_WINGS = ['butterfly', 'dragonfly', 'leaf', 'petal'] as const;
+export const AVATAR_DRAGONS = ['fire', 'water', 'leaf', 'star', 'cloud', 'rainbow'] as const;
+
+/** The first avatars' creatures and hats, still accepted from a client that is not updated. */
+export const FIRST_AVATAR_CREATURES = ['fairy', 'unicorn', 'dragon', 'otter'] as const;
+export const FIRST_AVATAR_HATS = [
+  'none',
+  'flower',
+  'crown',
+  'wizard',
+  'bow',
+  'cap',
+  'star',
+] as const;
 export const COLOURS = [
   'red',
   'orange',
@@ -44,21 +94,54 @@ export const COLOURS = [
 export const GENDERS = ['girl', 'boy'] as const;
 export const GROUP_KINDS = ['family', 'classroom'] as const;
 
-export type AvatarCreature = (typeof AVATAR_CREATURES)[number];
-export type AvatarHat = (typeof AVATAR_HATS)[number];
 export type Colour = (typeof COLOURS)[number];
 export type Gender = (typeof GENDERS)[number];
 export type GroupKind = (typeof GROUP_KINDS)[number];
 
-/** A player's look, stored as this small JSON spec and never as an image. */
+/**
+ * A player's look, stored as this small JSON spec and never as an image: the child they made
+ * (`AvatarSpec` in the design system). Every colour is `#rrggbb`.
+ */
 export interface Avatar {
-  readonly creature: AvatarCreature;
-  /** `#rrggbb`. */
-  readonly body: string;
-  /** `#rrggbb`. */
-  readonly accent: string;
-  readonly hat: AvatarHat;
+  readonly v: 2;
+  readonly kind: (typeof AVATAR_KINDS)[number];
+  readonly figure: (typeof AVATAR_FIGURES)[number];
+  readonly skin: string;
+  readonly eyes: string;
+  readonly hair: (typeof AVATAR_HAIRS)[number];
+  readonly hairColour: string;
+  readonly freckles: boolean;
+  readonly glasses: (typeof AVATAR_GLASSES)[number];
+  readonly top: (typeof AVATAR_TOPS)[number];
+  readonly topColour: string;
+  readonly bottom: (typeof AVATAR_BOTTOMS)[number];
+  readonly bottomColour: string;
+  readonly shoes: (typeof AVATAR_SHOES)[number];
+  readonly shoesColour: string;
+  readonly cape: (typeof AVATAR_CAPES)[number];
+  readonly capeColour: string;
+  readonly gear: boolean;
+  readonly held: (typeof AVATAR_HELD)[number];
+  readonly hat: (typeof AVATAR_HATS)[number];
+  readonly wings: (typeof AVATAR_WINGS)[number];
+  readonly wingColour: string;
+  readonly dragon: (typeof AVATAR_DRAGONS)[number];
+  readonly dragonColour: string;
 }
+
+/**
+ * A first-version avatar (a creature in two colours with a hat), as a client from before the
+ * avatar creator still sends it. It is stored as given; clients turn it into an `Avatar` on read.
+ */
+export interface FirstAvatar {
+  readonly creature: (typeof FIRST_AVATAR_CREATURES)[number];
+  readonly body: string;
+  readonly accent: string;
+  readonly hat: (typeof FIRST_AVATAR_HATS)[number];
+}
+
+/** What a profile's avatar may hold: what clients send, of either version. */
+export type StoredAvatar = Avatar | FirstAvatar;
 
 /** A child's profile as grown-ups see it. Dates are ISO 8601 strings. */
 export interface Kid {
@@ -72,7 +155,7 @@ export interface Kid {
   readonly readAloud: boolean;
   readonly birthMonth: number | null;
   readonly classYear: number | null;
-  readonly avatar: Avatar | null;
+  readonly avatar: StoredAvatar | null;
   readonly createdAt: string;
   readonly lastPlayedAt: string | null;
 }

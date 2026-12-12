@@ -1,3 +1,4 @@
+import { startingAvatar } from '@feenland/ui';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vite-plus/test';
 import {
@@ -15,7 +16,7 @@ import { ACCOUNTS_FETCH } from './accounts-client';
 import { FakeAccountsServer } from './fake-accounts-server';
 import { type BringOffer, PlayerAccounts } from './player-accounts';
 
-const avatar = { creature: 'otter', body: '#88ccff', accent: '#ffffff', hat: 'cap' } as const;
+const avatar = { ...startingAvatar('boy'), hat: 'cap', topColour: '#88ccff' } as const;
 const guest = freshProfile('guest-mia', 1, { name: 'Mia', colour: 'blue', avatar });
 const brother = freshProfile('guest-leo', 2, { name: 'Leo' });
 const STARS = '{"bakery-2":3}';

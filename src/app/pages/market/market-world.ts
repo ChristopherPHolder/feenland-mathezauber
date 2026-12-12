@@ -42,7 +42,6 @@ import {
   buildBasket,
   buildMoney,
   buildOlli,
-  type KeeperKind,
   buildPriceTag,
   COIN_RADIUS,
   CustomerModel,
@@ -248,8 +247,8 @@ function barkTexture(): CanvasTexture {
 }
 
 /**
- * The Fairy Market in 3D: the inside of a hollow tree with a wooden counter, Olli (an otter,
- * or a badger when the hero is an otter) behind it with the brass till, the hero at the end
+ * The Fairy Market in 3D: the inside of a hollow tree with a wooden counter, Olli the otter
+ * behind it with the brass till, the hero at the end
  * with the basket, shelves of treats, a round window whose sky turns to sunset, lanterns that
  * glow gold for Lucky Shopper and the hero's own little shelf filling up with everything ever
  * bought.
@@ -645,7 +644,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   }
 
   /**
-   * Builds the hero for `spec` unless it already is that look: the player's own creature, in
+   * Builds the hero for `spec` unless it already is that look: the player's own avatar, in
    * the old one's place, with the basket moved over into its hands.
    */
   private dressHero(spec: MarketFrame['hero']): HeroModel {
@@ -654,42 +653,23 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.heroKey = key;
     const old = this.hero as HeroModel | undefined;
     const hero = buildHero(this.kit, spec);
-    this.hireKeeper(spec.creature === 'otter' ? 'badger' : 'otter');
     if (old) {
       hero.root.position.copy(old.root.position);
       hero.root.rotation.copy(old.root.rotation);
       hero.root.scale.copy(old.root.scale);
       old.root.removeFromParent();
+      old.dispose();
     }
     hero.hold.add(this.basket);
-    hero.root.rotation.y = this.heroTurn(hero);
+    hero.root.rotation.y = this.heroTurn();
     this.scene.add(hero.root);
     this.hero = hero;
     return hero;
   }
 
-  /**
-   * Olli the otter keeps the shop, unless the hero is an otter: then Olli the badger does, so
-   * there are never two otters. The new keeper takes the old one's place.
-   */
-  private hireKeeper(kind: KeeperKind) {
-    if (this.olli.kind === kind) return;
-    const old = this.olli;
-    this.olli = buildOlli(this.kit, kind);
-    this.olli.root.position.copy(old.root.position);
-    this.olli.root.rotation.copy(old.root.rotation);
-    old.root.removeFromParent();
-    this.scene.add(this.olli.root);
-  }
-
-  /**
-   * How far the hero turns from the child: a little toward Olli, or square on at the till. A
-   * unicorn stands side-on, so it shows it is a horse and the basket on its back.
-   */
-  private heroTurn(hero = this.hero): number {
-    const till = this.role === 'till';
-    if (hero.fourLegged) return till ? -0.8 : -0.85;
-    return till ? 0 : -0.45;
+  /** How far the hero turns from the child: a little toward Olli, or square on at the till. */
+  private heroTurn(): number {
+    return this.role === 'till' ? 0 : -0.45;
   }
 
   setState(frame: MarketFrame) {
@@ -1024,9 +1004,6 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
       this.narrow ? (row ? 1.0 : 1.2) : HERO_AT.z,
     );
     const till = this.role === 'till';
-    // A unicorn is long: it stands a step further along, clear of the price tag.
-    const long = this.hero.fourLegged && !till ? 0.3 : 0;
-    spot.x += long;
     this.hero.root.position.copy(till ? HERO_TILL : spot);
     this.hero.root.rotation.y = this.heroTurn();
     this.hero.root.scale.setScalar(till ? 1.12 : 1);
@@ -1034,11 +1011,11 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.heroBaseY = this.hero.root.position.y;
     this.olli.root.position.copy(till ? OLLI_ASIDE : OLLI_AT);
     this.olli.root.rotation.y = till ? 0.45 : 0;
-    this.customerAt.set(spot.x - long, STEP_HEIGHT, spot.z + 0.1);
-    this.step.position.set(spot.x - long, STEP_HEIGHT / 2, spot.z + 0.1);
+    this.customerAt.set(spot.x, STEP_HEIGHT, spot.z + 0.1);
+    this.step.position.set(spot.x, STEP_HEIGHT / 2, spot.z + 0.1);
     this.customer?.root.position.copy(this.customerAt);
     // The customer and their step need a little more room than the hero.
-    const right = spot.x + (till ? 0.6 : 0.45 + long);
+    const right = spot.x + (till ? 0.6 : 0.45);
     this.frameBox[3].set(right, till ? STEP_HEIGHT : 0.45, spot.z + (till ? 0.1 : 0));
     this.frameBox[4].set(right, 2.25, spot.z);
   }
@@ -1422,6 +1399,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
   }
 
   override dispose() {
+    this.hero.dispose();
     super.dispose();
     this.kit.dispose();
   }

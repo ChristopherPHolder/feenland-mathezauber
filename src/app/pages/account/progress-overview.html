@@ -37,7 +37,7 @@
           <tr>
             <th scope="row">
               <span class="kid">
-                <ui-avatar [spec]="avatarOf(kid)" />
+                <ui-avatar [spec]="avatarOf(kid)" [picture]="(avatarOf(kid) | avatarPicture)()" />
                 <span>{{ kid.name }}</span>
               </span>
             </th>

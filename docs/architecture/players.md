@@ -9,8 +9,8 @@ Issue #514. A device holds several players; whoever plays has their saves in the
   (`core/players/player-guard.ts`) sends every other page there until someone is chosen, then
   continues to the page that was asked for (`?next=`). The grown-up pages (`/account`, see
   `accounts.md`) and the privacy page open without a player.
-- **Making a player** (`/start/new`): name, age, girl or boy, favourite colour, avatar
-  (`ui-avatar-builder`). **My player** (`/start/me`) changes them and removes a player.
+- **Making a player** (`/start/new`): name, age, girl or boy, favourite colour, avatar (the
+  avatar creator, `pages/start/avatar-creator`). **My player** (`/start/me`) changes them and removes a player.
 - **Saves move at start-up** (`core/players/player-storage.ts`, called from `main.ts` before
   Angular boots): a switch packs the current player's keys into `feenland.player.<id>` and
   unpacks the next player's. Device keys stay put: the registry `feenland.players`, language,
@@ -93,8 +93,8 @@ _Keep my stars everywhere_ link in "Who's playing?" (the playing guest only, nev
   An id the grown-up cannot see is `taken`, and nothing changes.
 - **A child's first login on a device with guests** (`logIn` answers `bring`): only when this
   account is not on the device yet, the account has no saves (`GET /api/players/me/saves`), and
-  a guest with a name and saves is here. The child sees the guest's creature with a star, an
-  arrow and their own creature: _Yes, bring my stars_ uploads that guest's saves to the account,
+  a guest with a name and saves is here. The child sees the guest's avatar with a star, an
+  arrow and their own avatar: _Yes, bring my stars_ uploads that guest's saves to the account,
   the account's player takes the guest's place (`Players.adoptGuest`: same saves or bundle, same
   spot in the list; the guest's look when the account has none) and the app restarts as them.
   With several guests the child first taps the one that is them, or _None of these_. _No,
@@ -141,11 +141,22 @@ not offered there. Each child who logs in becomes a player on the device as abov
 
 Phase 2 of #514: the player is the hero of the Fairy Market and rides in the Unicorn Race, where
 Lumi used to be. With no player (specs, a page opened before the registry exists) the hero is
-Lumi again: the fairy in mint and gold, under the name the text gives her.
+the starting fairy (`LUMI_AVATAR`, `startingAvatar('girl')`), under the name the text gives
+her.
 
+- **The avatar** (`AvatarSpec` in `@feenland/ui`, `packages/ui/src/avatar/spec.ts`) is a child
+  who looks like the player: a **fairy** with wings, who flies, or a **dragon rider** with their
+  baby dragon, who rides a little cloud with the dragon beside them. The avatar creator lets a
+  child pick girl or boy, skin, eyes, hair and its colour, freckles, glasses, clothes, a cape,
+  something to hold, a hat, and the wings or the dragon and their colours. It is a small JSON
+  spec (`v: 2`), never an image; `readAvatar` reads any stored one, turning a first-version
+  creature avatar (fairy, unicorn, dragon or otter in two colours) into a child and filling in
+  parts an older save lacks. `ui-avatar` draws it flat (a head-and-shoulders portrait, or a
+  `picture` such as a render of the 3D model); `defaultAvatar(colour, kind)` dresses the
+  starting fairy or rider in a favourite colour.
 - **`Hero`** (`core/players/hero.ts`, `@Service`) gives the hero as signals: `name` (null in a
   trial or when blank), `gender`, `words` (both, for text), `avatar` (the player's avatar, a
-  default one in their colour, or `LUMI_AVATAR`) and `creature`. `storedHeroLook(storage)` reads
+  default one in their colour, or `LUMI_AVATAR`) and `kind`. `storedHeroLook(storage)` reads
   the same look straight from storage for code that runs before Angular, such as loader scenes.
 - **Hero lines** (`core/players/hero-words.ts`): a message about the hero is one string with two
   forms, `heroLine(named, you)`. The named form says `{name}` and picks gendered words with
@@ -158,28 +169,21 @@ Lumi again: the fairy in mint and gold, under the name the text gives her.
   read-aloud says the same words, so it says the player's name.
 - **In 2D** the market's shop, the room's flat picture and the piggy bank draw the hero with
   `ui-avatar`.
-- **In 3D** `shared/three/hero` builds the avatar as a creature from a world's `Kit`
-  (`shared/three/toy-kit.ts`): `buildHero(kit, spec)` gives a fairy (Lumi's model in the
-  player's colours: dress = body, hair and wing tint = accent), a unicorn, a dragon or an otter,
-  all with the same rig (`root`, `body`, `head`, `hold` for a basket, `gesture()`,
-  `animate(t, calm, lively)`, `sit()`) and any of the avatar hats. Fairies and dragons fly; the
-  unicorn and the otter ride a little cloud. Shapes are baked per look and shared, so a world
-  with two heroes builds them once and frees them with its kit. The market and room worlds take
-  the look from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes.
+- **In 3D** `shared/three/hero` builds the avatar as the child from a world's `Kit`
+  (`shared/three/toy-kit.ts`, the person model in `shared/three/hero/person`):
+  `buildHero(kit, spec)` gives a rig (`root`, `body`, `head`, `hold` for a basket, `gesture()`,
+  `animate(t, calm, lively)`, `sit()`, `dispose()`) wearing everything the spec says. A fairy
+  flies on her wings; a rider rides a little cloud with their baby dragon beside them.
+  Shapes come from the kit and are shared, so a world with two heroes builds them once and
+  frees them with its kit; `dispose()` frees what the kit does not own (the baby dragon), so a
+  world calls it when it replaces or drops the hero. The market and room worlds take the look
+  from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes.
 - **Gestures, not limbs.** A world says what the hero does with
-  `gesture({ carry, reach, wave, cheer, shrug, speed })` and each creature does it its own way
-  (#524). The fairy, dragon and otter use their arms: the otter holds its paws up at its chest
-  and the dragon its claws forward when they rest. The unicorn is a real little horse on four
-  legs, built from the race pony's shape (`shared/three/horse`: the lofted body, neck and head,
-  `buildFace`, and the skinned legs with their stride solver), at `UNICORN_SCALE`: it carries the
-  basket on a saddle blanket on its back, trots when `speed` says it travels, lifts and paws a
-  forehoof to wave, noses toward the till to reach and rears for a cheer. `fourLegged` tells a
-  world to show its side: the market stands it side-on a step further along the counter, the
-  room turns it right round to trot where it goes.
-- **No second otter.** Olli the otter keeps the market's shop, but when the hero is an otter
-  the keeper is Olli the badger (`buildOlli(kit, 'badger')`, and the flat shop's drawing).
+  `gesture({ carry, reach, wave, cheer, shrug, speed })`: carry the basket, reach for the till,
+  wave, cheer, shrug after a slip, travel.
+- **Olli** the otter keeps the market's shop. (`buildOlli(kit, 'badger')` can still make Olli
+  the badger.)
 - **The race**: `buildRider(kit, spec, RIDER_SCALE)` sits the hero on the player's pony
-  (`Pony.saddle`); it holds the mane while running and waves both arms after the finish. A
-  unicorn lies on the saddle with its legs folded and tosses its head for the cheer. The
-  race loader reads the look with `storedHeroLook`. The pony keeps the name the child gave it in
-  the stable (Lumi by default), so the race's text is about the pony, not the hero.
+  (`Pony.saddle`), without the cloud or the baby dragon; they hold the mane while running and
+  wave both arms after the finish. The race loader reads the look with `storedHeroLook`. The
+  pony keeps the name the child gave it in the stable (Lumi by default), so the race's text is about the pony, not the hero.

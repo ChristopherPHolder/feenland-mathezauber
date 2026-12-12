@@ -8,10 +8,11 @@ import { GrownUpApi, type Invite } from '../../core/accounts/grown-up-api';
 import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
-import { defaultAvatar } from '../../core/players/player-colours';
+import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
 import { ConfirmDialog } from './confirm-dialog';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 type Failure = ReturnType<typeof errorMessage>;
 
@@ -21,7 +22,7 @@ type Failure = ReturnType<typeof errorMessage>;
  */
 @Component({
   selector: 'app-group-page',
-  imports: [Avatar, ConfirmDialog, Icon, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, Icon, RouterLink],
   template: `@if (group.value(); as group) {
       <p class="kind">{{ t(group.kind) }}</p>
       <h1>{{ group.name }}</h1>
@@ -63,7 +64,10 @@ type Failure = ReturnType<typeof errorMessage>;
                   [routerLink]="['/account/groups', group.id, 'kids', kid.id]"
                   [attr.aria-label]="t('changeKid', { name: kid.name })"
                 >
-                  <ui-avatar [spec]="kid.avatar ?? fallback(kid.colour)" />
+                  <ui-avatar
+                    [spec]="look(kid.avatar, kid.colour)"
+                    [picture]="(look(kid.avatar, kid.colour) | avatarPicture)()"
+                  />
                   <span class="kid-text">
                     <strong>{{ kid.name }}</strong>
                     <span class="username">{{ kid.username }}</span>
@@ -329,8 +333,8 @@ export class GroupPage {
     () => this.accounts.classroom()?.group.id === this.id(),
   );
 
-  protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {
-    return defaultAvatar(colour);
+  protected look(...[avatar, colour]: Parameters<typeof avatarLook>) {
+    return avatarLook(avatar, colour);
   }
 
   protected date(iso: string) {

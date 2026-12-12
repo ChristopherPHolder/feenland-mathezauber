@@ -10,8 +10,37 @@ import {
   parseNewKids,
   parsePlayEvents,
   parseSaveDocs,
+  MAX_AVATAR_BYTES,
   NEW_KID_FIELDS,
 } from './validation';
+
+/** A whole avatar as the avatar creator sends it. */
+const CHILD = {
+  v: 2,
+  kind: 'rider',
+  figure: 'girl',
+  skin: '#f7d0b4',
+  eyes: '#7d4fd0',
+  hair: 'ponytail',
+  hairColour: '#9e3e1f',
+  freckles: true,
+  glasses: 'none',
+  top: 'vest',
+  topColour: '#8e4ec6',
+  bottom: 'leggings',
+  bottomColour: '#3b3350',
+  shoes: 'boots',
+  shoesColour: '#7a4a2b',
+  cape: 'cape',
+  capeColour: '#8e4ec6',
+  gear: true,
+  held: 'none',
+  hat: 'goggles',
+  wings: 'butterfly',
+  wingColour: '#ffa6d8',
+  dragon: 'star',
+  dragonColour: '#8e4ec6',
+} as const;
 
 const code = (run: () => unknown) => {
   try {
@@ -87,6 +116,46 @@ describe('Account rules', () => {
   });
 
   it('accepts only the avatar spec, and lowercases its colours', () => {
+    expect(parseAvatar({ ...CHILD, skin: '#F7D0B4', capeColour: '#AA00ff' })).toEqual({
+      ...CHILD,
+      capeColour: '#aa00ff',
+    });
+    expect(parseAvatar(null)).toBeNull();
+    for (const [part, wrong] of [
+      ['kind', 'unicorn'],
+      ['hair', 'mohawk'],
+      ['hat', 'sombrero'],
+      ['dragon', 'kraken'],
+      ['cape', 'blanket'],
+      ['held', 'sword'],
+      ['topColour', 'red'],
+      ['eyes', '#12345'],
+      ['freckles', 'yes'],
+      ['gear', 1],
+      ['figure', undefined],
+    ] as const) {
+      expect(
+        code(() => parseAvatar({ ...CHILD, [part]: wrong })),
+        part,
+      ).toBe('400 invalid_avatar');
+    }
+    expect(code(() => parseAvatar('{"v":2}'))).toBe('400 invalid_avatar');
+    expect(code(() => parseAvatar({ ...CHILD, v: 3 }))).toBe('400 invalid_avatar');
+  });
+
+  it('fills in the parts a slightly older avatar creator did not send, and drops unknown ones', () => {
+    const later = ['cape', 'capeColour', 'gear', 'held'];
+    const older = Object.fromEntries(Object.entries(CHILD).filter(([key]) => !later.includes(key)));
+    expect(parseAvatar({ ...older, sparkle: true })).toEqual({
+      ...older,
+      cape: 'none',
+      capeColour: CHILD.topColour,
+      gear: false,
+      held: 'none',
+    });
+  });
+
+  it('keeps a first-version avatar from a client that is not updated yet', () => {
     expect(
       parseAvatar({ creature: 'otter', body: '#AA00ff', accent: '#000000', hat: 'crown' }),
     ).toEqual({
@@ -102,6 +171,12 @@ describe('Account rules', () => {
       code(() => parseAvatar({ creature: 'fairy', body: 'red', accent: '#000000', hat: 'none' })),
     ).toBe('400 invalid_avatar');
     expect(code(() => parseAvatar('{"creature":"fairy"}'))).toBe('400 invalid_avatar');
+  });
+
+  it('fits a whole avatar in the size limit', () => {
+    expect(new TextEncoder().encode(JSON.stringify(CHILD)).length).toBeLessThan(
+      MAX_AVATAR_BYTES / 2,
+    );
   });
 
   it('takes 1 to 40 new kids, with optional UUIDs', () => {

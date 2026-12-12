@@ -33,9 +33,11 @@ import { playerChipText } from './core/players/player-chip-messages';
 import { grownUpEntryText } from './core/accounts/grown-up-entry-messages';
 import { warmThree } from './shared/three/warm-three';
 import { LanguagePicker } from './shared/language-picker';
+import { AvatarPicturePipe } from './shared/three/hero/avatar-picture.pipe';
 @Component({
   selector: 'app-root',
   imports: [
+    AvatarPicturePipe,
     Avatar,
     LanguagePicker,
     NgOptimizedImage,
@@ -81,7 +83,7 @@ import { LanguagePicker } from './shared/language-picker';
             [attr.aria-label]="chipLabel()"
           >
             @if (players.avatar(); as avatar) {
-              <ui-avatar [spec]="avatar" />
+              <ui-avatar [spec]="avatar" [picture]="(avatar | avatarPicture)()" />
             }
             <span class="player-name" aria-hidden="true">{{ chipName() }}</span>
           </a>
