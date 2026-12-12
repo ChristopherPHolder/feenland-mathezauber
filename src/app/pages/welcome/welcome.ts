@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NgOptimizedImage } from '@angular/common';
+import { TreasureOpening } from '../../shared/treasure-opening';
 import { Chapter, entryLevel, levelStars, WORLD_CATALOG } from '../../core/catalog';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -40,7 +40,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
 };
 @Component({
   selector: 'app-welcome',
-  imports: [Avatar, RouterLink, NgOptimizedImage, Icon, Emblem, EggIcon, DragonFace],
+  imports: [Avatar, RouterLink, TreasureOpening, Icon, Emblem, EggIcon, DragonFace],
   template: ` <section class="home" aria-labelledby="welcome-title">
     <div class="hero">
       <div class="hero-copy">
@@ -52,7 +52,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
         <p class="intro">{{ i.t('intro') }}</p>
       </div>
       <div class="illustration">
-        <img ngSrc="/images/feenland.webp" width="1536" height="1024" priority alt="" />
+        <app-treasure-opening />
       </div>
       <div class="adventure-actions">
         @if (p.next(); as next) {

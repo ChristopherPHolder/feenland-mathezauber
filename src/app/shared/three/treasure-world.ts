@@ -1,0 +1,141 @@
+import { Color, DirectionalLight, MeshStandardMaterial, MathUtils } from 'three';
+import { star } from './dragons/dragon-parts';
+import { ParticleShape, ParticleSystem } from './particles';
+import { buildPip } from './pip';
+import { Stage } from './stage';
+
+const gold = new Color('#ffbb38');
+const ice = new Color('#7aeaff');
+const light = new Color('#fff9ab');
+const dustCount = 180;
+const cycle = 8;
+
+/** The painting spans 15 by 10 units at z=0. The open chest sits at (-0.7,-1.85). */
+export class TreasureWorld extends Stage {
+  private readonly pip = buildPip();
+  private readonly stars = [-1, 0, 1].map((side) => ({
+    side,
+    mesh: star(
+      new MeshStandardMaterial({
+        color: '#ffda36',
+        emissive: '#ff7800',
+        emissiveIntensity: 0.42,
+        roughness: 0.27,
+        metalness: 0.28,
+      }),
+      side ? 0.54 : 0.76,
+    ),
+  }));
+  private readonly sparks = new ParticleSystem({
+    pinned: dustCount + 5,
+    capacity: dustCount + 6,
+    blending: 'additive',
+  });
+  private paused = false;
+  private time = 0;
+
+  constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
+    super(canvas, host, { fov: MathUtils.radToDeg(2 * Math.atan(0.5)) });
+    this.camera.position.z = 10;
+    this.sun.position.set(-4, 7, 5);
+    this.sun.intensity = 3;
+    const rim = new DirectionalLight('#87edff', 3);
+    rim.position.set(3, 2, -4);
+    this.scene.add(rim, this.pip.root, this.sparks, ...this.stars.map((s) => s.mesh));
+    this.pip.root.scale.setScalar(1.7);
+    this.time = this.calm ? 3 : 0;
+    this.pose(this.time);
+  }
+
+  setState(paused: boolean) {
+    this.paused = paused;
+  }
+
+  protected override update(dt: number) {
+    if (this.paused || this.calm) return;
+    this.time += dt;
+    this.pose(this.time);
+  }
+
+  private pose(t: number) {
+    const phase = t % cycle;
+    const angle = (t * Math.PI) / 4;
+    const { root, head, wings, lantern } = this.pip;
+    // Bank through a figure eight below the three rewards.
+    root.position.set(
+      1.55 * Math.sin(angle * 2 - 0.45),
+      -0.58 + 0.68 * Math.sin(angle * 4 - 1),
+      0.6 + 0.38 * Math.cos(angle * 2),
+    );
+    root.rotation.y = 1.02 * Math.cos(angle * 2 - 0.45);
+    root.rotation.z = 0.24 * Math.sin(angle * 2);
+    head.rotation.x = -0.26 + 0.2 * Math.sin(4 * t);
+    const beat = 0.22 + 0.58 * Math.sin(t * 29);
+    wings[0]!.rotation.z = beat;
+    wings[1]!.rotation.z = -beat;
+    lantern.material.emissiveIntensity = 1.4 + 0.55 * Math.sin(t * 4);
+    this.sparks.pin(
+      0,
+      root.position.x,
+      root.position.y + 0.26,
+      root.position.z - 0.2,
+      1.9,
+      gold,
+      0.75,
+    );
+    this.sparks.pin(1, -0.7, -1.8, 0, 4.4, gold, 0.54 + 0.2 * Math.cos(t * 3));
+
+    this.stars.forEach(({ mesh, side }, index) => {
+      // Stagger the launches, settle in an arc, then dissolve upwards.
+      const age = phase - index * 0.36;
+      const rise = MathUtils.smootherstep(age, 0, 1.42);
+      const fade = MathUtils.smootherstep(age, 6.1, 7.15);
+      const size = MathUtils.smoothstep(age, 0, 0.52) * (1 - fade);
+      const arc = Math.sin(rise * Math.PI);
+      mesh.scale.setScalar(size);
+      mesh.visible = size > 0;
+      mesh.position.set(
+        -0.7 * (1 - rise) + side * (rise * 2.08 + 0.39 * arc),
+        -1.85 + rise * (4.59 - 0.71 * Math.abs(side)) + 0.16 * Math.sin(2.4 * t + index) + fade,
+        arc * 0.9,
+      );
+      mesh.rotation.set(
+        0.16 * Math.sin(t * 2),
+        rise * Math.PI * 2 + 0.48 * Math.sin(t * 1.9 + index),
+        -side * 0.26 + 0.14 * Math.sin(t * 2.6 + index),
+      );
+      this.sparks.pin(
+        index + 2,
+        mesh.position.x,
+        mesh.position.y,
+        -0.2,
+        3.8 * size,
+        gold,
+        0.46 * size,
+      );
+    });
+
+    // Two winding streams of light, plus more distant drifting fireflies.
+    for (let i = 0; i < dustCount; i++) {
+      const u = (i * 0.618034 + t * (0.11 + 0.014 * (i % 7))) % 1;
+      const far = i % 3 === 0;
+      const a = u * 9 + (i % 2) * Math.PI + 0.58 * Math.sin(i * 35.1);
+      const x = far
+        ? 7 * Math.sin(i * 37) + 0.24 * Math.sin(t + i)
+        : -0.7 * (1 - u) + (0.36 + u * 1.8) * Math.cos(a);
+      const y = far ? u * 10 - 5 : -1.85 + u * 5.7;
+      const pulse = 0.5 + 0.5 * Math.sin(i * 29 + t * 3);
+      this.sparks.pin(
+        i + 5,
+        x,
+        y,
+        far ? -1 : Math.sin(a) * 0.6,
+        (0.075 + 0.15 * pulse) * (i % 7 === 0 ? 1.9 : 1),
+        far ? ice : i % 2 ? light : gold,
+        Math.sin(u * Math.PI) * (0.48 + 0.52 * pulse),
+        i % 7 === 0 ? ParticleShape.Sparkle : ParticleShape.Glow,
+      );
+    }
+    this.sparks.update(0);
+  }
+}

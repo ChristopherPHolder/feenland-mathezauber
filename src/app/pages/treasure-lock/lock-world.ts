@@ -45,7 +45,7 @@ import {
   tilePress,
   turnTo,
 } from './lock-motion';
-import { buildPip, PipModel } from './lock-pip';
+import { buildPip, PipModel } from '../../shared/three/pip';
 
 const RING = 3.2;
 /** Where the chest stands, a little toward the camera so the back tiles show. */
