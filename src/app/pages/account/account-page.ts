@@ -5,12 +5,14 @@ import { map } from 'rxjs';
 import { Icon } from '@feenland/ui';
 import { GrownUps } from '../../core/accounts/grown-ups';
 import { safeNext } from '../../core/players/player-guard';
+import { Players } from '../../core/players/players';
 import { AccountHome } from './account-home';
 import { accountTranslator } from './account-text';
 import { AddKids } from './add-kids';
 import { AuthForm } from './auth-form';
 import { GroupPage } from './group-page';
 import { InviteAccept } from './invite-accept';
+import { KeepProgress } from './keep-progress';
 import { KidPage } from './kid-page';
 import { LoginCards } from './login-cards';
 import { NewGroup } from './new-group';
@@ -22,6 +24,7 @@ export type AccountPageName =
   | 'sign-in'
   | 'sign-up'
   | 'new-group'
+  | 'keep'
   | 'invite'
   | 'group'
   | 'add-kids'
@@ -44,6 +47,7 @@ const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
     GroupPage,
     Icon,
     InviteAccept,
+    KeepProgress,
     KidPage,
     LoginCards,
     NewGroup,
@@ -81,6 +85,9 @@ const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
           }
           @case ('new-group') {
             <app-new-group />
+          }
+          @case ('keep') {
+            <app-keep-progress />
           }
           @case ('invite') {
             <app-invite-accept />
@@ -151,6 +158,10 @@ export class AccountPage {
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
+  private readonly query = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  private readonly players = inject(Players);
 
   /** Signed-out pages need no session; every other page waits for one. */
   protected readonly view = computed(() => {
@@ -167,6 +178,14 @@ export class AccountPage {
       case 'sign-in':
       case 'sign-up':
         return { link: '/', label: 'backToGames' as const };
+      case 'keep': {
+        // Back where the grown-up came from: the group, the child's own page, or home.
+        const from = this.query().get('group');
+        if (from) return { link: `/account/groups/${from}`, label: 'back' as const };
+        return this.players.current()
+          ? { link: '/start/me', label: 'back' as const }
+          : { link: '/account', label: 'back' as const };
+      }
       case 'new-group':
       case 'invite':
       case 'group':

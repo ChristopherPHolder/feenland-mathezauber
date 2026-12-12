@@ -8,6 +8,7 @@ import type { ClassroomDevice } from '../../core/accounts/account-storage';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { mockAccountsFetch, type SentRequest } from '../../core/accounts/testing-fetch';
 import { type World, WORLD_CATALOG } from '../../core/catalog';
+import { writeRegistry } from '../../core/players/player-storage';
 import { openRoute, navigate } from '../../testing/route-harness';
 import { accountRoutes } from './account-routes';
 import { listProblem, parseNameList } from './add-kids';
@@ -278,6 +279,8 @@ describe('grown-up pages', () => {
       },
     });
     let sentKids = false;
+    // Nobody plays on this device yet, so there are no guests to bring along.
+    writeRegistry(localStorage, { version: 2, active: null, players: [], trialAvatar: null });
     const harness = await openRoute('/account/new?kind=classroom');
     await flush(harness);
     const classroomChoice = [

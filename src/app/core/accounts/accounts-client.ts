@@ -163,7 +163,7 @@ export class AccountsClient {
   }
 
   /** A rough device name for the grown-ups' token list ("iPad"), never anything personal. */
-  private deviceLabel(): string {
+  deviceLabel(): string {
     const navigator = this.document.defaultView?.navigator;
     const agent = navigator?.userAgent ?? '';
     // iPadOS Safari says "Macintosh"; only the touch screen gives it away.

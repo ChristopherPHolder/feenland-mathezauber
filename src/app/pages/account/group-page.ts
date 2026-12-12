@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Avatar, Icon } from '@feenland/ui';
 import { GrownUpApi, type Invite } from '../../core/accounts/grown-up-api';
+import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
@@ -28,6 +29,14 @@ type Failure = ReturnType<typeof errorMessage>;
         <a class="button primary small" [routerLink]="['/account/groups', group.id, 'add']"
           ><ui-icon kind="plus" />{{ t('addKids') }}</a
         >
+        @if (deviceGuests()) {
+          <a
+            class="button secondary small"
+            routerLink="/account/keep"
+            [queryParams]="{ group: group.id }"
+            ><ui-icon kind="star" />{{ t('keepFromDevice') }}</a
+          >
+        }
         @if (group.kids.length > 0) {
           <a class="button secondary small" [routerLink]="['/account/groups', group.id, 'cards']">{{
             t('printCards')
@@ -300,6 +309,7 @@ export class GroupPage {
   private readonly locale = inject(LocaleService);
   private readonly document = inject(DOCUMENT);
   private readonly accounts = inject(PlayerAccounts);
+  private readonly upgrade = inject(GuestUpgrade);
   protected readonly errorKey = errorMessage;
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => params.get('group') ?? '')),
@@ -313,6 +323,8 @@ export class GroupPage {
   protected readonly copied = signal(false);
   protected readonly deviceLabel = signal('');
   protected readonly failure = signal<Failure | null>(null);
+  /** Guests on this device who could join with their progress. */
+  protected readonly deviceGuests = computed(() => this.upgrade.ready().length > 0);
   protected readonly thisDeviceHere = computed(
     () => this.accounts.classroom()?.group.id === this.id(),
   );

@@ -5,9 +5,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import type { GroupKind } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
+import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { accountTranslator, errorMessage } from './account-text';
 
-/** Making a family (a parent) or a classroom (a teacher), then on to adding its kids. */
+/**
+ * Making a family (a parent) or a classroom (a teacher), then on to adding its kids, or, when
+ * guests already play on this device, to keeping their progress in it.
+ */
 @Component({
   selector: 'app-new-group',
   imports: [FormField, FormRoot],
@@ -96,6 +100,7 @@ export class NewGroup {
   protected readonly t = accountTranslator();
   private readonly api = inject(GrownUpApi);
   private readonly router = inject(Router);
+  private readonly upgrade = inject(GuestUpgrade);
   protected readonly kinds = [
     { value: 'family', label: 'kindFamily' },
     { value: 'classroom', label: 'kindClassroom' },
@@ -121,7 +126,12 @@ export class NewGroup {
           const { kind, name } = this.model();
           try {
             const created = await this.api.createGroup(kind, name.trim());
-            await this.router.navigate(['/account/groups', created.id, 'add']);
+            // Guests already playing on this device can come along with all their progress.
+            if (this.upgrade.ready().length > 0) {
+              await this.router.navigate(['/account/keep'], { queryParams: { group: created.id } });
+            } else {
+              await this.router.navigate(['/account/groups', created.id, 'add']);
+            }
           } catch (error) {
             this.failure.set(errorMessage(error));
           }

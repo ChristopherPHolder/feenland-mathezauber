@@ -4,16 +4,19 @@ import { defaultAvatar } from '../players/player-colours';
 import { accountKey, parseAvatar, PLAYER_COLOURS } from '../players/player-storage';
 import { Players } from '../players/players';
 import type { AvatarSpec } from '../players/avatar-spec';
+import type { PlayerProfile } from '../players/player-storage';
 import type { Colour, Player } from './accounts-api';
 import {
   type ClassroomDevice,
   newAccountRecord,
+  pushed,
   readAccount,
   readClassroom,
   writeAccount,
   writeClassroom,
 } from './account-storage';
 import { AccountsClient } from './accounts-client';
+import { guestSaves, guestsOf, needsName, uploadSaves } from './guest-saves';
 import { SavesSync } from './saves-sync';
 
 /** How long a switch waits for the next player's saves before it goes ahead without them. */
@@ -24,9 +27,24 @@ export type LoginOutcome =
   | { readonly kind: 'wrong' }
   | { readonly kind: 'locked'; readonly seconds: number }
   | { readonly kind: 'offline' }
-  | { readonly kind: 'error' };
+  | { readonly kind: 'error' }
+  /** A first login on a device with guests: may one of them bring their stars along? */
+  | { readonly kind: 'bring'; readonly offer: BringOffer };
 
 export type LogoutOutcome = 'ok' | 'offline';
+
+/**
+ * A child logged in for the first time on a device with guests, and their account has no saves
+ * yet: they may bring one guest's stars along. Nothing has changed on the device so far.
+ */
+export interface BringOffer {
+  readonly token: string;
+  readonly player: Player;
+  /** The guests who could be this child, with saves to bring. */
+  readonly guests: readonly PlayerProfile[];
+}
+
+export type BringOutcome = 'ok' | 'offline' | 'gone';
 
 /**
  * Players with an account (issue #514, docs/architecture/players.md): a child logs in with a
@@ -55,7 +73,10 @@ export class PlayerAccounts {
       if (result.status === 401 || result.status === 400) return { kind: 'wrong' };
       return { kind: result.status === 0 ? 'offline' : 'error' };
     }
-    await this.signIn(result.value.token, result.value.player, next);
+    const { token, player } = result.value;
+    const offer = await this.bringOffer(token, player);
+    if (offer) return { kind: 'bring', offer };
+    await this.signIn(token, player, next);
     return { kind: 'ok' };
   }
 
@@ -65,6 +86,16 @@ export class PlayerAccounts {
    * and for a guest upgraded under its own id: that guest keeps its saves, which then upload.
    */
   async signIn(token: string, player: Player, next = '/') {
+    this.linkHere(token, player);
+    await this.switchTo(player.id, next);
+  }
+
+  /**
+   * Links a server player to this device without playing as them: their token goes into their
+   * device key and they join (or, a guest under the same id, stay in) the device's players with
+   * their saves. A grown-up keeping guests' progress links each guest this way.
+   */
+  linkHere(token: string, player: Player) {
     const local = this.local();
     const before = readAccount(local, player.id);
     if (before?.token && before.token !== token) void this.client.logout(before.token);
@@ -76,7 +107,10 @@ export class PlayerAccounts {
       gender: player.gender,
       colour,
       readAloud: player.readAloud,
-      avatar: parseAvatar(player.avatar) ?? defaultAvatar(colour),
+      avatar:
+        parseAvatar(player.avatar) ??
+        this.players.players().find((known) => known.id === player.id)?.avatar ??
+        defaultAvatar(colour),
       account: {
         playerId: player.id,
         username: player.username,
@@ -84,7 +118,61 @@ export class PlayerAccounts {
         tokenKey: accountKey(player.id),
       },
     });
-    await this.switchTo(player.id, next);
+  }
+
+  /**
+   * The child said yes: the guest's saves go to their account, then the account's player takes
+   * the guest's place on the device and the app restarts as them. The guest's look comes along
+   * when the account has none yet. Offline, nothing on the device changes (`offline`).
+   */
+  async bringGuest(offer: BringOffer, guestId: string, next = '/'): Promise<BringOutcome> {
+    const guest = this.bringable(offer.player).find((candidate) => candidate.id === guestId);
+    const local = this.local();
+    if (!guest || !local) return 'gone';
+    const playing = this.players.active() === guest.id;
+    const upload = await uploadSaves(
+      this.client,
+      offer.token,
+      guestSaves(local, guest.id, playing),
+    );
+    if (upload.status !== 'done') return upload.status === 'offline' ? 'offline' : 'gone';
+    let player = offer.player;
+    if (!player.avatar && guest.avatar) {
+      const looked = await this.client.updateMe(offer.token, {
+        avatar: guest.avatar,
+        colour: player.colour ?? guest.colour,
+      });
+      if (looked.ok) player = looked.value;
+    }
+    if (!this.players.adoptGuest(guest.id, player.id, {})) return 'gone';
+    writeAccount(local, pushed(newAccountRecord(player.id, offer.token), upload.sent));
+    await this.signIn(offer.token, player, next);
+    return 'ok';
+  }
+
+  /**
+   * Whether a child who just logged in may bring a guest's stars along: only the first time on
+   * this device, never on a classroom device, only into an account without saves (progress on
+   * the server is never overwritten), and only from guests who have a name and saves.
+   */
+  private async bringOffer(token: string, player: Player): Promise<BringOffer | null> {
+    if (this.classroom()) return null;
+    const guests = this.bringable(player);
+    if (!guests.length) return null;
+    const saves = await this.client.pullSaves(token, 0);
+    if (!saves.ok || saves.value.docs.some((doc) => doc.value !== null)) return null;
+    return { token, player, guests };
+  }
+
+  private bringable(player: Player): PlayerProfile[] {
+    const local = this.local();
+    if (!local || player.kind !== 'child') return [];
+    if (this.players.players().some((candidate) => candidate.id === player.id)) return [];
+    return guestsOf(this.players.players()).filter(
+      (guest) =>
+        !needsName(guest) &&
+        guestSaves(local, guest.id, this.players.active() === guest.id).length > 0,
+    );
   }
 
   /**
