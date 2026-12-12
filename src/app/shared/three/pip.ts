@@ -64,7 +64,7 @@ export function buildPip(): PipModel {
   const ink = new MeshStandardMaterial({ color: '#3d2f73', roughness: 0.55 });
   const shell = new MeshStandardMaterial({ color: '#6a56b8', roughness: 0.35, metalness: 0.15 });
   const rosy = new MeshStandardMaterial({ color: '#ff9a7a', roughness: 0.5 });
-  const white = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 });
+  const white = new MeshStandardMaterial({ roughness: 0.2 });
 
   // Thorax, the front of the abdomen, legs and the head with its antennae.
   const legs: BufferGeometry[] = [];

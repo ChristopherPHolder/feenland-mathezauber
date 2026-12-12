@@ -21,7 +21,7 @@ import { easeOutBack, smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import { buildChest } from './lock-chest';
-import { buildPip } from './lock-pip';
+import { buildPip } from '../../shared/three/pip';
 
 /** Radius of the ring of number tiles. */
 const RING = 2.2;

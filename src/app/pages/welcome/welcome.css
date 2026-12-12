@@ -40,10 +40,10 @@ h1 span {
   min-width: 0;
 }
 /* The organic arched top stays; the bottom gets the panel radius so nothing looks clipped. */
-.illustration img {
+.illustration app-treasure-opening {
   width: 100%;
   height: auto;
-  border-radius: 44% 44% var(--radius-panel) var(--radius-panel) / 50% 50% var(--radius-panel)
+  border-radius: 22% 22% var(--radius-panel) var(--radius-panel) / 28% 28% var(--radius-panel)
     var(--radius-panel);
   box-shadow: var(--shadow-panel);
   display: block;

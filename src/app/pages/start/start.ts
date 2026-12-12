@@ -1,4 +1,4 @@
-import { NgOptimizedImage } from '@angular/common';
+import { TreasureOpening } from '../../shared/treasure-opening';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,7 +26,7 @@ import { Players } from '../../core/players/players';
  */
 @Component({
   selector: 'app-start',
-  imports: [Avatar, Icon, NgOptimizedImage, RouterLink],
+  imports: [Avatar, Icon, TreasureOpening, RouterLink],
   template: `<section class="start" aria-labelledby="start-title" [attr.aria-busy]="!!fetching()">
     @if (accounts.classroom(); as classroom) {
       <h1 id="start-title">{{ l('classTitle') }}</h1>
@@ -51,7 +51,7 @@ import { Players } from '../../core/players/players';
     } @else if (!players.ready().length) {
       <div class="welcome">
         <div class="art">
-          <img ngSrc="/images/feenland.webp" width="1536" height="1024" priority alt="" />
+          <app-treasure-opening />
         </div>
         <div class="choices">
           <h1 id="start-title">{{ t('startTitle') }}</h1>
