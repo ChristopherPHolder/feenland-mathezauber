@@ -3,6 +3,16 @@
  * take everything through inputs and content projection and report through outputs. Nothing
  * here injects an app service, reads storage, routes or translates. See ../README.md.
  */
+export {
+  Avatar,
+  AVATAR_CREATURES,
+  AVATAR_HATS,
+  type AvatarCreature,
+  type AvatarHat,
+  type AvatarMood,
+  type AvatarSpec,
+} from './avatar';
+export { AvatarBuilder, type AvatarBuilderLabels, type AvatarColour } from './avatar-builder';
 export { CoachDialog } from './coach-dialog';
 export { DragonFace, type DragonFaceColors } from './dragon-face';
 export { Emblem } from './emblem';
