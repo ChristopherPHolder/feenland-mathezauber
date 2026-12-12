@@ -313,10 +313,13 @@ main.focused-game {
    the header, the header leaving moved <main> by its height: a shift of about 0.1 on every
    game (#401). Browsers without subgrid keep the plain flow. */
 @supports (grid-template-rows: subgrid) {
+  /* The shell fills the screen and the last row takes the space left, so the footer sits at the
+     bottom of the screen on a short page instead of following the content up and down. */
   app-root {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
+    grid-template-rows: auto auto auto 1fr;
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
   app-root > .site-header,
   app-root > main,
@@ -352,6 +355,7 @@ main.focused-game {
   }
   app-root > footer {
     grid-row: 4;
+    align-self: end;
   }
 }
 @media (max-width: 540px) {
