@@ -1,0 +1,102 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(clamp(220px, 26vw, 620px), 1fr) auto;
+  min-height: calc(
+    100dvh - var(--opening-header, 92px) - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  );
+  isolation: isolate;
+  overflow: clip;
+  background: linear-gradient(#07193e, #0a3184 46%, #101739 80%);
+  color: white;
+  text-align: center;
+}
+.heading,
+.actions {
+  position: relative;
+  z-index: 1;
+  padding-inline: clamp(16px, 3vw, 48px);
+  text-shadow: 0 3px 6px #041439;
+}
+.heading {
+  padding-block: 6px 12px;
+  background: linear-gradient(#07193e, #07193ee6 75%, #07193ebd);
+}
+.actions {
+  padding-block: 16px 20px;
+  background: linear-gradient(#101739bd, #101739);
+  text-shadow: none;
+}
+
+.heading::after,
+.actions::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: clamp(24px, 3vw, 60px);
+  pointer-events: none;
+}
+.heading::after {
+  top: 100%;
+  background: linear-gradient(#07193ebd, transparent);
+}
+.actions::before {
+  bottom: 100%;
+  background: linear-gradient(transparent, #101739bd);
+}
+.stage {
+  position: relative;
+  container-type: size;
+}
+/* Keep the canvas registered with the chest. Centre the strip between title
+   and controls on the dragons' faces, with room for their horns and the stars. */
+.art {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  translate: -50% -45%;
+  width: clamp(100%, 185cqh, 148%);
+  aspect-ratio: 3/2;
+  mask-image: linear-gradient(transparent, black 12%, black 80%, transparent);
+}
+app-three-stage {
+  height: 100%;
+}
+
+button {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  right: clamp(16px, 3vw, 48px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--ink);
+  color: white;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+span {
+  width: 14px;
+  height: 16px;
+  border-inline: 5px solid currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .actions {
+    padding-block: 8px 16px;
+  }
+}
