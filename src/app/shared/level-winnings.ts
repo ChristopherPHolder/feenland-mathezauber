@@ -1,11 +1,13 @@
 import { Component, computed, ElementRef, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Emblem, WinningsAward, WinningsDialog } from '@feenland/ui';
 import { findLevel, WORLD_CATALOG } from '../core/catalog';
 import { CompletionService } from '../core/completion';
 import { LocaleService } from '../core/locale';
 import { ProgressService } from '../core/progress';
 import { BookTrail } from '../core/schoolbook/book-trail';
+import { playerText } from '../core/players/player-messages';
+import { Players } from '../core/players/players';
 
 /**
  * Shows how the level went the moment a game's finish card appears: the stars won and not
@@ -22,14 +24,14 @@ import { BookTrail } from '../core/schoolbook/book-trail';
  */
 @Component({
   selector: 'app-level-winnings',
-  imports: [WinningsDialog, Emblem],
+  imports: [WinningsDialog, Emblem, RouterLink],
   template: `@if (open() && result(); as result) {
     <ui-winnings-dialog
       [heading]="i.t('wellDone')"
       [subheading]="subheading()"
-      [won]="result.stars ?? null"
-      [starsLabel]="result.stars === undefined ? '' : i.t('starsOf', { n: result.stars })"
-      [awards]="awards()"
+      [won]="players.trying() && result.stars !== undefined ? 0 : (result.stars ?? null)"
+      [starsLabel]="starsLabel()"
+      [awards]="players.trying() ? [] : awards()"
       [goLabel]="goLabel()"
       [stayLabel]="book.onward() ? i.t('bookStay') : ''"
       (done)="goOn()"
@@ -40,6 +42,12 @@ import { BookTrail } from '../core/schoolbook/book-trail';
           <ui-emblem [id]="context.chapter.id" [fallback]="context.chapter.emblem" />{{
             i.t(context.chapter.title)
           }}
+        </p>
+      }
+      @if (players.trying()) {
+        <p uiWinningsGame class="not-kept">
+          {{ notKept() }}
+          <a routerLink="/start/new">{{ makePlayer() }}</a>
         </p>
       }
     </ui-winnings-dialog>
@@ -60,6 +68,19 @@ import { BookTrail } from '../core/schoolbook/book-trail';
     .game-name ui-emblem {
       font-size: 28px;
     }
+    .not-kept {
+      margin: 0 0 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-surface);
+      background: var(--warm-ground);
+      font-size: 16px;
+    }
+    .not-kept a {
+      display: inline-block;
+      margin-top: 4px;
+      font-weight: 600;
+      color: var(--pink-deep);
+    }
   `,
 })
 export class LevelWinnings {
@@ -72,6 +93,15 @@ export class LevelWinnings {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   protected readonly book = inject(BookTrail);
+  /** Just trying (issue #514): the round counts for nothing, and the card says so. */
+  protected readonly players = inject(Players);
+  protected readonly notKept = computed(() => playerText(this.i.locale(), 'trialNotKept'));
+  protected readonly makePlayer = computed(() => playerText(this.i.locale(), 'trialMakePlayer'));
+  protected readonly starsLabel = computed(() => {
+    const stars = this.result()?.stars;
+    if (stars === undefined) return '';
+    return this.players.trying() ? this.notKept() : this.i.t('starsOf', { n: stars });
+  });
   protected readonly open = signal(true);
   protected readonly goLabel = computed(() =>
     !this.book.onward()

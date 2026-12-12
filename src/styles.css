@@ -508,3 +508,54 @@ main.focused-game {
   --loader-star: var(--gold-deep);
   --loader-dot: var(--violet);
 }
+
+/* The player chip (issue #514): who is playing, and the way to "Who's playing?". */
+.player-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 3px 14px 3px 3px;
+  border-radius: var(--radius-button);
+  background: #ffffffb3;
+  box-shadow: var(--shadow-rest);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.player-chip ui-avatar {
+  width: 42px;
+  border-radius: 50%;
+  background: var(--cream);
+}
+.player-chip.is-trying {
+  background: var(--warm-ground);
+}
+.player-chip:hover {
+  background: var(--cream);
+}
+@media (max-width: 1100px) {
+  .player-chip {
+    padding-right: 3px;
+  }
+  .player-chip .player-name {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .player-chip ui-avatar {
+    width: 38px;
+  }
+  .player-chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* A phone has no room for the logo beside five nav pills and the player chip; Home is a pill. */
+@media (max-width: 520px) {
+  .site-header:has(.player-chip) .wordmark {
+    display: none;
+  }
+}

@@ -13,7 +13,11 @@ export type IconKind =
   | 'home'
   | 'play'
   | 'grid'
-  | 'egg';
+  | 'egg'
+  | 'globe'
+  | 'sound'
+  | 'plus'
+  | 'swap';
 
 /** A line icon in the current text colour, 1.6em square unless the caller sizes it. */
 @Component({
@@ -57,6 +61,11 @@ export class Icon {
     home: 'm3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
     play: 'M7 4v16l13-8z',
     grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    globe:
+      'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9',
+    sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11',
+    plus: 'M12 5v14M5 12h14',
+    swap: 'M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4',
     egg: 'M12 2.5C8 2.5 4.5 9 4.5 14a7.5 7.5 0 0 0 15 0c0-5-3.5-11.5-7.5-11.5zM9 11.5l1.5 1.5 1.5-1.5 1.5 1.5 1.5-1.5',
   };
 }

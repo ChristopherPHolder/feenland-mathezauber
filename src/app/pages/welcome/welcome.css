@@ -507,3 +507,20 @@ dd {
     padding-block: 8px;
   }
 }
+.hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 600;
+}
+.hello ui-avatar {
+  width: 64px;
+  flex: none;
+}
+@media (max-width: 700px) {
+  .hello {
+    justify-content: center;
+  }
+}

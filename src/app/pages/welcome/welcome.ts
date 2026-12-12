@@ -5,7 +5,10 @@ import { Chapter, entryLevel, levelStars, WORLD_CATALOG } from '../../core/catal
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { DragonFace, Emblem, Icon } from '@feenland/ui';
+import { Avatar, DragonFace, Emblem, Icon } from '@feenland/ui';
+import { Players } from '../../core/players/players';
+import { playerText } from '../../core/players/player-messages';
+import { defaultAvatar } from '../../core/players/player-colours';
 import { levels as wallLevels } from '../number-wall/number-wall';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
@@ -37,10 +40,13 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
 };
 @Component({
   selector: 'app-welcome',
-  imports: [RouterLink, NgOptimizedImage, Icon, Emblem, EggIcon, DragonFace],
+  imports: [Avatar, RouterLink, NgOptimizedImage, Icon, Emblem, EggIcon, DragonFace],
   template: ` <section class="home" aria-labelledby="welcome-title">
     <div class="hero">
       <div class="hero-copy">
+        @if (hello(); as hello) {
+          <p class="hello"><ui-avatar [spec]="hello.avatar" />{{ hello.text }}</p>
+        }
         <p class="greeting">{{ i.t('welcome') }}</p>
         <h1 id="welcome-title">Feenland<br /><span>Mathezauber</span></h1>
         <p class="intro">{{ i.t('intro') }}</p>
@@ -181,6 +187,16 @@ export class Welcome {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
   protected readonly hatchery = inject(HatcheryStore);
+  private readonly players = inject(Players);
+  /** "Hi Mia!" with Mia's avatar, for the player who is playing (issue #514). */
+  protected readonly hello = computed(() => {
+    const player = this.players.current();
+    if (!player?.name) return null;
+    return {
+      avatar: player.avatar ?? defaultAvatar(player.colour),
+      text: playerText(this.i.locale(), 'greeting', { name: player.name }),
+    };
+  });
   protected readonly portraits = inject(DragonPortraits);
   protected readonly eggWarmth = computed(() => this.hatchery.progress() / this.hatchery.needed());
   protected readonly stages = STAGES;
