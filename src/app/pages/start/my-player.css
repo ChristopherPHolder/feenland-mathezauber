@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+.me {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: var(--space-large) 20px var(--space-section);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-large);
+  margin-bottom: var(--space-large);
+}
+.head ui-avatar {
+  width: 120px;
+  flex: none;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 44px);
+}
+.lead {
+  margin: 6px 0 0;
+}
+.panel {
+  margin-bottom: var(--space-medium);
+}
+.panel h2 {
+  margin: 0 0 var(--space-medium);
+  font-size: 24px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-medium);
+  margin-top: var(--space-large);
+}
+.status {
+  min-height: 1.6em;
+  margin: var(--space-small) 0 0;
+  text-align: right;
+  color: var(--success-strong);
+  font-weight: 600;
+}
+.remove {
+  min-height: 46px;
+  margin-top: var(--space-large);
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--pink-deep);
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.remove:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
+}
+dialog .button {
+  width: 100%;
+  margin-top: var(--space-small);
+}
+dialog h2 {
+  margin-top: 0;
+}
+@media (max-width: 520px) {
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .actions .button {
+    flex: 1 1 100%;
+  }
+}

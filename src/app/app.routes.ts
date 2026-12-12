@@ -28,12 +28,15 @@ import { MineRoute } from './pages/mine/mine-route';
 import { GardenRoute } from './pages/garden/garden-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
+import { MyPlayerRoute, NewPlayerRoute, StartRoute } from './pages/start/start-route';
+import { playerGuard } from './core/players/player-guard';
 import { LessonPage } from './pages/lesson/lesson-page';
 import { lessonGames } from './core/schoolbook/lesson-games';
 import { bookTrailGuard } from './core/schoolbook/book-trail';
 /**
  * Every game and every level is reachable directly: nothing here checks progress.
- * The only guard protects the completion receipt from being faked through a URL.
+ * The only guard protects the completion receipt from being faked through a URL; above it,
+ * the player guard sends a device where nobody has chosen who plays to the start screen.
  *
  * Each route is a tiny shell, bundled up front, so a tap commits the navigation at once and
  * shows a loader in the game's colours; the page itself still downloads lazily, inside the
@@ -77,6 +80,9 @@ const pages: Routes = [
     component: CrocodileRoute,
   },
   { path: 'hatchery', component: HatcheryRoute },
+  { path: 'start', component: StartRoute },
+  { path: 'start/new', component: NewPlayerRoute },
+  { path: 'start/me', component: MyPlayerRoute },
   { path: 'settings', component: SettingsRoute },
   { path: 'privacy', component: PrivacyRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.
@@ -329,4 +335,6 @@ const pages: Routes = [
  * a game opened from the book leads back to it and on to the book's next card (core/schoolbook/
  * book-trail).
  */
-export const routes: Routes = [{ path: '', canActivateChild: [bookTrailGuard], children: pages }];
+export const routes: Routes = [
+  { path: '', canActivateChild: [playerGuard, bookTrailGuard], children: pages },
+];

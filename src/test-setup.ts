@@ -5,6 +5,8 @@ import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-
 import { afterEach, beforeEach } from 'vite-plus/test';
 import { WORLD_CATALOG } from './app/core/catalog';
 import { provideLevelBests, worlds } from './app/game-catalog';
+import { freshProfile, REGISTRY_KEY, writeRegistry } from './app/core/players/player-storage';
+import { Players } from './app/core/players/players';
 
 // The app provides the game catalog in app.config.ts; specs get the same one from the platform,
 // so any TestBed can inject it unless a spec provides its own.
@@ -13,5 +15,23 @@ getTestBed().initTestEnvironment(
   platformBrowserTesting([{ provide: WORLD_CATALOG, useValue: worlds }]),
 );
 // Root services such as the score stores can't live on the platform, so each test module gets them.
-beforeEach(() => TestBed.configureTestingModule({ providers: [provideLevelBests()] }));
+// Someone is always playing in specs, as in the app once the start screen has been passed
+// (issue #514); a spec about the start screens provides `Players` itself.
+beforeEach(() =>
+  TestBed.configureTestingModule({
+    providers: [provideLevelBests(), { provide: Players, useFactory: playingPlayers }],
+  }),
+);
 afterEach(() => getTestBed().resetTestingModule());
+
+function playingPlayers() {
+  if (!localStorage.getItem(REGISTRY_KEY)) {
+    writeRegistry(localStorage, {
+      version: 1,
+      active: 'test-player',
+      players: [freshProfile('test-player', 0, { name: 'Mia' })],
+      trialAvatar: null,
+    });
+  }
+  return new Players();
+}

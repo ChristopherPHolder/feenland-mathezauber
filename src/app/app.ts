@@ -5,6 +5,7 @@ import {
   afterNextRender,
   afterRenderEffect,
   Component,
+  computed,
   ElementRef,
   inject,
   viewChild,
@@ -26,11 +27,22 @@ import { LocaleService } from './core/locale';
 import { ProgressService } from './core/progress';
 import { MotionPreference } from './core/motion';
 import { BookTrail } from './core/schoolbook/book-trail';
-import { Icon } from '@feenland/ui';
+import { Avatar, Icon } from '@feenland/ui';
+import { Players } from './core/players/players';
+import { playerText } from './core/players/player-messages';
 import { warmThree } from './shared/three/warm-three';
+import { LanguagePicker } from './shared/language-picker';
 @Component({
   selector: 'app-root',
-  imports: [NgOptimizedImage, RouterLink, RouterLinkActive, RouterOutlet, Icon],
+  imports: [
+    Avatar,
+    LanguagePicker,
+    NgOptimizedImage,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Icon,
+  ],
   template: `@if (started()) {
     @if (!focusedGame()) {
       <header class="site-header">
@@ -38,28 +50,41 @@ import { warmThree } from './shared/three/warm-three';
           <img ngSrc="/logo.svg" width="48" height="48" alt="" priority />
           <span class="brand-name">Feenland <span>Mathezauber</span></span>
         </a>
-        <nav [attr.aria-label]="i.t('home')">
+        @if (!startScreen()) {
+          <nav [attr.aria-label]="i.t('home')">
+            <a
+              routerLink="/"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: true }"
+              ><ui-icon kind="home" /><span>{{ i.t('home') }}</span></a
+            ><a routerLink="/games" routerLinkActive="active" ariaCurrentWhenActive="page"
+              ><ui-icon kind="grid" /><span>{{ i.t('games') }}</span></a
+            ><a routerLink="/book" routerLinkActive="active" ariaCurrentWhenActive="page"
+              ><ui-icon kind="book" /><span>{{ i.t('bookNav') }}</span></a
+            ><a routerLink="/hatchery" routerLinkActive="active" ariaCurrentWhenActive="page"
+              ><ui-icon kind="egg" /><span>{{ i.t('dragons') }}</span></a
+            ><a
+              class="settings-link"
+              routerLink="/settings"
+              [queryParams]="{ returnTo: settingsReturnTarget() }"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              ><ui-icon kind="gear" /><span>{{ i.t('settings') }}</span></a
+            >
+          </nav>
           <a
-            routerLink="/"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: true }"
-            ><ui-icon kind="home" /><span>{{ i.t('home') }}</span></a
-          ><a routerLink="/games" routerLinkActive="active" ariaCurrentWhenActive="page"
-            ><ui-icon kind="grid" /><span>{{ i.t('games') }}</span></a
-          ><a routerLink="/book" routerLinkActive="active" ariaCurrentWhenActive="page"
-            ><ui-icon kind="book" /><span>{{ i.t('bookNav') }}</span></a
-          ><a routerLink="/hatchery" routerLinkActive="active" ariaCurrentWhenActive="page"
-            ><ui-icon kind="egg" /><span>{{ i.t('dragons') }}</span></a
-          ><a
-            class="settings-link"
-            routerLink="/settings"
-            [queryParams]="{ returnTo: settingsReturnTarget() }"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            ><ui-icon kind="gear" /><span>{{ i.t('settings') }}</span></a
+            class="player-chip"
+            [class.is-trying]="players.trying()"
+            routerLink="/start"
+            [attr.aria-label]="chipLabel()"
           >
-        </nav>
+            @if (players.avatar(); as avatar) {
+              <ui-avatar [spec]="avatar" />
+            }
+            <span class="player-name" aria-hidden="true">{{ chipName() }}</span>
+          </a>
+        }
       </header>
     }
     <main [class.focused-game]="focusedGame()" #main tabindex="-1">
@@ -79,7 +104,19 @@ import { warmThree } from './shared/three/warm-three';
 export class App {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
+  protected readonly players = inject(Players);
   private readonly router = inject(Router);
+  /** The player chip in the header leads to "Who's playing?" (issue #514). */
+  protected readonly chipName = computed(() =>
+    this.players.trying()
+      ? playerText(this.i.locale(), 'trialBadge')
+      : (this.players.current()?.name ?? ''),
+  );
+  protected readonly chipLabel = computed(() =>
+    this.players.trying()
+      ? playerText(this.i.locale(), 'chipTrial')
+      : playerText(this.i.locale(), 'chipLabel', { name: this.chipName() }),
+  );
   /** Created at start so a saved calm-motion choice applies before any game draws. */
   private readonly motion = inject(MotionPreference);
   private readonly splash = inject(BootSplash);
@@ -105,6 +142,14 @@ export class App {
         while (route.firstChild) route = route.firstChild;
         return route.data['focusedGame'] === true;
       }),
+    ),
+    { initialValue: false },
+  );
+  /** The start screens keep the child on them until someone is chosen: no nav to wander off. */
+  protected readonly startScreen = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url.startsWith('/start')),
     ),
     { initialValue: false },
   );

@@ -1,0 +1,154 @@
+import { Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { freshProfile, readRegistry, writeRegistry } from '../../core/players/player-storage';
+import { Players, RESTART_APP } from '../../core/players/players';
+import { NewPlayer } from './new-player';
+import { MyPlayer } from './my-player';
+import { Start } from './start';
+
+let restarts: string[];
+
+// jsdom has no modal dialogs.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute('open');
+};
+
+function configure(registry?: Parameters<typeof writeRegistry>[1]) {
+  localStorage.clear();
+  sessionStorage.clear();
+  if (registry) writeRegistry(localStorage, registry);
+  restarts = [];
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: '**', children: [] }]),
+      { provide: Players, useClass: Players },
+      { provide: RESTART_APP, useValue: (url: string) => restarts.push(url) },
+    ],
+  });
+}
+
+function render<T>(component: Type<T>) {
+  const fixture = TestBed.createComponent(component);
+  fixture.detectChanges();
+  return { fixture, page: fixture.nativeElement as HTMLElement };
+}
+
+const text = (element: Element | null | undefined) => element?.textContent?.trim() ?? '';
+const mia = freshProfile('mia', 1, { name: 'Mia', colour: 'blue' });
+const leo = freshProfile('leo', 2, { name: 'Leo' });
+
+describe('Start screen', () => {
+  it('welcomes a new device with a guest button and a small just-try choice', () => {
+    configure();
+    const { page } = render(Start);
+    expect(text(page.querySelector('h1'))).toBe('Welcome to Feenland!');
+    expect(text(page.querySelector('a.primary'))).toContain('Play as a guest');
+    expect(page.querySelector('a.primary')?.getAttribute('href')).toBe('/start/new');
+    expect(text(page.querySelector('.try'))).toContain('Just try it');
+    expect(page.querySelector('.players')).toBeNull();
+  });
+
+  it("asks who's playing once players exist", () => {
+    configure({ version: 1, active: 'mia', players: [mia, leo], trialAvatar: null });
+    const { page } = render(Start);
+    expect(text(page.querySelector('h1'))).toBe("Who's playing?");
+    const cards = [...page.querySelectorAll<HTMLButtonElement>('button.player')];
+    expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Play as Mia',
+      'Play as Leo',
+    ]);
+    expect(cards[0]?.classList.contains('is-current')).toBe(true);
+    cards[1]!.click();
+    expect(readRegistry(localStorage)?.pending?.to).toBe('leo');
+    expect(restarts).toEqual(['/']);
+  });
+
+  it('just trying keeps nothing and plays as the creature picked', async () => {
+    configure();
+    const { fixture, page } = render(Start);
+    const router = TestBed.inject(Router);
+    page.querySelector<HTMLButtonElement>('.try')!.click();
+    const dragon = [...page.querySelectorAll<HTMLButtonElement>('.creature')].find((button) =>
+      text(button).includes('Try as the Dragon'),
+    );
+    expect(text(page.querySelector('#trial-text'))).toContain('Nothing is kept');
+    dragon!.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(Players).trying()).toBe(true);
+    expect(TestBed.inject(Players).avatar()?.creature).toBe('dragon');
+    expect(router.url).toBe('/');
+  });
+});
+
+describe('Making a player', () => {
+  beforeEach(() => configure());
+
+  function next(page: HTMLElement) {
+    page.querySelector<HTMLButtonElement>('.actions .primary')!.click();
+  }
+
+  it('needs a name, then walks through the questions and starts the game', async () => {
+    const { fixture, page } = render(NewPlayer);
+    next(page);
+    fixture.detectChanges();
+    expect(text(page.querySelector('.help'))).toBe('Type a name first.');
+
+    const name = page.querySelector<HTMLInputElement>('input[type=text]')!;
+    name.value = '  Ida ';
+    name.dispatchEvent(new Event('input'));
+    next(page);
+    fixture.detectChanges();
+    expect(text(page.querySelector('h1'))).toBe('How old are you?');
+
+    page.querySelectorAll<HTMLInputElement>('input[type=radio]')[3]!.click(); // 7
+    next(page);
+    fixture.detectChanges();
+    expect(text(page.querySelector('h1'))).toBe('Are you a girl or a boy?');
+    page.querySelector<HTMLButtonElement>('.actions .secondary')!.click(); // skip
+    fixture.detectChanges();
+    expect(text(page.querySelector('h1'))).toBe("What's your favourite colour?");
+    page.querySelectorAll<HTMLInputElement>('input[type=radio]')[5]!.click(); // blue
+    next(page);
+    fixture.detectChanges();
+    expect(text(page.querySelector('h1'))).toBe('Make your avatar');
+    expect(text(page.querySelector('.actions .primary'))).toBe("Let's play!");
+    next(page);
+    await fixture.whenStable();
+
+    const player = TestBed.inject(Players).current()!;
+    expect(player).toMatchObject({
+      name: 'Ida',
+      age: 7,
+      gender: null,
+      colour: 'blue',
+      setUp: true,
+    });
+    expect(player.avatar?.body).toBe('#3e63dd');
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+});
+
+describe('My player', () => {
+  it('saves changes and asks before removing a player', () => {
+    configure({ version: 1, active: 'mia', players: [mia], trialAvatar: null });
+    const { fixture, page } = render(MyPlayer);
+    const name = page.querySelector<HTMLInputElement>('input[type=text]')!;
+    expect(name.value).toBe('Mia');
+    name.value = 'Mila';
+    name.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    fixture.detectChanges();
+    expect(TestBed.inject(Players).current()?.name).toBe('Mila');
+    expect(text(page.querySelector('[role=status]'))).toBe('Saved');
+
+    const dialog = page.querySelector('dialog')!;
+    expect(text(dialog.querySelector('h2'))).toBe('Remove Mila?');
+    dialog.querySelector<HTMLButtonElement>('.primary')!.click();
+    expect(restarts).toEqual(['/start']);
+  });
+});

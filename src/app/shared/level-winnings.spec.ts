@@ -8,6 +8,7 @@ import { en } from '../core/messages';
 import { bookChapters } from '../core/schoolbook/book-stops';
 import { worlds } from '../game-catalog';
 import { LevelWinnings } from './level-winnings';
+import { TRIAL, writeRegistry } from '../core/players/player-storage';
 
 @Component({
   imports: [LevelWinnings],
@@ -45,6 +46,23 @@ describe('LevelWinnings', () => {
     expect(dialog.textContent).toContain(en.completedLabel);
     expect(dialog.textContent).toContain(en.masteryEarned);
     expect(dialog.textContent).toContain(en.gondolaChapter);
+  });
+
+  it('shows a trial round as not kept, with no stars or awards (#514)', () => {
+    writeRegistry(localStorage, { version: 1, active: TRIAL, players: [], trialAvatar: null });
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(CompletionService).finish({
+      levelId: 'gondola-1',
+      completed: true,
+      mastered: true,
+      stars: 3,
+    });
+    const { element } = render();
+    const dialog = element.querySelector('ui-winnings-dialog')!;
+    expect(dialog.querySelectorAll('.win-star.earned')).toHaveLength(0);
+    expect(dialog.textContent).not.toContain(en.masteryEarned);
+    expect(dialog.querySelector('.not-kept')?.textContent).toContain('Not kept');
+    expect(dialog.querySelector('.not-kept a')?.getAttribute('href')).toBe('/start/new');
   });
 
   it('leads a game played from the school book on to the next card of the chapter', async () => {
