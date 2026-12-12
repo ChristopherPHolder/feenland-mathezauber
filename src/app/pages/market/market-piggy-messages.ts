@@ -2,7 +2,7 @@ import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { WishId } from './piggy-store';
 
-/** Words for Lumi's piggy bank, kept apart from the market's own messages. */
+/** Words for the hero's piggy bank, kept apart from the market's own messages. */
 const en = {
   piggyTitle: heroLine('{name}’s piggy bank', 'Your piggy bank'),
   piggyOpen: 'Piggy bank',

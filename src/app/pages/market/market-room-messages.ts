@@ -2,7 +2,7 @@ import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { RoomSurface } from './market-room-layout';
 
-/** Lumi's treehouse room. Treat names come from the market's own messages. */
+/** The hero's treehouse room. Treat names come from the market's own messages. */
 const en = {
   roomTitle: heroLine('{name}’s room', 'Your room'),
   roomDetail: heroLine(
