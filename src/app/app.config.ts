@@ -3,6 +3,7 @@ import {
   ApplicationConfig,
   ErrorHandler,
   inject,
+  Injector,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -14,6 +15,7 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { UsageAnalytics } from './core/analytics/usage-analytics';
+import { Players } from './core/players/players';
 import { WORLD_CATALOG } from './core/catalog';
 import { provideLevelBests, worlds } from './game-catalog';
 import { pageTransition } from './core/page-transition';
@@ -28,6 +30,15 @@ export const appConfig: ApplicationConfig = {
     { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
     // Anonymous, banner-free usage statistics (docs/analytics.md).
     provideAppInitializer(() => inject(UsageAnalytics).start()),
+    // A linked player's saves and play history follow them (docs/architecture/players.md); the
+    // sync code loads only for them.
+    provideAppInitializer(() => {
+      const injector = inject(Injector);
+      if (!inject(Players).current()?.account) return;
+      void import('./core/accounts/saves-sync').then(({ SavesSync }) =>
+        injector.get(SavesSync).start(),
+      );
+    }),
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),

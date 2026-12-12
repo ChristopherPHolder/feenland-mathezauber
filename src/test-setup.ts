@@ -27,7 +27,7 @@ afterEach(() => getTestBed().resetTestingModule());
 function playingPlayers() {
   if (!localStorage.getItem(REGISTRY_KEY)) {
     writeRegistry(localStorage, {
-      version: 1,
+      version: 2,
       active: 'test-player',
       players: [freshProfile('test-player', 0, { name: 'Mia' })],
       trialAvatar: null,

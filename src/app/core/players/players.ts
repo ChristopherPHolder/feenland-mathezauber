@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { computed, inject, InjectionToken, Service, signal } from '@angular/core';
 import type { AvatarSpec } from './avatar-spec';
 import {
+  accountKey,
   type ActivePlayer,
   BUNDLE_PREFIX,
   EMPTY_REGISTRY,
@@ -64,6 +65,22 @@ export class Players {
     return player;
   }
 
+  /**
+   * Adds a player who logged in, under their account's id, without switching to them; a player
+   * already on the device with that id is updated instead. Their saves arrive with the next
+   * switch (core/accounts).
+   */
+  addLinked(id: string, details: PlayerDetails): PlayerProfile {
+    const existing = this.players().find((player) => player.id === id);
+    if (existing) {
+      this.update(id, details);
+      return { ...existing, ...details, id };
+    }
+    const player = freshProfile(id, Date.now(), { ...details, setUp: true });
+    this.save({ ...this.registry(), players: [...this.players(), player] });
+    return player;
+  }
+
   update(id: string, details: PlayerDetails) {
     this.save({
       ...this.registry(),
@@ -108,6 +125,7 @@ export class Players {
     }
     try {
       this.local()?.removeItem(BUNDLE_PREFIX + id);
+      this.local()?.removeItem(accountKey(id));
     } catch {
       /* Already gone. */
     }
