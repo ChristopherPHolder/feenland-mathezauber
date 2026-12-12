@@ -12,6 +12,7 @@
 
 - [Layers](architecture/layers.md): the design system, core, shared and pages, which way imports may point, and the crossings still to remove.
 - [An expanding world, with durable progress](architecture/expanding-world.md): content IDs, saved progress, locale preferences, results and storage recovery.
+- [Accounts API](architecture/accounts.md): grown-up accounts with Better Auth, families and classrooms, children's usernames and picture passwords, player tokens, save sync, play history and overviews on D1.
 - [Anonymous usage statistics](analytics.md): what the app counts without a consent banner, the Worker that stores it, the privacy rules and `vp run stats`.
 
 ## Games

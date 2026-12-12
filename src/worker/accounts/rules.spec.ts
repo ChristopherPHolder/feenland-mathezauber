@@ -1,0 +1,184 @@
+// @vitest-environment node
+import { PICTURES } from '../../app/core/accounts/accounts-api';
+import { ApiError } from './http';
+import { hashPictures, isPictureSequence, randomPictures, verifyPictures } from './pictures';
+import { bearer, newToken, pairingCode, sha256Hex } from './tokens';
+import { isUsername, randomUsername } from './usernames';
+import {
+  parseAvatar,
+  parseKidFields,
+  parseNewKids,
+  parsePlayEvents,
+  parseSaveDocs,
+  NEW_KID_FIELDS,
+} from './validation';
+
+const code = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof ApiError) return `${error.status} ${error.code}`;
+    throw error;
+  }
+  return 'ok';
+};
+
+describe('Account rules', () => {
+  it('makes tokens of 32 random bytes and keeps only their SHA-256', async () => {
+    const token = newToken();
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(newToken()).not.toBe(token);
+    expect(await sha256Hex('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+    const request = (value: string) =>
+      new Request('https://x.dev', { headers: { Authorization: value } });
+    expect(bearer(request(`Bearer ${token}`))).toBe(token);
+    expect(bearer(request(`Basic ${token}`))).toBeNull();
+    expect(bearer(request('Bearer short'))).toBeNull();
+    expect(pairingCode()).toMatch(/^\d{6}$/);
+  });
+
+  it('draws picture passwords of three different pictures and checks them against a salted hash', async () => {
+    expect(PICTURES).toHaveLength(12);
+    for (let i = 0; i < 50; i++) expect(isPictureSequence(randomPictures())).toBe(true);
+    expect(isPictureSequence([1, 1, 2])).toBe(false);
+    expect(isPictureSequence([0, 1, 12])).toBe(false);
+    expect(isPictureSequence([0, 1])).toBe(false);
+    const hash = await hashPictures([4, 0, 9]);
+    expect(hash).toMatch(/^pbkdf2-sha256\$\d+\$/);
+    expect(await hashPictures([4, 0, 9])).not.toBe(hash);
+    expect(await verifyPictures([4, 0, 9], hash)).toBe(true);
+    expect(await verifyPictures([0, 4, 9], hash)).toBe(false);
+    expect(await verifyPictures([4, 0, 9], null)).toBe(false);
+  });
+
+  it('names children like otter-427 and accepts word-12 to word-1234', () => {
+    for (let i = 0; i < 50; i++) expect(randomUsername()).toMatch(/^[a-z]+-[1-9]\d{2}$/);
+    expect(isUsername('otter-12')).toBe(true);
+    expect(isUsername('otter-1234')).toBe(true);
+    expect(isUsername('otter-1')).toBe(false);
+    expect(isUsername('Otter-123')).toBe(false);
+    expect(isUsername('otter-12345')).toBe(false);
+  });
+
+  it('validates profiles field by field', () => {
+    const fields = (body: Record<string, unknown>) => () => parseKidFields(body, NEW_KID_FIELDS);
+    expect(parseKidFields({ name: '  Mia   Rose ', age: 7, unknown: 'x' }, NEW_KID_FIELDS)).toEqual(
+      {
+        name: 'Mia Rose',
+        age: 7,
+      },
+    );
+    expect(code(fields({ name: '' }))).toBe('400 invalid_name');
+    expect(code(fields({ name: 'x'.repeat(31) }))).toBe('400 invalid_name');
+    expect(code(fields({ name: 'Mia‮' }))).toBe('400 invalid_name');
+    expect(code(fields({ age: 3 }))).toBe('400 invalid_age');
+    expect(code(fields({ age: 7.5 }))).toBe('400 invalid_age');
+    expect(code(fields({ gender: 'other' }))).toBe('400 invalid_gender');
+    expect(code(fields({ colour: 'black' }))).toBe('400 invalid_colour');
+    expect(code(fields({ classYear: 5 }))).toBe('400 invalid_class_year');
+    expect(code(fields({ birthMonth: 13 }))).toBe('400 invalid_birth_month');
+    expect(code(fields({ readAloud: 'yes' }))).toBe('400 invalid_read_aloud');
+    expect(parseKidFields({ age: null, gender: null }, NEW_KID_FIELDS)).toEqual({
+      age: null,
+      gender: null,
+    });
+  });
+
+  it('accepts only the avatar spec, and lowercases its colours', () => {
+    expect(
+      parseAvatar({ creature: 'otter', body: '#AA00ff', accent: '#000000', hat: 'crown' }),
+    ).toEqual({
+      creature: 'otter',
+      body: '#aa00ff',
+      accent: '#000000',
+      hat: 'crown',
+    });
+    expect(
+      code(() => parseAvatar({ creature: 'cat', body: '#000000', accent: '#000000', hat: 'none' })),
+    ).toBe('400 invalid_avatar');
+    expect(
+      code(() => parseAvatar({ creature: 'fairy', body: 'red', accent: '#000000', hat: 'none' })),
+    ).toBe('400 invalid_avatar');
+    expect(code(() => parseAvatar('{"creature":"fairy"}'))).toBe('400 invalid_avatar');
+  });
+
+  it('takes 1 to 40 new kids, with optional UUIDs', () => {
+    const kids = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `Kid ${i}` }));
+    expect(parseNewKids({ kids: kids(40) })).toHaveLength(40);
+    expect(code(() => parseNewKids({ kids: kids(41) }))).toBe('400 invalid_kids');
+    expect(code(() => parseNewKids({ kids: [] }))).toBe('400 invalid_kids');
+    expect(code(() => parseNewKids({ kids: [{ name: 'A', id: 'not-a-uuid' }] }))).toBe(
+      '400 invalid_id',
+    );
+    const id = '0b6f4f3e-5d1a-4c1e-9e2b-6a7d8c9e0f12';
+    expect(
+      code(() =>
+        parseNewKids({
+          kids: [
+            { name: 'A', id },
+            { name: 'B', id },
+          ],
+        }),
+      ),
+    ).toBe('400 duplicate_id');
+  });
+
+  it('accepts save docs with feenland keys and string or null values', () => {
+    expect(
+      parseSaveDocs({
+        docs: [
+          { key: 'feenland.bakery.v1', value: '{"a":1}' },
+          { key: 'feenland.room', value: null },
+          { key: 'feenland.bakery.v1', value: '{"a":2}' },
+        ],
+      }),
+    ).toEqual([
+      { key: 'feenland.room', value: null },
+      { key: 'feenland.bakery.v1', value: '{"a":2}' },
+    ]);
+    expect(code(() => parseSaveDocs({ docs: [{ key: 'other.key', value: '' }] }))).toBe(
+      '400 invalid_key',
+    );
+    expect(code(() => parseSaveDocs({ docs: [{ key: 'feenland.x', value: { a: 1 } }] }))).toBe(
+      '400 invalid_value',
+    );
+    expect(
+      code(() =>
+        parseSaveDocs({ docs: [{ key: 'feenland.x', value: 'x'.repeat(256 * 1024 + 1) }] }),
+      ),
+    ).toBe('400 value_too_large');
+    const many = Array.from({ length: 201 }, (_, i) => ({ key: `feenland.k${i}`, value: '' }));
+    expect(code(() => parseSaveDocs({ docs: many }))).toBe('400 invalid_docs');
+  });
+
+  it('accepts play events with ISO or millisecond start times', () => {
+    const now = Date.UTC(2026, 11, 7);
+    const event = {
+      game: 'bakery',
+      level: 'bakery-3',
+      seconds: 90,
+      correct: 9,
+      mistakes: 1,
+      stars: 3,
+    };
+    const [iso, ms] = parsePlayEvents(
+      {
+        events: [
+          { ...event, startedAt: '2026-12-06T10:00:00.000Z' },
+          { ...event, startedAt: Date.UTC(2026, 11, 6, 10) },
+        ],
+      },
+      now,
+    );
+    expect(iso?.startedAt).toBe(Date.UTC(2026, 11, 6, 10));
+    expect(ms?.startedAt).toBe(iso?.startedAt);
+    const bad = (patch: Record<string, unknown>) => () =>
+      parsePlayEvents({ events: [{ ...event, startedAt: now, ...patch }] }, now);
+    expect(code(bad({ stars: 4 }))).toBe('400 invalid_stars');
+    expect(code(bad({ game: 'Bakery!' }))).toBe('400 invalid_game');
+    expect(code(bad({ startedAt: now + 2 * 24 * 3600_000 }))).toBe('400 invalid_started_at');
+    expect(code(bad({ seconds: -1 }))).toBe('400 invalid_seconds');
+  });
+});
