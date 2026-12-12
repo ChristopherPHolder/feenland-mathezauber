@@ -3,8 +3,6 @@ import {
   Color,
   ConeGeometry,
   CylinderGeometry,
-  Euler,
-  Float32BufferAttribute,
   Group,
   InstancedMesh,
   Material,
@@ -18,11 +16,28 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three';
+import {
+  BODY,
+  buildFace,
+  crestAt,
+  DOCK,
+  earGeometry,
+  hang,
+  HEAD,
+  HIPS,
+  HEAD_PIVOT,
+  loft,
+  NECK,
+  NECK_PIVOT,
+  type Ring,
+  SADDLE,
+} from '../../shared/three/horse/anatomy';
 import { approach, smooth } from '../../shared/three/motion';
 import type { RacerId } from './race';
 import { HairChain, HairRibbons, HairStrands, HairTube } from './race-hair';
 import {
-  BONES,
+  bend,
+  blendTo,
   FORELEG,
   fromBends,
   Ground,
@@ -32,9 +47,13 @@ import {
   Keys,
   kneel as kneelOn,
   LegAngles,
+  KICK,
+  PADDLE,
+  PAW,
   stride,
   toBends,
-} from './race-legs';
+  TUCK,
+} from '../../shared/three/horse/legs';
 import type { Outfit } from './race-store';
 import {
   CoatPaint,
@@ -187,55 +206,6 @@ function lookFor(id: RacerId, horse: Horse): Look {
 export const RAINBOW = ['#ff6f91', '#ffb347', '#ffe066', '#7ddf9b', '#7cc7ff', '#b79bff'];
 const INK = '#26224a';
 const GOLD = '#ffd54a';
-/** One cross-section of a lofted shape: its centre on the spine and its half width and depth. */
-interface Ring {
-  readonly y: number;
-  readonly z: number;
-  readonly rx: number;
-  readonly ry: number;
-}
-/**
- * Skins a row of elliptical rings into one smooth surface. The rings sit on a spine in the
- * y-z plane and each one is turned to face along it, so a bent spine gives an arched neck
- * or a sloping face rather than a stack of slices.
- */
-function loft(rings: readonly Ring[], segments = 16): BufferGeometry {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  rings.forEach((ring, index) => {
-    const before = rings[Math.max(0, index - 1)];
-    const after = rings[Math.min(rings.length - 1, index + 1)];
-    const length = Math.hypot(after.y - before.y, after.z - before.z) || 1;
-    const ny = -(after.z - before.z) / length;
-    const nz = (after.y - before.y) / length;
-    for (let step = 0; step < segments; step++) {
-      const angle = (step / segments) * Math.PI * 2;
-      const across = Math.cos(angle) * ring.rx;
-      const along = Math.sin(angle) * ring.ry;
-      positions.push(across, ring.y + ny * along, ring.z + nz * along);
-    }
-  });
-  for (let ring = 0; ring < rings.length - 1; ring++)
-    for (let step = 0; step < segments; step++) {
-      const a = ring * segments + step;
-      const b = ring * segments + ((step + 1) % segments);
-      indices.push(a, a + segments, b, b, a + segments, b + segments);
-    }
-  const first = rings[0];
-  const last = rings[rings.length - 1];
-  const start = positions.length / 3;
-  positions.push(0, first.y, first.z, 0, last.y, last.z);
-  const tail = (rings.length - 1) * segments;
-  for (let step = 0; step < segments; step++) {
-    const next = (step + 1) % segments;
-    indices.push(start, step, next, start + 1, tail + next, tail + step);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
-}
 /** A sphere squashed into an ellipsoid, for joints, muscles and soft details. */
 function blob(rx: number, ry: number, rz: number, skin: Material, x = 0, y = 0, z = 0) {
   const mesh = new Mesh(BALL, skin);
@@ -247,50 +217,7 @@ const BALL = new SphereGeometry(1, 14, 10);
 /** A lock of hair or a feather: an ellipsoid that hangs from its top instead of its middle. */
 const LOCK = new SphereGeometry(1, 10, 8).translate(0, -1, 0);
 const FEATHER = new SphereGeometry(1, 10, 6).translate(1, 0, 0);
-/** An ear, standing on its base. */
-const EAR = new ConeGeometry(0.055, 0.19, 8).translate(0, 0.095, 0);
-const HANG = new Euler();
-/** Which way a lock hangs at rest: straight down, turned by `x` (back) and `z` (to the side). */
-function hang(x: number, z: number): Vector3 {
-  return new Vector3(0, -1, 0).applyEuler(HANG.set(x, 0, z));
-}
-/** The body from rump to chest; the top line dips behind the withers like a real back. */
-const BODY: readonly Ring[] = [
-  { y: 1.24, z: 0.81, rx: 0.05, ry: 0.07 },
-  { y: 1.24, z: 0.76, rx: 0.19, ry: 0.21 },
-  { y: 1.23, z: 0.62, rx: 0.27, ry: 0.29 },
-  { y: 1.21, z: 0.42, rx: 0.33, ry: 0.33 },
-  { y: 1.17, z: 0.16, rx: 0.32, ry: 0.31 },
-  { y: 1.13, z: -0.1, rx: 0.34, ry: 0.34 },
-  { y: 1.13, z: -0.35, rx: 0.335, ry: 0.36 },
-  { y: 1.17, z: -0.55, rx: 0.3, ry: 0.37 },
-  { y: 1.19, z: -0.7, rx: 0.24, ry: 0.31 },
-  { y: 1.19, z: -0.8, rx: 0.12, ry: 0.18 },
-  { y: 1.19, z: -0.85, rx: 0.04, ry: 0.06 },
-];
-/** The neck, measured from its pivot at the withers up to the poll. */
-const NECK: readonly Ring[] = [
-  { y: -0.1, z: 0.1, rx: 0.2, ry: 0.3 },
-  { y: 0.13, z: -0.1, rx: 0.175, ry: 0.26 },
-  { y: 0.34, z: -0.24, rx: 0.145, ry: 0.205 },
-  { y: 0.54, z: -0.36, rx: 0.12, ry: 0.165 },
-  { y: 0.7, z: -0.46, rx: 0.105, ry: 0.14 },
-  { y: 0.78, z: -0.52, rx: 0.07, ry: 0.09 },
-];
-/** The head, measured from the poll down the face to the nose. */
-const HEAD: readonly Ring[] = [
-  { y: 0.05, z: 0.07, rx: 0.07, ry: 0.08 },
-  { y: 0, z: 0, rx: 0.125, ry: 0.15 },
-  { y: -0.1, z: -0.11, rx: 0.135, ry: 0.165 },
-  { y: -0.22, z: -0.23, rx: 0.108, ry: 0.128 },
-  { y: -0.33, z: -0.34, rx: 0.088, ry: 0.102 },
-  { y: -0.41, z: -0.43, rx: 0.084, ry: 0.096 },
-  { y: -0.46, z: -0.48, rx: 0.05, ry: 0.06 },
-];
-const NECK_PIVOT = new Vector3(0, 1.28, -0.52);
-const HEAD_PIVOT = new Vector3(0, 0.7, -0.46);
-/** Where the body rocks from: the hips, so a rearing pony keeps its hind hooves down. */
-const HIPS = new Vector3(0, 1.05, 0.45);
+const EAR = earGeometry();
 /** How stiff each length of the tail is, from the dock (muscle) to the tip (only hair). */
 const TAIL_STIFFNESS = [240, 90, 36, 16, 9, 6, 4, 3, 2, 2, 2];
 /** How much stiffer and calmer in the air the mane is right behind the ears than at the withers. */
@@ -302,24 +229,6 @@ const KNOT_SIDE = new Vector3(1, 0, 0);
 const ACROSS = new Vector3(1, 0, 0);
 /** Flight feathers in each wing. */
 const FEATHERS = 8;
-/** The top line of the neck, ring by ring, where the mane grows. */
-const CREST = NECK.map((ring, index) => {
-  const before = NECK[Math.max(0, index - 1)];
-  const after = NECK[Math.min(NECK.length - 1, index + 1)];
-  const length = Math.hypot(after.y - before.y, after.z - before.z) || 1;
-  return new Vector3(
-    0,
-    ring.y - ((after.z - before.z) / length) * ring.ry,
-    ring.z + ((after.y - before.y) / length) * ring.ry,
-  );
-});
-/** A point on the crest, from just behind the ears (0) down to the withers (1). */
-function crestAt(share: number): Vector3 {
-  const along = 4.5 - share * 3.9;
-  const from = CREST[Math.floor(along)];
-  const to = CREST[Math.min(CREST.length - 1, Math.floor(along) + 1)];
-  return from.clone().lerp(to, along % 1);
-}
 /**
  * How a hairstyle is built. The mane is a row of locks along the crest, each a short chain:
  * its segments' rest directions as [back, out] turns (out is mirrored for the locks on the
@@ -417,23 +326,6 @@ const POSE: LegAngles = [];
 const BENDS: LegAngles = [];
 const KNELT: LegAngles = [];
 const KNEEL: LegAngles = [];
-/**
- * Leg poses laid over the stride, as bends from the blade down to the hoof. A paw lifts the
- * foreleg with the knee folded; a kick flings a hind leg back; a tuck and a paddle are the forelegs of a rearing winner.
- */
-const PAW = [0, -0.3, -0.45, 1.5, 0.6, 0.2];
-const KICK = [0, 0.45, 0.15, 0.35, 0.35, 0.1];
-const TUCK = [-0.2, 0.5, -1.05, 2.15, 0.5, 0.2];
-const PADDLE = [0, -0.22, 0.15, 0.35, 0.1, 0];
-/** Adds `amount` of a pose's bends. */
-function bend(bends: LegAngles, by: readonly number[], amount: number) {
-  if (amount) for (let index = 0; index < BONES; index++) bends[index] += by[index] * amount;
-}
-/** Moves the bends `amount` of the way to a pose. */
-function blendTo(bends: LegAngles, to: readonly number[], amount: number) {
-  if (amount)
-    for (let index = 0; index < BONES; index++) bends[index] += (to[index] - bends[index]) * amount;
-}
 /**
  * A stumble, second by second: the front hoof catches, the pony pitches onto its knees with
  * its nose near the ground, slides, then pushes itself up with a hop and a toss of the head.
@@ -697,7 +589,7 @@ export class Pony {
     this.frame.add(body);
     this.root.add(this.frame);
     body.add(new Mesh(loft(BODY, 18), coat));
-    this.saddle.position.set(0, 1.46, -0.12);
+    this.saddle.position.copy(SADDLE);
     body.add(this.saddle);
     this.neck.position.copy(NECK_PIVOT);
     this.neck.add(new Mesh(loft(NECK), coat));
@@ -1015,61 +907,27 @@ export class Pony {
     iris: Material | null,
   ) {
     const head = this.head;
-    head.add(new Mesh(loft(HEAD), coat));
-    // A star sits between the eyes; a blaze runs from there down to the nose.
-    if (look.marking === 'star') head.add(new Mesh(faceStripe(2, 3, 0.05), mark));
-    if (look.marking === 'blaze') head.add(new Mesh(faceStripe(1.6, 5.2, 0.045), mark));
-    head.add(blob(0.09, 0.1, 0.105, shade, 0, -0.415, -0.435));
     const glint = new MeshBasicMaterial({
       color: '#ffffff',
       transparent: this.ghost,
       opacity: look.opacity,
     });
-    // A coloured eye is an iris with a dark pupil in it; a dark eye is all pupil.
-    for (const side of [-1, 1]) {
-      head.add(blob(0.022, 0.044, 0.044, iris ?? ink, side * 0.122, -0.075, -0.115));
-      if (iris) head.add(blob(0.012, 0.027, 0.025, ink, side * 0.134, -0.077, -0.117));
-      head.add(blob(0.012, 0.014, 0.014, glint, side * 0.136, -0.058, -0.13));
-      head.add(blob(0.012, 0.02, 0.016, ink, side * 0.045, -0.445, -0.515));
-      // Each ear turns from its base, so it can prick forward, pin back or droop.
-      const ear = new Group();
-      const cone = new Mesh(EAR, coat);
-      cone.scale.z = 0.6;
-      ear.add(cone);
-      ear.position.set(side * 0.075, 0.075, 0);
-      ear.rotation.set(-0.2, 0, side * -0.28);
-      head.add(ear);
-      this.ears.push(ear);
-    }
-    if (look.horn) {
-      // A spiralled horn: a slim cone wound with a few darker turns.
-      const horn = new Group();
-      const gold = new MeshStandardMaterial({
-        color: look.hornPaint[0],
-        roughness: 0.3,
+    const hornSkin = (color: string, roughness: number) =>
+      new MeshStandardMaterial({
+        color,
+        roughness,
         transparent: this.ghost,
         opacity: look.opacity,
       });
-      const cone = new Mesh(new ConeGeometry(0.048, 0.46, 10), gold);
-      cone.position.y = 0.23;
-      horn.add(cone);
-      const groove = new MeshStandardMaterial({
-        color: look.hornPaint[1],
-        roughness: 0.4,
-        transparent: this.ghost,
-        opacity: look.opacity,
-      });
-      for (let turn = 0; turn < 4; turn++) {
-        const radius = 0.043 * (1 - (turn + 0.6) / 5.2);
-        const band = new Mesh(new TorusGeometry(radius, 0.008, 5, 12), groove);
-        band.rotation.set(Math.PI / 2 + 0.35, 0, 0);
-        band.position.y = 0.06 + turn * 0.085;
-        horn.add(band);
-      }
-      horn.position.set(0, 0.02, -0.215);
-      horn.rotation.x = -0.62;
-      head.add(horn);
-    }
+    const horn = look.horn
+      ? ([hornSkin(look.hornPaint[0], 0.3), hornSkin(look.hornPaint[1], 0.4)] as const)
+      : null;
+    this.ears.push(
+      ...buildFace(head, { coat, shade, ink, iris, glint, horn }, { ball: BALL, ear: EAR }),
+    );
+    // A star sits between the eyes; a blaze runs from there down to the nose.
+    if (look.marking === 'star') head.add(new Mesh(faceStripe(2, 3, 0.05), mark));
+    if (look.marking === 'blaze') head.add(new Mesh(faceStripe(1.6, 5.2, 0.045), mark));
     // The forelock falls between the ears and down the forehead.
     for (const [index, side] of [-1, 0, 1].entries()) {
       const chain = new HairChain(
@@ -1184,7 +1042,7 @@ export class Pony {
    * a long, full sweep. It is simulated, so it streams, swings and whips with the pony.
    */
   private buildTail(body: Group, cut: Haircut): HairChain {
-    const root = new Vector3(0, 1.36, 0.76);
+    const root = DOCK.clone();
     this.dock.position.copy(root);
     body.add(this.dock);
     const chain = new HairChain(

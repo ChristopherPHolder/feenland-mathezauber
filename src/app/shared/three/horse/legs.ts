@@ -12,7 +12,7 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
-import { smooth } from '../../shared/three/motion';
+import { smooth } from '../motion';
 
 /**
  * A horse's leg, drawn as one smooth skinned surface over a chain of real joints, and posed
@@ -299,6 +299,11 @@ export class HorseLeg {
     readonly side: number,
     parent: Object3D,
     materials: { coat: Material; sock: Material; hoof: Material },
+    /**
+     * Keeps the skin's shape for reuse: given how to build it, returns the one already built for
+     * this plan and side. A world with several horses passes its kit's cache.
+     */
+    share: (build: () => BufferGeometry) => BufferGeometry = (build) => build(),
   ) {
     const { joints } = plan;
     this.top = joints[0];
@@ -315,7 +320,10 @@ export class HorseLeg {
       (this.bones[index - 1] ?? parent).add(bone);
       this.bones.push(bone);
     }
-    this.mesh = new SkinnedMesh(this.skin(), [materials.coat, materials.sock]);
+    this.mesh = new SkinnedMesh(
+      share(() => this.skin()),
+      [materials.coat, materials.sock],
+    );
     // The skin moves every frame; a stale bounding sphere would cull it at the screen edge.
     this.mesh.frustumCulled = false;
     parent.add(this.mesh);
@@ -470,6 +478,23 @@ export class HorseLeg {
   }
 }
 
+/**
+ * Leg poses laid over the stride, as bends from the blade down to the hoof. A paw lifts the
+ * foreleg with the knee folded; a kick flings a hind leg back; a tuck and a paddle are the forelegs of a rearing winner.
+ */
+export const PAW = [0, -0.3, -0.45, 1.5, 0.6, 0.2];
+export const KICK = [0, 0.45, 0.15, 0.35, 0.35, 0.1];
+export const TUCK = [-0.2, 0.5, -1.05, 2.15, 0.5, 0.2];
+export const PADDLE = [0, -0.22, 0.15, 0.35, 0.1, 0];
+/** Adds `amount` of a pose's bends. */
+export function bend(bends: LegAngles, by: readonly number[], amount: number) {
+  if (amount) for (let index = 0; index < BONES; index++) bends[index] += by[index] * amount;
+}
+/** Moves the bends `amount` of the way to a pose. */
+export function blendTo(bends: LegAngles, to: readonly number[], amount: number) {
+  if (amount)
+    for (let index = 0; index < BONES; index++) bends[index] += (to[index] - bends[index]) * amount;
+}
 /** Turns a pose of slopes into joint bends, which blend between poses without twisting. */
 export function toBends(angles: LegAngles, out: LegAngles): LegAngles {
   out[0] = angles[0];
