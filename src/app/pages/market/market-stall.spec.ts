@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { heroTable } from '../../core/players/hero-words';
 import { signal, Signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -14,7 +15,11 @@ import { MarketVoice } from './market-voice';
 import { orderUnits, stallChange, StallDay, takings } from './market-stall-day';
 import { stallTranslations } from './market-stall-messages';
 
-const en = { ...marketTranslations.en, ...stallTranslations.en };
+/** The test player, Mia, did not say girl or boy. */
+const en = heroTable(
+  { ...marketTranslations.en, ...stallTranslations.en },
+  { name: 'Mia', gender: null },
+);
 
 interface Internals {
   random: () => number;
@@ -159,7 +164,7 @@ describe('Shop Day', () => {
       euros(takings(day.orders)),
     );
     expect(internals(fixture).state().tips).toHaveLength(6);
-    // The day's pocket money drops into Lumi's piggy bank.
+    // The day's pocket money drops into the hero's piggy bank.
     expect(element(fixture).querySelector('app-market-piggy-pocket')).not.toBeNull();
     expect(element(fixture).querySelector('.stars')!.getAttribute('aria-label')).toBe(
       '3 of 3 stars',

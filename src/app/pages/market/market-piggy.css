@@ -1,4 +1,4 @@
-/* Lumi's piggy bank: the chip on the market cards and the piggy bank screen it opens. */
+/* The hero's piggy bank: the chip on the market cards and the piggy bank screen it opens. */
 :host {
   display: block;
 }
@@ -105,8 +105,13 @@
   gap: 12px;
 }
 h2 {
+  flex: 1;
   margin: 0;
   font-size: clamp(21px, 4vw, 28px);
+}
+.owner {
+  flex: none;
+  width: 56px;
 }
 h2:focus {
   outline: none;

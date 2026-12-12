@@ -17,6 +17,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { DragToZone } from '../../shared/drag-to-zone';
@@ -95,7 +96,7 @@ interface Round {
   readonly typed: string;
   /** Wrong answers on this turn, over all its steps. */
   readonly slips: number;
-  /** Party plan: which wants Lumi has put on the list (indexes into the offers). */
+  /** Party plan: which wants the hero has put on the list (indexes into the offers). */
   readonly chosen: readonly number[];
   readonly outcome: 'none' | 'bought' | 'putBack';
   readonly streak: number;
@@ -179,6 +180,9 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 })
 export class Market {
   protected readonly i = inject(LocaleService);
+  private readonly hero = inject(Hero).words;
+  /** The player's avatar: the hero in the 3D shop. */
+  private readonly heroLook = inject(Hero).avatar;
   private readonly p = inject(ProgressService);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(MarketSounds);
@@ -187,7 +191,7 @@ export class Market {
   protected readonly scores = inject(MarketScores);
   private readonly room = inject(RoomStore);
   private readonly piggy = inject(PiggyStore);
-  /** Pocket money the last finished round put into Lumi's piggy bank, in cents. */
+  /** Pocket money the last finished round put into the hero's piggy bank, in cents. */
   protected readonly pocket = signal(0);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   /** Swapped out by tests for a seeded source. */
@@ -223,9 +227,11 @@ export class Market {
   protected readonly friendEmoji = FRIEND_EMOJI;
   private readonly errandStickers = inject(ErrandStickers);
 
-  /** Shop Day: Lumi runs her own stall (`market-stall.ts`). */
+  /** Shop Day: the hero runs their own stall (`market-stall.ts`). */
   protected readonly shopDay = linkedSignal({ source: this.stage, computation: () => false });
-  protected readonly shopDayLabel = computed(() => stallText(this.i.locale(), 'stallOpen'));
+  protected readonly shopDayLabel = computed(() =>
+    stallText(this.i.locale(), this.hero(), 'stallOpen'),
+  );
   private readonly shopDayStart = viewChild<ElementRef<HTMLButtonElement>>('shopDayStart');
 
   protected leaveShopDay() {
@@ -252,7 +258,7 @@ export class Market {
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newTreats = signal(0);
-  /** Treats this trip added to Lumi's room. */
+  /** Treats this trip added to the hero's room. */
   protected readonly roomAdded = signal(0);
   private readonly guide = guideCounter(GUIDE_KEY);
   protected readonly guided = signal(this.guide.count() < GUIDED_TURNS);
@@ -284,9 +290,9 @@ export class Market {
     () => this.turn().steps[Math.min(this.round().step, this.turn().steps.length - 1)],
   );
   protected readonly shopping = computed(() => this.started() && this.round().phase === 'shop');
-  /** Coins go onto the tray to pay, or out of the till as change when Lumi works it. */
+  /** Coins go onto the tray to pay, or out of the till as change when the hero works it. */
   protected readonly counting = computed(() => this.step() === 'pay' || this.step() === 'give');
-  /** Where the tray's coins come from: Lumi's purse, or the till drawer. */
+  /** Where the tray's coins come from: the hero's purse, or the till drawer. */
   private readonly source = computed(() =>
     this.step() === 'give' ? (this.turn().till ?? []) : this.turn().purse,
   );
@@ -447,6 +453,7 @@ export class Market {
       pays: round.pays,
       slips: round.slipCount,
       cheers: round.cheers,
+      hero: this.heroLook(),
     };
   });
   protected readonly outcomeFrame = computed<MarketFrame>(() =>
@@ -456,6 +463,7 @@ export class Market {
       basket: this.round().bought.map((item) => item.good),
       cheers: 1,
       good: this.round().bought.at(-1)?.good ?? 'honey',
+      hero: this.heroLook(),
     }),
   );
   protected readonly loadWorld: WorldLoader<MarketFrame> = () =>
@@ -498,15 +506,15 @@ export class Market {
   }
 
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
-    return marketText(this.i.locale(), key, values);
+    return marketText(this.i.locale(), this.hero(), key, values);
   }
 
-  /** Lumi's room's words, for the ways into her room. */
+  /** The hero's room's words, for the ways into their room. */
   protected roomT(key: RoomMessageKey) {
-    return roomText(this.i.locale(), key);
+    return roomText(this.i.locale(), this.hero(), key);
   }
   protected v(key: VoiceMessageKey) {
-    return voiceText(this.i.locale(), key);
+    return voiceText(this.i.locale(), this.hero(), key);
   }
   /** Olli reads the current step aloud, after an optional lead such as "Right!". */
   protected readAloud(lead = '') {
@@ -904,7 +912,7 @@ export class Market {
     this.round.set({ ...round, phase: 'complete', cheers: round.cheers + 1 });
     if (this.freeTrip()) this.levelCompletion.reset();
     else this.levelCompletion.record();
-    // The room counts the copies first, while the shelf still shows what Lumi had before.
+    // The room counts the copies first, while the shelf still shows what the hero had before.
     this.roomAdded.set(this.room.collect(round.bought.map((item) => item.good)));
     const errand = this.errand();
     if (this.freeTrip() && errand) this.errandStickers.mark(errand.id);

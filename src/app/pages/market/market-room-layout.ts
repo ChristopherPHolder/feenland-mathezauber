@@ -1,5 +1,5 @@
 /**
- * Lumi's treehouse room as a shared scene contract: where every spot stands in the 3D room and
+ * The hero's treehouse room as a shared scene contract: where every spot stands in the 3D room and
  * where it lands on screen. The 3D world builds its furniture under these spots, the page puts
  * a button over each one, and the flat fallback draws the same room, so all three line up.
  *

@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 
 /**
- * Lumi's piggy bank: a glass jar with a pink piggy lid that fills with gold coins as she
+ * The hero's piggy bank: a glass jar with a pink piggy lid that fills with gold coins as they
  * saves. `fill` runs from 0 (empty) to 1 (enough for the wish). Decorative: whoever shows it
  * says the amounts in words.
  */

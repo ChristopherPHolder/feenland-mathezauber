@@ -2,7 +2,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vite-plus/test';
 import { projectRoom, ROOM_ASPECT, ROOM_CAMERA, ROOM_SPOTS } from './market-room-layout';
 
-describe('Lumi’s room layout', () => {
+describe('The hero’s room layout', () => {
   it('projects spots exactly where the 3D camera draws them', () => {
     const camera = new PerspectiveCamera(ROOM_CAMERA.fov, ROOM_ASPECT, 0.1, 200);
     camera.position.set(...ROOM_CAMERA.position);

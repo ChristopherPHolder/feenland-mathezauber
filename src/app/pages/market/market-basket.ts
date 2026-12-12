@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { DOCUMENT, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { Icon } from '@feenland/ui';
 import { MarketSounds } from './market-sounds';
@@ -54,6 +55,7 @@ export class MarketBasket {
   readonly checkout = output<ShoppingTrip>();
   readonly leave = output();
   private readonly locale = inject(LocaleService).locale;
+  private readonly hero = inject(Hero).words;
   private readonly sounds = inject(MarketSounds);
   private readonly document = inject(DOCUMENT);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -115,7 +117,7 @@ export class MarketBasket {
   }
 
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
-    return marketText(this.locale(), key, values);
+    return marketText(this.locale(), this.hero(), key, values);
   }
   protected name(id: GoodId) {
     return this.t(`name${capitalise(id) as Capitalize<GoodId>}`);

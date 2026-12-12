@@ -1,3 +1,5 @@
+import { heroLine } from './players/hero-words';
+
 /**
  * Names for the topic groups on the games hub and for the levels added when the curriculum grew
  * from 38 to 68 levels. They live apart from `messages.ts` so the level lists can grow without
@@ -370,8 +372,10 @@ export const curriculumEn = {
   scales12Help: 'Weighing, reading and pouring, all mixed. Three stars to master it.',
   // Fairy market
   marketChapter: 'The Fairy Market',
-  marketChapterHelp:
-    'Lumi goes shopping at Olli the otter’s shop: pay with coins, check if there is enough, and work out what is left.',
+  marketChapterHelp: heroLine(
+    '{name} goes shopping at Olli the otter’s shop: pay with coins, check if there is enough, and work out what is left.',
+    'Go shopping at Olli the otter’s shop: pay with coins, check if there is enough, and work out what is left.',
+  ),
   marketPlay: 'Go shopping',
   marketCoins: 'Coins and notes',
   marketEnough: 'Enough money?',
@@ -380,10 +384,13 @@ export const curriculumEn = {
   market1Help: 'Pay exact prices up to 10 € with 1 € and 2 € coins.',
   market2: 'Notes join in',
   market2Help: 'Pay up to 20 € with coins and notes, with as few as you can.',
-  market3: 'Can Lumi buy it?',
+  market3: heroLine('Can {name} buy it?', 'Can you buy it?'),
   market3Help: 'Look in the purse: is there enough money for the treat?',
   market4: 'What’s left?',
-  market4Help: 'Lumi buys a treat. How much money is left in her purse?',
+  market4Help: heroLine(
+    '{name} buys a treat. How much money is left in {her|his} purse?',
+    'You buy a treat. How much money is left in your purse?',
+  ),
   market5: 'Shopping spree',
   market5Help: 'Spend 20 € treat by treat: enough? What’s left? Three stars to master it.',
   marketAdding: 'Adding up',
@@ -393,17 +400,26 @@ export const curriculumEn = {
   market7Help: 'Three treats from a 20 € purse: add them up, then say what is left.',
   marketChange: 'Change',
   market8: 'Change from 10 €',
-  market8Help: 'Lumi pays with a 10 € note: count up from the price to find the change.',
+  market8Help: heroLine(
+    '{name} pays with a 10 € note: count up from the price to find the change.',
+    'Pay with a 10 € note: count up from the price to find the change.',
+  ),
   market9: 'Change from 20 €',
   market9Help: 'Pay with 20 €: count up to the next ten, then on to 20.',
-  market10: 'Lumi at the till',
-  market10Help: 'Lumi works the till and counts out the change. Three stars to master it.',
+  market10: heroLine('{name} at the till', 'You at the till'),
+  market10Help: heroLine(
+    '{name} works the till and counts out the change. Three stars to master it.',
+    'You work the till and count out the change. Three stars to master it.',
+  ),
   marketPlan: 'Plan and save',
   market11: 'Party plan',
   market11Help:
     'A 10 € party: the cupcake first (a need), then wants that still fit, then what is left.',
   market12: 'The wish jar',
-  market12Help: 'Save pocket money for a big wish: how much more does Lumi need?',
+  market12Help: heroLine(
+    'Save pocket money for a big wish: how much more does {name} need?',
+    'Save pocket money for a big wish: how much more do you need?',
+  ),
   // Dragon duels
   duelChapter: 'Dragon Duels',
   duelChapterHelp:
@@ -906,8 +922,10 @@ export const curriculumDe: CurriculumMessages = {
   scales12Help: 'Wiegen, Ablesen und Gießen, alles gemischt. Drei Sterne zum Meistern.',
   // Feenmarkt
   marketChapter: 'Der Feenmarkt',
-  marketChapterHelp:
-    'Lumi kauft bei Olli dem Otter ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
+  marketChapterHelp: heroLine(
+    '{name} kauft bei Olli dem Otter ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
+    'Kauf bei Olli dem Otter ein: mit Münzen bezahlen, prüfen, ob das Geld reicht, und ausrechnen, was übrig bleibt.',
+  ),
   marketPlay: 'Einkaufen gehen',
   marketCoins: 'Münzen und Scheine',
   marketEnough: 'Reicht das Geld?',
@@ -916,10 +934,13 @@ export const curriculumDe: CurriculumMessages = {
   market1Help: 'Genaue Preise bis 10 € mit 1-€- und 2-€-Münzen bezahlen.',
   market2: 'Scheine kommen dazu',
   market2Help: 'Bis 20 € mit Münzen und Scheinen bezahlen, mit möglichst wenigen.',
-  market3: 'Kann Lumi es kaufen?',
+  market3: heroLine('Kann {name} es kaufen?', 'Kannst du es kaufen?'),
   market3Help: 'Schau in den Geldbeutel: Reicht das Geld für den Schatz?',
   market4: 'Was bleibt übrig?',
-  market4Help: 'Lumi kauft etwas. Wie viel Geld ist noch im Geldbeutel?',
+  market4Help: heroLine(
+    '{name} kauft etwas. Wie viel Geld ist noch im Geldbeutel?',
+    'Du kaufst etwas. Wie viel Geld ist noch im Geldbeutel?',
+  ),
   market5: 'Großer Einkauf',
   market5Help: '20 € Stück für Stück ausgeben: Reicht es? Was bleibt? Drei Sterne zum Meistern.',
   marketAdding: 'Zusammenrechnen',
@@ -931,17 +952,26 @@ export const curriculumDe: CurriculumMessages = {
     'Drei Sachen aus einem 20-€-Geldbeutel: zusammenzählen, dann sagen, was übrig bleibt.',
   marketChange: 'Wechselgeld',
   market8: 'Wechselgeld von 10 €',
-  market8Help: 'Lumi zahlt mit 10 €: Vom Preis weiterzählen ergibt das Wechselgeld.',
+  market8Help: heroLine(
+    '{name} zahlt mit 10 €: Vom Preis weiterzählen ergibt das Wechselgeld.',
+    'Du zahlst mit 10 €: Vom Preis weiterzählen ergibt das Wechselgeld.',
+  ),
   market9: 'Wechselgeld von 20 €',
   market9Help: 'Mit 20 € zahlen: erst bis zum nächsten Zehner, dann bis 20 weiterzählen.',
-  market10: 'Lumi an der Kasse',
-  market10Help: 'Lumi sitzt an der Kasse und zählt das Wechselgeld ab. Drei Sterne zum Meistern.',
+  market10: heroLine('{name} an der Kasse', 'Du an der Kasse'),
+  market10Help: heroLine(
+    '{name} sitzt an der Kasse und zählt das Wechselgeld ab. Drei Sterne zum Meistern.',
+    'Du sitzt an der Kasse und zählst das Wechselgeld ab. Drei Sterne zum Meistern.',
+  ),
   marketPlan: 'Planen und sparen',
   market11: 'Partyplan',
   market11Help:
     'Eine Party für 10 €: zuerst der Muffin (braucht sie), dann Wünsche, die noch passen, dann der Rest.',
   market12: 'Das Sparglas',
-  market12Help: 'Taschengeld für einen großen Wunsch sparen: Wie viel fehlt Lumi noch?',
+  market12Help: heroLine(
+    'Taschengeld für einen großen Wunsch sparen: Wie viel fehlt {name} noch?',
+    'Taschengeld für einen großen Wunsch sparen: Wie viel fehlt dir noch?',
+  ),
   duelChapter: 'Drachenduelle',
   duelChapterHelp:
     'Dein eigener Drache duelliert sich mit frechen Kobolden. Jede richtige Antwort ist ein Angriff: Schnelle Antworten treffen stärker.',
@@ -1447,8 +1477,10 @@ export const curriculumEs: CurriculumMessages = {
   scales12Help: 'Pesar, leer y verter, todo mezclado. Tres estrellas para dominarlo.',
   // Mercado de las hadas
   marketChapter: 'El mercado de las hadas',
-  marketChapterHelp:
-    'Lumi va de compras a la tienda de Olli la nutria: paga con monedas, mira si le alcanza y calcula lo que le queda.',
+  marketChapterHelp: heroLine(
+    '{name} va de compras a la tienda de Olli la nutria: paga con monedas, mira si le alcanza y calcula lo que le queda.',
+    'Ve de compras a la tienda de Olli la nutria: paga con monedas, mira si te alcanza y calcula lo que te queda.',
+  ),
   marketPlay: 'Ir de compras',
   marketCoins: 'Monedas y billetes',
   marketEnough: '¿Alcanza el dinero?',
@@ -1457,10 +1489,13 @@ export const curriculumEs: CurriculumMessages = {
   market1Help: 'Paga precios exactos hasta 10 € con monedas de 1 € y 2 €.',
   market2: 'Llegan los billetes',
   market2Help: 'Paga hasta 20 € con monedas y billetes, con los menos posibles.',
-  market3: '¿Puede comprarlo Lumi?',
+  market3: heroLine('¿Puede comprarlo {name}?', '¿Puedes comprarlo?'),
   market3Help: 'Mira el monedero: ¿hay dinero suficiente para el capricho?',
   market4: '¿Cuánto queda?',
-  market4Help: 'Lumi compra algo. ¿Cuánto dinero le queda en el monedero?',
+  market4Help: heroLine(
+    '{name} compra algo. ¿Cuánto dinero le queda en el monedero?',
+    'Compras algo. ¿Cuánto dinero te queda en el monedero?',
+  ),
   market5: 'Día de compras',
   market5Help: 'Gasta 20 € cosa a cosa: ¿alcanza? ¿Cuánto queda? Tres estrellas para dominarlo.',
   marketAdding: 'Sumar',
@@ -1470,17 +1505,26 @@ export const curriculumEs: CurriculumMessages = {
   market7Help: 'Tres cosas con un monedero de 20 €: súmalas y di cuánto queda.',
   marketChange: 'El cambio',
   market8: 'Cambio de 10 €',
-  market8Help: 'Lumi paga con 10 €: cuenta desde el precio para saber el cambio.',
+  market8Help: heroLine(
+    '{name} paga con 10 €: cuenta desde el precio para saber el cambio.',
+    'Pagas con 10 €: cuenta desde el precio para saber el cambio.',
+  ),
   market9: 'Cambio de 20 €',
   market9Help: 'Paga con 20 €: cuenta hasta la siguiente decena y luego hasta 20.',
-  market10: 'Lumi en la caja',
-  market10Help: 'Lumi atiende la caja y cuenta el cambio. Tres estrellas para dominarlo.',
+  market10: heroLine('{name} en la caja', 'Tú en la caja'),
+  market10Help: heroLine(
+    '{name} atiende la caja y cuenta el cambio. Tres estrellas para dominarlo.',
+    'Atiendes la caja y cuentas el cambio. Tres estrellas para dominarlo.',
+  ),
   marketPlan: 'Planear y ahorrar',
   market11: 'Plan de fiesta',
   market11Help:
     'Una fiesta con 10 €: primero la magdalena (necesidad), luego caprichos que quepan y lo que queda.',
   market12: 'El bote de deseos',
-  market12Help: 'Ahorra la paga para un gran deseo: ¿cuánto le falta a Lumi?',
+  market12Help: heroLine(
+    'Ahorra la paga para un gran deseo: ¿cuánto le falta a {name}?',
+    'Ahorra la paga para un gran deseo: ¿cuánto te falta?',
+  ),
   duelChapter: 'Duelos de dragones',
   duelChapterHelp:
     'Tu propio dragón se bate en duelo con duendes traviesos. Cada respuesta correcta es un ataque: las rápidas golpean más fuerte.',
@@ -1989,8 +2033,10 @@ export const curriculumFr: CurriculumMessages = {
   scales12Help: 'Peser, lire et verser, tout mélangé. Trois étoiles pour le maîtriser.',
   // Marché des fées
   marketChapter: 'Le marché des fées',
-  marketChapterHelp:
-    'Lumi fait ses courses chez Olli la loutre : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
+  marketChapterHelp: heroLine(
+    '{name} fait ses courses chez Olli la loutre : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
+    'Fais tes courses chez Olli la loutre : payer avec des pièces, voir si l’argent suffit et calculer ce qui reste.',
+  ),
   marketPlay: 'Faire les courses',
   marketCoins: 'Pièces et billets',
   marketEnough: 'Assez d’argent ?',
@@ -1999,10 +2045,13 @@ export const curriculumFr: CurriculumMessages = {
   market1Help: 'Payer des prix exacts jusqu’à 10 € avec des pièces de 1 € et 2 €.',
   market2: 'Les billets arrivent',
   market2Help: 'Payer jusqu’à 20 € avec pièces et billets, avec le moins possible.',
-  market3: 'Lumi peut-elle l’acheter ?',
+  market3: heroLine('{name} peut-{elle|il} l’acheter ?', 'Peux-tu l’acheter ?'),
   market3Help: 'Regarde dans le porte-monnaie : y a-t-il assez d’argent pour la gourmandise ?',
   market4: 'Combien reste-t-il ?',
-  market4Help: 'Lumi achète quelque chose. Combien d’argent reste-t-il dans son porte-monnaie ?',
+  market4Help: heroLine(
+    '{name} achète quelque chose. Combien d’argent reste-t-il dans son porte-monnaie ?',
+    'Tu achètes quelque chose. Combien d’argent reste-t-il dans ton porte-monnaie ?',
+  ),
   market5: 'Grandes courses',
   market5Help:
     'Dépenser 20 € achat par achat : assez ? Combien reste-t-il ? Trois étoiles pour maîtriser.',
@@ -2013,17 +2062,26 @@ export const curriculumFr: CurriculumMessages = {
   market7Help: 'Trois achats avec 20 € : les additionner, puis dire ce qui reste.',
   marketChange: 'Rendre la monnaie',
   market8: 'Monnaie sur 10 €',
-  market8Help: 'Lumi paie avec 10 € : compte à partir du prix pour trouver la monnaie.',
+  market8Help: heroLine(
+    '{name} paie avec 10 € : compte à partir du prix pour trouver la monnaie.',
+    'Tu paies avec 10 € : compte à partir du prix pour trouver la monnaie.',
+  ),
   market9: 'Monnaie sur 20 €',
   market9Help: 'Payer avec 20 € : compter jusqu’à la dizaine suivante, puis jusqu’à 20.',
-  market10: 'Lumi à la caisse',
-  market10Help: 'Lumi tient la caisse et rend la monnaie. Trois étoiles pour maîtriser.',
+  market10: heroLine('{name} à la caisse', 'Toi à la caisse'),
+  market10Help: heroLine(
+    '{name} tient la caisse et rend la monnaie. Trois étoiles pour maîtriser.',
+    'Tu tiens la caisse et rends la monnaie. Trois étoiles pour maîtriser.',
+  ),
   marketPlan: 'Prévoir et économiser',
   market11: 'Plan de fête',
   market11Help:
     'Une fête avec 10 € : d’abord le cupcake (un besoin), puis des envies qui rentrent, puis le reste.',
   market12: 'Le bocal à souhaits',
-  market12Help: 'Économiser l’argent de poche pour un grand souhait : combien manque-t-il à Lumi ?',
+  market12Help: heroLine(
+    'Économiser l’argent de poche pour un grand souhait : combien manque-t-il à {name} ?',
+    'Économiser l’argent de poche pour un grand souhait : combien te manque-t-il ?',
+  ),
   duelChapter: 'Duels de dragons',
   duelChapterHelp:
     'Ton propre dragon affronte des lutins espiègles. Chaque bonne réponse est une attaque : les réponses rapides frappent plus fort.',

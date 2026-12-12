@@ -1,4 +1,5 @@
 import { seeded } from '../../core/random';
+import { heroTable } from '../../core/players/hero-words';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -13,7 +14,7 @@ import { Denomination, total } from './market-money';
 import { MarketVoice, pickVoice } from './market-voice';
 import { voiceTranslations } from './market-voice-messages';
 
-const en = marketTranslations.en;
+const en = heroTable(marketTranslations.en, { name: 'Mia', gender: null });
 
 /** A stand-in for the browser's speech: it remembers every line it was asked to say. */
 function fakeSpeech(voices: { lang: string; name: string }[] = []) {

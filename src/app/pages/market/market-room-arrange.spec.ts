@@ -11,7 +11,7 @@ import {
   toyBox,
 } from './market-room-arrange';
 
-describe('Lumi’s room arrangement', () => {
+describe('The hero’s room arrangement', () => {
   it('owns one item per treat on the shelf, more when she bought copies, at most three', () => {
     expect(ownedItems(['apple', 'book'], { apple: 2, book: 9 })).toEqual([
       'apple-1',
@@ -64,7 +64,7 @@ describe('Lumi’s room arrangement', () => {
     ]);
   });
 
-  it('forgets spots holding treats Lumi does not own', () => {
+  it('forgets spots holding treats the hero does not own', () => {
     const placed = { 'sill-1': 'apple-1', 'bed-1': 'apple-2' } as const;
     expect(keepOwned(placed, ['apple-1'])).toEqual({ 'sill-1': 'apple-1' });
     expect(keepOwned(placed, ['apple-1', 'apple-2'])).toBe(placed);

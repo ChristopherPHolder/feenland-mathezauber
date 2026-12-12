@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { StackedFraction } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
 import { equalSizes, Fraction, pieceSizes, TICKS } from './fractions';
 import { PicnicDeal } from './picnic-deal';
@@ -204,6 +205,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
 })
 export class PicnicDemo {
   private readonly i = inject(LocaleService);
+  private readonly hero = inject(Hero).words;
   readonly card = input.required<DemoCard>();
 
   protected readonly Math = Math;
@@ -339,7 +341,7 @@ export class PicnicDemo {
   });
 
   protected t(key: PicnicMessageKey) {
-    return picnicText(this.i.locale(), key);
+    return picnicText(this.i.locale(), this.hero(), key);
   }
 
   protected words(f: Fraction) {

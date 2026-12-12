@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { MarketMoney } from './market-money-art';
 import { Denomination, fewestCoins, formatMoney } from './market-money';
 import { MarketPiggy, visitsKey } from './market-piggy';
@@ -9,7 +10,7 @@ import { MarketSounds } from './market-sounds';
 import { jarFill, PiggyStore, STICKER_PRICE, STICKERS, visitsLeft, WISHES } from './piggy-store';
 
 /**
- * The finish card's pocket money: the round's coins drop into Lumi's piggy bank, and the
+ * The finish card's pocket money: the round's coins drop into the hero's piggy bank, and the
  * child chooses to save it all or spend one euro on a sticker. Both choices are fine; each
  * shows how far the wish then is, in visits.
  */
@@ -25,6 +26,7 @@ export class MarketPiggyPocket {
 
   protected readonly store = inject(PiggyStore);
   private readonly locale = inject(LocaleService).locale;
+  private readonly hero = inject(Hero).words;
   private readonly sounds = inject(MarketSounds, { optional: true });
   protected readonly choice = signal<'open' | 'save' | 'spend'>('open');
   protected readonly stickerPrice = STICKER_PRICE;
@@ -34,7 +36,7 @@ export class MarketPiggyPocket {
   protected readonly fill = computed(() =>
     jarFill(this.store.saved(), this.store.wish()?.price ?? WISHES[0].price),
   );
-  /** Visits to the wish if Lumi saves it all, and if she buys a sticker. */
+  /** Visits to the wish if the hero saves it all, and if they buy a sticker. */
   protected readonly ifSave = computed(() => this.visits(this.store.saved()));
   protected readonly ifSpend = computed(() => this.visits(this.store.saved() - STICKER_PRICE));
   protected readonly sticker = computed(
@@ -42,7 +44,7 @@ export class MarketPiggyPocket {
   );
 
   protected t(key: PiggyMessageKey, values: Record<string, string | number> = {}) {
-    return piggyText(this.locale(), key, values);
+    return piggyText(this.locale(), this.hero(), key, values);
   }
   protected money(cents: number) {
     return formatMoney(cents, this.locale());

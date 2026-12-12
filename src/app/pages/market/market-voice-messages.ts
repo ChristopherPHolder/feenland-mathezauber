@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 
 /**
  * Words for Olli's voice and the drag-and-drop tray. Kept apart from the market's main
@@ -8,7 +9,10 @@ const en = {
   voiceToggle: 'Olli reads aloud',
   voiceAgain: 'Hear it again',
   voicePayList: 'Pay for everything on the list: put the coins on the tray.',
-  voiceLeftList: 'Lumi pays for the list. How much is left in her purse?',
+  voiceLeftList: heroLine(
+    '{name} pays for the list. How much is left in {her|his} purse?',
+    'You pay for the list. How much is left in your purse?',
+  ),
   voiceRight: 'Right!',
   voiceCheer1: 'Well done!',
   voiceCheer2: 'Super!',
@@ -24,7 +28,10 @@ const de: Messages = {
   voiceToggle: 'Olli liest vor',
   voiceAgain: 'Noch einmal hören',
   voicePayList: 'Bezahle alles auf der Liste: Leg die Münzen auf das Tablett.',
-  voiceLeftList: 'Lumi bezahlt die Liste. Wie viel bleibt im Geldbeutel?',
+  voiceLeftList: heroLine(
+    '{name} bezahlt die Liste. Wie viel bleibt im Geldbeutel?',
+    'Du bezahlst die Liste. Wie viel bleibt im Geldbeutel?',
+  ),
   voiceRight: 'Richtig!',
   voiceCheer1: 'Gut gemacht!',
   voiceCheer2: 'Super!',
@@ -37,7 +44,10 @@ const es: Messages = {
   voiceToggle: 'Olli lee en voz alta',
   voiceAgain: 'Escuchar otra vez',
   voicePayList: 'Paga todo lo de la lista: pon las monedas en la bandeja.',
-  voiceLeftList: 'Lumi paga la lista. ¿Cuánto le queda en el monedero?',
+  voiceLeftList: heroLine(
+    '{name} paga la lista. ¿Cuánto le queda en el monedero?',
+    'Pagas la lista. ¿Cuánto te queda en el monedero?',
+  ),
   voiceRight: '¡Correcto!',
   voiceCheer1: '¡Muy bien!',
   voiceCheer2: '¡Genial!',
@@ -50,7 +60,10 @@ const fr: Messages = {
   voiceToggle: 'Olli lit à voix haute',
   voiceAgain: 'Écouter encore',
   voicePayList: 'Paie tout ce qui est sur la liste : pose les pièces sur le plateau.',
-  voiceLeftList: 'Lumi paie la liste. Combien reste-t-il dans son porte-monnaie ?',
+  voiceLeftList: heroLine(
+    '{name} paie la liste. Combien reste-t-il dans son porte-monnaie ?',
+    'Tu paies la liste. Combien reste-t-il dans ton porte-monnaie ?',
+  ),
   voiceRight: 'Bravo !',
   voiceCheer1: 'Bien joué !',
   voiceCheer2: 'Super !',
@@ -61,6 +74,6 @@ const fr: Messages = {
 
 export const voiceTranslations: Record<Locale, Messages> = { en, de, es, fr };
 
-export function voiceText(locale: Locale, key: VoiceMessageKey): string {
-  return voiceTranslations[locale][key];
+export function voiceText(locale: Locale, hero: HeroWords, key: VoiceMessageKey): string {
+  return heroText(voiceTranslations[locale][key], hero);
 }

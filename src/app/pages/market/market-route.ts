@@ -4,7 +4,7 @@ import { RouteLoader } from '../../shared/loading/route-loader';
 import { routeShellStyles } from '../../shared/loading/route-shell';
 import { WorldLoader } from '../../shared/three/three-stage';
 import { Market } from './market';
-/** The market's small loading scene: a coin flips into Lumi's basket. */
+/** The market's small loading scene: a coin flips into the hero's basket. */
 const loaderScene: WorldLoader<null> | undefined = () =>
   import('./market-loader-world').then((m) => m.MarketLoaderWorld);
 

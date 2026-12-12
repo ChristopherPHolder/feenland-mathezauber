@@ -42,7 +42,7 @@ const CLINK = 2100;
  * The market's own sounds, played through the shared engine: coins that clink and bounce at
  * their own pitch, rustling notes, the till's ka-ching, a wicker basket, a gentle "hmm-mm"
  * for a slip, a chime in the market tune's key that climbs with the streak, the evening bell
- * at sunset and Lumi's piggy bank. Component-scoped; follows the effects switch.
+ * at sunset and the hero's piggy bank. Component-scoped; follows the effects switch.
  */
 @Injectable()
 export class MarketSounds extends SoundEffects {
