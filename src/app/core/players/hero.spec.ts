@@ -16,7 +16,7 @@ function heroFor(registry: Partial<PlayerRegistry>, player?: Partial<PlayerProfi
   localStorage.clear();
   const profile = { ...freshProfile('p1', 0, { name: 'Mia' }), ...player };
   writeRegistry(localStorage, {
-    version: 1,
+    version: 2,
     active: 'p1',
     players: [profile],
     trialAvatar: null,
