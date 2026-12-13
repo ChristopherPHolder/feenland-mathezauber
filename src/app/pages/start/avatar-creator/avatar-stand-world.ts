@@ -7,20 +7,22 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
-  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  PMREMGenerator,
   Points,
   PointsMaterial,
   TorusGeometry,
   Vector3,
   DirectionalLight,
 } from 'three';
-import { clamp01, smooth } from '../../../shared/three/motion';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { clamp01 } from '../../../shared/three/motion';
 import type { DragonModel } from '../../../shared/three/dragons/dragon-model';
 import { buildBuddy } from '../../../shared/three/hero/person/buddy';
-import { buildPerson, type Person } from '../../../shared/three/hero/person/person';
+import { buildPerson, type ClipName, type Person } from '../../../shared/three/hero/person/person';
+import { type AvatarKit, avatarKit } from '../../../shared/three/hero/rig/avatar-kit';
 import { disposeTree, Stage } from '../../../shared/three/stage';
 import type { StateWorld } from '../../../shared/three/three-stage';
 import { Kit } from '../../../shared/three/toy-kit';
@@ -45,18 +47,24 @@ export interface StandState {
 const FRAMES: Readonly<
   Record<StandFocus, { x: number; y: number; z: number; h: number; w: number }>
 > = {
-  full: { x: 0, y: 0.8, z: 0, h: 1.75, w: 1.3 },
-  face: { x: 0, y: 1.19, z: 0, h: 0.62, w: 0.6 },
-  back: { x: 0, y: 0.85, z: 0, h: 1.75, w: 1.5 },
-  dragon: { x: 0.25, y: 0.62, z: 0.05, h: 1.45, w: 1.7 },
+  full: { x: 0, y: 0.7, z: 0, h: 1.58, w: 1.5 },
+  face: { x: 0, y: 0.98, z: 0, h: 0.82, w: 0.8 },
+  back: { x: 0, y: 0.76, z: 0, h: 1.7, w: 1.6 },
+  dragon: { x: 0.28, y: 0.62, z: 0.05, h: 1.5, w: 1.9 },
 };
-/** Three-quarter view, turned toward the child. */
-const FACING = 0.32;
-const SWAY = 0.28;
+/**
+ * A little off straight on. The kit's idle stance already stands turned to one side, so this
+ * is less than the three-quarter view it gives.
+ */
+const FACING = 0.04;
+const SWAY = 0.24;
 const SWAY_SECONDS = 10;
-const HOP_SECONDS = 1.1;
+/** What the child does when something about them changes, turn by turn. */
+const REACTIONS: readonly ClipName[] = ['cheer', 'wave', 'jump'];
+/** How long the laugh and the sparkle of a reaction last. */
+const HOP_SECONDS = 1.4;
 /** Where the rider's baby dragon sits: on the stand beside the child, turned half toward them. */
-const DRAGON_AT = new Vector3(0.52, 0, 0.12);
+const DRAGON_AT = new Vector3(0.62, 0, 0.12);
 const DRAGON_TURN = -0.45;
 const DRAGON_SCALE = 0.62;
 const SPARKS = 46;
@@ -64,16 +72,22 @@ const WHITE = new Color('#ffffff');
 
 /**
  * The avatar creator's 3D stand: the child the player is making, on a round pastel stand that
- * sways slowly so every side shows. They breathe, blink and look about; every change makes them
- * hop with a laugh and a wave. A fairy hovers on fluttering wings in a cloud of fairy lights; a
- * dragon rider stands with their baby dragon sitting beside them. The camera moves in on the face for the face,
- * hair and hat, and takes in the baby dragon too. Under calm motion it holds still and does not hop.
+ * sways slowly so every side shows. They are a rigged figure from the avatar kit: they breathe,
+ * shift their weight, blink and look about, and every change makes them cheer, wave or jump with
+ * a laugh. A fairy hovers on fluttering wings in a cloud of fairy lights; a dragon rider stands
+ * with their baby dragon sitting beside them. The camera moves in on the face for the face, hair
+ * and hat, and takes in the baby dragon too. Under calm motion it holds still and does not hop.
+ *
+ * The kit is fetched once; until it is here the stand is empty.
  */
 export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
   private readonly kit = new Kit();
   private readonly stand = new Group();
   private readonly figure = new Group();
+  private parts?: AvatarKit;
   private person?: Person;
+  private reactions = 0;
+  private joy = 0;
   private buddy?: DragonModel;
   private built?: StandState;
   private personKey = '';
@@ -95,18 +109,34 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 28, shadows: true, toneMapping: 'neutral', exposure: 1.05 });
     this.sun.position.set(2.5, 6, 5);
-    this.sun.intensity = 2.3;
+    this.sun.intensity = 2.4;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.02;
     const shadow = this.sun.shadow.camera;
-    shadow.left = -2;
-    shadow.right = 2;
-    shadow.top = 2.6;
-    shadow.bottom = -1;
-    this.fill.intensity = 0.55;
-    this.scene.add(new HemisphereLight('#fff8fd', '#cfe8d8', 1.35));
+    shadow.left = -1.6;
+    shadow.right = 1.6;
+    shadow.top = 2.4;
+    shadow.bottom = -0.8;
+    shadow.near = 2;
+    shadow.far = 14;
+    // Soft light from all round, as in a small studio, in place of a flat ambient light.
+    const studio = new PMREMGenerator(this.renderer);
+    this.scene.environment = studio.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.62;
+    studio.dispose();
+    this.fill.intensity = 0.3;
     // A cool rim from behind so hair and wings glow at their edges.
-    const rim = new DirectionalLight('#d6c8ff', 1.4);
+    const rim = new DirectionalLight('#d6c8ff', 1.5);
     rim.position.set(-3, 3, -4);
     this.scene.add(rim);
+    void avatarKit().then(
+      (parts) => {
+        this.parts = parts;
+        if (this.built) this.setState(this.built);
+      },
+      () => undefined,
+    );
 
     const glow = new Mesh(
       new CircleGeometry(1.55, 48),
@@ -181,12 +211,13 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
 
   setState(state: StandState) {
     const key = avatarKey(state.spec);
-    if (key !== this.personKey) this.buildPerson(state.spec, key);
+    if (key !== this.personKey && this.parts) this.dress(this.parts, state.spec, key);
     const dragonKey =
       state.spec.kind === 'rider' ? `${state.spec.dragon}|${state.spec.dragonColour}` : '';
     if (dragonKey !== this.buddyKey) this.buildBuddy(state.spec, dragonKey);
-    if (this.seenHop !== undefined && state.hop !== this.seenHop) {
+    if (this.seenHop !== undefined && state.hop !== this.seenHop && !this.calm) {
       this.hopAt = this.elapsed;
+      this.person?.once(REACTIONS[this.reactions++ % REACTIONS.length]!);
       this.buddy?.cheer(this.elapsed);
     }
     this.seenHop = state.hop;
@@ -213,15 +244,19 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
       this.buddy.root.removeFromParent();
       disposeTree(this.buddy.root);
     }
-    this.person?.body.removeFromParent();
+    this.person?.dispose();
+    this.scene.environment?.dispose();
     super.dispose();
     this.kit.dispose();
   }
 
-  private buildPerson(spec: AvatarSpec, key: string) {
-    this.person?.body.removeFromParent();
-    this.person = buildPerson(this.kit, spec);
-    this.figure.add(this.person.body);
+  /** Dresses the child for the spec: the same figure every time, so they never pop. */
+  private dress(parts: AvatarKit, spec: AvatarSpec, key: string) {
+    if (this.person) this.person.set(spec);
+    else {
+      this.person = buildPerson(this.kit, parts, spec);
+      this.figure.add(this.person.body);
+    }
     this.personKey = key;
     this.sparks.visible = spec.kind === 'fairy';
   }
@@ -265,7 +300,6 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
   private animate(dt: number, t: number) {
     const calm = this.calm;
     const person = this.person;
-    if (!person) return;
     this.frame(calm ? 1 : Math.min(1, dt * 4));
     // A drag turns the stand straight away; the slow sway carries on round it.
     this.shownSpin += (this.spin - this.shownSpin) * (calm ? 1 : Math.min(1, dt * 16));
@@ -280,54 +314,26 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
     const fairy = this.built?.spec.kind === 'fairy';
     const since = t - this.hopAt;
     const hopping = !calm && since >= 0 && since < HOP_SECONDS;
-    // The hop: a quick crouch, a jump with arms up, a little squash on landing.
-    const x = clamp01(since / HOP_SECONDS);
-    const crouch = hopping && x < 0.15 ? Math.sin((x / 0.15) * Math.PI) : 0;
-    const air = hopping && x >= 0.15 && x < 0.65 ? Math.sin(((x - 0.15) / 0.5) * Math.PI) : 0;
-    const joy = hopping ? Math.sin(x * Math.PI) : 0;
-    const breath = calm ? 0 : Math.sin(t * 2.2);
-    const hover = fairy && !calm ? 0.06 + Math.sin(t * 1.9) * 0.025 : 0;
-    person.body.position.y = hover + air * 0.16 - crouch * 0.03;
-    person.body.scale.set(1 + crouch * 0.04, 1 - crouch * 0.05 + breath * 0.006, 1 + crouch * 0.04);
-    person.body.rotation.z = calm ? 0 : Math.sin(t * 0.8) * 0.025;
+    const joy = hopping ? Math.sin(clamp01(since / HOP_SECONDS) * Math.PI) : 0;
+    this.joy = joy;
+    if (!person) return;
 
-    // Arms: hanging relaxed with a little swing; up and waving in a hop.
-    const wave = hopping
-      ? smooth(Math.min(1, x * 4)) * (1 - smooth(Math.max(0, x - 0.7) / 0.3))
-      : 0;
-    const swing = calm ? 0 : Math.sin(t * 1.1) * 0.04;
-    person.arms.forEach((arm, index) => {
-      const side = index ? 1 : -1;
-      const up = index ? wave * 2.5 : air * 1.2;
-      const waggle = index && hopping ? Math.sin(t * 14) * 0.3 * wave : 0;
-      const holding = index && person.wandHand ? 0.35 * (1 - wave) : 0;
-      arm.rotation.set(swing * side - holding, 0, side * (0.16 + up + waggle));
-    });
-    person.elbows.forEach((elbow, index) => {
-      // A wand is held up in front, except while waving with it.
-      const wand = index && person.wandHand ? 1.1 * (1 - wave) : 0;
-      elbow.rotation.x = -0.15 - (index ? wave * 0.5 : 0) - wand;
-    });
-    // Legs tuck in the air; a fairy's trail when she hovers.
-    person.legs.forEach((leg, index) => {
-      leg.rotation.x = fairy && !calm ? (index ? -0.05 : 0.12) : -air * 0.4;
-    });
-    person.knees.forEach((knee, index) => {
-      knee.rotation.x = (fairy && !calm ? (index ? 0.15 : 0.35) : 0) + air * 0.8;
-    });
-
-    // The head looks about now and then, and at the child in a hop.
-    const glance = calm ? 0 : Math.sin(t * 0.45) * 0.35 + Math.sin(t * 1.3) * 0.08;
-    person.head.rotation.y = hopping ? 0 : glance * 0.5;
-    person.head.rotation.x = calm ? 0 : Math.sin(t * 0.6) * 0.04 - joy * 0.1;
-    person.head.rotation.z = calm ? 0 : Math.sin(t * 0.5) * 0.05;
-    person.live(t, calm, joy, { x: hopping ? 0 : glance, y: calm ? 0 : Math.sin(t * 0.33) * 0.2 });
+    // A fairy hovers just off the stand; the clips do the rest.
+    person.base('idle');
+    person.body.position.y = fairy && !calm ? 0.07 + Math.sin(t * 1.9) * 0.025 : 0;
+    // The head looks about now and then, and at the child in a reaction.
+    const glance = calm || hopping ? 0 : Math.sin(t * 0.45) * 0.3 + Math.sin(t * 1.3) * 0.06;
+    person.head.rotation.set(
+      calm ? 0 : Math.sin(t * 0.6) * 0.04 - joy * 0.08,
+      glance,
+      calm ? 0 : Math.sin(t * 0.5) * 0.05,
+    );
+    person.update(dt, calm, joy);
 
     const flap = calm ? 0.1 : 0.32 * Math.sin(t * (13 + joy * 10));
     person.wings.forEach((wing, index) => {
       wing.rotation.y = (index < 2 ? -1 : 1) * (0.5 + flap);
     });
-
     if (this.buddy) {
       // The baby dragon looks up at its rider now and then, and out at the child the rest.
       const peek = calm ? 0 : Math.sin(t * 0.37 + 1);
@@ -348,12 +354,12 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
         const rise = calm
           ? seeds[index * 3 + 2]!
           : (seeds[index * 3 + 2]! + t * 0.08 * (0.5 + seeds[index * 3 + 1]!)) % 1;
-        const r = 0.45 + seeds[index * 3 + 1]! * 0.45 + joy * 0.25;
+        const r = 0.45 + seeds[index * 3 + 1]! * 0.45 + this.joy * 0.25;
         position.setXYZ(index, Math.sin(a) * r, 0.1 + rise * 1.6, Math.cos(a) * r);
       }
       position.needsUpdate = true;
       const material = this.sparks.material as PointsMaterial;
-      material.size = 0.04 + joy * 0.03;
+      material.size = 0.04 + this.joy * 0.03;
       material.color.set(this.built?.spec.wingColour ?? '#fff2a8').lerp(WHITE, 0.55);
     }
   }

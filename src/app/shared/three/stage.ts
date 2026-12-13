@@ -53,6 +53,28 @@ export interface StageOptions {
   readonly adaptive?: boolean;
 }
 
+/** The dev panel over a world (`dev/stage-inspector.ts`): its meters, and a free camera. */
+export interface StageInspector {
+  /** Replaces the world's own camera while it is set. */
+  readonly camera: PerspectiveCamera | null;
+  /** Called after every frame is drawn. */
+  frame(): void;
+  dispose(): void;
+}
+
+/** `?three` switches the dev panel on for this browser tab, `?three=off` switches it off. */
+function inspecting(view: Window | null): boolean {
+  if (!view) return false;
+  try {
+    const asked = new URLSearchParams(view.location.search).get('three');
+    if (asked !== null) view.sessionStorage.setItem('three-inspector', asked === 'off' ? '' : '1');
+    return view.sessionStorage.getItem('three-inspector') === '1';
+  } catch {
+    // Storage is blocked: no panel.
+    return false;
+  }
+}
+
 const TONE_MAPPING: Record<NonNullable<StageOptions['toneMapping']>, ToneMapping> = {
   neutral: NeutralToneMapping,
   agx: AgXToneMapping,
@@ -99,6 +121,7 @@ export abstract class Stage {
   private readonly motionQuery?: MediaQueryList;
   private readonly rootObserver?: MutationObserver;
   private readonly onVisibility = () => this.wake();
+  private inspector?: StageInspector;
 
   constructor(
     protected readonly canvas: HTMLCanvasElement,
@@ -151,6 +174,15 @@ export abstract class Stage {
         attributeFilter: ['class'],
       });
     }
+    // While developing: `window.__three` is the newest world, for the console, and `?three`
+    // opens a panel over it. Neither is in a production build.
+    if (import.meta.env.DEV) {
+      (globalThis as { __three?: Stage }).__three = this;
+      if (inspecting(doc.defaultView))
+        void import('./dev/stage-inspector').then(({ inspectStage }) => {
+          if (!this.disposed) this.inspector = inspectStage(this, host);
+        });
+    }
     // Defer the first frame so subclass constructors finish building before update() runs.
     queueMicrotask(() => {
       if (this.disposed) return;
@@ -178,7 +210,7 @@ export abstract class Stage {
 
   /** Draws one frame now, for worlds that changed while the loop sleeps. */
   protected draw() {
-    if (!this.disposed) this.renderer.render(this.scene, this.camera);
+    if (!this.disposed) this.renderer.render(this.scene, this.inspector?.camera ?? this.camera);
   }
 
   dispose() {
@@ -188,6 +220,7 @@ export abstract class Stage {
     this.resizeObserver.disconnect();
     this.viewObserver?.disconnect();
     this.rootObserver?.disconnect();
+    this.inspector?.dispose();
     this.host.ownerDocument.removeEventListener('visibilitychange', this.onVisibility);
     disposeTree(this.scene);
     this.renderer.dispose();
@@ -224,7 +257,8 @@ export abstract class Stage {
     this.adapt(interval);
     this.elapsed += dt;
     this.update(dt, this.elapsed);
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
+    this.inspector?.frame();
     this.handle = requestAnimationFrame((next) => this.loop(next));
   }
 

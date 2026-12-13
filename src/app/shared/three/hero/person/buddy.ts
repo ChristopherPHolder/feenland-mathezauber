@@ -3,7 +3,6 @@ import { mixColour } from '@feenland/ui';
 import type { Mesh } from 'three';
 import type { Dragon } from '../../../../core/dragons/dragons';
 import { DragonModel } from '../../dragons/dragon-model';
-import type { Person } from './person';
 
 /** Each dragon family's accent: horns, claws and the tail tip, as in the hatchery. */
 const ACCENTS: Readonly<Record<AvatarDragon, string>> = {
@@ -41,23 +40,4 @@ export function buildBuddy(spec: AvatarSpec): DragonModel {
     if ((object as Mesh).isMesh) (object as Mesh).castShadow = true;
   });
   return buddy;
-}
-
-/**
- * Sits the person astride something with their hips at the origin: thighs forward and apart,
- * shins down, hands forward on the reins. Returns how far below the hips their feet hang.
- */
-export function seat(person: Person): number {
-  person.legs.forEach((hip, index) => {
-    const side = index ? 1 : -1;
-    hip.rotation.set(-1.25, 0, side * 0.42);
-  });
-  for (const knee of person.knees) knee.rotation.x = 1.35;
-  person.arms.forEach((shoulder, index) => {
-    shoulder.rotation.set(-0.75, 0, (index ? 1 : -1) * 0.12);
-  });
-  for (const elbow of person.elbows) elbow.rotation.x = -0.7;
-  // The hips sit on the saddle.
-  person.body.position.y = -0.56;
-  return 0.56;
 }

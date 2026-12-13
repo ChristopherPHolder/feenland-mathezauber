@@ -169,14 +169,23 @@ her.
   read-aloud says the same words, so it says the player's name.
 - **In 2D** the market's shop, the room's flat picture and the piggy bank draw the hero with
   `ui-avatar`.
-- **In 3D** `shared/three/hero` builds the avatar as the child from a world's `Kit`
-  (`shared/three/toy-kit.ts`, the person model in `shared/three/hero/person`):
-  `buildHero(kit, spec)` gives a rig (`root`, `body`, `head`, `hold` for a basket, `gesture()`,
+- **In 3D** the avatar is a rigged, animated child (`Person` in
+  `shared/three/hero/person/person.ts`) put together from the avatar kit
+  (`public/models/avatar/kit.glb`, fetched once by `avatarKit()` in
+  `shared/three/hero/rig/avatar-kit.ts`; see `scripts/avatar-kit/README.md` for its sources and
+  how it is built). The kit's parts all fit one skeleton and are coloured through a palette
+  texture, so the spec's hair, top, legs and hat pick parts and its colours repaint one small
+  texture. The face (eyes, brows, mouth), wings, wand, lantern and the smaller hats are made in
+  code on top. `Person.base` picks the loop underneath (idle, walk, fly, sit), `blend` lays
+  gestures over it by weight and `once` plays a clip through. See [3D worlds](three.md) for
+  the lighting and the inspector.
+- **In a world** `shared/three/hero` wraps that person: `buildHero(kit, spec)` gives a rig (`root`, `body`, `head`, `hold` for a basket, `gesture()`,
   `animate(t, calm, lively)`, `sit()`, `dispose()`) wearing everything the spec says. A fairy
   flies on her wings; a rider rides a little cloud with their baby dragon beside them.
   Shapes come from the kit and are shared, so a world with two heroes builds them once and
   frees them with its kit; `dispose()` frees what the kit does not own (the baby dragon), so a
-  world calls it when it replaces or drops the hero. The market and room worlds take the look
+  world calls it when it replaces or drops the hero. Until the kit has arrived the hero is
+  empty; it appears by itself when the fetch ends. The market and room worlds take the look
   from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes.
 - **Gestures, not limbs.** A world says what the hero does with
   `gesture({ carry, reach, wave, cheer, shrug, speed })`: carry the basket, reach for the till,

@@ -1,18 +1,19 @@
 import type { AvatarSpec } from '@feenland/ui';
 import {
-  AmbientLight,
   DirectionalLight,
-  HemisphereLight,
   NeutralToneMapping,
+  PMREMGenerator,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { disposeTree } from '../stage';
 import { Kit } from '../toy-kit';
 import { buildBuddy } from './person/buddy';
-import { buildPerson } from './person/person';
+import { buildPerson, type Person } from './person/person';
+import type { AvatarKit } from './rig/avatar-kit';
 
 /**
  * How a picture frames the avatar: `head` and shoulders, the `torso` with the head, the whole `body`, the `legs` from the waist down, the `feet`, the
@@ -27,17 +28,17 @@ const SHOTS: Readonly<
     { eye: readonly [number, number, number]; at: readonly [number, number, number]; fov: number }
   >
 > = {
-  head: { eye: [0.55, 1.3, 2.1], at: [0, 1.13, 0], fov: 17 },
-  body: { eye: [1.0, 1.15, 3.9], at: [0, 0.74, 0], fov: 25 },
-  torso: { eye: [0.75, 1.0, 2.7], at: [0, 0.84, 0], fov: 21 },
-  legs: { eye: [0.8, 0.75, 2.7], at: [0, 0.4, 0], fov: 20 },
-  feet: { eye: [0.7, 0.55, 2.1], at: [0, 0.16, 0.02], fov: 17 },
-  back: { eye: [-1.3, 1.25, -3.2], at: [0, 0.82, 0], fov: 25 },
-  dragon: { eye: [1.3, 1.2, 4.2], at: [0.28, 0.6, 0.05], fov: 25 },
+  head: { eye: [0.55, 1.04, 2.5], at: [0, 0.93, 0], fov: 16.5 },
+  body: { eye: [1.0, 1.05, 3.9], at: [0, 0.68, 0], fov: 24 },
+  torso: { eye: [0.75, 0.92, 2.8], at: [0, 0.76, 0], fov: 22 },
+  legs: { eye: [0.8, 0.62, 2.6], at: [0, 0.27, 0], fov: 19 },
+  feet: { eye: [0.7, 0.45, 2.1], at: [0, 0.13, 0.02], fov: 17 },
+  back: { eye: [-1.3, 1.15, -3.4], at: [0, 0.72, 0], fov: 25 },
+  dragon: { eye: [1.3, 1.1, 4.3], at: [0.3, 0.58, 0.05], fov: 25 },
 };
 
 /** Where the baby dragon sits beside its rider, as on the creator's stand. */
-const BUDDY_AT = [0.52, 0, 0.12] as const;
+const BUDDY_AT = [0.6, 0, 0.12] as const;
 
 /**
  * Draws avatar pictures off screen with one shared WebGL canvas: the child in 3D, framed for
@@ -50,9 +51,13 @@ export class AvatarRenderer {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(20, 1, 0.05, 30);
   private kit = new Kit();
+  private person: Person | null = null;
   private drawn = 0;
 
-  constructor(private readonly size = 256) {
+  constructor(
+    private readonly parts: AvatarKit,
+    private readonly size = 256,
+  ) {
     this.canvas.width = size;
     this.canvas.height = size;
     this.renderer = new WebGLRenderer({
@@ -66,9 +71,12 @@ export class AvatarRenderer {
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    this.scene.add(new HemisphereLight('#fff8fd', '#cfe8d8', 1.5));
-    this.scene.add(new AmbientLight('#fffefb', 0.35));
-    const sun = new DirectionalLight('#fff3e0', 2.3);
+    // Soft light from all round (a small studio), a warm key and a cool rim from behind.
+    const studio = new PMREMGenerator(this.renderer);
+    this.scene.environment = studio.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.62;
+    studio.dispose();
+    const sun = new DirectionalLight('#fff3e0', 2.2);
     sun.position.set(2.5, 5, 5);
     const rim = new DirectionalLight('#d6c8ff', 1.3);
     rim.position.set(-3, 3, -4);
@@ -78,24 +86,21 @@ export class AvatarRenderer {
   /** A PNG data URL of the avatar in that framing. */
   draw(spec: AvatarSpec, framing: AvatarFraming): string {
     const shot = SHOTS[framing];
-    const person = buildPerson(this.kit, spec);
+    // One person is dressed again for every picture: quicker than building a new one.
+    if (this.person) this.person.set(spec);
+    else {
+      this.person = buildPerson(this.kit, this.parts, spec);
+      this.scene.add(this.person.body);
+    }
+    const person = this.person;
     const buddy = spec.kind === 'rider' && framing === 'dragon' ? buildBuddy(spec) : null;
-    person.live(0.6, true, 0);
-    // The wand is held up for the whole body; in a head picture it would hide the face.
-    const wand = person.wandHand && framing !== 'head';
-    person.arms.forEach((arm, index) => {
-      arm.rotation.set(index && wand ? -0.35 : 0, 0, (index ? 1 : -1) * 0.16);
-    });
-    person.elbows.forEach((elbow, index) => {
-      elbow.rotation.x = index && wand ? -1.25 : -0.15;
-    });
+    person.still(0.3);
     person.wings.forEach((wing, index) => (wing.rotation.y = (index < 2 ? -1 : 1) * 0.42));
     person.body.rotation.y = framing === 'back' ? 0 : 0.18;
-    this.scene.add(person.body);
     if (buddy) {
       buddy.root.position.set(...BUDDY_AT);
       buddy.root.rotation.y = -0.45;
-      buddy.root.scale.setScalar(0.62);
+      buddy.root.scale.setScalar(0.6);
       buddy.update(0.6, false, true);
       this.scene.add(buddy.root);
     }
@@ -105,13 +110,14 @@ export class AvatarRenderer {
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
     const picture = this.canvas.toDataURL('image/png');
-    person.body.removeFromParent();
     if (buddy) {
       buddy.root.removeFromParent();
       disposeTree(buddy.root);
     }
     // Start a fresh kit now and then, so a long session of changes does not pile up shapes.
     if (++this.drawn % 400 === 0) {
+      person.dispose();
+      this.person = null;
       this.kit.dispose();
       this.kit = new Kit();
     }
@@ -119,6 +125,7 @@ export class AvatarRenderer {
   }
 
   dispose() {
+    this.person?.dispose();
     this.kit.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
