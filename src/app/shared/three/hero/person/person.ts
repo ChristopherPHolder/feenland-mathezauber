@@ -37,7 +37,7 @@ import {
   type HairLook,
   type Mouth,
 } from './extras';
-import { lantern, leafGeometry, ring, wand } from './gear';
+import { lantern, leafGeometry, ring, wand, WAND_STAR } from './gear';
 import { HEAD } from './shapes';
 import { buildGlasses, buildHat } from './wear';
 import { buildWings } from './wings';
@@ -142,6 +142,8 @@ export class Person {
   wings: Mesh[] = [];
   /** True when the +x hand holds a wand. */
   wandHand = false;
+  /** Where magic leaves the +x hand: on the wand's star, else in the hand. Read its world place. */
+  readonly tip = new Object3D();
   spec!: AvatarSpec;
 
   private readonly rig: KitRig;
@@ -251,6 +253,8 @@ export class Person {
     // What the +x hand holds: a wand points up out of the fist, a lantern hangs from it.
     this.wandHand = spec.held === 'wand';
     this.bend('lowerarm_r', this.wandHand ? WAND_ELBOW : null);
+    this.tip.removeFromParent();
+    this.tip.position.set(0, 0, 0);
     if (spec.held !== 'none') {
       const item = spec.held === 'wand' ? wand(this.kit) : lantern(this.kit);
       const holder = new Group();
@@ -258,8 +262,13 @@ export class Person {
       if (spec.held === 'wand') holder.rotation.set(-Math.PI / 2, 0, 0);
       else holder.position.set(0, -0.02, 0.02);
       holder.add(item);
+      if (spec.held === 'wand') {
+        this.tip.position.z = WAND_STAR;
+        item.add(this.tip);
+      }
       this.wear(this.rig.bone('handslot_r'), holder);
     }
+    if (!this.tip.parent) this.rig.bone('handslot_r').add(this.tip);
 
     this.wings = [];
     if (spec.kind === 'fairy') {

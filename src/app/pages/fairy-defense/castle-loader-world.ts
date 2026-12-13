@@ -26,11 +26,13 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three';
-import { Spring } from '../../shared/three/motion';
+import { storedHeroLook } from '../../core/players/hero';
+import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
+import { Kit } from '../../shared/three/toy-kit';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { fairyPath, fairyHeading, LAP, twinkle } from './castle-loader-path';
-import { Billboard, buildGate, COLOURS, GEM_COLOURS, glowTexture, Sparks } from './castle-models';
+import { fairyPath, LAP, twinkle } from './castle-loader-path';
+import { buildGate, COLOURS, GEM_COLOURS, glowTexture, Sparks } from './castle-models';
 
 const GATE_SCALE = 0.78;
 const ISLAND_RADIUS = 2.5;
@@ -58,9 +60,11 @@ const AIM_Y = 1.4;
 const PITCH = 0.24;
 /** Where the fairy rests on a calm screen: front right, clear of the gate. */
 const CALM_PHASE = 0.18;
-/** The painted fairy's height, and where her wand's star sits on the painting. */
+/** The hero's height on her lap: the player's avatar is drawn at this share of life size. */
 const FAIRY_HEIGHT = 1.2;
-const WAND = new Vector3(0.37, 0.78, 0.02);
+const HERO_SCALE = 0.85;
+/** How far she turns from the way she flies toward the camera, so her face shows. */
+const TO_CAMERA = 0.55;
 const FIREFLIES = 36;
 /** The trail's sparkles: every gem colour, and a warm cream (picked twice as often). */
 const TRAIL_COLOURS = [...GEM_COLOURS, '#fff7c2'].map((hex) => new Color(hex));
@@ -132,8 +136,8 @@ function wingTexture(): CanvasTexture {
 }
 
 /**
- * The loading scene for the fairy castle: the castle gate on a floating grassy island, a glowing
- * fairy looping around it and leaving a trail of gem-coloured sparkles, and a gem twinkling in
+ * The loading scene for the fairy castle: the castle gate on a floating grassy island, the
+ * player's avatar looping around it and leaving a trail of gem-coloured sparkles, and a gem twinkling in
  * each tower window and above the arch. Calm motion holds a posed frame with the fairy in front
  * and her trail resting behind her.
  */
@@ -141,8 +145,9 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
   private readonly glow = glowTexture();
   private readonly island = new Group();
   private readonly fairy = new Group();
-  /** The game's own painted fairy; the little modelled one stands in until it has loaded. */
-  private readonly painted = new Billboard('fairy', FAIRY_HEIGHT);
+  /** The player's avatar (issue #541); the little modelled fairy stands in until it is here. */
+  private readonly kit = new Kit();
+  private readonly hero: HeroModel;
   private readonly model = new Group();
   private readonly wings: Mesh[] = [];
   private readonly halo: Sprite;
@@ -154,14 +159,17 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
   private readonly scratch = new Vector3();
   private readonly wand = new Vector3();
   private readonly matrix = new Matrix4();
-  /** Which way she faces, 1 right and -1 left; it swings through 0 as she turns round. */
-  private readonly facing = new Spring(1, { frequency: 1.8, damping: 0.75 });
   /** The world's own clock: it stands still while calm. */
   private clock = 0;
   private emitted = 0;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 35 });
+    this.hero = buildHero(this.kit, storedHeroLook(this.storage(host)));
+    this.hero.root.scale.setScalar(HERO_SCALE);
+    // She banks about her own forward axis, after facing her way.
+    this.hero.root.rotation.order = 'YXZ';
+    this.scene.add(this.hero.root);
     this.sun.position.set(5, 12, 9);
     this.sun.intensity = 2.1;
     this.fill.intensity = 1.5;
@@ -183,13 +191,27 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
 
   setState(_: null) {}
 
+  override dispose() {
+    this.hero.dispose();
+    super.dispose();
+    this.kit.dispose();
+  }
+
+  private storage(host: HTMLElement): Storage | undefined {
+    try {
+      return host.ownerDocument.defaultView?.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
   protected update(dt: number) {
     const calm = this.calm;
     if (!calm) {
       this.clock += dt;
       this.fly(this.clock, dt);
     }
-    this.pose(this.clock, calm ? this.elapsed : 0, dt);
+    this.pose(this.clock, calm ? this.elapsed : 0);
   }
 
   /**
@@ -271,47 +293,43 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     this.trail.update(dt);
   }
 
-  /** Where her wand's star is at clock `t`: on the painting once it shows, else her hand. */
+  /** Where her wand's star is at clock `t`: the avatar's once she is here, else the stand-in's. */
   private wandAt(t: number): Vector3 {
     const { x, y, z } = fairyPath(t / LAP);
-    if (!this.painted.mesh.material.visible) return this.wand.set(x + 0.2, y + 0.15, z);
-    this.placePainting(t, 0);
-    const mesh = this.painted.mesh;
-    mesh.updateMatrixWorld();
-    return mesh.localToWorld(this.wand.copy(WAND));
+    if (!this.hero.loaded) return this.wand.set(x + 0.2, y + 0.15, z);
+    this.placeHero(t);
+    return this.hero.tip(this.wand);
   }
 
-  /** Puts the painted fairy at her place on the lap, facing the camera and the way she flies. */
-  private placePainting(t: number, dt: number) {
+  /** Puts the avatar at her place on the lap, turned between the way she flies and the camera. */
+  private placeHero(t: number) {
     const calm = this.calm;
     const phase = t / LAP;
-    const { x, y, z, lean } = fairyPath(phase);
-    const mesh = this.painted.mesh;
-    if (dt > 0) this.facing.step(dt, calm ? 1 : fairyHeading(phase));
-    const turn = this.facing.value;
-    mesh.position.set(x, y - FAIRY_HEIGHT * 0.5, z);
+    const { x, y, z } = fairyPath(phase);
+    const root = this.hero.root;
+    root.position.set(x, y - FAIRY_HEIGHT * 0.5, z);
+    // The way she flies: along the oval, anticlockwise seen from above.
+    const ahead = fairyPath(phase + 0.01);
+    const flying = Math.atan2(ahead.x - x, ahead.z - z);
     const camera = this.camera.position;
-    mesh.rotation.set(0, Math.atan2(camera.x - x, camera.z - z), calm ? 0.06 : lean * turn);
-    // A turn reads as her swinging round: she narrows through edge-on and back out.
-    const width = FAIRY_HEIGHT * this.painted.aspect;
-    mesh.scale.set(
-      width * (Math.abs(turn) < 0.08 ? Math.sign(turn || 1) * 0.08 : turn),
-      FAIRY_HEIGHT,
-      1,
-    );
+    const looking = Math.atan2(camera.x - x, camera.z - z);
+    const turn = Math.atan2(Math.sin(looking - flying), Math.cos(looking - flying));
+    // Leaning a little into her flight.
+    root.rotation.set(calm ? 0 : 0.15, flying + turn * TO_CAMERA, 0);
   }
 
   /**
    * Places everything for the clock `t`. On a calm screen `breath` (seconds) only swells the
    * fairy's glow, very slowly; otherwise she flaps and the gems twinkle.
    */
-  private pose(t: number, breath: number, dt = 0) {
+  private pose(t: number, breath: number) {
     const calm = this.calm;
     const phase = t / LAP;
     const { x, y, z, lean } = fairyPath(phase);
-    const painted = this.painted.mesh.material.visible;
-    this.model.visible = !painted;
-    if (painted) this.placePainting(t, dt);
+    const here = this.hero.loaded;
+    this.model.visible = !here;
+    this.placeHero(t);
+    this.hero.animate(t, calm, 0.6);
     this.fairy.position.set(x, y, z);
     this.fairy.rotation.set(0, 0, calm ? 0.12 : lean);
     const flap = calm ? 0.55 : 0.55 + Math.sin(t * Math.PI * 2 * 5) * 0.55;
@@ -319,9 +337,9 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     const swell = calm
       ? 1 + Math.sin(breath * 0.6) * 0.05
       : 1 + Math.sin(t * Math.PI * 2 * 2.5) * 0.08;
-    // Behind the painting the glow is a soft aura; round the little model it is her light.
-    this.halo.scale.setScalar((painted ? 1 : 1.25) * swell);
-    this.halo.material.opacity = painted ? 0.4 : 0.85;
+    // Behind the avatar the glow is a soft aura; round the little model it is her light.
+    this.halo.scale.setScalar((here ? 1 : 1.25) * swell);
+    this.halo.material.opacity = here ? 0.4 : 0.85;
 
     for (const gem of this.gems) {
       const shine = calm ? 0.35 : twinkle(phase * 2, gem.offset);
@@ -402,9 +420,8 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
   }
 
   /**
-   * The fairy: the game's painted figure, with a tiny modelled stand-in dressed the same (a mint
-   * leaf dress, golden hair, a star wand) for the moment before the painting has loaded, flapping
-   * wings and a warm glow around her.
+   * The tiny modelled fairy (a mint leaf dress, golden hair, a star wand) who stands in for the
+   * player's avatar until the avatar kit has loaded, with flapping wings and a warm glow.
    */
   private buildFairy(): Sprite {
     const dress = new Mesh(
@@ -462,7 +479,6 @@ export class CastleLoaderWorld extends Stage implements StateWorld<null> {
     this.model.scale.setScalar(1.3);
     this.fairy.add(halo);
     this.fairy.add(this.model);
-    this.scene.add(this.painted.mesh);
     return halo;
   }
 

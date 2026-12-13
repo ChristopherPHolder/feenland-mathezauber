@@ -51,13 +51,18 @@
       </button>
     </div>
   </div>
-  <img
-    class="fairy character"
-    ngSrc="/images/fairy-defense/fairy.webp"
-    width="1536"
-    height="1024"
-    alt=""
-  />
+  <!-- The player's avatar defends the castle; the painted fairy stands in without a picture. -->
+  @if ((avatar() | avatarPicture: 'body')(); as picture) {
+    <img class="fairy character is-avatar" [src]="picture" width="256" height="256" alt="" />
+  } @else {
+    <img
+      class="fairy character"
+      ngSrc="/images/fairy-defense/fairy.webp"
+      width="1536"
+      height="1024"
+      alt=""
+    />
+  }
   @if (
     !battle().wave.boss &&
     battle().encounter < battle().wave.encounters.length - 1 &&
