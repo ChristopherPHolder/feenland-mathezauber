@@ -1,5 +1,5 @@
 import type { AvatarKind, AvatarSpec } from '@feenland/ui';
-import { Group, type Mesh } from 'three';
+import { Group, type Mesh, Vector3 } from 'three';
 import { DragonModel } from '../dragons/dragon-model';
 import { disposeTree } from '../stage';
 import type { Kit } from '../toy-kit';
@@ -22,6 +22,8 @@ export interface HeroGesture {
   readonly cheer?: number;
   /** 0 to 1: a kind shrug after a slip. */
   readonly shrug?: number;
+  /** 0 to 1: casting a spell with the +x hand (the castle's gem). */
+  readonly cast?: number;
   /** How fast the hero travels, in world units a second. */
   readonly speed?: number;
 }
@@ -53,6 +55,13 @@ export interface HeroModel {
   /** The cloud a rider rides, or null for a fairy. */
   readonly cloud: Mesh | null;
   readonly flies: boolean;
+  /** True once the person has stepped in: the avatar kit has arrived. */
+  readonly loaded: boolean;
+  /**
+   * Where magic leaves the hero's +x hand, in the world: the wand's star, or the hand. Before
+   * the person has arrived, about where that hand will be.
+   */
+  tip(out: Vector3): Vector3;
   /** What the hero does from now on, until the next gesture; parts left out go back to rest. */
   gesture(gesture: HeroGesture): void;
   /**
@@ -66,7 +75,9 @@ export interface HeroModel {
   dispose(): void;
 }
 
-const REST: Gesture = { carry: false, reach: 0, wave: 0, cheer: 0, shrug: 0, speed: 0 };
+const REST: Gesture = { carry: false, reach: 0, wave: 0, cheer: 0, shrug: 0, cast: 0, speed: 0 };
+/** Where the +x hand is, near enough, before the person has arrived. */
+const HAND = new Vector3(0.3, 0.85, 0.2);
 
 /** A puffy cloud for a rider to ride, about 0.7 across, its top at y = 0. */
 function buildCloud(kit: Kit): Mesh {
@@ -143,7 +154,7 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
   let gesture = REST;
   let cheering = false;
   let last = -1;
-  const shown = { carry: 0, reach: 0, wave: 0, cheer: 0, shrug: 0, walk: 0 };
+  const shown = { carry: 0, reach: 0, wave: 0, cheer: 0, shrug: 0, cast: 0, walk: 0 };
   const pose = (one: Person, dt: number, calm: boolean) => {
     const want = {
       carry: gesture.carry ? 1 : 0,
@@ -151,6 +162,7 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
       wave: gesture.wave,
       cheer: gesture.cheer,
       shrug: gesture.shrug,
+      cast: gesture.cast,
       walk: Math.min(1, gesture.speed / 0.6),
     };
     const step = calm ? 1 : Math.min(1, dt * EASE);
@@ -164,13 +176,14 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
     }
     one.base(shown.walk > 0.5 ? 'walk' : 'idle');
     // The busy hands win over the basket.
-    const busy = Math.min(1, shown.reach + shown.wave + shown.cheer + shown.shrug);
+    const busy = Math.min(1, shown.reach + shown.wave + shown.cheer + shown.shrug + shown.cast);
     one.blend({
       carry: shown.carry * (1 - busy),
       reach: shown.reach,
       wave: shown.wave,
       cheer: shown.cheer,
       oops: shown.shrug,
+      spell: shown.cast,
     });
   };
 
@@ -182,6 +195,17 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
     hold,
     cloud,
     flies,
+    get loaded() {
+      return person !== null;
+    },
+    tip(out) {
+      if (!person) {
+        body.updateWorldMatrix(true, false);
+        return body.localToWorld(out.copy(HAND));
+      }
+      // This brings the matrices from the scene down to the tip up to date, and nothing else.
+      return person.tip.getWorldPosition(out);
+    },
     gesture(next) {
       gesture = { ...REST, ...next };
     },

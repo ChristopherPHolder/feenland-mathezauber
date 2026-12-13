@@ -140,7 +140,7 @@ not offered there. Each child who logs in becomes a player on the device as abov
 ## The hero
 
 Phase 2 of #514: the player is the hero of the Fairy Market and rides in the Unicorn Race, where
-Lumi used to be. With no player (specs, a page opened before the registry exists) the hero is
+Lumi used to be, and defends the fairy castle in place of its painted fairy (#541). With no player (specs, a page opened before the registry exists) the hero is
 the starting fairy (`LUMI_AVATAR`, `startingAvatar('girl')`), under the name the text gives
 her.
 
@@ -180,16 +180,18 @@ her.
   gestures over it by weight and `once` plays a clip through. See [3D worlds](three.md) for
   the lighting and the inspector.
 - **In a world** `shared/three/hero` wraps that person: `buildHero(kit, spec)` gives a rig (`root`, `body`, `head`, `hold` for a basket, `gesture()`,
-  `animate(t, calm, lively)`, `sit()`, `dispose()`) wearing everything the spec says. A fairy
+  `animate(t, calm, lively)`, `sit()`, `dispose()`, `tip(out)` for where a spell leaves the
+  wand's star or the hand, `loaded` once the person is there) wearing everything the spec says. A fairy
   flies on her wings; a rider rides a little cloud with their baby dragon beside them.
   Shapes come from the kit and are shared, so a world with two heroes builds them once and
   frees them with its kit; `dispose()` frees what the kit does not own (the baby dragon), so a
   world calls it when it replaces or drops the hero. Until the kit has arrived the hero is
-  empty; it appears by itself when the fetch ends. The market and room worlds take the look
-  from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes.
+  empty; it appears by itself when the fetch ends. The market, room and castle worlds take the
+  look from their frame (`hero: AvatarSpec`) and rebuild the model only when it changes; the
+  race and castle loading scenes read it from storage with `storedHeroLook`.
 - **Gestures, not limbs.** A world says what the hero does with
-  `gesture({ carry, reach, wave, cheer, shrug, speed })`: carry the basket, reach for the till,
-  wave, cheer, shrug after a slip, travel.
+  `gesture({ carry, reach, wave, cheer, shrug, cast, speed })`: carry the basket, reach for the
+  till, wave, cheer, shrug after a slip, cast a spell (the kit's spell clip), travel.
 - **Olli** the otter keeps the market's shop. (`buildOlli(kit, 'badger')` can still make Olli
   the badger.)
 - **The race**: `buildRider(kit, spec, RIDER_SCALE)` sits the hero on the player's pony

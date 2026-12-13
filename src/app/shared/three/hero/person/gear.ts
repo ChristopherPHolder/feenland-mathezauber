@@ -298,6 +298,9 @@ export function cape(kit: Kit, kind: 'cape' | 'leafCape', colour: string): Group
   return pivot;
 }
 
+/** How far along the wand (+z, from the hand) its star sits. */
+export const WAND_STAR = 0.27;
+
 /** A star wand: a twisty stick with a glowing star on top, along +z from the hand. */
 export function wand(kit: Kit): Group {
   const group = new Group();
@@ -324,7 +327,7 @@ export function wand(kit: Kit): Group {
     kit.shape('puffy-star', puffyStar),
     kit.mat('#ffd84a', { emissive: '#ffc21f', emissiveIntensity: 0.8, roughness: 0.3 }),
   );
-  star.position.set(0, 0, 0.27);
+  star.position.set(0, 0, WAND_STAR);
   star.rotation.x = -Math.PI / 2;
   star.scale.set(0.075, 0.075, 0.045);
   group.add(star);
