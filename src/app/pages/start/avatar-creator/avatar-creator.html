@@ -17,7 +17,7 @@
       [title]="a('turnLeft')"
       (click)="turn(-1)"
     >
-      <span aria-hidden="true">↺</span>
+      <app-creator-icon kind="turnLeft" />
     </button>
     <button
       type="button"
@@ -26,7 +26,7 @@
       [title]="a('turnRight')"
       (click)="turn(1)"
     >
-      <span aria-hidden="true">↻</span>
+      <app-creator-icon kind="turnRight" />
     </button>
     <button
       type="button"
@@ -35,7 +35,7 @@
       [title]="a('surprise')"
       (click)="surprise()"
     >
-      <span aria-hidden="true">🎲</span>
+      <app-creator-icon kind="dice" />
     </button>
   </div>
 
@@ -53,7 +53,7 @@
         (click)="chooseTab(entry.id)"
         (keydown)="tabKey($event, index)"
       >
-        <span class="tab-icon" aria-hidden="true">{{ entry.icon }}</span>
+        <app-creator-icon class="tab-icon" [kind]="entry.icon" />
         <span class="tab-label">{{ entry.label }}</span>
       </button>
     }
@@ -66,37 +66,40 @@
     [attr.aria-labelledby]="id('tab-' + tab())"
     [attr.data-tab]="tab()"
   >
-    @for (group of groups(); track group.id) {
-      <fieldset class="group" [class]="'is-' + group.style + ' is-' + group.id">
-        <legend class="group-title">{{ group.title }}</legend>
-        <div class="choices">
-          @for (choice of group.choices; track choice.id) {
-            @if (group.style === 'cards') {
-              <label class="card" [class.is-named]="choice.named">
-                <input
-                  type="radio"
-                  [name]="id(group.id)"
-                  [checked]="choice.checked"
-                  (change)="choose(choice.change)"
-                />
-                <ui-avatar class="art" [spec]="choice.look!" [picture]="choice.picture!()" />
-                <span [class]="choice.named ? 'card-name' : 'sr-only'">{{ choice.label }}</span>
-              </label>
-            } @else {
-              <label class="swatch" [style.--fill]="choice.fill">
-                <input
-                  type="radio"
-                  [name]="id(group.id)"
-                  [checked]="choice.checked"
-                  (change)="choose(choice.change)"
-                />
-                <span class="dot" aria-hidden="true"></span>
-                <span class="sr-only">{{ choice.label }}</span>
-              </label>
+    <!-- Centred with auto margins: when the answers are taller, they start at the top. -->
+    <div class="answers">
+      @for (group of groups(); track group.id) {
+        <fieldset class="group" [class]="'is-' + group.style + ' is-' + group.id">
+          <legend class="group-title">{{ group.title }}</legend>
+          <div class="choices">
+            @for (choice of group.choices; track choice.id) {
+              @if (group.style === 'cards') {
+                <label class="card" [class.is-named]="choice.named">
+                  <input
+                    type="radio"
+                    [name]="id(group.id)"
+                    [checked]="choice.checked"
+                    (change)="choose(choice.change)"
+                  />
+                  <ui-avatar class="art" [spec]="choice.look!" [picture]="choice.picture!()" />
+                  <span [class]="choice.named ? 'card-name' : 'sr-only'">{{ choice.label }}</span>
+                </label>
+              } @else {
+                <label class="swatch" [style.--fill]="choice.fill">
+                  <input
+                    type="radio"
+                    [name]="id(group.id)"
+                    [checked]="choice.checked"
+                    (change)="choose(choice.change)"
+                  />
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="sr-only">{{ choice.label }}</span>
+                </label>
+              }
             }
-          }
-        </div>
-      </fieldset>
-    }
+          </div>
+        </fieldset>
+      }
+    </div>
   </div>
 </section>
