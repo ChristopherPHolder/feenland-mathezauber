@@ -39,6 +39,7 @@ import { AvatarPictures } from '../../../shared/three/hero/avatar-pictures';
 import type { AvatarFraming } from '../../../shared/three/hero/avatar-render';
 import { ThreeStage, type WorldLoader } from '../../../shared/three/three-stage';
 import { type AvatarMessageKey, avatarText } from './avatar-messages';
+import { CreatorIcon, type CreatorIconKind } from './creator-icon';
 import type { StandFocus, StandState } from './avatar-stand-world';
 
 /** The shoes the avatar kit has: its legs come with boots, plain or with a leaf cuff. */
@@ -69,16 +70,16 @@ interface Group {
   readonly choices: readonly Choice[];
 }
 
-const TABS: readonly { readonly id: Tab; readonly icon: string }[] = [
-  { id: 'who', icon: '✨' },
-  { id: 'face', icon: '🙂' },
-  { id: 'hair', icon: '💇' },
-  { id: 'top', icon: '👕' },
-  { id: 'bottom', icon: '👖' },
-  { id: 'shoes', icon: '👢' },
-  { id: 'gear', icon: '🎒' },
-  { id: 'hat', icon: '👑' },
-  { id: 'pet', icon: '🦋' },
+const TABS: readonly { readonly id: Tab; readonly icon: CreatorIconKind }[] = [
+  { id: 'who', icon: 'who' },
+  { id: 'face', icon: 'face' },
+  { id: 'hair', icon: 'hair' },
+  { id: 'top', icon: 'top' },
+  { id: 'bottom', icon: 'bottom' },
+  { id: 'shoes', icon: 'shoes' },
+  { id: 'gear', icon: 'gear' },
+  { id: 'hat', icon: 'hat' },
+  { id: 'pet', icon: 'wings' },
 ];
 /** Where the stand's camera looks for each tab. */
 const FOCUS: Readonly<Record<Tab, StandFocus>> = {
@@ -119,7 +120,7 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  */
 @Component({
   selector: 'app-avatar-creator',
-  imports: [ThreeStage, Avatar],
+  imports: [ThreeStage, Avatar, CreatorIcon],
   templateUrl: './avatar-creator.html',
   styleUrls: ['./avatar-creator.css', './avatar-creator-sizes.css'],
 })
@@ -136,7 +137,7 @@ export class AvatarCreator {
     const rider = this.spec().kind === 'rider';
     return TABS.map((entry) => ({
       ...entry,
-      icon: entry.id === 'pet' && rider ? '🐉' : entry.icon,
+      icon: entry.id === 'pet' && rider ? ('dragon' as const) : entry.icon,
       label: this.a(
         entry.id === 'pet'
           ? rider
@@ -437,7 +438,8 @@ export class AvatarCreator {
                   checked: spec.dragon === dragon,
                   change: { dragon },
                 })),
-                'dragon',
+                // The dragon on its own, big enough to tell the families apart.
+                'buddy',
               ),
               this.colours('dragon-colour', 'dragonColourTitle', (dragonColour) => ({
                 dragonColour,

@@ -192,4 +192,37 @@ describe('The hero in 3D', () => {
     expect(star!.y).toBeGreaterThan(0.6);
     kit.dispose();
   });
+
+  it('casts from the wand’s star, or from the hand without a wand', () => {
+    const kit = new Kit();
+    const fairy = buildHero(kit, startingAvatar('girl', 'fairy'));
+    expect(fairy.loaded).toBe(true);
+    hold(fairy, {}, true);
+    fairy.root.updateMatrixWorld(true);
+    let star: Vector3 | null = null;
+    fairy.body.traverse((object) => {
+      if (
+        object instanceof Mesh &&
+        object.geometry === kit.shape('puffy-star', () => object.geometry)
+      )
+        star = object.getWorldPosition(new Vector3());
+    });
+    expect(fairy.tip(new Vector3()).distanceTo(star!)).toBeLessThan(0.02);
+    // The spell clip moves the wand.
+    const rest = fairy.tip(new Vector3());
+    hold(fairy, { cast: 1 });
+    expect(fairy.tip(new Vector3()).distanceTo(rest)).toBeGreaterThan(0.05);
+    // The tip follows the hero round the world.
+    fairy.root.position.set(5, 0, 0);
+    expect(fairy.tip(new Vector3()).x).toBeGreaterThan(4);
+
+    const rider = buildHero(kit, { ...startingAvatar('boy', 'rider'), held: 'none' });
+    hold(rider, { cast: 1 });
+    const hand = rider.tip(new Vector3());
+    expect(hand.y).toBeGreaterThan(0.4);
+    expect(Math.abs(hand.x)).toBeLessThan(0.8);
+    fairy.dispose();
+    rider.dispose();
+    kit.dispose();
+  });
 });

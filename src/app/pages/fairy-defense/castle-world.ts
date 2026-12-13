@@ -23,10 +23,13 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three';
+import type { AvatarSpec } from '@feenland/ui';
+import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
 import { TextLabel } from '../../shared/three/labels';
 import { approach, clamp01, easeOut, easeOutBack, shake, smooth } from '../../shared/three/motion';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
+import { Kit } from '../../shared/three/toy-kit';
 import type { CastleFrame } from './castle-frame';
 import {
   Billboard,
@@ -100,8 +103,19 @@ const WAIT_S = 8.6;
 const MARKER_S = [STEP_S[1], STEP_S[2], RUSH_S + 0.4];
 const MONSTER_HEIGHT = 1.75;
 const BOSS_HEIGHT = 2.55;
+/** How tall the defender stands, wings and all, and how high above the path she floats. */
 const FAIRY_HEIGHT = 1.85;
 const FAIRY_LIFT = 0.75;
+/** The player's avatar is drawn this much bigger than life, to stand as tall as the monsters. */
+const HERO_SCALE = 1.45;
+/**
+ * How far the hero turns from the child toward the creature on the path: enough to aim the
+ * spell at it, never so far (in radians) that her face is lost on an upright screen.
+ */
+const HERO_AIM = 0.42;
+const HERO_TURN = 0.7;
+/** Facing straight down the path toward the forest, where the creatures come from. */
+const AIM_YAW = Math.atan2(Math.cos(PATH_ANGLE), -Math.sin(PATH_ANGLE));
 /**
  * A cast: the fairy winds up for WIND seconds while the gem gathers on her wand, then it flies
  * for FLIGHT seconds and lands just before the game's 550 ms decision.
@@ -200,7 +214,11 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   private readonly flags: Mesh[] = [];
   private flagRest?: Float32Array;
   private windowLight?: MeshBasicMaterial;
-  private readonly fairy = new Billboard('fairy', FAIRY_HEIGHT);
+  /** Shapes and materials of the defender, shared while she changes looks. */
+  private readonly kit = new Kit();
+  /** The defender: the player's avatar (issue #541), dressed by the first frame. */
+  private hero?: HeroModel;
+  private heroKey = '';
   private readonly fairyShadow: Mesh;
   private readonly halo: Sprite;
   /** A warm light that swells round the castle when a wave is won. */
@@ -394,7 +412,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       }),
     );
     this.halo.scale.setScalar(2.6);
-    scene.add(this.fairy.mesh, this.fairyShadow, this.halo);
+    scene.add(this.fairyShadow, this.halo);
     this.shine = new Sprite(
       new SpriteMaterial({
         map: this.glow,
@@ -619,6 +637,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
   setState(next: CastleFrame) {
     const previous = this.frame;
     this.frame = next;
+    this.dressHero(next.hero);
     if (!previous) return this.sync(next);
     if (next.boss !== previous.boss) this.layout(this.camera.aspect);
     // Shield rings follow the creature count; a fact coming back mid-round only walks in.
@@ -889,12 +908,32 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     }
   }
 
-  /** Where the fairy's star wand is, in the world. */
+  /** Where the defender's magic leaves her hand, in the world: her wand's star, or her hand. */
   private wandTip(): Vector3 {
-    // The star sits 87% across and 78% up the fairy's painted figure.
-    const mesh = this.fairy.mesh;
-    mesh.updateMatrixWorld();
-    return mesh.localToWorld(this.tip.set(0.37, 0.78, 0.02));
+    if (this.hero) return this.hero.tip(this.tip);
+    return this.tip.copy(FAIRY_SPOT).setY(FAIRY_LIFT + FAIRY_HEIGHT * 0.5);
+  }
+
+  /** Dresses the defender as `spec` unless she already wears that look. */
+  private dressHero(spec: AvatarSpec) {
+    const key = JSON.stringify(spec);
+    if (key === this.heroKey) return;
+    this.heroKey = key;
+    this.hero?.root.removeFromParent();
+    this.hero?.dispose();
+    const hero = buildHero(this.kit, spec);
+    hero.root.scale.setScalar(HERO_SCALE);
+    // Leaning forward and back turns her about her own sideways axis, after she faces her way.
+    hero.root.rotation.order = 'YXZ';
+    hero.root.position.copy(FAIRY_SPOT);
+    this.scene.add(hero.root);
+    this.hero = hero;
+  }
+
+  override dispose() {
+    this.hero?.dispose();
+    super.dispose();
+    this.kit.dispose();
   }
 
   private chest(): Vector3 {
@@ -1136,8 +1175,14 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     this.bolt.position.copy(this.zapSpot).setY(this.zapSpot.y + 1.2);
   }
 
+  /**
+   * The defender: she floats and bobs, casts with the spell clip, hops and twirls after a
+   * rescue, flinches after a mistake, sags when the wave is lost and fidgets near the gate.
+   */
   private updateFairy(frame: CastleFrame, now: number, t: number, calm: boolean, yaw: number) {
-    const mesh = this.fairy.mesh;
+    const hero = this.hero;
+    if (!hero) return;
+    const root = hero.root;
     const alarm = this.alarm;
     const bob = calm ? 0 : Math.sin(t * (1.7 + alarm * 1.8)) * (0.09 - alarm * 0.03);
     // The cast: she draws the wand back, then flings it forward and overshoots a little.
@@ -1170,24 +1215,25 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     const winAge = now - this.winAt;
     if (!calm && winAge >= 0 && winAge < 0.9) twirl = smooth(winAge / 0.9) * 2;
     const party = this.joy * (calm ? 0.25 : 0.3 + Math.abs(Math.sin(t * 4)) * 0.18);
-    mesh.position.copy(FAIRY_SPOT);
-    mesh.position.addScaledVector(DIRECTION, reach - flinch * 0.25 - alarm * 0.12);
-    mesh.position.y += bob + lift + cheer * 0.45 + party - this.dim * 0.4;
+    root.position.copy(FAIRY_SPOT);
+    root.position.addScaledVector(DIRECTION, reach - flinch * 0.25 - alarm * 0.12);
+    root.position.y += bob + lift + cheer * 0.45 + party - this.dim * 0.4;
     const nervous = calm || alarm < 0.5 ? 0 : Math.sin(t * 37) * 0.02 * alarm;
-    mesh.rotation.set(
-      0,
-      yaw,
-      lean +
-        flinch * 0.1 +
-        alarm * 0.07 +
-        nervous -
-        this.dim * 0.12 +
-        (calm ? 0 : Math.sin(t * 1.1) * 0.03),
-    );
-    const turn = Math.cos(twirl * Math.PI * 2);
-    const height = this.fairy.height;
-    mesh.scale.set(height * this.fairy.aspect * turn, height, 1);
-    const rise = mesh.position.y - FAIRY_SPOT.y;
+    // Turned from the child toward the path, she leans back to wind up and forward to fling.
+    const aim = Math.atan2(Math.sin(AIM_YAW - yaw), Math.cos(AIM_YAW - yaw));
+    const back = lean + flinch * 0.1 + alarm * 0.07 + nervous - this.dim * 0.12;
+    const turn = MathUtils.clamp(aim * HERO_AIM, -HERO_TURN, HERO_TURN);
+    root.rotation.set(-back, yaw + turn, calm ? 0 : Math.sin(t * 1.1) * 0.03);
+    hero.body.rotation.y = twirl * Math.PI * 2;
+    hero.head.rotation.set(this.dim * 0.25, 0, calm ? 0 : Math.sin(t * 1.3) * 0.05);
+    hero.gesture({
+      cast: castAge >= 0 && castAge < WIND + 0.45 ? 1 : 0,
+      cheer: Math.max(cheerAge >= 0 && cheerAge < 1.1 ? 1 : 0, this.joy),
+      shrug: Math.max(flinchAge >= 0 && flinchAge < 0.6 ? 1 : 0, this.dim * 0.8),
+    });
+    // Her own clock is the world's: it stops while the game is paused.
+    hero.animate(now, calm, Math.max(this.joy, alarm * 0.5));
+    const rise = root.position.y - FAIRY_SPOT.y;
     this.fairyShadow.scale.setScalar(Math.max(0.4, 1 - rise * 0.4));
     // Three first-try answers in a row: a golden glow gathers round her.
     const glowing = frame.streak >= 3 && frame.started;
@@ -1197,7 +1243,7 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
       glowing ? 0.55 + (calm ? 0 : Math.sin(t * 3) * 0.12) : 0,
       0.08,
     );
-    this.halo.position.copy(mesh.position);
+    this.halo.position.copy(root.position);
     this.halo.position.x += 0.1;
     this.halo.position.y += FAIRY_HEIGHT * 0.5;
     this.halo.position.z -= 0.05;

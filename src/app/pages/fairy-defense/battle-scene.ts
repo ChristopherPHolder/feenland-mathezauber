@@ -11,8 +11,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
+import { Hero } from '../../core/players/hero';
 import { localQuestion, questionWords } from '../../core/practice';
 import { Icon } from '@feenland/ui';
+import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { Battle, gemsFor } from './battle';
 import { castleFrame, CastleFrame } from './castle-frame';
@@ -21,7 +23,7 @@ import { TOTAL_WAVES } from './waves';
 import { gameText, GameMessageKey } from './game-messages';
 @Component({
   selector: 'app-battle-scene',
-  imports: [NgOptimizedImage, Icon, EggChip, GemPouch, ThreeStage],
+  imports: [AvatarPicturePipe, NgOptimizedImage, Icon, EggChip, GemPouch, ThreeStage],
   templateUrl: './battle-scene.html',
   styleUrls: ['./battle-scene.css', './battle-fx.css', './battle-scene-3d.css'],
   host: { '[class.fit]': 'fit()' },
@@ -36,6 +38,8 @@ export class BattleScene {
   /** How close the thinking timer is to running out: 0 (no hurry) to 1 (time is up). */
   readonly pressure = input(0);
   protected readonly i = inject(LocaleService);
+  /** The player's avatar defends the castle (issue #541). */
+  protected readonly avatar = inject(Hero).avatar;
   protected readonly sprite = computed(() => {
     switch (this.encounter().appearance) {
       case 'monster-red':
@@ -104,6 +108,7 @@ export class BattleScene {
       paused: this.paused(),
       badge: this.encounter().question ? '?' : this.i.format(this.encounter().energy),
       pressure: this.pressure(),
+      hero: this.avatar(),
     }),
   );
   protected t(key: GameMessageKey, values: Record<string, number> = {}) {

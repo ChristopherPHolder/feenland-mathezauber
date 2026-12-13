@@ -8,6 +8,8 @@ import type { AvatarFraming, AvatarRenderer } from './avatar-render';
 const KEEP = 240;
 /** How long one batch of drawing may take before the rest waits for the next frame, in ms. */
 const BATCH_MS = 12;
+/** How many times a lost renderer is replaced before the pictures stay flat for good. */
+const RENEWALS = 4;
 
 interface Job {
   readonly spec: AvatarSpec;
@@ -29,6 +31,7 @@ export class AvatarPictures {
   private readonly queue: Job[] = [];
   private renderer?: Promise<AvatarRenderer | null>;
   private running = false;
+  private renewals = 0;
 
   /** The avatar drawn in that framing: null until it is ready, or for good without WebGL. */
   picture(spec: AvatarSpec, framing: AvatarFraming = 'head'): Signal<string | null> {
@@ -64,9 +67,9 @@ export class AvatarPictures {
   private async run() {
     if (this.running) return;
     this.running = true;
-    const renderer = await this.load();
     const view = this.document.defaultView;
     while (this.queue.length) {
+      const renderer = await this.load();
       if (!renderer || !view) {
         this.queue.length = 0;
         break;
@@ -79,10 +82,32 @@ export class AvatarPictures {
         try {
           job.picture.set(renderer.draw(job.spec, job.framing));
         } catch {
-          // A lost GL context: leave the flat portrait showing.
+          // Leave the flat portrait showing; a lost context gets a new renderer below.
+          if (renderer.lost) {
+            this.queue.push(job);
+            this.renew(renderer);
+            break;
+          }
         }
       }
     }
     this.running = false;
+  }
+
+  /**
+   * The browser took the renderer's GL context (iOS drops the oldest one when a page holds
+   * too many): drop it and draw the rest with a new one, a few times at most.
+   */
+  private renew(renderer: AvatarRenderer) {
+    try {
+      renderer.dispose();
+    } catch {
+      // Already gone with its context.
+    }
+    if (++this.renewals > RENEWALS) {
+      this.renderer = Promise.resolve(null);
+      return;
+    }
+    this.renderer = undefined;
   }
 }

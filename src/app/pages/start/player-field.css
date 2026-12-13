@@ -111,6 +111,17 @@ label:not(.choice, .question) {
 .avatar app-avatar-creator {
   height: clamp(400px, calc(100dvh - 312px), 820px);
 }
+/* A phone held upright is too short for the stand, the tabs and a tab's answers in one
+   screen: there the creator grows with its answers and the page scrolls, so nothing is cut
+   off. The stand keeps a fixed height. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .avatar app-avatar-creator {
+    height: auto;
+    container-type: inline-size;
+    --stand: min(78vw, 330px);
+    --answers-max: 100000px;
+  }
+}
 /* A phone on its side is too short for the page and the creator: the creator then takes
    exactly one screen, so scrolling to it shows all of it at once. */
 @media (max-height: 500px) {

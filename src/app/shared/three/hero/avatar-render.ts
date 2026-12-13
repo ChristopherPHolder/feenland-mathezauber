@@ -17,9 +17,18 @@ import type { AvatarKit } from './rig/avatar-kit';
 
 /**
  * How a picture frames the avatar: `head` and shoulders, the `torso` with the head, the whole `body`, the `legs` from the waist down, the `feet`, the
- * `back` (to show a fairy's wings) or the rider with their baby `dragon` sitting beside them.
+ * `back` (to show a fairy's wings), the rider with their baby `dragon` sitting beside them, or
+ * the rider's baby dragon on its own, close up (`buddy`, for choosing one).
  */
-export type AvatarFraming = 'head' | 'torso' | 'body' | 'legs' | 'feet' | 'back' | 'dragon';
+export type AvatarFraming =
+  | 'head'
+  | 'torso'
+  | 'body'
+  | 'legs'
+  | 'feet'
+  | 'back'
+  | 'dragon'
+  | 'buddy';
 
 /** Where the camera stands and what it looks at, for each framing. */
 const SHOTS: Readonly<
@@ -35,6 +44,7 @@ const SHOTS: Readonly<
   feet: { eye: [0.7, 0.45, 2.1], at: [0, 0.13, 0.02], fov: 17 },
   back: { eye: [-1.3, 1.15, -3.4], at: [0, 0.72, 0], fov: 25 },
   dragon: { eye: [1.3, 1.1, 4.3], at: [0.3, 0.58, 0.05], fov: 25 },
+  buddy: { eye: [0.75, 0.85, 3.5], at: [0.02, 0.56, 0], fov: 22 },
 };
 
 /** Where the baby dragon sits beside its rider, as on the creator's stand. */
@@ -83,8 +93,17 @@ export class AvatarRenderer {
     this.scene.add(sun, rim);
   }
 
-  /** A PNG data URL of the avatar in that framing. */
+  /**
+   * True once the browser took the GL context away (iOS does under memory pressure or with
+   * too many contexts). Nothing drawn then is real: the canvas keeps showing its last picture.
+   */
+  get lost(): boolean {
+    return this.renderer.getContext().isContextLost();
+  }
+
+  /** A PNG data URL of the avatar in that framing; throws once the context is lost. */
   draw(spec: AvatarSpec, framing: AvatarFraming): string {
+    if (this.lost) throw new Error('The avatar renderer lost its GL context');
     const shot = SHOTS[framing];
     // One person is dressed again for every picture: quicker than building a new one.
     if (this.person) this.person.set(spec);
@@ -93,13 +112,17 @@ export class AvatarRenderer {
       this.scene.add(this.person.body);
     }
     const person = this.person;
-    const buddy = spec.kind === 'rider' && framing === 'dragon' ? buildBuddy(spec) : null;
+    const alone = framing === 'buddy';
+    const buddy =
+      spec.kind === 'rider' && (alone || framing === 'dragon') ? buildBuddy(spec) : null;
+    person.body.visible = !alone;
     person.still(0.3);
     person.wings.forEach((wing, index) => (wing.rotation.y = (index < 2 ? -1 : 1) * 0.42));
     person.body.rotation.y = framing === 'back' ? 0 : 0.18;
     if (buddy) {
-      buddy.root.position.set(...BUDDY_AT);
-      buddy.root.rotation.y = -0.45;
+      if (alone) buddy.root.position.set(0, 0, 0);
+      else buddy.root.position.set(...BUDDY_AT);
+      buddy.root.rotation.y = alone ? -0.3 : -0.45;
       buddy.root.scale.setScalar(0.6);
       buddy.update(0.6, false, true);
       this.scene.add(buddy.root);
@@ -114,6 +137,8 @@ export class AvatarRenderer {
       buddy.root.removeFromParent();
       disposeTree(buddy.root);
     }
+    // Lost while drawing: the picture is the previous one, not this avatar.
+    if (this.lost) throw new Error('The avatar renderer lost its GL context');
     // Start a fresh kit now and then, so a long session of changes does not pile up shapes.
     if (++this.drawn % 400 === 0) {
       person.dispose();

@@ -1,3 +1,5 @@
+import type { AvatarSpec } from '@feenland/ui';
+import { LUMI_AVATAR } from '../../core/players/hero';
 import type { Battle, Phase } from './battle';
 
 /**
@@ -36,6 +38,8 @@ export interface CastleFrame {
   readonly badge: string;
   /** From 0 (plenty of time, or no timer) to 1 (time is up). */
   readonly pressure: number;
+  /** Who defends the castle: the player's avatar (issue #541). */
+  readonly hero: AvatarSpec;
 }
 
 /** First-try answers in a row, counted back from the latest one. */
@@ -47,7 +51,13 @@ export function streakOf(independent: readonly boolean[]): number {
 
 export function castleFrame(
   battle: Battle,
-  options: { started: boolean; paused: boolean; badge: string; pressure?: number },
+  options: {
+    started: boolean;
+    paused: boolean;
+    badge: string;
+    pressure?: number;
+    hero?: AvatarSpec;
+  },
 ): CastleFrame {
   const { wave, encounter } = battle;
   const active = wave.encounters[encounter];
@@ -72,5 +82,6 @@ export function castleFrame(
     streak: streakOf(battle.independent),
     badge: options.badge,
     pressure: options.pressure ?? 0,
+    hero: options.hero ?? LUMI_AVATAR,
   };
 }
