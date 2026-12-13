@@ -109,13 +109,10 @@ const FAIRY_LIFT = 0.75;
 /** The player's avatar is drawn this much bigger than life, to stand as tall as the monsters. */
 const HERO_SCALE = 1.45;
 /**
- * How far the hero turns from the child toward the creature on the path: enough to aim the
- * spell at it, never so far (in radians) that her face is lost on an upright screen.
+ * The hero faces the creature she defends against, turned back toward the child by half the
+ * angle between them and at most this much (radians), so her face still shows.
  */
-const HERO_AIM = 0.42;
-const HERO_TURN = 0.7;
-/** Facing straight down the path toward the forest, where the creatures come from. */
-const AIM_YAW = Math.atan2(Math.cos(PATH_ANGLE), -Math.sin(PATH_ANGLE));
+const HERO_TO_CHILD = 0.8;
 /**
  * A cast: the fairy winds up for WIND seconds while the gem gathers on her wand, then it flies
  * for FLIGHT seconds and lands just before the game's 550 ms decision.
@@ -1219,11 +1216,13 @@ export class CastleWorld extends Stage implements StateWorld<CastleFrame> {
     root.position.addScaledVector(DIRECTION, reach - flinch * 0.25 - alarm * 0.12);
     root.position.y += bob + lift + cheer * 0.45 + party - this.dim * 0.4;
     const nervous = calm || alarm < 0.5 ? 0 : Math.sin(t * 37) * 0.02 * alarm;
-    // Turned from the child toward the path, she leans back to wind up and forward to fling.
-    const aim = Math.atan2(Math.sin(AIM_YAW - yaw), Math.cos(AIM_YAW - yaw));
+    // Facing the creature, she leans back to wind up and forward to fling.
+    const foe = this.monsterGroup.position;
+    const aim = Math.atan2(foe.x - FAIRY_SPOT.x, foe.z - FAIRY_SPOT.z);
+    const toChild = Math.atan2(Math.sin(yaw - aim), Math.cos(yaw - aim));
     const back = lean + flinch * 0.1 + alarm * 0.07 + nervous - this.dim * 0.12;
-    const turn = MathUtils.clamp(aim * HERO_AIM, -HERO_TURN, HERO_TURN);
-    root.rotation.set(-back, yaw + turn, calm ? 0 : Math.sin(t * 1.1) * 0.03);
+    const turn = MathUtils.clamp(toChild * 0.5, -HERO_TO_CHILD, HERO_TO_CHILD);
+    root.rotation.set(-back, aim + turn, calm ? 0 : Math.sin(t * 1.1) * 0.03);
     hero.body.rotation.y = twirl * Math.PI * 2;
     hero.head.rotation.set(this.dim * 0.25, 0, calm ? 0 : Math.sin(t * 1.3) * 0.05);
     hero.gesture({
