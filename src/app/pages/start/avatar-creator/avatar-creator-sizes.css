@@ -9,17 +9,26 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* Two even rows (five and four) instead of nine slivers. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
   .tab {
-    min-height: 46px;
+    flex: 0 0 calc((100% - 16px) / 5);
+    min-height: 50px;
   }
   .tab-icon {
-    font-size: 24px;
+    width: 34px;
   }
   .panel {
-    --card: 56px;
-    --dot: 34px;
-    gap: 6px 12px;
-    padding: 8px 6px;
+    --card: 64px;
+    --dot: 36px;
+    padding: 12px 10px;
+  }
+  .answers {
+    gap: 10px;
   }
   .choices {
     gap: 5px;
@@ -31,8 +40,10 @@
     --card: 84px;
     --card-named: 140px;
     --dot: 46px;
-    gap: 14px 24px;
     padding: 16px;
+  }
+  .answers {
+    gap: 14px 24px;
   }
   .choices {
     gap: 9px;
@@ -45,7 +56,7 @@
     font-size: 14px;
   }
   .tab-icon {
-    font-size: 26px;
+    width: 36px;
   }
 }
 /* Side by side with room to spare: the answers grow into the column. */
@@ -66,14 +77,16 @@
     font-size: 11px;
   }
   .tab-icon {
-    font-size: 18px;
+    width: 24px;
   }
   .panel {
     --card: 50px;
     --card-named: 86px;
     --dot: 32px;
-    gap: 4px 12px;
     padding: 6px;
+  }
+  .answers {
+    gap: 4px 12px;
   }
   .group-title {
     font-size: 12px;
@@ -85,7 +98,9 @@
   .surprise {
     width: 48px;
     height: 48px;
-    font-size: 24px;
+  }
+  .surprise app-creator-icon {
+    width: 30px;
   }
   .turn {
     width: 44px;
