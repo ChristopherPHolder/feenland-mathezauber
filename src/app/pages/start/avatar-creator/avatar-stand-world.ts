@@ -22,7 +22,7 @@ import { clamp01 } from '../../../shared/three/motion';
 import type { DragonModel } from '../../../shared/three/dragons/dragon-model';
 import { buildBuddy } from '../../../shared/three/hero/person/buddy';
 import { buildPerson, type ClipName, type Person } from '../../../shared/three/hero/person/person';
-import { type AvatarKit, avatarKit } from '../../../shared/three/hero/rig/avatar-kit';
+import { type AvatarKit, whenAvatarKit } from '../../../shared/three/hero/rig/avatar-kit';
 import { disposeTree, Stage } from '../../../shared/three/stage';
 import type { StateWorld } from '../../../shared/three/three-stage';
 import { Kit } from '../../../shared/three/toy-kit';
@@ -85,6 +85,8 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
   private readonly stand = new Group();
   private readonly figure = new Group();
   private parts?: AvatarKit;
+  /** Set when the world is taken down, so a late kit is not built into it. */
+  private gone = false;
   private person?: Person;
   private reactions = 0;
   private joy = 0;
@@ -130,12 +132,12 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
     const rim = new DirectionalLight('#d6c8ff', 1.5);
     rim.position.set(-3, 3, -4);
     this.scene.add(rim);
-    void avatarKit().then(
+    whenAvatarKit(
       (parts) => {
         this.parts = parts;
         if (this.built) this.setState(this.built);
       },
-      () => undefined,
+      () => !this.gone,
     );
 
     const glow = new Mesh(
@@ -240,6 +242,7 @@ export class AvatarStandWorld extends Stage implements StateWorld<StandState> {
   }
 
   override dispose() {
+    this.gone = true;
     if (this.buddy) {
       this.buddy.root.removeFromParent();
       disposeTree(this.buddy.root);

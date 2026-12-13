@@ -220,3 +220,34 @@ export function avatarKit(base: string = globalThis.document?.baseURI ?? '/'): P
     );
   return loading;
 }
+
+/** How long to wait before asking for the kit again, and the longest such wait. */
+const RETRY_MS = 2000;
+const RETRY_MS_MOST = 30_000;
+
+/**
+ * Hands the kit to `use`: at once when it is here, else when it arrives. A fetch that fails is
+ * tried again (after 2, 4, 8 … at most 30 seconds) for as long as `wanted()` holds, so a
+ * connection that drops for a moment does not leave a world without its avatar.
+ */
+export function whenAvatarKit(
+  use: (kit: AvatarKit) => void,
+  wanted: () => boolean = () => true,
+  wait = RETRY_MS,
+) {
+  if (loaded) {
+    use(loaded);
+    return;
+  }
+  avatarKit().then(
+    (kit) => {
+      if (wanted()) use(kit);
+    },
+    () => {
+      if (wanted())
+        setTimeout(() => {
+          if (wanted()) whenAvatarKit(use, wanted, Math.min(wait * 2, RETRY_MS_MOST));
+        }, wait);
+    },
+  );
+}

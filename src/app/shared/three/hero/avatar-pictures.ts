@@ -52,7 +52,11 @@ export class AvatarPictures {
     this.renderer ??= supportsWebGL(this.document)
       ? Promise.all([import('./avatar-render'), import('./rig/avatar-kit')])
           .then(async ([render, rig]) => new render.AvatarRenderer(await rig.avatarKit()))
-          .catch(() => null)
+          .catch(() => {
+            // The kit did not arrive: these pictures stay flat, the next ones ask again.
+            this.renderer = undefined;
+            return null;
+          })
       : Promise.resolve(null);
     return this.renderer;
   }

@@ -5,7 +5,7 @@ import { disposeTree } from '../stage';
 import type { Kit } from '../toy-kit';
 import { buildBuddy } from './person/buddy';
 import { buildPerson, type Person, seat } from './person/person';
-import { type AvatarKit, avatarKit, loadedAvatarKit } from './rig/avatar-kit';
+import { type AvatarKit, whenAvatarKit } from './rig/avatar-kit';
 
 /**
  * What the hero does this frame, as a world asks for it: reach for the till, wave hello, cheer
@@ -138,9 +138,7 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
     body.add(person.body);
     if (riding) seat(person);
   };
-  const parts = loadedAvatarKit();
-  if (parts) arrive(parts);
-  else void avatarKit().then(arrive, () => undefined);
+  whenAvatarKit(arrive, () => !gone);
 
   let gesture = REST;
   let cheering = false;

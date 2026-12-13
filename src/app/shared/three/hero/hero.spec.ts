@@ -117,6 +117,28 @@ describe('The hero in 3D', () => {
     kit.dispose();
   });
 
+  it('comes all the way back from a flinch', () => {
+    const kit = new Kit();
+    const person = buildPerson(kit, parts, startingAvatar('boy', 'rider'));
+    const pose = () => {
+      person.body.updateMatrixWorld(true);
+      const at: number[] = [];
+      person.body.traverse((object) => at.push(...object.matrixWorld.elements));
+      return at.map((value) => value.toFixed(4)).join();
+    };
+    person.update(0, true);
+    const rest = pose();
+    person.blend({ oops: 1 });
+    person.update(0, true);
+    expect(pose()).not.toBe(rest);
+    // The flinch is held with its clock stopped; it must still be dropped when it is over.
+    person.blend({});
+    person.update(0, true);
+    expect(pose()).toBe(rest);
+    person.dispose();
+    kit.dispose();
+  });
+
   it('moves a different part for each gesture', () => {
     const kit = new Kit();
     /** Where every part of the body is and how it is turned, as one list of numbers. */

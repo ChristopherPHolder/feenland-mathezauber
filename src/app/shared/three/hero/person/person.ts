@@ -120,6 +120,8 @@ const IDENTITY = new Matrix4();
 const SCRATCH_MATRIX = new Matrix4();
 /** How far into a gesture's clip its pose is held for a child who asked for calm. */
 const CALM_MOMENT = 0.4;
+/** Where in its clip the flinch is held, in seconds. */
+const OOPS_MOMENT = 0.25;
 const BASES: readonly ClipName[] = ['idle', 'idle2', 'walk', 'run', 'fly', 'sit', 'floor'];
 
 /**
@@ -403,11 +405,16 @@ export class Person {
     }
     for (const [name, weight] of over) playing.set(name, (playing.get(name) ?? 0) + weight * share);
     for (const [name, action] of this.actions)
-      if (!playing.has(name) && action.isRunning()) action.stop();
+      // Scheduled, not running: a pose held with its clock stopped is not "running".
+      if (!playing.has(name) && action.isScheduled()) action.stop();
     for (const [name, weight] of playing) {
       const action = this.action(name);
       if (!action) continue;
-      if (!action.isRunning()) action.play();
+      if (!action.isScheduled()) {
+        action.play();
+        // Stopping an action winds it back; the flinch is held a little way into its clip.
+        if (name === 'oops') action.time = OOPS_MOMENT;
+      }
       // Asked for calm, a gesture is shown as one telling moment of its clip.
       if (calm && over.has(name) && name !== 'oops')
         action.time = action.getClip().duration * CALM_MOMENT;
@@ -427,7 +434,7 @@ export class Person {
     // The flinch is held as a pose: looped, it would look like being hit again and again.
     if (name === 'oops') {
       action.timeScale = 0;
-      action.time = 0.25;
+      action.time = OOPS_MOMENT;
     }
     this.actions.set(name, action);
     return action;
