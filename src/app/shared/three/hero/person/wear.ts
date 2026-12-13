@@ -16,7 +16,6 @@ import {
 } from 'three';
 import type { Kit } from '../../toy-kit';
 import { leafGeometry } from './gear';
-import type { HairFit } from './hair';
 import { capsule, type Cover, HEAD, onHead, puffyStar, scalp, strand } from './shapes';
 
 const GOLD = { color: '#f2c14e', metalness: 0.65, roughness: 0.28 } as const;
@@ -137,6 +136,14 @@ export const HAT_COVER: Partial<Record<AvatarHat, Cover>> = {
   beanie: [0.4, 0.0, 0.12],
   wizard: [0.46, 0.3, 0.38],
 };
+
+/** How the hair sits, so a hat can sit on top of it. */
+export interface HairFit {
+  /** How high above the head's centre the hair reaches. */
+  readonly top: number;
+  /** How much bigger than the bare head a hat has to be to sit over it. */
+  readonly grow: number;
+}
 
 /**
  * The hat, in head space, sitting on the hair (`fit` says how high and how much the hair

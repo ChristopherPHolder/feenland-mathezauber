@@ -7,11 +7,24 @@ import {
   type AvatarSpec,
   startingAvatar,
 } from '@feenland/ui';
+import { readFile } from 'node:fs/promises';
 import { Box3, Mesh, Vector3 } from 'three';
-import { describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { Kit } from '../toy-kit';
 import { buildHero, buildRider, type HeroGesture, type HeroModel } from './hero';
 import { buildPerson } from './person/person';
+import { type AvatarKit, parseAvatarKit, provideAvatarKit } from './rig/avatar-kit';
+
+/** The kit as the app serves it, read from disk: the heroes below are built from it. */
+let parts: AvatarKit;
+beforeAll(async () => {
+  const file = await readFile('public/models/avatar/kit.glb');
+  // A buffer of this realm: the loader tells bytes from text with `instanceof ArrayBuffer`.
+  const bytes = new ArrayBuffer(file.byteLength);
+  new Uint8Array(bytes).set(file);
+  parts = await parseAvatarKit(bytes);
+  provideAvatarKit(parts);
+});
 
 function box(hero: HeroModel) {
   hero.root.updateMatrixWorld(true);
@@ -63,11 +76,11 @@ describe('The hero in 3D', () => {
     for (const kind of AVATAR_KINDS) {
       const start = startingAvatar('girl', kind);
       for (const hair of AVATAR_HAIRS)
-        expect(() => buildPerson(kit, { ...start, hair })).not.toThrow();
+        expect(() => buildPerson(kit, parts, { ...start, hair })).not.toThrow();
       for (const top of AVATAR_TOPS)
-        expect(() => buildPerson(kit, { ...start, top })).not.toThrow();
+        expect(() => buildPerson(kit, parts, { ...start, top })).not.toThrow();
       for (const hat of AVATAR_HATS)
-        expect(() => buildPerson(kit, { ...start, hat })).not.toThrow();
+        expect(() => buildPerson(kit, parts, { ...start, hat })).not.toThrow();
     }
     kit.dispose();
   });
@@ -101,6 +114,28 @@ describe('The hero in 3D', () => {
     const withDragon = meshes();
     hero.dispose();
     expect(meshes()).toBeLessThan(withDragon);
+    kit.dispose();
+  });
+
+  it('comes all the way back from a flinch', () => {
+    const kit = new Kit();
+    const person = buildPerson(kit, parts, startingAvatar('boy', 'rider'));
+    const pose = () => {
+      person.body.updateMatrixWorld(true);
+      const at: number[] = [];
+      person.body.traverse((object) => at.push(...object.matrixWorld.elements));
+      return at.map((value) => value.toFixed(4)).join();
+    };
+    person.update(0, true);
+    const rest = pose();
+    person.blend({ oops: 1 });
+    person.update(0, true);
+    expect(pose()).not.toBe(rest);
+    // The flinch is held with its clock stopped; it must still be dropped when it is over.
+    person.blend({});
+    person.update(0, true);
+    expect(pose()).toBe(rest);
+    person.dispose();
     kit.dispose();
   });
 
@@ -154,7 +189,7 @@ describe('The hero in 3D', () => {
         star = object.getWorldPosition(new Vector3());
     });
     // The wand's star is up at the chest, not down by the knees.
-    expect(star!.y).toBeGreaterThan(0.75);
+    expect(star!.y).toBeGreaterThan(0.6);
     kit.dispose();
   });
 });

@@ -21,10 +21,10 @@ import {
   AVATAR_HATS,
   AVATAR_HELD,
   AVATAR_KINDS,
-  AVATAR_SHOES,
   AVATAR_TOPS,
   AVATAR_WINGS,
   type AvatarFigure,
+  type AvatarShoes,
   type AvatarSpec,
   EYE_COLOURS,
   HAIR_COLOURS,
@@ -40,6 +40,9 @@ import type { AvatarFraming } from '../../../shared/three/hero/avatar-render';
 import { ThreeStage, type WorldLoader } from '../../../shared/three/three-stage';
 import { type AvatarMessageKey, avatarText } from './avatar-messages';
 import type { StandFocus, StandState } from './avatar-stand-world';
+
+/** The shoes the avatar kit has: its legs come with boots, plain or with a leaf cuff. */
+const KIT_SHOES: readonly AvatarShoes[] = ['boots', 'leafBoots'];
 
 type Tab = 'who' | 'face' | 'hair' | 'top' | 'bottom' | 'shoes' | 'gear' | 'hat' | 'pet';
 
@@ -360,10 +363,11 @@ export class AvatarCreator {
           this.cards(
             'shoes',
             'shoesTitle',
-            AVATAR_SHOES.map((shoes) => ({
+            KIT_SHOES.map((shoes) => ({
               id: shoes,
               key: `shoes${capital(shoes)}` as AvatarMessageKey,
-              checked: spec.shoes === shoes,
+              // An avatar saved with trainers or slippers wears the plain boots.
+              checked: (spec.shoes === 'leafBoots') === (shoes === 'leafBoots'),
               change: { shoes },
             })),
             'feet',

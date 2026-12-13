@@ -52,3 +52,6 @@ Thumbs.db
 # Local browser review captures
 /.impeccable/review/
 .vitest/
+
+# Downloaded art packs the avatar kit is built from (scripts/avatar-kit)
+.cache/

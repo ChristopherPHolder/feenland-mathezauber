@@ -3,8 +3,9 @@ import { Group, type Mesh } from 'three';
 import { DragonModel } from '../dragons/dragon-model';
 import { disposeTree } from '../stage';
 import type { Kit } from '../toy-kit';
-import { buildBuddy, seat } from './person/buddy';
-import { buildPerson, type Person } from './person/person';
+import { buildBuddy } from './person/buddy';
+import { buildPerson, type Person, seat } from './person/person';
+import { type AvatarKit, whenAvatarKit } from './rig/avatar-kit';
 
 /**
  * What the hero does this frame, as a world asks for it: reach for the till, wave hello, cheer
@@ -33,7 +34,10 @@ type Gesture = Required<HeroGesture>;
  *
  * - move `root` round the world and turn it; bob `body`, turn `head`;
  * - say what the hero does with `gesture`, and carry things in `hold` (in front of the −x hand);
- * - call `animate` every frame: it poses the gesture, blinks, flutters the wings.
+ * - call `animate` every frame: it plays the gesture's clips, blinks, flutters the wings.
+ *
+ * The person is a rigged child from the avatar kit (`rig/avatar-kit.ts`). The kit is fetched
+ * once; a hero built before it is here steps into the world as soon as it arrives.
  *
  * A fairy flies on her wings. A dragon rider rides a little cloud with their baby dragon flying
  * beside them. Shapes come from the world's `Kit` and are shared between heroes of one world;
@@ -100,15 +104,20 @@ export function buildRider(kit: Kit, spec: AvatarSpec, scale: number): HeroModel
   return hero;
 }
 
+/** How quickly a gesture comes and goes, in shares a second. */
+const EASE = 5;
+
 export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
-  const person = buildPerson(kit, spec);
   const root = new Group();
-  root.add(person.body);
+  const body = new Group();
+  root.add(body);
+  // The head's extra turn: copied on to the person every frame.
+  const head = new Group();
   const flies = spec.kind === 'fairy';
 
   const hold = new Group();
-  hold.position.set(-0.13, 0.62, 0.26);
-  person.body.add(hold);
+  hold.position.set(0, 0.5, 0.34);
+  body.add(hold);
 
   const cloud = flies ? null : buildCloud(kit);
   if (cloud) root.add(cloud);
@@ -118,56 +127,58 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
     root.add(buddy.root);
   }
 
-  let gesture = REST;
+  // The person is built from the avatar kit, which may still be on its way: until then the
+  // hero is their cloud and dragon (or nothing), and steps in as soon as it is here.
+  let person: Person | null = null;
+  let gone = false;
   let riding = false;
+  const arrive = (parts: AvatarKit) => {
+    if (gone) return;
+    person = buildPerson(kit, parts, spec);
+    body.add(person.body);
+    if (riding) seat(person);
+  };
+  whenAvatarKit(arrive, () => !gone);
+
+  let gesture = REST;
   let cheering = false;
-  const pose = (t: number, calm: boolean) => {
-    const { carry, reach, wave, cheer, shrug } = gesture;
-    const [left, right] = person.arms as [Group, Group];
-    const [leftElbow, rightElbow] = person.elbows as [Group, Group];
+  let last = -1;
+  const shown = { carry: 0, reach: 0, wave: 0, cheer: 0, shrug: 0, walk: 0 };
+  const pose = (one: Person, dt: number, calm: boolean) => {
+    const want = {
+      carry: gesture.carry ? 1 : 0,
+      reach: gesture.reach,
+      wave: gesture.wave,
+      cheer: gesture.cheer,
+      shrug: gesture.shrug,
+      walk: Math.min(1, gesture.speed / 0.6),
+    };
+    const step = calm ? 1 : Math.min(1, dt * EASE);
+    for (const key of Object.keys(shown) as (keyof typeof shown)[])
+      shown[key] += (want[key] - shown[key]) * step;
     if (riding) {
       // Holding on to the mane, or both arms up and waving.
-      person.arms.forEach((arm, index) => {
-        const side = index ? 1 : -1;
-        const waggle = cheer && !calm ? Math.sin(t * 9 + index) * 0.25 * cheer : 0;
-        arm.rotation.set(-0.95 * (1 - cheer), 0, side * (0.2 + cheer * 2.3 + waggle));
-      });
-      for (const elbow of person.elbows) elbow.rotation.x = -0.6 * (1 - cheer) - 0.15;
+      one.base('sit');
+      one.blend({ carry: 1 - shown.cheer, cheer: shown.cheer });
       return;
     }
-    // The −x arm carries, reaches for the till, shrugs or cheers.
-    const busy = Math.min(1, reach + shrug + cheer);
-    if (carry) {
-      left.rotation.set(-0.45, 0, -0.12);
-      leftElbow.rotation.x = -1.05;
-    } else {
-      left.rotation.set(-reach * 0.9, 0, -0.14 - reach * 0.5 - shrug * 0.9 - cheer * 2.5);
-      leftElbow.rotation.x = -0.12 - shrug * 0.9 - reach * 0.25 + busy * 0.05;
-    }
-    // The +x arm waves, shrugs or cheers.
-    const joy = Math.max(wave, cheer);
-    const waggle = calm ? 0 : Math.sin(t * 9) * 0.28 * joy;
-    // A fairy with a wand holds it up in front of her when the hand is free.
-    const wand = person.wandHand ? 1 - Math.min(1, joy + shrug) : 0;
-    right.rotation.x = -shrug * 0.15 - wand * 0.35;
-    right.rotation.z = 0.14 + wave * 2.3 + shrug * 0.9 + cheer * 2.3 + waggle;
-    rightElbow.rotation.x = -0.12 - wave * 0.55 - shrug * 0.9 - wand * 1.1;
-  };
-  // A fairy flying lets her legs trail a little, one knee bent.
-  const dangle = (t: number, calm: boolean) => {
-    if (riding) return;
-    const kick = flies && !calm ? Math.sin(t * 2.4) * 0.08 : 0;
-    person.legs[0]!.rotation.x = flies ? 0.12 + kick : 0;
-    person.legs[1]!.rotation.x = flies ? -0.05 - kick : 0;
-    person.knees[0]!.rotation.x = flies ? 0.35 + kick : 0;
-    person.knees[1]!.rotation.x = flies ? 0.15 : 0;
+    one.base(shown.walk > 0.5 ? 'walk' : 'idle');
+    // The busy hands win over the basket.
+    const busy = Math.min(1, shown.reach + shown.wave + shown.cheer + shown.shrug);
+    one.blend({
+      carry: shown.carry * (1 - busy),
+      reach: shown.reach,
+      wave: shown.wave,
+      cheer: shown.cheer,
+      oops: shown.shrug,
+    });
   };
 
   return {
     kind: spec.kind,
     root,
-    body: person.body,
-    head: person.head,
+    body,
+    head,
     hold,
     cloud,
     flies,
@@ -175,17 +186,18 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
       gesture = { ...REST, ...next };
     },
     animate(t, calm, lively = 0) {
-      pose(t, calm);
-      dangle(t, calm);
-      const look = calm
-        ? { x: 0, y: 0 }
-        : { x: Math.sin(t * 0.37) * 0.4, y: Math.sin(t * 0.23) * 0.25 };
-      person.live(t, calm, Math.max(gesture.cheer, gesture.wave * 0.5), look);
-      // A fairy's quick flutter.
-      const flap = calm ? 0 : 0.32 * Math.sin(t * (14 + 8 * lively));
-      person.wings.forEach((wing, index) => {
-        wing.rotation.y = (index < 2 ? -1 : 1) * (0.45 + flap);
-      });
+      const dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, t - last));
+      last = t;
+      if (person) {
+        pose(person, dt, calm);
+        person.head.quaternion.copy(head.quaternion);
+        person.update(dt, calm, Math.max(gesture.cheer, gesture.wave * 0.5));
+        // A fairy's quick flutter.
+        const flap = calm ? 0 : 0.32 * Math.sin(t * (14 + 8 * lively));
+        person.wings.forEach((wing, index) => {
+          wing.rotation.y = (index < 2 ? -1 : 1) * (0.45 + flap);
+        });
+      }
       if (cloud) {
         cloud.position.y = calm ? 0 : Math.sin(t * 1.7 + 1) * 0.02;
         cloud.rotation.y = calm ? 0 : Math.sin(t * 0.4) * 0.15;
@@ -193,8 +205,8 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
       if (buddy) {
         // The hatchling flies beside the rider's shoulder, bobbing and looking about.
         buddy.root.position.set(
-          0.42 + (calm ? 0 : Math.sin(t * 0.9) * 0.04),
-          0.95 + (calm ? 0 : Math.sin(t * 2.2) * 0.05),
+          0.46 + (calm ? 0 : Math.sin(t * 0.9) * 0.04),
+          0.82 + (calm ? 0 : Math.sin(t * 2.2) * 0.05),
           0.05,
         );
         buddy.root.rotation.y = -0.5;
@@ -208,10 +220,12 @@ export function buildHero(kit: Kit, spec: AvatarSpec): HeroModel {
       riding = true;
       if (cloud) cloud.visible = false;
       if (buddy) buddy.root.visible = false;
-      seat(person);
-      // The seat sits on the root's origin, whatever the rider is scaled to.
+      if (person) seat(person);
     },
     dispose() {
+      gone = true;
+      person?.dispose();
+      person = null;
       if (!buddy) return;
       buddy.root.removeFromParent();
       disposeTree(buddy.root);

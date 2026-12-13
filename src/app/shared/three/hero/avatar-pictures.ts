@@ -50,10 +50,13 @@ export class AvatarPictures {
 
   private load(): Promise<AvatarRenderer | null> {
     this.renderer ??= supportsWebGL(this.document)
-      ? import('./avatar-render').then(
-          (m) => new m.AvatarRenderer(),
-          () => null,
-        )
+      ? Promise.all([import('./avatar-render'), import('./rig/avatar-kit')])
+          .then(async ([render, rig]) => new render.AvatarRenderer(await rig.avatarKit()))
+          .catch(() => {
+            // The kit did not arrive: these pictures stay flat, the next ones ask again.
+            this.renderer = undefined;
+            return null;
+          })
       : Promise.resolve(null);
     return this.renderer;
   }
