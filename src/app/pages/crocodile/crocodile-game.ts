@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
@@ -66,7 +67,7 @@ import { hasCoached, markCoached } from './coach-memory';
 import { Heron } from './heron';
 import { PondScene } from './pond-scene';
 import type { PondFrame } from './pond-frame';
-import { ThreeStage } from '../../shared/three/three-stage';
+import { preloadWorld, ThreeStage } from '../../shared/three/three-stage';
 import { RuleHintCard } from './rule-hint';
 import { lessonSkill, ruleHint } from './rule-hints';
 import { MAX_RETURNS, returnSnack } from './snack-return';
@@ -325,6 +326,11 @@ export class CrocodileGame {
   });
   /** The 3D pond only draws: it gets the round as plain values and loads on demand. */
   protected readonly loadPond = () => import('./pond-world').then((m) => m.PondWorld);
+  /**
+   * Its 2D stand-in looks like an older pond (flat Kiki, boxed number cards), so the board waits
+   * up to this long, in the 3D layout, for the world instead of flashing the flat one first.
+   */
+  protected readonly pondHold = 3000;
   protected readonly pondFrame = computed<PondFrame>(() => {
     const round = this.round();
     const question = this.question();
@@ -368,6 +374,8 @@ export class CrocodileGame {
       this.levelId();
       untracked(() => this.music.play('pond', 0));
     });
+    // The pond's code downloads while the child reads the trick, so it is up when play starts.
+    afterNextRender(() => preloadWorld(this.document, this.loadPond));
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.shake);

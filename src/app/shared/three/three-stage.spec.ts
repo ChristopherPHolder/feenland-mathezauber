@@ -31,6 +31,29 @@ class Harness {
   readonly load: WorldLoader<number> = async () => FakeWorld;
 }
 
+@Component({
+  imports: [ThreeStage],
+  template: `<app-three-stage #stage [world]="load" [state]="1" [hold]="hold"
+    ><p class="flat">2D scene</p></app-three-stage
+  >`,
+})
+class HoldHarness {
+  hold = 3000;
+  /** Resolves only when the test says so, like a world still downloading. */
+  arrive!: (world: typeof FakeWorld) => void;
+  fail!: () => void;
+  readonly load: WorldLoader<number> = () =>
+    new Promise((resolve, reject) => {
+      this.arrive = resolve;
+      this.fail = () => reject(new Error('missing chunk'));
+    });
+}
+
+function fakeWebGL() {
+  vi.stubGlobal('WebGL2RenderingContext', class {});
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext);
+}
+
 describe('ThreeStage', () => {
   afterEach(() => {
     made.length = 0;
@@ -62,5 +85,55 @@ describe('ThreeStage', () => {
     expect(made[0]!.states).toEqual([1, 2]);
     fixture.destroy();
     expect(made[0]!.disposed).toBe(true);
+  });
+
+  describe('with a hold', () => {
+    const fallback = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector<HTMLElement>('.fallback');
+
+    it('hides the 2D fallback from the first frame while the world loads', async () => {
+      fakeWebGL();
+      const fixture = TestBed.createComponent(HoldHarness);
+      fixture.detectChanges();
+      expect(fallback(fixture)?.classList).toContain('is-held');
+      await fixture.whenStable();
+      fixture.componentInstance.arrive(FakeWorld);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fallback(fixture)).toBeNull();
+      expect(made).toHaveLength(1);
+    });
+
+    it('shows the fallback once the hold runs out', async () => {
+      vi.useFakeTimers();
+      try {
+        fakeWebGL();
+        const fixture = TestBed.createComponent(HoldHarness);
+        fixture.detectChanges();
+        expect(fallback(fixture)?.classList).toContain('is-held');
+        await vi.advanceTimersByTimeAsync(3000);
+        fixture.detectChanges();
+        expect(fallback(fixture)?.classList).not.toContain('is-held');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('shows the fallback at once when the world cannot load', async () => {
+      fakeWebGL();
+      const fixture = TestBed.createComponent(HoldHarness);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.componentInstance.fail();
+      await new Promise((settle) => setTimeout(settle));
+      fixture.detectChanges();
+      expect(fallback(fixture)?.classList).not.toContain('is-held');
+    });
+
+    it('never holds where WebGL is missing', () => {
+      const fixture = TestBed.createComponent(HoldHarness);
+      fixture.detectChanges();
+      expect(fallback(fixture)?.classList).not.toContain('is-held');
+    });
   });
 });
