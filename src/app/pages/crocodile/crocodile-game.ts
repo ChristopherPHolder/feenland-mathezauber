@@ -351,6 +351,14 @@ export class CrocodileGame {
     };
   });
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly pondStage = viewChild<ThreeStage<PondFrame>>('pond');
+  /** The pond is on screen and not holding back for the 3D world, so the snack can be read. */
+  private readonly pondShown = computed(() => {
+    const stage = this.pondStage();
+    return !!stage && !stage.holding();
+  });
+  /** The first snack waits, heron and all, until its numbers can be seen. */
+  private snackWaitsForPond = false;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private shake?: ReturnType<typeof setTimeout>;
@@ -373,6 +381,15 @@ export class CrocodileGame {
     effect(() => {
       this.levelId();
       untracked(() => this.music.play('pond', 0));
+    });
+    effect(() => {
+      if (!this.pondShown()) return;
+      untracked(() => {
+        if (!this.snackWaitsForPond) return;
+        this.snackWaitsForPond = false;
+        if (this.started() && this.round().phase === 'ready' && !this.coach())
+          this.beginSnack(true);
+      });
     });
     // The pond's code downloads while the child reads the trick, so it is up when play starts.
     afterNextRender(() => preloadWorld(this.document, this.loadPond));
@@ -462,6 +479,7 @@ export class CrocodileGame {
     this.repeats = 0;
     this.coachedAt = -10;
     this.silentSteal = false;
+    this.snackWaitsForPond = false;
     clearTimeout(this.idleTimer);
     this.started.set(true);
     this.music.hurry(false);
@@ -475,6 +493,11 @@ export class CrocodileGame {
   }
   /** Lets the snack on screen begin: the heron takes off, or the calm pond starts its idle clock. */
   private beginSnack(first = false) {
+    // While the board waits for the 3D pond its numbers are hidden: no countdown yet.
+    if (first && !this.pondShown()) {
+      this.snackWaitsForPond = true;
+      return;
+    }
     if (first && this.timed()) this.callout('heronComing');
     this.launchHeron();
     this.armIdle();

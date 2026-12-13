@@ -282,6 +282,32 @@ describe('the hungry crocodile game', () => {
     expect(pond.querySelector('app-three-stage app-pond-scene')).not.toBeNull();
     expect(pond.querySelectorAll('button[data-side]').length).toBe(3);
   });
+  it('holds the heron while the board waits for the 3D pond, with its numbers hidden', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {});
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext);
+    try {
+      localStorage.setItem(BUBBLE_PACE_KEY, 'normal');
+      const fixture = TestBed.createComponent(CrocodileGame);
+      // A world still downloading on a slow connection.
+      Object.assign(fixture.componentInstance, { loadPond: () => new Promise(() => undefined) });
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(element.querySelector('.board.pond')!.classList).toContain('in-3d');
+      expect(element.querySelector('app-heron')).toBeNull();
+      // The hold runs out: the 2D pond shows its numbers and only now does the heron set off.
+      await vi.advanceTimersByTimeAsync(3000);
+      fixture.detectChanges();
+      expect(element.querySelector('.board.pond')!.classList).not.toContain('in-3d');
+      expect(element.querySelector('app-heron.flying')).not.toBeNull();
+      expect(element.querySelector('.banner')?.textContent).toContain('heron');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it('puts a coin on each golden pad that shows what a first try is worth', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
