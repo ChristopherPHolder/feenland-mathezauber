@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
@@ -66,7 +67,7 @@ import { hasCoached, markCoached } from './coach-memory';
 import { Heron } from './heron';
 import { PondScene } from './pond-scene';
 import type { PondFrame } from './pond-frame';
-import { ThreeStage } from '../../shared/three/three-stage';
+import { preloadWorld, ThreeStage } from '../../shared/three/three-stage';
 import { RuleHintCard } from './rule-hint';
 import { lessonSkill, ruleHint } from './rule-hints';
 import { MAX_RETURNS, returnSnack } from './snack-return';
@@ -325,6 +326,11 @@ export class CrocodileGame {
   });
   /** The 3D pond only draws: it gets the round as plain values and loads on demand. */
   protected readonly loadPond = () => import('./pond-world').then((m) => m.PondWorld);
+  /**
+   * Its 2D stand-in looks like an older pond (flat Kiki, boxed number cards), so the board waits
+   * up to this long, in the 3D layout, for the world instead of flashing the flat one first.
+   */
+  protected readonly pondHold = 3000;
   protected readonly pondFrame = computed<PondFrame>(() => {
     const round = this.round();
     const question = this.question();
@@ -345,6 +351,14 @@ export class CrocodileGame {
     };
   });
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly pondStage = viewChild<ThreeStage<PondFrame>>('pond');
+  /** The pond is on screen and not holding back for the 3D world, so the snack can be read. */
+  private readonly pondShown = computed(() => {
+    const stage = this.pondStage();
+    return !!stage && !stage.holding();
+  });
+  /** The first snack waits, heron and all, until its numbers can be seen. */
+  private snackWaitsForPond = false;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private shake?: ReturnType<typeof setTimeout>;
@@ -368,6 +382,17 @@ export class CrocodileGame {
       this.levelId();
       untracked(() => this.music.play('pond', 0));
     });
+    effect(() => {
+      if (!this.pondShown()) return;
+      untracked(() => {
+        if (!this.snackWaitsForPond) return;
+        this.snackWaitsForPond = false;
+        if (this.started() && this.round().phase === 'ready' && !this.coach())
+          this.beginSnack(true);
+      });
+    });
+    // The pond's code downloads while the child reads the trick, so it is up when play starts.
+    afterNextRender(() => preloadWorld(this.document, this.loadPond));
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.shake);
@@ -454,6 +479,7 @@ export class CrocodileGame {
     this.repeats = 0;
     this.coachedAt = -10;
     this.silentSteal = false;
+    this.snackWaitsForPond = false;
     clearTimeout(this.idleTimer);
     this.started.set(true);
     this.music.hurry(false);
@@ -467,6 +493,11 @@ export class CrocodileGame {
   }
   /** Lets the snack on screen begin: the heron takes off, or the calm pond starts its idle clock. */
   private beginSnack(first = false) {
+    // While the board waits for the 3D pond its numbers are hidden: no countdown yet.
+    if (first && !this.pondShown()) {
+      this.snackWaitsForPond = true;
+      return;
+    }
     if (first && this.timed()) this.callout('heronComing');
     this.launchHeron();
     this.armIdle();
