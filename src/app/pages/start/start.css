@@ -113,8 +113,17 @@ header h1 {
   padding: 6px 4px;
   border: 0;
   background: transparent;
-  color: white;
+  color: var(--ink);
   text-align: center;
+}
+/* Under the player list it lines up with the links beside it. */
+.more .try {
+  margin: 0;
+  text-align: left;
+}
+/* White only over the dark welcome scene; the player list sits on the light page. */
+app-treasure-opening .try {
+  color: white;
 }
 .try strong {
   font-size: 18px;
@@ -125,8 +134,11 @@ header h1 {
   color: inherit;
 }
 .try:focus-visible {
-  outline: 3px solid white;
+  outline: 3px solid var(--focus);
   outline-offset: 5px;
+}
+app-treasure-opening .try:focus-visible {
+  outline-color: white;
 }
 .grown-up-link {
   display: inline-flex;
