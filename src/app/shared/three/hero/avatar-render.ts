@@ -83,8 +83,17 @@ export class AvatarRenderer {
     this.scene.add(sun, rim);
   }
 
-  /** A PNG data URL of the avatar in that framing. */
+  /**
+   * True once the browser took the GL context away (iOS does under memory pressure or with
+   * too many contexts). Nothing drawn then is real: the canvas keeps showing its last picture.
+   */
+  get lost(): boolean {
+    return this.renderer.getContext().isContextLost();
+  }
+
+  /** A PNG data URL of the avatar in that framing; throws once the context is lost. */
   draw(spec: AvatarSpec, framing: AvatarFraming): string {
+    if (this.lost) throw new Error('The avatar renderer lost its GL context');
     const shot = SHOTS[framing];
     // One person is dressed again for every picture: quicker than building a new one.
     if (this.person) this.person.set(spec);
@@ -114,6 +123,8 @@ export class AvatarRenderer {
       buddy.root.removeFromParent();
       disposeTree(buddy.root);
     }
+    // Lost while drawing: the picture is the previous one, not this avatar.
+    if (this.lost) throw new Error('The avatar renderer lost its GL context');
     // Start a fresh kit now and then, so a long session of changes does not pile up shapes.
     if (++this.drawn % 400 === 0) {
       person.dispose();

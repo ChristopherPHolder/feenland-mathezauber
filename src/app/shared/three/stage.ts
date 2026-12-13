@@ -224,6 +224,9 @@ export abstract class Stage {
     this.host.ownerDocument.removeEventListener('visibilitychange', this.onVisibility);
     disposeTree(this.scene);
     this.renderer.dispose();
+    // Hand the GL context back now rather than at garbage collection: iOS Safari drops the
+    // oldest live context when a page holds too many, and that is the avatar picture renderer.
+    this.renderer.forceContextLoss();
   }
 
   private resize(boxWidth = this.canvas.clientWidth, boxHeight = this.canvas.clientHeight) {
