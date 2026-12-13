@@ -437,7 +437,8 @@ export class AvatarCreator {
                   checked: spec.dragon === dragon,
                   change: { dragon },
                 })),
-                'dragon',
+                // The dragon on its own, big enough to tell the families apart.
+                'buddy',
               ),
               this.colours('dragon-colour', 'dragonColourTitle', (dragonColour) => ({
                 dragonColour,
