@@ -91,31 +91,9 @@
   flex: 0 1 1.6em;
   min-width: 0;
 }
-.field-guide {
-  margin: 14px 0 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-surface);
-  background: #3f5f2a;
-  color: #f4fbe9;
-}
-.field-guide h3 {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0 0 6px;
-  font-size: 17px;
-}
-.field-guide h3 span {
-  color: #ffe27a;
-}
+/* The field guide: a sticker per creature, a dark silhouette until it has been counted. */
 .sticker-row {
-  display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .sticker {
   display: grid;
@@ -123,16 +101,16 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #ffffff1f;
-  border: 2px dashed #ffffff66;
+  background: var(--paper-veil);
+  border: 2px dashed var(--brick-border);
   font-size: 21px;
 }
 .sticker:not(.found) app-meadow-critter {
-  filter: brightness(0) opacity(0.35);
+  filter: brightness(0) opacity(0.4);
 }
 .sticker.found {
-  background: #fffaf0;
-  border: 2px solid #ffe27a;
+  background: var(--paper);
+  border: 2px solid var(--success);
 }
 .start-dock {
   position: sticky;
@@ -269,10 +247,6 @@
   .intro-demo {
     max-width: 260px;
   }
-  .field-guide {
-    margin-top: 8px;
-    padding: 8px 14px;
-  }
   .pace {
     margin-top: 6px;
   }
@@ -306,18 +280,10 @@
   .pace {
     margin-top: 8px;
   }
-  .field-guide {
-    margin-top: 8px;
-    padding: 8px 10px;
-  }
   .sticker {
     width: 34px;
     height: 34px;
     font-size: 16px;
-  }
-  .field-guide h3 {
-    margin-bottom: 4px;
-    font-size: 15px;
   }
   .start-dock {
     padding-top: 8px;

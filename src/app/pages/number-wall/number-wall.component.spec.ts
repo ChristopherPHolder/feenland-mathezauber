@@ -158,10 +158,12 @@ describe('Number wall game', () => {
     const radios = [...element.querySelectorAll<HTMLInputElement>('input[name="wall-pace"]')];
     expect(radios).toHaveLength(4);
     expect(radios.find((radio) => radio.checked)?.value).toBe('relaxed');
-    expect(element.querySelector('.pace-choice.selected')?.textContent).toContain('No troll');
+    expect(element.querySelector('.ui-pace-card.is-selected')?.textContent).toContain('No troll');
     radios[3]!.click();
     fixture.detectChanges();
-    expect(element.querySelector('.pace-choice.selected')?.textContent).toMatch(/Troll in 20\ss/);
+    expect(element.querySelector('.ui-pace-card.is-selected')?.textContent).toMatch(
+      /Troll in 20\ss/,
+    );
     expect(JSON.parse(localStorage.getItem('feenland.number-wall.v1')!).pace).toBe('quick');
     // The troll is drawn, never the emoji.
     expect(element.textContent).not.toContain('🧌');

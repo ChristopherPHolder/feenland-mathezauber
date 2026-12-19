@@ -98,13 +98,10 @@
   .intro-grid {
     gap: 8px;
   }
-  .menu-strip {
-    margin: 8px 0 0;
-    padding: 8px 12px;
-  }
   .menu-mini {
-    width: 64px;
-    height: 64px;
+    width: 72px;
+    height: 72px;
+    padding: 4px;
   }
   .pace {
     margin-top: 10px;

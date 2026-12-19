@@ -3,8 +3,8 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { Icon, LevelRow, PaceChooser } from '@feenland/ui';
-import { extrasJoined, finishedLevels } from './drum-band';
+import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { EXTRA_IDS, extrasJoined, finishedLevels } from './drum-band';
 import { DrumBandStrip } from './drum-band-strip';
 import { DrumCalibration } from './drum-calibration';
 import { DrumChart } from './drum-chart';
@@ -42,6 +42,7 @@ export function patternName(
 @Component({
   selector: 'app-drum-intro',
   imports: [
+    CollectionRow,
     LevelRow,
     RouterLink,
     Icon,
@@ -64,6 +65,7 @@ export class DrumIntro {
   /** Drums levels finished so far, and the band extras they brought. */
   protected readonly finished = computed(() => finishedLevels(this.p.progress().completed));
   protected readonly joined = computed(() => extrasJoined(this.finished()));
+  protected readonly bandSize = EXTRA_IDS.length;
   protected readonly total = drumStages.length;
   protected readonly tempos = DRUM_TEMPOS;
   protected readonly levelLinks = drumStages.map((stage, index) => ({

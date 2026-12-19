@@ -52,7 +52,6 @@
   border: 2px solid var(--sun);
 }
 .trick-card h3,
-.room h3,
 .book h3 {
   margin: 0;
   font-size: 15px;
@@ -60,7 +59,6 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.room h3,
 .book h3 {
   color: var(--mine-ink);
 }
@@ -103,25 +101,6 @@
 .start-dock .button {
   margin: 0 auto;
   max-width: 360px;
-}
-.room {
-  margin-top: 10px;
-}
-.room h3 span {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
-}
-.room-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
 }
 .room-slot {
   position: relative;
@@ -317,6 +296,11 @@
     margin-top: 10px;
     padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(#fffdf500, var(--cream) 16px);
+  }
+  /* Twelve shelf spots in two even rows of six. */
+  .room-row {
+    display: grid;
+    grid-template-columns: repeat(6, 34px);
   }
   .room-slot {
     width: 34px;

@@ -76,13 +76,12 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="room" aria-labelledby="room-title">
-        <h3 id="room-title">
-          {{ t('roomTitle') }}
-          <span>{{
-            scores.made() ? t('roomCount', { n: i.format(scores.made()) }) : t('roomEmpty')
-          }}</span>
-        </h3>
+      <ui-collection-row
+        class="room"
+        [heading]="t('roomTitle')"
+        [count]="t('roomCount', { n: i.format(scores.made()) })"
+        [note]="scores.made() ? undefined : t('roomEmpty')"
+      >
         <ul class="room-row">
           @for (kind of treasureKinds; track kind) {
             <li class="room-slot" [class.made]="!!scores.room()[kind]">
@@ -94,7 +93,7 @@
             </li>
           }
         </ul>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().phase === 'complete') {
     <section

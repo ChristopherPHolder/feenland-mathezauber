@@ -90,22 +90,9 @@ h2 {
   color: var(--muted);
   font-size: 15px;
 }
-.gallery,
-.band-collection {
-  margin-top: 18px;
-}
-.gallery h3,
-.band-collection h3 {
-  margin: 0;
-  font-size: 18px;
-}
-.gallery p,
-.band-collection > p {
-  margin: 4px 0 10px;
-  color: var(--muted);
-}
 .gallery ul {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
   gap: 12px;
   margin: 0;

@@ -77,13 +77,12 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="collection" aria-labelledby="collection-title">
-        <h3 id="collection-title">
-          {{ t('collectionTitle') }}
-          <span>{{
-            scores.fireflies() ? t('jarCount', { n: i.format(scores.fireflies()) }) : t('jarEmpty')
-          }}</span>
-        </h3>
+      <ui-collection-row
+        class="collection"
+        [heading]="t('collectionTitle')"
+        [count]="t('jarCount', { n: i.format(scores.fireflies()) })"
+        [note]="scores.fireflies() ? undefined : t('jarEmpty')"
+      >
         <div class="collection-row">
           <svg
             class="jar"
@@ -118,7 +117,7 @@
             }
           </ol>
         </div>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().phase === 'complete') {
     <section

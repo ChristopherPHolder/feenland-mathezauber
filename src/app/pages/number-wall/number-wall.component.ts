@@ -17,7 +17,14 @@ import { ProgressService } from '../../core/progress';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 import { BookTrail } from '../../core/schoolbook/book-trail';
 import { GameHeader } from '../../shared/game-header';
-import { CoachDialog, Icon } from '@feenland/ui';
+import {
+  CoachDialog,
+  CollectionRow,
+  Icon,
+  LevelRow,
+  PaceChooser,
+  type PaceOption,
+} from '@feenland/ui';
 import { saved } from '../../core/saved';
 import { GameAudio } from '../../shared/game-audio';
 import { GameMusic } from '../../shared/game-music';
@@ -90,6 +97,9 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
   imports: [
     RouterLink,
     Icon,
+    LevelRow,
+    PaceChooser,
+    CollectionRow,
     GameHeader,
     WallScene,
     WallPick,
@@ -391,6 +401,17 @@ export class NumberWallComponent {
   protected paceSeconds(pace: Pace): number {
     return trollSeconds(pace, 1) ?? 0;
   }
+  /** The four troll paces as pace-chooser cards: no troll, then slow to quick. */
+  protected readonly paceOptions = computed<readonly PaceOption<Pace>[]>(() =>
+    paces.map((option) => ({
+      id: option,
+      title: this.i.t(this.paceLabel(option)),
+      detail:
+        option === 'relaxed'
+          ? this.i.t('wallPaceUnlimited')
+          : this.t('wallPaceSeconds', { n: this.paceSeconds(option) }),
+    })),
+  );
   protected choosePace(pace: Pace) {
     this.store.setPace(pace);
   }

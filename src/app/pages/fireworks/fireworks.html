@@ -52,11 +52,11 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="book" aria-labelledby="book-title">
-        <h3 id="book-title">
-          {{ t('bookTitle') }}
-          <span>{{ t('bookFound', { n: scores.book().length, total: bookShapes.length }) }}</span>
-        </h3>
+      <ui-collection-row
+        class="book"
+        [heading]="t('bookTitle')"
+        [count]="t('bookFound', { n: scores.book().length, total: bookShapes.length })"
+      >
         <ul>
           @for (shape of bookShapes; track shape) {
             <li
@@ -80,7 +80,7 @@
             </li>
           }
         </ul>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().done) {
     <section

@@ -1,18 +1,14 @@
 /*
  * The level card's lower half: Go shopping is the one big button; under a line, the other
- * ways to play (errands, Shop Day) and the hero's things (shelf, room, piggy bank) sit in
- * two tidy groups.
+ * ways to play (errands, Shop Day), then the hero's things (shelf, room, piggy bank) in the
+ * collection row every game shows under its start button.
  */
 .extras {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px clamp(14px, 3vw, 28px);
   margin-top: 16px;
   padding-top: 14px;
   border-top: 2px dashed #e6cfad;
 }
-.modes h3,
-.things h3 {
+.modes h3 {
   margin: 0 0 8px;
   font-size: 15px;
   color: var(--sky-deep);
@@ -70,21 +66,17 @@
 
 /* The hero's things: the shelf, then the room and the piggy bank side by side. */
 .shelf-line {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.35;
   color: var(--muted);
-}
-.shelf-line strong {
-  margin-right: 4px;
-  color: var(--ink);
 }
 /* One row of twelve at every width: the slots shrink instead of wrapping. */
 .shelf-row {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 34px));
   gap: 4px;
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -137,20 +129,13 @@
   color: var(--pink-deep);
 }
 
-@media (max-width: 720px) {
-  .extras {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 /* Phones: smaller cards, the pictures go, and the help lines stay. */
 @media (max-width: 520px) {
   .extras {
-    gap: 12px;
     margin-top: 12px;
     padding-top: 10px;
   }
-  .modes h3,
-  .things h3 {
+  .modes h3 {
     margin-bottom: 6px;
     font-size: 14px;
   }

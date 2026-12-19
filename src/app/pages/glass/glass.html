@@ -73,8 +73,11 @@
         </button>
       </div>
       @if (scores.gallery().length) {
-        <section class="gallery" aria-labelledby="gallery-title">
-          <h3 id="gallery-title">{{ t('galleryTitle') }}</h3>
+        <ui-collection-row
+          class="gallery"
+          [heading]="t('galleryTitle')"
+          [count]="t('madeCount', { n: scores.made() })"
+        >
           <ul>
             @for (item of gallery(); track item.level) {
               <li>
@@ -89,8 +92,7 @@
               </li>
             }
           </ul>
-          <p class="gallery-count">{{ t('madeCount', { n: scores.made() }) }}</p>
-        </section>
+        </ui-collection-row>
       }
     </section>
   } @else if (round().complete) {

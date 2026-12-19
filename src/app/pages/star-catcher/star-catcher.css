@@ -128,48 +128,26 @@
   .outcome {
     grid-template-columns: 1fr;
   }
-  .collection ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .panel {
     padding: 18px;
   }
 }
 
-/* The night-sky collection: one little picture per level, finished ones shining */
-.collection {
-  margin: 16px 0 0;
-}
-.collection h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-.collection h3 span {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 400;
-}
+/* The night-sky collection: one little patch of sky per level, finished ones shining */
 .collection ul {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 10px;
-  list-style: none;
-  border-radius: var(--radius-surface);
-  background: #0b1440;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
 }
 .collection li {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 4px;
+  min-width: 0;
+  padding: 6px 3px;
   border-radius: 12px;
+  background: #0b1440;
   text-align: center;
 }
 .collection app-star-picture {

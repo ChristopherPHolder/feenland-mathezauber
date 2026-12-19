@@ -58,13 +58,16 @@
           </span>
         </ng-template>
       </ui-pace-chooser>
-      <section class="field-guide" aria-labelledby="guide-title">
-        <h3 id="guide-title">
-          {{ t('guideTitle') }}
-          <span>{{
-            t('guideProgress', { n: scores.stickers().length, total: stickers.length })
-          }}</span>
-        </h3>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="field-guide"
+        [heading]="t('guideTitle')"
+        [count]="t('guideProgress', { n: scores.stickers().length, total: stickers.length })"
+      >
         <ul class="sticker-row">
           @for (kind of stickers; track kind) {
             <li class="sticker" [class.found]="(scores.seen()[kind] ?? 0) > 0">
@@ -76,12 +79,7 @@
           }
         </ul>
         <p class="sr-only">{{ t('guideHelp') }}</p>
-      </section>
-      <div class="start-dock">
-        <button class="button primary" type="button" (click)="play()">
-          {{ t('start') }}<ui-icon kind="arrow" />
-        </button>
-      </div>
+      </ui-collection-row>
     </section>
   } @else if (round().complete) {
     <section

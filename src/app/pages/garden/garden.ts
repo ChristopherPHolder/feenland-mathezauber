@@ -15,6 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
+  CollectionRow,
   Icon,
   LevelRow,
   NumberPad,
@@ -151,6 +152,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
 @Component({
   selector: 'app-garden',
   imports: [
+    CollectionRow,
     LevelRow,
     LevelWinnings,
     RouterLink,

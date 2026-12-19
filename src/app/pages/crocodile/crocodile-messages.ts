@@ -67,6 +67,7 @@ const en = {
   scoreLabel: 'Points',
   snackBar: 'Snacks eaten',
   hats: 'Kiki’s hats',
+  hatsCount: '{n} of {total} hats',
   hatsHelp:
     'Every level hides a hat. Earn two stars there to win it, then tap a hat to put it on Kiki.',
   hatUnlockedTitle: 'New hat for Kiki!',
@@ -179,6 +180,7 @@ const de: Messages = {
   scoreLabel: 'Punkte',
   snackBar: 'Gefressene Häppchen',
   hats: 'Kikis Hüte',
+  hatsCount: '{n} von {total} Hüten',
   hatsHelp:
     'In jeder Stufe wartet ein Hut. Hol dort zwei Sterne, dann gehört er Kiki. Tippe auf einen Hut, und sie setzt ihn auf.',
   hatUnlockedTitle: 'Neuer Hut für Kiki!',
@@ -288,6 +290,7 @@ const es: Messages = {
   scoreLabel: 'Puntos',
   snackBar: 'Bocados comidos',
   hats: 'Los sombreros de Kiki',
+  hatsCount: '{n} de {total} sombreros',
   hatsHelp:
     'Cada nivel esconde un sombrero. Consigue dos estrellas allí para ganarlo y toca un sombrero para ponérselo a Kiki.',
   hatUnlockedTitle: '¡Sombrero nuevo para Kiki!',
@@ -398,6 +401,7 @@ const fr: Messages = {
   scoreLabel: 'Points',
   snackBar: 'Collations mangées',
   hats: 'Les chapeaux de Kiki',
+  hatsCount: '{n} chapeaux sur {total}',
   hatsHelp:
     'Chaque niveau cache un chapeau. Gagne deux étoiles pour l’avoir, puis touche un chapeau pour le mettre à Kiki.',
   hatUnlockedTitle: 'Nouveau chapeau pour Kiki !',

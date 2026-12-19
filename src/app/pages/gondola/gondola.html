@@ -74,20 +74,19 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="village" aria-labelledby="village-title">
-        <h3 id="village-title">
-          {{ t('villageTitle') }}
-          <span>{{
-            scores.village()
-              ? t('villageCount', {
-                  n: scores.village(),
-                  total: total,
-                  stars: villageStarTotal(),
-                  max: total * 3,
-                })
-              : t('villageEmpty')
-          }}</span>
-        </h3>
+      <ui-collection-row
+        class="village"
+        [heading]="t('villageTitle')"
+        [count]="
+          t('villageCount', {
+            n: scores.village(),
+            total: total,
+            stars: villageStarTotal(),
+            max: total * 3,
+          })
+        "
+        [note]="scores.village() ? undefined : t('villageEmpty')"
+      >
         <ol class="village-row" aria-hidden="true">
           @for (slot of villageSlots; track slot) {
             <li
@@ -115,7 +114,7 @@
             </li>
           }
         </ol>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().phase === 'complete') {
     <section

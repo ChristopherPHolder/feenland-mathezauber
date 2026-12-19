@@ -86,8 +86,13 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <div class="friends-strip">
-        <ul class="friend-row" [attr.aria-label]="t('friendsTitle')">
+      <ui-collection-row
+        class="friends-strip"
+        [heading]="t('friendsTitle')"
+        [count]="t('friendsProgress', { n: scores.joined().length })"
+        [note]="t('friendsHelp')"
+      >
+        <ul class="friend-row">
           @for (friend of friends; track friend) {
             <li [class.away]="!scores.joined().includes(friend)">
               <app-picnic-face [kind]="friend" />
@@ -97,11 +102,7 @@
             </li>
           }
         </ul>
-        <p>
-          <strong>{{ t('friendsProgress', { n: scores.joined().length }) }}</strong>
-          <span>{{ t('friendsHelp') }}</span>
-        </p>
-      </div>
+      </ui-collection-row>
     </section>
   } @else if (round().complete) {
     <section

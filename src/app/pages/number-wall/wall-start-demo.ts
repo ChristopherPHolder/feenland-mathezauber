@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
+import { FilmControls } from '@feenland/ui';
 import { demoFilm } from '../../shared/demo-film';
 
 /**
@@ -56,6 +57,7 @@ const FILMS: Readonly<Record<WallDemoKind, Film>> = {
  */
 @Component({
   selector: 'app-wall-start-demo',
+  imports: [FilmControls],
   template: `
     <div class="film" [attr.data-kind]="kind()" [attr.data-step]="step()" aria-hidden="true">
       <div class="wall">
@@ -87,28 +89,15 @@ const FILMS: Readonly<Record<WallDemoKind, Film>> = {
       </svg>
     </div>
     <p class="caption" aria-hidden="true">{{ i.t(caption()) }}</p>
-    <div class="controls">
-      <ol class="steps" aria-hidden="true">
-        @for (n of shots(); track n) {
-          <li [class.on]="step() === n" [class.done]="step() > n">{{ n }}</li>
-        }
-      </ol>
-      <button
-        type="button"
-        class="replay"
-        [attr.aria-label]="i.t(playing() ? 'wallDemoPause' : 'wallDemoReplay')"
-        [title]="i.t(playing() ? 'wallDemoPause' : 'wallDemoReplay')"
-        (click)="toggle()"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          @if (playing()) {
-            <path d="M8 5v14M16 5v14" />
-          } @else {
-            <path d="M7 4v16l13-8z" />
-          }
-        </svg>
-      </button>
-    </div>
+    <ui-film-controls
+      class="controls"
+      [count]="shots()"
+      [current]="step()"
+      [playing]="playing()"
+      [playLabel]="i.t('wallDemoReplay')"
+      [pauseLabel]="i.t('wallDemoPause')"
+      (toggle)="toggle()"
+    />
     <p class="sr-only">{{ i.t(film().summary) }}</p>
   `,
   styleUrl: './wall-start-demo.css',
@@ -124,9 +113,7 @@ export class WallStartDemo {
     () => this.film().captions[this.step()] ?? this.film().captions[0]!,
   );
   /** One numbered dot per shot after the opening rest. */
-  protected readonly shots = computed(() =>
-    Array.from({ length: this.film().steps.length - 1 }, (_, index) => index + 1),
-  );
+  protected readonly shots = computed(() => this.film().steps.length - 1);
 
   constructor() {
     // A new level on the start screen can bring another film: play it from the start.

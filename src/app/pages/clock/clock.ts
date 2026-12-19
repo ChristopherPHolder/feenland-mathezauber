@@ -15,6 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
+  CollectionRow,
   Icon,
   LevelRow,
   NumberPad,
@@ -155,6 +156,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-clock',
   imports: [
+    CollectionRow,
     LevelRow,
     LevelWinnings,
     RouterLink,

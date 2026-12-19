@@ -91,42 +91,15 @@
   margin: 0 auto;
   max-width: 360px;
 }
-/* The friends who joined, under Start: decoration a child may scroll to. */
-.friends-strip {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 8px 0 4px;
-  padding: 10px 14px;
-  border-radius: var(--radius-surface);
-  background: #fff4cf;
-  border: 2px solid #f0d27a;
-}
-.friend-row {
-  display: grid;
-  grid-template-columns: repeat(6, 28px);
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+/* The friends who joined, in the collection row under Start. */
 .friend-row app-picnic-face {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
 }
+/* A friend still to come is a soft shadow, like the other games' empty slots. */
 .friend-row .away app-picnic-face {
-  filter: grayscale(1) brightness(1.6);
-  opacity: 0.45;
-}
-.friends-strip p {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  line-height: 1.35;
-}
-.friends-strip strong {
-  font-size: 18px;
-  color: var(--amber-ink);
+  filter: brightness(0);
+  opacity: 0.16;
 }
 
 /* Outcome */
@@ -288,12 +261,9 @@
   .intro .start-dock {
     padding-top: 10px;
   }
-  .friend-row {
-    grid-template-columns: repeat(6, 22px);
-  }
   .friend-row app-picnic-face {
-    width: 22px;
-    height: 22px;
+    width: 30px;
+    height: 30px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

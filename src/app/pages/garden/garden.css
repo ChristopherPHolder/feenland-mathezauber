@@ -59,16 +59,12 @@
   background: var(--warm-ground);
   border: 2px solid var(--sun);
 }
-.trick-card h3,
-.collection h3 {
+.trick-card h3 {
   margin: 0;
   font-size: 15px;
   color: var(--amber-ink);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-.collection h3 {
-  color: var(--garden-ink);
 }
 .trick-card p {
   margin: 6px 0 0;
@@ -106,22 +102,10 @@
   max-width: 360px;
   margin: 0 auto;
 }
-.collection {
-  margin-top: 6px;
-}
-.collection h3 span {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
-}
 .collection-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
 }
 .jar {
   flex: none;
@@ -147,17 +131,18 @@
 .jar.is-filled .spark {
   fill: #e8a400;
 }
+/* Thirteen lanterns on one row beside the jar; on a phone they shrink to fit. */
 .lantern-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(13, minmax(0, 24px));
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .lantern {
-  width: 24px;
-  height: 32px;
+  aspect-ratio: 3 / 4;
 }
 .lantern svg {
   display: block;
@@ -170,14 +155,13 @@
   stroke-linecap: round;
 }
 .lantern .pane {
-  stroke-dasharray: 3 2.5;
+  fill: var(--paper);
 }
 .lantern.is-lit svg {
   stroke: var(--ink);
 }
 .lantern.is-lit .pane {
   fill: #ffe9a8;
-  stroke-dasharray: none;
 }
 .lantern.is-lit .cap,
 .lantern.is-lit .foot {
@@ -350,13 +334,8 @@
   .outcome-art {
     aspect-ratio: 8 / 5.4;
   }
-  /* Thirteen lanterns in one row beside the jar. */
   .lantern-row {
     gap: 4px;
-  }
-  .lantern {
-    width: 18px;
-    height: 24px;
   }
 }
 /* A phone on its side: film and choices side by side, Start always in reach. */

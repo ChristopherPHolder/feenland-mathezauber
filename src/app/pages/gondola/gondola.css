@@ -62,16 +62,12 @@
   background: var(--warm-ground);
   border: 2px solid var(--sun);
 }
-.trick-card h3,
-.village h3 {
+.trick-card h3 {
   margin: 0;
   font-size: 15px;
   color: var(--amber-ink);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-.village h3 {
-  color: var(--sky-deep);
 }
 .trick-card p {
   margin: 6px 0 0;
@@ -84,41 +80,26 @@
   letter-spacing: 0;
   color: var(--sky-deep);
 }
-.village {
-  margin-top: 4px;
-}
-.village h3 span {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
-}
+/* Twelve houses on one row; on a phone they shrink to fit instead of wrapping. */
 .village-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 30px));
+  gap: 6px;
 }
 .house-slot {
-  width: 30px;
-  height: 37px;
+  aspect-ratio: 24 / 30;
 }
 .house-slot svg {
+  display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: #9bb3cc;
+  fill: var(--paper);
+  stroke: #b7c8d9;
   stroke-width: 1.8;
-  stroke-dasharray: 3 2;
 }
 .house-slot.built svg {
   fill: var(--sun);
   stroke: var(--amber-ink);
-  stroke-dasharray: none;
 }
 /* Each building wears its level's best stars; three raise a flag, so replays are worth it. */
 .house-slot .house-star {

@@ -53,13 +53,16 @@
           </ui-pace-chooser>
         </div>
       </div>
-      <section class="collection" aria-labelledby="collection-title">
-        <h3 id="collection-title">
-          {{ t('collectionTitle') }}
-          <span>{{
-            t('collectionCount', { n: collection().length, total: allConstellations.length })
-          }}</span>
-        </h3>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="collection"
+        [heading]="t('collectionTitle')"
+        [count]="t('collectionCount', { n: collection().length, total: allConstellations.length })"
+      >
         <ul>
           @for (id of allConstellations; track id) {
             <li
@@ -71,12 +74,7 @@
             </li>
           }
         </ul>
-      </section>
-      <div class="start-dock">
-        <button class="button primary" type="button" (click)="play()">
-          {{ t('start') }}<ui-icon kind="arrow" />
-        </button>
-      </div>
+      </ui-collection-row>
     </section>
   } @else if (finished()) {
     <section

@@ -91,24 +91,9 @@ p {
 }
 
 /* The firework book: one strip of small shapes, under Start: it shows, it asks nothing */
-.book {
-  margin-top: 8px;
-}
-.book h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin: 0 0 6px;
-  font-size: 18px;
-}
-.book h3 span {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
-}
 .book ul {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 4px;
   margin: 0;

@@ -103,41 +103,37 @@
             </button>
           </div>
         </section>
-        <section class="things" aria-labelledby="things-title">
-          <h3 id="things-title">{{ t('thingsTitle') }}</h3>
-          <div class="shelf">
-            <p class="shelf-line">
-              <strong>{{ t('shelfTitle') }}</strong>
-              {{
-                scores.shelf().length
-                  ? t('shelfCount', { n: scores.shelf().length, total: goodsTotal })
-                  : t('shelfEmpty')
-              }}
-            </p>
-            <ol class="shelf-row" [attr.aria-label]="t('shelfTitle')">
-              @for (good of shelfSlots; track good) {
-                <li class="shelf-slot" [class.owned]="scores.shelf().includes(good)">
-                  @if (scores.shelf().includes(good)) {
-                    <span aria-hidden="true">{{ emoji[good] }}</span>
-                    <span class="sr-only">{{ goodLabel(good) }}</span>
-                  } @else {
-                    <span aria-hidden="true">?</span>
-                  }
-                </li>
-              }
-            </ol>
-          </div>
-          <div class="thing-links">
-            <a
-              class="room-tile"
-              routerLink="/adventure/market-room"
-              [queryParams]="{ from: levelId() }"
-              ><ui-icon kind="home" /><span>{{ roomT('roomOpen') }}</span></a
-            >
-            <app-market-piggy class="piggy" />
-          </div>
-        </section>
       </div>
+      <ui-collection-row
+        class="things"
+        [heading]="t('thingsTitle')"
+        [count]="t('shelfCount', { n: scores.shelf().length, total: goodsTotal })"
+      >
+        <ol class="shelf-row" [attr.aria-label]="t('shelfTitle')">
+          @for (good of shelfSlots; track good) {
+            <li class="shelf-slot" [class.owned]="scores.shelf().includes(good)">
+              @if (scores.shelf().includes(good)) {
+                <span aria-hidden="true">{{ emoji[good] }}</span>
+                <span class="sr-only">{{ goodLabel(good) }}</span>
+              } @else {
+                <span aria-hidden="true">?</span>
+              }
+            </li>
+          }
+        </ol>
+        @if (!scores.shelf().length) {
+          <p class="shelf-line">{{ t('shelfEmpty') }}</p>
+        }
+        <div class="thing-links">
+          <a
+            class="room-tile"
+            routerLink="/adventure/market-room"
+            [queryParams]="{ from: levelId() }"
+            ><ui-icon kind="home" /><span>{{ roomT('roomOpen') }}</span></a
+          >
+          <app-market-piggy class="piggy" />
+        </div>
+      </ui-collection-row>
     </section>
   } @else if (!started()) {
     <app-market-basket (checkout)="checkout($event)" (leave)="leaveFreeTrip()" />

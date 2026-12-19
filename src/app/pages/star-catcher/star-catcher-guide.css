@@ -161,20 +161,12 @@
   .trick-card .example {
     font-size: 18px;
   }
-  .collection {
-    margin-top: 10px;
-  }
-  .collection h3 {
-    font-size: 16px;
-    margin-bottom: 4px;
-  }
   .collection ul {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 2px;
-    padding: 6px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
   }
   .collection li {
-    padding: 2px;
+    padding: 3px;
   }
   .picture-name {
     position: absolute;
@@ -195,11 +187,6 @@
   }
 }
 
-/* The collection is one strip of small pictures on every screen. */
-.collection ul {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 4px;
-}
 .collection app-star-picture {
   width: min(100%, 52px);
 }
