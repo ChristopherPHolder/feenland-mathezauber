@@ -14,7 +14,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  NumberPad,
+  PaceChooser,
+  RewardBurst,
+  RewardBurstKind,
+} from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
@@ -156,6 +163,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     NgOptimizedImage,
     RouterLink,
     Icon,
+    PaceChooser,
     NumberPad,
     RewardBurst,
     CoachDialog,
@@ -532,6 +540,16 @@ export class Market {
   protected moneyName(value: Denomination) {
     return this.t(isNote(value) ? 'note' : 'coin', { value: this.money(value) });
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
   protected paceSeconds(pace: MarketPace) {
     return MARKET_PACES.find((item) => item.id === pace)!.seconds;
   }

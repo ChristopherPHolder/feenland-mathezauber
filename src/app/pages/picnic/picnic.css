@@ -100,72 +100,15 @@
   font-weight: 600;
 }
 .pace {
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
-}
-.pace legend {
-  font-size: 20px;
-  font-weight: 600;
-  padding: 0;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 8px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
-.pace-choice strong {
-  font-size: 18px;
-}
-.pace-choice span {
-  font-size: 14px;
-  line-height: 1.4;
+  margin-top: 16px;
 }
 .pace-icon {
-  width: 44px;
-  height: 26px;
   fill: #3a2a20;
 }
 .pace-leaf {
   fill: #7cc25a;
   stroke: #3f7d2c;
   stroke-width: 1.5;
-}
-.pace-rule {
-  color: var(--muted);
 }
 .start-dock {
   position: sticky;
@@ -383,22 +326,6 @@
   }
   .pace {
     margin-top: 8px;
-  }
-  .pace legend {
-    font-size: 17px;
-  }
-  .pace-options {
-    gap: 6px;
-  }
-  .pace-choice {
-    padding: 8px 4px;
-  }
-  .pace-choice strong {
-    font-size: 14px;
-  }
-  .pace-choice span,
-  .pace-rule {
-    display: none;
   }
   .intro .level-strip {
     margin-bottom: 8px;

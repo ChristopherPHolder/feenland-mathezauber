@@ -94,62 +94,7 @@
   color: var(--violet);
 }
 .pace {
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
-}
-.pace legend {
-  font-size: 20px;
-  font-weight: 600;
-  padding: 0;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 14px 8px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
-.pace-choice strong {
-  font-size: 18px;
-}
-.pace-choice span {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.pace-rule {
-  color: var(--muted);
+  margin-top: 18px;
 }
 .start-dock {
   position: sticky;
@@ -229,9 +174,6 @@
     padding: 0;
     font-size: 18px;
   }
-  .pace-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .panel {
     padding: 18px;
   }
@@ -293,8 +235,9 @@
 }
 .pace-art {
   position: relative;
-  width: 44px;
-  height: 34px;
+  width: 40px;
+  max-width: 100%;
+  height: 30px;
   border-radius: 10px;
   background: linear-gradient(#0b1440, #2a3a7c);
   overflow: hidden;
@@ -346,7 +289,7 @@
   border: 2px solid var(--sun);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pace-choice.selected .pace-star {
+  .pace-art.is-selected .pace-star {
     animation: pace-fall 1.6s ease-in infinite;
   }
   .pace-art[data-pace='off'] .pace-star {

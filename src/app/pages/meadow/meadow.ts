@@ -13,7 +13,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  NumberPad,
+  PaceChooser,
+  RewardBurst,
+  RewardBurstKind,
+} from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -161,6 +168,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
     MeadowCritter,
     MeadowDemo,
     MeadowScene,
+    PaceChooser,
   ],
   providers: [GameMusic, MeadowSounds],
   templateUrl: './meadow.html',
@@ -361,6 +369,17 @@ export class Meadow {
   protected levelKey(stage: number) {
     return `meadow${stage}` as MessageKey;
   }
+
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceWaits')
+          : this.t('paceSeconds', { n: this.i.format(this.paceSeconds(option.id)) }),
+    })),
+  );
 
   protected paceSeconds(pace: MeadowPace) {
     return MEADOW_PACES.find((option) => option.id === pace)?.gap ?? 0;

@@ -22,7 +22,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon } from '@feenland/ui';
+import { Icon, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -161,6 +161,7 @@ const NO_COUNTERS: Counters = {
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     GameHeader,
     ThreeStage,
     BakeryTray,
@@ -574,9 +575,23 @@ export class Bakery {
   protected tipKey(stage: number) {
     return `tip${stage}` as BakeryMessageKey;
   }
-  protected paceSeconds(pace: BakeryPace) {
-    return ovenSeconds(pace, { rows: 6, cols: 7 }, this.stage().cut, this.stage().recall);
-  }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', {
+              n: ovenSeconds(
+                option.id,
+                { rows: 6, cols: 7 },
+                this.stage().cut,
+                this.stage().recall,
+              ),
+            }),
+    })),
+  );
 
   protected selectPace(pace: BakeryPace) {
     this.pace.set(pace);

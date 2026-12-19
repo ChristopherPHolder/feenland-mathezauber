@@ -13,7 +13,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, RewardBurst, RewardBurstKind, StackedFraction } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  PaceChooser,
+  RewardBurst,
+  RewardBurstKind,
+  StackedFraction,
+} from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
@@ -185,6 +192,7 @@ export function segments(
     PicnicDemo,
     PicnicFace,
     PicnicFood,
+    PaceChooser,
   ],
   providers: [GameMusic, PicnicSounds],
   templateUrl: './picnic.html',
@@ -654,6 +662,17 @@ export class Picnic {
   protected tipKey(stage: number) {
     return `tip${stage}` as PicnicMessageKey;
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
+
   protected paceSeconds(pace: PicnicPace) {
     return antSeconds(pace, this.round().tasks[0]);
   }

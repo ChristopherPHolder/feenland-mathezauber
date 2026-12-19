@@ -92,7 +92,7 @@ describe('Picnic', () => {
     expect(host.querySelectorAll('.level-pill')).toHaveLength(12);
     expect(host.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('1');
     expect(host.querySelector('app-picnic-demo')).not.toBeNull();
-    expect(host.querySelectorAll('.pace-choice input')).toHaveLength(4);
+    expect(host.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
     expect(host.querySelectorAll('.friend-row li')).toHaveLength(12);
   });
 

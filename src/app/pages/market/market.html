@@ -44,39 +44,27 @@
             </h3>
             <p>{{ t(stage().skill) }}</p>
           </div>
-          <fieldset class="pace" aria-describedby="pace-help">
-            <legend>{{ t('paceTitle') }}</legend>
-            <p id="pace-help" class="pace-help">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-            <div class="pace-options">
-              @for (option of paces; track option.id; let index = $index) {
-                <label class="pace-choice" [class.selected]="pace() === option.id">
-                  <input
-                    type="radio"
-                    name="market-pace"
-                    [value]="option.id"
-                    [checked]="pace() === option.id"
-                    (change)="selectPace(option.id)"
-                  />
-                  <svg class="pace-art" viewBox="0 0 64 36" aria-hidden="true">
-                    <path class="hill" d="M0 36q32-14 64 0z" />
-                    <circle
-                      class="sun"
-                      [class.setting]="index > 0"
-                      cx="32"
-                      [attr.cy]="option.id === 'off' ? 12 : 14 + index * 5"
-                      r="9"
-                    />
-                  </svg>
-                  <strong>{{ t(option.label) }}</strong>
-                  <span class="pace-time">{{
-                    option.id === 'off'
-                      ? t('paceUnlimited')
-                      : t('paceSeconds', { n: paceSeconds(option.id) })
-                  }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
+          <ui-pace-chooser
+            name="market-pace"
+            [heading]="t('paceTitle')"
+            [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+            [options]="paceOptions()"
+            [value]="pace()"
+            (valueChange)="selectPace($event)"
+          >
+            <ng-template let-option let-index="index">
+              <svg class="pace-art" viewBox="0 0 64 36">
+                <path class="hill" d="M0 36q32-14 64 0z" />
+                <circle
+                  class="sun"
+                  [class.setting]="index > 0"
+                  cx="32"
+                  [attr.cy]="option.id === 'off' ? 12 : 14 + index * 5"
+                  r="9"
+                />
+              </svg>
+            </ng-template>
+          </ui-pace-chooser>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }

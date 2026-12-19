@@ -25,32 +25,23 @@
       @if (best() > 0) {
         <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
       }
-      <fieldset class="tempo" aria-describedby="drum-tempo-help">
-        <legend>{{ t('tempoTitle') }}</legend>
-        <p id="drum-tempo-help" class="sr-only">{{ t('tempoHelp') }} {{ t('tempoAccess') }}</p>
-        <div class="tempo-options">
-          @for (option of tempos; track option.id) {
-            <label class="tempo-choice" [class.selected]="tempo() === option.id">
-              <input
-                type="radio"
-                name="drum-tempo"
-                [value]="option.id"
-                [checked]="tempo() === option.id"
-                (change)="tempo.set(option.id)"
-              />
-              <span class="beat-art" [attr.data-tempo]="option.id" aria-hidden="true">
-                @for (dot of [0, 1, 2, 3]; track dot) {
-                  <span class="dot"></span>
-                }
-              </span>
-              <strong>{{ tempoLabel(option.id) }}</strong>
-              @if (option.id !== 'free') {
-                <span>{{ t('tempoShort', { n: seconds(option.id) }) }}</span>
-              }
-            </label>
-          }
-        </div>
-      </fieldset>
+      <ui-pace-chooser
+        class="tempo"
+        name="drum-tempo"
+        [heading]="t('tempoTitle')"
+        [help]="t('tempoHelp')"
+        [note]="t('tempoAccess')"
+        [options]="tempoOptions()"
+        [(value)]="tempo"
+      >
+        <ng-template let-option let-selected="selected">
+          <span class="beat-art" [class.is-on]="selected" [attr.data-tempo]="option.id">
+            @for (dot of [0, 1, 2, 3]; track dot) {
+              <span class="dot"></span>
+            }
+          </span>
+        </ng-template>
+      </ui-pace-chooser>
     </div>
   </div>
   @if (tempo() !== 'free') {

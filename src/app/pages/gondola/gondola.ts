@@ -22,7 +22,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon, NumberPad } from '@feenland/ui';
+import { Icon, NumberPad, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
@@ -148,6 +148,7 @@ const IDLE_MS = 6000;
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     GameHeader,
     ThreeStage,
     GondolaPlatform,
@@ -392,6 +393,16 @@ export class Gondola {
   protected levelKey(stage: number) {
     return `gondola${stage}` as MessageKey;
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
   protected paceSeconds(pace: GondolaPace) {
     return cloudSeconds(pace, this.stage());
   }

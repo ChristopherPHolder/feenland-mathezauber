@@ -112,62 +112,23 @@
   color: var(--violet);
 }
 .pace {
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
+  margin-top: 18px;
 }
-.pace legend {
-  font-size: 20px;
-  font-weight: 600;
-  padding: 0;
+.pace-picture {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+.pace-picture .sand {
+  fill: var(--sun);
+  stroke: var(--amber-ink);
+  stroke-width: 1;
 }
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 14px 8px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
-.pace-choice strong {
-  font-size: 18px;
-}
-.pace-choice span {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.pace-rule {
-  color: var(--muted);
+.pace-picture .cross {
+  stroke: var(--pink-deep);
+  stroke-width: 2.4;
 }
 .start-dock {
   position: sticky;
@@ -268,9 +229,6 @@
     min-height: 44px;
     padding: 0;
     font-size: 18px;
-  }
-  .pace-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .panel {
     padding: 18px;

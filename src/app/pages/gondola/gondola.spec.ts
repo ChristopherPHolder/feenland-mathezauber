@@ -127,9 +127,9 @@ describe('the mountain gondola', () => {
     expect(text).toContain(en.fill8);
     expect(text).toContain(en.villageEmpty);
     expect(element(fixture).querySelectorAll('.level-pill').length).toBe(12);
-    expect(element(fixture).querySelectorAll('.pace-choice').length).toBe(4);
+    expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
     expect(
-      element(fixture).querySelector<HTMLInputElement>('.pace-choice input:checked')!.value,
+      element(fixture).querySelector<HTMLInputElement>('.ui-pace-card input:checked')!.value,
     ).toBe('off');
   });
 

@@ -13,7 +13,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  NumberPad,
+  PaceChooser,
+  RewardBurst,
+  RewardBurstKind,
+} from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -146,6 +153,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     NumberPad,
     RewardBurst,
     CoachDialog,
@@ -491,6 +499,16 @@ export class Garden {
   protected levelKey(stage: number) {
     return `garden${stage}` as MessageKey;
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
   protected paceSeconds(pace: GardenPace) {
     const [low, high] = paceRange(pace, this.stage());
     return low === high ? this.i.format(low) : `${this.i.format(low)}–${this.i.format(high)}`;

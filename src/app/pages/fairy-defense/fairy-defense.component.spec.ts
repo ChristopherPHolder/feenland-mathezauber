@@ -344,24 +344,33 @@ describe('Wave 1 playable integration', () => {
   it('picks numbers, difficulty and monster speed with picture cards and remembers them', () => {
     const { fixture, element } = setup();
     const pressed = (kind: string) =>
-      element.querySelector(`[data-${kind}][aria-pressed="true"]`)?.getAttribute(`data-${kind}`);
+      kind === 'pace'
+        ? element.querySelector<HTMLInputElement>('input[name="castle-pace"]:checked')?.value
+        : element
+            .querySelector(`[data-${kind}][aria-pressed="true"]`)
+            ?.getAttribute(`data-${kind}`);
+    const paceHelp = () => element.querySelector('app-castle-settings .ui-pace-help')?.textContent;
     expect(element.querySelector('app-castle-settings h2')?.textContent).toBe('Game settings');
     expect([pressed('range'), pressed('difficulty'), pressed('pace')]).toEqual([
       '10',
       'medium',
       'relaxed',
     ]);
-    expect(element.querySelector('#castle-pace-help')?.textContent).toContain('No timer');
+    expect(paceHelp()).toContain('No timer');
     for (const [kind, value] of [
       ['range', '100'],
       ['difficulty', 'easy'],
       ['pace', 'quick'],
     ]) {
-      element.querySelector<HTMLButtonElement>(`[data-${kind}="${value}"]`)!.click();
+      const card =
+        kind === 'pace'
+          ? `input[name="castle-pace"][value="${value}"]`
+          : `[data-${kind}="${value}"]`;
+      element.querySelector<HTMLElement>(card)!.click();
       fixture.detectChanges();
       expect(pressed(kind)).toBe(value);
     }
-    expect(element.querySelector('#castle-pace-help')?.textContent).toContain('glowing ring');
+    expect(paceHelp()).toContain('glowing ring');
     expect(localStorage.getItem('feenland.campaign-math')).toBe('100');
     expect(JSON.parse(localStorage.getItem('feenland.practice-options')!)).toEqual({
       difficulty: 'easy',

@@ -13,7 +13,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  NumberPad,
+  PaceChooser,
+  RewardBurst,
+  RewardBurstKind,
+} from '@feenland/ui';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -150,6 +157,7 @@ const IDLE_MS = 6000;
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     NumberPad,
     RewardBurst,
     CoachDialog,
@@ -419,6 +427,16 @@ export class Clock {
   protected critter(event: EventId) {
     return CRITTERS[event];
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
   protected paceSeconds(pace: ClockPace) {
     const [low, high] = candleRange(pace, this.stage());
     return low === high ? this.i.format(low) : `${this.i.format(low)}–${this.i.format(high)}`;

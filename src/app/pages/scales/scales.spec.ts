@@ -150,7 +150,7 @@ describe('The Giant’s Scales', () => {
     expect(page.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-scales-demo')).not.toBeNull();
     expect(page.querySelectorAll('.plate')).toHaveLength(12);
-    expect(page.querySelectorAll('.pace-choice input')).toHaveLength(4);
+    expect(page.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
   });
 
   it('balances a pumpkin with weights and cooks it, with the fewest-weights bonus', () => {

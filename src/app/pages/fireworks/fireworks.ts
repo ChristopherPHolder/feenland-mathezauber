@@ -21,7 +21,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon } from '@feenland/ui';
+import { Icon, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import {
   BLOOM,
@@ -128,6 +128,7 @@ const IDLE_MS = 6000;
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     GameHeader,
     ThreeStage,
     FireworkSky,
@@ -276,9 +277,16 @@ export class Fireworks {
   protected hue(index: number) {
     return HUES[index];
   }
-  protected paceSeconds(pace: FireworkPace) {
-    return this.i.format(startLook(pace, this.level()).seconds);
-  }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail: this.t('paceSeconds', {
+        n: this.i.format(startLook(option.id, this.level()).seconds),
+      }),
+      badge: option.freePeek ? this.t('paceFree') : undefined,
+    })),
+  );
   protected readonly spotterBonus = SPOTTER_BONUS;
   protected shapePathOf(shape: BookShape) {
     return shapePath(shape);

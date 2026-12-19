@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { Icon } from '@feenland/ui';
+import { Icon, PaceChooser } from '@feenland/ui';
 import { extrasJoined, finishedLevels } from './drum-band';
 import { DrumBandStrip } from './drum-band-strip';
 import { DrumCalibration } from './drum-calibration';
@@ -41,7 +41,7 @@ export function patternName(
  */
 @Component({
   selector: 'app-drum-intro',
-  imports: [RouterLink, Icon, DrumDemo, DrumChart, DrumCalibration, DrumBandStrip],
+  imports: [RouterLink, Icon, PaceChooser, DrumDemo, DrumChart, DrumCalibration, DrumBandStrip],
   templateUrl: './drum-intro.html',
   styleUrl: './drum-intro.css',
 })
@@ -79,16 +79,23 @@ export class DrumIntro {
       });
   });
 
+  protected readonly tempoOptions = computed(() =>
+    this.tempos.map((option) => ({
+      id: option.id,
+      title: this.t(TEMPO_LABELS[option.id]),
+      detail:
+        option.id === 'free'
+          ? undefined
+          : this.t('tempoShort', {
+              n: this.i.format(Math.round(barSeconds(option.id) * 10) / 10),
+            }),
+    })),
+  );
+
   protected t(key: DrumMessageKey, values: Record<string, string | number> = {}) {
     return drumText(this.i.locale(), key, values);
   }
   protected levelKey(stage: number) {
     return `drums${stage}` as MessageKey;
-  }
-  protected tempoLabel(tempo: DrumTempo) {
-    return this.t(TEMPO_LABELS[tempo]);
-  }
-  protected seconds(tempo: DrumTempo) {
-    return this.i.format(Math.round(barSeconds(tempo) * 10) / 10);
   }
 }

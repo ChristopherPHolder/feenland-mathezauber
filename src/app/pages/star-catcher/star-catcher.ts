@@ -21,7 +21,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon } from '@feenland/ui';
+import { Icon, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { StarBridge } from './star-bridge';
 import { CONSTELLATIONS } from './star-constellations';
@@ -134,6 +134,7 @@ const FALL_HURRY = 0.75;
     StarDemo,
     StarPicture,
     StarReward,
+    PaceChooser,
   ],
   providers: [GameMusic, StarSounds],
   templateUrl: './star-catcher.html',
@@ -392,6 +393,17 @@ export class StarCatcher {
   protected levelKey(stage: number) {
     return `starCatcher${stage}` as MessageKey;
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceHover')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
+
   protected paceSeconds(pace: StarPace) {
     return fallSeconds(pace, this.stage().sums);
   }

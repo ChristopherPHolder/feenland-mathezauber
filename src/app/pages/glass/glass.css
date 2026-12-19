@@ -89,63 +89,7 @@
   line-height: 1.4;
 }
 .pace {
-  margin: 16px 0 0;
-  padding: 0;
-  border: 0;
-}
-.pace legend {
-  font-size: 20px;
-  font-weight: 600;
-  padding: 0;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 8px;
-  border: 2px solid #b9a6dc;
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: #f6f2fc;
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
-.pace-choice strong {
-  font-size: 17px;
-}
-.pace-choice span {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.pace-icon {
-  width: 34px;
-  height: 34px;
+  margin-top: 16px;
 }
 .pace-icon .kiln {
   fill: #b5523b;
@@ -157,10 +101,6 @@
 }
 .pace-icon .flame {
   fill: #ffb347;
-}
-.pace-rule {
-  margin: 8px 0 0;
-  color: var(--muted);
 }
 .start-dock {
   position: sticky;
@@ -366,22 +306,6 @@
   }
   .pace {
     margin-top: 8px;
-  }
-  .pace legend {
-    font-size: 17px;
-  }
-  .pace-options {
-    gap: 6px;
-  }
-  .pace-choice {
-    padding: 8px 4px;
-  }
-  .pace-choice strong {
-    font-size: 14px;
-  }
-  .pace-choice span,
-  .pace-rule {
-    display: none;
   }
   .outcome {
     padding: 16px;

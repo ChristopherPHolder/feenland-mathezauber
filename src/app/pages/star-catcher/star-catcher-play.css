@@ -331,8 +331,7 @@
 .option[disabled] svg {
   fill: #8f8aa6;
 }
-.option:focus-visible,
-.pace-choice:focus-within {
+.option:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }

@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, DragonFace, Icon, RewardBurst, StarRating } from '@feenland/ui';
+import { CoachDialog, DragonFace, Icon, PaceChooser, RewardBurst, StarRating } from '@feenland/ui';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -121,6 +121,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
     RouterLink,
     GameHeader,
     Icon,
+    PaceChooser,
     StarRating,
     LevelWinnings,
     DragonFace,
@@ -353,12 +354,16 @@ export class DragonDuel {
   protected elementColor(element: DragonElement) {
     return ATTACK_COLORS[element][0];
   }
-  protected paceLabel(pace: DuelPace) {
-    return this.t(PACE_LABELS[pace]);
-  }
-  protected paceSeconds(pace: DuelPace) {
-    return chargeSeconds(pace, this.sprite(), false, this.rematch());
-  }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((pace) => {
+      const seconds = chargeSeconds(pace, this.sprite(), false, this.rematch());
+      return {
+        id: pace,
+        title: this.t(PACE_LABELS[pace]),
+        detail: seconds ? this.t('paceSeconds', { n: seconds }) : undefined,
+      };
+    }),
+  );
   protected tierLabel() {
     return this.t('tierLabel', { n: this.duel().tier + 1 });
   }

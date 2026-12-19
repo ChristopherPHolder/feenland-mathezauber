@@ -31,6 +31,11 @@ h2 {
   box-shadow: var(--shadow-panel);
   text-align: center;
 }
+/* The speed card is the shared pace chooser, which brings its own heading and help line. */
+.pace-emoji {
+  font-size: 26px;
+  line-height: 1;
+}
 legend {
   float: left;
   width: 100%;
@@ -89,12 +94,6 @@ legend {
 }
 .chip[aria-pressed='true'] .chip-detail {
   color: inherit;
-}
-.help {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.5;
 }
 @media (max-width: 600px) {
   :host {

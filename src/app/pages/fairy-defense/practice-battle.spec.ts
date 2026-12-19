@@ -205,7 +205,11 @@ describe('tower defense math progression', () => {
     expect(element.querySelector('.tricky-coming')!.textContent).not.toMatch(/56|48/);
     // A times stage has the short recall ring, and its speed cards say so.
     const pace = (value: string) =>
-      element.querySelector(`[data-pace="${value}"] .chip-detail`)?.textContent?.trim();
+      element
+        .querySelector(`input[name="castle-pace"][value="${value}"]`)
+        ?.closest('.ui-pace-card')
+        ?.querySelector('.ui-pace-detail')
+        ?.textContent?.trim();
     expect(pace('steady')).toBe('20 seconds');
     expect(pace('quick')).toBe('12 seconds');
     element.querySelector<HTMLButtonElement>('.start-curtain button')!.click();

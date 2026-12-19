@@ -106,87 +106,20 @@ p {
   line-height: 1.35;
 }
 
-/* The look pace: three picture tiles in a row */
-.pace {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.pace legend {
-  padding: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-.pace-help {
-  margin: 0 0 6px;
-  font-size: 15px;
-  color: var(--muted);
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.pace-choice {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 2px;
-  padding: 8px 4px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
+/* The look pace: a glow per card of the pace chooser */
 .pace-glow {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background:
     radial-gradient(circle, #fff6c8 0 12%, #ffd45c 22%, #ffd45c55 46%, transparent 70%), #1d1640;
 }
-.pace-choice[data-pace='glow'] .pace-glow {
+.pace-glow[data-pace='glow'] {
   background:
     radial-gradient(circle, #fff 0 10%, #7cc8ff 20%, #7cc8ff40 40%, transparent 62%), #1d1640;
 }
-.pace-choice[data-pace='pop'] .pace-glow {
+.pace-glow[data-pace='pop'] {
   background: radial-gradient(circle, #fff 0 8%, #ff9ccf 16%, transparent 40%), #1d1640;
-}
-.pace-choice strong {
-  font-size: 16px;
-  line-height: 1.2;
-}
-.pace-time {
-  font-size: 14px;
-}
-.pace-free {
-  font-size: 12px;
-  line-height: 1.2;
-  color: var(--success-strong);
-  font-weight: 600;
 }
 
 /* The firework book: one strip of small shapes, under Start: it shows, it asks nothing */
@@ -283,13 +216,6 @@ p {
   .trick-card p {
     display: inline;
     font-size: 16px;
-  }
-  .pace-help {
-    display: none;
-  }
-  .pace-glow {
-    width: 30px;
-    height: 30px;
   }
   .start-dock {
     padding-top: 8px;

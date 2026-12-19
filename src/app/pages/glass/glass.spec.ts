@@ -103,7 +103,7 @@ describe('the glass workshop', () => {
     expect(text).toContain(en.tip1);
     expect(el(fixture).querySelectorAll('.level-pill')).toHaveLength(13);
     expect(el(fixture).querySelector('app-glass-demo')).not.toBeNull();
-    expect(el(fixture).querySelectorAll('.pace-choice input')).toHaveLength(4);
+    expect(el(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);
   });
 
   it('starts a commission of five windows and a showpiece', () => {

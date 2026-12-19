@@ -136,7 +136,7 @@ describe('The Meadow Count', () => {
     const pills = element(fixture).querySelectorAll('.level-pill');
     expect(pills).toHaveLength(12);
     expect(pills[2].getAttribute('aria-current')).toBe('page');
-    expect(element(fixture).querySelectorAll('.pace-choice input')).toHaveLength(4);
+    expect(element(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);
     expect(element(fixture).querySelectorAll('.sticker')).toHaveLength(7);
     expect(element(fixture).textContent).toContain(en.tip3);
   });
@@ -410,7 +410,7 @@ describe('The Meadow Count', () => {
 
   it('remembers the pace and spots the moon moth for the field guide', () => {
     const fixture = setup('meadow-1');
-    const relaxed = element(fixture).querySelectorAll<HTMLInputElement>('.pace-choice input')[1];
+    const relaxed = element(fixture).querySelectorAll<HTMLInputElement>('.ui-pace-card input')[1];
     relaxed.click();
     fixture.detectChanges();
     expect(localStorage.getItem('feenland.meadow-pace.v1')).toBe('relaxed');

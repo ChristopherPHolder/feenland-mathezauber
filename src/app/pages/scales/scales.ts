@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, RewardBurst } from '@feenland/ui';
+import { CoachDialog, Icon, PaceChooser, RewardBurst } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -151,6 +151,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
     ScalesScene,
     ScalesDemo,
     ScalesItem,
+    PaceChooser,
   ],
   providers: [GameMusic, ScalesSounds],
   templateUrl: './scales.html',
@@ -649,6 +650,17 @@ export class Scales {
   protected dishKey(index: number) {
     return `dish${index + 1}` as ScalesMessageKey;
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
+
   protected paceSeconds(pace: ScalesPace) {
     return soupSeconds(pace, 'balance');
   }

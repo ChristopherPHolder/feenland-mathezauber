@@ -40,47 +40,33 @@
             </h3>
             <p>{{ t(stage().trick) }}</p>
           </div>
-          <fieldset class="pace" aria-describedby="pace-help">
-            <legend>{{ t('paceTitle') }}</legend>
-            <p id="pace-help" class="pace-help">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-            <div class="pace-options">
-              @for (option of paces; track option.id; let index = $index) {
-                <label class="pace-choice" [class.selected]="pace() === option.id">
-                  <input
-                    type="radio"
-                    name="garden-pace"
-                    [value]="option.id"
-                    [checked]="pace() === option.id"
-                    (change)="selectPace(option.id)"
-                  />
-                  <svg class="pace-art" viewBox="0 0 64 36" aria-hidden="true">
-                    @if (option.id === 'off') {
-                      <path class="moon" d="M38 6a13 13 0 1 0 8 23A15 15 0 0 1 38 6z" />
-                    } @else {
-                      @for (fly of fireflySlots; track fly) {
-                        <g
-                          class="fly"
-                          [class.is-far]="fly > 4 - index"
-                          [attr.transform]="
-                            'translate(' + fly * 16 + ' ' + (22 - (fly % 2) * 8) + ')'
-                          "
-                        >
-                          <circle class="glow" r="7" />
-                          <circle class="bug" r="3.2" />
-                        </g>
-                      }
-                    }
-                  </svg>
-                  <strong>{{ t(option.label) }}</strong>
-                  <span class="pace-time">{{
-                    option.id === 'off'
-                      ? t('paceUnlimited')
-                      : t('paceSeconds', { n: paceSeconds(option.id) })
-                  }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
+          <ui-pace-chooser
+            name="garden-pace"
+            [heading]="t('paceTitle')"
+            [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+            [options]="paceOptions()"
+            [value]="pace()"
+            (valueChange)="selectPace($event)"
+          >
+            <ng-template let-option let-index="index">
+              <svg class="pace-art" viewBox="0 0 64 36">
+                @if (option.id === 'off') {
+                  <path class="moon" d="M38 6a13 13 0 1 0 8 23A15 15 0 0 1 38 6z" />
+                } @else {
+                  @for (fly of fireflySlots; track fly) {
+                    <g
+                      class="fly"
+                      [class.is-far]="fly > 4 - index"
+                      [attr.transform]="'translate(' + fly * 16 + ' ' + (22 - (fly % 2) * 8) + ')'"
+                    >
+                      <circle class="glow" r="7" />
+                      <circle class="bug" r="3.2" />
+                    </g>
+                  }
+                }
+              </svg>
+            </ng-template>
+          </ui-pace-chooser>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }
