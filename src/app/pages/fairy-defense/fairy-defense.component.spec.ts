@@ -376,4 +376,17 @@ describe('Wave 1 playable integration', () => {
       );
     }
   });
+
+  it('switches music and effects together from the header, like every game', () => {
+    const fixture = TestBed.createComponent(FairyDefenseComponent);
+    TestBed.inject(LocaleService).select('en');
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'app-game-header ui-sound-toggle button',
+    );
+    expect(button).toBeTruthy();
+    button!.click();
+    fixture.detectChanges();
+    expect(TestBed.inject(PlaytestStore).audio()).toMatchObject({ music: false, effects: false });
+  });
 });

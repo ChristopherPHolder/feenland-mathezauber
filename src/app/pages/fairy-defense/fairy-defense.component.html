@@ -12,6 +12,8 @@
       [title]="training() ? i.t(training()!.title ?? training()!.skill) : t('title')"
       [detail]="trainingDetail()"
       [anchor]="gamesAnchor()"
+      [sound]="soundOn()"
+      (soundToggle)="toggleAllSound()"
     />
   }
   <app-battle-scene
