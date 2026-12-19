@@ -82,11 +82,13 @@ interface Credentials {
           enterkeyhint="done"
           [formField]="credentials.password"
           [attr.aria-invalid]="shows(credentials.password) ? 'true' : null"
-          aria-describedby="auth-password-help"
+          [attr.aria-describedby]="passwordHint() ? 'auth-password-help' : null"
         />
-        <p [class]="shows(credentials.password) ? 'error' : 'help'" id="auth-password-help">
-          {{ passwordHint() }}
-        </p>
+        @if (passwordHint(); as hint) {
+          <p [class]="shows(credentials.password) ? 'error' : 'help'" id="auth-password-help">
+            {{ hint }}
+          </p>
+        }
         <label class="reveal">
           <input type="checkbox" [checked]="reveal()" (change)="reveal.set(!reveal())" />
           {{ t('showPassword') }}
@@ -184,8 +186,9 @@ export class AuthForm {
 
   protected readonly passwordHint = computed(() => {
     const field = this.credentials.password();
+    // The length rule only helps while choosing a password; signing in needs no hint.
     if (!this.shows(this.credentials.password)) {
-      return this.t('passwordHelp', { n: MIN_PASSWORD_LENGTH });
+      return this.signUp() ? this.t('passwordHelp', { n: MIN_PASSWORD_LENGTH }) : '';
     }
     return field.value()
       ? this.t('passwordShort', { n: MIN_PASSWORD_LENGTH })

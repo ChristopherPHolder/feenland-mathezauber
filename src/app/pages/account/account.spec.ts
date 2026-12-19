@@ -198,6 +198,7 @@ describe('grown-up pages', () => {
     expect(page(harness).querySelector('#auth-password')?.getAttribute('autocomplete')).toBe(
       'new-password',
     );
+    expect(text(page(harness).querySelector('#auth-password-help'))).toBe('At least 8 characters.');
     type(page(harness).querySelector('#auth-name'), 'Anna');
     type(page(harness).querySelector('#auth-email'), 'anna@example.com');
     type(page(harness).querySelector('#auth-password'), 'short');
@@ -215,6 +216,16 @@ describe('grown-up pages', () => {
     expect(calls(sent)).toContain('POST /api/auth/sign-up/email');
     expect(text(page(harness).querySelector('[role="alert"]'))).toContain(
       'There is already an account with this email address.',
+    );
+  });
+
+  it('gives no password-length hint when signing in', async () => {
+    setUp({ 'GET /api/auth/get-session': { body: null } });
+    const harness = await openRoute('/account/sign-in');
+    await flush(harness);
+    expect(page(harness).querySelector('#auth-password-help')).toBeNull();
+    expect(page(harness).querySelector('#auth-password')?.hasAttribute('aria-describedby')).toBe(
+      false,
     );
   });
 
