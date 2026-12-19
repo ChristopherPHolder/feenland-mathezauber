@@ -64,7 +64,7 @@
       </section>
       <section class="switches" aria-labelledby="about-title">
         <h2 id="about-title">{{ i.t('about') }}</h2>
-        <p>{{ i.t('aboutText') }}</p>
+        <p>{{ i.t(linked() ? 'aboutTextAccount' : 'aboutText') }}</p>
         <p id="statistics-help">{{ i.t('statisticsHelp') }}</p>
         <label class="switch-row">
           <span>{{ i.t('statistics') }}</span>
