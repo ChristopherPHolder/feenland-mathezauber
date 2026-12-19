@@ -31,37 +31,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 14px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 340px) 1fr;
@@ -122,42 +91,15 @@
   margin: 0 auto;
   max-width: 360px;
 }
-/* The friends who joined, under Start: decoration a child may scroll to. */
-.friends-strip {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 8px 0 4px;
-  padding: 10px 14px;
-  border-radius: var(--radius-surface);
-  background: #fff4cf;
-  border: 2px solid #f0d27a;
-}
-.friend-row {
-  display: grid;
-  grid-template-columns: repeat(6, 28px);
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+/* The friends who joined, in the collection row under Start. */
 .friend-row app-picnic-face {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
 }
+/* A friend still to come is a soft shadow, like the other games' empty slots. */
 .friend-row .away app-picnic-face {
-  filter: grayscale(1) brightness(1.6);
-  opacity: 0.45;
-}
-.friends-strip p {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  line-height: 1.35;
-}
-.friends-strip strong {
-  font-size: 18px;
-  color: var(--amber-ink);
+  filter: brightness(0);
+  opacity: 0.16;
 }
 
 /* Outcome */
@@ -286,20 +228,6 @@
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Twelve levels wrap into two even rows of six so no pill pokes past the panel on a phone. */
-  .level-strip {
-    gap: 6px;
-    max-width: calc(6 * 44px + 5 * 6px);
-    padding: 0;
-  }
-  .level-pill {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    font-size: 18px;
-  }
   .panel {
     padding: 16px;
   }
@@ -327,21 +255,15 @@
   .pace {
     margin-top: 8px;
   }
-  .intro .level-strip {
-    margin-bottom: 8px;
-  }
   .panel.intro {
     padding: 12px 14px 0;
   }
   .intro .start-dock {
     padding-top: 10px;
   }
-  .friend-row {
-    grid-template-columns: repeat(6, 22px);
-  }
   .friend-row app-picnic-face {
-    width: 22px;
-    height: 22px;
+    width: 30px;
+    height: 30px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -361,4 +283,13 @@
 }
 :host-context(.calm-motion) :is(.tiles li, .star.earned) {
   animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

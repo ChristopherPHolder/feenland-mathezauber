@@ -9,10 +9,10 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -21,7 +21,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
           <app-bakery-demo [card]="demoCard()" [kind]="demoKind()" />
@@ -38,21 +38,6 @@
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }
         </div>
-      </div>
-      <div class="menu-strip">
-        <div
-          class="menu-mini"
-          role="img"
-          [attr.aria-label]="t('menuBoard') + ': ' + t('menuProgress', { n: scores.baked() })"
-        >
-          @for (square of scores.board(); track $index) {
-            <span [class.filled]="square > 0" [class.star]="square === 2"></span>
-          }
-        </div>
-        <p>
-          <strong>{{ t('menuProgress', { n: scores.baked() }) }}</strong>
-          <span class="sr-only">{{ t('menuHelp') }}</span>
-        </p>
       </div>
       <ui-pace-chooser
         class="pace"
@@ -89,6 +74,24 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
+      <ui-collection-row
+        class="menu-strip"
+        [heading]="t('menuBoard')"
+        [count]="t('menuProgress', { n: scores.baked() })"
+      >
+        <div class="menu-row">
+          <div
+            class="menu-mini"
+            role="img"
+            [attr.aria-label]="t('menuBoard') + ': ' + t('menuProgress', { n: scores.baked() })"
+          >
+            @for (square of scores.board(); track $index) {
+              <span [class.filled]="square > 0" [class.star]="square === 2"></span>
+            }
+          </div>
+          <p>{{ t('menuHelp') }}</p>
+        </div>
+      </ui-collection-row>
     </section>
   } @else if (round().complete) {
     <section

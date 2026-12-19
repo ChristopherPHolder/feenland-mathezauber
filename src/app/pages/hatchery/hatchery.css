@@ -127,7 +127,7 @@
   gap: 14px;
   padding: 28px;
   border-radius: var(--radius-panel);
-  background: var(--paper);
+  background: var(--cream);
   box-shadow: var(--shadow-panel);
 }
 .panel h2 {

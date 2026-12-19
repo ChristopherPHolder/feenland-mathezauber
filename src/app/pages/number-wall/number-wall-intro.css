@@ -1,59 +1,13 @@
 /* The start screen, laid out like every other game's: the level row, the film beside the
-   level's title and trick, the troll pace, the start button and the castle of starred walls. */
+   level's title and trick, the troll pace, the start button and the castle of starred walls.
+   The level row, pace chooser and castle frame come from @feenland/ui. */
 .panel {
   background: var(--cream);
   border-radius: var(--radius-panel);
   padding: 24px;
   box-shadow: var(--shadow-panel);
 }
-.intro {
-  width: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
-}
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 2px solid var(--violet);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 20px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-pressed='true'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
-.level-pill:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
-/* A level with a star wears a small gold star on its button. */
-.level-pill.is-starred::after {
-  content: '';
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  width: 18px;
-  height: 18px;
+.level-star {
   background: var(--star-fill);
   clip-path: polygon(
     50% 0,
@@ -111,74 +65,21 @@
   color: var(--muted);
   font-size: 15px;
 }
-.pace {
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
-}
-.pace legend {
-  margin-bottom: 8px;
-  padding: 0;
-  font-size: 20px;
-  font-weight: 600;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 14px 8px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
-.pace-choice strong {
-  font-size: 18px;
-}
-.pace-time {
-  font-size: 14px;
-  line-height: 1.4;
-}
 /* A little road with the troll's face: asleep with no troll, then one, two and three speed
    lines behind him. */
+.pace {
+  margin-top: 18px;
+}
 .pace-art {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 38px;
-  border-radius: 10px;
+  width: 56px;
+  height: 32px;
+  border-radius: 9px;
   background: linear-gradient(var(--wall-sky) 62%, var(--wall-grass) 62%);
-  font-size: 26px;
+  font-size: 22px;
 }
 .pace-art:not([data-pace='relaxed']) {
   justify-content: flex-end;
@@ -203,15 +104,10 @@
   font-weight: 600;
   line-height: 1;
 }
-.pace-rule,
 .help {
   margin: 10px 0 0;
   color: var(--muted);
   line-height: 1.5;
-}
-.pace-rule app-wall-troll-face {
-  font-size: 22px;
-  margin-right: 2px;
 }
 .start-dock {
   position: sticky;
@@ -227,31 +123,10 @@
 }
 
 /* The castle: one small wall per level, built with its stars once the level has one. */
-.castle {
-  margin: 8px 0 0;
-}
-.castle h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-.castle h3 span {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 400;
-}
 .castle ul {
   display: grid;
   grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: 6px;
-  margin: 0;
-  padding: 10px;
-  list-style: none;
-  border-radius: var(--radius-surface);
-  background: var(--paper);
 }
 .castle li {
   display: flex;
@@ -296,20 +171,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pace-choice.selected app-wall-troll-face {
+  .pace-art.is-selected app-wall-troll-face {
     animation: pace-plod 0.9s ease-in-out infinite alternate;
   }
-  .pace-choice.selected [data-pace='slow'] app-wall-troll-face {
+  .pace-art.is-selected[data-pace='slow'] app-wall-troll-face {
     animation-duration: 1.3s;
   }
-  .pace-choice.selected [data-pace='quick'] app-wall-troll-face {
+  .pace-art.is-selected[data-pace='quick'] app-wall-troll-face {
     animation-duration: 0.45s;
   }
-  .pace-choice.selected [data-pace='relaxed'] app-wall-troll-face {
+  .pace-art.is-selected[data-pace='relaxed'] app-wall-troll-face {
     animation: pace-snooze 2.4s ease-in-out infinite;
   }
 }
-:host-context(.calm-motion) .pace-choice app-wall-troll-face {
+:host-context(.calm-motion) .pace-art app-wall-troll-face {
   animation: none !important;
 }
 @keyframes pace-plod {
@@ -340,23 +215,7 @@
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  /* Eleven levels wrap into rows of six and five so no button pokes past the panel. */
-  .level-strip {
-    gap: 6px;
-    max-width: calc(6 * 44px + 5 * 6px);
-  }
-  .level-pill {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
-  }
   .castle ul {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
-/* Four pace cards need room for "All the time you need": in a narrow column they make two rows. */
-@container (max-width: 520px) {
-  .pace-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

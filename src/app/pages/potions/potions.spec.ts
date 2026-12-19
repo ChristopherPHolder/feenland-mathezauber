@@ -135,7 +135,7 @@ describe('the potion cauldron', () => {
       const fixture = setup(`potion-${stage.stage}`);
       expect(element(fixture).textContent).toContain(en[stage.trick]);
       expect(element(fixture).textContent).toContain(`Level ${stage.stage} of 8`);
-      expect(element(fixture).querySelectorAll('.level-pill').length).toBe(8);
+      expect(element(fixture).querySelectorAll('.ui-level').length).toBe(8);
       const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
       start(fixture);
       expect(TestBed.inject(ProgressService).progress().explored).toContain('tens');

@@ -104,4 +104,7 @@
   --shadow-tile: 0 5px 0 #e2dcc4, 0 8px 18px #214d5a12;
   --shadow-pond-ring: 0 0 0 8px #5fbf6f, 0 10px 20px #0f4c5c33;
   --shadow-castle: 0 16px 50px #041b3355;
+  /* layout */
+  --start-width: 1080px;
+  --page-gutter: 16px;
 }

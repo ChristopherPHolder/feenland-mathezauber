@@ -15,7 +15,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
+  CollectionRow,
   Icon,
+  LevelRow,
   PaceChooser,
   PlayBar,
   RewardBurst,
@@ -178,6 +180,8 @@ export function segments(
 @Component({
   selector: 'app-picnic',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     NgTemplateOutlet,
     RouterLink,

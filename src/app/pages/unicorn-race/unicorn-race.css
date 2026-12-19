@@ -185,3 +185,12 @@ app-race-overview {
     transition: none !important;
   }
 }
+
+/* The start screen (and the stable) share one width and gutter with every game. */
+:host:has(.game > .intro, .game > app-horse-stable) {
+  padding-inline: calc(var(--page-gutter) + var(--inset-left))
+    calc(var(--page-gutter) + var(--inset-right));
+}
+.game:has(> .intro, > app-horse-stable) {
+  max-width: var(--start-width);
+}

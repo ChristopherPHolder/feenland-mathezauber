@@ -89,8 +89,8 @@ describe('Picnic', () => {
   it('opens on a level card with the film, the ant choice and twelve levels', async () => {
     const fixture = await setup('picnic-1');
     const host = el(fixture);
-    expect(host.querySelectorAll('.level-pill')).toHaveLength(12);
-    expect(host.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('1');
+    expect(host.querySelectorAll('.ui-level')).toHaveLength(12);
+    expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('1');
     expect(host.querySelector('app-picnic-demo')).not.toBeNull();
     expect(host.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
     expect(host.querySelectorAll('.friend-row li')).toHaveLength(12);

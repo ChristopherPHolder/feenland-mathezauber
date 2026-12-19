@@ -220,7 +220,7 @@ describe('The Fairy Market', () => {
     expect(text).toContain(en.coinByCoin);
     expect(text).toContain(en.paceTitle);
     expect(text).toContain(en.shelfEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill')).toHaveLength(12);
+    expect(element(fixture).querySelectorAll('.ui-level')).toHaveLength(12);
     expect(element(fixture).querySelector('app-market-demo .caption')!.textContent).toContain(
       en.demoPay1,
     );

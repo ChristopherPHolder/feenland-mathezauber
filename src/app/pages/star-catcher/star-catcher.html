@@ -9,10 +9,10 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -21,7 +21,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo"><app-star-demo [max]="demoMax()" /></div>
         <div class="intro-copy">
@@ -53,13 +53,16 @@
           </ui-pace-chooser>
         </div>
       </div>
-      <section class="collection" aria-labelledby="collection-title">
-        <h3 id="collection-title">
-          {{ t('collectionTitle') }}
-          <span>{{
-            t('collectionCount', { n: collection().length, total: allConstellations.length })
-          }}</span>
-        </h3>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="collection"
+        [heading]="t('collectionTitle')"
+        [count]="t('collectionCount', { n: collection().length, total: allConstellations.length })"
+      >
         <ul>
           @for (id of allConstellations; track id) {
             <li
@@ -71,12 +74,7 @@
             </li>
           }
         </ul>
-      </section>
-      <div class="start-dock">
-        <button class="button primary" type="button" (click)="play()">
-          {{ t('start') }}<ui-icon kind="arrow" />
-        </button>
-      </div>
+      </ui-collection-row>
     </section>
   } @else if (finished()) {
     <section

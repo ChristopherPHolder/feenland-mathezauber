@@ -22,7 +22,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon, PaceChooser, PlayBar } from '@feenland/ui';
+import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -158,6 +158,8 @@ const NO_COUNTERS: Counters = {
 @Component({
   selector: 'app-bakery',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

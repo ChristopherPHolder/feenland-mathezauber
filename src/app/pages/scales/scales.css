@@ -24,37 +24,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 340px) 1fr;
@@ -95,50 +64,29 @@
 }
 
 /* The feast table: a plate per level, with its dish once the level is cooked. */
-.feast-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 14px;
-  margin: 16px 0 4px;
-  padding: 10px 14px;
-  border-radius: var(--radius-surface);
-  background: #7a4a26;
-  color: #fff6e6;
-}
-.feast-strip p {
-  margin: 0;
-}
-.feast-strip strong {
-  font-size: 18px;
-  color: #ffd98a;
-  white-space: nowrap;
-}
 .plates {
-  display: grid;
-  grid-template-columns: repeat(6, 22px);
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 6px;
 }
 .plate {
   position: relative;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #f3ece0;
+  background: var(--paper);
   box-shadow: inset 0 0 0 3px #d9cbb2;
-  opacity: 0.45;
 }
-.plate.cooked {
-  opacity: 1;
+.plates .plate {
+  width: 36px;
+  height: 36px;
+  box-shadow: inset 0 0 0 4px #c9b796;
+}
+.plates .plate:not(.cooked) {
+  opacity: 0.6;
 }
 .plate.cooked::after {
   content: '';
   position: absolute;
-  inset: 5px;
+  inset: 22%;
   border-radius: 50% 50% 40% 40%;
   background: radial-gradient(circle at 40% 35%, var(--top), var(--dish));
 }
@@ -330,19 +278,6 @@
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .level-strip {
-    gap: 6px;
-    max-width: calc(6 * 44px + 5 * 6px);
-    padding: 0;
-  }
-  .level-pill {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    font-size: 18px;
-  }
   .panel {
     padding: 18px;
   }
@@ -374,26 +309,15 @@
   .pace {
     margin-top: 4px;
   }
-  .feast-strip {
-    margin: 8px 0 0;
-    padding: 6px 10px;
-  }
+  /* Two even rows of six plates. */
   .plates {
-    grid-template-columns: repeat(12, 14px);
-    gap: 3px;
+    display: grid;
+    grid-template-columns: repeat(6, 32px);
+    gap: 6px;
   }
-  .plate {
-    width: 14px;
-    height: 14px;
-  }
-  .plate.cooked::after {
-    inset: 3px;
-  }
-  .feast-strip strong {
-    font-size: 15px;
-  }
-  .intro .level-strip {
-    margin-bottom: 6px;
+  .plates .plate {
+    width: 32px;
+    height: 32px;
   }
   .panel.intro {
     padding: 10px 12px 0;
@@ -430,4 +354,13 @@
 :host-context(.calm-motion) .recipe-lines li,
 :host-context(.calm-motion) .star.earned {
   animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

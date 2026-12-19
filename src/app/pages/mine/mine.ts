@@ -15,7 +15,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
+  CollectionRow,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   PlayBar,
@@ -160,6 +162,8 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
 @Component({
   selector: 'app-mine',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

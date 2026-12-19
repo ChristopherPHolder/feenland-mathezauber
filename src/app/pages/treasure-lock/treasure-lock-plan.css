@@ -12,18 +12,9 @@
 
 /* A phone: the level card fits one screen, insets included, so nothing hides under Play. */
 @media (max-width: 700px) {
-  .intro .level-strip {
-    flex-wrap: nowrap;
-    gap: 3px;
-    max-width: none;
-    margin-bottom: 8px;
-  }
-  .intro .level-pill {
-    width: 33px;
-    min-width: 33px;
-    height: 33px;
-    min-height: 33px;
-    font-size: 16px;
+  .intro ui-level-row {
+    --ui-level-small: 33px;
+    --ui-level-small-gap: 3px;
   }
   .intro .intro-grid {
     gap: 8px;

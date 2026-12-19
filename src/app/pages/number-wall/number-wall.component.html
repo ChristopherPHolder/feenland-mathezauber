@@ -10,20 +10,23 @@
   @switch (phase()) {
     @case ('intro') {
       <section class="panel intro" aria-labelledby="intro-title">
-        <div class="level-strip" role="group" [attr.aria-label]="i.t('wallAllLevels')">
+        <ui-level-row role="group" [label]="i.t('wallAllLevels')">
           @for (option of levels; track option) {
             <button
               type="button"
-              class="level-pill"
+              class="ui-level"
               [class.is-starred]="store.hasStar(option)"
               [attr.aria-pressed]="option === chosen()"
               [attr.aria-label]="levelName(option)"
               (click)="choose(option)"
             >
               {{ position(option) }}
+              @if (store.hasStar(option)) {
+                <span class="ui-level-badge level-star"></span>
+              }
             </button>
           }
-        </div>
+        </ui-level-row>
         <div class="intro-grid">
           <div class="intro-demo"><app-wall-start-demo [kind]="demoKind()" /></div>
           <div class="intro-copy">
@@ -34,43 +37,27 @@
               <p>{{ i.t(levelHelp(chosen())) }}</p>
               <p class="trick-rule">{{ i.t('wallRule') }}</p>
             </div>
-            <fieldset class="pace" aria-describedby="pace-help">
-              <legend>{{ i.t('wallPace') }}</legend>
-              <div class="pace-options">
-                @for (option of paces; track option; let index = $index) {
-                  <label class="pace-choice" [class.selected]="pace() === option">
-                    <input
-                      type="radio"
-                      name="wall-pace"
-                      [value]="option"
-                      [checked]="pace() === option"
-                      (change)="choosePace(option)"
-                    />
-                    <span class="pace-art" [attr.data-pace]="option" aria-hidden="true">
-                      @for (line of speedLines.slice(0, index); track line) {
-                        <span class="speed-line" [style.--line]="line"></span>
-                      }
-                      <app-wall-troll-face [asleep]="option === 'relaxed'" />
-                      @if (option === 'relaxed') {
-                        <span class="pace-zzz">z</span>
-                      }
-                    </span>
-                    <strong>{{ i.t(paceLabel(option)) }}</strong>
-                    <span class="pace-time">{{
-                      option === 'relaxed'
-                        ? i.t('wallPaceUnlimited')
-                        : t('wallPaceSeconds', { n: paceSeconds(option) })
-                    }}</span>
-                  </label>
-                }
-              </div>
-              <p id="pace-help" class="pace-rule">
-                @if (timed()) {
-                  <app-wall-troll-face />
-                }
-                {{ i.t(timed() ? 'wallTrollHelp' : 'wallPaceCalm') }}
-              </p>
-            </fieldset>
+            <ui-pace-chooser
+              class="pace"
+              name="wall-pace"
+              [heading]="i.t('wallPace')"
+              [help]="i.t(timed() ? 'wallTrollHelp' : 'wallPaceCalm')"
+              [options]="paceOptions()"
+              [value]="pace()"
+              (valueChange)="choosePace($event)"
+            >
+              <ng-template let-option let-index="index" let-selected="selected">
+                <span class="pace-art" [class.is-selected]="selected" [attr.data-pace]="option.id">
+                  @for (line of speedLines.slice(0, index); track line) {
+                    <span class="speed-line" [style.--line]="line"></span>
+                  }
+                  <app-wall-troll-face [asleep]="option.id === 'relaxed'" />
+                  @if (option.id === 'relaxed') {
+                    <span class="pace-zzz">z</span>
+                  }
+                </span>
+              </ng-template>
+            </ui-pace-chooser>
             @if (timed()) {
               <p class="help">{{ i.t('wallDustHelp') }}</p>
             }
@@ -81,13 +68,11 @@
             {{ i.t('numberWallPlay') }}<ui-icon kind="arrow" />
           </button>
         </div>
-        <section class="castle" aria-labelledby="castle-title">
-          <h3 id="castle-title">
-            {{ i.t('wallCastleTitle') }}
-            <span>{{
-              t('wallCastleCount', { n: store.starredLevels(), total: levels.length })
-            }}</span>
-          </h3>
+        <ui-collection-row
+          class="castle"
+          [heading]="i.t('wallCastleTitle')"
+          [count]="t('wallCastleCount', { n: store.starredLevels(), total: levels.length })"
+        >
           <ul>
             @for (option of levels; track option) {
               @let rating = store.rating(option);
@@ -117,7 +102,7 @@
             {{ i.t('wallGems') }}: {{ i.format(store.save().gems) }} · {{ i.t('wallBestStreak') }}:
             {{ i.format(store.save().bestStreak) }}
           </p>
-        </section>
+        </ui-collection-row>
       </section>
     }
     @case ('playing') {

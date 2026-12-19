@@ -1,6 +1,6 @@
 # Design tokens
 
-`tokens.json` is the single source for the app's colours, spacing, radii, shadows and type. The
+`tokens.json` is the single source for the app's colours, spacing, radii, shadows, layout widths and type. The
 build does not read it directly: `vp run tokens` compiles it to `styles/tokens.css`, which
 `index.html` loads before `styles/base.css` and the app's `src/styles.css`. Both files are committed, so a checkout builds without
 running the script, and `src/tokens.spec.ts` fails when the generated file is stale, when a
@@ -15,7 +15,7 @@ as a literal.
 
 ## Adding a token
 
-Add it to the right family (`color`, `spacing`, `radius`, `shadow`) with a `name`, `value` and
+Add it to the right family (`color`, `spacing`, `radius`, `shadow`, `layout`) with a `name`, `value` and
 `usage`, regenerate, then read it in CSS as `var(--name)`. Names are lowercase with hyphens and must
 be unique across families. Colours that belong to one scene (a pond gradient, the castle parchment)
 are tokens too; one-off literals stay in their stylesheet only when they mean nothing outside it.

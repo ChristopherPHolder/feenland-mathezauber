@@ -103,8 +103,8 @@ describe('The Gem Mine', () => {
   it('opens on the level card with the film, the lantern choice and the treasure room', () => {
     const fixture = setup('mine-5');
     const host = element(fixture);
-    expect(host.querySelectorAll('.level-pill')).toHaveLength(13);
-    expect(host.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('5');
+    expect(host.querySelectorAll('.ui-level')).toHaveLength(13);
+    expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('5');
     expect(host.querySelector('app-mine-demo')).not.toBeNull();
     expect(host.querySelectorAll('.ui-pace-card')).toHaveLength(4);
     expect(host.querySelectorAll('.room-slot')).toHaveLength(12);

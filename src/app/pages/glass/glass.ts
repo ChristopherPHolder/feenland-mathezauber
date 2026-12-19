@@ -15,7 +15,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
+  CollectionRow,
   Icon,
+  LevelRow,
   PaceChooser,
   PlayBar,
   RewardBurst,
@@ -174,6 +176,8 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 @Component({
   selector: 'app-glass',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     RouterLink,
     NgTemplateOutlet,

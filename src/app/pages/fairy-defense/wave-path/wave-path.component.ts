@@ -137,9 +137,15 @@ import { TOTAL_WAVES } from '../waves';
     .wave-path .boss {
       border-color: #87502c;
     }
+    /* The wave Play starts wears the app pink, like the current level in every other game. */
     .wave-path .next {
-      border-color: #c91860;
-      box-shadow: 0 0 0 3px #c9186033;
+      border-color: var(--pink);
+      background: var(--pink);
+      color: var(--paper);
+      stroke: var(--paper);
+    }
+    .wave-path .next:hover {
+      background: var(--pink-hover);
     }
     @media (max-width: 700px) {
       :host {

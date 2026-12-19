@@ -1,4 +1,5 @@
 import { Component, inject, input, output } from '@angular/core';
+import { CollectionRow } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { CrocodileArt } from './crocodile-art';
 import { crocodileText, CrocodileMessageKey } from './crocodile-messages';
@@ -10,9 +11,13 @@ import { Hat, HatId, hats } from './crocodile-score';
  */
 @Component({
   selector: 'app-hat-wardrobe',
-  imports: [CrocodileArt],
-  template: `<section class="wardrobe" aria-labelledby="hats-title">
-    <h3 id="hats-title">{{ t('hats') }}</h3>
+  imports: [CollectionRow, CrocodileArt],
+  template: `<ui-collection-row
+    class="wardrobe"
+    [heading]="t('hats')"
+    [count]="t('hatsCount', { n: owned().length, total: hats.length })"
+    [note]="t('hatsHelp')"
+  >
     <ul class="hat-list">
       @for (entry of hats; track entry.id) {
         <li
@@ -43,22 +48,11 @@ import { Hat, HatId, hats } from './crocodile-score';
         </li>
       }
     </ul>
-    <p class="hats-help">{{ t('hatsHelp') }}</p>
-  </section>`,
+  </ui-collection-row>`,
   styles: `
     :host {
       display: block;
-    }
-    .wardrobe {
       container-type: inline-size;
-      margin-top: 28px;
-      padding-top: 20px;
-      border-top: 2px dashed #cfe1d4;
-      text-align: center;
-    }
-    h3 {
-      font-size: 20px;
-      margin: 0 0 12px;
     }
     /* Seventeen hats in rows that end evenly (5, 6 or 9 a row), sized to the wardrobe itself,
        which is narrower in the outcome column than on the start page. */
@@ -66,9 +60,11 @@ import { Hat, HatId, hats } from './crocodile-score';
       display: grid;
       grid-template-columns: repeat(var(--columns, 5), minmax(0, 1fr));
       gap: 8px;
+      width: 100%;
       list-style: none;
       margin: 0;
       padding: 0;
+      text-align: center;
     }
     .hat-slot {
       display: flex;
@@ -150,11 +146,6 @@ import { Hat, HatId, hats } from './crocodile-score';
     .owned .hat-name {
       color: var(--ink);
     }
-    .hats-help {
-      font-size: 14px;
-      color: var(--muted);
-      margin: 12px auto 0;
-    }
     .sr-only {
       position: absolute;
       width: 1px;
@@ -201,14 +192,6 @@ import { Hat, HatId, hats } from './crocodile-score';
     }
     /* A phone on its side: small hats in two rows, names left out (each has a label). */
     @media (orientation: landscape) and (max-height: 500px) {
-      .wardrobe {
-        margin-top: 6px;
-        padding-top: 4px;
-      }
-      h3 {
-        font-size: 15px;
-        margin-bottom: 4px;
-      }
       .hat-list {
         --columns: 9;
         gap: 4px;
@@ -225,10 +208,6 @@ import { Hat, HatId, hats } from './crocodile-score';
       }
       .hat-name {
         display: none;
-      }
-      .hats-help {
-        font-size: 12px;
-        margin-top: 4px;
       }
     }
   `,

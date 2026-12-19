@@ -10,10 +10,10 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(level().level)) }}</h2>
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.level) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.level === level().level ? 'page' : null"
             [attr.aria-label]="
@@ -22,7 +22,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <app-firework-demo class="demo" />
         <div class="intro-side">
@@ -52,11 +52,11 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="book" aria-labelledby="book-title">
-        <h3 id="book-title">
-          {{ t('bookTitle') }}
-          <span>{{ t('bookFound', { n: scores.book().length, total: bookShapes.length }) }}</span>
-        </h3>
+      <ui-collection-row
+        class="book"
+        [heading]="t('bookTitle')"
+        [count]="t('bookFound', { n: scores.book().length, total: bookShapes.length })"
+      >
         <ul>
           @for (shape of bookShapes; track shape) {
             <li
@@ -80,7 +80,7 @@
             </li>
           }
         </ul>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().done) {
     <section

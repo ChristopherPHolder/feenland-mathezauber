@@ -1,8 +1,8 @@
 <section class="panel intro" aria-labelledby="drum-intro-title">
-  <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+  <ui-level-row [label]="t('allLevels')">
     @for (link of levelLinks; track link.stage) {
       <a
-        class="level-pill"
+        class="ui-level"
         [routerLink]="link.route"
         [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
         [attr.aria-label]="
@@ -11,7 +11,7 @@
         >{{ link.position }}</a
       >
     }
-  </nav>
+  </ui-level-row>
   <div class="intro-grid">
     <div class="intro-demo"><app-drum-demo [stage]="stage()" /></div>
     <div class="intro-copy">
@@ -47,15 +47,21 @@
   @if (tempo() !== 'free') {
     <app-drum-calibration />
   }
-  <section class="band-collection" aria-labelledby="drum-band-title">
-    <h3 id="drum-band-title">{{ t('bandTitle') }}</h3>
-    <p>{{ t('bandHelp') }}</p>
+  <div class="start-dock">
+    <button class="button primary" type="button" (click)="start.emit()">
+      {{ t('start') }}<ui-icon kind="arrow" />
+    </button>
+  </div>
+  <ui-collection-row
+    class="band-collection"
+    [heading]="t('bandTitle')"
+    [count]="t('bandCount', { n: joined(), total: bandSize })"
+  >
     <app-drum-band-strip [joined]="joined()" [finished]="finished()" />
-  </section>
+    <p class="sr-only">{{ t('bandHelp') }}</p>
+  </ui-collection-row>
   @if (gallery().length) {
-    <section class="gallery" aria-labelledby="drum-gallery-title">
-      <h3 id="drum-gallery-title">{{ t('gallery') }}</h3>
-      <p>{{ t('galleryHelp') }}</p>
+    <ui-collection-row class="gallery" [heading]="t('gallery')" [note]="t('galleryHelp')">
       <ul>
         @for (item of gallery(); track item.id) {
           <li>
@@ -69,11 +75,6 @@
           </li>
         }
       </ul>
-    </section>
+    </ui-collection-row>
   }
-  <div class="start-dock">
-    <button class="button primary" type="button" (click)="start.emit()">
-      {{ t('start') }}<ui-icon kind="arrow" />
-    </button>
-  </div>
 </section>

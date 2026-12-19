@@ -33,37 +33,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 14px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid #4f9a3a;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 19px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: #eaf7e2;
-}
-.level-pill[aria-current='page'] {
-  background: #2f6b25;
-  border-color: #2f6b25;
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 340px) 1fr;
@@ -122,31 +91,9 @@
   flex: 0 1 1.6em;
   min-width: 0;
 }
-.field-guide {
-  margin: 14px 0 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-surface);
-  background: #3f5f2a;
-  color: #f4fbe9;
-}
-.field-guide h3 {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0 0 6px;
-  font-size: 17px;
-}
-.field-guide h3 span {
-  color: #ffe27a;
-}
+/* The field guide: a sticker per creature, a dark silhouette until it has been counted. */
 .sticker-row {
-  display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .sticker {
   display: grid;
@@ -154,16 +101,16 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #ffffff1f;
-  border: 2px dashed #ffffff66;
+  background: var(--paper-veil);
+  border: 2px dashed var(--brick-border);
   font-size: 21px;
 }
 .sticker:not(.found) app-meadow-critter {
-  filter: brightness(0) opacity(0.35);
+  filter: brightness(0) opacity(0.4);
 }
 .sticker.found {
-  background: #fffaf0;
-  border: 2px solid #ffe27a;
+  background: var(--paper);
+  border: 2px solid var(--success);
 }
 .start-dock {
   position: sticky;
@@ -300,13 +247,6 @@
   .intro-demo {
     max-width: 260px;
   }
-  .level-strip {
-    margin-bottom: 8px;
-  }
-  .field-guide {
-    margin-top: 8px;
-    padding: 8px 14px;
-  }
   .pace {
     margin-top: 6px;
   }
@@ -340,18 +280,10 @@
   .pace {
     margin-top: 8px;
   }
-  .field-guide {
-    margin-top: 8px;
-    padding: 8px 10px;
-  }
   .sticker {
     width: 34px;
     height: 34px;
     font-size: 16px;
-  }
-  .field-guide h3 {
-    margin-bottom: 4px;
-    font-size: 15px;
   }
   .start-dock {
     padding-top: 8px;
@@ -359,20 +291,16 @@
   .intro-demo {
     max-width: 250px;
   }
-  .level-strip {
-    flex-wrap: nowrap;
-    gap: 3px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 30px;
-    min-width: 30px;
-    height: 30px;
-    min-height: 30px;
-    border-width: 1.5px;
-    font-size: 15px;
-  }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

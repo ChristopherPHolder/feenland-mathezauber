@@ -126,7 +126,7 @@ describe('the mountain gondola', () => {
     expect(text).toContain('Level 2 of 12');
     expect(text).toContain(en.fill8);
     expect(text).toContain(en.villageEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(12);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(12);
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
     expect(
       element(fixture).querySelector<HTMLInputElement>('.ui-pace-card input:checked')!.value,
