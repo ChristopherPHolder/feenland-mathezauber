@@ -7,22 +7,44 @@
     <img ngSrc="/images/feenland.webp" width="1536" height="1024" alt="" priority />
   </header>
   <div class="settings-sections">
-    <section class="panel language-panel" aria-labelledby="language-title">
-      <h2 id="language-title">{{ i.t('language') }}</h2>
-      <p>{{ i.t('languageHelp') }}</p>
-      <div class="languages" role="group" aria-labelledby="language-title">
-        @for (language of languages; track language.id) {
-          <button
-            [attr.lang]="language.id"
-            [attr.aria-pressed]="i.locale() === language.id"
-            (click)="i.select(language.id)"
-          >
-            {{ language.name }}<ui-icon [kind]="i.locale() === language.id ? 'check' : 'arrow'" />
-          </button>
-        }
-      </div>
-    </section>
-    <div class="settings-notes">
+    <div class="settings-column">
+      <section class="panel language-panel" aria-labelledby="language-title">
+        <h2 id="language-title">{{ i.t('language') }}</h2>
+        <p>{{ i.t('languageHelp') }}</p>
+        <div class="languages" role="group" aria-labelledby="language-title">
+          @for (language of languages; track language.id) {
+            <button
+              [attr.lang]="language.id"
+              [attr.aria-pressed]="i.locale() === language.id"
+              (click)="i.select(language.id)"
+            >
+              {{ language.name }}<ui-icon [kind]="i.locale() === language.id ? 'check' : 'arrow'" />
+            </button>
+          }
+        </div>
+      </section>
+      <section class="panel switches" aria-labelledby="about-title">
+        <h2 id="about-title">{{ i.t('about') }}</h2>
+        <p>{{ i.t(linked() ? 'aboutTextAccount' : 'aboutText') }}</p>
+        <p id="statistics-help">{{ i.t('statisticsHelp') }}</p>
+        <label class="switch-row">
+          <span>{{ i.t('statistics') }}</span>
+          <input
+            #statistics
+            type="checkbox"
+            switch
+            role="switch"
+            aria-describedby="statistics-help"
+            [checked]="usage.sharing()"
+            (change)="usage.setSharing(statistics.checked)"
+          />
+        </label>
+        <a class="privacy-link" routerLink="/privacy"
+          >{{ i.t('privacy') }}<ui-icon kind="arrow"
+        /></a>
+      </section>
+    </div>
+    <div class="settings-column">
       <section class="panel switches" aria-labelledby="audio-title">
         <h2 id="audio-title">{{ i.t('audio') }}</h2>
         <p id="audio-help">{{ i.t('audioHelp') }}</p>
@@ -61,26 +83,6 @@
             (change)="motion.set(calm.checked)"
           />
         </label>
-      </section>
-      <section class="switches" aria-labelledby="about-title">
-        <h2 id="about-title">{{ i.t('about') }}</h2>
-        <p>{{ i.t(linked() ? 'aboutTextAccount' : 'aboutText') }}</p>
-        <p id="statistics-help">{{ i.t('statisticsHelp') }}</p>
-        <label class="switch-row">
-          <span>{{ i.t('statistics') }}</span>
-          <input
-            #statistics
-            type="checkbox"
-            switch
-            role="switch"
-            aria-describedby="statistics-help"
-            [checked]="usage.sharing()"
-            (change)="usage.setSharing(statistics.checked)"
-          />
-        </label>
-        <a class="privacy-link" routerLink="/privacy"
-          >{{ i.t('privacy') }}<ui-icon kind="arrow"
-        /></a>
       </section>
     </div>
   </div>
