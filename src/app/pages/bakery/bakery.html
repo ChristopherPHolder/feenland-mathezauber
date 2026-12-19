@@ -79,16 +79,18 @@
         [heading]="t('menuBoard')"
         [count]="t('menuProgress', { n: scores.baked() })"
       >
-        <div
-          class="menu-mini"
-          role="img"
-          [attr.aria-label]="t('menuBoard') + ': ' + t('menuProgress', { n: scores.baked() })"
-        >
-          @for (square of scores.board(); track $index) {
-            <span [class.filled]="square > 0" [class.star]="square === 2"></span>
-          }
+        <div class="menu-row">
+          <div
+            class="menu-mini"
+            role="img"
+            [attr.aria-label]="t('menuBoard') + ': ' + t('menuProgress', { n: scores.baked() })"
+          >
+            @for (square of scores.board(); track $index) {
+              <span [class.filled]="square > 0" [class.star]="square === 2"></span>
+            }
+          </div>
+          <p>{{ t('menuHelp') }}</p>
         </div>
-        <p class="sr-only">{{ t('menuHelp') }}</p>
       </ui-collection-row>
     </section>
   } @else if (round().complete) {
