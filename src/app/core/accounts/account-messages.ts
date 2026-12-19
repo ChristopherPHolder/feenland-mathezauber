@@ -4,7 +4,7 @@ import { Locale } from '../messages';
 const en = {
   grownUps: 'Grown-ups',
   startCreateAccount: 'Create an account',
-  backToGames: 'Back to the games',
+  backToAdventure: 'Back to the adventure',
   back: 'Back',
   loading: 'Loading…',
   signOut: 'Sign out',
@@ -248,7 +248,7 @@ export type AccountMessageKey = keyof typeof en;
 const de: Record<AccountMessageKey, string> = {
   grownUps: 'Erwachsene',
   startCreateAccount: 'Konto erstellen',
-  backToGames: 'Zurück zu den Spielen',
+  backToAdventure: 'Zurück zum Abenteuer',
   back: 'Zurück',
   loading: 'Lädt …',
   signOut: 'Abmelden',
@@ -495,7 +495,7 @@ const de: Record<AccountMessageKey, string> = {
 const es: Record<AccountMessageKey, string> = {
   grownUps: 'Personas adultas',
   startCreateAccount: 'Crear una cuenta',
-  backToGames: 'Volver a los juegos',
+  backToAdventure: 'Volver a la aventura',
   back: 'Atrás',
   loading: 'Cargando…',
   signOut: 'Cerrar sesión',
@@ -742,7 +742,7 @@ const es: Record<AccountMessageKey, string> = {
 const fr: Record<AccountMessageKey, string> = {
   grownUps: 'Adultes',
   startCreateAccount: 'Créer un compte',
-  backToGames: 'Retour aux jeux',
+  backToAdventure: 'Retour à l’aventure',
   back: 'Retour',
   loading: 'Chargement…',
   signOut: 'Se déconnecter',
