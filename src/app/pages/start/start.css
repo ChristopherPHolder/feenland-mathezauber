@@ -256,24 +256,22 @@ dialog .button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   min-height: 56px;
-  padding: 12px;
+  padding: 16px 12px;
   border: 0;
   border-radius: var(--radius-surface);
   background: var(--paper);
   box-shadow: var(--shadow-rest);
   color: var(--ink);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
+  line-height: 1.25;
 }
+/* Two kinds, two even halves: the faces as big as the dialog allows. */
 .creature ui-avatar {
-  width: 72px;
-}
-@media (min-width: 760px) {
-  .creatures {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  width: min(128px, 100%);
 }
 
 @media (min-width: 701px) and (max-width: 1240px) {

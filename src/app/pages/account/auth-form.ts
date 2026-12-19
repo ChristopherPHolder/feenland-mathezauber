@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, signal } from '@angular/core';
 import {
   email,
@@ -27,92 +28,121 @@ interface Credentials {
  */
 @Component({
   selector: 'app-auth-form',
-  imports: [FormField, FormRoot, RouterLink],
-  template: `<h1 id="auth-title">{{ t(signUp() ? 'signUpTitle' : 'signInTitle') }}</h1>
-    <p class="lead">
-      {{ continuing() ? t('signInToContinue') : t(signUp() ? 'signUpLead' : 'signInLead') }}
-    </p>
-    <form class="panel" [formRoot]="credentials" aria-labelledby="auth-title">
-      @if (failure(); as failure) {
-        <p class="alert" role="alert">{{ t(failure) }}</p>
-      }
-      @if (signUp()) {
+  imports: [FormField, FormRoot, NgOptimizedImage, RouterLink],
+  template: `<div class="auth">
+    <div class="auth-copy">
+      <h1 id="auth-title">{{ t(signUp() ? 'signUpTitle' : 'signInTitle') }}</h1>
+      <p class="lead">
+        {{ continuing() ? t('signInToContinue') : t(signUp() ? 'signUpLead' : 'signInLead') }}
+      </p>
+      <form class="panel" [formRoot]="credentials" aria-labelledby="auth-title">
+        @if (failure(); as failure) {
+          <p class="alert" role="alert">{{ t(failure) }}</p>
+        }
+        @if (signUp()) {
+          <div class="field">
+            <label for="auth-name">{{ t('nameLabel') }}</label>
+            <input
+              id="auth-name"
+              type="text"
+              autocomplete="name"
+              enterkeyhint="next"
+              [formField]="credentials.name"
+              [attr.aria-invalid]="shows(credentials.name) ? 'true' : null"
+              [attr.aria-describedby]="shows(credentials.name) ? 'auth-name-error' : null"
+            />
+            @if (shows(credentials.name)) {
+              <p class="error" id="auth-name-error">{{ t('nameRequired') }}</p>
+            }
+          </div>
+        }
         <div class="field">
-          <label for="auth-name">{{ t('nameLabel') }}</label>
+          <label for="auth-email">{{ t('emailLabel') }}</label>
           <input
-            id="auth-name"
-            type="text"
-            autocomplete="name"
+            id="auth-email"
+            type="email"
+            autocomplete="username"
+            spellcheck="false"
             enterkeyhint="next"
-            [formField]="credentials.name"
-            [attr.aria-invalid]="shows(credentials.name) ? 'true' : null"
-            [attr.aria-describedby]="shows(credentials.name) ? 'auth-name-error' : null"
+            [formField]="credentials.email"
+            [attr.aria-invalid]="shows(credentials.email) ? 'true' : null"
+            [attr.aria-describedby]="shows(credentials.email) ? 'auth-email-error' : null"
           />
-          @if (shows(credentials.name)) {
-            <p class="error" id="auth-name-error">{{ t('nameRequired') }}</p>
+          @if (shows(credentials.email)) {
+            <p class="error" id="auth-email-error">
+              {{ t(credentials.email().value().trim() ? 'emailInvalid' : 'emailRequired') }}
+            </p>
           }
         </div>
-      }
-      <div class="field">
-        <label for="auth-email">{{ t('emailLabel') }}</label>
-        <input
-          id="auth-email"
-          type="email"
-          autocomplete="username"
-          spellcheck="false"
-          enterkeyhint="next"
-          [formField]="credentials.email"
-          [attr.aria-invalid]="shows(credentials.email) ? 'true' : null"
-          [attr.aria-describedby]="shows(credentials.email) ? 'auth-email-error' : null"
-        />
-        @if (shows(credentials.email)) {
-          <p class="error" id="auth-email-error">
-            {{ t(credentials.email().value().trim() ? 'emailInvalid' : 'emailRequired') }}
-          </p>
-        }
-      </div>
-      <div class="field">
-        <label for="auth-password">{{ t('passwordLabel') }}</label>
-        <input
-          id="auth-password"
-          [type]="reveal() ? 'text' : 'password'"
-          [attr.autocomplete]="signUp() ? 'new-password' : 'current-password'"
-          spellcheck="false"
-          autocapitalize="off"
-          enterkeyhint="done"
-          [formField]="credentials.password"
-          [attr.aria-invalid]="shows(credentials.password) ? 'true' : null"
-          [attr.aria-describedby]="passwordHint() ? 'auth-password-help' : null"
-        />
-        @if (passwordHint(); as hint) {
-          <p [class]="shows(credentials.password) ? 'error' : 'help'" id="auth-password-help">
-            {{ hint }}
-          </p>
-        }
-        <label class="reveal">
-          <input type="checkbox" [checked]="reveal()" (change)="reveal.set(!reveal())" />
-          {{ t('showPassword') }}
-        </label>
-      </div>
-      <button
-        type="submit"
-        class="button primary"
-        [attr.aria-disabled]="credentials().submitting() ? 'true' : null"
-      >
-        {{ t(signUp() ? 'signUpButton' : 'signInButton') }}
-      </button>
-    </form>
-    <p class="switch">
-      {{ t(signUp() ? 'haveAccount' : 'noAccount') }}
-      <a
-        class="text-link"
-        [routerLink]="signUp() ? '/account/sign-in' : '/account/sign-up'"
-        [queryParams]="nextQuery()"
-        >{{ t(signUp() ? 'signInButton' : 'startCreateAccount') }}</a
-      >
-    </p>`,
+        <div class="field">
+          <label for="auth-password">{{ t('passwordLabel') }}</label>
+          <input
+            id="auth-password"
+            [type]="reveal() ? 'text' : 'password'"
+            [attr.autocomplete]="signUp() ? 'new-password' : 'current-password'"
+            spellcheck="false"
+            autocapitalize="off"
+            enterkeyhint="done"
+            [formField]="credentials.password"
+            [attr.aria-invalid]="shows(credentials.password) ? 'true' : null"
+            [attr.aria-describedby]="passwordHint() ? 'auth-password-help' : null"
+          />
+          @if (passwordHint(); as hint) {
+            <p [class]="shows(credentials.password) ? 'error' : 'help'" id="auth-password-help">
+              {{ hint }}
+            </p>
+          }
+          <label class="reveal">
+            <input type="checkbox" [checked]="reveal()" (change)="reveal.set(!reveal())" />
+            {{ t('showPassword') }}
+          </label>
+        </div>
+        <button
+          type="submit"
+          class="button primary"
+          [attr.aria-disabled]="credentials().submitting() ? 'true' : null"
+        >
+          {{ t(signUp() ? 'signUpButton' : 'signInButton') }}
+        </button>
+      </form>
+      <p class="switch">
+        {{ t(signUp() ? 'haveAccount' : 'noAccount') }}
+        <a
+          class="text-link"
+          [routerLink]="signUp() ? '/account/sign-in' : '/account/sign-up'"
+          [queryParams]="nextQuery()"
+          >{{ t(signUp() ? 'signInButton' : 'startCreateAccount') }}</a
+        >
+      </p>
+    </div>
+    <img class="auth-picture" ngSrc="/images/feenland.webp" width="1536" height="1024" alt="" />
+  </div>`,
   styleUrl: './account.css',
   styles: `
+    /* The form beside the Feenland picture, so a wide screen looks finished; phones get the
+       form alone. */
+    .auth {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+      gap: clamp(32px, 5vw, 64px);
+      align-items: center;
+    }
+    .auth-picture {
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      justify-self: center;
+      border-radius: 48% 48% 24px 24px;
+      box-shadow: var(--shadow-rest);
+    }
+    @media (max-width: 699px) {
+      .auth {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .auth-picture {
+        display: none;
+      }
+    }
     form {
       max-width: 520px;
     }
