@@ -200,8 +200,10 @@ describe('Games hub', () => {
     expect(router.url).toBe('/adventure/practice-30-9');
     await navigate(h, '/adventure/number-wall?level=4');
     expect(router.url).toBe('/adventure/number-wall?level=4');
-    // Level 4 (two missing bricks) is seventh in the list, easiest first.
-    expect(h.routeNativeElement?.querySelector('.level-tag')?.textContent).toContain('Level 7');
+    // Level 4 (two missing bricks) is seventh in the list, easiest first: its start screen opens.
+    expect(
+      h.routeNativeElement?.querySelector('.level-pill[aria-pressed="true"]')?.textContent?.trim(),
+    ).toBe('7');
     expect(TestBed.inject(ProgressService).progress()).toEqual(emptyProgress);
   });
   it('sends old world and chapter links to the matching games-hub section', async () => {

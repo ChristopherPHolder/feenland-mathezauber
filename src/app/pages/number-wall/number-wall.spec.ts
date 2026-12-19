@@ -253,6 +253,8 @@ describe('number wall hints', () => {
 describe('number wall pacing and rewards', () => {
   it('sends no troll in cozy mode and gives more time for more missing bricks', () => {
     expect(trollSeconds('relaxed', 2)).toBeUndefined();
+    expect(trollSeconds('slow', 1)).toBe(60);
+    expect(trollSeconds('slow', 2)).toBe(90);
     expect(trollSeconds('steady', 1)).toBe(40);
     expect(trollSeconds('steady', 2)).toBe(60);
     expect(trollSeconds('quick', 1)).toBe(20);

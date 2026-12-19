@@ -65,7 +65,8 @@ import { WallTroll } from './wall-troll';
 import { WallTrollTrack } from './wall-troll-track';
 import { wallText } from './wall-text';
 import { WallReward } from './wall-reward';
-import { WallStartDemo } from './wall-start-demo';
+import { WallDemoKind, WallStartDemo } from './wall-start-demo';
+import { WallTrollFace } from './wall-troll-face';
 type Feedback =
   | { readonly kind: 'idle' }
   | { readonly kind: 'correct'; readonly value: number; readonly streak: number }
@@ -94,6 +95,7 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
     WallPick,
     WallTroll,
     WallTrollTrack,
+    WallTrollFace,
     WallReward,
     WallStartDemo,
     CoachDialog,
@@ -102,7 +104,12 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
   ],
   providers: [GameAudio, GameMusic],
   templateUrl: './number-wall.component.html',
-  styleUrls: ['./number-wall.component.css', './number-wall-play.css', './number-wall-summary.css'],
+  styleUrls: [
+    './number-wall.component.css',
+    './number-wall-intro.css',
+    './number-wall-play.css',
+    './number-wall-summary.css',
+  ],
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:visibilitychange)': 'visibilityChanged()',
@@ -120,16 +127,24 @@ export class NumberWallComponent {
   private readonly document = inject(DOCUMENT);
   protected readonly levels = levels;
   protected readonly paces = paces;
-  /** A picture per troll speed: asleep, on his way, running. */
-  protected readonly pacePicture: Readonly<Record<Pace, string>> = {
-    relaxed: '😴',
-    steady: '🧌',
-    quick: '⚡',
-  };
-  /** The level the big start button opens: the first one without a star yet. */
-  protected readonly suggestedLevel = computed(
-    () => levels.find((level) => !this.store.hasStar(level)) ?? levels[0]!,
+  /** Speed lines behind the troll on the pace cards: none asleep, then one, two and three. */
+  protected readonly speedLines = [1, 2, 3] as const;
+  /**
+   * The level the start screen shows and the big button opens: the first one without a star
+   * yet, until the child picks another in the level row or a link asks for one.
+   */
+  protected readonly chosen = signal<WallLevel>(
+    levels.find((level) => !this.store.hasStar(level)) ?? levels[0]!,
   );
+  /** The start screen's film: the level's own step, or where to start on mixed walls. */
+  protected readonly demoKind = computed<WallDemoKind>(() => {
+    const pattern = rulesFor(this.chosen()).pattern;
+    return pattern === 'mixed'
+      ? 'start'
+      : pattern === 'top' || pattern === 'buildUp'
+        ? 'up'
+        : 'down';
+  });
   protected readonly stars = [1, 2, 3] as const;
   protected readonly confetti = Array.from({ length: 12 }, (_, index) => index);
   /** Walls in the current level's run, not counting a fix-up wall at the end. */
@@ -232,6 +247,15 @@ export class NumberWallComponent {
   /** A digit was typed with no brick lit: the status line wiggles to point at the bricks. */
   protected readonly nudge = signal(false);
   protected readonly soundOn = computed(() => this.sound.audio().effects);
+  /** "Level 3 of 11 · Walls with three rows" under the title, for the level shown or played. */
+  protected readonly headerDetail = computed(() => {
+    const level = this.phase() === 'intro' ? this.chosen() : this.level();
+    return (
+      this.t('wallLevelOf', { n: levelPosition(level), total: levels.length }) +
+      ' · ' +
+      this.i.t(this.levelTitle(level))
+    );
+  });
   protected readonly status = computed(() => {
     const feedback = this.feedback();
     switch (feedback.kind) {
@@ -312,14 +336,18 @@ export class NumberWallComponent {
   private readonly summaryPanel = viewChild<ElementRef<HTMLElement>>('summary');
   private readonly scene = viewChild<ElementRef<HTMLElement>>('scene');
   constructor() {
-    // The games hub links straight into a level with `?level=n`; anything else shows the intro.
-    // The school book's "next in the book" can change only the level (`?level=4` → `?level=10`),
-    // which keeps this page, so a later level in the URL starts that round too.
+    // The games hub links to a level with `?level=n`: its start screen opens, as in every other
+    // game. The school book's "next in the book" can change only the level (`?level=4` →
+    // `?level=10`), which keeps this page, so a later level in the URL opens its start screen too.
     inject(ActivatedRoute, { optional: true })
       ?.queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
         const requested = Number(params.get('level'));
-        if (isWallLevel(requested)) this.start(requested);
+        if (!isWallLevel(requested)) return;
+        this.stopTroll();
+        this.coaching.set(false);
+        this.chosen.set(requested);
+        this.phase.set('intro');
       });
     effect(() => this.audio.updateVoice(this.i.locale()));
     // The band speeds up as the troll nears the wall and plays fuller on a golden streak.
@@ -348,11 +376,26 @@ export class NumberWallComponent {
   protected levelHelp(level: WallLevel): MessageKey {
     return `wallLevel${level}Help` as MessageKey;
   }
+  /** "Level 3 of 11 · Walls with three rows", for the level row's buttons. */
+  protected levelName(level: WallLevel): string {
+    return (
+      this.t('wallLevelOf', { n: levelPosition(level), total: levels.length }) +
+      ' · ' +
+      this.i.t(this.levelTitle(level))
+    );
+  }
   protected paceLabel(pace: Pace): MessageKey {
     return `wallPace${pace[0]!.toUpperCase()}${pace.slice(1)}` as MessageKey;
   }
+  /** How long the troll takes to reach a wall with one gap at this pace. */
+  protected paceSeconds(pace: Pace): number {
+    return trollSeconds(pace, 1) ?? 0;
+  }
   protected choosePace(pace: Pace) {
     this.store.setPace(pace);
+  }
+  protected choose(level: WallLevel) {
+    this.chosen.set(level);
   }
   protected start(level: WallLevel) {
     this.audio.start('wall');
@@ -624,6 +667,7 @@ export class NumberWallComponent {
     return levelAfter(this.level());
   }
   protected chooseLevel() {
+    this.chosen.set(this.level());
     this.phase.set('intro');
   }
   protected toggleSound() {
