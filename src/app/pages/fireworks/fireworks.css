@@ -46,38 +46,6 @@ p {
   margin: 0 auto;
   container: intro / inline-size;
 }
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 auto 12px;
-  padding: 0;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 18px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   gap: 12px;
@@ -123,24 +91,9 @@ p {
 }
 
 /* The firework book: one strip of small shapes, under Start: it shows, it asks nothing */
-.book {
-  margin-top: 8px;
-}
-.book h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin: 0 0 6px;
-  font-size: 18px;
-}
-.book h3 span {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
-}
 .book ul {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 4px;
   margin: 0;
@@ -198,16 +151,6 @@ p {
 @media (max-width: 480px), (max-height: 520px) {
   .panel.intro {
     padding: 12px;
-  }
-  .level-strip {
-    gap: 4px 6px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 42px;
-    min-width: 42px;
-    height: 42px;
-    min-height: 42px;
   }
   .trick-card h3 {
     display: inline;
@@ -273,4 +216,13 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

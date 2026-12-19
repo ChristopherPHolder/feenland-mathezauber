@@ -30,7 +30,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon, PaceChooser } from '@feenland/ui';
+import { Icon, LevelRow, PaceChooser } from '@feenland/ui';
 import {
   Comparison,
   ComparisonQuestion,
@@ -126,6 +126,7 @@ const OPERATORS = new Set(['+', '−', '×', '·', '÷', ':']);
 @Component({
   selector: 'app-crocodile-game',
   imports: [
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

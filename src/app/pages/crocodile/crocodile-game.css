@@ -456,3 +456,12 @@ app-game-header {
   white-space: nowrap;
   border: 0;
 }
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
+}

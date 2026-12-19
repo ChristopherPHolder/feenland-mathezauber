@@ -84,7 +84,7 @@ describe('the mushroom drums', () => {
   it('offers twelve levels and free play first, then plays a whole song to three stars', () => {
     const fixture = setup('drums-4');
     expect(element(fixture).textContent).toContain('Level 4 of 12');
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(12);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(12);
     expect(element(fixture).querySelector('app-drum-demo')!.textContent).toContain('How to play');
     const free = element(fixture).querySelector<HTMLInputElement>('input[value="free"]')!;
     expect(free.checked).toBe(true);

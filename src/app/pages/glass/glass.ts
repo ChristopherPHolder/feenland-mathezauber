@@ -13,7 +13,15 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, PaceChooser, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  CollectionRow,
+  Icon,
+  LevelRow,
+  PaceChooser,
+  RewardBurst,
+  RewardBurstKind,
+} from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { MessageKey } from '../../core/messages';
@@ -167,6 +175,8 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 @Component({
   selector: 'app-glass',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     RouterLink,
     NgTemplateOutlet,

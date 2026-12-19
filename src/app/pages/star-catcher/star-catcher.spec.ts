@@ -97,7 +97,7 @@ describe('the star catcher', () => {
     const fixture = setup('star-catcher-6');
     expect(element(fixture).textContent).toContain(en.nearTen);
     expect(element(fixture).textContent).toContain('Level 6 of 12');
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(12);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(12);
     expect(element(fixture).querySelectorAll('.collection li').length).toBe(12);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     start(fixture);

@@ -133,7 +133,7 @@ describe('The Meadow Count', () => {
 
   it('opens on a level card with every level, the pace choice and the field guide', () => {
     const fixture = setup('meadow-3');
-    const pills = element(fixture).querySelectorAll('.level-pill');
+    const pills = element(fixture).querySelectorAll('.ui-level');
     expect(pills).toHaveLength(12);
     expect(pills[2].getAttribute('aria-current')).toBe('page');
     expect(element(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);

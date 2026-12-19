@@ -9,10 +9,10 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -21,7 +21,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
           <app-scales-demo [kind]="demoKind()" />
@@ -37,24 +37,6 @@
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }
-          <div class="feast-strip">
-            <ul class="plates" [attr.aria-label]="t('feastTable')">
-              @for (cooked of scores.table(); track $index) {
-                <li
-                  class="plate"
-                  [class.cooked]="cooked"
-                  [style.--dish]="dishColors[$index].color"
-                  [style.--top]="dishColors[$index].top"
-                >
-                  <span class="sr-only">{{ t(dishKey($index)) }}{{ cooked ? ' ✓' : '' }}</span>
-                </li>
-              }
-            </ul>
-            <p>
-              <strong>{{ t('feastProgress', { n: scores.dishes() }) }}</strong>
-              <span class="sr-only">{{ t('feastHelp') }}</span>
-            </p>
-          </div>
         </div>
       </div>
       <ui-pace-chooser
@@ -89,6 +71,25 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
+      <ui-collection-row
+        class="feast-strip"
+        [heading]="t('feastTable')"
+        [count]="t('feastProgress', { n: scores.dishes() })"
+      >
+        <ul class="plates">
+          @for (cooked of scores.table(); track $index) {
+            <li
+              class="plate"
+              [class.cooked]="cooked"
+              [style.--dish]="dishColors[$index].color"
+              [style.--top]="dishColors[$index].top"
+            >
+              <span class="sr-only">{{ t(dishKey($index)) }}{{ cooked ? ' ✓' : '' }}</span>
+            </li>
+          }
+        </ul>
+        <p class="sr-only">{{ t('feastHelp') }}</p>
+      </ui-collection-row>
     </section>
   } @else if (round().complete) {
     <section

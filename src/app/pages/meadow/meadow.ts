@@ -15,7 +15,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
+  CollectionRow,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   RewardBurst,
@@ -156,6 +158,8 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
 @Component({
   selector: 'app-meadow',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

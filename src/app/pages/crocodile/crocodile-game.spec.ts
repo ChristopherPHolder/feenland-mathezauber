@@ -789,7 +789,7 @@ describe('crocodile navigation', () => {
     await navigate(h, `/lesson/${id}/crocodile`);
     expect(TestBed.inject(Router).url).toBe(`/lesson/${id}/crocodile`);
     expect(h.routeNativeElement?.textContent).toContain(crocodileTranslations.en.start);
-    expect(h.routeNativeElement?.querySelector('.level-strip')).toBeNull();
+    expect(h.routeNativeElement?.querySelector('ui-level-row')).toBeNull();
     // A lesson without sums to work out is not a crocodile lesson.
     await navigate(h, '/lesson/zr2-18/crocodile');
     expect(TestBed.inject(Router).url).toBe('/');

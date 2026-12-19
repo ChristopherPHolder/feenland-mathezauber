@@ -575,3 +575,13 @@
   font-weight: 600;
   color: var(--moss-ink);
 }
+
+/* The start screen: no dark side bars, and the header on the column every game shares. */
+:host:has(.start-curtain) {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  background: var(--parchment);
+}
+.game:has(.start-curtain) {
+  max-width: calc(var(--start-width) + 2 * var(--page-gutter));
+  box-shadow: none;
+}

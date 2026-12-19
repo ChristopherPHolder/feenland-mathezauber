@@ -6,12 +6,14 @@
 export { Avatar, type AvatarMood, mixColour } from './avatar';
 export * from './avatar/spec';
 export { CoachDialog } from './coach-dialog';
+export { CollectionRow } from './collection-row';
 export { DragonFace, type DragonFaceColors } from './dragon-face';
 export { Emblem } from './emblem';
 export { FilmControls } from './film-controls';
 export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';
+export { LevelRow } from './level-row';
 export { LOGIN_PICTURES, LoginPicture, type LoginPictureName } from './login-picture';
 export { NumberPad } from './number-pad';
 export { PaceChooser, type PaceIconContext, type PaceOption } from './pace-chooser';

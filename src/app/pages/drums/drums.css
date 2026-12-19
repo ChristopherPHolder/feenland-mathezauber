@@ -316,3 +316,12 @@
 :host-context(.calm-motion) .points.bump strong {
   animation: none;
 }
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(app-drum-intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(app-drum-intro) {
+  max-width: var(--start-width);
+}

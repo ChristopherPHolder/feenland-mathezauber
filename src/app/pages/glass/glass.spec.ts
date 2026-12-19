@@ -101,7 +101,7 @@ describe('the glass workshop', () => {
     const text = el(fixture).textContent!;
     expect(text).toContain(en.title);
     expect(text).toContain(en.tip1);
-    expect(el(fixture).querySelectorAll('.level-pill')).toHaveLength(13);
+    expect(el(fixture).querySelectorAll('.ui-level')).toHaveLength(13);
     expect(el(fixture).querySelector('app-glass-demo')).not.toBeNull();
     expect(el(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);
   });

@@ -25,45 +25,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: calc(12 * 46px + 11 * 8px);
-  margin: 0 auto 16px;
-  padding: 0;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  min-height: 46px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--sky-deep);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--lagoon-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
-@media (min-width: 760px) {
-  .level-strip {
-    max-width: none;
-  }
-}
 .outcome {
   display: grid;
   grid-template-columns: minmax(240px, 1fr) minmax(0, 1.1fr);
@@ -239,18 +200,6 @@
   .panel.intro {
     padding: 12px;
   }
-  .level-strip {
-    gap: 6px;
-    max-width: calc(6 * 36px + 5 * 6px);
-    margin-bottom: 10px;
-  }
-  .level-pill {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
-    font-size: 16px;
-  }
   .tip-card p {
     display: none;
   }
@@ -271,17 +220,6 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .panel.intro {
     padding: 10px 14px;
-  }
-  .level-strip {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 34px;
-    min-width: 34px;
-    height: 34px;
-    min-height: 34px;
-    font-size: 15px;
   }
   .intro-grid {
     grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
@@ -388,4 +326,13 @@
   .intro-art {
     max-width: 300px;
   }
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

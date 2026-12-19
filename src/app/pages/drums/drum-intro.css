@@ -7,36 +7,6 @@
   padding: clamp(16px, 3vw, 24px);
   box-shadow: var(--shadow-panel);
 }
-/* Twelve levels in two even rows of six, at every width. */
-.level-strip {
-  display: grid;
-  grid-template-columns: repeat(6, auto);
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(200px, 340px) 1fr;
@@ -120,22 +90,9 @@ h2 {
   color: var(--muted);
   font-size: 15px;
 }
-.gallery,
-.band-collection {
-  margin-top: 18px;
-}
-.gallery h3,
-.band-collection h3 {
-  margin: 0;
-  font-size: 18px;
-}
-.gallery p,
-.band-collection > p {
-  margin: 4px 0 10px;
-  color: var(--muted);
-}
 .gallery ul {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
   gap: 12px;
   margin: 0;
@@ -185,14 +142,6 @@ h2 {
   }
   .start-dock {
     padding-top: 10px;
-  }
-  .level-pill {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
-  }
-  .level-strip {
-    gap: 6px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

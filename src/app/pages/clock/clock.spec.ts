@@ -120,7 +120,7 @@ describe('the clock tower', () => {
     expect(text).toContain('Level 2 of 14');
     expect(text).toContain(en.half);
     expect(text).toContain(en.balconyEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(14);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(14);
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
   });
 

@@ -14,10 +14,10 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -26,7 +26,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <app-gondola-demo class="demo" />
         <div class="intro-side">
@@ -74,20 +74,19 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="village" aria-labelledby="village-title">
-        <h3 id="village-title">
-          {{ t('villageTitle') }}
-          <span>{{
-            scores.village()
-              ? t('villageCount', {
-                  n: scores.village(),
-                  total: total,
-                  stars: villageStarTotal(),
-                  max: total * 3,
-                })
-              : t('villageEmpty')
-          }}</span>
-        </h3>
+      <ui-collection-row
+        class="village"
+        [heading]="t('villageTitle')"
+        [count]="
+          t('villageCount', {
+            n: scores.village(),
+            total: total,
+            stars: villageStarTotal(),
+            max: total * 3,
+          })
+        "
+        [note]="scores.village() ? undefined : t('villageEmpty')"
+      >
         <ol class="village-row" aria-hidden="true">
           @for (slot of villageSlots; track slot) {
             <li
@@ -115,7 +114,7 @@
             </li>
           }
         </ol>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().phase === 'complete') {
     <section

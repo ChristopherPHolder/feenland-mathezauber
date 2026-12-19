@@ -24,36 +24,6 @@
   color: var(--violet);
   font-weight: 600;
 }
-
-/* Intro: the level strip, the film, Iris's tip, the kiln timer and the gallery */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: #f1ebfa;
-}
-.level-pill[aria-current='page'] {
-  background: var(--violet);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 340px) 1fr;
@@ -114,39 +84,17 @@
   margin: 0 auto;
   max-width: 360px;
 }
-.gallery {
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-surface);
-  background: #3a3150;
-  color: #f6f0ff;
-}
-.gallery h3 {
-  margin: 0 0 8px;
-  font-size: 17px;
-}
-.gallery ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .gallery li {
   width: 64px;
   height: 64px;
   padding: 4px;
+  border: 2px solid var(--parchment-deep);
   border-radius: 10px;
-  background: #fffaf0;
+  background: var(--paper);
 }
 .gallery-art {
   width: 100%;
   height: 100%;
-}
-.gallery-count {
-  margin: 8px 0 0;
-  color: #d9ccf5;
 }
 
 /* Outcome: the customer's thank-you note and the stars */
@@ -283,16 +231,6 @@
   .panel.intro {
     padding: 12px 14px 0;
   }
-  .intro .level-strip {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .intro .level-pill {
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
-    font-size: 17px;
-  }
   .intro h2,
   .tip-card h3 {
     display: none;
@@ -338,4 +276,13 @@
 }
 :host-context(.calm-motion) :is(.star, .tiles li) {
   animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

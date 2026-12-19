@@ -1,0 +1,136 @@
+import { Component, ViewEncapsulation, input } from '@angular/core';
+
+/**
+ * The row of numbered level buttons at the top of a game's start screen. The game projects one
+ * link (or button) per level with the class `ui-level`, so it keeps its own router links, labels
+ * and clicks; this component lays them out and gives every game the same look.
+ *
+ * - The level on screen is marked with `aria-current="page"` on a link or `aria-pressed="true"` on
+ *   a button, and shows in the app pink.
+ * - The row wraps into balanced lines (17 levels become 9 + 8, never 15 + 2) and stays one line
+ *   when they all fit.
+ * - A level may carry a small badge in its corner: project an element with the class
+ *   `ui-level-badge` inside it (Magic Walls' gold star).
+ * - A game may tint the ring of the other levels with `--ui-level-ring`, and the hover fill with
+ *   `--ui-level-hover`.
+ *
+ * Styles are not encapsulated, so they reach the projected levels: every class carries the
+ * `ui-level` prefix.
+ */
+@Component({
+  selector: 'ui-level-row',
+  encapsulation: ViewEncapsulation.None,
+  host: {
+    class: 'ui-level-row',
+    '[attr.role]': 'role()',
+    '[attr.aria-label]': 'label()',
+  },
+  template: `<div class="ui-level-lines"><ng-content /></div>`,
+  styles: `
+    .ui-level-row {
+      display: block;
+      container-type: inline-size;
+      min-width: 0;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 700px), (max-height: 500px) {
+      .ui-level-row {
+        margin-bottom: 8px;
+      }
+    }
+    /* The levels are inline boxes, so the browser balances the lines like a heading's words. */
+    .ui-level-lines {
+      margin: -4px;
+      font-size: 0;
+      line-height: 0;
+      text-align: center;
+      text-wrap: balance;
+    }
+    .ui-level {
+      --ui-level-size: 46px;
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      box-sizing: border-box;
+      width: var(--ui-level-size);
+      min-width: var(--ui-level-size);
+      height: var(--ui-level-size);
+      min-height: var(--ui-level-size);
+      margin: 4px;
+      padding: 0;
+      border: 2px solid var(--ui-level-ring, var(--lagoon));
+      border-radius: var(--radius-round);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1;
+      text-decoration: none;
+      vertical-align: top;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ui-level:hover {
+      background: var(--ui-level-hover, var(--lagoon-ground));
+    }
+    .ui-level:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .ui-level[aria-current='page'],
+    .ui-level[aria-pressed='true'] {
+      border-color: var(--pink);
+      background: var(--pink);
+      color: var(--paper);
+    }
+    .ui-level-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+    .ui-level-badge > * {
+      width: 100%;
+      height: 100%;
+    }
+    /* A sideways phone has little height: smaller levels keep the start button in view. */
+    @media (max-height: 500px) {
+      .ui-level {
+        --ui-level-size: 36px;
+        margin: 3px;
+        font-size: 16px;
+      }
+    }
+    /*
+     * A phone gets smaller levels, still well over the 24 px target size. A game whose card must
+     * fit one phone screen may shrink them further with --ui-level-small and --ui-level-small-gap.
+     */
+    @container (max-width: 459px) {
+      .ui-level-lines {
+        margin: calc(var(--ui-level-small-gap, 6px) / -2);
+      }
+      .ui-level {
+        --ui-level-size: var(--ui-level-small, 38px);
+        margin: calc(var(--ui-level-small-gap, 6px) / 2);
+        font-size: max(14px, calc(var(--ui-level-size) * 0.42));
+      }
+      .ui-level-badge {
+        top: -4px;
+        right: -4px;
+        width: 15px;
+        height: 15px;
+      }
+    }
+  `,
+})
+export class LevelRow {
+  /** What the row is called for screen readers, such as "All levels". */
+  readonly label = input.required<string>();
+  /** `navigation` when the levels are links to other pages, `group` when they are buttons. */
+  readonly role = input<'navigation' | 'group'>('navigation');
+}

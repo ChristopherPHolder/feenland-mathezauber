@@ -30,36 +30,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 320px) 1fr;
@@ -158,61 +128,26 @@
   .outcome {
     grid-template-columns: 1fr;
   }
-  .collection ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  /* Twelve levels wrap into two even rows of six so no pill pokes past the panel on a phone. */
-  .level-strip {
-    gap: 6px;
-    max-width: calc(6 * 44px + 5 * 6px);
-    padding: 0;
-  }
-  .level-pill {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    font-size: 18px;
-  }
   .panel {
     padding: 18px;
   }
 }
 
-/* The night-sky collection: one little picture per level, finished ones shining */
-.collection {
-  margin: 16px 0 0;
-}
-.collection h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-.collection h3 span {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 400;
-}
+/* The night-sky collection: one little patch of sky per level, finished ones shining */
 .collection ul {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 10px;
-  list-style: none;
-  border-radius: var(--radius-surface);
-  background: #0b1440;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
 }
 .collection li {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 4px;
+  min-width: 0;
+  padding: 6px 3px;
   border-radius: 12px;
+  background: #0b1440;
   text-align: center;
 }
 .collection app-star-picture {
@@ -314,4 +249,13 @@
   50% {
     top: 12px;
   }
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

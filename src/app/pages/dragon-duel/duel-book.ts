@@ -69,10 +69,14 @@ export interface BookPage {
     </nav>
   `,
   styles: `
+    /* No white band behind the row, and the current sprite in the app pink, like the level row
+       of every other game (#555); the portraits stay, so this row is the duels' own. */
     .book {
       display: block;
-      margin: 0 auto 12px;
-      padding: 6px 10px 10px;
+      margin: 0 auto 14px;
+      padding: 4px 0 0;
+      background: none;
+      box-shadow: none;
     }
     ul {
       display: flex;
@@ -119,7 +123,7 @@ export interface BookPage {
     .card[aria-current='page'] .face {
       box-shadow:
         inset 0 0 0 2px #e7d4ee,
-        0 0 0 3px var(--pink-deep);
+        0 0 0 3px var(--pink);
     }
     .face img,
     .face app-duel-sprite-face {
@@ -146,7 +150,7 @@ export interface BookPage {
       font-weight: 600;
     }
     .card[aria-current='page'] .number {
-      background: var(--pink-deep);
+      background: var(--pink);
       color: var(--paper);
     }
     .crown {

@@ -202,7 +202,7 @@ describe('Games hub', () => {
     expect(router.url).toBe('/adventure/number-wall?level=4');
     // Level 4 (two missing bricks) is seventh in the list, easiest first: its start screen opens.
     expect(
-      h.routeNativeElement?.querySelector('.level-pill[aria-pressed="true"]')?.textContent?.trim(),
+      h.routeNativeElement?.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim(),
     ).toBe('7');
     expect(TestBed.inject(ProgressService).progress()).toEqual(emptyProgress);
   });

@@ -22,7 +22,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon, NumberPad, PaceChooser } from '@feenland/ui';
+import { CollectionRow, Icon, LevelRow, NumberPad, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
@@ -145,6 +145,8 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-gondola',
   imports: [
+    CollectionRow,
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

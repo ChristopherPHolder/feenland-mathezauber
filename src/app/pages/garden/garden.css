@@ -38,39 +38,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 auto 16px;
-  padding: 0;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  min-height: 46px;
-  padding: 0;
-  border-radius: 30%;
-  border: 2px solid var(--garden-deep);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--garden-mist);
-}
-.level-pill[aria-current='page'] {
-  background: var(--garden-deep);
-  color: var(--paper);
-}
 .intro-grid,
 .outcome {
   display: grid;
@@ -92,16 +59,12 @@
   background: var(--warm-ground);
   border: 2px solid var(--sun);
 }
-.trick-card h3,
-.collection h3 {
+.trick-card h3 {
   margin: 0;
   font-size: 15px;
   color: var(--amber-ink);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-.collection h3 {
-  color: var(--garden-ink);
 }
 .trick-card p {
   margin: 6px 0 0;
@@ -139,22 +102,10 @@
   max-width: 360px;
   margin: 0 auto;
 }
-.collection {
-  margin-top: 6px;
-}
-.collection h3 span {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
-}
 .collection-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 6px;
 }
 .jar {
   flex: none;
@@ -180,17 +131,18 @@
 .jar.is-filled .spark {
   fill: #e8a400;
 }
+/* Thirteen lanterns on one row beside the jar; on a phone they shrink to fit. */
 .lantern-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(13, minmax(0, 24px));
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .lantern {
-  width: 24px;
-  height: 32px;
+  aspect-ratio: 3 / 4;
 }
 .lantern svg {
   display: block;
@@ -203,14 +155,13 @@
   stroke-linecap: round;
 }
 .lantern .pane {
-  stroke-dasharray: 3 2.5;
+  fill: var(--paper);
 }
 .lantern.is-lit svg {
   stroke: var(--ink);
 }
 .lantern.is-lit .pane {
   fill: #ffe9a8;
-  stroke-dasharray: none;
 }
 .lantern.is-lit .cap,
 .lantern.is-lit .foot {
@@ -368,18 +319,6 @@
   .panel.intro {
     padding: 12px;
   }
-  /* Thirteen levels in two rows of pills a thumb can hit: seven fit a 390 px phone. */
-  .level-strip {
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    font-size: 18px;
-  }
   .trick-card p {
     display: none;
   }
@@ -395,30 +334,14 @@
   .outcome-art {
     aspect-ratio: 8 / 5.4;
   }
-  /* Thirteen lanterns in one row beside the jar. */
   .lantern-row {
     gap: 4px;
-  }
-  .lantern {
-    width: 18px;
-    height: 24px;
   }
 }
 /* A phone on its side: film and choices side by side, Start always in reach. */
 @media (orientation: landscape) and (max-height: 520px) {
   .panel.intro {
     padding: 10px 14px;
-  }
-  .level-strip {
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-  .level-pill {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    font-size: 17px;
   }
   .intro-grid {
     grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
@@ -480,4 +403,13 @@
   .outcome-actions {
     margin-top: 6px;
   }
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

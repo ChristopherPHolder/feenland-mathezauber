@@ -9,10 +9,10 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -21,7 +21,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
           <app-meadow-demo [chart]="stage().sheets[0].chart" />
@@ -58,13 +58,16 @@
           </span>
         </ng-template>
       </ui-pace-chooser>
-      <section class="field-guide" aria-labelledby="guide-title">
-        <h3 id="guide-title">
-          {{ t('guideTitle') }}
-          <span>{{
-            t('guideProgress', { n: scores.stickers().length, total: stickers.length })
-          }}</span>
-        </h3>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="field-guide"
+        [heading]="t('guideTitle')"
+        [count]="t('guideProgress', { n: scores.stickers().length, total: stickers.length })"
+      >
         <ul class="sticker-row">
           @for (kind of stickers; track kind) {
             <li class="sticker" [class.found]="(scores.seen()[kind] ?? 0) > 0">
@@ -76,12 +79,7 @@
           }
         </ul>
         <p class="sr-only">{{ t('guideHelp') }}</p>
-      </section>
-      <div class="start-dock">
-        <button class="button primary" type="button" (click)="play()">
-          {{ t('start') }}<ui-icon kind="arrow" />
-        </button>
-      </div>
+      </ui-collection-row>
     </section>
   } @else if (round().complete) {
     <section

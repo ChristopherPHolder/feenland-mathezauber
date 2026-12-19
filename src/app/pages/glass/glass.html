@@ -9,10 +9,10 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -21,7 +21,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
           <app-glass-demo [topic]="stage().topic" [stage]="stage().stage" />
@@ -73,8 +73,11 @@
         </button>
       </div>
       @if (scores.gallery().length) {
-        <section class="gallery" aria-labelledby="gallery-title">
-          <h3 id="gallery-title">{{ t('galleryTitle') }}</h3>
+        <ui-collection-row
+          class="gallery"
+          [heading]="t('galleryTitle')"
+          [count]="t('madeCount', { n: scores.made() })"
+        >
           <ul>
             @for (item of gallery(); track item.level) {
               <li>
@@ -89,8 +92,7 @@
               </li>
             }
           </ul>
-          <p class="gallery-count">{{ t('madeCount', { n: scores.made() }) }}</p>
-        </section>
+        </ui-collection-row>
       }
     </section>
   } @else if (round().complete) {

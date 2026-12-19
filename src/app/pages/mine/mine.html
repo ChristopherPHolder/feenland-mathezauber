@@ -14,10 +14,10 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(level().stage)) }}</h2>
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === level().stage ? 'page' : null"
             [attr.aria-label]="
@@ -26,7 +26,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <app-mine-demo class="demo" [kind]="demoKind()" />
         <div class="intro-side">
@@ -76,13 +76,12 @@
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
       </div>
-      <section class="room" aria-labelledby="room-title">
-        <h3 id="room-title">
-          {{ t('roomTitle') }}
-          <span>{{
-            scores.made() ? t('roomCount', { n: i.format(scores.made()) }) : t('roomEmpty')
-          }}</span>
-        </h3>
+      <ui-collection-row
+        class="room"
+        [heading]="t('roomTitle')"
+        [count]="t('roomCount', { n: i.format(scores.made()) })"
+        [note]="scores.made() ? undefined : t('roomEmpty')"
+      >
         <ul class="room-row">
           @for (kind of treasureKinds; track kind) {
             <li class="room-slot" [class.made]="!!scores.room()[kind]">
@@ -94,7 +93,7 @@
             </li>
           }
         </ul>
-      </section>
+      </ui-collection-row>
     </section>
   } @else if (round().phase === 'complete') {
     <section
