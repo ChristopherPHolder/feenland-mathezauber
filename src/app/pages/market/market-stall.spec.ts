@@ -294,13 +294,14 @@ describe('Shop Day on the level card', () => {
     });
     const fixture = TestBed.createComponent(Market);
     fixture.detectChanges();
-    const open = [
-      ...element(fixture).querySelectorAll<HTMLButtonElement>('.start-dock button'),
-    ].find((b) => b.textContent!.trim() === en.stallOpen)!;
+    const open = [...element(fixture).querySelectorAll<HTMLButtonElement>('.mode-card')].find(
+      (b) => b.querySelector('.mode-title')!.textContent!.trim() === en.stallOpen,
+    )!;
     open.click();
     fixture.detectChanges();
     expect(element(fixture).querySelector('app-market-stall')).not.toBeNull();
     expect(element(fixture).querySelector('.start-dock')).toBeNull();
+    expect(element(fixture).querySelector('.modes')).toBeNull();
     expect(element(fixture).querySelector('app-game-header')!.textContent).toContain(en.stallOpen);
   });
 });

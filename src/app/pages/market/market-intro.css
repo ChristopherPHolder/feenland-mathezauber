@@ -1,0 +1,191 @@
+/*
+ * The level card's lower half: Go shopping is the one big button; under a line, the other
+ * ways to play (errands, Shop Day) and the hero's things (shelf, room, piggy bank) sit in
+ * two tidy groups.
+ */
+.extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px clamp(14px, 3vw, 28px);
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px dashed #e6cfad;
+}
+.modes h3,
+.things h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--sky-deep);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The other ways to play: secondary cards, each with a line on what it is. */
+.mode-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.mode-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 2px 10px;
+  align-items: start;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-rest);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.mode-card:hover {
+  background: #fff7df;
+  transform: translateY(-2px);
+}
+.mode-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.mode-art {
+  grid-row: span 2;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.mode-title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mode-help {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* The hero's things: the shelf, then the room and the piggy bank side by side. */
+.shelf-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.shelf-line strong {
+  margin-right: 4px;
+  color: var(--ink);
+}
+/* One row of twelve at every width: the slots shrink instead of wrapping. */
+.shelf-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 34px));
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px;
+  border: 2px dashed #d9b88f;
+  color: #a2835e;
+  font-size: 15px;
+  font-weight: 600;
+}
+.shelf-slot.owned {
+  border: 2px solid var(--sun);
+  background: var(--warm-ground);
+  font-size: 19px;
+}
+.thing-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+/* The room link wears the piggy bank's chip, so the two read as a pair. */
+.room-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 18px 6px 14px;
+  border: 2px solid #f3a6c8;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 3px 0 #f3a6c8;
+  font-weight: 700;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.room-tile:hover {
+  background: var(--pink-ground);
+}
+.room-tile ui-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--pink-deep);
+}
+
+@media (max-width: 720px) {
+  .extras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phones: smaller cards, the pictures go, and the help lines stay. */
+@media (max-width: 520px) {
+  .extras {
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .modes h3,
+  .things h3 {
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .mode-row {
+    gap: 8px;
+  }
+  .mode-card {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 8px 10px;
+  }
+  .mode-art {
+    display: none;
+  }
+  .mode-title {
+    font-size: 15px;
+  }
+  .mode-help {
+    font-size: 13px;
+  }
+  .shelf-row {
+    gap: 3px;
+  }
+  .shelf-slot {
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  .shelf-slot.owned {
+    font-size: 15px;
+  }
+  .thing-links {
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .room-tile {
+    padding-inline: 10px 14px;
+  }
+}

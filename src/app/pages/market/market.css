@@ -101,16 +101,12 @@
   background: var(--warm-ground);
   border: 2px solid var(--sun);
 }
-.tip-card h3,
-.shelf h3 {
+.tip-card h3 {
   margin: 0;
   font-size: 15px;
   color: var(--amber-ink);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-.shelf h3 {
-  color: var(--sky-deep);
 }
 .tip-card p {
   margin: 6px 0 0;
@@ -122,17 +118,6 @@
   text-transform: none;
   letter-spacing: 0;
   color: var(--sky-deep);
-}
-.shelf {
-  margin-top: 4px;
-}
-.shelf h3 span {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--muted);
 }
 .pace {
   margin: 0;
@@ -359,15 +344,8 @@
   .start-dock {
     margin-top: 10px;
   }
-  /* Start on its own row, errands and Shop Day side by side under it. */
   .start-dock .button.primary {
     flex: 1 0 100%;
-  }
-  .start-dock .button.secondary {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 12px;
-    text-wrap: balance;
   }
 }
 /* A phone on its side: film and choices side by side, Start always in reach. */
@@ -420,32 +398,7 @@
 .pace-art .sun.setting {
   fill: #ffb066;
 }
-/* The hero's shelf: one slot per treat, filled once they have bought it. */
-.shelf-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.shelf-slot {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 2px dashed #d9b88f;
-  color: #a2835e;
-  font-size: 15px;
-  font-weight: 600;
-}
-.shelf-slot.owned {
-  border: 2px solid var(--sun);
-  background: var(--warm-ground);
-  font-size: 20px;
-}
-/* The way into the hero's room, under their shelf and on the finish card. */
+/* The way into the hero's room on the finish card. */
 .room-link {
   width: fit-content;
   min-height: 48px;
@@ -515,22 +468,10 @@
     line-height: 1.35;
     margin-top: 2px;
   }
-  .shelf-slot {
-    width: 28px;
-    height: 28px;
-    font-size: 13px;
-  }
-  .shelf-slot.owned {
-    font-size: 16px;
-  }
 }
 /* Phones: the film stays short enough that Start is on the first screen. */
 @media (max-width: 520px) {
   .intro-art {
     max-width: 300px;
   }
-}
-/* The hero's piggy bank, under their shelf. */
-.piggy {
-  margin-top: 10px;
 }

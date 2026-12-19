@@ -86,42 +86,70 @@
         <button class="button primary" type="button" (click)="play()">
           {{ t('start') }}<ui-icon kind="arrow" />
         </button>
-        <button #freeStart class="button secondary" type="button" (click)="freeTrip.set(true)">
-          {{ t('freeTrip') }}
-        </button>
-        <button #shopDayStart class="button secondary" type="button" (click)="shopDay.set(true)">
-          {{ shopDayLabel() }}
-        </button>
       </div>
-      <section class="shelf" aria-labelledby="shelf-title">
-        <h3 id="shelf-title">
-          {{ t('shelfTitle') }}
-          <span>{{
-            scores.shelf().length
-              ? t('shelfCount', { n: scores.shelf().length, total: goodsTotal })
-              : t('shelfEmpty')
-          }}</span>
-        </h3>
-        <ol class="shelf-row">
-          @for (good of shelfSlots; track good) {
-            <li class="shelf-slot" [class.owned]="scores.shelf().includes(good)">
-              @if (scores.shelf().includes(good)) {
-                <span aria-hidden="true">{{ emoji[good] }}</span>
-                <span class="sr-only">{{ goodLabel(good) }}</span>
-              } @else {
-                <span aria-hidden="true">?</span>
+      <div class="extras">
+        <section class="modes" aria-labelledby="modes-title">
+          <h3 id="modes-title">{{ t('modesTitle') }}</h3>
+          <div class="mode-row">
+            <button
+              #freeStart
+              class="mode-card"
+              type="button"
+              aria-describedby="mode-errands-help"
+              (click)="freeTrip.set(true)"
+            >
+              <span class="mode-art" aria-hidden="true">📝</span>
+              <span class="mode-title">{{ t('freeTrip') }}</span>
+              <span id="mode-errands-help" class="mode-help">{{ t('freeTripHelp') }}</span>
+            </button>
+            <button
+              #shopDayStart
+              class="mode-card"
+              type="button"
+              aria-describedby="mode-stall-help"
+              (click)="shopDay.set(true)"
+            >
+              <span class="mode-art" aria-hidden="true">🏷️</span>
+              <span class="mode-title">{{ shopDayLabel() }}</span>
+              <span id="mode-stall-help" class="mode-help">{{ t('shopDayHelp') }}</span>
+            </button>
+          </div>
+        </section>
+        <section class="things" aria-labelledby="things-title">
+          <h3 id="things-title">{{ t('thingsTitle') }}</h3>
+          <div class="shelf">
+            <p class="shelf-line">
+              <strong>{{ t('shelfTitle') }}</strong>
+              {{
+                scores.shelf().length
+                  ? t('shelfCount', { n: scores.shelf().length, total: goodsTotal })
+                  : t('shelfEmpty')
+              }}
+            </p>
+            <ol class="shelf-row" [attr.aria-label]="t('shelfTitle')">
+              @for (good of shelfSlots; track good) {
+                <li class="shelf-slot" [class.owned]="scores.shelf().includes(good)">
+                  @if (scores.shelf().includes(good)) {
+                    <span aria-hidden="true">{{ emoji[good] }}</span>
+                    <span class="sr-only">{{ goodLabel(good) }}</span>
+                  } @else {
+                    <span aria-hidden="true">?</span>
+                  }
+                </li>
               }
-            </li>
-          }
-        </ol>
-        <a
-          class="button secondary room-link"
-          routerLink="/adventure/market-room"
-          [queryParams]="{ from: levelId() }"
-          >{{ roomT('roomOpen') }}<ui-icon kind="home"
-        /></a>
-      </section>
-      <app-market-piggy class="piggy" />
+            </ol>
+          </div>
+          <div class="thing-links">
+            <a
+              class="room-tile"
+              routerLink="/adventure/market-room"
+              [queryParams]="{ from: levelId() }"
+              ><ui-icon kind="home" /><span>{{ roomT('roomOpen') }}</span></a
+            >
+            <app-market-piggy class="piggy" />
+          </div>
+        </section>
+      </div>
     </section>
   } @else if (!started()) {
     <app-market-basket (checkout)="checkout($event)" (leave)="leaveFreeTrip()" />
