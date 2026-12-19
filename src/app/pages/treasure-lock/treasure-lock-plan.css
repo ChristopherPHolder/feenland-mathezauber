@@ -56,22 +56,6 @@
     padding-bottom: 6px;
   }
 }
-.help {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 2px solid var(--violet);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--violet);
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.help:focus-visible,
 .scroll-spell:focus-visible,
 .cast:focus-visible,
 .step-by-step:focus-visible {

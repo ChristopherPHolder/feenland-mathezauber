@@ -7,10 +7,7 @@
 
 /* HUD: the seven recipe lines, points, the hearty pot and the soup timer, in one row */
 .hud {
-  display: flex;
-  align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
+  --play-bar-accent: var(--pink-deep);
 }
 .slots {
   display: flex;
@@ -82,27 +79,6 @@
 .slot.done .steam-icon {
   stroke: #e8892b;
 }
-.points {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: none;
-  margin: 0;
-  padding: 5px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.points span {
-  color: var(--muted);
-  font-size: 14px;
-}
-.points strong {
-  min-width: 2.5ch;
-  font-size: 22px;
-  color: var(--amber-ink);
-  font-variant-numeric: tabular-nums;
-}
 .golden-chip {
   flex: none;
   margin: 0;
@@ -150,8 +126,7 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
-.timer-off,
-.help {
+.timer-off {
   display: grid;
   place-items: center;
   flex: none;
@@ -172,14 +147,6 @@
   stroke: currentColor;
   stroke-width: 2.5;
   stroke-linecap: round;
-}
-.help {
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--pink);
-  color: var(--pink-deep);
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
 }
 
 /* The kitchen and the controls */
@@ -488,7 +455,7 @@
   font-size: 17px;
   box-shadow: 0 3px 0 #7d0e3b;
 }
-:is(.pick, .weight-button, .jug-button, .pan-chip, .pad-key, .timer-off, .help):focus-visible {
+:is(.pick, .weight-button, .jug-button, .pan-chip, .pad-key, .timer-off):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -575,28 +542,8 @@
   .status {
     font-size: 16px;
   }
-  .hud {
-    gap: 6px;
-  }
-  /* With the soup timer there is no room for everything in one row: the recipe lines get
-     their own. */
-  .hud.timed {
-    flex-wrap: wrap;
-  }
-  .hud.timed .slots {
-    flex-basis: 100%;
-  }
-  .hud.timed .help {
-    margin-left: auto;
-  }
   .slots {
     gap: 3px;
-  }
-  .points {
-    padding: 4px 10px;
-  }
-  .points span {
-    display: none;
   }
   .golden-chip {
     padding: 4px 8px;

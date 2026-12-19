@@ -193,8 +193,16 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'solved'"
+      [helpLabel]="t('help')"
+      (help)="openHelp()"
+    >
       <ol
+        uiPlayBarProgress
         class="cabin-strip"
         [attr.aria-label]="t('turnsHud', { n: round().delivered, total: turns() })"
       >
@@ -224,19 +232,6 @@
           </li>
         }
       </ol>
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openHelp()"
-      >
-        ?
-      </button>
-      <p class="points" [class.bump]="round().phase === 'solved'">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (round().golden) {
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
@@ -262,7 +257,7 @@
           }
         </p>
       }
-    </div>
+    </ui-play-bar>
     <div class="play-area" [class.is-down]="item().kind === 'sub'">
       <section class="board" [class.big]="big()" [attr.aria-label]="t('boardLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">

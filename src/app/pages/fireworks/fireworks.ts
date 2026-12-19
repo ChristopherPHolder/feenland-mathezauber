@@ -21,7 +21,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import {
   BLOOM,
@@ -131,6 +131,7 @@ const IDLE_MS = 6000;
     RouterLink,
     Icon,
     PaceChooser,
+    PlayBar,
     GameHeader,
     ThreeStage,
     FireworkSky,

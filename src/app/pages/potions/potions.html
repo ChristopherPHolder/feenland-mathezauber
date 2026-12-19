@@ -130,8 +130,18 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('coins')"
+      scoreKind="coins"
+      [bump]="round().phase === 'brewed'"
+      [boosted]="fever()"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
       <div
+        uiPlayBarProgress
         class="cauldrons"
         role="img"
         [attr.aria-label]="t('starsHud', { n: starsWon(), total: roundLength * 3 })"
@@ -161,24 +171,12 @@
           </span>
         }
       </div>
-      <p class="coins" [class.bump]="round().phase === 'brewed'" [class.fever]="fever()">
-        <span class="coins-label">{{ t('coins') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-        @if (fever()) {
-          <span class="double" aria-hidden="true">×2</span>
-          <span class="sr-only">{{ t('feverHud') }}</span>
-        }
-      </p>
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openCoach()"
-      >
-        ?
-      </button>
-    </div>
+      @if (fever()) {
+        <span uiPlayBarScoreBadge class="double"
+          ><span aria-hidden="true">×2</span><span class="sr-only">{{ t('feverHud') }}</span></span
+        >
+      }
+    </ui-play-bar>
     @if (timed()) {
       <section
         class="hourglass"

@@ -20,6 +20,7 @@ import {
   LevelRow,
   NumberPad,
   PaceChooser,
+  PlayBar,
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
@@ -158,6 +159,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
     RouterLink,
     Icon,
     PaceChooser,
+    PlayBar,
     NumberPad,
     RewardBurst,
     CoachDialog,

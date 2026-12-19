@@ -171,8 +171,18 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
-      <ol class="pages" [attr.aria-label]="t('hud', { n: round().index + 1, total: 3 })">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="pages"
+        [attr.aria-label]="t('hud', { n: round().index + 1, total: 3 })"
+      >
         @for (sheet of round().sheets; track $index) {
           <li
             class="page-slot"
@@ -189,23 +199,10 @@
           </li>
         }
       </ol>
-      <p class="points">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (fireflies()) {
         <p class="firefly-chip">{{ t('fireflies') }}</p>
       }
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openCoach()"
-      >
-        ?
-      </button>
-    </div>
+    </ui-play-bar>
     <div class="play-area" [attr.data-phase]="phase()" [attr.data-chart]="chartKind()">
       <section class="board" [attr.aria-label]="t('boardLabel')" [class.lit]="fireflies()">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">

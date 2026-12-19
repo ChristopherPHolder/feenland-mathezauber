@@ -184,8 +184,18 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
-      <ol class="slots" [attr.aria-label]="t('hud', { n: round().index + 1, total: slots.length })">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="slots"
+        [attr.aria-label]="t('hud', { n: round().index + 1, total: slots.length })"
+      >
         @for (slot of slots; track slot) {
           <li
             class="slot"
@@ -204,10 +214,6 @@
           </li>
         }
       </ol>
-      <p class="points">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (golden()) {
         <p class="golden-chip">{{ t('golden') }}</p>
       }
@@ -240,16 +246,7 @@
           </button>
         </div>
       }
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openCoach()"
-      >
-        ?
-      </button>
-    </div>
+    </ui-play-bar>
     <div class="play-area">
       <section
         class="board"

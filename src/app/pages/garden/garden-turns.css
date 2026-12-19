@@ -119,7 +119,6 @@
   }
   .is-tap .hud {
     grid-area: 2 / 2;
-    flex-wrap: wrap;
   }
   .is-tap .controls {
     grid-area: 3 / 2;

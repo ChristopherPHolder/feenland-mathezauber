@@ -20,7 +20,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CoachDialog, Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
@@ -136,6 +136,7 @@ const HURRY_SECONDS = 3;
     LockDial,
     LockReward,
     PaceChooser,
+    PlayBar,
   ],
   providers: [LockSounds, GameMusic],
   templateUrl: './treasure-lock.html',

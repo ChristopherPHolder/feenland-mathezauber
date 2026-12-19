@@ -20,6 +20,7 @@ import {
   LevelRow,
   NumberPad,
   PaceChooser,
+  PlayBar,
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
@@ -173,6 +174,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
     MeadowDemo,
     MeadowScene,
     PaceChooser,
+    PlayBar,
   ],
   providers: [GameMusic, MeadowSounds],
   templateUrl: './meadow.html',

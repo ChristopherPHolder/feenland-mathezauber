@@ -185,8 +185,16 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'sent'"
+      [helpLabel]="t('help')"
+      (help)="openHelp()"
+    >
       <ol
+        uiPlayBarProgress
         class="order-strip"
         [attr.aria-label]="t('ordersHud', { n: round().log.length, total: turns() })"
       >
@@ -204,19 +212,6 @@
           </li>
         }
       </ol>
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openHelp()"
-      >
-        ?
-      </button>
-      <p class="points" [class.bump]="round().phase === 'sent'">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (round().lode) {
         <p class="lode-chip">
           <span class="lode-long">{{ t('lodeChip') }}</span
@@ -243,7 +238,7 @@
           <span class="oil-meter" aria-hidden="true"><span></span></span>
         </p>
       }
-    </div>
+    </ui-play-bar>
     <div class="play-area">
       <section class="board" [class.royal]="order().royal" [attr.aria-label]="t('boardLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">

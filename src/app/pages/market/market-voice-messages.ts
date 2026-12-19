@@ -6,7 +6,7 @@ import { heroLine, type HeroWords, heroText } from '../../core/players/hero-word
  * messages; none of them carries an amount the child has to work out.
  */
 const en = {
-  voiceToggle: 'Olli reads aloud',
+  voiceToggle: 'Olli reads the questions aloud',
   voiceAgain: 'Hear it again',
   voicePayList: 'Pay for everything on the list: put the coins on the tray.',
   voiceLeftList: heroLine(
@@ -25,7 +25,7 @@ export type VoiceMessageKey = keyof typeof en;
 type Messages = Record<VoiceMessageKey, string>;
 
 const de: Messages = {
-  voiceToggle: 'Olli liest vor',
+  voiceToggle: 'Olli liest die Fragen vor',
   voiceAgain: 'Noch einmal hören',
   voicePayList: 'Bezahle alles auf der Liste: Leg die Münzen auf das Tablett.',
   voiceLeftList: heroLine(
@@ -41,7 +41,7 @@ const de: Messages = {
 };
 
 const es: Messages = {
-  voiceToggle: 'Olli lee en voz alta',
+  voiceToggle: 'Olli lee las preguntas en voz alta',
   voiceAgain: 'Escuchar otra vez',
   voicePayList: 'Paga todo lo de la lista: pon las monedas en la bandeja.',
   voiceLeftList: heroLine(
@@ -57,7 +57,7 @@ const es: Messages = {
 };
 
 const fr: Messages = {
-  voiceToggle: 'Olli lit à voix haute',
+  voiceToggle: 'Olli lit les questions à voix haute',
   voiceAgain: 'Écouter encore',
   voicePayList: 'Paie tout ce qui est sur la liste : pose les pièces sur le plateau.',
   voiceLeftList: heroLine(

@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CoachDialog, Icon, NumberPad, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import { CoachDialog, Icon, NumberPad, PlayBar, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
@@ -112,6 +112,7 @@ const VOICE_CHEERS: readonly VoiceMessageKey[] = ['voiceCheer1', 'voiceCheer2', 
     NgOptimizedImage,
     Icon,
     NumberPad,
+    PlayBar,
     RewardBurst,
     CoachDialog,
     ThreeStage,

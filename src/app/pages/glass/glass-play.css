@@ -6,12 +6,6 @@
 }
 
 /* HUD: the commission's windows, points, rainbow glass, the kiln and help, in one row */
-.hud {
-  display: flex;
-  align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
-}
 .slots {
   display: flex;
   gap: 5px;
@@ -25,15 +19,18 @@
   display: grid;
   place-items: center;
   flex: 1;
+  min-width: 0;
   max-width: 54px;
   height: 36px;
   border-radius: var(--radius-chip);
   background: #ffffffb3;
   border: 2px solid #d3c6ea;
 }
+/* The pills shrink before the play bar would wrap, e.g. beside a timer on a phone. */
 .slot svg {
-  width: 22px;
-  height: 22px;
+  width: min(22px, 100%);
+  height: auto;
+  aspect-ratio: 1;
   fill: #ebe5f5;
   stroke: #8f7fb0;
   stroke-width: 1.6;
@@ -59,27 +56,6 @@
 .slot.done .slot-star {
   fill: var(--sun);
   stroke: var(--amber-ink);
-}
-.points {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: none;
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.points span {
-  color: var(--muted);
-  font-size: 14px;
-}
-.points strong {
-  min-width: 2.5ch;
-  font-size: 22px;
-  color: var(--violet);
-  font-variant-numeric: tabular-nums;
 }
 .rainbow-chip {
   flex: none;
@@ -150,22 +126,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.help {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 2px solid var(--violet);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--violet);
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.help:focus-visible,
 .timer-off:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -292,20 +252,11 @@
     min-height: 0;
     gap: 6px;
   }
-  .hud {
-    gap: 6px;
-  }
   .slots {
     gap: 3px;
   }
   .slot {
     height: 32px;
-  }
-  .points {
-    padding: 4px 10px;
-  }
-  .points span {
-    display: none;
   }
   .rainbow-chip {
     display: none;

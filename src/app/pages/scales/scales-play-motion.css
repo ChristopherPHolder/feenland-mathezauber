@@ -1,9 +1,6 @@
 /* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
    keyframes, because Angular scopes keyframe names per stylesheet. */
 @media (prefers-reduced-motion: no-preference) {
-  .points.bump strong {
-    animation: bump 0.5s ease-out;
-  }
   .soup-chip.urgent .ring {
     animation: urgent 0.5s ease-in-out infinite alternate;
   }
@@ -63,8 +60,7 @@
     transform: translateY(-3px);
   }
 }
-:host-context(.calm-motion)
-  :is(.points.bump strong, .soup-chip.urgent .ring, .banner, .equation.solved),
+:host-context(.calm-motion) :is(.soup-chip.urgent .ring, .banner, .equation.solved),
 :host-context(.calm-motion)
   [data-guide]
   :is(.pick, .weight-button, .weigh, .jug-button, .pad-key, .button) {

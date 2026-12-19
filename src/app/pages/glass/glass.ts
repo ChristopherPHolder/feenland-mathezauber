@@ -19,6 +19,7 @@ import {
   Icon,
   LevelRow,
   PaceChooser,
+  PlayBar,
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
@@ -193,6 +194,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     TowerPicture,
     TowerSketch,
     PaceChooser,
+    PlayBar,
   ],
   providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',

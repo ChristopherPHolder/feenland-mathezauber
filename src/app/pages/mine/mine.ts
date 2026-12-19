@@ -20,6 +20,7 @@ import {
   LevelRow,
   NumberPad,
   PaceChooser,
+  PlayBar,
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
@@ -167,6 +168,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
     RouterLink,
     Icon,
     PaceChooser,
+    PlayBar,
     NumberPad,
     RewardBurst,
     CoachDialog,

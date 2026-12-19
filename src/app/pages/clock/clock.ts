@@ -20,6 +20,7 @@ import {
   LevelRow,
   NumberPad,
   PaceChooser,
+  PlayBar,
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
@@ -162,6 +163,7 @@ const IDLE_MS = 6000;
     RouterLink,
     Icon,
     PaceChooser,
+    PlayBar,
     NumberPad,
     RewardBurst,
     CoachDialog,

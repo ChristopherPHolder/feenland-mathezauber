@@ -12,7 +12,15 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, CollectionRow, Icon, LevelRow, PaceChooser, RewardBurst } from '@feenland/ui';
+import {
+  CoachDialog,
+  CollectionRow,
+  Icon,
+  LevelRow,
+  PaceChooser,
+  PlayBar,
+  RewardBurst,
+} from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -154,6 +162,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
     ScalesDemo,
     ScalesItem,
     PaceChooser,
+    PlayBar,
   ],
   providers: [GameMusic, ScalesSounds],
   templateUrl: './scales.html',

@@ -9,9 +9,6 @@
     animation: tile-in 0.45s ease-out both;
     animation-delay: calc(0.5s + var(--i) * 120ms);
   }
-  .points.bump strong {
-    animation: bump 0.5s ease-out;
-  }
   .big-banner {
     animation: banner 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
@@ -76,7 +73,6 @@
 }
 :host-context(.calm-motion) .star.earned,
 :host-context(.calm-motion) .tile,
-:host-context(.calm-motion) .points.bump strong,
 :host-context(.calm-motion) .big-banner,
 :host-context(.calm-motion) .golden-chip,
 :host-context(.calm-motion) .cocoa-chip .steam,

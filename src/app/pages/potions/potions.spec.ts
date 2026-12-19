@@ -189,7 +189,7 @@ describe('the potion cauldron', () => {
     expect(status(fixture)).toContain(en.brewedPerfect);
     expect(mixLine(fixture)).toBe('13 − 3 = 10 10');
     expect(element(fixture).querySelector('.target-chip.match')).not.toBeNull();
-    expect(element(fixture).querySelector('.coins strong')!.textContent).toBe('40');
+    expect(element(fixture).querySelector('.points strong')!.textContent).toBe('40');
     const card = element(fixture).querySelector('app-potion-reward')!;
     expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.querySelector('.cheer')!.textContent).toBe(en.rewardPerfect);
@@ -304,7 +304,7 @@ describe('the potion cauldron', () => {
     pour(fixture, 9, '−', 4);
     expect(status(fixture)).toContain(en.brewed);
     // One star for two fizzes: 10 coins and no moon drop.
-    expect(element(fixture).querySelector('.coins strong')!.textContent).toBe('10');
+    expect(element(fixture).querySelector('.points strong')!.textContent).toBe('10');
   });
 
   it('undoes a mix for free, but the moon drop needs a brew without undo', () => {
@@ -320,7 +320,7 @@ describe('the potion cauldron', () => {
     pour(fixture, 13, '−', 3);
     expect(status(fixture)).toContain(en.brewedPerfect);
     expect(status(fixture)).not.toContain(en.moon);
-    expect(element(fixture).querySelector('.coins strong')!.textContent).toBe('30');
+    expect(element(fixture).querySelector('.points strong')!.textContent).toBe('30');
   });
 
   it.each([
@@ -391,7 +391,7 @@ describe('the potion cauldron', () => {
     expect(element(fixture).querySelector('.sparkle-lost')!.textContent).toContain(en.sparkleLost);
     brew(fixture);
     expect(element(fixture).querySelector('.potion-actions .primary')).not.toBeNull();
-    expect(element(fixture).querySelector('.coins strong')!.textContent).toBe('40');
+    expect(element(fixture).querySelector('.points strong')!.textContent).toBe('40');
   });
 
   it('plays the brew tune, a chord and star pings per potion, and the fanfare at the end', () => {

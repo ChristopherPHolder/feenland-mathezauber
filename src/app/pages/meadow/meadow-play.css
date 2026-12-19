@@ -8,10 +8,7 @@
 
 /* HUD: the three pages, points, the fireflies and help */
 .hud {
-  display: flex;
-  align-items: center;
-  gap: 8px 12px;
-  min-width: 0;
+  --play-bar-accent: #2f6b25;
 }
 .pages {
   display: flex;
@@ -61,27 +58,6 @@
 .page-slot.fern .page-icon {
   fill: #fff1d6;
 }
-.points {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: none;
-  margin: 0;
-  padding: 5px 14px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.points span {
-  color: var(--muted);
-  font-size: 14px;
-}
-.points strong {
-  min-width: 2.5ch;
-  font-size: 22px;
-  color: #2f6b25;
-  font-variant-numeric: tabular-nums;
-}
 .firefly-chip {
   flex: none;
   margin: 0;
@@ -91,25 +67,6 @@
   border: 2px solid var(--gold-deep);
   font-weight: 600;
   white-space: nowrap;
-}
-.help {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 2px solid #4f9a3a;
-  border-radius: 50%;
-  background: var(--paper);
-  color: #2f6b25;
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.help:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
 }
 
 /* The meadow and the controls */
@@ -444,8 +401,7 @@
     height: calc(100dvh - var(--safe-y) - 12px);
     min-height: 0;
   }
-  .sheet-title,
-  .points span {
+  .sheet-title {
     display: none;
   }
   .play-area[data-phase='count'] .tally-pad {
@@ -501,7 +457,6 @@
   .game.playing {
     min-height: 0;
   }
-  .points span,
   .sheet-title {
     display: none;
   }
