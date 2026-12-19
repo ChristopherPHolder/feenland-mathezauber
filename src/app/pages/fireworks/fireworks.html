@@ -135,8 +135,15 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [helpLabel]="t('help')"
+      (help)="openHelp()"
+    >
       <ol
+        uiPlayBarProgress
         class="rockets"
         [attr.aria-label]="t('hudLabel', { n: round().index + 1, total: roundLength + 1 })"
       >
@@ -152,23 +159,10 @@
           ></li>
         }
       </ol>
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openHelp()"
-      >
-        ?
-      </button>
-      <p class="points">
-        <span>{{ t('points') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (bigShow()) {
         <p class="big-show-chip">{{ t('bigShow') }}</p>
       }
-    </div>
+    </ui-play-bar>
     <div class="play-area">
       <section
         class="board"

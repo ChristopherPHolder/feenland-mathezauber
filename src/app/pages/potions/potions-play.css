@@ -1,10 +1,4 @@
 /* HUD: the six cauldrons with their stars, coins and the fever chip */
-.hud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
 .cauldrons {
   display: flex;
   gap: 6px;
@@ -57,35 +51,7 @@
   color: var(--star-earned-big);
   fill: currentColor;
 }
-.coins {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  padding: 6px 16px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.coins-label {
-  color: var(--muted);
-  font-size: 14px;
-}
-.coins strong {
-  min-width: 3ch;
-  font-size: 24px;
-  color: var(--amber-ink);
-  font-variant-numeric: tabular-nums;
-}
-.coins {
-  position: relative;
-}
 /* Rainbow fever: the coins wear a rainbow ring and a ×2 badge, so the HUD row never grows. */
-.coins.fever {
-  box-shadow:
-    0 0 0 3px var(--paper),
-    0 0 0 6px var(--pink);
-}
 .double {
   position: absolute;
   top: -10px;
@@ -389,9 +355,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .coins.bump strong {
-    animation: bump 0.5s ease-out;
-  }
   .lost-poof {
     transform-origin: 12px 12px;
     animation: poof 0.9s ease-out;
@@ -402,11 +365,6 @@
   }
   .sand.urgent span {
     animation: urgent 0.5s ease-in-out infinite alternate;
-  }
-}
-@keyframes bump {
-  40% {
-    transform: scale(1.3);
   }
 }
 @keyframes poof {
@@ -429,7 +387,6 @@
     opacity: 0.55;
   }
 }
-:host-context(.calm-motion) .coins.bump strong,
 :host-context(.calm-motion) .sand.urgent span,
 :host-context(.calm-motion) .lost-poof,
 :host-context(.calm-motion) .lost-cross {

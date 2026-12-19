@@ -1,11 +1,12 @@
-/* Olli reads aloud: the switch in the HUD and the "hear it again" speaker by the question. */
+/* Olli reads aloud: the switch in the play bar and the "hear it again" button by the question.
+   Both wear a speech bubble, so they never look like the header's speaker (the game sound). */
 .voice-toggle,
 .say-again {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -17,22 +18,23 @@
 }
 .voice-toggle svg,
 .say-again svg {
-  width: 24px;
-  height: 24px;
-}
-.voice-toggle .speaker,
-.say-again .speaker {
-  fill: currentColor;
-}
-.voice-toggle .waves,
-.say-again .waves {
+  width: 26px;
+  height: 26px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 2;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* On: the bubble fills in, Olli is talking. Off: a grey bubble, crossed out. */
+.voice-toggle[aria-pressed='true'] .bubble {
+  fill: #ffe7c2;
 }
 .voice-toggle[aria-pressed='false'] {
   color: var(--muted);
+}
+.say-again .replay {
+  fill: currentColor;
 }
 .voice-toggle:focus-visible,
 .say-again:focus-visible {
@@ -57,6 +59,9 @@
 .say-again svg {
   width: 28px;
   height: 28px;
+}
+.say-again .bubble {
+  fill: var(--paper);
 }
 
 /* Coins and notes can be dragged to the tray (and off it) as well as tapped. */

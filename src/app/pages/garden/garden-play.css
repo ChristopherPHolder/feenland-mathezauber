@@ -9,10 +9,7 @@
 
 /* HUD: the cut-outs of the round, points, moonlight and the fireflies, on one row */
 .hud {
-  display: flex;
-  align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
+  --play-bar-accent: var(--garden-ink);
 }
 .turn-strip {
   display: flex;
@@ -48,19 +45,6 @@
 .turn-slot.finale svg {
   stroke-width: 2.6;
 }
-.help {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--garden-ink);
-  font: 600 22px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.points,
 .golden-chip,
 .fly-chip {
   display: flex;
@@ -73,16 +57,6 @@
   background: var(--paper);
   box-shadow: var(--shadow-rest);
   white-space: nowrap;
-}
-.points span {
-  color: var(--muted);
-  font-size: 14px;
-}
-.points strong {
-  min-width: 3ch;
-  font-size: 22px;
-  color: var(--amber-ink);
-  font-variant-numeric: tabular-nums;
 }
 .golden-chip {
   background: linear-gradient(90deg, #ffe066, var(--gold));
@@ -253,10 +227,6 @@ ui-number-pad.is-away {
   width: min(100%, 340px);
   height: fit-content;
 }
-.help:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 /* The first cut-outs (and after six quiet seconds): what to tap next wears a gold halo. */
 ui-number-pad.is-guided {
   border-radius: var(--radius-tile);
@@ -302,7 +272,6 @@ ui-number-pad.is-guided {
     grid-template-columns: minmax(0, 1.2fr) minmax(290px, 1fr);
     gap: 8px;
   }
-  .points span,
   .turn-name,
   .readout-label {
     display: none;
@@ -336,7 +305,6 @@ ui-number-pad.is-guided {
   .game.playing {
     min-height: 0;
   }
-  .points span,
   .readout-label {
     display: none;
   }

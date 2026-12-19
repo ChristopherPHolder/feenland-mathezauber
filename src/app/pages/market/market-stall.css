@@ -21,12 +21,9 @@ h3 {
   white-space: nowrap;
 }
 
-/* HUD: the day's customers, back, help, points, the tip jar and patience hearts */
+/* Play bar: the day's customers, the tip jar and patience hearts, points, read-aloud, help */
 .hud {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+  --play-bar-accent: var(--bronze);
 }
 .customer-strip {
   display: flex;
@@ -67,20 +64,6 @@ h3 {
   border-color: var(--gold-deep);
   box-shadow: 0 0 0 2px var(--gold);
 }
-.round-button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--bronze);
-  font: 600 22px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
 .chip {
   display: flex;
   align-items: center;
@@ -91,10 +74,6 @@ h3 {
   background: var(--paper);
   box-shadow: var(--shadow-rest);
   white-space: nowrap;
-}
-.points span {
-  color: var(--muted);
-  font-size: 14px;
 }
 .chip strong {
   font-size: 20px;
@@ -433,7 +412,6 @@ h3 {
 }
 
 /* Focus rings */
-.round-button:focus-visible,
 .ware:focus-visible,
 .on-counter:focus-visible,
 .coin-button:focus-visible {
@@ -490,11 +468,6 @@ ui-number-pad.is-guided,
   :host {
     gap: 6px;
   }
-  .round-button {
-    width: 36px;
-    height: 36px;
-    font-size: 18px;
-  }
   /* The note is in the question and on the counter; the money gets a little smaller. */
   .paid-line {
     display: none;
@@ -514,7 +487,6 @@ ui-number-pad.is-guided,
   .chip {
     padding: 2px 10px;
   }
-  .points span,
   .turn-name {
     display: none;
   }
@@ -546,9 +518,6 @@ ui-number-pad.is-guided,
 }
 /* Upright phones: a little less chrome so the stall keeps its room. */
 @media (orientation: portrait) and (max-width: 520px) {
-  .points span {
-    display: none;
-  }
   .chip {
     padding: 4px 8px;
   }

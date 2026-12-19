@@ -13,7 +13,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, PaceChooser, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import {
+  CoachDialog,
+  Icon,
+  PaceChooser,
+  PlayBar,
+  RewardBurst,
+  RewardBurstKind,
+} from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { MessageKey } from '../../core/messages';
@@ -183,6 +190,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     TowerPicture,
     TowerSketch,
     PaceChooser,
+    PlayBar,
   ],
   providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',

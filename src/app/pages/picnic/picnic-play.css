@@ -6,10 +6,7 @@
 }
 /* HUD: the seven shares, points, the golden spoon, the ants and the ? button, in one row */
 .hud {
-  display: flex;
-  align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
+  --play-bar-accent: var(--pink-deep);
 }
 .slots {
   display: flex;
@@ -67,27 +64,6 @@
 .slot.done .slice-icon {
   fill: #e2a64a;
   stroke: #8c5a2b;
-}
-.points {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: none;
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.points span {
-  color: var(--muted);
-  font-size: 14px;
-}
-.points strong {
-  min-width: 2.5ch;
-  font-size: 22px;
-  color: var(--amber-ink);
-  font-variant-numeric: tabular-nums;
 }
 .golden-chip {
   flex: none;
@@ -149,28 +125,6 @@
   stroke: currentColor;
   stroke-width: 2.5;
   stroke-linecap: round;
-}
-.help {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 2px solid var(--pink);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--pink-deep);
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.help:hover {
-  background: var(--warm-ground);
-}
-.help:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
 }
 
 .play-area {
@@ -248,15 +202,6 @@
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 24px);
     min-height: 0;
-  }
-  .hud {
-    gap: 6px;
-  }
-  .points {
-    padding: 4px 10px;
-  }
-  .points span {
-    display: none;
   }
   .golden-chip {
     padding: 4px 8px;

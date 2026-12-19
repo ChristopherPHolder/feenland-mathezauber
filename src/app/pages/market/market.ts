@@ -19,6 +19,7 @@ import {
   Icon,
   NumberPad,
   PaceChooser,
+  PlayBar,
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
@@ -164,6 +165,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
     RouterLink,
     Icon,
     PaceChooser,
+    PlayBar,
     NumberPad,
     RewardBurst,
     CoachDialog,

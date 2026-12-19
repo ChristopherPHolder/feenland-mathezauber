@@ -221,9 +221,9 @@ describe('the treasure lock game', () => {
     spellButton(fixture, '−1').click();
     fixture.detectChanges();
     // 30 coins for three keys and 10 for the gem.
-    expect((fixture.nativeElement as HTMLElement).querySelector('.coins strong')!.textContent).toBe(
-      '40',
-    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.points strong')!.textContent,
+    ).toBe('40');
   });
 
   it('celebrates an opened chest over the dial with the cheer, the keys won and the coins', () => {
@@ -392,7 +392,7 @@ describe('the treasure lock game', () => {
     solve(fixture);
     expect(element.querySelector('.lock-actions .primary')).not.toBeNull();
     // Three keys, maybe a gem, but no crystal: no 15-coin crystal bonus.
-    expect(['30', '40']).toContain(element.querySelector('.coins strong')!.textContent);
+    expect(['30', '40']).toContain(element.querySelector('.points strong')!.textContent);
   });
 
   it('says when Pip has hopped past the keyhole and lights up the way back', () => {

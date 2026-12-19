@@ -5,28 +5,6 @@
   max-width: 340px;
   margin: auto;
 }
-.help {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 2px solid var(--pink);
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--pink-deep);
-  font: 600 24px var(--font-sans);
-  box-shadow: var(--shadow-rest);
-  cursor: pointer;
-}
-.help:hover {
-  background: var(--warm-ground);
-}
-.help:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 
 /* "Use one of these": a gold halo on the group, never on one answer, and a little hop. */
 [data-guide='knife'] .cut-button,

@@ -74,8 +74,15 @@
     </div>
   </section>
 } @else {
-  <div class="hud">
+  <ui-play-bar
+    class="hud"
+    [score]="format(state().score)"
+    [scoreLabel]="t('points')"
+    [helpLabel]="t('stallHowTo')"
+    (help)="openHelp()"
+  >
     <ol
+      uiPlayBarProgress
       class="customer-strip"
       [attr.aria-label]="t('stallCustomersHud', { n: state().log.length, total: customersTotal() })"
     >
@@ -91,38 +98,6 @@
         </li>
       }
     </ol>
-    <button
-      type="button"
-      class="round-button"
-      [attr.aria-label]="t('stallHowTo')"
-      [title]="t('stallHowTo')"
-      (click)="openHelp()"
-    >
-      ?
-    </button>
-    @if (voice.available()) {
-      <button
-        type="button"
-        class="voice-toggle"
-        [attr.aria-pressed]="voice.on()"
-        [attr.aria-label]="v('voiceToggle')"
-        [title]="v('voiceToggle')"
-        (click)="voice.toggle()"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
-          @if (voice.on()) {
-            <path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
-          } @else {
-            <path class="waves" d="m16 9 5 6m0-6-5 6" />
-          }
-        </svg>
-      </button>
-    }
-    <p class="chip points">
-      <span>{{ t('points') }}</span>
-      <strong>{{ format(state().score) }}</strong>
-    </p>
     <p class="chip jar" [attr.aria-label]="t('stallJarCount', { n: state().tips.length })">
       <svg viewBox="0 0 40 48" aria-hidden="true">
         <path class="jar-lid" d="M10 4h20v6H10z" />
@@ -147,7 +122,29 @@
         }
       </p>
     }
-  </div>
+    @if (voice.available()) {
+      <button
+        uiPlayBarAction
+        type="button"
+        class="voice-toggle"
+        [attr.aria-pressed]="voice.on()"
+        [attr.aria-label]="v('voiceToggle')"
+        [title]="v('voiceToggle')"
+        (click)="voice.toggle()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            class="bubble"
+            d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
+          />
+          <path class="talk" d="M7.5 9h9M7.5 12.5h6" />
+          @if (!voice.on()) {
+            <path class="hush" d="M3 3l18 18" />
+          }
+        </svg>
+      </button>
+    }
+  </ui-play-bar>
 
   <div class="play-area">
     <section class="board" [attr.aria-label]="t('stallBoard')">
@@ -212,8 +209,11 @@
             (click)="readAloud()"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" />
-              <path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+              <path
+                class="bubble"
+                d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
+              />
+              <path class="replay" d="M10 7.5v6l5-3z" />
             </svg>
           </button>
         }

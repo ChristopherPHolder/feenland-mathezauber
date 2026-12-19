@@ -133,8 +133,17 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('coins')"
+      scoreKind="coins"
+      [bump]="round().phase === 'opened'"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
       <div
+        uiPlayBarProgress
         class="chests"
         role="img"
         [attr.aria-label]="t('keysLabel', { n: keysWon(), total: roundLength * 3 })"
@@ -161,23 +170,10 @@
           </span>
         }
       </div>
-      <p class="coins" [class.bump]="round().phase === 'opened'">
-        <span>{{ t('coins') }}</span>
-        <strong>{{ i.format(round().score) }}</strong>
-      </p>
       @if (fever()) {
         <p class="fever-chip">{{ t('fever') }}</p>
       }
-      <button
-        type="button"
-        class="help"
-        [attr.aria-label]="t('help')"
-        [title]="t('help')"
-        (click)="openCoach()"
-      >
-        ?
-      </button>
-    </div>
+    </ui-play-bar>
     @if (timed()) {
       <section class="hourglass" [attr.aria-label]="t('hourglass')">
         <span class="hourglass-label">{{ t('hourglass') }}</span>

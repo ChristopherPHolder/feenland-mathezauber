@@ -1,10 +1,4 @@
 /* HUD: chests with their keys, coins and the fever chip */
-.hud {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
 .chests {
   display: flex;
   gap: 6px;
@@ -46,26 +40,6 @@
 }
 .key.won {
   stroke: var(--gold-deep);
-}
-.coins {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  padding: 6px 16px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.coins span {
-  color: var(--muted);
-  font-size: 14px;
-}
-.coins strong {
-  min-width: 3ch;
-  font-size: 24px;
-  color: var(--amber-ink);
-  font-variant-numeric: tabular-nums;
 }
 .fever-chip {
   margin: 0;
@@ -383,9 +357,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .coins.bump strong {
-    animation: bump 0.5s ease-out;
-  }
   .sand.urgent span {
     animation: urgent 0.5s ease-in-out infinite alternate;
   }
@@ -399,17 +370,11 @@
     box-shadow: 0 0 0 6px #f5b40055;
   }
 }
-@keyframes bump {
-  40% {
-    transform: scale(1.3);
-  }
-}
 @keyframes urgent {
   to {
     opacity: 0.55;
   }
 }
-:host-context(.calm-motion) .coins.bump strong,
 :host-context(.calm-motion) .sand.urgent span,
 :host-context(.calm-motion) .restart.nudge {
   animation: none;
@@ -433,12 +398,6 @@
   }
   .controls {
     padding: 12px 14px;
-  }
-  .coins {
-    padding: 4px 12px;
-  }
-  .coins strong {
-    font-size: 20px;
   }
   .status {
     font-size: 15px;
@@ -473,12 +432,6 @@
   }
   .chest-slot {
     height: 28px;
-  }
-  .coins {
-    padding: 2px 12px;
-  }
-  .coins strong {
-    font-size: 19px;
   }
   .controls {
     grid-column: 2;
