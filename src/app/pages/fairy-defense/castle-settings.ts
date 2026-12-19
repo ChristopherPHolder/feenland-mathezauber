@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, model } from '@angular/core';
+import { PaceChooser } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import type { MessageKey } from '../../core/messages';
 import type { Difficulty, Pace, Skill } from '../../core/practice';
@@ -16,6 +17,7 @@ export interface CastleOptions {
  */
 @Component({
   selector: 'app-castle-settings',
+  imports: [PaceChooser],
   templateUrl: './castle-settings.html',
   styleUrl: './castle-settings.css',
   host: { 'aria-labelledby': 'castle-settings-title', role: 'region' },
@@ -56,12 +58,20 @@ export class CastleSettings {
   protected parts(key: MessageKey): string[] {
     return this.i.t(key).split(' · ');
   }
-  /** A pace card's name and detail, with this stage's own ring length ("Quick · 12 seconds"). */
-  protected paceParts(pace: Pace): string[] {
-    const [name, detail] = this.parts(pace);
-    if (pace === 'relaxed' || !detail) return [name, detail];
-    return [name, detail.replace(/\d+/, this.i.format(thinkingSeconds(pace, this.skill())))];
-  }
+  /** Each pace card's name and detail, with this stage's own ring length ("Quick · 12 seconds"). */
+  protected readonly paceOptions = computed(() =>
+    this.paces.map(({ value }) => {
+      const [title, detail] = this.parts(value);
+      return {
+        id: value,
+        title,
+        detail:
+          value === 'relaxed' || !detail
+            ? detail
+            : detail.replace(/\d+/, this.i.format(thinkingSeconds(value, this.skill()))),
+      };
+    }),
+  );
   protected t(key: GameMessageKey) {
     return gameText(this.i.locale(), key);
   }

@@ -30,7 +30,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon } from '@feenland/ui';
+import { Icon, PaceChooser } from '@feenland/ui';
 import {
   Comparison,
   ComparisonQuestion,
@@ -129,6 +129,7 @@ const OPERATORS = new Set(['+', '−', '×', '·', '÷', ':']);
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     GameHeader,
     CrocodileArt,
     PondScene,
@@ -269,6 +270,18 @@ export class CrocodileGame {
     const question = this.question();
     return question.left.text.includes(' ') || question.right.text.includes(' ');
   });
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceDuration', {
+              n: this.needsMaths() ? option.mathsSeconds : option.seconds,
+            }),
+    })),
+  );
   /** Seconds per snack from the chosen pace, in milliseconds; the big fish gets a little extra. */
   protected readonly flightTime = computed(() => {
     const pace = this.selectedPace();

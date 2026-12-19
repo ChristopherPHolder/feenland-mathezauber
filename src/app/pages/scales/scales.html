@@ -57,44 +57,33 @@
           </div>
         </div>
       </div>
-      <fieldset class="pace" aria-describedby="pace-help">
-        <legend>{{ t('paceTitle') }}</legend>
-        <p id="pace-help" class="sr-only">{{ t('paceHelp') }}</p>
-        <div class="pace-options">
-          @for (option of paces; track option.id) {
-            <label class="pace-choice" [class.selected]="pace() === option.id">
-              <input
-                type="radio"
-                name="scales-pace"
-                [value]="option.id"
-                [checked]="pace() === option.id"
-                (change)="selectPace(option.id)"
-              />
-              <svg class="pace-icon" viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M4 14h24q0 14-12 14T4 14z" />
-                <ellipse class="pace-soup" cx="16" cy="14" rx="12" ry="3" />
-                @if (option.id !== 'off') {
-                  <circle class="pace-bubble" cx="11" cy="8" r="2.5" />
-                  <circle class="pace-bubble" cx="19" cy="6" r="2" />
-                  @if (option.id !== 'relaxed') {
-                    <circle class="pace-bubble" cx="15" cy="3" r="2" />
-                  }
-                  @if (option.id === 'fast') {
-                    <circle class="pace-bubble" cx="23" cy="10" r="1.6" />
-                  }
-                }
-              </svg>
-              <strong>{{ t(option.label) }}</strong>
-              <span>{{
-                option.id === 'off'
-                  ? t('paceUnlimited')
-                  : t('paceSeconds', { n: paceSeconds(option.id) })
-              }}</span>
-            </label>
-          }
-        </div>
-        <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-      </fieldset>
+      <ui-pace-chooser
+        class="pace"
+        name="scales-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <path d="M4 14h24q0 14-12 14T4 14z" />
+            <ellipse class="pace-soup" cx="16" cy="14" rx="12" ry="3" />
+            @if (option.id !== 'off') {
+              <circle class="pace-bubble" cx="11" cy="8" r="2.5" />
+              <circle class="pace-bubble" cx="19" cy="6" r="2" />
+              @if (option.id !== 'relaxed') {
+                <circle class="pace-bubble" cx="15" cy="3" r="2" />
+              }
+              @if (option.id === 'fast') {
+                <circle class="pace-bubble" cx="23" cy="10" r="1.6" />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
       <div class="start-dock">
         <button class="button primary" type="button" (click)="play()">
           {{ t('start') }}<ui-icon kind="arrow" />
@@ -331,16 +320,13 @@
                   : t('lineCount', { n: round().index + 1, total: lineTotal() })
           }}
         </p>
-        <p class="status" role="status" aria-live="polite" aria-atomic="true">
-          {{ statusText() }}
-        </p>
+        <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
         <p class="sr-only">{{ sceneText() }}</p>
         @if (line().verdict && !line().done) {
           <p class="hint" role="alert">
             <strong>{{ t('hintLead') }}</strong> {{ helpText() }}
           </p>
         }
-
         @if (line().done) {
           <div class="after-cook">
             <button type="button" class="button primary" (click)="next()">

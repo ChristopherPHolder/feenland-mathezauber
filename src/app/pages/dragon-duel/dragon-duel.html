@@ -91,35 +91,26 @@
             </div>
             <p class="team-name" aria-hidden="true">{{ dragonName() }}</p>
           </fieldset>
-          <fieldset class="pace" aria-describedby="pace-help">
-            <legend>{{ t('paceTitle') }}</legend>
-            <p id="pace-help" class="pace-help">{{ t('paceHelp') }}</p>
-            <div class="pace-options">
-              @for (option of paces; track option) {
-                <label class="pace-choice" [class.selected]="pace() === option">
-                  <input
-                    type="radio"
-                    name="duel-pace"
-                    [value]="option"
-                    [checked]="pace() === option"
-                    (change)="selectPace(option)"
-                  />
-                  <svg class="pace-picture" viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="bolt" d="M13 2 5 13h6l-2 9 9-12h-6z" />
-                    @if (option === 'off') {
-                      <path class="cross" d="M3 3l18 18" />
-                    } @else if (option === 'fast') {
-                      <path class="lines" d="M1 9h3M1 13h2M1 17h3" />
-                    }
-                  </svg>
-                  <strong>{{ paceLabel(option) }}</strong>
-                  @if (paceSeconds(option); as seconds) {
-                    <span>{{ t('paceSeconds', { n: seconds }) }}</span>
-                  }
-                </label>
-              }
-            </div>
-          </fieldset>
+          <ui-pace-chooser
+            class="pace"
+            name="duel-pace"
+            [heading]="t('paceTitle')"
+            [help]="t('paceHelp')"
+            [options]="paceOptions()"
+            [value]="pace()"
+            (valueChange)="selectPace($event)"
+          >
+            <ng-template let-option>
+              <svg class="pace-picture" viewBox="0 0 24 24">
+                <path class="bolt" d="M13 2 5 13h6l-2 9 9-12h-6z" />
+                @if (option.id === 'off') {
+                  <path class="cross" d="M3 3l18 18" />
+                } @else if (option.id === 'fast') {
+                  <path class="lines" d="M1 9h3M1 13h2M1 17h3" />
+                }
+              </svg>
+            </ng-template>
+          </ui-pace-chooser>
         </div>
       </div>
       <div class="start-dock">

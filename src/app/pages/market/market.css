@@ -134,72 +134,8 @@
   letter-spacing: 0;
   color: var(--muted);
 }
-.pace {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.pace legend {
-  font-size: 20px;
-  font-weight: 600;
-  padding: 0;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 4px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--success-strong);
-}
-.pace-art {
-  width: 56px;
-  height: 32px;
-}
 .pace-art .sun {
   fill: var(--sun);
-}
-.pace-choice strong {
-  font-size: 16px;
-}
-.pace-time {
-  font-size: 13px;
-  line-height: 1.3;
-}
-.pace-help {
-  margin: 2px 0 8px;
-  color: var(--muted);
-  line-height: 1.4;
 }
 .start-dock {
   display: flex;
@@ -330,28 +266,11 @@
     min-height: 36px;
     font-size: 16px;
   }
-  .tip-card p,
-  .pace-help,
-  .pace-time {
+  .tip-card p {
     display: none;
   }
   .tip-card {
     padding: 8px 12px;
-  }
-  .pace legend {
-    font-size: 17px;
-  }
-  .pace-options {
-    gap: 6px;
-  }
-  .pace-choice input {
-    top: 4px;
-    right: 4px;
-    width: 14px;
-    height: 14px;
-  }
-  .pace-choice strong {
-    font-size: 14px;
   }
   .intro-side {
     gap: 8px;
@@ -389,16 +308,11 @@
   .intro-grid {
     grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
   }
-  .tip-card p,
-  .pace-help,
-  .pace-time {
+  .tip-card p {
     display: none;
   }
   .tip-card {
     padding: 6px 12px;
-  }
-  .pace legend {
-    font-size: 16px;
   }
   .start-dock {
     position: sticky;

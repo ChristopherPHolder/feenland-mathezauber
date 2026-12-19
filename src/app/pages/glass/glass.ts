@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, RewardBurst, RewardBurstKind } from '@feenland/ui';
+import { CoachDialog, Icon, PaceChooser, RewardBurst, RewardBurstKind } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { MessageKey } from '../../core/messages';
@@ -182,6 +182,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     PieceIcon,
     TowerPicture,
     TowerSketch,
+    PaceChooser,
   ],
   providers: [GameMusic, GlassSounds],
   templateUrl: './glass.html',
@@ -583,6 +584,17 @@ export class Glass {
   protected tipKey(stage: number) {
     return `tip${stage}` as GlassMessageKey;
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
+
   protected paceSeconds(pace: GlassPace) {
     return kilnSeconds(pace, this.round().tasks[0]);
   }

@@ -207,62 +207,7 @@ legend {
 .team-name {
   font-weight: 600;
 }
-.pace-help {
-  color: var(--muted);
-  font-size: 14px;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 6px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 72px;
-  padding: 6px 4px;
-  border: 2px solid var(--lagoon);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-  line-height: 1.2;
-}
-.pace-choice:hover {
-  background: var(--ground);
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  margin: 0;
-  width: 16px;
-  height: 16px;
-  accent-color: var(--success-strong);
-}
-.pace-choice strong {
-  font-size: 15px;
-}
-.pace-choice span {
-  font-size: 12px;
-  color: var(--muted);
-}
 .pace-picture {
-  width: 26px;
-  height: 26px;
   fill: none;
   stroke: var(--ink);
   stroke-width: 1.6;
@@ -365,18 +310,6 @@ legend {
   .pace {
     order: 5;
   }
-  .pace-help,
-  .pace-choice span {
-    display: none;
-  }
-  .pace-choice {
-    min-height: 48px;
-    padding: 4px;
-  }
-  .pace-choice input {
-    top: 4px;
-    right: 4px;
-  }
   /* The film already shows it; screen readers still hear it. */
   .goal-short {
     position: absolute;
@@ -385,9 +318,6 @@ legend {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .pace-choice strong {
-    font-size: 14px;
   }
   .start-dock {
     margin-top: 0;

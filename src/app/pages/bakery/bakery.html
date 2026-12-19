@@ -54,47 +54,36 @@
           <span class="sr-only">{{ t('menuHelp') }}</span>
         </p>
       </div>
-      <fieldset class="pace" aria-describedby="pace-help">
-        <legend>{{ t('paceTitle') }}</legend>
-        <p id="pace-help" class="sr-only">{{ t('paceHelp') }}</p>
-        <div class="pace-options">
-          @for (option of paces; track option.id) {
-            <label class="pace-choice" [class.selected]="pace() === option.id">
-              <input
-                type="radio"
-                name="bakery-pace"
-                [value]="option.id"
-                [checked]="pace() === option.id"
-                (change)="selectPace(option.id)"
+      <ui-pace-chooser
+        class="pace"
+        name="bakery-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <rect x="3" y="6" width="26" height="22" rx="5" />
+            <rect class="pace-window" x="8" y="12" width="16" height="11" rx="3" />
+            @if (option.id !== 'off') {
+              <path
+                class="pace-hand"
+                [attr.d]="
+                  option.id === 'fast'
+                    ? 'M16 4v-2'
+                    : option.id === 'normal'
+                      ? 'M16 4l2-2'
+                      : 'M16 4l-2-2'
+                "
               />
-              <svg class="pace-icon" viewBox="0 0 32 32" aria-hidden="true">
-                <rect x="3" y="6" width="26" height="22" rx="5" />
-                <rect class="pace-window" x="8" y="12" width="16" height="11" rx="3" />
-                @if (option.id !== 'off') {
-                  <path
-                    class="pace-hand"
-                    [attr.d]="
-                      option.id === 'fast'
-                        ? 'M16 4v-2'
-                        : option.id === 'normal'
-                          ? 'M16 4l2-2'
-                          : 'M16 4l-2-2'
-                    "
-                  />
-                  <circle class="pace-dial" cx="16" cy="4" r="3" />
-                }
-              </svg>
-              <strong>{{ t(option.label) }}</strong>
-              <span>{{
-                option.id === 'off'
-                  ? t('paceUnlimited')
-                  : t('paceSeconds', { n: paceSeconds(option.id) })
-              }}</span>
-            </label>
-          }
-        </div>
-        <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-      </fieldset>
+              <circle class="pace-dial" cx="16" cy="4" r="3" />
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
       <div class="start-dock">
         <button class="button primary" type="button" (click)="play()">
           {{ t('start') }}<ui-icon kind="arrow" />

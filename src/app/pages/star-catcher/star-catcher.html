@@ -35,33 +35,22 @@
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }
-          <fieldset class="pace" aria-describedby="pace-help">
-            <legend>{{ t('paceTitle') }}</legend>
-            <p id="pace-help">{{ t('paceHelp') }}</p>
-            <div class="pace-options">
-              @for (option of paces; track option.id) {
-                <label class="pace-choice" [class.selected]="pace() === option.id">
-                  <input
-                    type="radio"
-                    name="star-pace"
-                    [value]="option.id"
-                    [checked]="pace() === option.id"
-                    (change)="selectPace(option.id)"
-                  />
-                  <span class="pace-art" [attr.data-pace]="option.id" aria-hidden="true">
-                    <span class="pace-star"></span>
-                  </span>
-                  <strong>{{ t(option.label) }}</strong>
-                  <span>{{
-                    option.id === 'off'
-                      ? t('paceHover')
-                      : t('paceSeconds', { n: paceSeconds(option.id) })
-                  }}</span>
-                </label>
-              }
-            </div>
-            <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-          </fieldset>
+          <ui-pace-chooser
+            class="pace"
+            name="star-pace"
+            [heading]="t('paceTitle')"
+            [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+            [note]="t('paceHelp')"
+            [options]="paceOptions()"
+            [value]="pace()"
+            (valueChange)="selectPace($event)"
+          >
+            <ng-template let-option let-selected="selected">
+              <span class="pace-art" [class.is-selected]="selected" [attr.data-pace]="option.id">
+                <span class="pace-star"></span>
+              </span>
+            </ng-template>
+          </ui-pace-chooser>
         </div>
       </div>
       <section class="collection" aria-labelledby="collection-title">

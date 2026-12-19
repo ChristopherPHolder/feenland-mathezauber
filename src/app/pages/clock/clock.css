@@ -114,60 +114,6 @@
   letter-spacing: 0;
   color: var(--violet);
 }
-.pace {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.pace legend {
-  padding: 0;
-  font-size: 20px;
-  font-weight: 600;
-}
-.pace-help {
-  margin: 2px 0 8px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-.pace-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pace-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 4px;
-  border: 2px solid var(--violet);
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  cursor: pointer;
-  text-align: center;
-}
-.pace-choice.selected {
-  background: var(--success-ground);
-  border-color: var(--success-strong);
-}
-.pace-choice:focus-within {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-.pace-choice input {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--success-strong);
-}
-.pace-art {
-  width: 56px;
-  height: 32px;
-}
 .pace-art .moon {
   fill: #ffd36b;
 }
@@ -178,13 +124,6 @@
 }
 .pace-art .flame {
   fill: #ff9933;
-}
-.pace-choice strong {
-  font-size: 16px;
-}
-.pace-time {
-  font-size: 13px;
-  line-height: 1.3;
 }
 .start-dock {
   margin-top: 12px;
@@ -405,28 +344,11 @@
     min-height: 36px;
     font-size: 16px;
   }
-  .trick-card p,
-  .pace-help,
-  .pace-time {
+  .trick-card p {
     display: none;
   }
   .trick-card {
     padding: 8px 12px;
-  }
-  .pace legend {
-    font-size: 17px;
-  }
-  .pace-options {
-    gap: 6px;
-  }
-  .pace-choice input {
-    top: 4px;
-    right: 4px;
-    width: 14px;
-    height: 14px;
-  }
-  .pace-choice strong {
-    font-size: 14px;
   }
   .intro-side {
     gap: 8px;
@@ -467,9 +389,7 @@
   .intro-grid {
     grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
   }
-  .trick-card p,
-  .pace-help,
-  .pace-time {
+  .trick-card p {
     display: none;
   }
   .start-dock {

@@ -156,7 +156,11 @@ export function duelSprite(id: string | null | undefined): Sprite | undefined {
 /** How fast the sprite charges its zap. `off` never charges: the child takes all the time. */
 export type DuelPace = 'off' | 'relaxed' | 'normal' | 'fast';
 export const DUEL_PACES: readonly DuelPace[] = ['off', 'relaxed', 'normal', 'fast'];
-/** A new player meets a sprite that fights back; No zaps stays one tap away. */
+/**
+ * A new player meets a sprite that fights back; No zaps stays one tap away. Unlike the other
+ * games, which start without a timer, this is deliberate: a duel needs stakes, and children
+ * found the duels too easy and the charge invisible when they started on No zaps (#435).
+ */
 export const DEFAULT_PACE: DuelPace = 'relaxed';
 const PACE_SECONDS: Readonly<Record<DuelPace, number | null>> = {
   off: null,

@@ -40,37 +40,24 @@
           }
         </div>
       </div>
-      <fieldset class="pace" aria-describedby="pace-help">
-        <legend>{{ t('paceTitle') }}</legend>
-        <p id="pace-help" class="pace-help">
-          {{ t(pace() === 'off' ? 'paceCalm' : 'paceTimed') }}
-          <span class="sr-only">{{ t('paceHelp') }}</span>
-        </p>
-        <div class="pace-options">
-          @for (option of paces; track option.id; let index = $index) {
-            <label class="pace-choice" [class.selected]="pace() === option.id">
-              <input
-                type="radio"
-                name="meadow-pace"
-                [value]="option.id"
-                [checked]="pace() === option.id"
-                (change)="selectPace(option.id)"
-              />
-              <span class="pace-art" aria-hidden="true">
-                @for (step of [0, 1, 2].slice(0, index + 1); track step) {
-                  <app-meadow-critter [kind]="index === 0 ? 'snail' : 'rabbit'" />
-                }
-              </span>
-              <strong>{{ t(option.label) }}</strong>
-              <span class="pace-time">{{
-                option.id === 'off'
-                  ? t('paceWaits')
-                  : t('paceSeconds', { n: i.format(paceSeconds(option.id)) })
-              }}</span>
-            </label>
-          }
-        </div>
-      </fieldset>
+      <ui-pace-chooser
+        class="pace"
+        name="meadow-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(pace() === 'off' ? 'paceCalm' : 'paceTimed')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option let-index="index">
+          <span class="pace-art">
+            @for (step of [0, 1, 2].slice(0, index + 1); track step) {
+              <app-meadow-critter [kind]="index === 0 ? 'snail' : 'rabbit'" />
+            }
+          </span>
+        </ng-template>
+      </ui-pace-chooser>
       <section class="field-guide" aria-labelledby="guide-title">
         <h3 id="guide-title">
           {{ t('guideTitle') }}

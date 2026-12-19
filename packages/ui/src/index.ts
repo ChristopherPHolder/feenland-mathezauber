@@ -13,6 +13,7 @@ export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';
 export { LOGIN_PICTURES, LoginPicture, type LoginPictureName } from './login-picture';
 export { NumberPad } from './number-pad';
+export { PaceChooser, type PaceIconContext, type PaceOption } from './pace-chooser';
 export { RewardBurst, type RewardBurstKind } from './reward-burst';
 export { SoundToggle } from './sound-toggle';
 export { StarRating } from './star-rating';

@@ -20,7 +20,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CoachDialog, Icon } from '@feenland/ui';
+import { CoachDialog, Icon, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
@@ -134,6 +134,7 @@ const HURRY_SECONDS = 3;
     LockDemo,
     LockDial,
     LockReward,
+    PaceChooser,
   ],
   providers: [LockSounds, GameMusic],
   templateUrl: './treasure-lock.html',
@@ -352,6 +353,17 @@ export class TreasureLock {
     const value = this.round().value;
     return unsplittable(value, spell) ? this.t('cannotHalve', { n: value }) : this.t('tooFar');
   }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: this.paceSeconds(option.id) }),
+    })),
+  );
+
   protected paceSeconds(pace: LockPace) {
     return hourglassSeconds(pace, Math.round((this.stage().par[0] + this.stage().par[1]) / 2));
   }

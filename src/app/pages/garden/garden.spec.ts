@@ -153,7 +153,7 @@ describe('the hundred garden', () => {
     expect(element(fixture).querySelector('.level-pill[aria-current="page"]')!.textContent).toBe(
       '2',
     );
-    expect(element(fixture).querySelectorAll('.pace-choice').length).toBe(4);
+    expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
     expect(element(fixture).querySelectorAll('.lantern').length).toBe(13);
     expect(element(fixture).querySelectorAll('.lantern.is-lit').length).toBe(0);
     expect(element(fixture).querySelector('app-garden-demo')).not.toBeNull();

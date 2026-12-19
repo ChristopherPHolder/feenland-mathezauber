@@ -42,30 +42,36 @@
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }
-          <fieldset class="pace" aria-describedby="pace-help">
-            <legend>{{ t('paceTitle') }}</legend>
-            <p id="pace-help">{{ t('paceHelp') }}</p>
-            <div class="pace-options">
-              @for (option of paces; track option.id) {
-                <label class="pace-choice" [class.selected]="pace() === option.id">
-                  <input
-                    type="radio"
-                    name="lock-pace"
-                    [value]="option.id"
-                    [checked]="pace() === option.id"
-                    (change)="selectPace(option.id)"
-                  />
-                  <strong>{{ t(option.label) }}</strong>
-                  <span>{{
-                    option.id === 'off'
-                      ? t('paceUnlimited')
-                      : t('paceSeconds', { n: paceSeconds(option.id) })
-                  }}</span>
-                </label>
-              }
-            </div>
-            <p class="pace-rule">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-          </fieldset>
+          <ui-pace-chooser
+            class="pace"
+            name="lock-pace"
+            [heading]="t('paceTitle')"
+            [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+            [note]="t('paceHelp')"
+            [options]="paceOptions()"
+            [value]="pace()"
+            (valueChange)="selectPace($event)"
+          >
+            <ng-template let-option>
+              <svg class="pace-picture" viewBox="0 0 24 24">
+                <path class="glass" d="M6 3h12M6 21h12M7 3q0 6 5 9-5 3-5 9M17 3q0 6-5 9 5 3 5 9" />
+                @switch (option.id) {
+                  @case ('off') {
+                    <path class="cross" d="M3 3l18 18" />
+                  }
+                  @case ('relaxed') {
+                    <path class="sand" d="M8.5 19.5h7l-3.5-3z" />
+                  }
+                  @case ('normal') {
+                    <path class="sand" d="M9 7h6l-3 3zM8.5 19.5h7l-3.5-2.5z" />
+                  }
+                  @default {
+                    <path class="sand" d="M8 5h8l-4 5zM9 19.5h6l-3-1.5z" />
+                  }
+                }
+              </svg>
+            </ng-template>
+          </ui-pace-chooser>
         </div>
       </div>
       <div class="start-dock">

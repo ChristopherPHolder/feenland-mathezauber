@@ -36,48 +36,36 @@
             </h3>
             <p>{{ t(trickKey()) }}</p>
           </div>
-          <fieldset class="pace" aria-describedby="pace-help">
-            <legend>{{ t('paceTitle') }}</legend>
-            <p id="pace-help" class="pace-help">{{ t(timed() ? 'paceTimed' : 'paceCalm') }}</p>
-            <div class="pace-options">
-              @for (option of paces; track option.id; let index = $index) {
-                <label class="pace-choice" [class.selected]="pace() === option.id">
-                  <input
-                    type="radio"
-                    name="mine-pace"
-                    [value]="option.id"
-                    [checked]="pace() === option.id"
-                    (change)="selectPace(option.id)"
+          <ui-pace-chooser
+            name="mine-pace"
+            [heading]="t('paceTitle')"
+            [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+            [options]="paceOptions()"
+            [value]="pace()"
+            (valueChange)="selectPace($event)"
+          >
+            <ng-template let-option let-index="index">
+              <svg class="pace-art" viewBox="0 0 64 36">
+                <path class="lamp-hook" d="M32 1v5" />
+                <rect class="lamp-body" x="24" y="6" width="16" height="24" rx="4" />
+                @if (option.id === 'off') {
+                  <path class="lamp-rest" d="M28 19h8" />
+                } @else {
+                  <path
+                    class="lamp-flame"
+                    [style.--size]="1.2 - index * 0.25"
+                    d="M32 26c-4 0-5-3-3-6l3-6 3 6c2 3 1 6-3 6z"
                   />
-                  <svg class="pace-art" viewBox="0 0 64 36" aria-hidden="true">
-                    <path class="lamp-hook" d="M32 1v5" />
-                    <rect class="lamp-body" x="24" y="6" width="16" height="24" rx="4" />
-                    @if (option.id === 'off') {
-                      <path class="lamp-rest" d="M28 19h8" />
-                    } @else {
-                      <path
-                        class="lamp-flame"
-                        [style.--size]="1.2 - index * 0.25"
-                        d="M32 26c-4 0-5-3-3-6l3-6 3 6c2 3 1 6-3 6z"
-                      />
-                      @for (line of [1, 2, 3].slice(0, index); track line) {
-                        <path
-                          class="speed"
-                          [attr.d]="'M58 ' + (8 + line * 6) + 'h-' + (4 + line * 2)"
-                        />
-                      }
-                    }
-                  </svg>
-                  <strong>{{ t(option.label) }}</strong>
-                  <span class="pace-time">{{
-                    option.id === 'off'
-                      ? t('paceUnlimited')
-                      : t('paceSeconds', { n: paceSeconds(option.id) })
-                  }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
+                  @for (line of [1, 2, 3].slice(0, index); track line) {
+                    <path
+                      class="speed"
+                      [attr.d]="'M58 ' + (8 + line * 6) + 'h-' + (4 + line * 2)"
+                    />
+                  }
+                }
+              </svg>
+            </ng-template>
+          </ui-pace-chooser>
           @if (best() > 0) {
             <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
           }

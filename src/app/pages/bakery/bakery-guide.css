@@ -98,16 +98,6 @@
   .intro-grid {
     gap: 8px;
   }
-  .pace-options {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .pace-choice strong {
-    font-size: 14px;
-  }
-  .pace legend {
-    font-size: 17px;
-  }
   .menu-strip {
     margin: 8px 0 0;
     padding: 8px 12px;
@@ -118,15 +108,6 @@
   }
   .pace {
     margin-top: 10px;
-  }
-  .pace-choice {
-    padding: 8px 6px;
-  }
-  .pace-choice span {
-    display: none;
-  }
-  .pace-rule {
-    display: none;
   }
   .intro .level-strip {
     margin-bottom: 8px;

@@ -22,7 +22,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { Icon } from '@feenland/ui';
+import { Icon, PaceChooser } from '@feenland/ui';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
@@ -140,6 +140,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
     LevelWinnings,
     RouterLink,
     Icon,
+    PaceChooser,
     GameHeader,
     ThreeStage,
     PotionShelf,
@@ -374,9 +375,16 @@ export class Potions {
     const reason = this.blocked(bottle);
     return reason ? this.t(reason, { a: this.first()!.value, b: bottle.value }) : '';
   }
-  protected paceSeconds(pace: PotionPace) {
-    return hourglassSeconds(pace, this.stage().bottles);
-  }
+  protected readonly paceOptions = computed(() =>
+    this.paces.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: hourglassSeconds(option.id, this.stage().bottles) }),
+    })),
+  );
 
   protected selectPace(pace: PotionPace) {
     this.pace.set(pace);

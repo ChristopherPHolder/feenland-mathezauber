@@ -121,7 +121,7 @@ describe('the clock tower', () => {
     expect(text).toContain(en.half);
     expect(text).toContain(en.balconyEmpty);
     expect(element(fixture).querySelectorAll('.level-pill').length).toBe(14);
-    expect(element(fixture).querySelectorAll('.pace-choice').length).toBe(4);
+    expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
   });
 
   it('sets the hands with the buttons and rings a right time for points and a friend', () => {
