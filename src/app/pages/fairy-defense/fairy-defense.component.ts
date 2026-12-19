@@ -542,6 +542,16 @@ export class FairyDefenseComponent {
   protected replayInPause() {
     this.audio.speak(this.message(), true);
   }
+  /** The header's sound button, as in every game: lit while music or effects play. */
+  protected readonly soundOn = computed(() => {
+    const { music, effects } = this.store.audio();
+    return music || effects;
+  });
+  /** The header's sound button: music and effects off together, or both on. */
+  protected toggleAllSound() {
+    this.store.toggleSound();
+    this.audio.sync();
+  }
   protected toggleSound(key: keyof AudioSettings) {
     this.store.toggle(key);
     this.audio.sync();
