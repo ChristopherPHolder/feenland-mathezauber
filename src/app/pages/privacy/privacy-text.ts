@@ -2,7 +2,8 @@ import type { Locale } from '../../core/messages';
 
 /**
  * The privacy notice, for parents and teachers. It describes exactly what
- * `core/analytics` sends (docs/analytics.md): change both together.
+ * `core/analytics` sends (docs/analytics.md) and what the accounts keep (migrations/,
+ * docs/architecture/accounts.md): change them together.
  */
 export interface PrivacySection {
   readonly heading: string;
@@ -24,9 +25,9 @@ const CONTACT = 'github.com/ChristopherPHolder/feenland-mathezauber';
 
 const en: PrivacyText = {
   title: 'Privacy',
-  updated: 'Last updated: 11 December 2026',
+  updated: 'Last updated: 19 December 2026',
   intro:
-    'Feenland Mathezauber is a maths game for children. It has no accounts, no adverts and no cookies. This page explains which data the game handles and why.',
+    'Feenland Mathezauber is a maths game for children. It has no adverts. Children can play as guests without any account; grown-ups can make a free account for a family or a classroom. This page explains which data the game handles and why.',
   back: 'Back to the adventure',
   sections: [
     {
@@ -36,9 +37,24 @@ const en: PrivacyText = {
       ],
     },
     {
-      heading: 'What stays on this device',
+      heading: 'Playing as a guest',
       paragraphs: [
-        'Progress, stars, dragons, horses and settings are saved in this browser so the game can carry on where it stopped. They are never sent to us. Clearing the browser’s data for this site deletes them.',
+        'Progress, stars, dragons, horses and settings are saved in this browser so the game can carry on where it stopped. A guest’s data is never sent to us. Clearing the browser’s data for this site deletes it.',
+      ],
+    },
+    {
+      heading: 'Accounts for families and classrooms',
+      paragraphs: ['When a grown-up makes an account, our server keeps:'],
+      list: [
+        'the grown-up’s name, email address and password (the password only as a secure hash)',
+        'the families and classrooms they make, and the other grown-ups they share them with',
+        'for each child they add: a name or nickname, a username for the login card, the picture password (only as a secure hash) and, if the grown-up fills them in, age, school year, birth month, gender, favourite colour and avatar',
+        'each child’s saved progress (stars, dragons, collections, game settings) and a list of finished rounds: game, level, date, time taken, right answers, mistakes and stars',
+      ],
+      after: [
+        'This lets a child carry on from any device and lets the grown-up see how the child is getting on. Children never need an email address. Legal basis: providing the account the grown-up asked for (Art. 6(1)(b) GDPR).',
+        'Signing in as a grown-up sets one cookie that only keeps the session open; it is needed for the account to work and is used for nothing else. We do not keep the IP address or browser of a session.',
+        'The accounts are stored in Cloudflare D1 (see Hosting) for as long as the account exists. A grown-up can remove a child, delete a family or classroom, or delete the whole account at any time in the grown-ups’ area; the data on our server is then deleted straight away.',
       ],
     },
     {
@@ -77,9 +93,9 @@ const en: PrivacyText = {
 
 const de: PrivacyText = {
   title: 'Datenschutz',
-  updated: 'Stand: 11. Dezember 2026',
+  updated: 'Stand: 19. Dezember 2026',
   intro:
-    'Feenland Mathezauber ist ein Mathespiel für Kinder. Es hat keine Konten, keine Werbung und keine Cookies. Diese Seite erklärt, welche Daten das Spiel verarbeitet und warum.',
+    'Feenland Mathezauber ist ein Mathespiel für Kinder. Es hat keine Werbung. Kinder können ohne Konto als Gast spielen; Erwachsene können ein kostenloses Konto für eine Familie oder eine Klasse anlegen. Diese Seite erklärt, welche Daten das Spiel verarbeitet und warum.',
   back: 'Zurück zum Abenteuer',
   sections: [
     {
@@ -89,9 +105,24 @@ const de: PrivacyText = {
       ],
     },
     {
-      heading: 'Was auf diesem Gerät bleibt',
+      heading: 'Spielen als Gast',
       paragraphs: [
-        'Fortschritt, Sterne, Drachen, Pferde und Einstellungen werden in diesem Browser gespeichert, damit das Spiel dort weitergeht, wo es aufgehört hat. Sie werden nie an uns gesendet. Wer die Browserdaten dieser Website löscht, löscht auch sie.',
+        'Fortschritt, Sterne, Drachen, Pferde und Einstellungen werden in diesem Browser gespeichert, damit das Spiel dort weitergeht, wo es aufgehört hat. Die Daten eines Gastes werden nie an uns gesendet. Wer die Browserdaten dieser Website löscht, löscht auch sie.',
+      ],
+    },
+    {
+      heading: 'Konten für Familien und Klassen',
+      paragraphs: ['Legt ein Erwachsener ein Konto an, speichert unser Server:'],
+      list: [
+        'Name, E-Mail-Adresse und Passwort des Erwachsenen (das Passwort nur als sicherer Hash)',
+        'die angelegten Familien und Klassen und die anderen Erwachsenen, mit denen sie geteilt werden',
+        'für jedes hinzugefügte Kind: einen Namen oder Spitznamen, einen Benutzernamen für die Anmeldekarte, das Bilder-Passwort (nur als sicherer Hash) und, falls der Erwachsene sie ausfüllt, Alter, Schulstufe, Geburtsmonat, Geschlecht, Lieblingsfarbe und Avatar',
+        'den gespeicherten Fortschritt jedes Kindes (Sterne, Drachen, Sammlungen, Spieleinstellungen) und eine Liste gespielter Runden: Spiel, Level, Datum, Dauer, richtige Antworten, Fehler und Sterne',
+      ],
+      after: [
+        'So kann ein Kind auf jedem Gerät weiterspielen, und der Erwachsene sieht, wie es dem Kind geht. Kinder brauchen nie eine E-Mail-Adresse. Rechtsgrundlage: die Bereitstellung des Kontos, das der Erwachsene angelegt hat (Art. 6 Abs. 1 lit. b DSGVO).',
+        'Die Anmeldung als Erwachsener setzt ein Cookie, das nur die Sitzung offen hält; es ist für das Konto nötig und wird für nichts anderes verwendet. IP-Adresse und Browser einer Sitzung speichern wir nicht.',
+        'Die Konten werden in Cloudflare D1 gespeichert (siehe Hosting), solange das Konto besteht. Ein Erwachsener kann jederzeit im Bereich für Erwachsene ein Kind entfernen, eine Familie oder Klasse löschen oder das ganze Konto löschen; die Daten auf unserem Server werden dann sofort gelöscht.',
       ],
     },
     {
@@ -130,9 +161,9 @@ const de: PrivacyText = {
 
 const es: PrivacyText = {
   title: 'Privacidad',
-  updated: 'Última actualización: 11 de diciembre de 2026',
+  updated: 'Última actualización: 19 de diciembre de 2026',
   intro:
-    'Feenland Mathezauber es un juego de matemáticas para niños. No tiene cuentas, ni anuncios, ni cookies. Esta página explica qué datos trata el juego y por qué.',
+    'Feenland Mathezauber es un juego de matemáticas para niños. No tiene publicidad. Los niños pueden jugar como invitados sin ninguna cuenta; los adultos pueden crear una cuenta gratuita para una familia o una clase. Esta página explica qué datos maneja el juego y por qué.',
   back: 'Volver a la aventura',
   sections: [
     {
@@ -142,9 +173,24 @@ const es: PrivacyText = {
       ],
     },
     {
-      heading: 'Lo que se queda en este dispositivo',
+      heading: 'Jugar como invitado',
       paragraphs: [
-        'El progreso, las estrellas, los dragones, los caballos y los ajustes se guardan en este navegador para que el juego siga donde lo dejaste. Nunca se nos envían. Al borrar los datos del navegador para este sitio, se borran.',
+        'El progreso, las estrellas, los dragones, los caballos y los ajustes se guardan en este navegador para que el juego continúe donde se quedó. Los datos de un invitado nunca se nos envían. Borrar los datos del navegador para este sitio los elimina.',
+      ],
+    },
+    {
+      heading: 'Cuentas para familias y clases',
+      paragraphs: ['Cuando un adulto crea una cuenta, nuestro servidor guarda:'],
+      list: [
+        'el nombre, la dirección de correo y la contraseña del adulto (la contraseña solo como hash seguro)',
+        'las familias y clases que crea, y los otros adultos con quienes las comparte',
+        'para cada niño que añade: un nombre o apodo, un nombre de usuario para la tarjeta de acceso, la contraseña de imágenes (solo como hash seguro) y, si el adulto los rellena, edad, curso, mes de nacimiento, género, color favorito y avatar',
+        'el progreso guardado de cada niño (estrellas, dragones, colecciones, ajustes de juego) y una lista de rondas terminadas: juego, nivel, fecha, tiempo, respuestas correctas, errores y estrellas',
+      ],
+      after: [
+        'Así un niño puede seguir jugando en cualquier dispositivo y el adulto puede ver cómo le va. Los niños nunca necesitan una dirección de correo. Base jurídica: prestar la cuenta que el adulto ha pedido (art. 6.1.b del RGPD).',
+        'Iniciar sesión como adulto crea una cookie que solo mantiene la sesión abierta; es necesaria para la cuenta y no se usa para nada más. No guardamos la dirección IP ni el navegador de una sesión.',
+        'Las cuentas se guardan en Cloudflare D1 (ver Alojamiento) mientras exista la cuenta. Un adulto puede quitar a un niño, borrar una familia o clase, o borrar toda la cuenta en cualquier momento en el área para adultos; los datos de nuestro servidor se borran entonces de inmediato.',
       ],
     },
     {
@@ -183,9 +229,9 @@ const es: PrivacyText = {
 
 const fr: PrivacyText = {
   title: 'Confidentialité',
-  updated: 'Dernière mise à jour : 11 décembre 2026',
+  updated: 'Dernière mise à jour : 19 décembre 2026',
   intro:
-    'Feenland Mathezauber est un jeu de maths pour les enfants. Il n’a ni comptes, ni publicités, ni cookies. Cette page explique quelles données le jeu traite et pourquoi.',
+    'Feenland Mathezauber est un jeu de maths pour les enfants. Il n’a pas de publicité. Les enfants peuvent jouer en invité, sans aucun compte ; les adultes peuvent créer un compte gratuit pour une famille ou une classe. Cette page explique quelles données le jeu traite et pourquoi.',
   back: 'Retour à l’aventure',
   sections: [
     {
@@ -195,9 +241,24 @@ const fr: PrivacyText = {
       ],
     },
     {
-      heading: 'Ce qui reste sur cet appareil',
+      heading: 'Jouer en invité',
       paragraphs: [
-        'La progression, les étoiles, les dragons, les chevaux et les réglages sont enregistrés dans ce navigateur pour que le jeu reprenne là où il s’est arrêté. Ils ne nous sont jamais envoyés. Effacer les données du navigateur pour ce site les supprime.',
+        'La progression, les étoiles, les dragons, les chevaux et les réglages sont enregistrés dans ce navigateur pour que le jeu reprenne là où il s’est arrêté. Les données d’un invité ne nous sont jamais envoyées. Effacer les données du navigateur pour ce site les supprime.',
+      ],
+    },
+    {
+      heading: 'Comptes pour les familles et les classes',
+      paragraphs: ['Quand un adulte crée un compte, notre serveur conserve :'],
+      list: [
+        'le nom, l’adresse e-mail et le mot de passe de l’adulte (le mot de passe uniquement sous forme de hachage sécurisé)',
+        'les familles et les classes qu’il crée, et les autres adultes avec qui il les partage',
+        'pour chaque enfant ajouté : un prénom ou surnom, un nom d’utilisateur pour la carte de connexion, le mot de passe en images (uniquement sous forme de hachage sécurisé) et, si l’adulte les renseigne, l’âge, la classe, le mois de naissance, le genre, la couleur préférée et l’avatar',
+        'la progression enregistrée de chaque enfant (étoiles, dragons, collections, réglages des jeux) et une liste des manches terminées : jeu, niveau, date, durée, bonnes réponses, erreurs et étoiles',
+      ],
+      after: [
+        'Ainsi, un enfant peut continuer sur n’importe quel appareil et l’adulte voit comment il avance. Les enfants n’ont jamais besoin d’adresse e-mail. Base juridique : la fourniture du compte demandé par l’adulte (art. 6, par. 1, point b du RGPD).',
+        'La connexion en tant qu’adulte dépose un cookie qui sert uniquement à garder la session ouverte ; il est nécessaire au compte et ne sert à rien d’autre. Nous ne conservons ni l’adresse IP ni le navigateur d’une session.',
+        'Les comptes sont stockés dans Cloudflare D1 (voir Hébergement) tant que le compte existe. Un adulte peut à tout moment retirer un enfant, supprimer une famille ou une classe, ou supprimer tout le compte dans l’espace des adultes ; les données sur notre serveur sont alors supprimées immédiatement.',
       ],
     },
     {

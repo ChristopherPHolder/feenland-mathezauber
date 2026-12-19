@@ -8,6 +8,7 @@ import { Icon } from '@feenland/ui';
 import { MotionPreference } from '../../core/motion';
 import { PlaytestStore } from '../../core/playtest-store';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
+import { Players } from '../../core/players/players';
 @Component({
   selector: 'app-settings',
   imports: [NgOptimizedImage, RouterLink, Icon],
@@ -22,6 +23,9 @@ export class Settings {
   protected readonly motion = inject(MotionPreference);
   /** Anonymous statistics: on unless a parent switches them off here. */
   protected readonly usage = inject(UsageAnalytics);
+  /** A player linked to an account has their progress saved online, not only on this device. */
+  private readonly players = inject(Players);
+  protected readonly linked = computed(() => !!this.players.current()?.account);
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly backTarget = computed(() => {
