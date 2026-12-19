@@ -127,6 +127,7 @@ export const en = {
   languageHelp: 'Choose the language for your adventure.',
   about: 'About your adventure',
   aboutText: 'Your progress stays on this device.',
+  aboutTextAccount: 'Your progress is saved in your account, so you can carry on from any device.',
   privacy: 'Privacy',
   statistics: 'Anonymous statistics',
   statisticsHelp:
@@ -511,6 +512,8 @@ export const translations: Record<Locale, Messages> = {
     languageHelp: 'Wähle die Sprache für dein Abenteuer.',
     about: 'Über dein Abenteuer',
     aboutText: 'Dein Fortschritt bleibt auf diesem Gerät.',
+    aboutTextAccount:
+      'Dein Fortschritt ist in deinem Konto gespeichert, so kannst du auf jedem Gerät weiterspielen.',
     privacy: 'Datenschutz',
     statistics: 'Anonyme Statistik',
     statisticsHelp:
@@ -895,6 +898,8 @@ export const translations: Record<Locale, Messages> = {
     languageHelp: 'Elige el idioma de tu aventura.',
     about: 'Sobre tu aventura',
     aboutText: 'Tu progreso se guarda en este dispositivo.',
+    aboutTextAccount:
+      'Tu progreso se guarda en tu cuenta, así puedes seguir en cualquier dispositivo.',
     privacy: 'Privacidad',
     statistics: 'Estadísticas anónimas',
     statisticsHelp:
@@ -1279,6 +1284,8 @@ export const translations: Record<Locale, Messages> = {
     languageHelp: 'Choisis la langue de ton aventure.',
     about: 'À propos de ton aventure',
     aboutText: 'Ta progression reste sur cet appareil.',
+    aboutTextAccount:
+      'Ta progression est enregistrée dans ton compte : tu peux continuer sur n’importe quel appareil.',
     privacy: 'Confidentialité',
     statistics: 'Statistiques anonymes',
     statisticsHelp:
