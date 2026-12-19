@@ -140,6 +140,63 @@
   opacity: 0;
 }
 
+/* The up and down films: the top two rows with one gap. The finger taps the gap, the bricks
+   it needs light up green, and it fills. */
+.film[data-kind='up'],
+.film[data-kind='down'] {
+  height: 112px;
+}
+.film[data-kind='up'] .wall,
+.film[data-kind='down'] .wall {
+  height: 90px;
+}
+.film[data-kind='up'][data-step='1'] .finger,
+.film[data-kind='up'][data-step='2'] .finger {
+  top: 26px;
+  left: 76px;
+  opacity: 1;
+}
+.film[data-kind='down'][data-step='1'] .finger,
+.film[data-kind='down'][data-step='2'] .finger {
+  top: 74px;
+  left: 109px;
+  opacity: 1;
+}
+.film[data-kind='up'][data-step='1'] .finger,
+.film[data-kind='down'][data-step='1'] .finger {
+  animation: tap 0.4s ease-in-out 0.6s;
+}
+.film[data-kind='up'][data-step='3'] .finger,
+.film[data-kind='down'][data-step='3'] .finger {
+  opacity: 0;
+}
+.film[data-kind='up'][data-step='1'] .top,
+.film[data-kind='up'][data-step='2'] .top,
+.film[data-kind='down'][data-step='1'] .mid-right,
+.film[data-kind='down'][data-step='2'] .mid-right {
+  border-color: var(--gold-deep);
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.film[data-kind='up'][data-step='2'] .mid-left,
+.film[data-kind='up'][data-step='2'] .mid-right,
+.film[data-kind='down'][data-step='2'] .top,
+.film[data-kind='down'][data-step='2'] .mid-left {
+  border-color: var(--brick-filled);
+  box-shadow: 0 0 0 4px #9fdc8c;
+}
+.film[data-kind='up'][data-step='3'] .brick,
+.film[data-kind='down'][data-step='3'] .brick {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.film[data-kind='up'][data-step='3'] .top,
+.film[data-kind='down'][data-step='3'] .mid-right {
+  border-style: solid;
+  border-color: var(--brick-filled);
+  background: linear-gradient(#f0fbea, #cfeec3);
+  color: var(--ink);
+  animation: pop-in 0.4s ease-out;
+}
+
 @keyframes shake-head {
   25% {
     transform: rotate(-9deg);
@@ -169,8 +226,35 @@
   gap: 12px;
   min-height: 44px;
 }
+.steps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ground);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.steps li.on {
+  background: var(--violet);
+  color: var(--paper);
+}
+.steps li.done {
+  background: var(--success-ground);
+  color: var(--ink);
+}
 .caption {
   min-width: 12ch;
+  min-height: 2.6em;
   margin: 0;
   font-size: 18px;
   font-weight: 600;

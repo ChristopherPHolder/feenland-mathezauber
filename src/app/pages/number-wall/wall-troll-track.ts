@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { WallTrollFace } from './wall-troll-face';
 
 /** From here on the troll is close: the track turns red and pulses. */
 export const TROLL_DANGER = 0.7;
@@ -12,11 +13,12 @@ export const TROLL_DANGER = 0.7;
  */
 @Component({
   selector: 'app-wall-troll-track',
+  imports: [WallTrollFace],
   template: `
     <span class="lane">
       <span class="trail"></span>
       <span class="walker">
-        <span class="troll">🧌</span>
+        <app-wall-troll-face class="troll" [asleep]="asleep()" />
         @if (asleep()) {
           <span class="zzz">💤</span>
         }
@@ -95,6 +97,7 @@ export const TROLL_DANGER = 0.7;
     }
     .troll {
       display: block;
+      font-size: calc(var(--size) * 0.66);
       transform-origin: 50% 90%;
       animation: plod 0.5s ease-in-out infinite alternate;
     }

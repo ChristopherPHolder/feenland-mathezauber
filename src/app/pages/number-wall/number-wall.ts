@@ -528,8 +528,15 @@ export function seededRandom(seed: number): Random {
 }
 
 /* Game pacing and rewards */
-export type Pace = 'relaxed' | 'steady' | 'quick';
-export const paces: readonly Pace[] = ['relaxed', 'steady', 'quick'];
+/** No troll, then a slow, a normal and a fast troll, like the four paces of the other games. */
+export type Pace = 'relaxed' | 'slow' | 'steady' | 'quick';
+export const paces: readonly Pace[] = ['relaxed', 'slow', 'steady', 'quick'];
+/** Seconds the troll takes to reach a wall with one missing brick, per pace. */
+const TROLL_BASE: Readonly<Record<Exclude<Pace, 'relaxed'>, number>> = {
+  slow: 60,
+  steady: 40,
+  quick: 20,
+};
 export const DUST_EVERY = 3;
 export const MAX_DUST = 3;
 export const FREEZE_MS = 8000;
@@ -540,7 +547,7 @@ export const STAGGER_MS = 1400;
 /** Seconds until the troll reaches the wall, or undefined when nobody is coming. */
 export function trollSeconds(pace: Pace, missingCount: number): number | undefined {
   if (pace === 'relaxed') return undefined;
-  const base = pace === 'steady' ? 40 : 20;
+  const base = TROLL_BASE[pace];
   return base + (missingCount - 1) * base * 0.5;
 }
 export interface WallOutcome {
