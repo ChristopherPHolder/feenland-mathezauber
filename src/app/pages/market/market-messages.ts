@@ -304,7 +304,7 @@ const de: Messages = {
   errandReady: 'Alles vom Zettel ist im Korb! Jetzt bezahl Olli.',
   errandOtherErrands: 'Andere Besorgungen',
   errandThanks: '{friend} sagt danke! Ein Sticker für die Karte.',
-  backLevels: 'Zurück zu den Stufen',
+  backLevels: 'Zurück zu den Leveln',
   title: 'Der Feenmarkt',
   level: 'Level {n} von {total}',
   allLevels: 'Alle Level',

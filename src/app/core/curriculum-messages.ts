@@ -558,8 +558,8 @@ type CurriculumMessages = { readonly [K in CurriculumKey]: string };
 
 export const curriculumDe: CurriculumMessages = {
   topics: 'Themen',
-  topicLevel: '1 Stufe',
-  topicLevels: '{n} Stufen',
+  topicLevel: '1 Level',
+  topicLevels: '{n} Level',
   topicStars: '{n} von {total} Sternen',
 
   castleWaveTopic: 'Burgwellen',
