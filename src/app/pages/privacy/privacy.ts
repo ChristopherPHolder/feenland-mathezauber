@@ -9,7 +9,9 @@ import { privacyText } from './privacy-text';
   selector: 'app-privacy',
   imports: [RouterLink, Icon],
   template: `<article class="privacy-page" aria-labelledby="privacy-title">
-    <a class="back-link" routerLink="/"><ui-icon kind="back" />{{ text().back }}</a>
+    <a class="ui-pill back-link" routerLink="/"
+      ><ui-icon kind="back" /><span>{{ text().back }}</span></a
+    >
     <h1 id="privacy-title">{{ text().title }}</h1>
     <p class="intro">{{ text().intro }}</p>
     @for (section of text().sections; track section.heading) {
@@ -41,12 +43,6 @@ import { privacyText } from './privacy-text';
       margin: auto;
       padding: 24px 32px 56px;
       line-height: 1.55;
-    }
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 44px;
     }
     h1 {
       margin: 24px 0 12px;
