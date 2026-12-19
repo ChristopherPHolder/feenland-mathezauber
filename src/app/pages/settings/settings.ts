@@ -1,5 +1,4 @@
 import { Component, computed, inject } from '@angular/core';
-import { NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute, PRIMARY_OUTLET, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LocaleService } from '../../core/locale';
@@ -11,7 +10,7 @@ import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 import { Players } from '../../core/players/players';
 @Component({
   selector: 'app-settings',
-  imports: [NgOptimizedImage, RouterLink, Icon],
+  imports: [RouterLink, Icon],
   templateUrl: './settings.html',
   styleUrl: './settings.css',
 })
