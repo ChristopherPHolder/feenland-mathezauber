@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   RewardBurst,
@@ -156,6 +157,7 @@ const CHART_KEYS: Record<'tally' | 'picture' | 'bar', MeadowMessageKey> = {
 @Component({
   selector: 'app-meadow',
   imports: [
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

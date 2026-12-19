@@ -135,7 +135,7 @@ describe('the treasure lock game', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(en.nines);
     expect(element.textContent).toContain('Level 4 of 9');
-    expect(element.querySelectorAll('.level-pill').length).toBe(9);
+    expect(element.querySelectorAll('.ui-level').length).toBe(9);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
@@ -273,7 +273,7 @@ describe('the treasure lock game', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('Level 7 of 9');
     expect(element.textContent).toContain(en.halving);
-    const pills = [...element.querySelectorAll<HTMLAnchorElement>('.level-pill')];
+    const pills = [...element.querySelectorAll<HTMLAnchorElement>('.ui-level')];
     expect(pills.map((pill) => pill.textContent!.trim())).toEqual([
       '1',
       '2',

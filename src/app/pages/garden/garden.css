@@ -38,39 +38,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 auto 16px;
-  padding: 0;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  min-height: 46px;
-  padding: 0;
-  border-radius: 30%;
-  border: 2px solid var(--garden-deep);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--garden-mist);
-}
-.level-pill[aria-current='page'] {
-  background: var(--garden-deep);
-  color: var(--paper);
-}
 .intro-grid,
 .outcome {
   display: grid;
@@ -368,18 +335,6 @@
   .panel.intro {
     padding: 12px;
   }
-  /* Thirteen levels in two rows of pills a thumb can hit: seven fit a 390 px phone. */
-  .level-strip {
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    font-size: 18px;
-  }
   .trick-card p {
     display: none;
   }
@@ -408,17 +363,6 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .panel.intro {
     padding: 10px 14px;
-  }
-  .level-strip {
-    gap: 6px;
-    margin-bottom: 6px;
-  }
-  .level-pill {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    font-size: 17px;
   }
   .intro-grid {
     grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
@@ -480,4 +424,13 @@
   .outcome-actions {
     margin-top: 6px;
   }
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

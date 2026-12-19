@@ -32,7 +32,7 @@ export function compileTokens(tokens) {
   for (const [key, stack] of Object.entries(tokens.type.families)) {
     lines.push(`  --font-${key}: ${stack};`);
   }
-  for (const family of ['color', 'spacing', 'radius', 'shadow']) {
+  for (const family of ['color', 'spacing', 'radius', 'shadow', 'layout']) {
     lines.push(`  /* ${family} */`);
     for (const token of tokens[family].tokens) {
       lines.push(`  --${token.name}: ${value(token)};`);

@@ -18,10 +18,10 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
             [attr.aria-label]="
@@ -30,7 +30,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <app-garden-demo class="demo" [kind]="demoKind()" />
         <div class="intro-side">

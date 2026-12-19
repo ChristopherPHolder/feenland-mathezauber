@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CoachDialog, Icon, PaceChooser, RewardBurst } from '@feenland/ui';
+import { CoachDialog, Icon, LevelRow, PaceChooser, RewardBurst } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -141,6 +141,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
 @Component({
   selector: 'app-scales',
   imports: [
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

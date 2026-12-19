@@ -10,10 +10,10 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(level().level)) }}</h2>
-      <nav class="level-strip" [attr.aria-label]="t('allLevels')">
+      <ui-level-row [label]="t('allLevels')">
         @for (link of levelLinks; track link.level) {
           <a
-            class="level-pill"
+            class="ui-level"
             [routerLink]="link.route"
             [attr.aria-current]="link.level === level().level ? 'page' : null"
             [attr.aria-label]="
@@ -22,7 +22,7 @@
             >{{ link.position }}</a
           >
         }
-      </nav>
+      </ui-level-row>
       <div class="intro-grid">
         <app-firework-demo class="demo" />
         <div class="intro-side">

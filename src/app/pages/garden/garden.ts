@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   RewardBurst,
@@ -150,6 +151,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
 @Component({
   selector: 'app-garden',
   imports: [
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

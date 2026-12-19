@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   RewardBurst,
@@ -154,6 +155,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-clock',
   imports: [
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

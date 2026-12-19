@@ -24,36 +24,6 @@
   color: var(--violet);
   font-weight: 600;
 }
-
-/* Intro: the level strip, the film, Iris's tip, the kiln timer and the gallery */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 16px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: #f1ebfa;
-}
-.level-pill[aria-current='page'] {
-  background: var(--violet);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 340px) 1fr;
@@ -283,16 +253,6 @@
   .panel.intro {
     padding: 12px 14px 0;
   }
-  .intro .level-strip {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .intro .level-pill {
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
-    font-size: 17px;
-  }
   .intro h2,
   .tip-card h3 {
     display: none;
@@ -338,4 +298,13 @@
 }
 :host-context(.calm-motion) :is(.star, .tiles li) {
   animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

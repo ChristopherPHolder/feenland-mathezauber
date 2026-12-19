@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
-import { Icon, PaceChooser } from '@feenland/ui';
+import { Icon, LevelRow, PaceChooser } from '@feenland/ui';
 import { extrasJoined, finishedLevels } from './drum-band';
 import { DrumBandStrip } from './drum-band-strip';
 import { DrumCalibration } from './drum-calibration';
@@ -41,7 +41,16 @@ export function patternName(
  */
 @Component({
   selector: 'app-drum-intro',
-  imports: [RouterLink, Icon, PaceChooser, DrumDemo, DrumChart, DrumCalibration, DrumBandStrip],
+  imports: [
+    LevelRow,
+    RouterLink,
+    Icon,
+    PaceChooser,
+    DrumDemo,
+    DrumChart,
+    DrumCalibration,
+    DrumBandStrip,
+  ],
   templateUrl: './drum-intro.html',
   styleUrl: './drum-intro.css',
 })

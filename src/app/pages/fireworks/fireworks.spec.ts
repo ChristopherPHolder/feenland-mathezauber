@@ -103,7 +103,7 @@ describe('the firework show', () => {
     const text = element(fixture).textContent!;
     expect(text).toContain(en.trick3);
     expect(text).toContain('Level 3 of 12');
-    expect(element(fixture).querySelectorAll('.level-pill')).toHaveLength(12);
+    expect(element(fixture).querySelectorAll('.ui-level')).toHaveLength(12);
     expect(element(fixture).querySelectorAll('.ui-pace-card')).toHaveLength(3);
     expect(element(fixture).querySelectorAll('.book li')).toHaveLength(12);
     expect(text).toContain(en.paceHelp);

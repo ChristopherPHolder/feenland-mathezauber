@@ -21,6 +21,7 @@ interface Tokens {
   readonly spacing: { readonly tokens: readonly Token[] };
   readonly radius: { readonly tokens: readonly Token[] };
   readonly shadow: { readonly tokens: readonly Token[] };
+  readonly layout: { readonly tokens: readonly Token[] };
   readonly type: {
     readonly fonts: readonly {
       readonly family: string;
@@ -41,6 +42,7 @@ const allTokens = [
   ...tokens.spacing.tokens,
   ...tokens.radius.tokens,
   ...tokens.shadow.tokens,
+  ...tokens.layout.tokens,
 ];
 
 function sourceFiles(dir: string, out: string[] = []): string[] {

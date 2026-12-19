@@ -50,9 +50,7 @@ describe('Number wall game', () => {
       phase: () => string;
     };
     expect([wall.chosen(), wall.phase()]).toEqual([4, 'intro']);
-    expect(element.querySelector('.level-pill[aria-pressed="true"]')?.textContent?.trim()).toBe(
-      '7',
-    );
+    expect(element.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim()).toBe('7');
     expect(element.querySelector('ui-game-bar')?.textContent).toContain(
       'Level 7 of 11 · Two missing bricks',
     );
@@ -117,7 +115,7 @@ describe('Number wall game', () => {
     const gems = () => element.querySelector('.gems strong')?.textContent?.trim();
     /** Picks a level in the start screen's level row by its number, then starts it. */
     const play = (position: number) => {
-      const pill = [...element.querySelectorAll<HTMLButtonElement>('.level-pill')].find(
+      const pill = [...element.querySelectorAll<HTMLButtonElement>('.ui-level')].find(
         (pill) => pill.textContent?.trim() === String(position),
       );
       expect(pill, `level ${position}`).toBeTruthy();
@@ -143,11 +141,9 @@ describe('Number wall game', () => {
 
   it('opens every level from the level row, films its step and remembers the troll speed', () => {
     const { fixture, element } = setup('en', { newPlayer: true });
-    const pills = element.querySelectorAll<HTMLButtonElement>('.level-pill');
+    const pills = element.querySelectorAll<HTMLButtonElement>('.ui-level');
     expect(pills).toHaveLength(11);
-    expect(element.querySelector('.level-pill[aria-pressed="true"]')?.textContent?.trim()).toBe(
-      '1',
-    );
+    expect(element.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim()).toBe('1');
     expect(element.querySelector('h2')?.textContent).toBe('Tiny walls');
     expect(element.querySelector('.film')?.getAttribute('data-kind')).toBe('up');
     pills[2]!.click();
@@ -198,10 +194,8 @@ describe('Number wall game', () => {
     );
     const { element, click } = setup();
     // Levels are listed easiest first: tiny walls (5), then the original levels 1 and 2.
-    expect(element.querySelector('.level-pill[aria-pressed="true"]')?.textContent?.trim()).toBe(
-      '3',
-    );
-    expect(element.querySelectorAll('.level-pill.is-starred')).toHaveLength(2);
+    expect(element.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim()).toBe('3');
+    expect(element.querySelectorAll('.ui-level.is-starred')).toHaveLength(2);
     expect(element.querySelectorAll('.castle .is-done')).toHaveLength(2);
     click('Build the magic wall');
     expect(element.querySelector('.level-tag')?.textContent).toContain('Level 3');

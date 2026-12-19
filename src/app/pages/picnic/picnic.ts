@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
   Icon,
+  LevelRow,
   PaceChooser,
   RewardBurst,
   RewardBurstKind,
@@ -177,6 +178,7 @@ export function segments(
 @Component({
   selector: 'app-picnic',
   imports: [
+    LevelRow,
     LevelWinnings,
     NgTemplateOutlet,
     RouterLink,

@@ -146,8 +146,8 @@ describe('The Giant’s Scales', () => {
   it('opens on the level card with the film, the feast table and the timer choice', () => {
     const fixture = setup('scales-3');
     const page = el(fixture);
-    expect(page.querySelectorAll('.level-pill')).toHaveLength(12);
-    expect(page.querySelector('.level-pill[aria-current="page"]')!.textContent!.trim()).toBe('3');
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(12);
+    expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-scales-demo')).not.toBeNull();
     expect(page.querySelectorAll('.plate')).toHaveLength(12);
     expect(page.querySelectorAll('.ui-pace-card input')).toHaveLength(4);

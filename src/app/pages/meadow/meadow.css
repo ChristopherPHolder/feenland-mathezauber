@@ -33,37 +33,6 @@
   color: var(--pink-deep);
   font-weight: 600;
 }
-
-/* Intro */
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 14px;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid #4f9a3a;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 19px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: #eaf7e2;
-}
-.level-pill[aria-current='page'] {
-  background: #2f6b25;
-  border-color: #2f6b25;
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   grid-template-columns: minmax(220px, 340px) 1fr;
@@ -300,9 +269,6 @@
   .intro-demo {
     max-width: 260px;
   }
-  .level-strip {
-    margin-bottom: 8px;
-  }
   .field-guide {
     margin-top: 8px;
     padding: 8px 14px;
@@ -359,20 +325,16 @@
   .intro-demo {
     max-width: 250px;
   }
-  .level-strip {
-    flex-wrap: nowrap;
-    gap: 3px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 30px;
-    min-width: 30px;
-    height: 30px;
-    min-height: 30px;
-    border-width: 1.5px;
-    font-size: 15px;
-  }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

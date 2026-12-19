@@ -16,6 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   RewardBurst,
@@ -159,6 +160,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
 @Component({
   selector: 'app-mine',
   imports: [
+    LevelRow,
     LevelWinnings,
     RouterLink,
     Icon,

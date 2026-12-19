@@ -17,6 +17,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CoachDialog,
   Icon,
+  LevelRow,
   NumberPad,
   PaceChooser,
   RewardBurst,
@@ -159,6 +160,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 @Component({
   selector: 'app-market',
   imports: [
+    LevelRow,
     LevelWinnings,
     NgOptimizedImage,
     RouterLink,

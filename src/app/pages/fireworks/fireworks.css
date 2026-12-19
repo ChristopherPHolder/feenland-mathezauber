@@ -46,38 +46,6 @@ p {
   margin: 0 auto;
   container: intro / inline-size;
 }
-.level-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 auto 12px;
-  padding: 0;
-}
-.level-pill {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--violet);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 18px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.level-pill:hover {
-  background: var(--warm-ground);
-}
-.level-pill[aria-current='page'] {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--paper);
-}
 .intro-grid {
   display: grid;
   gap: 12px;
@@ -199,16 +167,6 @@ p {
   .panel.intro {
     padding: 12px;
   }
-  .level-strip {
-    gap: 4px 6px;
-    margin-bottom: 8px;
-  }
-  .level-pill {
-    width: 42px;
-    min-width: 42px;
-    height: 42px;
-    min-height: 42px;
-  }
   .trick-card h3 {
     display: inline;
     margin-right: 6px;
@@ -273,4 +231,13 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
 }

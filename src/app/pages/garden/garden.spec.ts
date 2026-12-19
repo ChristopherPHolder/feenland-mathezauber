@@ -149,10 +149,8 @@ describe('the hundred garden', () => {
     expect(text).toContain('Level 2 of 13');
     expect(text).toContain(en.columns);
     expect(text).toContain(en.jarEmpty);
-    expect(element(fixture).querySelectorAll('.level-pill').length).toBe(13);
-    expect(element(fixture).querySelector('.level-pill[aria-current="page"]')!.textContent).toBe(
-      '2',
-    );
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(13);
+    expect(element(fixture).querySelector('.ui-level[aria-current="page"]')!.textContent).toBe('2');
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
     expect(element(fixture).querySelectorAll('.lantern').length).toBe(13);
     expect(element(fixture).querySelectorAll('.lantern.is-lit').length).toBe(0);
