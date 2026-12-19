@@ -50,18 +50,27 @@ import { GameHeader } from '../../shared/game-header';
     :host {
       display: block;
       min-height: 100dvh;
+      /* The same side room as the game pages, so the header's buttons never touch the edge. */
+      padding: 16px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left));
       background: var(--world-ground, #e2e8f5);
+    }
+    app-game-header,
+    .lesson {
+      max-width: 880px;
+      margin: 0 auto;
     }
     .lesson {
       display: grid;
       gap: 16px;
-      max-width: 880px;
-      margin: 0 auto;
-      padding: 16px 16px 40px;
+      padding-top: 16px;
     }
     .example {
-      margin: 8px 0 0;
-      font-size: 40px;
+      margin: 0 0 8px;
+      padding: 20px;
+      border-radius: var(--radius-surface);
+      background: var(--cream);
+      box-shadow: var(--shadow-rest);
+      font-size: 44px;
       font-weight: 600;
       text-align: center;
       font-variant-numeric: tabular-nums;
@@ -104,7 +113,7 @@ import { GameHeader } from '../../shared/game-header';
       outline-offset: 3px;
     }
     .suggested {
-      border-color: var(--pink-deep);
+      border-color: var(--pink);
     }
     .emblem {
       font-size: 44px;
@@ -121,7 +130,7 @@ import { GameHeader } from '../../shared/game-header';
       left: 18px;
       padding: 2px 10px;
       border-radius: 999px;
-      background: var(--pink-deep);
+      background: var(--pink);
       color: #fff;
       font-size: 14px;
       font-weight: 600;
@@ -132,7 +141,7 @@ import { GameHeader } from '../../shared/game-header';
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: var(--pink-deep);
+      background: var(--pink);
       color: #fff;
     }
   `,

@@ -121,7 +121,7 @@ describe('The Fairy Market', () => {
   it('checks out the chosen basket, retries arithmetic, and starts a fresh trip', () => {
     const fixture = setup('market-1');
     const root = element(fixture);
-    click(fixture, '.start-dock .secondary');
+    click(fixture, '.modes .mode-card');
     click(fixture, '#errand-own');
     const checkout = root.querySelector<HTMLButtonElement>('app-market-basket .primary')!;
     expect(checkout.disabled).toBe(true);
@@ -163,7 +163,7 @@ describe('The Fairy Market', () => {
   it('runs Hazel’s errand: counts on the list, a receipt with quantities and a sticker', () => {
     const fixture = setup('market-1');
     const root = element(fixture);
-    click(fixture, '.start-dock .secondary');
+    click(fixture, '.modes .mode-card');
     expect(root.querySelectorAll('.errand-card')).toHaveLength(5);
     expect(root.querySelector('.sticker')).toBeNull();
     click(fixture, '#errand-bruno');

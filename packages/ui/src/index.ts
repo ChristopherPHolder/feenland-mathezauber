@@ -8,6 +8,7 @@ export * from './avatar/spec';
 export { CoachDialog } from './coach-dialog';
 export { DragonFace, type DragonFaceColors } from './dragon-face';
 export { Emblem } from './emblem';
+export { FilmControls } from './film-controls';
 export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';

@@ -177,7 +177,7 @@ export class AccountPage {
       case 'home':
       case 'sign-in':
       case 'sign-up':
-        return { link: '/', label: 'backToGames' as const };
+        return { link: '/', label: 'backToAdventure' as const };
       case 'keep': {
         // Back where the grown-up came from: the group, the child's own page, or home.
         const from = this.query().get('group');

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
@@ -87,11 +88,13 @@ const trackX = (n: number) => 30 + n * 26;
  * A tiny "how to shop" film made from the game's own pieces, so a child sees the move instead
  * of reading about it: coins hopping onto the tray as they are counted, a purse checked
  * against two prices, hops counted up from the price to the purse, and two prices counted on.
- * The numbers are made up. It plays once by itself and waits on the last picture; the button
- * plays it again. Under calm motion it still steps, without the hops.
+ * The numbers are made up. It plays once by itself and waits on the last picture; the play
+ * button under it pauses it or plays it again, as in every game's film. Under calm motion it
+ * still steps, without the hops.
  */
 @Component({
   selector: 'app-market-demo',
+  imports: [FilmControls],
   template: `
     <svg class="film" viewBox="0 0 320 200" aria-hidden="true" [attr.data-step]="step()">
       <rect class="wall" width="320" height="200" rx="16" />
@@ -207,8 +210,15 @@ const trackX = (n: number) => 30 + n * 26;
         }
       }
     </svg>
+    <ui-film-controls
+      [count]="steps()"
+      [current]="step()"
+      [playing]="playing()"
+      [playLabel]="t('demoReplay')"
+      [pauseLabel]="t('demoPause')"
+      (toggle)="player.toggle()"
+    />
     <p class="caption">{{ caption() }}</p>
-    <button type="button" class="replay" (click)="replay()">{{ t('demoReplay') }}</button>
   `,
   styles: `
     :host {
@@ -307,20 +317,6 @@ const trackX = (n: number) => 30 + n * 26;
       text-align: center;
       line-height: 1.3;
     }
-    .replay {
-      min-height: 40px;
-      padding: 4px 16px;
-      border: 2px solid var(--bronze);
-      border-radius: var(--radius-pill);
-      background: var(--paper);
-      color: var(--ink);
-      font: 600 15px var(--font-sans);
-      cursor: pointer;
-    }
-    .replay:focus-visible {
-      outline: 3px solid var(--focus);
-      outline-offset: 3px;
-    }
     :host-context(.calm-motion) .coin {
       transition: none;
     }
@@ -337,8 +333,11 @@ export class MarketDemo {
   readonly film = input.required<Film>();
   /** The turn on screen uses the usual numbers: show the other set. */
   readonly alternate = input(false);
-  private readonly player = demoFilm(() => STEPS[this.film()]);
+  protected readonly player = demoFilm(() => STEPS[this.film()]);
   protected readonly step = this.player.step;
+  protected readonly playing = this.player.playing;
+  /** The numbered steps after the opening shot, the way the other games' films count. */
+  protected readonly steps = computed(() => STEPS[this.film()].length - 1);
   protected readonly ticks = Array.from({ length: 11 }, (_, n) => n);
   private readonly set = computed(() => (this.alternate() ? 1 : 0));
   protected readonly pay = computed(() => FILM_NUMBERS.pay[this.set()]);
@@ -390,9 +389,5 @@ export class MarketDemo {
     return this.pay()
       .coins.slice(0, count)
       .reduce((sum: number, coin) => sum + coin / EURO, 0);
-  }
-
-  protected replay() {
-    this.player.replayFrom(0);
   }
 }

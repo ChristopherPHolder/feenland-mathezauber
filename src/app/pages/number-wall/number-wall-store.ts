@@ -10,7 +10,8 @@ export interface WallSave {
   readonly pace: Pace;
 }
 const STORAGE_KEY = 'feenland.number-wall.v1';
-const empty: WallSave = { version: 1, ratings: {}, bestStreak: 0, gems: 0, pace: 'steady' };
+/** A new player starts without the troll, like every other game starts without a timer. */
+const empty: WallSave = { version: 1, ratings: {}, bestStreak: 0, gems: 0, pace: 'relaxed' };
 /** Stars, gems and the best streak stay on the device, separately from earned catalog progress. */
 @Service()
 export class NumberWallStore {

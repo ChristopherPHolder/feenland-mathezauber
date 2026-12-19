@@ -163,7 +163,7 @@ describe('The hero’s room', () => {
     });
     const fixture = TestBed.createComponent(Market);
     fixture.detectChanges();
-    const link = element(fixture).querySelector('.shelf .room-link')!;
+    const link = element(fixture).querySelector('.things .room-tile')!;
     expect(link.textContent!.trim()).toBe(en.roomOpen);
     expect(link.getAttribute('href')).toBe('/adventure/market-room?from=market-3');
   });

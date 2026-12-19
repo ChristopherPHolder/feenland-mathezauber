@@ -28,27 +28,6 @@ app-game-header {
   margin-bottom: 10px;
 }
 
-/* Intro */
-.intro {
-  display: grid;
-  gap: 18px;
-}
-.story,
-.pace {
-  background: var(--cream);
-  border-radius: var(--radius-panel);
-  padding: 22px 26px;
-  box-shadow: var(--shadow-panel);
-  text-align: center;
-  border: 0;
-  margin: 0;
-}
-.fairy {
-  display: block;
-  width: min(220px, 60vw);
-  height: auto;
-  margin: 0 auto 4px;
-}
 .demo-wall {
   display: grid;
   gap: 6px;
@@ -82,161 +61,16 @@ app-game-header {
   font-size: 24px;
   font-weight: 600;
 }
-.lead {
-  font-size: 20px;
-  margin: 10px auto 12px;
-  max-width: 34ch;
-  text-wrap: balance;
-}
-.rule,
-.help {
+.rule {
   margin: 0;
   color: var(--muted);
   line-height: 1.5;
 }
-.help {
-  margin-top: 12px;
-  font-size: 15px;
-}
-.pace legend {
-  float: left;
-  width: 100%;
-  font-weight: 600;
-  font-size: 19px;
-  padding: 0;
-  margin-bottom: 12px;
-}
-/* Three equal picture cards, like the crocodile's paces. */
-.pace-options {
-  clear: both;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  max-width: 560px;
-  margin: 0 auto;
-}
-.chip {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-  min-height: 48px;
-  padding: 10px 6px;
-  border: 3px solid transparent;
-  border-radius: var(--radius-surface);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.25;
-  box-shadow: var(--shadow-rest);
-}
-.chip strong {
-  font-size: 17px;
-}
-.chip-picture {
-  order: -1;
-  font-size: 28px;
-  line-height: 1.2;
-}
-.chip-detail {
-  color: var(--muted);
-}
-.chip[aria-pressed='true'] .chip-detail {
-  color: inherit;
-}
-/* The big way in: the next level without a star. */
-.start-wall {
-  width: min(100%, 420px);
-  margin: 4px auto 16px;
-  justify-content: space-between;
-  text-align: left;
-}
-.start-wall small {
-  display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 400;
-}
-.chip[aria-pressed='true'] {
-  background: var(--pink-ground);
-  border-color: var(--pink);
-  color: var(--pink-deep);
-}
-.choose-title {
-  font-size: 24px;
-  margin: 4px 0 -6px;
-}
-.level-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-}
-.level-card {
-  position: relative;
-  display: grid;
-  align-content: start;
-  height: 100%;
-  gap: 6px;
-  width: 100%;
-  min-height: 150px;
-  padding: 20px 60px 20px 22px;
-  border: 3px solid transparent;
-  border-radius: var(--radius-panel);
-  background: var(--paper);
-  color: var(--ink);
-  text-align: left;
-  box-shadow: var(--shadow-rest);
-  transition: transform 0.15s;
-}
-button.level-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--pink);
-}
-button.level-card:hover .level-go {
-  animation: nudge 0.7s ease-in-out infinite;
-}
-button.level-card:active {
-  transform: translateY(1px) scale(0.98);
-}
-@keyframes nudge {
-  50% {
-    transform: translate(5px, -50%);
-  }
-}
-.level-card.starred {
-  background: var(--success-ground);
-}
-.level-number {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--pink);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.level-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.level-help {
-  font-size: 15px;
-  line-height: 1.45;
-}
-.level-stars,
 .star-row {
   display: flex;
-  gap: 4px;
-  color: var(--star-empty);
-}
-.star-row {
   justify-content: center;
   gap: 10px;
+  color: var(--star-empty);
 }
 .star-row ui-icon {
   width: 52px;
@@ -249,25 +83,6 @@ ui-icon.earned {
 .star-row ui-icon.earned {
   animation: pop 0.6s ease-out calc(var(--i, 1) * 0.3s) both;
 }
-.level-go {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--pink);
-  color: var(--paper);
-}
-.best {
-  text-align: center;
-  color: var(--muted);
-  margin: 0;
-}
-
 @keyframes pop {
   0% {
     transform: scale(0.7);
@@ -288,35 +103,7 @@ ui-icon.earned {
     margin-bottom: 6px;
   }
 }
-
-@media (max-width: 640px) {
-  .fairy {
-    width: min(160px, 45vw);
-  }
-  .story,
-  .pace {
-    padding: 18px 16px;
-  }
-  .lead {
-    font-size: 18px;
-  }
-}
-/* Wide screens: the story and start button on the left, speed and levels on the right. */
-@media (min-width: 900px) {
-  .intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: start;
-  }
-  .intro > .story {
-    grid-row: 1 / span 4;
-  }
-  .intro > :not(.story) {
-    grid-column: 2;
-  }
-  .intro .level-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .intro .level-card {
-    min-height: 0;
-  }
+/* The drawn troll face on the status line, as big as an emoji there and easy to read on a phone. */
+.status-troll {
+  font-size: 24px;
 }
