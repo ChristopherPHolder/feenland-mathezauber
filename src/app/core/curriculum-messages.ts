@@ -519,6 +519,7 @@ export const curriculumEn = {
   gardenChapterHelp:
     'Momo the moon rabbit hops across a hundred stepping stones. Fill in cut-outs of the hundred square: right is 1 more, down is 10 more.',
   gardenPlay: 'Hop through the garden',
+  zahlenreisePlay: 'Open the book',
   gardenNeighbours: 'Neighbours',
   gardenCutOuts: 'Cut-outs',
   gardenBigPieces: 'Tricky pieces',
@@ -1073,6 +1074,7 @@ export const curriculumDe: CurriculumMessages = {
   gardenChapterHelp:
     'Momo, der Mondhase, hüpft über hundert Trittsteine. Fülle Ausschnitte aus dem Hunderterfeld aus: rechts ist 1 mehr, unten ist 10 mehr.',
   gardenPlay: 'Durch den Garten hüpfen',
+  zahlenreisePlay: 'Buch aufschlagen',
   gardenNeighbours: 'Nachbarn',
   gardenCutOuts: 'Ausschnitte',
   gardenBigPieces: 'Knifflige Stücke',
@@ -1625,6 +1627,7 @@ export const curriculumEs: CurriculumMessages = {
   gardenChapterHelp:
     'Momo, la coneja de la luna, salta sobre cien piedras. Completa recortes de la tabla del cien: a la derecha es 1 más, abajo es 10 más.',
   gardenPlay: 'Salta por el jardín',
+  zahlenreisePlay: 'Abre el libro',
   gardenNeighbours: 'Vecinos',
   gardenCutOuts: 'Recortes',
   gardenBigPieces: 'Piezas difíciles',
@@ -2187,6 +2190,7 @@ export const curriculumFr: CurriculumMessages = {
   gardenChapterHelp:
     'Momo, la lapine de la lune, saute sur cent pierres. Complète des découpes du tableau des cent : à droite c’est 1 de plus, en bas c’est 10 de plus.',
   gardenPlay: 'Saute dans le jardin',
+  zahlenreisePlay: 'Ouvre le livre',
   gardenNeighbours: 'Voisins',
   gardenCutOuts: 'Découpes',
   gardenBigPieces: 'Pièces difficiles',

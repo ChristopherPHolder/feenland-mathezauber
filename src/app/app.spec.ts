@@ -106,7 +106,8 @@ describe('Feenland navigation', () => {
     expect([...h.routeNativeElement!.querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
       String(mastered.length),
       '1',
-      '1',
+      // Dragons hatched: this player has no hatchery save yet.
+      '0',
     ]);
   });
   it('loads saved locale and redirects removed game URLs home', async () => {
