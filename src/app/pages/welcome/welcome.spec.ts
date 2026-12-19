@@ -40,4 +40,16 @@ describe('Home game cards', () => {
     );
     expect(toHub.length).toBe(1);
   });
+  it('gives every game card its own verb instead of a plain "Play"', async () => {
+    const h = await openRoute('/');
+    const play = TestBed.inject(LocaleService).t('play');
+    const buttons = [...(h.routeNativeElement?.querySelectorAll('a.game-link') ?? [])];
+    expect(buttons.length).toBeGreaterThan(15);
+    for (const button of buttons) expect(button.textContent?.trim()).not.toBe(play);
+  });
+  it('counts hatched dragons in the journey, not the old worlds', async () => {
+    const h = await openRoute('/');
+    const journey = h.routeNativeElement?.querySelector('.journey');
+    expect(journey?.textContent).toContain(TestBed.inject(LocaleService).t('dragonsHatched'));
+  });
 });

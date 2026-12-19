@@ -34,10 +34,14 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'glass-workshop': 'glassPlay',
   scales: 'scalesPlay',
   market: 'marketPlay',
-  'clock-tower': 'clockPlay',
+  clock: 'clockPlay',
   'dragon-duel': 'duelPlay',
   'gem-mine': 'minePlay',
-  'hundred-garden': 'gardenPlay',
+  garden: 'gardenPlay',
+};
+/** Games that share a level format with another game get their verb by chapter. */
+const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
+  'zahlenreise-2': 'zahlenreisePlay',
 };
 @Component({
   selector: 'app-welcome',
@@ -186,8 +190,8 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
             <dd>{{ i.format(p.progress().chapters.length) }}</dd>
           </div>
           <div>
-            <dt><ui-icon kind="gem" />{{ i.t('explored') }}</dt>
-            <dd>{{ i.format(p.progress().explored.length) }}</dd>
+            <dt><ui-icon kind="egg" />{{ i.t('dragonsHatched') }}</dt>
+            <dd>{{ i.format(hatchery.hatchery().hatched.length) }}</dd>
           </div>
         </dl>
       </section>
@@ -240,7 +244,8 @@ export class Welcome {
           color: world.color,
           ground: world.ground,
           entry: entryLevel(chapter, this.p.progress())?.id ?? chapter.levels[0]?.id,
-          play: playLabels[chapter.levels[0]?.format ?? ''] ?? 'play',
+          play:
+            chapterPlayLabels[chapter.id] ?? playLabels[chapter.levels[0]?.format ?? ''] ?? 'play',
           levels,
           total: levels * 3,
           stars,
