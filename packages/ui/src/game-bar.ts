@@ -15,7 +15,12 @@ import { Component, input } from '@angular/core';
     <div class="titles">
       <h1 [id]="titleId()">{{ title() }}</h1>
       @if (detail()) {
-        <p>{{ detail() }}</p>
+        <p>
+          {{ detail() }}
+          @if (extra()) {
+            <span class="extra">{{ ' · ' + extra() }}</span>
+          }
+        </p>
       }
     </div>
     <div class="actions"><ng-content /></div>`,
@@ -34,6 +39,7 @@ import { Component, input } from '@angular/core';
       font-size: clamp(22px, 3vw, 30px);
       line-height: 1.15;
       margin: 0;
+      text-wrap: balance;
     }
     p {
       margin: 4px 0 0;
@@ -47,11 +53,27 @@ import { Component, input } from '@angular/core';
       gap: 8px;
     }
     @media (max-width: 540px) {
+      :host {
+        gap: 8px;
+      }
       h1 {
-        font-size: 20px;
+        font-size: clamp(17px, 4.8vw, 20px);
       }
       p {
         font-size: 13px;
+        text-wrap: balance;
+      }
+      /* Phones keep the extra detail for screen readers only, so the bar stays short. */
+      .extra {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .actions {
+        gap: 6px;
       }
     }
   `,
@@ -59,6 +81,11 @@ import { Component, input } from '@angular/core';
 export class GameBar {
   readonly title = input.required<string>();
   readonly detail = input('');
+  /**
+   * More detail after `detail`, such as a track name. It shows where the bar has room; on
+   * phones only screen readers get it, so the bar keeps to one line of detail.
+   */
+  readonly extra = input('');
   /** The id the surrounding game section labels itself by. */
   readonly titleId = input('game-title');
 }
