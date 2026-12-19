@@ -14,7 +14,12 @@ import { EggChip } from './egg-chip';
   selector: 'app-game-header',
   imports: [RouterLink, GameBar, Icon, SoundToggle, EggChip],
   host: { style: 'display: block' },
-  template: `<ui-game-bar [title]="title()" [detail]="detail()" [titleId]="titleId()">
+  template: `<ui-game-bar
+    [title]="title()"
+    [detail]="detail()"
+    [extra]="extra()"
+    [titleId]="titleId()"
+  >
     @if (book.back(); as back) {
       <a uiGameBarBack class="ui-pill" [routerLink]="back.link" [fragment]="back.fragment">
         <ui-icon kind="back" /><span class="ui-pill-label">{{ i.t('schoolWorld') }}</span>
@@ -39,6 +44,8 @@ import { EggChip } from './egg-chip';
 export class GameHeader {
   readonly title = input.required<string>();
   readonly detail = input('');
+  /** Detail only shown where there is room; see GameBar's `extra`. */
+  readonly extra = input('');
   /** The id the surrounding game section labels itself by. */
   readonly titleId = input('game-title');
   /** The games-hub section (chapter or level id) the back link lands on. */

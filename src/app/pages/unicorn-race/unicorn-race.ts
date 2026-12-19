@@ -159,8 +159,12 @@ export class UnicornRace {
     const lesson = this.lesson();
     if (lesson)
       return `${this.i.t('zahlenreiseChapter')} · ${this.i.t('bookPages', { pages: lesson.pages })}`;
-    return `${this.t('level', { n: trackPosition(this.level()) })} · ${this.i.t(this.levelTitle(this.level()))} · ${this.t('heatLabel', { n: this.heat() })}`;
+    return `${this.t('level', { n: trackPosition(this.level()) })} · ${this.t('heatLabel', { n: this.heat() })}`;
   });
+  /** The track's name: beside the race number where there is room, for screen readers on phones. */
+  protected readonly detailExtra = computed(() =>
+    this.lesson() ? '' : this.i.t(this.levelTitle(this.level())),
+  );
   protected readonly title = computed(() => {
     const lesson = this.lesson();
     return lesson ? this.i.t(lesson.title) : this.t('title');
