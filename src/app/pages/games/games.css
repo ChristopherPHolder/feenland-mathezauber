@@ -20,12 +20,27 @@
   max-width: 42ch;
   margin: 0;
 }
-.games-intro img {
+.games-intro > img,
+.book-picture {
   width: 100%;
   max-width: 360px;
   height: auto;
   justify-self: end;
   border-radius: 48% 48% 24px 24px;
+}
+/* The school book's own picture: the star book standing in the same arch as the hub's castle. */
+.book-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 100%, var(--meadow) 0 70%, transparent 71%),
+    linear-gradient(var(--sky-soft), var(--paper));
+}
+.book-picture img {
+  width: 44%;
+  height: auto;
+  filter: drop-shadow(0 10px 8px rgb(20 40 60 / 0.25));
 }
 /* A sticky row of game chips: one tap to any game, and it shows which one you are in. */
 .game-jump {
@@ -360,7 +375,8 @@
     gap: 16px;
     margin-bottom: 20px;
   }
-  .games-intro img {
+  .games-intro > img,
+  .book-picture {
     max-width: 240px;
     justify-self: center;
   }
@@ -425,16 +441,20 @@
   }
 }
 @media (max-height: 550px) and (min-width: 641px) {
-  .games-intro img {
+  .games-intro > img {
     max-height: 160px;
     width: auto;
+  }
+  .book-picture {
+    max-width: 240px;
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .games-intro {
     margin-bottom: 16px;
   }
-  .games-intro img {
+  .games-intro > img,
+  .book-picture {
     max-width: 220px;
   }
 }

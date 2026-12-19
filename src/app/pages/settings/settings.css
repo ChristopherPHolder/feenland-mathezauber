@@ -26,11 +26,6 @@
 .settings-intro h1 {
   margin: 0;
 }
-.settings-intro img {
-  width: 220px;
-  height: auto;
-  border-radius: var(--radius-surface);
-}
 .settings-sections {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
@@ -103,19 +98,8 @@
   .settings-page {
     padding: 16px 20px 32px;
   }
-  .settings-intro {
-    gap: 20px;
-  }
-  .settings-intro img {
-    width: 130px;
-  }
   .settings-sections {
     grid-template-columns: 1fr;
     gap: 32px;
-  }
-}
-@media (max-width: 360px) {
-  .settings-intro {
-    flex-wrap: wrap;
   }
 }

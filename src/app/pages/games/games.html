@@ -9,7 +9,13 @@
         <p class="lead">{{ i.t('gamesHelp') }}</p>
       }
     </div>
-    <img ngSrc="/images/feenland.webp" width="1536" height="1024" alt="" priority />
+    @if (shelf === 'book') {
+      <span class="book-picture"
+        ><img ngSrc="/images/market/book.webp" width="320" height="320" alt="" priority
+      /></span>
+    } @else {
+      <img ngSrc="/images/feenland.webp" width="1536" height="1024" alt="" priority />
+    }
   </header>
   @if (games().length > 1) {
     <nav class="game-jump" [attr.aria-label]="i.t('jumpToGame')">
