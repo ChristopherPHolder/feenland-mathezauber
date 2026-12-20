@@ -84,13 +84,22 @@ describe('the river sounds', () => {
 
   it('climbs the fit chime with the streak', async () => {
     const sounds = TestBed.inject(BridgeSounds);
-    sounds.play('fit', 0);
-    await settle();
-    const first = [...audio.frequencies()];
-    sounds.play('fit', 4);
-    await settle();
-    const second = audio.frequencies().slice(first.length);
-    expect(Math.max(...second)).toBeGreaterThan(Math.max(...first));
+    // Streaks 0 and 1 play the same voices (the random sparkle only joins from 2): the thunk
+    // stays where it is, and the lowest pitch that changes is the chime's first note, a step up.
+    const pitches = async (streak: number) => {
+      const before = audio.frequencies().length;
+      sounds.play('fit', streak);
+      await settle();
+      return audio.frequencies().slice(before);
+    };
+    // The first sound of a page also wakes the engine; measure after it.
+    await pitches(0);
+    const first = await pitches(0);
+    const second = await pitches(1);
+    const only = (list: number[], other: number[]) =>
+      Math.min(...list.filter((hz) => !other.some((same) => Math.abs(same - hz) < 0.5)));
+    expect(Math.min(...second)).toBeCloseTo(Math.min(...first));
+    expect(only(second, first)).toBeGreaterThan(only(first, second));
   });
 
   it('lines a sound up after a delay on the audio clock', async () => {

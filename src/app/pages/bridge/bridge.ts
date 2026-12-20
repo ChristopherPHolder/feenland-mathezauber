@@ -21,6 +21,7 @@ import {
   PlayBar,
   RewardBurst,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -148,6 +149,7 @@ function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
 @Component({
   selector: 'app-bridge',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,
