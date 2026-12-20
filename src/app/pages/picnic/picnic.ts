@@ -24,6 +24,7 @@ import {
   RewardBurstKind,
   StackedFraction,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
@@ -180,6 +181,7 @@ export function segments(
 @Component({
   selector: 'app-picnic',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

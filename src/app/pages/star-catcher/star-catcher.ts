@@ -22,6 +22,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { StarBridge } from './star-bridge';
 import { CONSTELLATIONS } from './star-constellations';
@@ -125,6 +126,7 @@ const FALL_HURRY = 0.75;
 @Component({
   selector: 'app-star-catcher',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

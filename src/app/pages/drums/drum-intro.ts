@@ -4,6 +4,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { EXTRA_IDS, extrasJoined, finishedLevels } from './drum-band';
 import { DrumBandStrip } from './drum-band-strip';
 import { DrumCalibration } from './drum-calibration';
@@ -42,6 +43,7 @@ export function patternName(
 @Component({
   selector: 'app-drum-intro',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     RouterLink,

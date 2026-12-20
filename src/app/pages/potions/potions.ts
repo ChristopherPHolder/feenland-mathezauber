@@ -23,6 +23,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
@@ -137,6 +138,7 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
 @Component({
   selector: 'app-potions',
   imports: [
+    OutsideBook,
     LevelRow,
     LevelWinnings,
     RouterLink,

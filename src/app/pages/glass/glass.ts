@@ -23,6 +23,7 @@ import {
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { MessageKey } from '../../core/messages';
@@ -176,6 +177,7 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
 @Component({
   selector: 'app-glass',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

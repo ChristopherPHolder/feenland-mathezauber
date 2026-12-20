@@ -22,6 +22,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import {
   BLOOM,
@@ -125,6 +126,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-fireworks',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

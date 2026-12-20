@@ -19,9 +19,11 @@ export interface BookLinkTarget {
 /**
  * Keeps a child inside the school book. A game opened from `/book` belongs to the book until the
  * child leaves the games: its ways back to the games hub lead to the book instead, landing on
- * the card they played, and once the round is finished, its way on to another level leads to the
- * next card of the same chapter, whatever game that card is played in. After the chapter's last
- * card the way on goes back to the book. A game opened from the hub never notices any of it.
+ * the card they played. The card's level is the one its pages teach, so until the round is
+ * finished no other level can take its place (the games hide their level pickers with
+ * `OutsideBook`); once it is finished, the way on to another level leads to the next card of the
+ * same chapter, whatever game that card is played in. After the chapter's last card the way on
+ * goes back to the book. A game opened from the hub never notices any of it.
  *
  * The router asks `bookTrailGuard` about every page change, so the games' own links (All games,
  * Next level, the castle's way back) need no changes. The game bar, the winnings dialog and the
@@ -106,15 +108,22 @@ export class BookTrail {
       this.set(card.id);
       return true;
     }
-    if (!this.finished() || !this.isLevel(to)) return true;
+    if (!this.isLevel(to)) return true;
+    // The card plays the level its pages teach: before the round ends, no other level of any
+    // game, harder or easier, takes its place.
+    if (!this.finished()) return this.cardTree(stop);
     const next = this.next();
     if (!next) return this.bookTree(stop);
     this.set(next.id);
-    return this.router.createUrlTree([...next.link], { queryParams: next.query ?? {} });
+    return this.cardTree(next);
   }
 
   private bookTree(stop: BookStop) {
     return this.router.createUrlTree(['/book'], { fragment: stop.id });
+  }
+
+  private cardTree(stop: BookStop) {
+    return this.router.createUrlTree([...stop.link], { queryParams: stop.query ?? {} });
   }
 
   /** The card a URL plays, if any; only in the given chapter when one is given. */

@@ -25,6 +25,7 @@ import {
   PaceChooser,
   type PaceOption,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { saved } from '../../core/saved';
 import { GameAudio } from '../../shared/game-audio';
 import { GameMusic } from '../../shared/game-music';
@@ -95,6 +96,7 @@ const START_DEMO_KEY = 'feenland.number-wall.start-demo';
 @Component({
   selector: 'app-number-wall',
   imports: [
+    OutsideBook,
     RouterLink,
     Icon,
     LevelRow,
