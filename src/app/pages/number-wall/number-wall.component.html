@@ -10,7 +10,7 @@
   @switch (phase()) {
     @case ('intro') {
       <section class="panel intro" aria-labelledby="intro-title">
-        <ui-level-row role="group" [label]="i.t('wallAllLevels')">
+        <ui-level-row *appOutsideBook role="group" [label]="i.t('wallAllLevels')">
           @for (option of levels; track option) {
             <button
               type="button"

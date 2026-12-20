@@ -9,7 +9,7 @@
 
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
-      <ui-level-row [label]="t('allLevels')">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
             class="ui-level"

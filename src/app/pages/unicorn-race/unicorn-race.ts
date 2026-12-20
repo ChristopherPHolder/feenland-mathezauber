@@ -24,6 +24,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import {
   answer,
   createRace,
@@ -115,6 +116,7 @@ const MODE_EMBLEM: Readonly<Record<RaceMode, string>> = { race: '🏁', chase: '
 @Component({
   selector: 'app-unicorn-race',
   imports: [
+    OutsideBook,
     RouterLink,
     Icon,
     GameHeader,

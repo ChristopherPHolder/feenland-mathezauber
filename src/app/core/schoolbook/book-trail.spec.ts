@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from '../../app.routes';
 import { worlds } from '../../game-catalog';
-import { openRoute } from '../../testing/route-harness';
+import { navigate, openRoute } from '../../testing/route-harness';
 import { WORLD_CATALOG } from '../catalog';
 import { CompletionService } from '../completion';
 import { bookChapters, BookStop } from './book-stops';
@@ -64,10 +64,10 @@ describe('Book trail', () => {
   it('leads on to the next card of the chapter once the round is finished', async () => {
     await go('/book');
     await go(url(chapter1[0]!));
-    // Before the round ends, a level picked in the game is just that level.
+    // Before the round ends, no other level takes the card's place.
     await go('/adventure/crocodile-6');
-    expect(router.url).toBe('/adventure/crocodile-6');
-    await go(url(chapter1[0]!));
+    expect(router.url).toBe(url(chapter1[0]!));
+    expect(TestBed.inject(BookTrail).stop()?.id).toBe(chapter1[0]!.id);
     finish(chapter1[0]!);
     // The game's own "next level" goes to the book's next card instead.
     await go('/adventure/crocodile-7');
@@ -101,6 +101,40 @@ describe('Book trail', () => {
     expect(router.url).toBe('/adventure/number-wall?level=10');
     expect(TestBed.inject(BookTrail).stop()?.id).toBe('zr2-link-number-wall-10');
   });
+
+  it('keeps a book card on its level: no picker, and no other level before the round ends', async () => {
+    const h = await openRoute('/games');
+    await navigate(h, '/adventure/garden-1');
+    expect(h.routeNativeElement?.querySelector('ui-level-row')).not.toBeNull();
+    await navigate(h, '/book');
+    await navigate(h, '/adventure/garden-1');
+    expect(TestBed.inject(BookTrail).stop()?.id).toBe('zr2-link-garden-1');
+    expect(h.routeNativeElement?.querySelector('ui-level-row')).toBeNull();
+    // A harder level of the same game, or of another game, stays on the card.
+    await navigate(h, '/adventure/garden-13');
+    expect(router.url).toBe('/adventure/garden-1');
+    await navigate(h, '/adventure/meadow-12');
+    expect(router.url).toBe('/adventure/garden-1');
+    // Leaving the book gives the pickers back.
+    await navigate(h, '/');
+    await navigate(h, '/adventure/garden-1');
+    expect(h.routeNativeElement?.querySelector('ui-level-row')).not.toBeNull();
+  }, 20_000);
+
+  it("hides the race's own track list on a book card", async () => {
+    // Past the Stable, which opens by itself on a first visit.
+    localStorage.setItem(
+      'feenland.unicorn-race.v1',
+      JSON.stringify({ version: 2, records: {}, sparkles: 0, pace: 'normal', stableSeen: true }),
+    );
+    const h = await openRoute('/book');
+    await navigate(h, '/adventure/unicorn-race-7');
+    expect(TestBed.inject(BookTrail).stop()?.id).toBe('zr2-link-unicorn-race-7');
+    expect(h.routeNativeElement?.querySelector('.races')).toBeNull();
+    await navigate(h, '/');
+    await navigate(h, '/adventure/unicorn-race-7');
+    expect(h.routeNativeElement?.querySelector('.races')).not.toBeNull();
+  }, 20_000);
 
   it('returns to the book after the last card of a chapter', async () => {
     const last = chapter1.at(-1)!;

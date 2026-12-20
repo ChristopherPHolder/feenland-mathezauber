@@ -14,7 +14,7 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="intro-title">
       <h2 id="intro-title" class="sr-only">{{ i.t(levelKey(stage().stage)) }}</h2>
-      <ui-level-row [label]="t('allLevels')">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
         @for (link of levelLinks; track link.stage) {
           <a
             class="ui-level"

@@ -14,7 +14,7 @@
   @if (!started()) {
     <section class="panel intro" aria-labelledby="trick-title">
       @if (!lesson()) {
-        <ui-level-row [label]="i.t('allLevels')">
+        <ui-level-row *appOutsideBook [label]="i.t('allLevels')">
           @for (link of levelLinks; track link.stage) {
             <a
               class="ui-level"

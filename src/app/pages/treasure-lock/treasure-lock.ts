@@ -21,6 +21,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
@@ -125,6 +126,7 @@ const HURRY_SECONDS = 3;
 @Component({
   selector: 'app-treasure-lock',
   imports: [
+    OutsideBook,
     LevelRow,
     LevelWinnings,
     RouterLink,
