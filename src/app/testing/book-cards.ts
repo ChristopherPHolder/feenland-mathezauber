@@ -70,6 +70,8 @@ export function describeBookCards(only: readonly number[]) {
             problems.push(`${stop.id}: offers a difficulty to pick`);
           if (page.querySelector('app-duel-book'))
             problems.push(`${stop.id}: shows the sprite book`);
+          if (page.querySelector('.level-switch'))
+            problems.push(`${stop.id}: offers to choose another level`);
           // Any link to another level or lesson on the screen is a way to change the level.
           for (const link of page.querySelectorAll<HTMLAnchorElement>('a[href]')) {
             const href = link.getAttribute('href')!;

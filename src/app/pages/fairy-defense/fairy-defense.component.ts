@@ -31,6 +31,7 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { GameHeader } from '../../shared/game-header';
 import { LevelWinnings } from '../../shared/level-winnings';
+import { OutsideBook } from '../../shared/outside-book';
 import { Icon } from '@feenland/ui';
 import {
   advance,
@@ -76,6 +77,7 @@ const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+âˆ
     SlipCallout,
     LostProgress,
     LevelWinnings,
+    OutsideBook,
   ],
   providers: [GameAudio, GameMusic],
   templateUrl: './fairy-defense.component.html',
