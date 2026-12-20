@@ -356,7 +356,7 @@ export class KidPage {
       const url = URL.createObjectURL(blob);
       const link = this.document.createElement('a');
       link.href = url;
-      link.download = `feenland-${kid.username ?? kid.id}.json`;
+      link.download = `scoluna-${kid.username ?? kid.id}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });

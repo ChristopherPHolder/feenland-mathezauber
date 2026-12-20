@@ -23,7 +23,7 @@ are tokens too; one-off literals stay in their stylesheet only when they mean no
 ## The design system page
 
 The same tokens, the brand book, the icon and illustration assets and live component previews are
-published as a Design System artifact on claude.ai (Feenland Mathezauber Design System, from before the Scoluna rename). This file
+published as a Design System artifact on claude.ai ("Scoluna", renamed with the app in December 2026). This file
 is the source: when a value changes here, update the artifact's `project/tokens.json` to match.
 The type styles in `tokens.json` (`type.groups`) are documentation for that page and are not yet
 compiled into classes.

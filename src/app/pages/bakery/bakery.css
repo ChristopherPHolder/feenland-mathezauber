@@ -53,7 +53,7 @@
 }
 .know-it {
   border: 2px solid var(--sun);
-  background: #fff6d6;
+  background: var(--page-cream);
 }
 .panel {
   background: var(--cream);

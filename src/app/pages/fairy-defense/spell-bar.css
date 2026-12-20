@@ -42,7 +42,7 @@
   cursor: default;
 }
 .spell.selected {
-  background: #fff6d6;
+  background: var(--page-cream);
 }
 /* A missed spell goes grey with a red ring and shudders, so the tap clearly did not work. */
 .spell.fizzled {

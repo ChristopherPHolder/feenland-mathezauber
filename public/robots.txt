@@ -1,0 +1,6 @@
+# Scoluna, https://scoluna.com
+User-agent: *
+Disallow: /account/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /move

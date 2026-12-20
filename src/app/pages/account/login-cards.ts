@@ -8,6 +8,7 @@ import type { Kid } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { loginCardUrl } from '../../core/accounts/login-card';
 import { avatarLook } from '../../core/players/player-colours';
+import { publicOrigin } from '../../core/site/site';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
 import { FreshPatterns } from './fresh-patterns';
@@ -54,7 +55,8 @@ export class LoginCards {
     const kids = this.group.value()?.kids ?? [];
     const only = this.only();
     const shown = only.length ? kids.filter((kid) => only.includes(kid.id)) : kids;
-    const origin = this.document.location.origin;
+    // Printed cards outlive the old address, so they always point at scoluna.com from there.
+    const origin = publicOrigin(this.document.location.origin);
     return shown.map((kid) => ({
       kid,
       url: loginCardUrl(origin, kid.username ?? ''),
