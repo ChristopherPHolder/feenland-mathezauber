@@ -1,8 +1,10 @@
+import { FamilyPlayers, type FamilyMember } from '../../core/accounts/family-players';
 import { GrownUps } from '../../core/accounts/grown-ups';
-import { Type } from '@angular/core';
+import { computed, signal, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { defaultAvatar } from '../../core/players/player-colours';
 import { freshProfile, readRegistry, writeRegistry } from '../../core/players/player-storage';
 import { Players, RESTART_APP } from '../../core/players/players';
 import { NewPlayer } from './new-player';
@@ -43,15 +45,63 @@ const text = (element: Element | null | undefined) => element?.textContent?.trim
 const mia = freshProfile('mia', 1, { name: 'Mia', colour: 'blue' });
 const leo = freshProfile('leo', 2, { name: 'Leo' });
 
+function fakeFamily(list: FamilyMember[], outcome: 'ok' | 'offline' = 'ok') {
+  const members = signal(list);
+  const played: { id: string; label: string; next: string }[] = [];
+  return {
+    played,
+    members,
+    notHere: computed(() => members()),
+    has: (id: string) => members().some((member) => member.id === id),
+    refresh: () => Promise.resolve(),
+    playAs: (id: string, label: string, next = '/') => {
+      played.push({ id, label, next });
+      return Promise.resolve(outcome);
+    },
+  };
+}
+
 describe('Start screen', () => {
   it('lets a signed-in adult return to their account before choosing a player', () => {
     configure();
     TestBed.overrideProvider(GrownUps, {
-      useValue: { ready: async () => null, signedIn: () => true },
+      useValue: { ready: async () => null, signedIn: () => true, user: () => null },
     });
     const { page } = render(Start);
     expect(text(page.querySelector('a[href="/account"]'))).toContain('My account');
     expect(page.querySelector('a[href="/account/sign-up"]')).toBeNull();
+  });
+
+  it("offers the signed-in grown-up's family, also children who never played here", async () => {
+    configure({ version: 2, active: null, players: [], trialAvatar: null });
+    const family = fakeFamily([
+      { id: 'luisa', name: 'Luisa', kind: 'child', avatar: defaultAvatar('pink') },
+      { id: 'dad', name: 'Chris', kind: 'adult', avatar: defaultAvatar(null) },
+    ]);
+    TestBed.overrideProvider(FamilyPlayers, { useValue: family });
+    const { fixture, page } = render(Start);
+    // No players on this device yet, but the family is there: no welcome screen.
+    expect(text(page.querySelector('h1'))).toBe("Who's playing?");
+    const luisa = page.querySelector<HTMLButtonElement>('[aria-label^="Play as Luisa"]');
+    expect(luisa?.getAttribute('aria-label')).toBe('Play as Luisa. In your family');
+    expect(text(luisa)).toContain('In your family');
+    luisa!.click();
+    await fixture.whenStable();
+    expect(family.played).toEqual([{ id: 'luisa', label: 'This device', next: '/' }]);
+  });
+
+  it('says so when a family child cannot be signed in here', async () => {
+    configure({ version: 2, active: null, players: [], trialAvatar: null });
+    const family = fakeFamily(
+      [{ id: 'luisa', name: 'Luisa', kind: 'child', avatar: defaultAvatar('pink') }],
+      'offline',
+    );
+    TestBed.overrideProvider(FamilyPlayers, { useValue: family });
+    const { fixture, page } = render(Start);
+    page.querySelector<HTMLButtonElement>('[aria-label^="Play as Luisa"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text(page.querySelector('[role="alert"]'))).toContain('No connection');
   });
 
   it('welcomes a new device with three ways in and a small just-try choice', () => {

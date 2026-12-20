@@ -92,6 +92,9 @@ const en = {
   bringNo: 'No, thanks',
   bringNone: 'None of these',
   bringBusy: 'Bringing your stars…',
+  familyLabel: 'In your family',
+  familyOffline: 'No connection. Connect to the internet to sign {name} in here.',
+  familyFailed: 'Could not sign {name} in here. Try again from the grown-ups’ page.',
 };
 
 export type LoginMessageKey = keyof typeof en;
@@ -190,6 +193,10 @@ const de: Record<LoginMessageKey, string> = {
   bringNo: 'Nein, danke',
   bringNone: 'Keine davon',
   bringBusy: 'Deine Sterne kommen mit…',
+  familyLabel: 'In deiner Familie',
+  familyOffline: 'Keine Verbindung. Verbinde dich mit dem Internet, um {name} hier anzumelden.',
+  familyFailed:
+    '{name} konnte hier nicht angemeldet werden. Versuche es auf der Seite für Erwachsene.',
 };
 
 const es: Record<LoginMessageKey, string> = {
@@ -284,6 +291,10 @@ const es: Record<LoginMessageKey, string> = {
   bringNo: 'No, gracias',
   bringNone: 'Ninguno de estos',
   bringBusy: 'Llevando tus estrellas…',
+  familyLabel: 'En tu familia',
+  familyOffline: 'Sin conexión. Conéctate a internet para iniciar la sesión de {name} aquí.',
+  familyFailed:
+    'No se pudo iniciar la sesión de {name} aquí. Inténtalo desde la página para personas adultas.',
 };
 
 const fr: Record<LoginMessageKey, string> = {
@@ -378,6 +389,9 @@ const fr: Record<LoginMessageKey, string> = {
   bringNo: 'Non, merci',
   bringNone: 'Aucun de ceux-là',
   bringBusy: 'Tes étoiles arrivent…',
+  familyLabel: 'Dans ta famille',
+  familyOffline: 'Pas de connexion. Connecte-toi à Internet pour connecter {name} ici.',
+  familyFailed: 'Impossible de connecter {name} ici. Réessaie depuis la page pour les adultes.',
 };
 
 const translations: Record<Locale, Record<LoginMessageKey, string>> = { en, de, es, fr };
