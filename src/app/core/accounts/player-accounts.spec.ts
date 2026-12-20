@@ -101,10 +101,10 @@ describe('a child logs in', () => {
     );
     localStorage.setItem('feenland.progress', '{"guest":true}');
 
-    expect(await accounts.logIn('otter-427', [4, 0, 9], '/games')).toEqual({ kind: 'ok' });
+    expect(await accounts.logIn('otter-427', [4, 0, 8, 5], '/games')).toEqual({ kind: 'ok' });
 
     expect(api.calls[0]?.body).toEqual(
-      expect.objectContaining({ username: 'otter-427', pictures: [4, 0, 9] }),
+      expect.objectContaining({ username: 'otter-427', pattern: [4, 0, 8, 5] }),
     );
     const registry = readRegistry(localStorage);
     expect(registry?.players.map((player) => player.id)).toEqual(['mia', 'kid-1']);
@@ -123,7 +123,7 @@ describe('a child logs in', () => {
 
   it("keeps the token out of every player's saves", async () => {
     const { accounts } = setUp(null, loginReply());
-    await accounts.logIn('otter-427', [1, 2, 3]);
+    await accounts.logIn('otter-427', [1, 2, 5, 8]);
     restart();
     expect(localStorage.getItem(accountKey('kid-1'))).toContain('tok-1');
     for (let index = 0; index < localStorage.length; index++) {
@@ -132,16 +132,19 @@ describe('a child logs in', () => {
     }
   });
 
-  it('says so gently when the pictures are wrong, locked or the server is away', async () => {
+  it('says so gently when the pattern is wrong, locked or the server is away', async () => {
     const { accounts, api } = setUp(null, () => ({
       status: 401,
       body: { error: 'wrong_login' },
     }));
-    expect(await accounts.logIn('otter-427', [1, 2, 3])).toEqual({ kind: 'wrong' });
+    expect(await accounts.logIn('otter-427', [1, 2, 5, 8])).toEqual({ kind: 'wrong' });
     api.reply = () => ({ status: 429, body: { error: 'locked', retryAfter: 840 } });
-    expect(await accounts.logIn('otter-427', [1, 2, 3])).toEqual({ kind: 'locked', seconds: 840 });
+    expect(await accounts.logIn('otter-427', [1, 2, 5, 8])).toEqual({
+      kind: 'locked',
+      seconds: 840,
+    });
     api.offline = true;
-    expect(await accounts.logIn('otter-427', [1, 2, 3])).toEqual({ kind: 'offline' });
+    expect(await accounts.logIn('otter-427', [1, 2, 5, 8])).toEqual({ kind: 'offline' });
     expect(readRegistry(localStorage)?.players ?? []).toEqual([]);
     expect(restarts).toEqual([]);
   });
@@ -149,7 +152,7 @@ describe('a child logs in', () => {
   it('logs in again on the same device without a second copy, revoking the old token', async () => {
     const { accounts, api } = setUp({ active: 'kid-1', players: [kid] }, loginReply());
     writeAccount(localStorage, { ...newAccountRecord('kid-1', 'old'), rev: 3 });
-    await accounts.logIn('otter-427', [1, 2, 3]);
+    await accounts.logIn('otter-427', [1, 2, 5, 8]);
     expect(readRegistry(localStorage)?.players).toHaveLength(1);
     expect(readAccount(localStorage, 'kid-1')).toEqual(
       expect.objectContaining({ token: 'tok-1', rev: 3 }),

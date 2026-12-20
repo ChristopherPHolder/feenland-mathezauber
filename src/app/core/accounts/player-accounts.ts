@@ -48,7 +48,7 @@ export type BringOutcome = 'ok' | 'offline' | 'gone';
 
 /**
  * Players with an account (issue #514, docs/architecture/players.md): a child logs in with a
- * username and picture password, becomes a player on this device under their account's id, and
+ * username and pattern lock, becomes a player on this device under their account's id, and
  * their saves follow them. Also the classroom device mode, where a class's roster replaces the
  * device's own players.
  */
@@ -65,9 +65,9 @@ export class PlayerAccounts {
   /** Set when this device belongs to a classroom: the picker shows the class. */
   readonly classroom = this.classroomState.asReadonly();
 
-  /** A child's picture-password login. On success the app restarts as that child at `next`. */
-  async logIn(username: string, pictures: readonly number[], next = '/'): Promise<LoginOutcome> {
-    const result = await this.client.login({ username, pictures });
+  /** A child's pattern-lock login. On success the app restarts as that child at `next`. */
+  async logIn(username: string, pattern: readonly number[], next = '/'): Promise<LoginOutcome> {
+    const result = await this.client.login({ username, pattern });
     if (!result.ok) {
       if (result.status === 429) return { kind: 'locked', seconds: result.retryAfter ?? 900 };
       if (result.status === 401 || result.status === 400) return { kind: 'wrong' };

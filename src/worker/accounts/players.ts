@@ -2,7 +2,7 @@ import type { Kid, Player } from '../../app/core/accounts/accounts-api';
 import { createPlayerToken, type PlayerTokenKind } from './access-db';
 import type { D1Database } from './db';
 import { ApiError } from './http';
-import { hashPictures, randomPictures, type PictureSequence } from './pictures';
+import { hashPattern, newPattern, type Pattern } from './patterns';
 import {
   insertChildren,
   playerById,
@@ -57,7 +57,7 @@ const isUniqueViolation = (error: unknown) =>
   error instanceof Error && /UNIQUE constraint failed/i.test(error.message);
 
 /**
- * Creates children in a group, each with a fresh username and picture password. A kid may bring
+ * Creates children in a group, each with a fresh username and pattern lock. A kid may bring
  * its own id: a guest's background id, so its saves stay attached when it gets an account.
  */
 export async function createChildren(
@@ -65,7 +65,7 @@ export async function createChildren(
   groupId: string,
   kids: readonly NewKid[],
   now: number,
-): Promise<(Kid & { pictures: PictureSequence })[]> {
+): Promise<(Kid & { pattern: Pattern })[]> {
   const taken = await takenIds(
     db,
     kids.flatMap((kid) => (kid.id ? [kid.id] : [])),
@@ -73,15 +73,15 @@ export async function createChildren(
   const clash = kids.find((kid) => kid.id && taken.has(kid.id));
   if (clash?.id) throw new ApiError(409, 'id_taken', { id: clash.id });
 
-  const pictures = kids.map(() => randomPictures());
-  const hashes = await Promise.all(pictures.map((sequence) => hashPictures(sequence)));
+  const patterns = kids.map(() => newPattern());
+  const hashes = await Promise.all(patterns.map((pattern) => hashPattern(pattern)));
   const ids = kids.map((kid) => kid.id ?? crypto.randomUUID());
   for (let attempt = 0; ; attempt++) {
     const usernames = await freeUsernames(db, kids.length);
     const rows: NewChildRow[] = kids.map((kid, i) => ({
       id: ids[i] ?? crypto.randomUUID(),
       username: usernames[i] ?? '',
-      pictureHash: hashes[i] ?? '',
+      patternHash: hashes[i] ?? '',
       fields: kid,
     }));
     try {
@@ -99,6 +99,6 @@ export async function createChildren(
   const created = await Promise.all(ids.map((id) => playerById(db, id)));
   return created.map((player, i) => {
     if (!player) throw new Error('child missing after insert');
-    return { ...toKid(player), pictures: pictures[i] ?? [0, 1, 2] };
+    return { ...toKid(player), pattern: patterns[i] ?? newPattern() };
   });
 }

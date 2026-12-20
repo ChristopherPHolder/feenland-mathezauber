@@ -125,11 +125,9 @@ async function flush(harness: RouterTestingHarness) {
 const page = (harness: RouterTestingHarness) => harness.routeNativeElement as HTMLElement;
 const text = (element: Element | null | undefined) =>
   element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-/** The picture password as a screen reader hears it: the symbols are hidden. */
-const pictureNames = (element: Element | null | undefined) =>
-  [...(element?.querySelectorAll('.name') ?? [])]
-    .filter((name) => name.closest('app-picture-row'))
-    .map((name) => text(name));
+/** The pattern lock as a screen reader hears it: the picture's description. */
+const patternWords = (element: Element | null | undefined) =>
+  element?.querySelector('app-pattern-picture svg[role="img"]')?.getAttribute('aria-label') ?? '';
 const calls = (sent: SentRequest[]) => sent.map((request) => `${request.method} ${request.path}`);
 
 function type(element: Element | null, value: string) {
@@ -337,9 +335,9 @@ describe('grown-up pages', () => {
 
   it('makes a classroom and adds a pasted class list, then shows their login cards', async () => {
     const added = [
-      { ...kid('n1', 'Ana', 'otter-111'), pictures: [4, 0, 9] },
-      { ...kid('n2', 'Ben', 'fox-22'), pictures: [1, 2, 3] },
-      { ...kid('n3', 'Cleo', 'owl-333'), pictures: [5, 6, 7] },
+      { ...kid('n1', 'Ana', 'otter-111'), pattern: [4, 0, 8, 5] },
+      { ...kid('n2', 'Ben', 'fox-22'), pattern: [1, 2, 5, 8] },
+      { ...kid('n3', 'Cleo', 'owl-333'), pattern: [6, 7, 8, 5] },
     ];
     const created = { ...classroom, id: 'g2', name: '2b', kids: [] };
     const sent = setUp({
@@ -384,30 +382,36 @@ describe('grown-up pages', () => {
     const cards = [...page(harness).querySelectorAll('.card')];
     expect(cards).toHaveLength(3);
     expect(text(cards[0])).toContain('otter-111');
-    expect(pictureNames(cards[0])).toEqual(['1. Fish', '2. Sun', '3. Heart']);
+    expect(patternWords(cards[0])).toBe(
+      'Pattern: 1 centre, 2 top left, 3 bottom right, 4 middle right',
+    );
+    expect([...(cards[0]?.querySelectorAll('app-pattern-picture text') ?? [])].map(text)).toEqual([
+      '2',
+      '1',
+      '4',
+      '3',
+    ]);
     const qr = cards[0]?.querySelector('svg[role="img"]');
     expect(qr?.getAttribute('aria-label')).toBe('QR code to log in as otter-111');
     expect(qr?.querySelector('path')?.getAttribute('d')).toMatch(/^M0 0h7v1h-7z/);
   });
 
-  it('offers new pictures on a card whose pictures are no longer known', async () => {
+  it('offers a new pattern on a card whose pattern is no longer known', async () => {
     const sent = setUp({
       ...session,
       'GET /api/groups/g1': { body: classroom },
-      'POST /api/kids/k2/pictures': { body: { pictures: [11, 10, 9] } },
+      'POST /api/kids/k2/pattern': { body: { pattern: [2, 1, 0, 3] } },
     });
     const harness = await openRoute('/account/groups/g1/cards');
     await flush(harness);
     expect(page(harness).querySelectorAll('.card')).toHaveLength(2);
-    expect(text(page(harness))).toContain('Ask a grown-up for your pictures.');
-    button(harness, 'New pictures for Leo').click();
+    expect(text(page(harness))).toContain('Ask a grown-up for your pattern.');
+    button(harness, 'New pattern for Leo').click();
     await flush(harness);
-    expect(calls(sent)).toContain('POST /api/kids/k2/pictures');
-    expect(pictureNames(page(harness).querySelectorAll('.card')[1])).toEqual([
-      '1. Ball',
-      '2. House',
-      '3. Heart',
-    ]);
+    expect(calls(sent)).toContain('POST /api/kids/k2/pattern');
+    expect(patternWords(page(harness).querySelectorAll('.card')[1])).toBe(
+      'Pattern: 1 top right, 2 top middle, 3 top left, 4 middle left',
+    );
   });
 
   it('sets this device up for a classroom and invites a co-owner', async () => {
@@ -442,7 +446,7 @@ describe('grown-up pages', () => {
     expect(text(page(harness).querySelector('.invite'))).toContain('/account/invite/ABCDE12345');
   });
 
-  it("changes a kid's details and makes a new picture password", async () => {
+  it("changes a kid's details and makes a new pattern lock", async () => {
     const sent = setUp({
       ...session,
       'GET /api/groups/g1': { body: classroom },
@@ -462,7 +466,7 @@ describe('grown-up pages', () => {
       'PATCH /api/kids/k1': (request) => ({
         body: { ...mia, ...(request.body as object) },
       }),
-      'POST /api/kids/k1/pictures': { body: { pictures: [2, 3, 4] } },
+      'POST /api/kids/k1/pattern': { body: { pattern: [6, 7, 8, 5] } },
       'DELETE /api/kids/k1/tokens/t1': { status: 204 },
       'POST /api/kids/k1/pairing': {
         body: { code: '123456', expiresAt: '2026-12-12T10:10:00.000Z' },
@@ -487,14 +491,12 @@ describe('grown-up pages', () => {
     expect(text(page(harness).querySelector('h1'))).toBe('Mila');
     expect(text(page(harness))).toContain('Saved.');
 
-    expect(text(page(harness))).toContain('we never show the pictures again');
-    button(harness, 'Make a new picture password').click();
+    expect(text(page(harness))).toContain('we never show the pattern again');
+    button(harness, 'Make a new pattern').click();
     await flush(harness);
-    expect(pictureNames(page(harness).querySelector('app-picture-row'))).toEqual([
-      '1. Star',
-      '2. Apple',
-      '3. Fish',
-    ]);
+    expect(patternWords(page(harness))).toBe(
+      'Pattern: 1 bottom left, 2 bottom middle, 3 bottom right, 4 middle right',
+    );
 
     button(harness, 'Make a code').click();
     await flush(harness);

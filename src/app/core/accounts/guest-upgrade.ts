@@ -6,7 +6,7 @@ import { pushed, updateAccount } from './account-storage';
 import type { Player } from './accounts-api';
 import { AccountsClient } from './accounts-client';
 import { AccountsError } from './accounts-http';
-import { GrownUpApi, type KidWithPictures, type NewKid } from './grown-up-api';
+import { GrownUpApi, type KidWithPattern, type NewKid } from './grown-up-api';
 import { guestSaves, guestsOf, needsName, uploadSaves } from './guest-saves';
 import { PlayerAccounts } from './player-accounts';
 import { SavesSync } from './saves-sync';
@@ -18,8 +18,8 @@ const MAX_AGE = 11;
 export type UpgradeOutcome =
   | {
       readonly kind: 'ok';
-      /** The kid as the server made them, with the picture password for the login card. */
-      readonly kid: KidWithPictures;
+      /** The kid as the server made them, with the pattern lock for the login card. */
+      readonly kid: KidWithPattern;
       /** The group the kid is in: on a retry, the one the first try put them in. */
       readonly groupId: string;
       /** False when some saves still wait on the device; they go with the next sync. */
@@ -36,7 +36,7 @@ export type UpgradeOutcome =
 /**
  * "Keep my progress everywhere" (issue #514): a grown-up moves a guest on this device into one of
  * their families or classrooms. The guest becomes a kid on the server **under its own background
- * id**, gets a username and a picture password, and is linked on this device in place: the same
+ * id**, gets a username and a pattern lock, and is linked on this device in place: the same
  * player, the same saves, which all upload at once.
  *
  * The order keeps every failure safe: nothing on the device changes until the server has the kid
@@ -62,19 +62,19 @@ export class GuestUpgrade {
     const guest = this.guests().find((candidate) => candidate.id === guestId);
     if (!guest) return { kind: 'not-guest' };
     if (needsName(guest)) return { kind: 'needs-name' };
-    let kid: KidWithPictures;
+    let kid: KidWithPattern;
     let home = groupId;
     try {
-      [kid] = (await this.api.addKids(groupId, [newKidFrom(guest)])) as [KidWithPictures];
+      [kid] = (await this.api.addKids(groupId, [newKidFrom(guest)])) as [KidWithPattern];
     } catch (error) {
       if (!(error instanceof AccountsError) || error.code !== 'id_taken') {
         return { kind: 'failed', error };
       }
-      // A try before this one made the kid; its picture password was never shown, so draw anew.
+      // A try before this one made the kid; its pattern was never shown, so draw a new one.
       try {
         const found = await this.findOwnKid(guest.id);
         if (!found) return { kind: 'taken' };
-        kid = { ...found.kid, pictures: await this.api.resetPictures(guest.id) };
+        kid = { ...found.kid, pattern: await this.api.resetPattern(guest.id) };
         home = found.groupId;
       } catch (failure) {
         return { kind: 'failed', error: failure };

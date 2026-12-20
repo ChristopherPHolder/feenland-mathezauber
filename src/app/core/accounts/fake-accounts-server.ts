@@ -1,19 +1,19 @@
 import type { Kid, Player, StoredAvatar } from './accounts-api';
 
 type StoredKid = { -readonly [Field in keyof Kid]: Kid[Field] } & {
-  pictures: [number, number, number];
+  pattern: number[];
 };
 
-/** The kid as the API shows it: the picture password never leaves the server. */
+/** The kid as the API shows it: the pattern lock never leaves the server. */
 function kidView(kid: StoredKid): Kid {
   const view: Partial<StoredKid> = { ...kid };
-  delete view.pictures;
+  delete view.pattern;
   return view as Kid;
 }
 
 /**
  * A small accounts API in memory, for specs that follow a guest into an account and back out on
- * another device: groups and kids (with `id` and its `409 id_taken`), kid tokens, picture logins,
+ * another device: groups and kids (with `id` and its `409 id_taken`), kid tokens, pattern logins,
  * and saves. Both the grown-up client (global `fetch`) and the player client (`ACCOUNTS_FETCH`)
  * can use `fetch`. Not part of the app build.
  */
@@ -92,13 +92,13 @@ export class FakeAccountsServer {
       group.kidIds.push(...made.map((kid) => kid.id));
       return [201, { kids: made }];
     }
-    match = /^POST \/api\/kids\/([^/]+)\/(pictures|token)$/.exec(route);
+    match = /^POST \/api\/kids\/([^/]+)\/(pattern|token)$/.exec(route);
     if (match) {
       const kid = this.kids.get(match[1]!);
       if (!kid) return [404, { error: 'not_found' }];
-      if (match[2] === 'pictures') {
-        kid.pictures = this.nextPictures();
-        return [200, { pictures: kid.pictures }];
+      if (match[2] === 'pattern') {
+        kid.pattern = this.nextPattern();
+        return [200, { pattern: kid.pattern }];
       }
       return [200, { token: this.issue(kid.id), player: this.player(kid) }];
     }
@@ -106,7 +106,7 @@ export class FakeAccountsServer {
       const kid = [...this.kids.values()].find(
         (candidate) =>
           candidate.username === body['username'] &&
-          candidate.pictures.join() === (body['pictures'] as number[]).join(),
+          candidate.pattern.join() === (body['pattern'] as number[]).join(),
       );
       if (!kid) return [401, { error: 'wrong_login' }];
       return [200, { token: this.issue(kid.id), player: this.player(kid) }];
@@ -136,6 +136,11 @@ export class FakeAccountsServer {
     if (route === 'PATCH /api/players/me') {
       if (!kid) return [401, { error: 'invalid_token' }];
       if (body['avatar']) kid.avatar = body['avatar'] as StoredAvatar;
+      const change = body['pattern'] as { current: number[]; next: number[] } | undefined;
+      if (change) {
+        if (change.current.join() !== kid.pattern.join()) return [403, { error: 'wrong_pattern' }];
+        kid.pattern = [...change.next];
+      }
       return [200, this.player(kid)];
     }
     if (route === 'POST /api/players/me/events' || route === 'POST /api/players/logout')
@@ -165,15 +170,17 @@ export class FakeAccountsServer {
       avatar: kid.avatar ?? null,
       createdAt: '2026-12-12T09:00:00.000Z',
       lastPlayedAt: null,
-      pictures: this.nextPictures(),
+      pattern: this.nextPattern(),
     };
     this.kids.set(stored.id, stored);
     return stored;
   }
 
-  private nextPictures(): [number, number, number] {
+  /** A different valid pattern each time: a row, then down from its right end. */
+  private nextPattern(): number[] {
     this.serial += 1;
-    return [this.serial % 12, (this.serial + 1) % 12, (this.serial + 2) % 12];
+    const row = (this.serial % 3) * 3;
+    return [row, row + 1, row + 2, row === 6 ? 5 : row + 5];
   }
 
   private issue(id: string): string {

@@ -98,7 +98,7 @@ describe('keeping progress everywhere (grown-up pages)', () => {
     expect(text(title)).toBe('Done! Their progress is kept everywhere');
     expect(document.activeElement).toBe(title);
     expect(text(page(harness))).toContain('otter-101');
-    expect(page(harness).querySelectorAll('app-picture-row li')).toHaveLength(3);
+    expect(page(harness).querySelectorAll('app-pattern-picture circle.is-on')).toHaveLength(4);
     const cards = [...page(harness).querySelectorAll<HTMLAnchorElement>('a')].find(
       (link) => text(link) === 'Print login cards',
     );

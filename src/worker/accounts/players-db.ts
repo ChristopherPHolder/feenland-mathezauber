@@ -91,7 +91,8 @@ function columnValue(key: keyof KidFields, value: KidFields[keyof KidFields]): D
 export interface NewChildRow {
   readonly id: string;
   readonly username: string;
-  readonly pictureHash: string;
+  /** The pattern lock's hash (column `picture_hash`, named for the picture passwords before #603). */
+  readonly patternHash: string;
   readonly fields: KidFields & { readonly name: string };
 }
 
@@ -103,7 +104,7 @@ export async function insertChildren(
   now: number,
 ) {
   await db.batch(
-    children.flatMap(({ id, username, pictureHash, fields }) => [
+    children.flatMap(({ id, username, patternHash, fields }) => [
       statement(
         db,
         `INSERT INTO player (id, kind, name, username, age, gender, colour, read_aloud,
@@ -119,7 +120,7 @@ export async function insertChildren(
         columnValue('birthMonth', fields.birthMonth),
         columnValue('classYear', fields.classYear),
         columnValue('avatar', fields.avatar),
-        pictureHash,
+        patternHash,
         now,
         now,
       ),
@@ -154,7 +155,7 @@ export async function updatePlayer(
   return changed > 0;
 }
 
-export async function setPictureHash(db: D1Database, id: string, hash: string, now: number) {
+export async function setPatternHash(db: D1Database, id: string, hash: string, now: number) {
   await run(db, 'UPDATE player SET picture_hash = ?, updated_at = ? WHERE id = ?', hash, now, id);
 }
 

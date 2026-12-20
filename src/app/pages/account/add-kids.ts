@@ -3,10 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { GrownUpApi, type KidWithPictures, type NewKid } from '../../core/accounts/grown-up-api';
+import { GrownUpApi, type KidWithPattern, type NewKid } from '../../core/accounts/grown-up-api';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
-import { FreshPictures } from './fresh-pictures';
+import { FreshPatterns } from './fresh-patterns';
 import { emptyKidForm, KidFields, kidSchema, type KidForm, toKidFields } from './kid-fields';
 
 /** The Worker takes this many kids per call, and names up to this many characters. */
@@ -36,7 +36,7 @@ export function listProblem(names: readonly string[]): ListProblem | null {
 /**
  * Adding kids to a family or a classroom: one at a time with the optional details, or, for a
  * classroom, a whole pasted list of first names. The server answers with each kid's username
- * and picture password, which go straight to the login cards.
+ * and pattern lock, which go straight to the login cards.
  */
 @Component({
   selector: 'app-add-kids',
@@ -107,7 +107,7 @@ export class AddKids {
   protected readonly t = accountTranslator();
   private readonly api = inject(GrownUpApi);
   private readonly router = inject(Router);
-  private readonly fresh = inject(FreshPictures);
+  private readonly fresh = inject(FreshPatterns);
   protected readonly maxKids = MAX_KIDS_PER_CALL;
   protected readonly years = [1, 2, 3, 4];
   private readonly id = toSignal(
@@ -166,14 +166,14 @@ export class AddKids {
 
   private async add(kids: readonly NewKid[]) {
     this.failure.set(null);
-    let added: KidWithPictures[];
+    let added: KidWithPattern[];
     try {
       added = await this.api.addKids(this.id(), kids);
     } catch (error) {
       this.failure.set(errorMessage(error));
       return;
     }
-    for (const kid of added) this.fresh.remember(kid.id, kid.pictures);
+    for (const kid of added) this.fresh.remember(kid.id, kid.pattern);
     await this.router.navigate(['/account/groups', this.id(), 'cards'], {
       queryParams: { new: added.map((kid) => kid.id).join(',') },
     });

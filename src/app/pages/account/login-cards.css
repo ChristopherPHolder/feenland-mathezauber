@@ -112,6 +112,12 @@ h1 {
     width: 160px;
     margin-inline: auto;
   }
+  .pattern {
+    text-align: center;
+  }
+  .pattern app-pattern-picture {
+    margin-inline: auto;
+  }
 }
 @media print {
   .screen-only {

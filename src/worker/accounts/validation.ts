@@ -25,7 +25,7 @@ import {
   type GroupKind,
 } from '../../app/core/accounts/accounts-api';
 import { badRequest, isObject } from './http';
-import { isPictureSequence, type PictureSequence } from './pictures';
+import { isPattern, type Pattern } from './patterns';
 import { isUsername } from './usernames';
 
 /**
@@ -296,8 +296,8 @@ export function parseLabel(body: Record<string, unknown>): string {
   return optionalLabel(body['label']);
 }
 
-export function parsePictures(value: unknown, code = 'invalid_pictures'): PictureSequence {
-  if (!isPictureSequence(value)) throw badRequest(code);
+export function parsePattern(value: unknown, code = 'invalid_pattern'): Pattern {
+  if (!isPattern(value)) throw badRequest(code);
   return value;
 }
 
