@@ -115,7 +115,13 @@ interface Credentials {
         >
       </p>
     </div>
-    <img class="auth-picture" ngSrc="/images/feenland.webp" width="1536" height="1024" alt="" />
+    <img
+      class="auth-picture"
+      ngSrc="/images/treasure-dragons.webp"
+      width="1536"
+      height="1024"
+      alt=""
+    />
   </div>`,
   styleUrl: './account.css',
   styles: `
