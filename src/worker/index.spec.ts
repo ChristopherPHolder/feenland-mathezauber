@@ -78,6 +78,28 @@ describe('The usage events endpoint', () => {
     expect(rows.map((row) => row.blobs?.[11])).toEqual(['scoluna.com', 'scoluna.com']);
   });
 
+  it('stores only validated visit tags in the five campaign columns', async () => {
+    const { rows, USAGE } = dataset();
+    const tags = {
+      utm_source: 'facebook',
+      utm_medium: 'social',
+      utm_campaign: 'homeschool_quest',
+      utm_content: 'a@example.org',
+      utm_term: '123456789',
+      fbclid: 'secret',
+    };
+    const payload = JSON.stringify({
+      ...JSON.parse(body),
+      events: [
+        { name: 'visit', ...tags },
+        { name: 'page', ...tags },
+      ],
+    });
+    await worker.fetch(post(payload), { USAGE });
+    expect(rows[0].blobs?.slice(12)).toEqual(['facebook', 'social', 'homeschool_quest', '', '']);
+    expect(rows[1].blobs).toHaveLength(12);
+  });
+
   it('names only the browser family', () => {
     expect(
       browserFamily('Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36 Edg/131.0'),

@@ -59,7 +59,15 @@ describe('The usage report', () => {
   const answers = {
     events: [
       // Saturday 23:00 in Vienna: the visit counts on Saturday, its finish an hour later on Sunday.
-      { visit: 'a', event: 'visit', hour: hour('2026-12-19T22:00:00Z'), count: 1, seconds: 0 },
+      {
+        visit: 'a',
+        event: 'visit',
+        utm_source: 'facebook',
+        utm_campaign: 'homeschool_quest',
+        hour: hour('2026-12-19T22:00:00Z'),
+        count: 1,
+        seconds: 0,
+      },
       { visit: 'a', event: 'level_open', hour: hour('2026-12-19T22:00:00Z'), count: 1 },
       {
         visit: 'a',
@@ -69,7 +77,14 @@ describe('The usage report', () => {
         seconds: 120,
       },
       // Monday 00:00 in Vienna, the period's first hour.
-      { visit: 'b', event: 'visit', hour: hour('2026-12-13T23:00:00Z'), count: 1 },
+      {
+        visit: 'b',
+        event: 'visit',
+        utm_source: 'facebook',
+        utm_campaign: 'homeschool_quest',
+        hour: hour('2026-12-13T23:00:00Z'),
+        count: 1,
+      },
       // Sunday 23:00 the week before: the previous period.
       { visit: 'c', event: 'visit', hour: hour('2026-12-13T22:00:00Z'), count: 1 },
       {
@@ -181,6 +196,15 @@ describe('The usage report', () => {
     ]);
     expect(report.levels.map((level) => level.level)).toEqual(['clock-1', 'clock-2']);
     expect(report.installed).toEqual({ app: 1, browser: 1 });
+    expect(report.campaigns).toEqual([
+      {
+        utm_source: 'facebook',
+        utm_campaign: 'homeschool_quest',
+        visits: 2,
+        played: 1,
+        finished: 1,
+      },
+    ]);
     expect(report.referrers).toEqual([
       { value: '(typed or bookmarked)', count: 1 },
       { value: 'example.org', count: 1 },

@@ -1,4 +1,6 @@
+import { campaignTags, type CampaignTags } from '../../app/core/analytics/usage-events';
 import {
+  type CampaignStats,
   EMPTY_TOTALS,
   USAGE_TIME_ZONE,
   type UsageAccounts,
@@ -129,9 +131,11 @@ function queries(from: number, previousFrom: number, now: number) {
   const levelList = LEVEL_EVENTS.map((event) => `'${event}'`).join(', ');
   return {
     events: `SELECT blob6 AS visit, blob1 AS event, toUnixTimestamp(toStartOfHour(timestamp)) AS hour,
+        blob13 AS utm_source, blob14 AS utm_medium, blob15 AS utm_campaign,
+        blob16 AS utm_content, blob17 AS utm_term,
         SUM(_sample_interval) AS count, SUM(double1 * _sample_interval) AS seconds
       ${both} AND blob1 IN ('visit', ${levelList})
-      GROUP BY visit, event, hour LIMIT ${ROW_LIMIT}`,
+      GROUP BY visit, event, hour, utm_source, utm_medium, utm_campaign, utm_content, utm_term LIMIT ${ROW_LIMIT}`,
     pages: `SELECT blob6 AS visit, blob2 AS page, SUM(_sample_interval) AS views
       ${current} AND blob1 = 'page' GROUP BY visit, page LIMIT ${ROW_LIMIT}`,
     visits: `SELECT blob9 AS device, blob10 AS country, blob11 AS browser, blob8 AS language,
@@ -159,6 +163,7 @@ function queries(from: number, previousFrom: number, now: number) {
 }
 
 interface VisitSummary {
+  tags?: CampaignTags;
   /** The hour its `visit` event came, else its first event's. */
   hour: number;
   visited: number;
@@ -225,6 +230,7 @@ export async function buildUsageReport(options: {
     if (event === 'visit') {
       summary.hour = summary.visited ? Math.min(summary.hour, hour) : hour;
       summary.visited += count;
+      summary.tags = campaignTags((field) => row[field]);
     } else if (!summary.visited) summary.hour = Math.min(summary.hour, hour);
     if (event === 'level_open') summary.played = true;
     if (event === 'level_finish') summary.finishedOne = true;
@@ -254,6 +260,7 @@ export async function buildUsageReport(options: {
     pageTotals.set(page, entry);
   }
 
+  const campaigns = new Map<string, CampaignStats>();
   const funnel = { opened: 0, explored: 0, played: 0, finished: 0 };
   for (const [visit, summary] of byVisit) {
     const current = summary.hour >= from;
@@ -263,6 +270,14 @@ export async function buildUsageReport(options: {
     period.visits += weight;
     if (summary.played) period.playingVisits += 1;
     if (!current) continue;
+    if (summary.tags && Object.keys(summary.tags).length) {
+      const key = JSON.stringify(summary.tags);
+      const stats = campaigns.get(key) ?? { ...summary.tags, visits: 0, played: 0, finished: 0 };
+      stats.visits += weight;
+      if (summary.played) stats.played++;
+      if (summary.finishedOne) stats.finished++;
+      campaigns.set(key, stats);
+    }
     const { date, weekday, hour } = wallClock(summary.hour);
     const day = dayIndex.get(date);
     if (day !== undefined) {
@@ -384,6 +399,7 @@ export async function buildUsageReport(options: {
     browsers: counted(breakdown.browsers),
     languages: counted(breakdown.languages),
     countries: counted(breakdown.countries),
+    campaigns: [...campaigns.values()].sort((a, b) => b.visits - a.visits),
     referrers: counted(breakdown.referrers),
     installed: { app: Math.round(installed.app), browser: Math.round(installed.browser) },
     entryPages: counted(breakdown.entryPages, 10),

@@ -136,3 +136,18 @@ FROM fun_math_usage
 WHERE blob1 = 'visit' AND timestamp >= NOW() - INTERVAL '7' DAY
 GROUP BY hostname
 ```
+
+## UTM campaigns
+
+Share a link such as
+`https://scoluna.com/?utm_source=facebook&utm_medium=social&utm_campaign=homeschool_quest&utm_content=gameplay_video`.
+Use a different campaign label for each group and content label for each creative.
+Use public campaign labels only, never personal details. Use up to 64 letters, digits,
+spaces, underscores or hyphens, beginning with a letter or digit. Use consistent casing.
+
+The opening visit stores source, medium, campaign, content and term in blobs 13–17
+respectively. Missing fields are blank. The app reads these five labels once before
+routing and never persists them on the device. Existing opt-outs apply.
+The owner dashboard groups by the full combination and counts visits that opened
+or finished at least one level in the selected period. These are visits, not unique
+people or raw link clicks. Untagged and historical visits remain in overall totals.

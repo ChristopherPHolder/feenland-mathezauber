@@ -66,6 +66,7 @@ const en: PrivacyText = {
         'which pages and levels are opened, and whether a level was finished (with its stars), lost or left early, with the time it took',
         'settings switched during the visit: sound, calm motion, language',
         'when the 3D view cannot start, and the game’s error messages',
+        'campaign labels (UTM tags) on shared links that brought visitors to the game',
         'the game’s language and version, the kind of device (phone, tablet or computer), the browser family and the country',
       ],
       after: [
@@ -134,6 +135,7 @@ const de: PrivacyText = {
         'welche Seiten und Level geöffnet werden und ob ein Level geschafft (mit seinen Sternen), verloren oder vorzeitig verlassen wurde, mit der Dauer',
         'Einstellungen, die während des Besuchs umgeschaltet werden: Ton, ruhige Bewegung, Sprache',
         'wenn die 3D-Ansicht nicht starten kann, und Fehlermeldungen des Spiels',
+        'Kampagnenbezeichnungen (UTM-Tags) aus geteilten Links zum Spiel',
         'Sprache und Version des Spiels, die Art des Geräts (Handy, Tablet oder Computer), die Browserfamilie und das Land',
       ],
       after: [
@@ -202,6 +204,7 @@ const es: PrivacyText = {
         'qué páginas y niveles se abren, y si un nivel se terminó (con sus estrellas), se perdió o se dejó antes de acabar, con el tiempo que llevó',
         'los ajustes cambiados durante la visita: sonido, movimiento tranquilo, idioma',
         'cuándo la vista 3D no puede arrancar, y los mensajes de error del juego',
+        'las etiquetas de campaña (UTM) de los enlaces compartidos al juego',
         'el idioma y la versión del juego, el tipo de dispositivo (móvil, tableta u ordenador), la familia del navegador y el país',
       ],
       after: [
@@ -270,6 +273,7 @@ const fr: PrivacyText = {
         'quelles pages et quels niveaux sont ouverts, et si un niveau a été réussi (avec ses étoiles), perdu ou quitté avant la fin, avec le temps passé',
         'les réglages changés pendant la visite : son, mouvements calmes, langue',
         'quand la vue 3D ne peut pas démarrer, et les messages d’erreur du jeu',
+        'les libellés de campagne (UTM) des liens partagés vers le jeu',
         'la langue et la version du jeu, le type d’appareil (téléphone, tablette ou ordinateur), la famille du navigateur et le pays',
       ],
       after: [

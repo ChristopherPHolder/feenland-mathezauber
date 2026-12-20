@@ -152,6 +152,58 @@
           </details>
         </section>
 
+        <section class="card" aria-labelledby="campaign-title">
+          <h2 id="campaign-title">UTM campaigns</h2>
+          @if (r.campaigns.length) {
+            <p class="hint">
+              Each row groups visits with the same link tags. Played and finished count visits with
+              at least one level opened or completed.
+            </p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Campaign performance">
+              <table aria-labelledby="campaign-title">
+                <thead>
+                  <tr>
+                    @for (
+                      column of [
+                        'Campaign',
+                        'Visits',
+                        'Played',
+                        'Finished',
+                        'Source',
+                        'Medium',
+                        'Content',
+                        'Term',
+                      ];
+                      track column
+                    ) {
+                      <th scope="col">{{ column }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of r.campaigns; track row) {
+                    <tr>
+                      <th scope="row">{{ row.utm_campaign || 'Unnamed' }}</th>
+                      <td>{{ row.visits }}</td>
+                      <td>{{ row.played }}</td>
+                      <td>{{ row.finished }}</td>
+                      <td>{{ row.utm_source || '—' }}</td>
+                      <td>{{ row.utm_medium || '—' }}</td>
+                      <td>{{ row.utm_content || '—' }}</td>
+                      <td>{{ row.utm_term || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="hint">
+              No tagged visits in this period. Add utm_source, utm_medium and utm_campaign to a
+              shared link to see results here.
+            </p>
+          }
+        </section>
+
         <section class="card" aria-labelledby="who-title">
           <h2 id="who-title">Who visits, and how</h2>
           <div class="lists">

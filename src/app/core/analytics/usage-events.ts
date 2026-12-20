@@ -34,7 +34,32 @@ export type UsageEventName = (typeof USAGE_EVENTS)[number];
 export const USAGE_LOCALES = ['en', 'de', 'es', 'fr'] as const;
 export const USAGE_DEVICES = ['phone', 'tablet', 'desktop'] as const;
 
-export interface UsageEvent {
+export const UTM_FIELDS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+] as const;
+export type CampaignTags = Partial<Record<(typeof UTM_FIELDS)[number], string>>;
+
+/** Only short campaign labels. Never forward a raw query, click id, URL or email address. */
+export function campaignTags(read: (field: keyof CampaignTags) => unknown): CampaignTags {
+  const tags: CampaignTags = {};
+  for (const field of UTM_FIELDS) {
+    const raw = read(field);
+    if (typeof raw !== 'string') continue;
+    const label = raw.trim().normalize('NFC');
+    if (
+      /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,63}$/u.test(label) &&
+      !/\d{7}|^[a-f0-9-]{24,}$/i.test(label)
+    )
+      tags[field] = label;
+  }
+  return tags;
+}
+
+export interface UsageEvent extends CampaignTags {
   readonly name: UsageEventName;
   readonly page?: string;
   readonly game?: string;
@@ -87,6 +112,7 @@ function parseEvent(value: unknown): UsageEvent | undefined {
   if (!name) return undefined;
   return {
     name,
+    ...(name === 'visit' ? campaignTags((field) => event[field]) : {}),
     page: text(event['page'], PAGE),
     game: text(event['game'], ID),
     level: text(event['level'], ID),

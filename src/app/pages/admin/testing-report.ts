@@ -65,6 +65,17 @@ export function sampleReport(change: Partial<UsageReport> = {}): UsageReport {
     browsers: [{ value: 'safari', count: 76 }],
     languages: [{ value: 'de', count: 76 }],
     countries: [{ value: 'AT', count: 76 }],
+    campaigns: [
+      {
+        utm_source: 'facebook',
+        utm_medium: 'social',
+        utm_campaign: 'homeschool_quest',
+        utm_content: 'gameplay_video',
+        visits: 12,
+        played: 7,
+        finished: 4,
+      },
+    ],
     referrers: [{ value: '(typed or bookmarked)', count: 76 }],
     installed: { app: 6, browser: 70 },
     entryPages: [{ value: '/start', count: 50 }],

@@ -1,3 +1,11 @@
+import type { CampaignTags } from './usage-events';
+
+export interface CampaignStats extends CampaignTags {
+  visits: number;
+  played: number;
+  finished: number;
+}
+
 /**
  * The private usage dashboard's data (issue #591): what `GET /api/admin/usage` answers. The
  * Worker builds it from the anonymous usage events (docs/analytics.md) and the accounts
@@ -130,6 +138,7 @@ export interface UsageReport {
   readonly browsers: readonly UsageCount[];
   readonly languages: readonly UsageCount[];
   readonly countries: readonly UsageCount[];
+  readonly campaigns: readonly CampaignStats[];
   readonly referrers: readonly UsageCount[];
   /** Visits from the installed app (home screen) and from a browser tab. */
   readonly installed: { readonly app: number; readonly browser: number };

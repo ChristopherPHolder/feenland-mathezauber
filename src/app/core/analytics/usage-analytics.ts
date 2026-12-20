@@ -15,6 +15,7 @@ import { MotionPreference } from '../motion';
 import { PlaytestStore } from '../playtest-store';
 import { saved } from '../saved';
 import {
+  campaignTags,
   USAGE_DEVICES,
   USAGE_ENDPOINT,
   type UsageBatch,
@@ -160,12 +161,14 @@ export class UsageAnalytics {
   start() {
     if (this.started) return;
     this.started = true;
-    if (new URLSearchParams(this.document.location.search).has(TEST_PARAMETER)) {
+    const params = new URLSearchParams(this.document.location.search);
+    if (params.has(TEST_PARAMETER)) {
       this.setSharing(false);
     }
     const view = this.document.defaultView;
     const path = this.path(this.document.location.pathname);
     this.track('visit', {
+      ...campaignTags((field) => params.get(field)),
       page: path,
       detail: this.referrer(),
       count: view?.matchMedia?.('(display-mode: standalone)').matches ? 1 : 0,

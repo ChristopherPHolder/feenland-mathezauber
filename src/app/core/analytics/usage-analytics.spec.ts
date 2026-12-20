@@ -47,6 +47,33 @@ const croc = findLevel(worlds, 'crocodile-1')!;
 describe('Anonymous usage statistics', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('takes campaign labels only from the landing URL and ignores identifiers', () => {
+    const { usage, events } = setup();
+    const previous = location.href;
+    try {
+      history.replaceState(
+        null,
+        '',
+        '/?utm_source=facebook&utm_medium=social&utm_campaign=homeschool_quest&utm_content=gameplay_video&utm_term=number+games&fbclid=secret',
+      );
+      usage.start();
+      history.replaceState(null, '', '/games?utm_campaign=other');
+      expect(events()[0]).toEqual({
+        name: 'visit',
+        page: '/',
+        detail: undefined,
+        count: 0,
+        utm_source: 'facebook',
+        utm_medium: 'social',
+        utm_campaign: 'homeschool_quest',
+        utm_content: 'gameplay_video',
+        utm_term: 'number games',
+      });
+    } finally {
+      history.replaceState(null, '', previous);
+    }
+  });
+
   it('finds the game and level a path plays', () => {
     expect(levelPage(worlds, '/adventure/crocodile-1')).toEqual({
       game: croc.chapter.id,

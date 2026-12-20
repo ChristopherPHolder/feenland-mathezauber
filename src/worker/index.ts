@@ -1,4 +1,5 @@
 import {
+  UTM_FIELDS,
   MAX_BATCH_BYTES,
   parseUsageBatch,
   USAGE_ENDPOINT,
@@ -80,7 +81,7 @@ export function isTestRun(userAgent: string | null): boolean {
 
 /**
  * One row per event. Blobs, in order: event, page, game, level, detail, visit, app version,
- * language, device, country, browser, hostname. Doubles: seconds, stars, count.
+ * language, device, country, browser, hostname, then visit UTM fields in UTM_FIELDS order. Doubles: seconds, stars, count.
  */
 export function dataPoints(batch: UsageBatch, country: string, browser: string, hostname: string) {
   return batch.events.map((event) => ({
@@ -98,6 +99,7 @@ export function dataPoints(batch: UsageBatch, country: string, browser: string, 
       country,
       browser,
       hostname,
+      ...(event.name === 'visit' ? UTM_FIELDS.map((field) => event[field] ?? '') : []),
     ],
     doubles: [event.seconds ?? 0, event.stars ?? 0, event.count ?? 0],
   }));

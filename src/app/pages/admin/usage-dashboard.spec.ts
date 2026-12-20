@@ -79,6 +79,9 @@ describe('usage dashboard', () => {
     const root = page(harness);
 
     expect(reports(sent)).toEqual(['/api/admin/usage?days=7']);
+    expect(text(root.querySelector('[aria-labelledby="campaign-title"] tbody'))).toContain(
+      'homeschool_quest',
+    );
     expect(text(root.querySelector('.live'))).toBe(
       '2 visits in the last 30 minutes · 1 in a level',
     );
