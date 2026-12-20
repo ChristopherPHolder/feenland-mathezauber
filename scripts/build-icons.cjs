@@ -1,9 +1,10 @@
 // Renders the app icons in public/icons from the logo artwork in public/logo.svg.
 // Run with playwright available (as for the verify scripts): node scripts/build-icons.cjs
 //
-// - icon-<n>.png: the rounded logo tile on transparent corners, for `purpose: any`.
-// - icon-maskable-<n>.png: a full-bleed square with the artwork inside the central 80% safe
-//   zone, so Android's circle, squircle or teardrop masks never crop the wand or star.
+// - icon-<n>.png: the round logo on transparent corners, for `purpose: any`.
+// - icon-maskable-<n>.png: a full-bleed square in the logo's night colour with the moon, star
+//   and book inside the central 80% safe zone, so Android's circle, squircle or teardrop masks
+//   never crop them.
 // - apple-touch-icon.png: an opaque full-bleed square. iOS rounds the corners itself and
 //   paints transparent pixels black, so this one must have none.
 const { chromium } = require('playwright');
@@ -12,17 +13,21 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const logo = fs.readFileSync(path.join(root, 'public/logo.svg'), 'utf8');
-const tile = logo.match(/<rect[^>]*fill="([^"]+)"/)[1];
-// Everything inside the logo except its rounded background tile.
+const viewBox = logo.match(/viewBox="([^"]+)"/)[1];
+const [, , width] = viewBox.split(/\s+/).map(Number);
+const night = logo.match(/<circle[^>]*fill="([^"]+)"/)[1];
+// Everything inside the logo except its title and round night-sky background.
 const artwork = logo
   .replace(/^[\s\S]*?<svg[^>]*>/, '')
   .replace(/<\/svg>\s*$/, '')
-  .replace(/<rect[^>]*\/>/, '');
+  .replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/<circle[^>]*\/>/, '');
 
+const c = width / 2;
 const rounded = () => logo;
-const square = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
-  <rect width="80" height="80" fill="${tile}"/>
-  <g transform="translate(40 40) scale(${scale}) translate(-40 -40)">${artwork}</g>
+const square = (scale) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">
+  <rect width="${width}" height="${width}" fill="${night}"/>
+  <g transform="translate(${c} ${c}) scale(${scale}) translate(${-c} ${-c})">${artwork}</g>
 </svg>`;
 
 const icons = [
@@ -31,7 +36,8 @@ const icons = [
     size,
     svg: rounded(),
   })),
-  // The artwork reaches 32% of the width from the centre at this scale: inside the 40% circle.
+  // The moon reaches 47% of the width from the centre; at 0.78 that is 37%, inside the
+  // 40% safe circle.
   ...[192, 512].map((size) => ({
     file: `icon-maskable-${size}x${size}.png`,
     size,

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
-  <rect width="80" height="80" rx="24" fill="#172555"/>
-  <path d="M25 57 49 33" stroke="#FFFDF5" stroke-width="6" stroke-linecap="round"/>
-  <path d="m49 17 4.8 10.2L65 29l-8.1 8 .9 11.3L48 43l-10.5 4.4 1.9-11.2-7.3-8.7 11.3-.8Z" fill="#F5C55B"/>
-  <path d="M25 53c-9 0-14-5-14-14 9 0 14 5 14 14Z" fill="#92CB8A"/>
-  <path d="M30 59c0-9 5-14 14-14 0 9-5 14-14 14Z" fill="#92CB8A"/>
-  <path d="M60 55v10m-5-5h10" stroke="#F29ABD" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Scoluna</title>
+  <circle cx="256" cy="256" r="256" fill="#21094F"/>
+  <path fill="#FFC400" d="M306.6 42.6A176 176 0 0 0 133.7 349.1A236.5 236.5 0 0 1 306.6 42.6Z"/>
+  <path fill="#FFC400" d="M352 80Q361 137 402 146Q361 155 352 212Q343 155 302 146Q343 137 352 80Z"/>
+  <path fill="#FFF6D6" d="M78 280Q157 240 256 346Q355 240 434 280L453.3 352Q364.6 322 256 414Q147.3 322 58.7 352Z"/>
+  <path fill="#FFF6D6" d="M64 366Q150 342 256 428Q362 342 448 366L436.5 386Q356.2 356 256 446Q155.8 356 75.5 386Z"/>
 </svg>
