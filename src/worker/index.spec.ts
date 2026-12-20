@@ -18,8 +18,8 @@ const body = JSON.stringify({
   ],
 });
 
-function post(payload: string, headers: Record<string, string> = {}) {
-  return new Request(`${LIVE}/api/events`, {
+function post(payload: string, headers: Record<string, string> = {}, origin = LIVE) {
+  return new Request(`${origin}/api/events`, {
     method: 'POST',
     body: payload,
     headers: { 'User-Agent': 'Mozilla/5.0 (iPad) Version/18 Safari/605.1.15', ...headers },
@@ -49,6 +49,7 @@ describe('The usage events endpoint', () => {
         'phone',
         'AT',
         'safari',
+        'fun-math.chris-holder.workers.dev',
       ],
       doubles: [0, 0, 0],
     });
@@ -65,6 +66,16 @@ describe('The usage events endpoint', () => {
     expect(await status(post('x'.repeat(20_000)))).toBe(413);
     expect(await status(new Request(`${LIVE}/api/other`))).toBe(404);
     expect(rows).toEqual([]);
+  });
+
+  it('counts Scoluna visits separately without setting a cookie', async () => {
+    const { rows, USAGE } = dataset();
+    const origin = 'https://scoluna.com';
+    const request = post(body, { Origin: origin }, origin);
+    const response = await worker.fetch(request, { USAGE });
+    expect(response.status).toBe(204);
+    expect(response.headers.has('Set-Cookie')).toBe(false);
+    expect(rows.map((row) => row.blobs?.[11])).toEqual(['scoluna.com', 'scoluna.com']);
   });
 
   it('names only the browser family', () => {
@@ -90,6 +101,7 @@ describe('The usage events endpoint', () => {
       post(body, { 'User-Agent': 'curl/8.7.1' }),
       post(body, { 'User-Agent': '' }),
       ...[
+        'https://preview.scoluna.com',
         'http://localhost:4200',
         'http://192.168.1.20:4173',
         'https://3f2a1b-fun-math.chris-holder.workers.dev',

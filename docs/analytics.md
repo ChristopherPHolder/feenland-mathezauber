@@ -26,7 +26,7 @@ Workers Analytics Engine, dataset fun_math_usage (free tier, kept 3 months)
   **Anonymous statistics** off in Settings.
 - **Testing never counts** (the rule is in `AGENTS.md`). Opening the first page with `?test`
   switches the statistics off in that browser, like the Settings switch, for checks on a real
-  phone or tablet. The Worker keeps events only from the live host (`USAGE_HOSTS` in
+  phone or tablet. The Worker keeps events only from the live hosts (`USAGE_HOSTS` in
   `src/worker/index.ts`): local servers and Cloudflare preview URLs are dropped, and a new domain
   must be added there. It also drops Headless Chrome, Electron previews (T3 Code, Claude) and
   requests that are not from a browser (curl, scripts), so preview checks and agents never show
@@ -116,7 +116,7 @@ The token is a Cloudflare API token with **Account → Account Analytics → Rea
 <https://dash.cloudflare.com/profile/api-tokens>. The wrangler login cannot read this API.
 
 In the dataset, blobs are: 1 event, 2 page, 3 game, 4 level, 5 detail, 6 visit, 7 app version,
-8 language, 9 device, 10 country, 11 browser. Doubles are: 1 seconds, 2 stars, 3 count. Weight
+8 language, 9 device, 10 country, 11 browser, 12 production hostname. Doubles are: 1 seconds, 2 stars, 3 count. Weight
 counts by `_sample_interval`, because Cloudflare samples at high volume.
 
 ## Limits
@@ -124,3 +124,15 @@ counts by `_sample_interval`, because Cloudflare samples at high volume.
 These statistics count visits, not people. A child who plays on Monday and Tuesday is two
 visits, and nobody can tell they are the same child. Returning players, retention and players
 across devices need accounts (planned for later, kept separate from the statistics) or consent.
+
+## Domain migration
+
+Compare visits on both production hosts. Before the hostname field was added, only the
+workers.dev host could record events. The www address redirects before the app loads.
+
+```sql
+SELECT blob12 AS hostname, SUM(_sample_interval) AS visits
+FROM fun_math_usage
+WHERE blob1 = 'visit' AND timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY hostname
+```

@@ -63,7 +63,10 @@ export function browserFamily(userAgent: string | null): string {
  * `wrangler dev`) and Cloudflare's preview URLs are test runs. A new domain for the app must be
  * added here, or its visits are dropped.
  */
-export const USAGE_HOSTS: ReadonlySet<string> = new Set(['fun-math.chris-holder.workers.dev']);
+export const USAGE_HOSTS: ReadonlySet<string> = new Set([
+  'scoluna.com',
+  'fun-math.chris-holder.workers.dev',
+]);
 
 /**
  * A request from a test run rather than a player: Headless Chrome (screenshot and check
@@ -77,9 +80,9 @@ export function isTestRun(userAgent: string | null): boolean {
 
 /**
  * One row per event. Blobs, in order: event, page, game, level, detail, visit, app version,
- * language, device, country, browser. Doubles: seconds, stars, count.
+ * language, device, country, browser, hostname. Doubles: seconds, stars, count.
  */
-export function dataPoints(batch: UsageBatch, country: string, browser: string) {
+export function dataPoints(batch: UsageBatch, country: string, browser: string, hostname: string) {
   return batch.events.map((event) => ({
     indexes: [event.name],
     blobs: [
@@ -94,6 +97,7 @@ export function dataPoints(batch: UsageBatch, country: string, browser: string) 
       batch.device,
       country,
       browser,
+      hostname,
     ],
     doubles: [event.seconds ?? 0, event.stars ?? 0, event.count ?? 0],
   }));
@@ -114,12 +118,13 @@ export async function handleEvents(request: CloudflareRequest, env: Env): Promis
   }
   if (!batch) return new Response(null, { status: 400 });
   // Test runs are not players: accept the batch and keep nothing (AGENTS.md, docs/analytics.md).
-  const testRun =
-    !USAGE_HOSTS.has(new URL(request.url).hostname) || isTestRun(request.headers.get('User-Agent'));
+  const hostname = new URL(request.url).hostname;
+  const testRun = !USAGE_HOSTS.has(hostname) || isTestRun(request.headers.get('User-Agent'));
   if (testRun) return new Response(null, { status: 204 });
   const country = typeof request.cf?.country === 'string' ? request.cf.country : '';
   const browser = browserFamily(request.headers.get('User-Agent'));
-  for (const point of dataPoints(batch, country, browser)) env.USAGE?.writeDataPoint(point);
+  for (const point of dataPoints(batch, country, browser, hostname))
+    env.USAGE?.writeDataPoint(point);
   return new Response(null, { status: 204 });
 }
 
