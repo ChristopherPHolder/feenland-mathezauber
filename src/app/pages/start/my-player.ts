@@ -15,6 +15,7 @@ import {
   PlayerFieldView,
 } from './player-field';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
+import { ChangePattern } from './change-pattern';
 
 const SECTIONS: readonly PlayerField[] = ['avatar', 'name', 'colour', 'age', 'gender'];
 /** A child with an account changes their look here; a grown-up changes the rest. */
@@ -22,11 +23,12 @@ const LINKED_SECTIONS: readonly PlayerField[] = ['avatar', 'colour'];
 
 /**
  * The player page (issue #514): the child changes their name, colour, avatar and the rest any
- * time, and a guest can be removed from the device with everything they saved.
+ * time, and a guest can be removed from the device with everything they saved. A child with an
+ * account changes their own pattern lock here too (issue #603).
  */
 @Component({
   selector: 'app-my-player',
-  imports: [AvatarPicturePipe, Avatar, Icon, PlayerFieldView, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, ChangePattern, Icon, PlayerFieldView, RouterLink],
   template: `@if (players.current(); as player) {
     <section class="me" aria-labelledby="me-title">
       <div class="head">
@@ -77,6 +79,13 @@ const LINKED_SECTIONS: readonly PlayerField[] = ['avatar', 'colour'];
         </div>
         <p class="status" role="status">{{ savedNote() ? t('saved') : '' }}</p>
       </form>
+      @if (
+        player.account?.kind === 'child' &&
+        player.account?.username &&
+        !accounts.needsLogIn(player.id)
+      ) {
+        <app-change-pattern />
+      }
       @if (!player.account && !accounts.classroom()) {
         <section class="panel keep" aria-labelledby="keep-title">
           <div class="keep-art" aria-hidden="true">

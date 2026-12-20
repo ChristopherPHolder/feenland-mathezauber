@@ -3,12 +3,12 @@ import type { GrownUp } from './auth';
 import { param, type Context } from './context';
 import { removeKidFromUserGroups } from './groups-db';
 import { ApiError, json, noContent, notFound, readObject } from './http';
-import { hashPictures, randomPictures } from './pictures';
+import { hashPattern, newPattern } from './patterns';
 import { issuePlayerToken, playerView } from './players';
 import {
   canManageKid,
   playerById,
-  setPictureHash,
+  setPatternHash,
   takenUsernames,
   updatePlayer,
 } from './players-db';
@@ -59,13 +59,13 @@ export async function removeKid(context: Context, user: GrownUp) {
   return noContent();
 }
 
-/** A new random picture password; also lifts a lockout, since a grown-up is helping. */
-export async function resetPictures(context: Context, user: GrownUp) {
+/** A new random pattern lock; also lifts a lockout, since a grown-up is helping. */
+export async function resetPattern(context: Context, user: GrownUp) {
   const kid = await requireKid(context, user);
-  const pictures = randomPictures();
-  await setPictureHash(context.db, kid.id, await hashPictures(pictures), context.now);
+  const pattern = newPattern();
+  await setPatternHash(context.db, kid.id, await hashPattern(pattern), context.now);
   if (kid.username) await clearFailures(context.db, `user:${kid.username}`);
-  return json({ pictures });
+  return json({ pattern });
 }
 
 /** Everything stored about a child, in the sync format. */

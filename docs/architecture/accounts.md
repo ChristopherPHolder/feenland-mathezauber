@@ -1,7 +1,7 @@
 # Accounts API
 
 The server half of players and accounts (issue #514, phases 3 and 4): grown-up accounts,
-families and classrooms, children's profiles with usernames and picture passwords, device
+families and classrooms, children's profiles with usernames and pattern locks, device
 sign-in, save sync, play history and overviews. It runs in the app's Worker
 (`src/worker/index.ts`) on the D1 database `fun-math-accounts` (EU jurisdiction).
 
@@ -17,7 +17,7 @@ play_group ──► device_token (classroom device: reads the roster only)
 ## Principles
 
 - **Children are not Better Auth users.** They never have an email address or a typed password.
-  A child signs in with a username and a picture password, a pairing code, or because a
+  A child signs in with a username and a pattern lock, a pairing code, or because a
   grown-up signed them in on a device. Each of those hands out a **player token** for exactly
   one profile.
 - **Tokens** are 32 random bytes, base64url (43 characters), sent as
@@ -41,13 +41,14 @@ play_group ──► device_token (classroom device: reads the roster only)
 | `*-db.ts`                                  | All SQL: players, groups, access (tokens, codes, lockout), sync     |
 | `players.ts`                               | Multi-table player operations: views, new children, issuing tokens  |
 | `validation.ts`                            | Pure request validation; every limit is a named constant            |
-| `tokens.ts`, `pictures.ts`, `usernames.ts` | Pure: tokens and hashes, picture passwords, usernames               |
+| `tokens.ts`, `patterns.ts`, `usernames.ts` | Pure: tokens and hashes, pattern locks, usernames                   |
 | `testing/`                                 | node:sqlite D1 stand-in and the spec harness (not in the app build) |
 
-`src/app/core/accounts/accounts-api.ts` is shared with the app: the picture list, the avatar
+`src/app/core/accounts/accounts-api.ts` is shared with the app: the avatar
 parts (the same lists as `AvatarSpec` in `@feenland/ui`; `accounts-api.spec.ts` keeps them
 equal), colours, and the `Kid`, `Player` and `SaveDoc` shapes. Offer exactly those choices; the
-Worker validates against the same lists.
+Worker validates against the same lists. `src/app/core/accounts/pattern-lock.ts` is shared too:
+the pattern lock's rules (what a pattern is, the dot a move jumps, a random pattern).
 
 ## Data model
 
@@ -61,7 +62,7 @@ Worker validates against the same lists.
 | `play_group`    | `id`                  | `kind` family or classroom, `name` 1–40                                                                                     |
 | `group_owner`   | `group_id, user_id`   | `role` owner or co-owner                                                                                                    |
 | `group_member`  | `group_id, player_id` | A child can be in several groups                                                                                            |
-| `player_token`  | `hash`                | Public `id` for revoking; `kind` player (picture login) or device (grown-up or code); `label`, `last_used_at`, `revoked_at` |
+| `player_token`  | `hash`                | Public `id` for revoking; `kind` player (pattern login) or device (grown-up or code); `label`, `last_used_at`, `revoked_at` |
 | `device_token`  | `id`                  | Classroom device for one group; `hash` unique                                                                               |
 | `pairing_code`  | `code`                | 6 digits, 10 minutes, single use                                                                                            |
 | `group_invite`  | `code`                | 10 characters, 7 days, single use                                                                                           |
@@ -72,17 +73,34 @@ Worker validates against the same lists.
 Foreign keys cascade: deleting a player deletes its tokens, codes, saves and play history;
 deleting a group deletes its memberships, owners, invites and devices.
 
-### Picture passwords
+### Pattern locks
 
-Twelve pictures with stable ids: `0 sun, 1 moon, 2 star, 3 apple, 4 fish, 5 cat, 6 flower,
-7 tree, 8 boat, 9 heart, 10 house, 11 ball` (`PICTURES`). A password is three different ids in
-order (1,320 sequences). The server draws one when a child is created or reset and returns it
-**only in that response**, for the login card. It is stored as `pbkdf2-sha256$<iterations>$<salt>$<hash>`
-(WebCrypto PBKDF2-SHA-256, 20,000 iterations, 16-byte salt).
+Since issue #603 a child logs in with a **pattern lock**, as on an Android phone: a 3 × 3 grid
+of dots numbered 0–8 row by row,
 
-With so few sequences the hash alone cannot protect a child: the **lockout** does. Five failed
+```
+0 1 2
+3 4 5
+6 7 8
+```
+
+and a pattern is the dots drawn through, in order: 4 to 9 different dots, such as `[4, 0, 8, 5]`.
+A straight move over a dot not used yet takes that dot on the way (0 → 2 is `0, 1, 2`; 0 → 8 is
+`0, 4, 8`), so `[0, 2, …]` is not a pattern (`isPattern` in `pattern-lock.ts`); a move over a
+dot already used, or a knight's move such as 0 → 5, takes nothing. Tapping dots one by one
+builds the same pattern as drawing through them.
+
+The server draws a random four-dot pattern (`randomPattern`, 1,624 drawable ones) when a child
+is created or reset and returns it **only in that response**, for the login card. It is stored
+in `player.picture_hash` (named for the picture passwords before #603) as
+`pbkdf2-sha256$<iterations>$<salt>$<hash>` (WebCrypto PBKDF2-SHA-256, 20,000 iterations,
+16-byte salt) of the text `pattern:4-0-8-5`. The `pattern:` prefix means the hash of an old
+picture password can never match a pattern: those simply stopped working (no child had used
+one yet), and a grown-up makes a new pattern on the child's page.
+
+With so few patterns the hash alone cannot protect a child: the **lockout** does. Five failed
 tries for a username lock it for 15 minutes (`429 { "error": "locked", "retryAfter": <s> }`
-plus a `Retry-After` header), even for the right pictures. An unknown username fails and locks
+plus a `Retry-After` header), even for the right pattern. An unknown username fails and locks
 the same way, so usernames cannot be probed. A grown-up's reset lifts the lock. Pairing codes
 lock the same way per client network.
 
@@ -153,7 +171,7 @@ once the app has its own domain and an email sender; the rest of the API does no
 | `GET /api/groups/:id`                 |                   | group + `owners: [{ name, role }]` + `devices: [{ id, label, createdAt, lastUsedAt }]`       |
 | `PATCH /api/groups/:id`               | `{ name }`        | group                                                                                        |
 | `DELETE /api/groups/:id`              |                   | 204. Owner only (403 `owner_only`). Deletes the kids in no other group, with all their data. |
-| `POST /api/groups/:id/kids`           | `{ kids: [...] }` | 201 `{ kids: [{ ...Kid, pictures: [a, b, c] }] }`                                            |
+| `POST /api/groups/:id/kids`           | `{ kids: [...] }` | 201 `{ kids: [{ ...Kid, pattern: [a, b, c, d] }] }`                                          |
 | `POST /api/groups/:id/invites`        |                   | `{ code, expiresAt }` (7 days, single use)                                                   |
 | `POST /api/invites/:code`             |                   | the group, now with `role: "co-owner"`; 404 `invite_not_found`                               |
 | `POST /api/groups/:id/device`         | `{ label? }`      | `{ id, deviceToken, group: { id, name } }`                                                   |
@@ -169,7 +187,7 @@ POST /api/groups/:id/kids
   { "name": "Mia", "age": 7, "gender": "girl", "classYear": 2 },
   { "id": "0b6f4f3e-5d1a-4c1e-9e2b-6a7d8c9e0f12", "name": "Leo" }   // upgrading a guest
 ] }
-→ 201 { "kids": [{ "id": "…", "name": "Mia", "username": "otter-427", …, "pictures": [4, 0, 9] }, …] }
+→ 201 { "kids": [{ "id": "…", "name": "Mia", "username": "otter-427", …, "pattern": [4, 0, 8, 5] }, …] }
 ```
 
 `id` is optional. A UUID that is not in use becomes the player's id, so a guest from a device
@@ -196,7 +214,7 @@ Every child of the group is listed, also with no rounds in the window.
 | -------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `PATCH /api/kids/:id`                  | `{ name?, username?, age?, gender?, classYear?, birthMonth?, readAloud? }` | Kid; 409 `username_taken`                                                                 |
 | `DELETE /api/kids/:id`                 |                                                                            | 204: leaves all of this grown-up's groups; deleted with all data if in no group           |
-| `POST /api/kids/:id/pictures`          |                                                                            | `{ pictures: [a, b, c] }`: a new random picture password, lifts a lockout                 |
+| `POST /api/kids/:id/pattern`           |                                                                            | `{ pattern: [a, b, c, d] }`: a new random pattern lock, lifts a lockout                   |
 | `GET /api/kids/:id/export`             |                                                                            | `{ format: "feenland-player", version: 1, exportedAt, player, saves: SaveDoc[], events }` |
 | `POST /api/kids/:id/token`             | `{ label? }`                                                               | `{ token, player }`: signs the kid in on this device                                      |
 | `GET /api/kids/:id/tokens`             |                                                                            | `{ tokens: [{ id, kind, label, createdAt, lastUsedAt }] }`                                |
@@ -219,26 +237,27 @@ are in no other group with them.
 ## Player endpoints (Bearer player token)
 
 ```jsonc
-POST /api/players/login  { "username": "otter-427", "pictures": [4, 0, 9], "label": "iPad 3" }
+POST /api/players/login  { "username": "otter-427", "pattern": [4, 0, 8, 5], "label": "iPad 3" }
                      or  { "code": "123456", "label": "Mia's tablet" }
 → 200 { "token": "…43 chars…", "player": Player }
 → 401 { "error": "wrong_login" } | { "error": "wrong_code" }
 → 429 { "error": "locked", "retryAfter": 900 }
 ```
 
-| Method and path                         | Body                                                             | Response                        |
-| --------------------------------------- | ---------------------------------------------------------------- | ------------------------------- |
-| `POST /api/players/logout`              |                                                                  | 204, revokes this token         |
-| `GET /api/players/me`                   |                                                                  | Player                          |
-| `PATCH /api/players/me`                 | `{ avatar?, colour?, readAloud?, pictures?: { current, next } }` | Player                          |
-| `GET /api/players/me/saves?since=<rev>` |                                                                  | `{ docs: SaveDoc[], rev }`      |
-| `PUT /api/players/me/saves`             | `{ docs: [{ key, value }] }`                                     | `{ rev, docs: [{ key, rev }] }` |
-| `POST /api/players/me/events`           | `{ events: [...] }`                                              | 204                             |
+| Method and path                         | Body                                                            | Response                        |
+| --------------------------------------- | --------------------------------------------------------------- | ------------------------------- |
+| `POST /api/players/logout`              |                                                                 | 204, revokes this token         |
+| `GET /api/players/me`                   |                                                                 | Player                          |
+| `PATCH /api/players/me`                 | `{ avatar?, colour?, readAloud?, pattern?: { current, next } }` | Player                          |
+| `GET /api/players/me/saves?since=<rev>` |                                                                 | `{ docs: SaveDoc[], rev }`      |
+| `PUT /api/players/me/saves`             | `{ docs: [{ key, value }] }`                                    | `{ rev, docs: [{ key, rev }] }` |
+| `POST /api/players/me/events`           | `{ events: [...] }`                                             | 204                             |
 
 `PATCH /api/players/me` changes only what a child owns. `name`, `username`, `age`, `gender`,
 `classYear` and `birthMonth` are refused with `403 { "error": "grown_up_only", "field": … }`.
-Changing the picture password needs the current one (`403 wrong_pictures`, counted towards the
-lockout).
+Changing the pattern lock needs the current one (`403 wrong_pattern`, counted towards the
+lockout); a pattern that is not one (too short, a dot twice, a jumped dot) is
+`400 invalid_pattern`, in a login too.
 
 ### Sync
 
@@ -284,7 +303,7 @@ GET /api/devices/roster
 ```
 
 A device token reads only this. A kid then signs in with `POST /api/players/login` (username
-from the roster plus their pictures) and gets their own player token.
+from the roster plus their pattern) and gets their own player token.
 
 ## The grown-up pages (client)
 
@@ -302,7 +321,7 @@ with nobody playing, and the app header hides the game nav there, as on the star
 | `/account/invite/:code`                | Accept a co-owner invite (the link the group page shows)                 |
 | `/account/groups/:group`               | Kids, invite a co-owner, classroom devices, delete the group             |
 | `/account/groups/:group/add`           | One kid with optional details, or (classroom) a pasted list of names     |
-| `/account/groups/:group/kids/:kid`     | Change details, new picture password, pairing code, devices, export      |
+| `/account/groups/:group/kids/:kid`     | Change details, new pattern lock, pairing code, devices, export          |
 | `/account/groups/:group/cards`         | Printable login cards (`?new=<id>,<id>` for just the kids added)         |
 | `/account/groups/:group/overview`      | Progress table per kid (7, 30 or 90 days), levels per kid                |
 
@@ -316,12 +335,14 @@ carries on.
   grown-up routes above; `accounts-http.ts` turns every failure into an `AccountsError`
   (`status`, the server's `code`, `retryAfter`), with status 0 and `offline` without a network.
 - **Login cards**: the QR code carries `loginCardUrl(origin, username)` (see "The app's side"
-  below), never a token, so a lost card opens only the picture-password step, which the lockout
+  below), never a token, so a lost card opens only the pattern step, which the lockout
   protects. `qrDrawing` (`core/accounts/qr-drawing.ts`, kept apart so the kid log-in does not
-  load `uqr`) draws it as one SVG path; the pictures are `ui-login-picture`. Picture passwords
-  are only ever in the responses that make them (adding a kid, a reset), so the pages keep them
-  in memory (`FreshPictures`) until the tab closes; any other card offers to make new ones. The
-  cards have print CSS (two per row, cut lines, no app header).
+  load `uqr`) draws it as one SVG path; the pattern is `app-pattern-picture`, a `ui-pattern-lock`
+  in `display` mode: the line with each dot numbered in order, the first one dark so a child
+  knows where to begin, and the pattern in words for screen readers. Patterns are only ever in
+  the responses that make them (adding a kid, a reset), so the pages keep them in memory
+  (`FreshPatterns`) until the tab closes; any other card offers to make a new one. The cards
+  have print CSS (two per row, cut lines, no app header).
 - **Playing on this device**: "Play along on this device" (own player,
   `POST /api/me/player/token`) and "Let Mia play on this device" (`POST /api/kids/:id/token`)
   hand the token to `PlayerAccounts.signIn`, which restarts the app as that player.
@@ -329,7 +350,7 @@ carries on.
   the guests on this device (`GuestUpgrade.guests`; a guest without a name is shown but waits)
   and the grown-up's groups or _A new family_ / _A new classroom_. Each guest goes through
   `GuestUpgrade.upgrade` in turn (players.md, "Keeping a guest's progress everywhere"); the
-  page then shows each one's username and picture password (kept in `FreshPictures`), _Print
+  page then shows each one's username and pattern lock (kept in `FreshPatterns`), _Print
   login cards_ (`cards?new=`) and _Back to playing_, which restarts the app so the sync starts.
   A failure names the guest, changes nothing for it, and _Try again_ retries only those. Reached
   from My player, the "Who's playing?" hint, the home page's _Already playing on this device_, a
@@ -360,8 +381,9 @@ The player side of the app (kid login, sync, play history, classroom devices) is
 - **Login cards.** The QR code holds `loginCardUrl(origin, username)` from
   `src/app/core/accounts/login-card.ts`: `https://<app>/start/login?username=otter-427`. The app's
   scanner reads it (or a bare username), and a phone's own camera opens the same page with the
-  username filled in. The pictures are `ui-login-picture` from `@feenland/ui`
-  (`LOGIN_PICTURES`, in `PICTURES` order; a spec checks the two lists agree).
+  username filled in. The pattern is drawn by `ui-pattern-lock` from `@feenland/ui`, which keeps
+  its own copy of the jumped-dot rule (the design system cannot import the app); a spec checks
+  it against `pattern-lock.ts`.
 - **Classroom devices in the app.** After `POST /api/groups/:id/device`, send the device to
   `/start/device#token=<deviceToken>` (a link, or a QR code of that URL). The fragment never
   reaches a server or a referrer; `?token=` works too. The page checks the token with

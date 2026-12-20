@@ -135,7 +135,7 @@ describe('keeping a guest’s progress everywhere', () => {
     });
     const login = await TestBed.inject(PlayerAccounts).logIn(
       outcome.kid.username!,
-      outcome.kid.pictures,
+      outcome.kid.pattern,
     );
     expect(login).toEqual({ kind: 'ok' });
     restart();
@@ -211,9 +211,9 @@ describe('keeping a guest’s progress everywhere', () => {
     expect(again.kind).toBe('ok');
     expect(server.kids.size).toBe(1);
     expect(server.groups[0]?.kidIds).toEqual([mia.id]);
-    // The first picture password was never shown, so the second try draws a new one.
-    expect(server.calls).toContain(`POST /api/kids/${mia.id}/pictures`);
-    if (again.kind === 'ok') expect(again.kid.pictures).toEqual(server.kids.get(mia.id)?.pictures);
+    // The first pattern was never shown, so the second try draws a new one.
+    expect(server.calls).toContain(`POST /api/kids/${mia.id}/pattern`);
+    if (again.kind === 'ok') expect(again.kid.pattern).toEqual(server.kids.get(mia.id)?.pattern);
     expect(server.savesOf(mia.id)['feenland.progress']).toBe(STARS);
   });
 

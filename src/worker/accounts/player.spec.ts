@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { accountsHarness } from './testing/harness';
 
-type Kid = { id: string; name: string; username: string; pictures: [number, number, number] };
+type Kid = { id: string; name: string; username: string; pattern: number[] };
 
 async function classroom() {
   const h = accountsHarness();
@@ -18,14 +18,15 @@ async function classroom() {
   const login = async (kid: Kid) =>
     (
       await h.call('POST', '/api/players/login', {
-        body: { username: kid.username, pictures: kid.pictures },
+        body: { username: kid.username, pattern: kid.pattern },
       })
     ).body.token as string;
   return { h, teacher, groupId: group.body.id as string, kids, login };
 }
 
-/** A different, valid sequence than the kid's. */
-const wrong = (pictures: readonly number[]) => [...pictures].reverse();
+/** A different, valid pattern than the kid's. */
+const wrong = (pattern: readonly number[]) =>
+  pattern.join() === '0,1,2,5' ? [0, 1, 2, 4] : [0, 1, 2, 5];
 
 const round = (startedAt: number, patch: Record<string, unknown> = {}) => ({
   game: 'bakery',
@@ -39,11 +40,11 @@ const round = (startedAt: number, patch: Record<string, unknown> = {}) => ({
 });
 
 describe('Players', () => {
-  it('logs a kid in with username and picture password, scoped to that one profile', async () => {
+  it('logs a kid in with username and pattern lock, scoped to that one profile', async () => {
     const { h, kids } = await classroom();
     const [mia] = kids as [Kid];
     const login = await h.call('POST', '/api/players/login', {
-      body: { username: mia.username, pictures: mia.pictures, label: 'iPad 3' },
+      body: { username: mia.username, pattern: mia.pattern, label: 'iPad 3' },
     });
     expect(login.status).toBe(200);
     expect(login.body.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -62,45 +63,50 @@ describe('Players', () => {
     expect(JSON.stringify(stored)).not.toContain(login.body.token);
   });
 
-  it('locks a username for 15 minutes after 5 wrong picture passwords', async () => {
+  it('locks a username for 15 minutes after 5 wrong patterns', async () => {
     const { h, kids, teacher } = await classroom();
     const [mia] = kids as [Kid];
-    const attempt = (pictures: readonly number[]) =>
-      h.call('POST', '/api/players/login', { body: { username: mia.username, pictures } });
+    const attempt = (pattern: readonly number[]) =>
+      h.call('POST', '/api/players/login', { body: { username: mia.username, pattern } });
     for (let i = 0; i < 4; i++) {
-      expect((await attempt(wrong(mia.pictures))).body).toEqual({ error: 'wrong_login' });
+      expect((await attempt(wrong(mia.pattern))).body).toEqual({ error: 'wrong_login' });
     }
-    const fifth = await attempt(wrong(mia.pictures));
+    const fifth = await attempt(wrong(mia.pattern));
     expect(fifth.status).toBe(429);
     expect(fifth.body).toEqual({ error: 'locked', retryAfter: 900 });
     expect(fifth.headers.get('Retry-After')).toBe('900');
-    // Even the right pictures wait out the lock.
+    // Even the right pattern waits out the lock.
     h.advance(10 * 60_000);
-    const right = await attempt(mia.pictures);
+    const right = await attempt(mia.pattern);
     expect(right.body).toEqual({ error: 'locked', retryAfter: 300 });
     h.advance(5 * 60_000);
-    expect((await attempt(mia.pictures)).status).toBe(200);
+    expect((await attempt(mia.pattern)).status).toBe(200);
     // A grown-up's reset also lifts a lock.
-    for (let i = 0; i < 5; i++) await attempt(wrong(mia.pictures));
-    const reset = await h.call('POST', `/api/kids/${mia.id}/pictures`, {
+    for (let i = 0; i < 5; i++) await attempt(wrong(mia.pattern));
+    const reset = await h.call('POST', `/api/kids/${mia.id}/pattern`, {
       cookie: teacher,
       body: {},
     });
-    expect((await attempt(reset.body.pictures)).status).toBe(200);
+    expect(reset.body.pattern).toHaveLength(4);
+    expect((await attempt(reset.body.pattern)).status).toBe(200);
   });
 
   it('answers an unknown username like a wrong password, and locks it too', async () => {
     const { h } = await classroom();
     const attempt = () =>
       h.call('POST', '/api/players/login', {
-        body: { username: 'ghost-123', pictures: [0, 1, 2] },
+        body: { username: 'ghost-123', pattern: [0, 1, 2, 5] },
       });
     for (let i = 0; i < 4; i++) expect((await attempt()).body).toEqual({ error: 'wrong_login' });
     expect((await attempt()).status).toBe(429);
     const bad = await h.call('POST', '/api/players/login', {
-      body: { username: 'ghost-123', pictures: [0, 0, 1] },
+      body: { username: 'ghost-123', pattern: [0, 2, 5, 8] },
     });
-    expect(bad).toMatchObject({ status: 400, body: { error: 'invalid_pictures' } });
+    expect(bad).toMatchObject({ status: 400, body: { error: 'invalid_pattern' } });
+    const pictures = await h.call('POST', '/api/players/login', {
+      body: { username: 'ghost-123', pictures: [4, 0, 9] },
+    });
+    expect(pictures).toMatchObject({ status: 400, body: { error: 'invalid_pattern' } });
   });
 
   it('connects another device with a single-use 6-digit code that lasts 10 minutes', async () => {
@@ -174,7 +180,7 @@ describe('Players', () => {
     expect(used).toEqual({ last_used_at: h.now });
   });
 
-  it('lets a kid change their look and picture password, but not what grown-ups own', async () => {
+  it('lets a kid change their look and pattern lock, but not what grown-ups own', async () => {
     const { h, kids, login } = await classroom();
     const [mia] = kids as [Kid];
     const token = await login(mia);
@@ -215,18 +221,27 @@ describe('Players', () => {
     }
     const wrongCurrent = await h.call('PATCH', '/api/players/me', {
       token,
-      body: { pictures: { current: wrong(mia.pictures), next: [1, 2, 3] } },
+      body: { pattern: { current: wrong(mia.pattern), next: [6, 4, 2, 5, 8] } },
     });
-    expect(wrongCurrent).toMatchObject({ status: 403, body: { error: 'wrong_pictures' } });
+    expect(wrongCurrent).toMatchObject({ status: 403, body: { error: 'wrong_pattern' } });
+    const jumped = await h.call('PATCH', '/api/players/me', {
+      token,
+      body: { pattern: { current: mia.pattern, next: [6, 2, 5, 8] } },
+    });
+    expect(jumped).toMatchObject({ status: 400, body: { error: 'invalid_pattern' } });
     const changed = await h.call('PATCH', '/api/players/me', {
       token,
-      body: { pictures: { current: mia.pictures, next: [1, 2, 3] } },
+      body: { pattern: { current: mia.pattern, next: [6, 4, 2, 5, 8] } },
     });
     expect(changed.status).toBe(200);
     const relog = await h.call('POST', '/api/players/login', {
-      body: { username: mia.username, pictures: [1, 2, 3] },
+      body: { username: mia.username, pattern: [6, 4, 2, 5, 8] },
     });
     expect(relog.status).toBe(200);
+    const old = await h.call('POST', '/api/players/login', {
+      body: { username: mia.username, pattern: mia.pattern },
+    });
+    expect(old).toMatchObject({ status: 401, body: { error: 'wrong_login' } });
   });
 
   it('syncs saves by revision: pull everything, push, then pull only what changed', async () => {

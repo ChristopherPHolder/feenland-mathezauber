@@ -95,13 +95,13 @@ describe('GrownUpApi', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('calls the grown-up routes with encoded ids and JSON bodies', async () => {
-    const kid = { id: 'k1', name: 'Mia', username: 'otter-427', pictures: [4, 0, 9] };
+    const kid = { id: 'k1', name: 'Mia', username: 'otter-427', pattern: [4, 0, 8, 5] };
     const sent = mockAccountsFetch({
       'GET /api/groups': { body: { groups: [] } },
       'POST /api/groups': { status: 201, body: { id: 'g1', kind: 'classroom', name: '2b' } },
       'POST /api/groups/g1/kids': { status: 201, body: { kids: [kid] } },
       'GET /api/groups/g1/overview?days=30': { body: { days: 30, kids: [] } },
-      'POST /api/kids/k1/pictures': { body: { pictures: [1, 2, 3] } },
+      'POST /api/kids/k1/pattern': { body: { pattern: [1, 2, 5, 8] } },
       'DELETE /api/kids/k1/tokens/t%2F1': { status: 204 },
       'POST /api/invites/AB%20CD': { body: { id: 'g1' } },
     });
@@ -110,7 +110,7 @@ describe('GrownUpApi', () => {
     await api.createGroup('classroom', '2b');
     expect(await api.addKids('g1', [{ name: 'Mia' }])).toEqual([kid]);
     expect((await api.overview('g1', 30)).days).toBe(30);
-    expect(await api.resetPictures('k1')).toEqual([1, 2, 3]);
+    expect(await api.resetPattern('k1')).toEqual([1, 2, 5, 8]);
     expect(await api.revokeKidToken('k1', 't/1')).toBeUndefined();
     await api.acceptInvite('AB CD');
     expect(sent.map((r) => r.body)).toEqual([

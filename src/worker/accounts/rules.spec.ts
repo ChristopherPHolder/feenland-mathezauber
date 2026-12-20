@@ -1,8 +1,7 @@
 // @vitest-environment node
-import { PICTURES } from '../../app/core/accounts/accounts-api';
 import { ApiError } from './http';
-import { hashPictures, isPictureSequence, randomPictures, verifyPictures } from './pictures';
-import { bearer, newToken, pairingCode, sha256Hex } from './tokens';
+import { hashPattern, isPattern, newPattern, verifyPattern } from './patterns';
+import { base64url, bearer, newToken, pairingCode, sha256Hex } from './tokens';
 import { isUsername, randomUsername } from './usernames';
 import {
   parseAvatar,
@@ -68,18 +67,39 @@ describe('Account rules', () => {
     expect(pairingCode()).toMatch(/^\d{6}$/);
   });
 
-  it('draws picture passwords of three different pictures and checks them against a salted hash', async () => {
-    expect(PICTURES).toHaveLength(12);
-    for (let i = 0; i < 50; i++) expect(isPictureSequence(randomPictures())).toBe(true);
-    expect(isPictureSequence([1, 1, 2])).toBe(false);
-    expect(isPictureSequence([0, 1, 12])).toBe(false);
-    expect(isPictureSequence([0, 1])).toBe(false);
-    const hash = await hashPictures([4, 0, 9]);
+  it('draws four-dot patterns and checks them against a salted hash', async () => {
+    for (let i = 0; i < 50; i++) {
+      const pattern = newPattern();
+      expect(pattern).toHaveLength(4);
+      expect(isPattern(pattern)).toBe(true);
+    }
+    const hash = await hashPattern([0, 4, 8, 5]);
     expect(hash).toMatch(/^pbkdf2-sha256\$\d+\$/);
-    expect(await hashPictures([4, 0, 9])).not.toBe(hash);
-    expect(await verifyPictures([4, 0, 9], hash)).toBe(true);
-    expect(await verifyPictures([0, 4, 9], hash)).toBe(false);
-    expect(await verifyPictures([4, 0, 9], null)).toBe(false);
+    expect(await hashPattern([0, 4, 8, 5])).not.toBe(hash);
+    expect(await verifyPattern([0, 4, 8, 5], hash)).toBe(true);
+    expect(await verifyPattern([5, 8, 4, 0], hash)).toBe(false);
+    expect(await verifyPattern([0, 4, 8, 5], null)).toBe(false);
+  });
+
+  it('never matches a picture password stored before the pattern lock', async () => {
+    // The old scheme hashed the bare ids, "0-4-8-5" for this sequence; patterns hash "pattern:…".
+    const salt = new Uint8Array(16);
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode('0-4-8-5'),
+      'PBKDF2',
+      false,
+      ['deriveBits'],
+    );
+    const bits = new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 1000 },
+        key,
+        256,
+      ),
+    );
+    const old = `pbkdf2-sha256$1000$${base64url(salt)}$${base64url(bits)}`;
+    expect(await verifyPattern([0, 4, 8, 5], old)).toBe(false);
   });
 
   it('names children like otter-427 and accepts word-12 to word-1234', () => {

@@ -40,18 +40,18 @@
           />
           <figcaption>{{ t('cardScan') }}</figcaption>
         </figure>
-        <div class="pictures">
-          <p class="label">{{ t('cardPictures') }}</p>
-          @if (card.pictures; as pictures) {
-            <app-picture-row [pictures]="pictures" />
+        <div class="pattern">
+          <p class="label">{{ t('cardPattern') }}</p>
+          @if (card.pattern; as pattern) {
+            <app-pattern-picture [pattern]="pattern" />
           } @else {
-            <p class="missing">{{ t('cardPicturesMissing') }}</p>
+            <p class="missing">{{ t('cardPatternMissing') }}</p>
             <button
               type="button"
               class="button secondary small screen-only"
-              (click)="newPictures(card.kid)"
+              (click)="newPattern(card.kid)"
             >
-              {{ t('newPicturesFor', { name: card.kid.name }) }}
+              {{ t('newPatternFor', { name: card.kid.name }) }}
             </button>
           }
         </div>

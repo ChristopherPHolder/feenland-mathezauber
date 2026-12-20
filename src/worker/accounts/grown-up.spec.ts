@@ -72,17 +72,17 @@ describe('Grown-up accounts', () => {
     expect(list.headers.get('Cache-Control')).toBe('no-store');
   });
 
-  it('creates a family with kids who get usernames and a picture password shown once', async () => {
+  it('creates a family with kids who get usernames and a pattern lock shown once', async () => {
     const { h, anna, groupId, kids } = await family();
     expect(kids).toHaveLength(2);
     expect(kids[0]).toMatchObject({ name: 'Mia', age: 7, gender: 'girl', readAloud: true });
     expect(kids[0].username).toMatch(/^[a-z]+-\d{3}$/);
-    expect(new Set(kids[0].pictures).size).toBe(3);
+    expect(new Set(kids[0].pattern).size).toBe(4);
     const group = await h.call('GET', `/api/groups/${groupId}`, { cookie: anna });
     expect(group.body).toMatchObject({ kind: 'family', name: 'The Hubers', role: 'owner' });
     expect(group.body.owners).toEqual([{ name: 'Anna', role: 'owner' }]);
     expect(group.body.kids.map((k: { name: string }) => k.name)).toEqual(['Leo', 'Mia']);
-    expect(group.body.kids[0].pictures).toBeUndefined();
+    expect(group.body.kids[0].pattern).toBeUndefined();
     expect(JSON.stringify(group.body)).not.toContain('anna@example.com');
     const list = await h.call('GET', '/api/groups', { cookie: anna });
     expect(list.body.groups).toHaveLength(1);
@@ -121,7 +121,7 @@ describe('Grown-up accounts', () => {
       ['GET', `/api/groups/${groupId}/overview`],
       ['PATCH', `/api/kids/${kidId}`, { name: 'Changed' }],
       ['DELETE', `/api/kids/${kidId}`],
-      ['POST', `/api/kids/${kidId}/pictures`, {}],
+      ['POST', `/api/kids/${kidId}/pattern`, {}],
       ['GET', `/api/kids/${kidId}/export`],
       ['POST', `/api/kids/${kidId}/token`, {}],
       ['GET', `/api/kids/${kidId}/tokens`],

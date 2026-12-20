@@ -10,6 +10,7 @@ import type {
   SaveDoc,
 } from './accounts-api';
 import { accountsFetch } from './accounts-http';
+import type { Pattern } from './pattern-lock';
 
 /**
  * A thin, typed client for the accounts API's grown-up routes (docs/architecture/accounts.md,
@@ -18,8 +19,7 @@ import { accountsFetch } from './accounts-http';
  */
 
 export type GroupRole = 'owner' | 'co-owner';
-/** Three different picture ids in order (`PICTURES` in accounts-api.ts). */
-export type PictureSequence = readonly [number, number, number];
+export type { Pattern };
 
 export interface Group {
   readonly id: string;
@@ -55,9 +55,9 @@ export interface NewKid {
   readonly avatar?: Avatar;
 }
 
-/** A kid just created or reset: the only time the picture password is ever sent. */
-export interface KidWithPictures extends Kid {
-  readonly pictures: PictureSequence;
+/** A kid just created or reset: the only time the pattern lock is ever sent. */
+export interface KidWithPattern extends Kid {
+  readonly pattern: Pattern;
 }
 
 /** What a grown-up may change about a kid later. `null` clears an optional field. */
@@ -95,7 +95,7 @@ export interface ClassroomDeviceToken {
 
 export interface KidToken {
   readonly id: string;
-  /** `player`: the kid signed in with pictures; `device`: a grown-up or a pairing code did. */
+  /** `player`: the kid signed in with their pattern; `device`: a grown-up or a pairing code did. */
   readonly kind: 'player' | 'device';
   readonly label: string;
   readonly createdAt: string;
@@ -165,9 +165,9 @@ export class GrownUpApi {
     return accountsFetch<void>('DELETE', path`/api/groups/${id}`);
   }
 
-  /** 1–40 kids per call; resolves to them with their new picture passwords. */
+  /** 1–40 kids per call; resolves to them with their new pattern locks. */
   addKids(groupId: string, kids: readonly NewKid[]) {
-    return accountsFetch<{ kids: KidWithPictures[] }>('POST', path`/api/groups/${groupId}/kids`, {
+    return accountsFetch<{ kids: KidWithPattern[] }>('POST', path`/api/groups/${groupId}/kids`, {
       kids,
     }).then((body) => body.kids);
   }
@@ -204,12 +204,11 @@ export class GrownUpApi {
     return accountsFetch<void>('DELETE', path`/api/kids/${kidId}`);
   }
 
-  /** A new random picture password; also lifts a lockout. */
-  resetPictures(kidId: string) {
-    return accountsFetch<{ pictures: PictureSequence }>(
-      'POST',
-      path`/api/kids/${kidId}/pictures`,
-    ).then((body) => body.pictures);
+  /** A new random pattern lock; also lifts a lockout. */
+  resetPattern(kidId: string) {
+    return accountsFetch<{ pattern: Pattern }>('POST', path`/api/kids/${kidId}/pattern`).then(
+      (body) => body.pattern,
+    );
   }
 
   exportKid(kidId: string) {

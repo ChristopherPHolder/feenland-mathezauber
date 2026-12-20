@@ -41,7 +41,7 @@ const en = {
   passwordRequired: 'Type your password.',
   passwordShort: 'The password needs at least {n} characters.',
   signInTitle: 'Sign in for grown-ups',
-  signInLead: 'Parents and teachers sign in here. Kids log in with their username and pictures.',
+  signInLead: 'Parents and teachers sign in here. Kids log in with their username and pattern.',
   signInButton: 'Sign in',
   noAccount: 'No account yet?',
   signInToContinue: 'Sign in to continue.',
@@ -107,7 +107,7 @@ const en = {
   copied: 'Copied.',
   devicesTitle: 'Classroom devices',
   devicesHelp:
-    'On a shared iPad the kids tap their avatar, then their picture password, and are signed out when they are done.',
+    'On a shared iPad the kids tap their avatar, then draw their pattern, and are signed out when they are done.',
   useThisDevice: 'Use this device for {group}',
   thisDeviceIs: 'This device is set up for {group}.',
   stopThisDevice: 'Stop using this device for the class',
@@ -143,16 +143,16 @@ const en = {
   addAll: 'Add the kids',
   kidPageTitle: '{name}',
   profileTitle: 'Profile',
-  picturesTitle: 'Picture password',
-  picturesHelp:
-    '{name} logs in by tapping these 3 pictures in order. We show them only now: print the card or write them down.',
-  picturesUnknown:
-    'For {name}’s safety we never show the pictures again. Make a new picture password to print a new card.',
-  resetPictures: 'Make a new picture password',
+  patternTitle: 'Pattern lock',
+  patternHelp:
+    '{name} logs in by drawing this pattern, starting at dot 1. We show it only now: print the card or copy it down.',
+  patternUnknown:
+    'For {name}’s safety we never show the pattern again. Make a new pattern to print a new card.',
+  resetPattern: 'Make a new pattern',
   printCard: 'Print login card',
   kidDevicesTitle: 'Signed in on',
   noKidDevices: 'Not signed in on any device.',
-  tokenPictures: 'Logged in with pictures',
+  tokenPattern: 'Logged in with the pattern',
   tokenDevice: 'Signed in by a grown-up or a code',
   connectTitle: 'Connect a device',
   connectHelp:
@@ -171,16 +171,15 @@ const en = {
   removeForGood: 'Remove for good',
   cardsTitle: 'Login cards for {group}',
   cardsHelp:
-    'Cut out the cards and give each kid theirs. Scan the code or type the username, then tap the pictures in order.',
+    'Cut out the cards and give each kid theirs. Scan the code or type the username, then draw the pattern, starting at dot 1.',
   cardsNew: 'These are the kids you just added.',
   cardsAll: 'Show every kid',
   print: 'Print',
   cardScan: 'Scan to log in',
-  cardPictures: 'My pictures, in order',
-  cardPicturesMissing: 'Ask a grown-up for your pictures.',
+  cardPattern: 'My pattern: start at 1',
+  cardPatternMissing: 'Ask a grown-up for your pattern.',
   qrLabel: 'QR code to log in as {username}',
-  newPicturesFor: 'New pictures for {name}',
-  pictureStep: '{n}. {picture}',
+  newPatternFor: 'New pattern for {name}',
   overviewTitle: 'Progress in {group}',
   overviewLead: 'Only the kids count here. A grown-up’s own play is never included.',
   periodLabel: 'Show',
@@ -216,7 +215,7 @@ const en = {
   keepTitleOne: 'Keep {name}’s progress everywhere',
   keepTitle: 'Keep progress everywhere',
   keepLead:
-    'Everything a player saved on this device (stars, dragons, treats and the rest) moves into one of your families or classrooms. They keep playing here as before, and can log in on any other device with a username and 3 pictures. Nothing is lost.',
+    'Everything a player saved on this device (stars, dragons, treats and the rest) moves into one of your families or classrooms. They keep playing here as before, and can log in on any other device with a username and a pattern. Nothing is lost.',
   keepWho: 'Players on this device',
   keepNeedsName: 'Play as this player once and give them a name first.',
   keepNoGuests: 'Every player on this device already has an account.',
@@ -230,7 +229,7 @@ const en = {
   keepWorking: 'Moving {name}’s progress…',
   keepDoneTitle: 'Done! Their progress is kept everywhere',
   keepDoneLead:
-    'Here are their usernames and pictures. On another device they tap Log in, then their 3 pictures.',
+    'Here are their usernames and patterns. On another device they tap Log in, then draw their pattern.',
   keepDoneLater:
     'Some of {name}’s saves are still on their way. They go as soon as this device is online.',
   keepFailed: 'Nothing changed for {name}: {reason}',
@@ -289,7 +288,7 @@ const de: Record<AccountMessageKey, string> = {
   passwordShort: 'Das Passwort braucht mindestens {n} Zeichen.',
   signInTitle: 'Anmelden für Erwachsene',
   signInLead:
-    'Eltern und Lehrkräfte melden sich hier an. Kinder melden sich mit Benutzernamen und Bildern an.',
+    'Eltern und Lehrkräfte melden sich hier an. Kinder melden sich mit Benutzernamen und Muster an.',
   signInButton: 'Anmelden',
   noAccount: 'Noch kein Konto?',
   signInToContinue: 'Melde dich an, um weiterzumachen.',
@@ -357,7 +356,7 @@ const de: Record<AccountMessageKey, string> = {
   copied: 'Kopiert.',
   devicesTitle: 'Klassengeräte',
   devicesHelp:
-    'Auf einem geteilten iPad tippen die Kinder auf ihre Figur, dann auf ihr Bilder-Passwort, und werden abgemeldet, wenn sie fertig sind.',
+    'Auf einem geteilten iPad tippen die Kinder auf ihre Figur, zeichnen dann ihr Muster und werden abgemeldet, wenn sie fertig sind.',
   useThisDevice: 'Dieses Gerät für {group} verwenden',
   thisDeviceIs: 'Dieses Gerät ist für {group} eingerichtet.',
   stopThisDevice: 'Dieses Gerät nicht mehr für die Klasse verwenden',
@@ -393,16 +392,16 @@ const de: Record<AccountMessageKey, string> = {
   addAll: 'Kinder hinzufügen',
   kidPageTitle: '{name}',
   profileTitle: 'Profil',
-  picturesTitle: 'Bilder-Passwort',
-  picturesHelp:
-    '{name} tippt zum Anmelden diese 3 Bilder der Reihe nach an. Wir zeigen sie nur jetzt: Drucke die Karte oder schreib sie auf.',
-  picturesUnknown:
-    'Zu {name}s Schutz zeigen wir die Bilder nie wieder. Erstelle ein neues Bilder-Passwort, um eine neue Karte zu drucken.',
-  resetPictures: 'Neues Bilder-Passwort erstellen',
+  patternTitle: 'Muster zum Anmelden',
+  patternHelp:
+    '{name} zeichnet zum Anmelden dieses Muster, angefangen bei Punkt 1. Wir zeigen es nur jetzt: Drucke die Karte oder zeichne es ab.',
+  patternUnknown:
+    'Zu {name}s Schutz zeigen wir das Muster nie wieder. Erstelle ein neues Muster, um eine neue Karte zu drucken.',
+  resetPattern: 'Neues Muster erstellen',
   printCard: 'Anmeldekarte drucken',
   kidDevicesTitle: 'Angemeldet auf',
   noKidDevices: 'Auf keinem Gerät angemeldet.',
-  tokenPictures: 'Mit Bildern angemeldet',
+  tokenPattern: 'Mit Muster angemeldet',
   tokenDevice: 'Von einem Erwachsenen oder mit einem Code angemeldet',
   connectTitle: 'Ein Gerät verbinden',
   connectHelp:
@@ -421,16 +420,15 @@ const de: Record<AccountMessageKey, string> = {
   removeForGood: 'Endgültig entfernen',
   cardsTitle: 'Anmeldekarten für {group}',
   cardsHelp:
-    'Schneide die Karten aus und gib jedem Kind seine. Code scannen oder Benutzernamen eintippen, dann die Bilder der Reihe nach antippen.',
+    'Schneide die Karten aus und gib jedem Kind seine. Code scannen oder Benutzernamen eintippen, dann das Muster zeichnen, angefangen bei Punkt 1.',
   cardsNew: 'Das sind die Kinder, die du gerade hinzugefügt hast.',
   cardsAll: 'Alle Kinder zeigen',
   print: 'Drucken',
   cardScan: 'Zum Anmelden scannen',
-  cardPictures: 'Meine Bilder, der Reihe nach',
-  cardPicturesMissing: 'Frag einen Erwachsenen nach deinen Bildern.',
+  cardPattern: 'Mein Muster: Start bei 1',
+  cardPatternMissing: 'Frag einen Erwachsenen nach deinem Muster.',
   qrLabel: 'QR-Code zum Anmelden als {username}',
-  newPicturesFor: 'Neue Bilder für {name}',
-  pictureStep: '{n}. {picture}',
+  newPatternFor: 'Neues Muster für {name}',
   overviewTitle: 'Fortschritt in {group}',
   overviewLead: 'Hier zählen nur die Kinder. Das eigene Spielen von Erwachsenen zählt nie mit.',
   periodLabel: 'Zeitraum',
@@ -466,7 +464,7 @@ const de: Record<AccountMessageKey, string> = {
   keepTitleOne: 'Den Fortschritt von {name} überall behalten',
   keepTitle: 'Fortschritt überall behalten',
   keepLead:
-    'Alles, was eine Spielfigur auf diesem Gerät gespeichert hat (Sterne, Drachen, Leckereien und der Rest), kommt in eine deiner Familien oder Klassen. Hier geht das Spielen weiter wie bisher, und auf jedem anderen Gerät klappt die Anmeldung mit Benutzernamen und 3 Bildern. Nichts geht verloren.',
+    'Alles, was eine Spielfigur auf diesem Gerät gespeichert hat (Sterne, Drachen, Leckereien und der Rest), kommt in eine deiner Familien oder Klassen. Hier geht das Spielen weiter wie bisher, und auf jedem anderen Gerät klappt die Anmeldung mit Benutzernamen und Muster. Nichts geht verloren.',
   keepWho: 'Spielfiguren auf diesem Gerät',
   keepNeedsName: 'Spiel einmal mit dieser Spielfigur und gib ihr zuerst einen Namen.',
   keepNoGuests: 'Alle Spielfiguren auf diesem Gerät haben schon ein Konto.',
@@ -480,7 +478,7 @@ const de: Record<AccountMessageKey, string> = {
   keepWorking: 'Der Fortschritt von {name} zieht um…',
   keepDoneTitle: 'Fertig! Der Fortschritt bleibt jetzt überall erhalten',
   keepDoneLead:
-    'Hier sind die Benutzernamen und Bilder. Auf einem anderen Gerät tippen sie auf Anmelden und dann auf ihre 3 Bilder.',
+    'Hier sind die Benutzernamen und Muster. Auf einem anderen Gerät tippen sie auf Anmelden und zeichnen dann ihr Muster.',
   keepDoneLater:
     'Ein paar Spielstände von {name} sind noch unterwegs. Sie gehen los, sobald dieses Gerät online ist.',
   keepFailed: 'Für {name} hat sich nichts geändert: {reason}',
@@ -537,7 +535,7 @@ const es: Record<AccountMessageKey, string> = {
   passwordShort: 'La contraseña necesita al menos {n} caracteres.',
   signInTitle: 'Iniciar sesión para personas adultas',
   signInLead:
-    'Madres, padres y docentes inician sesión aquí. Los niños entran con su nombre de usuario y sus dibujos.',
+    'Madres, padres y docentes inician sesión aquí. Los niños entran con su nombre de usuario y su patrón.',
   signInButton: 'Iniciar sesión',
   noAccount: '¿Aún no tienes cuenta?',
   signInToContinue: 'Inicia sesión para continuar.',
@@ -604,7 +602,7 @@ const es: Record<AccountMessageKey, string> = {
   copied: 'Copiado.',
   devicesTitle: 'Dispositivos de la clase',
   devicesHelp:
-    'En un iPad compartido los niños tocan su personaje y luego su contraseña de dibujos, y se cierra su sesión al terminar.',
+    'En un iPad compartido los niños tocan su personaje y luego dibujan su patrón, y se cierra su sesión al terminar.',
   useThisDevice: 'Usar este dispositivo para {group}',
   thisDeviceIs: 'Este dispositivo está preparado para {group}.',
   stopThisDevice: 'Dejar de usar este dispositivo para la clase',
@@ -640,16 +638,16 @@ const es: Record<AccountMessageKey, string> = {
   addAll: 'Añadir a los niños',
   kidPageTitle: '{name}',
   profileTitle: 'Perfil',
-  picturesTitle: 'Contraseña de dibujos',
-  picturesHelp:
-    '{name} entra tocando estos 3 dibujos en orden. Solo los mostramos ahora: imprime la tarjeta o anótalos.',
-  picturesUnknown:
-    'Por la seguridad de {name} no volvemos a mostrar los dibujos. Crea una contraseña de dibujos nueva para imprimir otra tarjeta.',
-  resetPictures: 'Crear una contraseña de dibujos nueva',
+  patternTitle: 'Patrón de acceso',
+  patternHelp:
+    '{name} entra dibujando este patrón, empezando por el punto 1. Solo lo mostramos ahora: imprime la tarjeta o cópialo.',
+  patternUnknown:
+    'Por la seguridad de {name} no volvemos a mostrar el patrón. Crea un patrón nuevo para imprimir otra tarjeta.',
+  resetPattern: 'Crear un patrón nuevo',
   printCard: 'Imprimir la tarjeta de acceso',
   kidDevicesTitle: 'Sesión iniciada en',
   noKidDevices: 'No tiene la sesión iniciada en ningún dispositivo.',
-  tokenPictures: 'Entró con dibujos',
+  tokenPattern: 'Entró con el patrón',
   tokenDevice: 'Sesión iniciada por una persona adulta o con un código',
   connectTitle: 'Conectar un dispositivo',
   connectHelp:
@@ -668,16 +666,15 @@ const es: Record<AccountMessageKey, string> = {
   removeForGood: 'Quitar para siempre',
   cardsTitle: 'Tarjetas de acceso de {group}',
   cardsHelp:
-    'Recorta las tarjetas y dale a cada niño la suya. Escanea el código o escribe el nombre de usuario y luego toca los dibujos en orden.',
+    'Recorta las tarjetas y dale a cada niño la suya. Escanea el código o escribe el nombre de usuario y luego dibuja el patrón, empezando por el punto 1.',
   cardsNew: 'Son los niños que acabas de añadir.',
   cardsAll: 'Mostrar a todos los niños',
   print: 'Imprimir',
   cardScan: 'Escanea para entrar',
-  cardPictures: 'Mis dibujos, en orden',
-  cardPicturesMissing: 'Pide tus dibujos a una persona adulta.',
+  cardPattern: 'Mi patrón: empieza en 1',
+  cardPatternMissing: 'Pide tu patrón a una persona adulta.',
   qrLabel: 'Código QR para entrar como {username}',
-  newPicturesFor: 'Dibujos nuevos para {name}',
-  pictureStep: '{n}. {picture}',
+  newPatternFor: 'Patrón nuevo para {name}',
   overviewTitle: 'Progreso en {group}',
   overviewLead:
     'Aquí solo cuentan los niños. Las partidas de las personas adultas nunca se incluyen.',
@@ -714,7 +711,7 @@ const es: Record<AccountMessageKey, string> = {
   keepTitleOne: 'Guardar el progreso de {name} en todas partes',
   keepTitle: 'Guardar el progreso en todas partes',
   keepLead:
-    'Todo lo que un jugador guardó en este dispositivo (estrellas, dragones, golosinas y lo demás) pasa a una de tus familias o clases. Aquí sigue jugando como antes, y en cualquier otro dispositivo puede entrar con un nombre de usuario y 3 imágenes. No se pierde nada.',
+    'Todo lo que un jugador guardó en este dispositivo (estrellas, dragones, golosinas y lo demás) pasa a una de tus familias o clases. Aquí sigue jugando como antes, y en cualquier otro dispositivo puede entrar con un nombre de usuario y un patrón. No se pierde nada.',
   keepWho: 'Jugadores en este dispositivo',
   keepNeedsName: 'Juega una vez con este jugador y ponle un nombre primero.',
   keepNoGuests: 'Todos los jugadores de este dispositivo ya tienen una cuenta.',
@@ -728,7 +725,7 @@ const es: Record<AccountMessageKey, string> = {
   keepWorking: 'Pasando el progreso de {name}…',
   keepDoneTitle: '¡Listo! Su progreso se guarda en todas partes',
   keepDoneLead:
-    'Aquí están sus nombres de usuario e imágenes. En otro dispositivo tocan Entrar y luego sus 3 imágenes.',
+    'Aquí están sus nombres de usuario y patrones. En otro dispositivo tocan Entrar y luego dibujan su patrón.',
   keepDoneLater:
     'Algunas partidas de {name} todavía están en camino. Se envían en cuanto este dispositivo tenga conexión.',
   keepFailed: 'No cambió nada para {name}: {reason}',
@@ -785,7 +782,7 @@ const fr: Record<AccountMessageKey, string> = {
   passwordShort: 'Le mot de passe doit avoir au moins {n} caractères.',
   signInTitle: 'Connexion pour les adultes',
   signInLead:
-    'Les parents et les enseignants se connectent ici. Les enfants se connectent avec leur nom d’utilisateur et leurs images.',
+    'Les parents et les enseignants se connectent ici. Les enfants se connectent avec leur nom d’utilisateur et leur schéma.',
   signInButton: 'Se connecter',
   noAccount: 'Pas encore de compte ?',
   signInToContinue: 'Connecte-toi pour continuer.',
@@ -853,7 +850,7 @@ const fr: Record<AccountMessageKey, string> = {
   copied: 'Copié.',
   devicesTitle: 'Appareils de la classe',
   devicesHelp:
-    'Sur un iPad partagé, les enfants touchent leur personnage, puis leur mot de passe en images, et sont déconnectés quand ils ont fini.',
+    'Sur un iPad partagé, les enfants touchent leur personnage, puis dessinent leur schéma, et sont déconnectés quand ils ont fini.',
   useThisDevice: 'Utiliser cet appareil pour {group}',
   thisDeviceIs: 'Cet appareil est configuré pour {group}.',
   stopThisDevice: 'Ne plus utiliser cet appareil pour la classe',
@@ -889,16 +886,16 @@ const fr: Record<AccountMessageKey, string> = {
   addAll: 'Ajouter les enfants',
   kidPageTitle: '{name}',
   profileTitle: 'Profil',
-  picturesTitle: 'Mot de passe en images',
-  picturesHelp:
-    '{name} se connecte en touchant ces 3 images dans l’ordre. Nous ne les montrons que maintenant : imprime la carte ou note-les.',
-  picturesUnknown:
-    'Pour la sécurité de {name}, nous ne montrons plus jamais les images. Crée un nouveau mot de passe en images pour imprimer une nouvelle carte.',
-  resetPictures: 'Créer un nouveau mot de passe en images',
+  patternTitle: 'Schéma de connexion',
+  patternHelp:
+    '{name} se connecte en dessinant ce schéma, en commençant par le point 1. Nous ne le montrons que maintenant : imprime la carte ou recopie-le.',
+  patternUnknown:
+    'Pour la sécurité de {name}, nous ne montrons plus jamais le schéma. Crée un nouveau schéma pour imprimer une nouvelle carte.',
+  resetPattern: 'Créer un nouveau schéma',
   printCard: 'Imprimer la carte de connexion',
   kidDevicesTitle: 'Connecté sur',
   noKidDevices: 'Connecté sur aucun appareil.',
-  tokenPictures: 'Connecté avec les images',
+  tokenPattern: 'Connecté avec le schéma',
   tokenDevice: 'Connecté par un adulte ou avec un code',
   connectTitle: 'Connecter un appareil',
   connectHelp:
@@ -917,16 +914,15 @@ const fr: Record<AccountMessageKey, string> = {
   removeForGood: 'Retirer définitivement',
   cardsTitle: 'Cartes de connexion de {group}',
   cardsHelp:
-    'Découpe les cartes et donne à chaque enfant la sienne. Scanne le code ou tape le nom d’utilisateur, puis touche les images dans l’ordre.',
+    'Découpe les cartes et donne à chaque enfant la sienne. Scanne le code ou tape le nom d’utilisateur, puis dessine le schéma en commençant par le point 1.',
   cardsNew: 'Ce sont les enfants que tu viens d’ajouter.',
   cardsAll: 'Afficher tous les enfants',
   print: 'Imprimer',
   cardScan: 'Scanne pour te connecter',
-  cardPictures: 'Mes images, dans l’ordre',
-  cardPicturesMissing: 'Demande tes images à un adulte.',
+  cardPattern: 'Mon schéma : commence au 1',
+  cardPatternMissing: 'Demande ton schéma à un adulte.',
   qrLabel: 'Code QR pour se connecter en tant que {username}',
-  newPicturesFor: 'Nouvelles images pour {name}',
-  pictureStep: '{n}. {picture}',
+  newPatternFor: 'Nouveau schéma pour {name}',
   overviewTitle: 'Progression de {group}',
   overviewLead: 'Seuls les enfants comptent ici. Les parties des adultes ne sont jamais incluses.',
   periodLabel: 'Afficher',
@@ -962,7 +958,7 @@ const fr: Record<AccountMessageKey, string> = {
   keepTitleOne: 'Garder la progression de {name} partout',
   keepTitle: 'Garder la progression partout',
   keepLead:
-    'Tout ce qu’un joueur a enregistré sur cet appareil (étoiles, dragons, friandises et le reste) passe dans une de tes familles ou classes. Ici, il continue de jouer comme avant, et sur tout autre appareil il se connecte avec un nom d’utilisateur et 3 images. Rien n’est perdu.',
+    'Tout ce qu’un joueur a enregistré sur cet appareil (étoiles, dragons, friandises et le reste) passe dans une de tes familles ou classes. Ici, il continue de jouer comme avant, et sur tout autre appareil il se connecte avec un nom d’utilisateur et un schéma. Rien n’est perdu.',
   keepWho: 'Joueurs sur cet appareil',
   keepNeedsName: 'Joue une fois avec ce joueur et donne-lui d’abord un nom.',
   keepNoGuests: 'Tous les joueurs de cet appareil ont déjà un compte.',
@@ -976,7 +972,7 @@ const fr: Record<AccountMessageKey, string> = {
   keepWorking: 'La progression de {name} déménage…',
   keepDoneTitle: 'C’est fait ! Leur progression est gardée partout',
   keepDoneLead:
-    'Voici leurs noms d’utilisateur et leurs images. Sur un autre appareil, ils touchent Se connecter, puis leurs 3 images.',
+    'Voici leurs noms d’utilisateur et leurs schémas. Sur un autre appareil, ils touchent Se connecter, puis dessinent leur schéma.',
   keepDoneLater:
     'Quelques sauvegardes de {name} sont encore en route. Elles partent dès que cet appareil est en ligne.',
   keepFailed: 'Rien n’a changé pour {name} : {reason}',
