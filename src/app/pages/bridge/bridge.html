@@ -1,0 +1,417 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.position }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-bridge-demo [kind]="stage().demo" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+            <p class="example">{{ stage().example }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="bridge-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            @if (option.id === 'off') {
+              <circle class="pace-sun" cx="16" cy="16" r="7" />
+              <path
+                class="pace-ray"
+                d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3"
+              />
+            } @else {
+              <path
+                class="pace-cloud"
+                d="M9 19a5 5 0 0 1 .6-10A7 7 0 0 1 23 8.5 5.3 5.3 0 0 1 23 19z"
+              />
+              <path class="pace-drop" d="M11 23l-1.5 4" />
+              @if (option.id !== 'relaxed') {
+                <path class="pace-drop" d="M16.5 23L15 27" />
+              }
+              @if (option.id === 'fast') {
+                <path class="pace-drop" d="M22 23l-1.5 4" />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="lantern-strip"
+        [heading]="t('lanternRow')"
+        [count]="t('lanternProgress', { n: scores.lanterns(), total: total })"
+      >
+        <ul class="lanterns">
+          @for (lit of scores.lit(); track $index) {
+            <li class="lantern" [class.lit]="lit" [style.--glow]="lanternColors[$index]">
+              <span class="sr-only"
+                >{{ t('lantern', { n: $index + 1 }) }}{{ lit ? ' ✓' : '' }}</span
+              >
+            </li>
+          }
+        </ul>
+        <p class="sr-only">{{ t('lanternHelp') }}</p>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="bridge-card">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <h3 class="sr-only">{{ t('bridgeCard') }}</h3>
+        <ol class="gap-lines">
+          @for (row of gapLines(); track $index) {
+            <li [style.--i]="$index">
+              <span class="log-icon" aria-hidden="true"></span>
+              <span class="sr-only">{{ t('gapLine', { n: $index + 1 }) }}:</span>
+              <span class="gap-length">{{ row.text }}</span>
+              <span class="tick" [class.first]="row.first" aria-hidden="true">{{
+                row.first ? '★' : '✓'
+              }}</span>
+              @if (row.first) {
+                <span class="sr-only">{{ t('firstMark') }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ round().results.length }}</strong
+            ><span>{{ t('tileGaps') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li [style.--i]="3">
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+          <li [style.--i]="4">
+            <strong>{{ round().counters.cuts }}</strong
+            ><span>{{ t('tileCuts') }}</span>
+          </li>
+        </ul>
+        @if (lanternAdded()) {
+          <p class="lantern-line">
+            <span
+              class="lantern lit"
+              aria-hidden="true"
+              [style.--glow]="lanternColors[stage().stage - 1]"
+            ></span>
+            {{ t('lanternAdded') }}
+          </p>
+        }
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().mended"
+      [boosted]="golden()"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="slots"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: gapSlots().length })"
+      >
+        @for (slot of gapSlots(); track slot.index) {
+          <li
+            class="slot"
+            [class.done]="slot.index < round().results.length"
+            [class.current]="slot.index === round().index"
+            [class.finale]="slot.finale"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (slot.finale) {
+                <path class="lodge-icon" d="M3 19q9-17 18 0z" />
+                <path class="door-icon" d="M10 19v-4q2-2.5 4 0v4" />
+              } @else {
+                <rect class="log-shape" x="3" y="8" width="18" height="8" rx="4" />
+                <ellipse class="log-end" cx="18.5" cy="12" rx="2.5" ry="4" />
+              }
+            </svg>
+          </li>
+        }
+      </ol>
+      @if (golden()) {
+        <p class="golden-chip">{{ t('golden') }}</p>
+      }
+      @if (timed() && cloudTotal() && !round().mended) {
+        <div
+          class="cloud-chip"
+          [class.urgent]="!round().raining && secondsLeft() <= 5"
+          [class.rained]="round().raining"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().raining ? 100 : (1 - cloudShare()) * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('cloudTimer') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            round().raining ? '0' : t('secondsLeft', { n: secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div class="play-area">
+      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+        <div class="board" [class.golden]="golden()" [class.finale]="finale()">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+            <app-bridge-scene [frame]="frame()" />
+          </app-three-stage>
+          <app-bridge-ruler
+            class="log-ruler"
+            edge="top"
+            [ruler]="ruler()"
+            [step]="logRuler().step"
+            [flags]="logRuler().flags"
+            [style.left.px]="logRuler().left"
+            [style.top.px]="logRuler().top"
+            [style.height.px]="rulerPx()"
+          />
+          @if (gapRuler(); as across) {
+            <app-bridge-ruler
+              class="gap-ruler"
+              edge="bottom"
+              [class.is-away]="across.away"
+              [class.is-reveal]="across.reveal"
+              [ruler]="ruler()"
+              [step]="across.step"
+              [first]="0"
+              [last]="across.last"
+              [hops]="across.hops"
+              [pulse]="across.pulse"
+              [style.left.px]="across.left"
+              [style.top.px]="across.top"
+              [style.height.px]="rulerPx()"
+            />
+          }
+          @if (sign(); as board) {
+            <p
+              class="sign"
+              [class.is-away]="tellAway()"
+              [style.left.px]="board.x"
+              [style.top.px]="board.top"
+              [style.height.px]="signPx()"
+            >
+              <span class="sr-only">{{ t('signLabel') }}:</span>{{ board.text }}
+            </p>
+          }
+          @if (pieceChip(); as chip) {
+            <p
+              class="piece-chip"
+              [class.is-away]="tellAway()"
+              [style.left.px]="chip.x"
+              [style.top.px]="chip.bottom"
+            >
+              <span class="sr-only">{{ t('pieceLabel') }}:</span>{{ chip.text }}
+            </p>
+          }
+          <app-bridge-cut
+            class="cut"
+            [class.is-guided]="nextTap() === 'cut'"
+            [value]="round().cut"
+            (valueChange)="setCut($event)"
+            [span]="ruler().span"
+            [zero]="overlay().log.zero"
+            [step]="overlay().log.step"
+            [top]="overlay().log.logTop"
+            [bottom]="overlay().log.top"
+            [label]="t('cutLabel')"
+            [valueText]="lengthText(round().cut)"
+            [disabled]="locked()"
+            [golden]="golden()"
+          />
+          @if (banner(); as banner) {
+            <p class="banner" [class.gold]="banner === 'goldenBanner'" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="
+                reward.kind === 'finale' ? 'big' : reward.kind === 'golden' ? 'golden' : 'plain'
+              "
+              [cheer]="reward.cheer"
+              [badges]="reward.tags"
+              [points]="reward.points"
+              [wait]="sceneReady() ? 0.25 : 0"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls" [attr.data-guide]="nextTap()">
+        <div class="says">
+          <p class="gap-count">
+            {{
+              finale()
+                ? t('finaleLine')
+                : t('gapCount', { n: round().index + 1, total: round().tasks.length })
+            }}
+          </p>
+          <p class="status" role="status" aria-live="polite" aria-atomic="true">
+            {{ statusText() }}
+          </p>
+          <p class="sr-only">{{ sceneText() }}</p>
+        </div>
+        @if (round().mended) {
+          <div class="after-mend">
+            <button type="button" class="button primary" (click)="next()">
+              {{ t('nextGap') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else {
+          <div class="cut-row">
+            <button
+              type="button"
+              class="nudge shorter"
+              [attr.aria-label]="t('shorter')"
+              [disabled]="locked() || round().cut <= 0"
+              (click)="nudge(-1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+            <button
+              type="button"
+              class="button primary chomp"
+              [disabled]="!canChomp()"
+              (click)="chomp()"
+            >
+              <svg class="teeth" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h14v6q0 3-3 3h-1.5V8h-1v5h-3V8h-1v5H8q-3 0-3-3z" />
+              </svg>
+              {{ t('chomp') }}
+            </button>
+            <button
+              type="button"
+              class="nudge longer"
+              [attr.aria-label]="t('longer')"
+              [disabled]="locked() || round().cut >= ruler().span"
+              (click)="nudge(1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+            </button>
+          </div>
+        }
+        <!-- Under the buttons, so they stay put under the child's finger when a hint comes. -->
+        @if (hintText(); as hint) {
+          <p class="hint" role="alert">
+            <strong>{{ t('hintLead') }}</strong> {{ hint }}
+          </p>
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-bridge-demo [kind]="stage().demo" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

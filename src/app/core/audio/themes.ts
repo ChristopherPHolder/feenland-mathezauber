@@ -24,7 +24,8 @@ export type ThemeName =
   | 'treasure'
   | 'castle'
   | 'wall'
-  | 'garden';
+  | 'garden'
+  | 'bridge';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -612,6 +613,52 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
     arp: { instrument: 'harp', pattern: '0.2.1.3.', register: 71, volume: 0.35, pan: 0.3 },
     drums: { woodblock: 'x..x....', shaker: '..x...xx', triangle: '....x...' },
     fill: { woodblock: 'x..x.x.x', shaker: '..x...xx', triangle: '....x...' },
+  },
+
+  // A woodland work song in F for the beaver's bridge: a whistled tune to hum along to, a
+  // marimba knocking like a mallet on logs from the first bar, and a soft tuba on the beat. The
+  // wood block hammers along once a round is on; shaker, tambourine and a clarinet that answers
+  // the whistle join for golden teeth and the last gap.
+  bridge: {
+    bpm: 106,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    swing: 0.18,
+    tonic: 65,
+    sections: [
+      {
+        chords: 'F | F | Bb | C | F | Dm | Bb C | F',
+        melody:
+          'C5 F5 A5:2 F5:2 A5:2 | C6:3 A5 F5:4 | D5 F5 Bb5:2 F5:2 Bb5:2 | G5:2 E5:2 C5:4 | ' +
+          'C5 F5 A5:2 F5:2 A5:2 | D6:3 C6 A5:4 | Bb5:2 A5:2 G5:2 E5:2 | F5:6 r:2',
+        counter:
+          'r:8 | r:4 A4 C5 A4 F4 | r:8 | r:4 E4 G4 Bb4 G4 | ' +
+          'r:8 | r:4 F4 A4 D5 A4 | r:8 | r:2 C5 A4 F4:2 r:2',
+      },
+      {
+        chords: 'Bb | F | C | F | Bb | F | G7 C7 | F',
+        melody:
+          'D6:2 Bb5:2 F5:2 Bb5:2 | C6:2 A5:2 F5:4 | G5 A5 G5 E5 C5:2 E5:2 | F5:2 A5:2 C6:4 | ' +
+          'D6:2 Bb5 D6 Bb5:2 F5:2 | C6:2 A5 C6 A5:2 F5:2 | B5:2 D6:2 Bb5:2 G5:2 | F5:4 r:4',
+        counter:
+          'F4:4 D4:4 | r:4 A4 C5 A4 F4 | E4:4 G4:4 | r:8 | ' +
+          'F4:4 D4:4 | r:8 | D4:4 E4:4 | r:4 C5 A4 F4:2',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'whistle', volume: 0.95 },
+    leadAlt: { instrument: 'flute', volume: 1.05 },
+    counter: { instrument: 'clarinet', volume: 0.7, pan: -0.3 },
+    bass: { instrument: 'tuba', pattern: 'R...5.R.', register: 41, volume: 0.85 },
+    comp: { instrument: 'pizz', pattern: '..x...x.', register: 60, volume: 0.4, pan: 0.25 },
+    arp: { instrument: 'marimba', pattern: '0.2.1.2.', register: 65, volume: 0.5, from: 0 },
+    drums: {
+      kick: 'x...x...',
+      woodblock: '..x..xx.',
+      shaker: 'x.xxx.xx',
+      tambourine: '....x...',
+    },
+    fill: { kick: 'x...x.x.', woodblock: '..x.xxxx' },
   },
 };
 
