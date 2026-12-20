@@ -238,7 +238,10 @@ export class TreasureLock {
   /** Keys this chest gives if it opens now: fewer hops, and no missed plans, keep all three. */
   protected readonly keysNow = computed(() => {
     const round = this.round();
-    const hops = this.planning() ? round.plan.length : round.hops.length;
+    // While a plan is written every spell on the scroll counts; once cast, only the spells Pip
+    // actually hopped (a plan stops at the keyhole), so the keys agree with what the chest pays.
+    const composing = this.planning() && round.phase === 'ready';
+    const hops = composing ? round.plan.length : round.hops.length;
     return lockKeys(hops, this.lock().par, round.misses);
   });
   /** One dot per hop that still wins a second or third key; later hops show as "+n". */

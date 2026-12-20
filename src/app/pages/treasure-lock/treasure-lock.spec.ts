@@ -615,6 +615,29 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.lock-actions .primary')!.textContent).toContain(en.next);
   });
 
+  it('shows the keys a cast plan really wins when the plan has spells after the keyhole', () => {
+    const fixture = setup('treasure-lock-6');
+    const element = fixture.nativeElement as HTMLElement;
+    start(fixture);
+    useLock(fixture, {
+      start: 1,
+      target: 8,
+      max: 40,
+      spells: internals(fixture).lock().spells,
+      thorns: [],
+      gem: null,
+      par: 3,
+    });
+    const keys = () => element.querySelectorAll('.chest-keys .key.won').length;
+    // While written, every spell on the scroll counts: four is one more than the fewest.
+    hops(fixture, '×2', '×2', '×2', '+1');
+    expect(keys()).toBe(2);
+    // The cast stops on 8 after three hops, so the chest and the keys shown agree on three.
+    castPlan(fixture, 4);
+    expect(internals(fixture).round().keys).toEqual([3]);
+    expect(keys()).toBe(3);
+  });
+
   it('stops a plan on a thorn or a spell that cannot work, and offers hopping after two misses', () => {
     const fixture = setup('treasure-lock-8');
     const element = fixture.nativeElement as HTMLElement;
