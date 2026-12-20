@@ -73,4 +73,14 @@ describe('The usage events endpoint', () => {
     expect(browserFamily('Mozilla/5.0 (X11; Linux) Gecko/20100101 Firefox/133.0')).toBe('firefox');
     expect(browserFamily(null)).toBe('other');
   });
+
+  it('keeps nothing from headless browsers, which are test runs', async () => {
+    const { rows, USAGE } = dataset();
+    const headless = post(body, {
+      'User-Agent':
+        'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 HeadlessChrome/131.0.0.0 Safari/537.36',
+    });
+    expect((await worker.fetch(headless, { USAGE })).status).toBe(204);
+    expect(rows).toHaveLength(0);
+  });
 });

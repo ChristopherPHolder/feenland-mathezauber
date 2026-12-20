@@ -25,7 +25,11 @@ import {
 /** The commit the build came from, set in vite.config.ts. */
 declare const __FEENLAND_BUILD__: string | undefined;
 
-/** Sends one batch. `null` when nothing may be sent: in development, in tests, or on request. */
+/**
+ * Sends one batch. `null` when nothing may be sent: in development, in tests, on request, or in
+ * a browser driven by automation (Playwright, Puppeteer, Selenium set `navigator.webdriver`), so
+ * screenshot runs and checks against the live site never count as visits.
+ */
 export type UsageTransport = (batch: UsageBatch) => void;
 
 export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_TRANSPORT', {
@@ -36,6 +40,7 @@ export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_
     // Global Privacy Control and Do Not Track switch the statistics off, no questions asked.
     const signals = navigator as Navigator & { globalPrivacyControl?: boolean };
     if (signals.globalPrivacyControl === true || navigator.doNotTrack === '1') return null;
+    if (navigator.webdriver === true) return null;
     return (batch) => {
       const body = new Blob([JSON.stringify(batch)], { type: 'application/json' });
       navigator.sendBeacon(USAGE_ENDPOINT, body);

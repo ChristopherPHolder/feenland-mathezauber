@@ -1,0 +1,168 @@
+:host {
+  display: block;
+  --finished: #257de0;
+  --lost: #f47230;
+  --quit: #b9c1cc;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0 0 var(--space-compact);
+  color: var(--muted);
+  font-size: 14px;
+}
+.key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.key.is-finished,
+.segments .is-finished {
+  background: var(--finished);
+}
+.key.is-lost,
+.segments .is-lost {
+  background: var(--lost);
+}
+.key.is-quit,
+.segments .is-quit {
+  background: var(--quit);
+}
+.table-wrap {
+  max-height: 620px;
+  container-type: inline-size;
+}
+tbody th {
+  white-space: normal;
+  min-width: 160px;
+}
+.name {
+  display: block;
+  color: var(--ink);
+}
+.detail {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.opened {
+  white-space: nowrap;
+}
+.opens-bar {
+  display: inline-block;
+  width: 64px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 4px;
+  background: #eef3fa;
+  vertical-align: 1px;
+}
+.opens-bar span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+  background: #257de0;
+}
+th.ends,
+td.ends {
+  min-width: 220px;
+  text-align: left;
+}
+.segments {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin-bottom: 4px;
+}
+.segments span {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 4px;
+}
+.ends-text {
+  color: var(--muted);
+  font-size: 13px;
+}
+.stars span {
+  color: var(--amber-ink);
+}
+.empty {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Narrow: each game becomes a small card, so the outcome bar is never scrolled out of view. */
+@container (width < 560px) {
+  table,
+  tbody,
+  td {
+    display: block;
+  }
+  thead {
+    display: none;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef0f4;
+  }
+  tbody tr:last-child {
+    border-bottom: 0;
+  }
+  tbody th,
+  td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  tbody th,
+  td.ends,
+  td.empty {
+    grid-column: 1 / -1;
+  }
+  td.ends {
+    min-width: 0;
+  }
+  td.opened,
+  td.time,
+  td.avg-stars {
+    order: 1;
+    font-size: 14px;
+  }
+  td.opened::before,
+  td.time::before,
+  td.avg-stars::before {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  td.opened::before {
+    content: 'Opened';
+  }
+  td.time::before {
+    content: 'Avg. time';
+  }
+  td.avg-stars::before {
+    content: 'Avg. stars';
+  }
+  .opens-bar {
+    width: 40px;
+  }
+}
+@media (max-width: 600px) {
+  /* On a phone the page itself scrolls; a second scroll box inside it is fiddly. */
+  .table-wrap {
+    max-height: none;
+  }
+}
