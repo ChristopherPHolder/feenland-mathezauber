@@ -1,3 +1,4 @@
+import { BookTrail } from '../../core/schoolbook/book-trail';
 import {
   Component,
   computed,
@@ -152,6 +153,7 @@ export class UnicornRace {
   private readonly completion = inject(CompletionService);
   private readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
+  private readonly book = inject(BookTrail);
   private readonly document = inject(DOCUMENT);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   protected readonly cups = raceCups;
@@ -553,7 +555,10 @@ export class UnicornRace {
         { rivalMs: this.plan?.rivalMs },
       ),
     );
-    this.lessonSums = lesson ? lessonDeck(lesson.id, pace, Math.random, form.overall) : undefined;
+    // From the school book the round is the book's own: the pace sets the rivals, not the sums.
+    this.lessonSums = lesson
+      ? lessonDeck(lesson.id, this.book.stop() ? 'normal' : pace, Math.random, form.overall)
+      : undefined;
     this.struck.set([]);
     this.missed = [];
     this.asked = 0;

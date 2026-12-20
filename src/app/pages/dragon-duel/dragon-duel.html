@@ -10,6 +10,7 @@
   @if (phase() === 'intro') {
     <section class="panel intro" aria-labelledby="intro-title">
       <app-duel-book
+        *appOutsideBook
         [pages]="book()"
         [current]="sprite().stage"
         [label]="t('spriteBook')"

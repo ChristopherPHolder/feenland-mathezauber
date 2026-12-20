@@ -1,3 +1,4 @@
+import { BookTrail } from '../../core/schoolbook/book-trail';
 import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '../../core/practice';
 import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
@@ -87,6 +88,8 @@ const keepTermsTogether = (equation: string) => equation.replace(/(?<!,) (?![+âˆ
 })
 export class FairyDefenseComponent {
   readonly practiceConfig = input<PracticeConfig>();
+  /** Opened from the school book: the card's round, with no difficulty to pick. */
+  private readonly book = inject(BookTrail);
   protected readonly mathRange = signal('30');
   protected readonly stages = practiceLevels;
   /** The stage cards in their topics, in path order: Tens and ones, Adding, â€¦ */
@@ -382,14 +385,11 @@ export class FairyDefenseComponent {
     this.instructionOverride.set(null);
     this.timedOut.set(false);
     const training = this.training();
+    // A school-book card plays the book's own round: no difficulty to pick (issue #584).
+    const difficulty = this.book.stop() ? 'medium' : this.settingsModel().difficulty;
     let fresh = training
-      ? practiceBattle(
-          training,
-          this.settingsModel().difficulty,
-          this.tricky.facts(this.stageId()!),
-        )
+      ? practiceBattle(training, difficulty, this.tricky.facts(this.stageId()!))
       : freshBattle(number);
-    const difficulty = this.settingsModel().difficulty;
     if (!training && this.mathRange() !== '10')
       fresh = withCampaignMath(fresh, this.mathRange() === '100' ? 100 : 30, difficulty);
     this.battle.set(
