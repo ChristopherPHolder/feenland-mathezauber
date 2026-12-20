@@ -490,6 +490,12 @@
                         [index]="$index"
                         [rainbow]="rainbow()"
                       />
+                      @if (piece.at) {
+                        <svg class="set-badge" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="m7 12.5 3.5 3.5L17 9" />
+                        </svg>
+                      }
                     </button>
                   </li>
                 }

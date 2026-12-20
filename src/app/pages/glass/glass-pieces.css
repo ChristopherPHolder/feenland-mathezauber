@@ -21,6 +21,7 @@
   list-style: none;
 }
 .tray-piece {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--piece, 60px);
@@ -40,9 +41,46 @@
   border-color: var(--violet);
   box-shadow: 0 0 0 3px #7950b055;
 }
+/* A piece set in the window stays in the tray as a faded shadow with a green tick: done. */
 .tray-piece.set {
-  opacity: 0.4;
-  border-style: dashed;
+  border-color: #23794a;
+  background: #eaf6ee;
+}
+.tray-piece.set app-piece-icon {
+  opacity: 0.35;
+}
+.set-badge {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-end: 1px;
+  width: 40%;
+  max-width: 24px;
+  height: auto;
+}
+.set-badge circle {
+  fill: #23794a;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.set-badge path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .set-badge {
+    animation: badge-pop 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+}
+:host-context(.calm-motion) .set-badge {
+  animation: none;
+}
+@keyframes badge-pop {
+  from {
+    transform: scale(0);
+  }
 }
 .piece-actions {
   --key: 48px;

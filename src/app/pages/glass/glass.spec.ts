@@ -182,12 +182,22 @@ describe('the glass workshop', () => {
       fixture.detectChanges();
       expect(tray[roof].getAttribute('aria-pressed')).toBe('true');
       walkTo(fixture, solution[roof].x, solution[roof].y);
+      // Hovering right where it fits, it is still in hand: no set piece, no tick in the tray.
+      const outline = el(fixture).querySelector('app-glass-outline')!;
+      expect(outline.querySelector('.hand .hand-edge')).not.toBeNull();
+      expect(outline.querySelector('.piece-lead')).toBeNull();
+      expect(tray[roof].querySelector('.set-badge')).toBeNull();
       key(fixture, 'Enter');
       expect(status(fixture)).toBe('Clink! The triangle fits.');
       expect(tray[roof].classList).toContain('set');
-      // It settles with a bounce and its cells flash in its colour.
-      expect(el(fixture).querySelectorAll('app-glass-outline .piece.is-settling')).toHaveLength(1);
-      expect(el(fixture).querySelector('app-glass-outline .settle-flash')).not.toBeNull();
+      expect(tray[roof].querySelector('.set-badge')).not.toBeNull();
+      expect(outline.querySelector('.hand')).toBeNull();
+      expect(outline.querySelectorAll('.piece-lead')).toHaveLength(1);
+      // It settles with a bounce, its cells flash in its colour and a tick pops up on it.
+      expect(outline.querySelectorAll('.piece.is-settling')).toHaveLength(1);
+      expect(outline.querySelector('.settle-flash')).not.toBeNull();
+      expect(outline.querySelector('.settle-ring')).not.toBeNull();
+      expect(outline.querySelector('.settle-tick')).not.toBeNull();
     });
 
     it('groups the arrows as a cross pad round "Set it in", with turn and flip in its corners', () => {
