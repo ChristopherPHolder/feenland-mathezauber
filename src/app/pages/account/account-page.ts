@@ -175,6 +175,9 @@ export class AccountPage {
     const group = this.params().get('group');
     switch (this.page()) {
       case 'home':
+        return this.players.active() === null || this.players.needsSetUp()
+          ? { link: '/start', label: 'choosePlayer' as const }
+          : { link: '/', label: 'backToAdventure' as const };
       case 'sign-in':
       case 'sign-up':
         return { link: '/', label: 'backToAdventure' as const };

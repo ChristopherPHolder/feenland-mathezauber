@@ -22,6 +22,34 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
   selector: 'app-account-home',
   imports: [AvatarPicturePipe, Avatar, ConfirmDialog, FormField, FormRoot, Icon, RouterLink],
   template: `<h1>{{ t('homeTitle', { name: grownUps.user()?.name ?? '' }) }}</h1>
+    <section class="panel" aria-labelledby="own-title">
+      <h2 id="own-title">{{ t('ownPlayerTitle') }}</h2>
+      <div class="own">
+        @if (ownPlayer.value(); as player) {
+          <ui-avatar
+            [spec]="look(player.avatar)"
+            [picture]="(look(player.avatar) | avatarPicture)()"
+          />
+          <div>
+            <p class="own-name">{{ player.name }}</p>
+            <p class="help">{{ t('ownPlayerHelp') }}</p>
+          </div>
+        } @else {
+          <p class="help">{{ t('ownPlayerHelp') }}</p>
+        }
+      </div>
+      @if (ownFailure(); as failure) {
+        <p class="alert" role="alert">{{ t(failure) }}</p>
+      }
+      @if (playingHere()) {
+        <p class="note" role="status">{{ t('playingHere') }}</p>
+      } @else {
+        <button type="button" class="button primary" (click)="playAlong()">
+          {{ t('playAlong') }}
+        </button>
+      }
+    </section>
+
     <p class="lead">{{ t('homeLead') }}</p>
     @if (groups.error(); as error) {
       <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
@@ -113,34 +141,6 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
         </div>
         <button type="submit" class="button primary small">{{ t('joinButton') }}</button>
       </form>
-    </section>
-
-    <section class="panel" aria-labelledby="own-title">
-      <h2 id="own-title">{{ t('ownPlayerTitle') }}</h2>
-      <div class="own">
-        @if (ownPlayer.value(); as player) {
-          <ui-avatar
-            [spec]="look(player.avatar)"
-            [picture]="(look(player.avatar) | avatarPicture)()"
-          />
-          <div>
-            <p class="own-name">{{ player.name }}</p>
-            <p class="help">{{ t('ownPlayerHelp') }}</p>
-          </div>
-        } @else {
-          <p class="help">{{ t('ownPlayerHelp') }}</p>
-        }
-      </div>
-      @if (ownFailure(); as failure) {
-        <p class="alert" role="alert">{{ t(failure) }}</p>
-      }
-      @if (playingHere()) {
-        <p class="note" role="status">{{ t('playingHere') }}</p>
-      } @else {
-        <button type="button" class="button secondary small" (click)="playAlong()">
-          {{ t('playAlong') }}
-        </button>
-      }
     </section>
 
     <section class="panel" aria-labelledby="me-title">

@@ -237,12 +237,17 @@ describe('grown-up pages', () => {
       'GET /api/me/player': { body: own },
       'POST /api/me/player/token': { body: { token: 'tok', player: own } },
     });
+    writeRegistry(localStorage, { version: 2, active: null, players: [], trialAvatar: null });
     const harness = await openRoute('/account');
     await flush(harness);
     const card = page(harness).querySelector<HTMLAnchorElement>('.groups a');
     expect(text(card)).toContain('Class 2b');
     expect(text(card)).toContain('2 kids');
     expect(card?.getAttribute('href')).toBe('/account/groups/g1');
+    const choose = page(harness).querySelector('.top a');
+    expect(text(choose)).toContain('Choose a player');
+    expect(choose?.getAttribute('href')).toBe('/start');
+    expect(calls(sent)).not.toContain('POST /api/me/player/token');
     button(harness, 'Play along on this device').click();
     await flush(harness);
     expect(playerAccounts().signedIn.map(({ token, next }) => ({ token, next }))).toEqual([

@@ -6,6 +6,8 @@ import { Locale } from '../messages';
  */
 const en = {
   grownUpsLink: 'Grown-ups: families and classrooms',
+  myAccount: 'My account',
+  signedInHelp: 'Signed in. Play or manage players.',
   createAccount: 'Create an account',
   createAccountHelp: 'For parents and teachers',
 };
@@ -16,16 +18,22 @@ const translations: Record<Locale, Record<GrownUpEntryKey, string>> = {
   en,
   de: {
     grownUpsLink: 'Für Erwachsene: Familien und Klassen',
+    myAccount: 'Mein Konto',
+    signedInHelp: 'Angemeldet. Spielen oder Spieler verwalten.',
     createAccount: 'Konto erstellen',
     createAccountHelp: 'Für Eltern und Lehrkräfte',
   },
   es: {
     grownUpsLink: 'Para personas adultas: familias y clases',
+    myAccount: 'Mi cuenta',
+    signedInHelp: 'Sesión iniciada. Juega o gestiona jugadores.',
     createAccount: 'Crear una cuenta',
     createAccountHelp: 'Para madres, padres y docentes',
   },
   fr: {
     grownUpsLink: 'Pour les adultes : familles et classes',
+    myAccount: 'Mon compte',
+    signedInHelp: 'Connexion établie. Jouer ou gérer les joueurs.',
     createAccount: 'Créer un compte',
     createAccountHelp: 'Pour les parents et les enseignants',
   },

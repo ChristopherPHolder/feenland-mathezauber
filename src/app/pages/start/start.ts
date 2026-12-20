@@ -8,6 +8,7 @@ import {
   grownUpEntryText,
   type GrownUpEntryKey,
 } from '../../core/accounts/grown-up-entry-messages';
+import { GrownUps } from '../../core/accounts/grown-ups';
 import { needsName } from '../../core/accounts/guest-saves';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
@@ -74,11 +75,15 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
               </a>
             </li>
             <li>
-              <a class="way" routerLink="/account/sign-up">
-                <span class="way-icon is-account" aria-hidden="true"><ui-icon kind="plus" /></span>
+              <a class="way" [routerLink]="grownUps.signedIn() ? '/account' : '/account/sign-up'">
+                <span class="way-icon is-account" aria-hidden="true"
+                  ><ui-icon [kind]="grownUps.signedIn() ? 'play' : 'plus'"
+                /></span>
                 <span class="label"
-                  ><strong>{{ a('createAccount') }}</strong
-                  ><small>{{ a('createAccountHelp') }}</small></span
+                  ><strong>{{ a(grownUps.signedIn() ? 'myAccount' : 'createAccount') }}</strong
+                  ><small>{{
+                    a(grownUps.signedIn() ? 'signedInHelp' : 'createAccountHelp')
+                  }}</small></span
                 >
                 <ui-icon kind="arrow" />
               </a>
@@ -201,6 +206,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 export class Start {
   protected readonly i = inject(LocaleService);
   protected readonly players = inject(Players);
+  protected readonly grownUps = inject(GrownUps);
   protected readonly accounts = inject(PlayerAccounts);
   private readonly router = inject(Router);
   /** The name of the linked player whose saves are on their way, while a switch waits. */
@@ -229,6 +235,7 @@ export class Start {
   constructor() {
     // A classroom device shows the class list it last saw, then the current one.
     if (this.accounts.classroom()) void this.accounts.refreshRoster();
+    else if (!this.players.ready().length) void this.grownUps.ready();
   }
 
   protected t(key: PlayerMessageKey, values: Record<string, string | number> = {}) {

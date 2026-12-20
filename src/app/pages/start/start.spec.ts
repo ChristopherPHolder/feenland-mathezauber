@@ -1,3 +1,4 @@
+import { GrownUps } from '../../core/accounts/grown-ups';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -43,6 +44,16 @@ const mia = freshProfile('mia', 1, { name: 'Mia', colour: 'blue' });
 const leo = freshProfile('leo', 2, { name: 'Leo' });
 
 describe('Start screen', () => {
+  it('lets a signed-in adult return to their account before choosing a player', () => {
+    configure();
+    TestBed.overrideProvider(GrownUps, {
+      useValue: { ready: async () => null, signedIn: () => true },
+    });
+    const { page } = render(Start);
+    expect(text(page.querySelector('a[href="/account"]'))).toContain('My account');
+    expect(page.querySelector('a[href="/account/sign-up"]')).toBeNull();
+  });
+
   it('welcomes a new device with three ways in and a small just-try choice', () => {
     configure();
     const { page } = render(Start);
