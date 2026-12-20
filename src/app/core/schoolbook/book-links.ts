@@ -98,6 +98,16 @@ export const bookLinks: readonly BookLink[] = [
   link(3, '60', 'unicorn-race-7'),
   // A 2, 5 or 10 times fact against a number.
   link(3, '60', 'crocodile-13'),
+  // Centimetres: a ruler laid across the gap from 0, the log cut to the same length.
+  link(3, '61–62', 'bridge-1'),
+  // Measuring and drawing with the ruler, up to 20 cm.
+  link(3, '62–63', 'bridge-2'),
+  // A ruler that shows only the fives: count the marks on from the last number.
+  link(3, '62–63', 'bridge-3'),
+  // "Beginne bei 0!": a ruler put down any old way, so the steps are counted from the start.
+  link(3, '62', 'bridge-4'),
+  // 1 dm = 10 cm: "2 dm 8 cm = □ cm".
+  link(3, '66', 'bridge-5'),
   // Mathe-Check 3: the four neighbours of a number as a cross.
   link(3, '67', 'garden-4'),
   // The treasure map: follow the arrows from a number, first two ways, then all four.
@@ -227,6 +237,12 @@ export const bookLinks: readonly BookLink[] = [
   link(11, '198–203', 'unicorn-race-15'),
   link(11, '198–203', 'dragon-duel-8'),
   link(11, '198–203', 'bakery-12'),
+  // 1 m = 100 cm on a two-metre tape: "1 m 30 cm" is 130 cm, so numbers past 100 (page 192).
+  link(11, '64, 200', 'bridge-6'),
+  // The piece still missing from a length, like "1 m − 90 cm", here in centimetres to 20.
+  link(11, '200', 'bridge-8'),
+  // Judging a length by eye before measuring it, like the body measures.
+  link(11, '201–202', 'bridge-9'),
   // Cut-outs of the hundred square again, bigger and with one number only.
   link(11, '200', 'garden-8'),
   // Everything on the hundred square in turn: riddles, ways and big cut-outs.

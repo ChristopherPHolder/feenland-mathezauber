@@ -1,0 +1,182 @@
+import type { BridgeFrame } from './bridge-frame';
+import { DECK, PIECE, RULER_WIDTH, stepX } from './bridge-layout';
+
+/**
+ * The plain sums behind the river world: where a gap is on the bridge, which deck sections and
+ * pilings stand around it, where a tossed piece flies and how a piece that does not fit lies and
+ * falls. No Three.js, so they are tested without a canvas.
+ *
+ * The bridge is drawn in "strip" space: the gap being mended has its ruler's middle at 0, the
+ * next gap comes in one `PITCH` to the right, and the whole strip slides left when it arrives.
+ */
+
+/** How far apart two gaps are along the bridge: further than any screen is wide. */
+export const PITCH = 26;
+/** A piling stands under the deck every this far; ten of them make one pitch. */
+export const JOINT = PITCH / 10;
+/** The deck is drawn this far left and right of the gap. */
+export const DECK_REACH = { left: -40, right: 66 } as const;
+/** A piling keeps this clear of a gap's edge; the shelf pilings stand this far inside the deck. */
+const SHELF = 0.07;
+/** Where the finale's deck meets the bank the lodge stands on. */
+export const BANK_EDGE = RULER_WIDTH / 2 + 0.55;
+/** How far the bridge slides on when the round is over, so the lodge comes into view. */
+export const FINISH_SHIFT = 4.6;
+
+export type GapShape = Pick<BridgeFrame, 'span' | 'gapAt' | 'placed' | 'length'>;
+
+export interface GapSpan {
+  /** The gap's left edge. */
+  readonly left: number;
+  /** Where the piece already lying in it ends and the open part begins. */
+  readonly open: number;
+  /** The gap's right edge. */
+  readonly right: number;
+}
+
+/** A gap's edges along the bridge, with its ruler's middle at `origin`. */
+export function gapSpan(shape: GapShape, origin = 0): GapSpan {
+  return {
+    left: origin + stepX(shape.span, shape.gapAt),
+    open: origin + stepX(shape.span, shape.gapAt + shape.placed),
+    right: origin + stepX(shape.span, shape.gapAt + shape.placed + shape.length),
+  };
+}
+
+/** How long `steps` are in world units on a ruler `span` steps long. */
+export function worldLength(span: number, steps: number): number {
+  return (RULER_WIDTH * steps) / span;
+}
+
+export interface Stretch {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * The deck's log sections between `from` and `to`: one per stretch between two joints, cut
+ * short at every gap, so the deck never covers a gap and every section ends on a piling.
+ */
+export function deckSections(
+  gaps: readonly GapSpan[],
+  from: number = DECK_REACH.left,
+  to: number = DECK_REACH.right,
+  joint: number = JOINT,
+): Stretch[] {
+  const sections: Stretch[] = [];
+  const holes = [...gaps].sort((a, b) => a.left - b.left);
+  let at = from;
+  const fill = (until: number) => {
+    while (at < until - 1e-6) {
+      const next = Math.min(until, (Math.floor(at / joint + 1e-6) + 1) * joint);
+      sections.push({ from: at, to: next });
+      at = next;
+    }
+  };
+  for (const hole of holes) {
+    if (hole.right <= at || hole.left >= to) continue;
+    fill(Math.max(at, hole.left));
+    at = Math.max(at, hole.right);
+  }
+  fill(to);
+  return sections;
+}
+
+/**
+ * Where pilings stand: on the joints, but never in or right at a gap, and one just inside the
+ * deck at each gap edge, whose cap is the shelf a fitting piece comes to rest on.
+ */
+export function pilingSpots(
+  gaps: readonly GapSpan[],
+  from: number = DECK_REACH.left,
+  to: number = DECK_REACH.right,
+  joint: number = JOINT,
+): number[] {
+  const shelves = gaps
+    .flatMap((gap) => [gap.left - SHELF, gap.right + SHELF])
+    .filter((x) => x >= from && x <= to);
+  const spots: number[] = [];
+  for (let x = Math.ceil(from / joint) * joint; x <= to + 1e-6; x += joint) {
+    const inGap = gaps.some((gap) => x > gap.left - SHELF && x < gap.right + SHELF);
+    const crowded = shelves.some((shelf) => Math.abs(shelf - x) < 0.7);
+    if (!inGap && !crowded) spots.push(x);
+  }
+  return [...spots, ...shelves].sort((a, b) => a - b);
+}
+
+export interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** A point on the toss from `from` to `to` at share `k` of the flight, lifted in an arc. */
+export function tossPoint(k: number, from: Place, to: Place, lift: number): Place {
+  const t = Math.max(0, Math.min(1, k));
+  return {
+    x: from.x + (to.x - from.x) * t,
+    y: from.y + (to.y - from.y) * t + lift * 4 * t * (1 - t),
+    z: from.z + (to.z - from.z) * t,
+  };
+}
+
+/** How a piece lies: its middle, and how far its right end is lifted, in radians. */
+export interface Lie extends Place {
+  readonly tilt: number;
+}
+
+/** How steeply a piece that is too long leans on the right-hand deck at most. */
+const MAX_LEAN = 0.45;
+
+/**
+ * Where a piece `length` long comes to rest on a gap that is open from `open` to `right`:
+ * - a fit lies flush in the gap;
+ * - a short one lies from the left edge and leaves a hole to its right;
+ * - a long one has its left end in the gap and leans up onto the right-hand deck, or lies on top
+ *   of the deck when the gap is too narrow to lean in.
+ */
+export function restPlace(
+  verdict: 'fit' | 'short' | 'long',
+  open: number,
+  right: number,
+  length: number,
+): Lie {
+  if (verdict === 'fit') return { x: (open + right) / 2, y: PIECE.y, z: PIECE.z, tilt: 0 };
+  if (verdict === 'short') return { x: open + length / 2, y: PIECE.y, z: PIECE.z, tilt: 0 };
+  const lean = Math.atan2(DECK.radius * 2, right - open);
+  if (lean > MAX_LEAN) {
+    return { x: open + length / 2, y: DECK.top + DECK.radius, z: PIECE.z, tilt: 0 };
+  }
+  const half = length / 2;
+  return {
+    x: open + Math.cos(lean) * half,
+    y: PIECE.y + Math.sin(lean) * half + 0.03,
+    z: PIECE.z,
+    tilt: lean,
+  };
+}
+
+/** How many friends cross the bridge. */
+export const FRIENDS = 3;
+/** How far apart they stand in their queue. */
+const QUEUE = 0.66;
+
+/** Where friend `index` (0 leads) waits left of a gap whose left edge is at `left`. */
+export function waitSpot(left: number, index: number): number {
+  return left - 0.62 - index * QUEUE;
+}
+
+/** Where friend `index` stands once over a gap whose right edge is at `right`. */
+export function crossedSpot(right: number, index: number): number {
+  return right + 0.62 + (FRIENDS - 1 - index) * QUEUE;
+}
+
+/**
+ * How far friend `index` is over a gap, 0 to 1, at share `k` of the crossing: the leader sets
+ * off first and the others follow, and all are over when it ends.
+ */
+export function crossShare(k: number, index: number): number {
+  const stagger = 0.14;
+  const run = 1 - stagger * (FRIENDS - 1);
+  return Math.max(0, Math.min(1, (k - index * stagger) / run));
+}

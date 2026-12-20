@@ -350,6 +350,25 @@ import { Component, input } from '@angular/core';
         <circle cx="16" cy="32" r="1.6" class="gold" stroke-width="1.2" />
       </svg>
     }
+    @case ('beaver-bridge') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="17" cy="13" r="5.5" fill="#8a5a33" />
+        <circle cx="47" cy="13" r="5.5" fill="#8a5a33" />
+        <ellipse cx="32" cy="25" rx="19" ry="17" fill="#a9713f" />
+        <ellipse cx="32" cy="32" rx="10.5" ry="8" fill="#f3d9b1" stroke-width="1.6" />
+        <circle cx="24" cy="22" r="2" class="dot" />
+        <circle cx="40" cy="22" r="2" class="dot" />
+        <ellipse cx="32" cy="27.5" rx="4" ry="2.6" fill="#3a2a22" stroke="none" />
+        <path d="M28 34h4v8h-4zM32 34h4v8h-4z" fill="#f79a2e" stroke-width="1.6" />
+        <rect x="5" y="43" width="54" height="9" rx="4.5" fill="#c98a4b" />
+        <path d="M12 47.5h8M26 47.5h5M44 47.5h9" stroke="#8a5a33" stroke-width="1.4" />
+        <rect x="3" y="54" width="58" height="8" rx="2" class="gold" />
+        <path
+          d="M10 54v4M17 54v2.5M24 54v2.5M31 54v4M38 54v2.5M45 54v2.5M52 54v4"
+          stroke-width="1.4"
+        />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />

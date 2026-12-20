@@ -3,6 +3,12 @@ import { findLevel } from '../catalog';
 import { worlds } from '../../game-catalog';
 import { practiceConfig, questionPool } from '../practice';
 import { bakeryStage, createRound as bakeryRound } from '../../pages/bakery/bakery-levels';
+import {
+  bridgeStage,
+  createRound as bridgeRound,
+  type LengthUnit,
+  RULERS,
+} from '../../pages/bridge/bridge-levels';
 import { clockStage, createRound as clockRound } from '../../pages/clock/clock-levels';
 import { comparisonStage, createComparisonRound } from '../../pages/crocodile/comparison';
 import { duelSprite } from '../../pages/dragon-duel/duel';
@@ -388,6 +394,41 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
       problems: turns.flatMap((turn) => turn.problems),
     };
   }
+  const bridge = bridgeStage(levelId);
+  if (bridge) {
+    // The book measures in cm (page 61), m (page 64) and dm (page 66); it has no millimetres.
+    const taught: Record<LengthUnit, number> = { cm: 61, m: 64, dm: 66, mm: Infinity };
+    const asks: Ask[] = [];
+    const problems: string[] = [];
+    const needs = (unit: LengthUnit) => {
+      if (page < taught[unit]) problems.push(`measures in ${unit}`);
+    };
+    for (const task of bridgeRound(bridge, random)) {
+      const ruler = RULERS[task.ruler];
+      const cm = (steps: number) => (steps * ruler.step) / 10;
+      needs(ruler.step === 1 ? 'mm' : 'cm');
+      if (ruler.band) needs(ruler.band.unit);
+      // The length the child finds on the log's ruler, and the far end of that ruler.
+      asks.push(shown(cm(task.length)), shown(cm(ruler.span)));
+      if (task.tell.kind === 'ruler' && task.tell.from > 0)
+        asks.push(chain('−', [cm(task.tell.from + task.length), cm(task.tell.from)]));
+      if (task.tell.kind === 'sign') {
+        for (const part of task.tell.parts) needs(part.unit);
+        // "1 dm 4 cm" is 10 + 4, "1 m 30 cm" is 100 + 30.
+        if (task.tell.parts.length > 1) {
+          const [big, small] = task.tell.parts;
+          const inCm = (value: number, unit: LengthUnit) =>
+            value * { mm: 0.1, cm: 1, dm: 10, m: 100 }[unit];
+          asks.push(chain('+', [inCm(big!.value, big!.unit), inCm(small!.value, small!.unit)]));
+        }
+      }
+      if (task.tell.kind === 'rest')
+        asks.push(
+          ask(`${cm(task.placed)} + □ = ${cm(task.placed + task.length)}`, cm(task.length)),
+        );
+    }
+    return { asks, problems };
+  }
   const glass = glassStage(levelId);
   if (glass) {
     // The book mirrors across and down (pages 17, 51, 181), lays rectangles, squares and
@@ -549,6 +590,15 @@ describe('the knowledge checks', () => {
 
   it('catch grams, which the book does not use', () => {
     expect(problemsAt('scales-5', 203).length).toBeGreaterThan(0);
+  });
+
+  it('catch length units before their page, and millimetres always', () => {
+    expect(problemsAt('bridge-1', 60)).toContain('measures in cm');
+    expect(problemsAt('bridge-5', 65)).toContain('measures in dm');
+    expect(problemsAt('bridge-6', 66).length).toBeGreaterThan(0);
+    expect(problemsAt('bridge-7', 203)).toContain('measures in mm');
+    expect(problemsAt('bridge-10', 203)).toContain('measures in mm');
+    expect(problemsAt('bridge-11', 203)).toContain('measures in mm');
   });
 
   it('catch shapes the book does not teach', () => {
