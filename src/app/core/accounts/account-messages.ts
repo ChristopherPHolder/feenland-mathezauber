@@ -70,7 +70,10 @@ const en = {
   ownPlayerHelp:
     'Play along, for example on the class board. Your own play never counts in the kids’ figures.',
   playAlong: 'Play along on this device',
-  playingHere: 'Done: your player is signed in on this device.',
+  playTitle: 'Who plays on this device?',
+  playHelp: 'While you are signed in here, everyone in your family plays with one tap.',
+  playAsName: 'Play as {name}',
+  playingNow: 'Playing now',
   accountTitle: 'Your account',
   signedInAs: 'Signed in as {email}',
   deleteAccount: 'Delete my account',
@@ -319,7 +322,10 @@ const de: Record<AccountMessageKey, string> = {
   ownPlayerHelp:
     'Spiel mit, zum Beispiel an der Tafel. Dein eigenes Spielen zählt nie bei den Kindern mit.',
   playAlong: 'Auf diesem Gerät mitspielen',
-  playingHere: 'Fertig: Deine Spielfigur ist auf diesem Gerät angemeldet.',
+  playTitle: 'Wer spielt auf diesem Gerät?',
+  playHelp: 'Solange du hier angemeldet bist, spielt jede Person deiner Familie mit einem Tipp.',
+  playAsName: 'Als {name} spielen',
+  playingNow: 'Spielt gerade',
   accountTitle: 'Dein Konto',
   signedInAs: 'Angemeldet als {email}',
   deleteAccount: 'Mein Konto löschen',
@@ -567,7 +573,11 @@ const es: Record<AccountMessageKey, string> = {
   ownPlayerHelp:
     'Juega tú también, por ejemplo en la pizarra digital. Tus partidas nunca cuentan en las cifras de los niños.',
   playAlong: 'Jugar en este dispositivo',
-  playingHere: 'Listo: tu personaje ha iniciado sesión en este dispositivo.',
+  playTitle: '¿Quién juega en este dispositivo?',
+  playHelp:
+    'Mientras tengas la sesión iniciada aquí, cada persona de tu familia juega con un toque.',
+  playAsName: 'Jugar como {name}',
+  playingNow: 'Jugando ahora',
   accountTitle: 'Tu cuenta',
   signedInAs: 'Sesión iniciada como {email}',
   deleteAccount: 'Eliminar mi cuenta',
@@ -815,7 +825,10 @@ const fr: Record<AccountMessageKey, string> = {
   ownPlayerHelp:
     'Joue aussi, par exemple au tableau de la classe. Tes parties ne comptent jamais dans les chiffres des enfants.',
   playAlong: 'Jouer sur cet appareil',
-  playingHere: 'C’est fait : ton personnage est connecté sur cet appareil.',
+  playTitle: 'Qui joue sur cet appareil ?',
+  playHelp: 'Tant que tu es connecté ici, chaque membre de ta famille joue d’un seul toucher.',
+  playAsName: 'Jouer avec {name}',
+  playingNow: 'En train de jouer',
   accountTitle: 'Ton compte',
   signedInAs: 'Connecté avec {email}',
   deleteAccount: 'Supprimer mon compte',

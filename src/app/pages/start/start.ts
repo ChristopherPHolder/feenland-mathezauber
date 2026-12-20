@@ -8,6 +8,7 @@ import {
   grownUpEntryText,
   type GrownUpEntryKey,
 } from '../../core/accounts/grown-up-entry-messages';
+import { type FamilyMember, FamilyPlayers } from '../../core/accounts/family-players';
 import { GrownUps } from '../../core/accounts/grown-ups';
 import { needsName } from '../../core/accounts/guest-saves';
 import { loginText, type LoginMessageKey } from '../../core/accounts/login-messages';
@@ -53,7 +54,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
           <li class="empty">{{ l('classEmpty') }}</li>
         }
       </ul>
-    } @else if (!players.ready().length) {
+    } @else if (!players.ready().length && !family.members().length) {
       <app-treasure-opening>
         <header>
           <h1 id="start-title">{{ t('startTitle') }}</h1>
@@ -136,6 +137,21 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
             </button>
           </li>
         }
+        @for (member of family.notHere(); track member.id) {
+          <li>
+            <button
+              type="button"
+              class="player"
+              [disabled]="!!fetching()"
+              (click)="playFamily(member)"
+              [attr.aria-label]="t('playAs', { name: member.name }) + '. ' + l('familyLabel')"
+            >
+              <ui-avatar [spec]="member.avatar" [picture]="(member.avatar | avatarPicture)()" />
+              <span class="name">{{ member.name }}</span>
+              <span class="family-tag">{{ l('familyLabel') }}</span>
+            </button>
+          </li>
+        }
         <li>
           <a class="player new" routerLink="/start/new" [queryParams]="nextQuery()">
             <span class="plus" aria-hidden="true"><ui-icon kind="plus" /></span>
@@ -152,6 +168,9 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
       <p class="fetching" role="status">
         {{ fetching() ? l('fetching', { name: fetching() }) : '' }}
       </p>
+      @if (familyFailure(); as failure) {
+        <p class="alert" role="alert">{{ failure }}</p>
+      }
       <div class="more">
         @if (players.current()) {
           <a class="button secondary" routerLink="/start/me">{{ t('changeMe') }}</a>
@@ -208,7 +227,10 @@ export class Start {
   protected readonly players = inject(Players);
   protected readonly grownUps = inject(GrownUps);
   protected readonly accounts = inject(PlayerAccounts);
+  /** The signed-in grown-up's family, offered even when they never played on this device. */
+  protected readonly family = inject(FamilyPlayers);
   private readonly router = inject(Router);
+  protected readonly familyFailure = signal('');
   /** The name of the linked player whose saves are on their way, while a switch waits. */
   protected readonly fetching = signal('');
   protected readonly kinds = AVATAR_KINDS;
@@ -235,7 +257,7 @@ export class Start {
   constructor() {
     // A classroom device shows the class list it last saw, then the current one.
     if (this.accounts.classroom()) void this.accounts.refreshRoster();
-    else if (!this.players.ready().length) void this.grownUps.ready();
+    else void this.family.refresh();
   }
 
   protected t(key: PlayerMessageKey, values: Record<string, string | number> = {}) {
@@ -274,6 +296,12 @@ export class Start {
 
   protected async play(id: string) {
     const player = this.players.players().find((candidate) => candidate.id === id);
+    if (player?.account && this.accounts.needsLogIn(id) && this.family.has(id)) {
+      // Signed out on this device, but their grown-up is signed in: no login needed.
+      const member = this.family.members().find((candidate) => candidate.id === id);
+      if (member) await this.playFamily(member);
+      return;
+    }
     if (player?.account && this.accounts.needsLogIn(id) && player.account.username) {
       void this.router.navigate(['/start/login'], {
         queryParams: { ...this.nextQuery(), username: player.account.username },
@@ -295,6 +323,18 @@ export class Start {
     }
     this.fetching.set(player.name || '…');
     await this.accounts.switchTo(id, this.next());
+  }
+
+  /** A child of the grown-up's family, or the grown-up: signed in here, then plays. */
+  protected async playFamily(member: FamilyMember) {
+    this.familyFailure.set('');
+    this.fetching.set(member.name);
+    const outcome = await this.family.playAs(member.id, this.a('thisDevice'), this.next());
+    if (outcome === 'ok') return;
+    this.fetching.set('');
+    this.familyFailure.set(
+      this.l(outcome === 'offline' ? 'familyOffline' : 'familyFailed', { name: member.name }),
+    );
   }
 
   protected openTrial() {
