@@ -36,7 +36,7 @@ const icons = [
     size,
     svg: rounded(),
   })),
-  // The moon reaches 47% of the width from the centre; at 0.78 that is 37%, inside the
+  // The moon reaches 46% of the width from the centre; at 0.78 that is 36%, inside the
   // 40% safe circle.
   ...[192, 512].map((size) => ({
     file: `icon-maskable-${size}x${size}.png`,
