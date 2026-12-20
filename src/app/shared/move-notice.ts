@@ -52,6 +52,7 @@ import { MoveNotice, RETIREMENT_DATE } from '../core/site/move-notice';
       margin: 0 auto;
       padding: 20px 22px;
       border-radius: 24px;
+      border: 1px solid #fff6d633;
       background: #210949;
       color: #fff6d6;
       box-shadow: var(--shadow-rest);

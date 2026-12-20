@@ -7,7 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const file = (p) => `data:${p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.ttf') ? 'font/ttf' : 'image/webp'};base64,${fs.readFileSync(path.join(root, p)).toString('base64')}`;
+const file = (p) =>
+  `data:${p.endsWith('.svg') ? 'image/svg+xml' : p.endsWith('.ttf') ? 'font/ttf' : 'image/webp'};base64,${fs.readFileSync(path.join(root, p)).toString('base64')}`;
 
 const html = `<!doctype html><style>
 @font-face { font-family: Fredoka; src: url(${file('public/fonts/fredoka-semibold.ttf')}); font-weight: 600; }

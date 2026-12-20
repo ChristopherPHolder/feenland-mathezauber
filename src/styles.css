@@ -633,4 +633,8 @@ app-root:has(app-treasure-opening) {
   .site-header :focus-visible {
     outline-color: var(--sun);
   }
+  /* The old address's move notice sits in the same night sky, not on a pale strip. */
+  & > main > app-move-notice {
+    background: #07193e;
+  }
 }

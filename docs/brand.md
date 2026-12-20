@@ -42,3 +42,48 @@ Gold and cream on the night sky both pass WCAG AA for graphics (well over 3:1).
 - Smallest size: 16 px.
 - Leave clear space of at least a quarter of the disc's width around it.
 - Do not put the name, numbers or a mascot inside the circle.
+
+## The name
+
+The platform is **Scoluna** in every language, written as one word with a capital S. Maths
+is its first subject; reading, science and languages can join later. It was called Feenland
+Mathezauber until December 2026 (issue #597). In copy, Scoluna is also the world the stories
+happen in ("the hungriest crocodile in Scoluna"). The welcome heading colours "luna" gold.
+
+Shared links show `public/images/share/scoluna-share.jpg` (1200 × 630), rendered by
+`node scripts/build-share-image.cjs` from the logo, Fredoka and the start-screen painting.
+Every page sets `<link rel="canonical">` to its scoluna.com address (`core/site`).
+
+The old name stays only where changing it would break something or rewrite history:
+
+- internal identifiers: the `@feenland/ui` package, `feenland.*` storage keys (renaming them
+  would lose every saved game), the `__FEENLAND_BUILD__` define, the `fun-math` Worker, D1
+  database and Analytics Engine dataset, and the GitHub repository;
+- `public/images/feenland.webp` and the image-generation prompts in `public/images/**`;
+- history: `docs/history/` and older screenshots.
+
+## The move to scoluna.com
+
+scoluna.com is the live address; `www` redirects to it. The old address,
+`fun-math.chris-holder.workers.dev`, keeps working until **21 January 2027**
+(`RETIREMENT_DATE` in `core/site/move-notice.ts`), a full month after the notice went up.
+
+Only on the old address, the app shows a "We've moved to scoluna.com!" notice on the home page,
+the start screen and the games hub. It never appears in a game, a login or the grown-up pages.
+"Remind me later" hides it for a day; the footer link brings it back on any page.
+
+- A device without saves gets "Go to Scoluna", which opens the same page at the new address.
+- A device with players or saves leads with "Keep my progress". Browser storage belongs to one
+  address, so the old address packs every player, their saves, linked players' login tokens
+  and the device settings, and opens `scoluna.com/move` with them in the link's fragment. The
+  fragment never reaches a server. The move page clears it from the address bar, shows who is
+  coming and writes them in only after a yes (`core/site/move-package.ts`). A device that
+  already plays on scoluna.com keeps its players and gains the missing ones. Nothing on the
+  old address is deleted, so a failed move can simply be tried again.
+- A family with a guest can instead keep the progress in a grown-up's account
+  (`/account/keep`) and sign in on scoluna.com.
+
+After the retirement date: redirect ordinary pages to scoluna.com while `/move` and the notice
+stay reachable, compare legacy visits in the usage dashboard (both hosts count), and switch
+the workers.dev address off by hand only when nothing depends on it. Switching it off also
+ends the redirects.

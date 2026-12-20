@@ -43,7 +43,12 @@ class MemoryStorage implements Storage {
 const mia = freshProfile('mia-id', 1, { name: 'Mia' });
 const leo = {
   ...freshProfile('leo-id', 2, { name: 'Leo' }),
-  account: { playerId: 'leo-id', username: 'otter-427', kind: 'child', tokenKey: accountKey('leo-id') },
+  account: {
+    playerId: 'leo-id',
+    username: 'otter-427',
+    kind: 'child',
+    tokenKey: accountKey('leo-id'),
+  },
 } as const;
 
 /** The old address: Mia plays now, Leo's saves wait in his bundle and he has a login token. */

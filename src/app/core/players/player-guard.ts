@@ -24,7 +24,8 @@ export function safeNext(next: unknown): string {
 export const playerGuard: CanActivateChildFn = (_route, state) => {
   const url = state.url;
   const open = OPEN.some(
-    (path) => url.startsWith(path) && (url.length === path.length || '/?#'.includes(url[path.length])),
+    (path) =>
+      url.startsWith(path) && (url.length === path.length || '/?#'.includes(url[path.length])),
   );
   if (open) return true;
   const players = inject(Players);

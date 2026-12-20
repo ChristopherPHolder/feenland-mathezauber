@@ -33,8 +33,7 @@ export type MoveMessageKey = keyof typeof en;
 
 const de: Record<MoveMessageKey, string> = {
   noticeTitle: 'Wir sind umgezogen: scoluna.com!',
-  noticeDate:
-    'Diese Adresse funktioniert ab dem {date} nicht mehr. Bitte ändere dein Lesezeichen.',
+  noticeDate: 'Diese Adresse funktioniert ab dem {date} nicht mehr. Bitte ändere dein Lesezeichen.',
   noticeSaves:
     'Deine Spielerinnen, Spieler und Sterne sind auf diesem Gerät unter dieser Adresse gespeichert. Sie ziehen nicht von selbst mit um, nimm sie deshalb zuerst mit.',
   keep: 'Meinen Fortschritt mitnehmen',
