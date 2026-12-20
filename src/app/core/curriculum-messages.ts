@@ -551,7 +551,36 @@ export const curriculumEn = {
   garden12Help:
     'Riddles on the whole square: 3 rows above 74, the number after 40, the end of row 8.',
   garden13: 'Garden master',
-  garden13Help: 'Riddles, ways and big cut-outs in turn. Three stars to master it.',
+  garden13Help: 'Riddles, ways and big cut-outs in turn. Three stars to master it.',  // Beaver Bridge
+  bridgeChapter: 'Beaver Bridge',
+  bridgeChapterHelp:
+    'Benno the beaver mends the bridge: measure each gap and cut the log to fit, in centimetres, decimetres, metres and millimetres.',
+  bridgePlay: 'Measure and cut',
+  bridgeCm: 'Centimetres',
+  bridgeUnits: 'Units',
+  bridgeBuild: 'Master builder',
+  bridge1: 'Centimetres',
+  bridge1Help: 'A ruler lies across the gap from 0. Read how wide it is and cut the log, up to 9 cm.',
+  bridge2: 'Longer logs',
+  bridge2Help: 'Wider gaps on a longer ruler, up to 20 cm.',
+  bridge3: 'Count the marks',
+  bridge3Help: 'The ruler only shows 5, 10, 15 and 20. Count the little marks from the last number.',
+  bridge4: 'Not from zero',
+  bridge4Help: 'The ruler does not start at 0 at the gap. Count the steps from where the gap begins.',
+  bridge5: 'Decimetres',
+  bridge5Help: '1 dm is 10 cm. The sign says 1 dm 4 cm: cut the log at 14 cm.',
+  bridge6: 'Metres',
+  bridge6Help: '1 m is 100 cm. The sign says 1 m 30 cm: find 130 cm on the measuring tape.',
+  bridge7: 'Millimetres',
+  bridge7Help: '1 cm is 10 mm. Read the little marks: 2 cm 4 mm is 24 mm.',
+  bridge8: 'The rest',
+  bridge8Help: 'A piece already lies in the gap. How long is the piece that is still missing?',
+  bridge9: 'By eye',
+  bridge9Help: 'No ruler on the gap: judge it by eye. One centimetre off still fits.',
+  bridge10: 'Other units',
+  bridge10Help: 'The sign and the ruler use different units, like 30 mm on a centimetre ruler.',
+  bridge11: 'Master builder',
+  bridge11Help: 'Rulers, signs and all four units in turn. Three stars to master it.',
 };
 export type CurriculumKey = keyof typeof curriculumEn;
 type CurriculumMessages = { readonly [K in CurriculumKey]: string };
@@ -1107,7 +1136,40 @@ export const curriculumDe: CurriculumMessages = {
   garden12: 'Zahlenrätsel',
   garden12Help: 'Rätsel im ganzen Feld: 3 Zeilen über 74, die Zahl nach 40, das Ende von Zeile 8.',
   garden13: 'Gartenmeister',
-  garden13Help: 'Rätsel, Wege und große Ausschnitte im Wechsel. Drei Sterne zum Meistern.',
+  garden13Help: 'Rätsel, Wege und große Ausschnitte im Wechsel. Drei Sterne zum Meistern.',  // Die Biberbrücke
+  bridgeChapter: 'Die Biberbrücke',
+  bridgeChapterHelp:
+    'Biber Benno flickt die Brücke: Miss jede Lücke und nage den Stamm passend ab, in Zentimetern, Dezimetern, Metern und Millimetern.',
+  bridgePlay: 'Messen und nagen',
+  bridgeCm: 'Zentimeter',
+  bridgeUnits: 'Einheiten',
+  bridgeBuild: 'Baumeister',
+  bridge1: 'Zentimeter',
+  bridge1Help:
+    'Ein Lineal liegt ab 0 über der Lücke. Lies ab, wie breit sie ist, und schneide den Stamm, bis 9 cm.',
+  bridge2: 'Längere Stämme',
+  bridge2Help: 'Breitere Lücken an einem längeren Lineal, bis 20 cm.',
+  bridge3: 'Striche zählen',
+  bridge3Help:
+    'Am Lineal stehen nur 5, 10, 15 und 20. Zähle die kleinen Striche ab der letzten Zahl.',
+  bridge4: 'Nicht bei null',
+  bridge4Help:
+    'Das Lineal beginnt an der Lücke nicht bei 0. Zähle die Schritte ab dem Anfang der Lücke.',
+  bridge5: 'Dezimeter',
+  bridge5Help: '1 dm sind 10 cm. Auf dem Schild steht 1 dm 4 cm: Schneide bei 14 cm.',
+  bridge6: 'Meter',
+  bridge6Help: '1 m sind 100 cm. Auf dem Schild steht 1 m 30 cm: Finde 130 cm am Maßband.',
+  bridge7: 'Millimeter',
+  bridge7Help: '1 cm sind 10 mm. Lies die kleinen Striche: 2 cm 4 mm sind 24 mm.',
+  bridge8: 'Der Rest',
+  bridge8Help: 'In der Lücke liegt schon ein Stück. Wie lang ist das Stück, das noch fehlt?',
+  bridge9: 'Nach Augenmaß',
+  bridge9Help: 'Kein Lineal an der Lücke: Schätze mit den Augen. Ein Zentimeter daneben passt noch.',
+  bridge10: 'Andere Einheiten',
+  bridge10Help:
+    'Schild und Lineal zeigen verschiedene Einheiten, wie 30 mm an einem Zentimeter-Lineal.',
+  bridge11: 'Baumeister',
+  bridge11Help: 'Lineale, Schilder und alle vier Einheiten im Wechsel. Drei Sterne zum Meistern.',
 };
 
 export const curriculumEs: CurriculumMessages = {
@@ -1661,6 +1723,40 @@ export const curriculumEs: CurriculumMessages = {
   garden13: 'Maestro del jardín',
   garden13Help:
     'Adivinanzas, caminos y recortes grandes por turnos. Tres estrellas para dominarlo.',
+  // El puente del castor
+  bridgeChapter: 'El puente del castor',
+  bridgeChapterHelp:
+    'El castor Benno arregla el puente: mide cada hueco y corta el tronco a medida, en centímetros, decímetros, metros y milímetros.',
+  bridgePlay: 'Medir y cortar',
+  bridgeCm: 'Centímetros',
+  bridgeUnits: 'Unidades',
+  bridgeBuild: 'Maestro constructor',
+  bridge1: 'Centímetros',
+  bridge1Help:
+    'Una regla cruza el hueco desde el 0. Lee cuánto mide y corta el tronco, hasta 9 cm.',
+  bridge2: 'Troncos más largos',
+  bridge2Help: 'Huecos más anchos en una regla más larga, hasta 20 cm.',
+  bridge3: 'Cuenta las rayas',
+  bridge3Help:
+    'La regla solo muestra 5, 10, 15 y 20. Cuenta las rayitas desde el último número.',
+  bridge4: 'No desde el cero',
+  bridge4Help:
+    'La regla no empieza en 0 en el hueco. Cuenta los pasos desde donde empieza el hueco.',
+  bridge5: 'Decímetros',
+  bridge5Help: '1 dm son 10 cm. El cartel dice 1 dm 4 cm: corta el tronco en 14 cm.',
+  bridge6: 'Metros',
+  bridge6Help: '1 m son 100 cm. El cartel dice 1 m 30 cm: busca 130 cm en la cinta métrica.',
+  bridge7: 'Milímetros',
+  bridge7Help: '1 cm son 10 mm. Lee las rayitas: 2 cm 4 mm son 24 mm.',
+  bridge8: 'El resto',
+  bridge8Help: 'Ya hay un trozo en el hueco. ¿Cuánto mide el trozo que falta?',
+  bridge9: 'A ojo',
+  bridge9Help: 'Sin regla en el hueco: calcula a ojo. Un centímetro de más o de menos aún encaja.',
+  bridge10: 'Otras unidades',
+  bridge10Help:
+    'El cartel y la regla usan unidades distintas, como 30 mm en una regla de centímetros.',
+  bridge11: 'Maestro constructor',
+  bridge11Help: 'Reglas, carteles y las cuatro unidades por turnos. Tres estrellas para dominarlo.',
 };
 
 export const curriculumFr: CurriculumMessages = {
@@ -2225,4 +2321,39 @@ export const curriculumFr: CurriculumMessages = {
   garden13: 'Maître du jardin',
   garden13Help:
     'Devinettes, chemins et grandes découpes tour à tour. Trois étoiles pour le maîtriser.',
+  // Le pont du castor
+  bridgeChapter: 'Le pont du castor',
+  bridgeChapterHelp:
+    'Benno le castor répare le pont : mesure chaque trou et coupe le tronc à la bonne longueur, en centimètres, décimètres, mètres et millimètres.',
+  bridgePlay: 'Mesurer et couper',
+  bridgeCm: 'Centimètres',
+  bridgeUnits: 'Unités',
+  bridgeBuild: 'Maître bâtisseur',
+  bridge1: 'Centimètres',
+  bridge1Help:
+    'Une règle est posée sur le trou à partir de 0. Lis sa largeur et coupe le tronc, jusqu’à 9 cm.',
+  bridge2: 'Troncs plus longs',
+  bridge2Help: 'Des trous plus larges sur une règle plus longue, jusqu’à 20 cm.',
+  bridge3: 'Compte les traits',
+  bridge3Help:
+    'La règle ne montre que 5, 10, 15 et 20. Compte les petits traits depuis le dernier nombre.',
+  bridge4: 'Pas depuis zéro',
+  bridge4Help:
+    'La règle ne commence pas à 0 au bord du trou. Compte les pas depuis le début du trou.',
+  bridge5: 'Décimètres',
+  bridge5Help: '1 dm, c’est 10 cm. Le panneau dit 1 dm 4 cm : coupe le tronc à 14 cm.',
+  bridge6: 'Mètres',
+  bridge6Help:
+    '1 m, c’est 100 cm. Le panneau dit 1 m 30 cm : trouve 130 cm sur le mètre ruban.',
+  bridge7: 'Millimètres',
+  bridge7Help: '1 cm, c’est 10 mm. Lis les petits traits : 2 cm 4 mm, c’est 24 mm.',
+  bridge8: 'Le reste',
+  bridge8Help: 'Un morceau est déjà dans le trou. Combien mesure le morceau qui manque ?',
+  bridge9: 'À vue d’œil',
+  bridge9Help: 'Pas de règle sur le trou : estime à l’œil. Un centimètre d’écart, ça passe encore.',
+  bridge10: 'Autres unités',
+  bridge10Help:
+    'Le panneau et la règle n’ont pas la même unité, comme 30 mm sur une règle en centimètres.',
+  bridge11: 'Maître bâtisseur',
+  bridge11Help: 'Règles, panneaux et les quatre unités tour à tour. Trois étoiles pour le maîtriser.',
 };
