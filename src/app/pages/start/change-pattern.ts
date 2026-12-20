@@ -128,6 +128,11 @@ const STEP_NUMBERS = { current: 1, new: 2, again: 3 } as const;
       font-weight: 600;
       text-align: center;
     }
+    .buttons .button:disabled {
+      opacity: 0.45;
+      box-shadow: none;
+      cursor: default;
+    }
     .buttons {
       display: flex;
       flex-wrap: wrap;

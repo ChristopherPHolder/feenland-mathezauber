@@ -182,3 +182,8 @@ h1:focus {
   font-size: 18px;
   font-weight: 600;
 }
+.actions .button:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: default;
+}
