@@ -7,6 +7,7 @@ import {
   parseOutline,
   Placement,
   placedQuarters,
+  quarterPoints,
   shapePath,
 } from './glass-shapes';
 
@@ -24,6 +25,11 @@ export interface BoardPiece {
  * piece in hand hovering where it would go. One cell is `S` units; the game converts pointer
  * positions with `OUTLINE_MARGIN` and the drawn width. Decorative for screen readers: the tray
  * and the status line carry everything in words.
+ *
+ * A piece in hand and a piece set in must never look alike, or a child takes the next piece
+ * while this one still hovers: in hand it is pale, see-through glass with a dashed edge, lifted
+ * on a shadow; set in, it is deep, shiny glass with solid lead. The difference is in colour and
+ * line, so it holds with calm or reduced motion too. The look in hand never says whether it fits.
  */
 @Component({
   selector: 'app-glass-outline',
@@ -59,12 +65,21 @@ export interface BoardPiece {
     }
     <path class="edge" [attr.d]="edge()" />
     @for (piece of placed(); track piece.index) {
+      <path class="piece-shine" [attr.d]="piece.d" />
       <path class="piece-lead" [attr.d]="piece.lead" />
     }
-    <!-- The cells a piece just snapped into flash in its colour; keyed so each snap plays. -->
+    <!-- The cells a piece just snapped into flash in its colour, a ring of light runs round its
+         edge and a tick pops up on it; keyed so each snap plays. -->
     @if (flash(); as flash) {
       @for (snap of [flash]; track snap.n) {
         <path class="settle-flash" [attr.d]="snap.d" [attr.fill]="snap.fill" />
+        <path class="settle-ring" [attr.d]="snap.lead" />
+        <g class="settle-tick" [attr.transform]="'translate(' + snap.cx + ' ' + snap.cy + ')'">
+          <g class="tick-pop">
+            <circle r="13" />
+            <path d="m-6 0.5 4 4 8-8.5" />
+          </g>
+        </g>
       }
     }
     @if (heldDraw(); as hand) {
@@ -77,7 +92,7 @@ export interface BoardPiece {
           [class.is-flipping]="move.kind === 'flip'"
         >
           <path class="piece" [attr.d]="hand.d" [attr.fill]="hand.fill" [attr.stroke]="hand.fill" />
-          <path class="hand-shine" [attr.d]="hand.d" />
+          <path class="hand-halo" [attr.d]="hand.lead" />
           <path class="hand-edge" [attr.d]="hand.lead" />
         </g>
       }
@@ -119,37 +134,91 @@ export interface BoardPiece {
       stroke-width: 2.4;
       stroke-linejoin: round;
     }
+    /* Set glass is shiny; glass in hand has no shine yet. */
+    .piece-shine {
+      fill: url(#glass-shine);
+      pointer-events: none;
+    }
     .piece.glow {
       filter: drop-shadow(0 0 6px #fff59a) drop-shadow(0 0 3px #ffcf3a);
     }
-    /* The piece in hand is solid glass, lifted off the window with a soft shadow. */
+    /* The piece in hand is pale, see-through glass with a dashed edge, lifted off the window
+       on a shadow: clearly not set in yet. */
     .hand {
       pointer-events: none;
       transform-box: fill-box;
       transform-origin: center;
-      filter: drop-shadow(0 7px 5px #3a315066);
+      filter: drop-shadow(0 9px 6px #3a315073);
     }
-    .hand-shine {
-      fill: url(#glass-shine);
-      pointer-events: none;
+    .hand .piece {
+      fill-opacity: 0.42;
+      stroke-opacity: 0.42;
+    }
+    .hand-halo {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 6;
+      stroke-linejoin: round;
+      stroke-opacity: 0.9;
+    }
+    .hand-edge {
+      stroke-width: 2.8;
+      stroke-dasharray: 7 5;
+      stroke-linecap: round;
     }
     .hand.dragging {
       opacity: 0;
     }
-    .settle-flash {
+    .settle-flash,
+    .settle-ring,
+    .settle-tick {
       pointer-events: none;
       opacity: 0;
+    }
+    .settle-flash,
+    .tick-pop {
       transform-box: fill-box;
       transform-origin: center;
     }
+    .settle-ring {
+      fill: none;
+      stroke: #fff7c2;
+      stroke-width: 7;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 4px #ffcf3a);
+    }
+    .settle-tick circle {
+      fill: #23794a;
+      stroke: #fff;
+      stroke-width: 3;
+    }
+    .settle-tick path {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     @media (prefers-reduced-motion: no-preference) {
+      /* The colour pours in from the pale glass in hand to deep set glass, with a bounce. */
       .piece.is-settling {
         transform-box: fill-box;
         transform-origin: center;
-        animation: settle 0.42s cubic-bezier(0.3, 1.6, 0.5, 1);
+        animation:
+          settle 0.42s cubic-bezier(0.3, 1.6, 0.5, 1),
+          fill-in 0.6s ease-out;
       }
       .settle-flash {
         animation: cell-flash 0.7s ease-out;
+      }
+      .settle-ring {
+        animation: ring-glow 1s ease-out;
+      }
+      .settle-tick {
+        animation: tick-show 1.5s ease-out;
+      }
+      .tick-pop {
+        animation: tick-pop 0.45s cubic-bezier(0.3, 1.7, 0.5, 1);
       }
       .hand.is-turning {
         animation: swing 0.32s cubic-bezier(0.3, 1.5, 0.6, 1);
@@ -160,7 +229,10 @@ export interface BoardPiece {
     }
     :host-context(.calm-motion) .hand,
     :host-context(.calm-motion) .piece,
-    :host-context(.calm-motion) .settle-flash {
+    :host-context(.calm-motion) .settle-flash,
+    :host-context(.calm-motion) .settle-ring,
+    :host-context(.calm-motion) .settle-tick,
+    :host-context(.calm-motion) .tick-pop {
       animation: none;
     }
     @keyframes settle {
@@ -183,6 +255,40 @@ export interface BoardPiece {
       to {
         opacity: 0;
         transform: scale(1.2);
+      }
+    }
+    @keyframes fill-in {
+      from {
+        fill-opacity: 0.42;
+        stroke-opacity: 0.42;
+      }
+    }
+    @keyframes ring-glow {
+      from {
+        opacity: 1;
+        stroke-width: 3;
+      }
+      30% {
+        opacity: 1;
+        stroke-width: 8;
+      }
+      to {
+        opacity: 0;
+        stroke-width: 12;
+      }
+    }
+    @keyframes tick-show {
+      from,
+      75% {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+    @keyframes tick-pop {
+      from {
+        transform: scale(0.2);
       }
     }
     @keyframes swing {
@@ -246,8 +352,14 @@ export class GlassOutline {
 
   private draw(piece: BoardPiece) {
     const quarters = placedQuarters(piece.placement);
+    // Every quarter has the same area, so the mean of their corners is the piece's middle.
+    const points = quarters.flatMap(quarterPoints);
+    const mean = (axis: 0 | 1) =>
+      (points.reduce((sum, p) => sum + p[axis], 0) / points.length) * this.S;
     return {
       index: piece.index,
+      cx: mean(0),
+      cy: mean(1),
       d: shapePath(quarters, this.S),
       lead: edgePath(coverOf([piece.placement]), this.S),
       fill: this.fill(piece.index),
