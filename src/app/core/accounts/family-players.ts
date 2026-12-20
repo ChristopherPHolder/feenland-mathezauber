@@ -97,7 +97,10 @@ export class FamilyPlayers {
           if (!members.has(kid.id)) members.set(kid.id, member(kid, 'child'));
         }
       }
-      if (own) members.set(own.id, member(own, 'adult'));
+      // The grown-up can always play along: the token call makes their player if the lookup
+      // failed, so a failed lookup still shows them, under their account name.
+      const adult = own ?? { id: `me:${user.id}`, name: user.name, avatar: null, colour: null };
+      members.set(adult.id, member(adult, 'adult'));
       this.loaded.set({ userId: user.id, members: [...members.values()] });
     } catch {
       // Offline or the accounts are down: the device's own players still work.

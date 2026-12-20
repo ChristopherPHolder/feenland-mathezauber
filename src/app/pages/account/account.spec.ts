@@ -295,6 +295,24 @@ describe('grown-up pages', () => {
     expect(playerAccounts().signedIn).toEqual([{ token: 'mia-tok', player: miaPlayer, next: '/' }]);
   });
 
+  it('still offers playing along when the own-player lookup fails', async () => {
+    const own = { ...kid('a1', 'Anna', ''), username: null, kind: 'adult', groups: [] };
+    const sent = setUp({
+      ...session,
+      'GET /api/groups': { body: { groups: [] } },
+      'GET /api/me/player': { status: 500, body: { error: 'server_error' } },
+      'POST /api/me/player/token': { body: { token: 'tok', player: own } },
+    });
+    writeRegistry(localStorage, { version: 2, active: null, players: [], trialAvatar: null });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    expect([...page(harness).querySelectorAll('.members .own-name')].map(text)).toEqual(['Anna']);
+    button(harness, 'Play along on this device').click();
+    await flush(harness);
+    expect(calls(sent)).toContain('POST /api/me/player/token');
+    expect(playerAccounts().signedIn.map(({ token }) => token)).toEqual(['tok']);
+  });
+
   it('deletes the account only once the grown-up ticked that it cannot be undone', async () => {
     const sent = setUp({
       ...session,
