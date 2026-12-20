@@ -24,6 +24,7 @@ import {
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -162,6 +163,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
 @Component({
   selector: 'app-mine',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

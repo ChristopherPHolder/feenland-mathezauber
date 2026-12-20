@@ -106,7 +106,7 @@
           <p class="help">{{ t('stumbleHelp') }}</p>
         </fieldset>
         @if (!lesson()) {
-          <div class="races">
+          <div class="races" *appOutsideBook>
             <h2 class="choose-title">{{ t('chooseRace') }}</h2>
             <p class="cups-done">
               <span aria-hidden="true">🏆</span>

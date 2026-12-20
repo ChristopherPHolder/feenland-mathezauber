@@ -24,6 +24,7 @@ import {
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -157,6 +158,7 @@ const IDLE_MS = 6000;
 @Component({
   selector: 'app-clock',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,
