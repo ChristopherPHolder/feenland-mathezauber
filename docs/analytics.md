@@ -21,8 +21,10 @@ Workers Analytics Engine, dataset fun_math_usage (free tier, kept 3 months)
 - `src/app/core/analytics/usage-events.ts` is the schema. The app and the Worker share it, so
   the Worker stores only what is listed there.
 - `UsageAnalytics.start()` runs from `app.config.ts`. Nothing is sent in development, in tests
-  (`isDevMode()`), when the browser sends Global Privacy Control or Do Not Track, or after a
-  parent switches **Anonymous statistics** off in Settings.
+  (`isDevMode()`), when the browser sends Global Privacy Control or Do Not Track, from automated
+  browsers (`navigator.webdriver`, such as Playwright checks), or after a parent switches
+  **Anonymous statistics** off in Settings. The Worker also drops batches from `HeadlessChrome`
+  user agents, so preview checks and agents never show up as visits.
 
 ## What is recorded
 
@@ -61,14 +63,48 @@ counted. It ends with a finish or a loss. Active time counts only while the page
   stored value is the parent's opt-out, `feenland.statistics-off`.
 - Only report setting **changes** made during a visit, never the stored choices.
 - A new event or field goes into `usage-events.ts`, this page, the privacy notice
-  (`pages/privacy/privacy-text.ts`, all four languages) and `scripts/usage-stats.mjs`.
+  (`pages/privacy/privacy-text.ts`, all four languages) and the report in
+  `src/worker/admin/usage-report.ts`, which feeds both the dashboard and `vp run stats`.
 
 ## Reading the numbers
 
+### The private dashboard
+
+`/admin/usage` (issue #591) shows the last 7, 30 or 90 days in Vienna time: highlights in plain
+sentences, visits per day, how far visits get, when they come, every game's outcomes, devices
+and languages, the grown-up accounts' counts, errors and versions. Nothing links to it.
+
+- **Who can see it.** `GET /api/admin/usage` (`src/worker/admin/admin-usage.ts`) answers only a
+  grown-up signed in through Better Auth whose user id is in the `ADMIN_USER_IDS` Worker secret
+  (comma-separated). Everyone else, signed in or not, gets the same `404` as an unknown path.
+  The page carries `noindex`, and the answer is `Cache-Control: private, no-store`.
+- **The token.** The Worker reads Analytics Engine with the `CLOUDFLARE_ANALYTICS_TOKEN`
+  secret. The token stays in the Worker and never reaches the browser. Without it the page says
+  the statistics aren't connected.
+- **Accounts.** The report counts rows in D1 (grown-ups, kids, groups, synced rounds). No
+  names, emails or usernames leave the database.
+- **Your own visits.** The page's **Count visits from this device** switch is the same opt-out
+  as **Anonymous statistics** in Settings. Switch it off on your own devices.
+
+Set it up once:
+
+```sh
+wrangler secret put CLOUDFLARE_ANALYTICS_TOKEN   # the token below
+wrangler secret put ADMIN_USER_IDS               # your grown-up account's user id
+```
+
+The user id is `SELECT id FROM "user" WHERE email = '…'` in the `fun-math-accounts` database
+(`wrangler d1 execute fun-math-accounts --remote --command "…"`). For `vp dev`, put both
+secrets, with `BETTER_AUTH_SECRET`, in the gitignored `.dev.vars`.
+
+### In the terminal
+
 ```sh
 CLOUDFLARE_ANALYTICS_TOKEN=… vp run stats                  # last 7 days
-CLOUDFLARE_ANALYTICS_TOKEN=… node scripts/usage-stats.mjs --days 30
+CLOUDFLARE_ANALYTICS_TOKEN=… vpx scripts/usage-stats.ts --days 30
 ```
+
+It prints the same report as the dashboard, as tables.
 
 The token is a Cloudflare API token with **Account → Account Analytics → Read**, made at
 <https://dash.cloudflare.com/profile/api-tokens>. The wrangler login cannot read this API.
