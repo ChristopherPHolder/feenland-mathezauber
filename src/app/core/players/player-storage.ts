@@ -218,7 +218,7 @@ export function readRegistry(local: Storage | undefined): PlayerRegistry | null 
 }
 
 /** A registry written by a later build than this one: leave it alone. */
-function isNewerRegistry(local: Storage): boolean {
+export function isNewerRegistry(local: Storage): boolean {
   try {
     const version = (JSON.parse(local.getItem(REGISTRY_KEY) ?? 'null') as { version?: unknown })
       ?.version;
@@ -237,7 +237,7 @@ export function writeRegistry(local: Storage | undefined, registry: PlayerRegist
   }
 }
 
-function storageKeys(storage: Storage): string[] {
+export function storageKeys(storage: Storage): string[] {
   const keys: string[] = [];
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);

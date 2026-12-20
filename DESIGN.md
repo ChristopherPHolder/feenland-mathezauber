@@ -1,6 +1,6 @@
 ---
-name: Feenland Mathezauber
-description: A welcoming fairyland of growing math adventures.
+name: Scoluna
+description: A welcoming moonlit world of growing learning adventures, starting with maths.
 colors:
   ink: '#172555'
   ground: '#edf7fb'
@@ -45,7 +45,9 @@ components:
     textColor: '{colors.ink}'
 ---
 
-# Feenland Mathezauber design
+# Scoluna design
+
+The logo, its colours and its rules are in [docs/brand.md](docs/brand.md).
 
 ## Overview
 

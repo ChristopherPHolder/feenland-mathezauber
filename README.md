@@ -1,8 +1,8 @@
-# Feenland Mathezauber
+# Scoluna
 
-[Play Feenland Mathezauber](https://fun-math.chris-holder.workers.dev)
+[Play Scoluna](https://scoluna.com)
 
-A responsive, multilingual fairyland math adventure built with Angular 22. The navigation is Home, a games hub that lists every game and every level, the games themselves, result-driven completion and language Settings. Every game and every level is open from the first visit; nothing is locked behind progress. See [navigation](docs/navigation.md).
+Scoluna is a moonlit world of learning games for children, starting with maths; reading, science and languages can join later. It was called Feenland Mathezauber until December 2026 (see [brand](docs/brand.md)). A responsive, multilingual app built with Angular 22. The navigation is Home, a games hub that lists every game and every level, the games themselves, result-driven completion and language Settings. Every game and every level is open from the first visit; nothing is locked behind progress. See [navigation](docs/navigation.md).
 
 ## Development
 

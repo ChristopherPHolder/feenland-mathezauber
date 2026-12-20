@@ -76,7 +76,7 @@ describe('design tokens', () => {
 
   it('generates styles/tokens.css from tokens.json', () => {
     expect(
-      generated.startsWith('/* Feenland Mathezauber — generated from packages/ui/tokens.json'),
+      generated.startsWith('/* Scoluna — generated from packages/ui/tokens.json'),
     ).toBe(true);
     for (const token of allTokens) {
       expect(generated).toContain(`  --${token.name}: ${valueOf(token)};`);

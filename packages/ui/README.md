@@ -1,6 +1,6 @@
 # @feenland/ui
 
-The Feenland design system: the tokens, the base styles and the dumb components every screen
+The Scoluna design system: the tokens, the base styles and the dumb components every screen
 is built from. The app imports it as `@feenland/ui` (a path in `tsconfig.json`, resolved by
 Vite through `resolve.tsconfigPaths`); it is not published to npm.
 

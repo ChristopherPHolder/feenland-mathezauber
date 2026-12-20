@@ -5,7 +5,7 @@ const en = {
   level: 'Level {n} of {total}',
   allLevels: 'All glass workshop levels',
   story:
-    'Iris the glass fairy makes the windows, mirrors and crystal towers of Feenland. Customers order windows and towers, and you help her make them.',
+    'Iris the glass fairy makes the windows, mirrors and crystal towers of Scoluna. Customers order windows and towers, and you help her make them.',
   tipTitle: 'Iris’s tip',
   tip1: 'Each pane has a twin on the other side of the line, just as far away.',
   tip2: 'The lake shows the picture upside down: the top row turns into the bottom row.',
@@ -240,7 +240,7 @@ const de: Messages = {
   level: 'Level {n} von {total}',
   allLevels: 'Alle Level der Glaswerkstatt',
   story:
-    'Iris, die Glasfee, macht die Fenster, Spiegel und Kristalltürme von Feenland. Kundinnen und Kunden bestellen Fenster und Türme, und du hilfst ihr dabei.',
+    'Iris, die Glasfee, macht die Fenster, Spiegel und Kristalltürme von Scoluna. Kundinnen und Kunden bestellen Fenster und Türme, und du hilfst ihr dabei.',
   tipTitle: 'Iris’ Tipp',
   tip1: 'Jede Scheibe hat einen Zwilling auf der anderen Seite der Linie, genauso weit weg.',
   tip2: 'Der See zeigt das Bild kopfüber: Die oberste Reihe wird zur untersten.',
@@ -474,7 +474,7 @@ const es: Messages = {
   level: 'Nivel {n} de {total}',
   allLevels: 'Todos los niveles del taller de cristal',
   story:
-    'Iris, el hada del cristal, hace las ventanas, los espejos y las torres de cristal de Feenland. Los clientes encargan ventanas y torres, y tú la ayudas.',
+    'Iris, el hada del cristal, hace las ventanas, los espejos y las torres de cristal de Scoluna. Los clientes encargan ventanas y torres, y tú la ayudas.',
   tipTitle: 'El truco de Iris',
   tip1: 'Cada cristal tiene un gemelo al otro lado de la línea, igual de lejos.',
   tip2: 'El lago muestra el dibujo al revés: la fila de arriba pasa a ser la de abajo.',
@@ -706,7 +706,7 @@ const fr: Messages = {
   level: 'Niveau {n} sur {total}',
   allLevels: 'Tous les niveaux de l’atelier de verre',
   story:
-    'Iris, la fée du verre, fabrique les vitraux, les miroirs et les tours de cristal de Feenland. Les clients commandent des vitraux et des tours, et tu l’aides.',
+    'Iris, la fée du verre, fabrique les vitraux, les miroirs et les tours de cristal de Scoluna. Les clients commandent des vitraux et des tours, et tu l’aides.',
   tipTitle: 'L’astuce d’Iris',
   tip1: 'Chaque vitre a une jumelle de l’autre côté de la ligne, aussi loin.',
   tip2: 'Le lac montre l’image à l’envers : la rangée du haut devient celle du bas.',

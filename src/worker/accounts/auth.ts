@@ -5,9 +5,9 @@ import type { D1Database } from './db';
  * Grown-up accounts: Better Auth on the accounts database, mounted at `/api/auth/*` with cookie
  * sessions. Children are not Better Auth users; they sign in with tokens (tokens.ts).
  *
- * The app runs on a `*.workers.dev` host for now, so grown-ups sign in with email and password.
- * Passkeys (`@better-auth/passkey`) and email sign-in links (`magicLink`) join `plugins` once
- * the app has its own domain and an email sender; nothing else here has to change.
+ * Grown-ups sign in with email and password. The app now has its own domain (scoluna.com), so
+ * passkeys (`@better-auth/passkey`) and email sign-in links (`magicLink`) can join `plugins` once
+ * there is an email sender; nothing else here has to change.
  */
 export interface AuthEnv {
   readonly ACCOUNTS: D1Database;
@@ -19,7 +19,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 
 export function createAuth(env: AuthEnv, origin: string, secret: string) {
   return betterAuth({
-    appName: 'Feenland Mathezauber',
+    appName: 'Scoluna',
     database: env.ACCOUNTS,
     secret,
     // The Worker serves the app and the API from one origin; it is whatever host asked.

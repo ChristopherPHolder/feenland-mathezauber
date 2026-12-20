@@ -236,7 +236,7 @@ export class UsageDashboard {
   constructor() {
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     const title = this.document.title;
-    this.document.title = 'Usage · Feenland Mathezauber';
+    this.document.title = 'Usage · Scoluna';
     void this.grownUps.ready();
 
     effect(() => {

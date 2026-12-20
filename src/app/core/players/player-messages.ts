@@ -3,7 +3,7 @@ import { PLAYER_CHIP_MESSAGES } from './player-chip-messages';
 
 const en = {
   ...PLAYER_CHIP_MESSAGES.en,
-  startTitle: 'Welcome to Feenland!',
+  startTitle: 'Welcome to Scoluna!',
   startQuestion: "Who's going on the adventure today?",
   guest: 'Play as a guest',
   guestHelp: 'No account needed. Make your player; your stars stay on this device.',
@@ -72,7 +72,7 @@ export type PlayerMessageKey = keyof typeof en;
 
 const de: Record<PlayerMessageKey, string> = {
   ...PLAYER_CHIP_MESSAGES.de,
-  startTitle: 'Willkommen im Feenland!',
+  startTitle: 'Willkommen in Scoluna!',
   startQuestion: 'Wer geht heute auf Abenteuer?',
   guest: 'Als Gast spielen',
   guestHelp: 'Ohne Konto. Mach dir deine Spielfigur; deine Sterne bleiben auf diesem Gerät.',
@@ -141,7 +141,7 @@ const de: Record<PlayerMessageKey, string> = {
 
 const es: Record<PlayerMessageKey, string> = {
   ...PLAYER_CHIP_MESSAGES.es,
-  startTitle: '¡Te damos la bienvenida a Feenland!',
+  startTitle: '¡Te damos la bienvenida a Scoluna!',
   startQuestion: '¿Quién se va de aventura hoy?',
   guest: 'Jugar como invitado',
   guestHelp: 'Sin cuenta. Crea tu personaje; tus estrellas se quedan en este dispositivo.',
@@ -210,7 +210,7 @@ const es: Record<PlayerMessageKey, string> = {
 
 const fr: Record<PlayerMessageKey, string> = {
   ...PLAYER_CHIP_MESSAGES.fr,
-  startTitle: 'Bienvenue au Feenland !',
+  startTitle: 'Bienvenue à Scoluna !',
   startQuestion: 'Qui part à l’aventure aujourd’hui ?',
   guest: 'Jouer en invité',
   guestHelp: 'Sans compte. Crée ton personnage ; tes étoiles restent sur cet appareil.',

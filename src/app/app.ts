@@ -8,6 +8,7 @@ import {
   computed,
   ElementRef,
   inject,
+  Injector,
   viewChild,
 } from '@angular/core';
 import {
@@ -34,6 +35,9 @@ import { grownUpEntryText } from './core/accounts/grown-up-entry-messages';
 import { warmThree } from './shared/three/warm-three';
 import { LanguagePicker } from './shared/language-picker';
 import { AvatarPicturePipe } from './shared/three/hero/avatar-picture.pipe';
+import { MoveNoticeCard } from './shared/move-notice';
+import { MoveNotice } from './core/site/move-notice';
+import { moveText } from './core/site/move-messages';
 @Component({
   selector: 'app-root',
   imports: [
@@ -45,13 +49,14 @@ import { AvatarPicturePipe } from './shared/three/hero/avatar-picture.pipe';
     RouterLinkActive,
     RouterOutlet,
     Icon,
+    MoveNoticeCard,
   ],
   template: `@if (started()) {
     @if (!focusedGame()) {
       <header class="site-header">
         <a class="wordmark" routerLink="/">
           <img ngSrc="/logo.svg" width="48" height="48" alt="" priority />
-          <span class="brand-name">Feenland <span>Mathezauber</span></span>
+          <span class="brand-name">Scoluna</span>
         </a>
         @if (!startScreen()) {
           <nav [attr.aria-label]="i.t('home')">
@@ -96,6 +101,9 @@ import { AvatarPicturePipe } from './shared/three/hero/avatar-picture.pipe';
       </header>
     }
     <main [class.focused-game]="focusedGame()" #main tabindex="-1">
+      @if (move.visible() && !focusedGame()) {
+        <app-move-notice (closed)="focusMain()" />
+      }
       <router-outlet (activate)="focusMain()" />
       @if (p.saveFailed()) {
         <p class="save-warning" role="status">{{ i.t('saved') }}</p>
@@ -103,8 +111,13 @@ import { AvatarPicturePipe } from './shared/three/hero/avatar-picture.pipe';
     </main>
     @if (!focusedGame()) {
       <footer>
-        Feenland Mathezauber<span>{{ i.t('subtitle') }}</span
+        Scoluna<span>{{ i.t('subtitle') }}</span
         ><a routerLink="/privacy">{{ i.t('privacy') }}</a>
+        @if (move.legacy) {
+          <button class="move-link" type="button" (click)="openMove()">
+            {{ moveLink() }}
+          </button>
+        }
       </footer>
     }
   }`,
@@ -113,6 +126,11 @@ export class App {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
   protected readonly players = inject(Players);
+  /** On the old address, the notice that the app moved to scoluna.com (issue #597). */
+  protected readonly move = inject(MoveNotice);
+  protected readonly moveLink = computed(() => moveText(this.i.locale(), 'footerLink'));
+  private readonly moveCard = viewChild(MoveNoticeCard);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   /** The player chip in the header leads to "Who's playing?" (issue #514). */
   protected readonly chipName = computed(() =>
@@ -183,6 +201,10 @@ export class App {
     // loading scene is ready to show the moment they tap.
     const document = inject(DOCUMENT);
     afterNextRender(() => warmThree(document));
+  }
+  protected openMove() {
+    this.move.open();
+    afterNextRender(() => this.moveCard()?.focus(), { injector: this.injector });
   }
   protected focusMain() {
     this.main()?.nativeElement.focus({ preventScroll: true });

@@ -52,6 +52,6 @@ export class LocaleService {
   }
   private apply() {
     this.document.documentElement.lang = this.locale();
-    this.document.title = 'Feenland Mathezauber';
+    this.document.title = 'Scoluna';
   }
 }

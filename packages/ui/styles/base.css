@@ -1,4 +1,4 @@
-/* Feenland design system base: the reset, type, focus ring, buttons, panels, dialogs and the
+/* Scoluna design system base: the reset, type, focus ring, buttons, panels, dialogs and the
    motion settings every component can rely on. Loaded after tokens.css and before the app's
    own styles.css. Colours, spacing and radii come from the tokens only. */
 :root {

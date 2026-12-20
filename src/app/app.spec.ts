@@ -8,7 +8,7 @@ import { WORLD_CATALOG } from './core/catalog';
 import { worlds } from './game-catalog';
 import { translations, Locale } from './core/messages';
 import { navigate, openRoute } from './testing/route-harness';
-describe('Feenland navigation', () => {
+describe('Scoluna navigation', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
@@ -57,7 +57,7 @@ describe('Feenland navigation', () => {
   });
   it('starts with real zero counts and recommends the first open game', async () => {
     const h = await openRoute('/');
-    expect(h.routeNativeElement?.textContent).toContain('Feenland');
+    expect(h.routeNativeElement?.textContent).toContain('Scoluna');
     expect([...h.routeNativeElement!.querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
       '0',
       '0',
