@@ -19,7 +19,7 @@
       </div>
     </fieldset>
   }
-  <fieldset class="panel">
+  <fieldset *appOutsideBook class="panel">
     <legend>{{ i.t('difficulty') }}</legend>
     <div class="chips">
       @for (option of difficulties; track option.value) {

@@ -14,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, DragonFace, Icon, PaceChooser, RewardBurst, StarRating } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -118,6 +119,7 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
 @Component({
   selector: 'app-dragon-duel',
   imports: [
+    OutsideBook,
     RouterLink,
     GameHeader,
     Icon,
