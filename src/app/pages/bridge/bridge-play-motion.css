@@ -1,0 +1,80 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-chip.urgent .ring {
+    animation: urgent 0.5s ease-in-out infinite alternate;
+  }
+  .banner {
+    animation: banner 2.6s ease-in-out both;
+  }
+  [data-guide='cut'] .nudge:not([disabled]),
+  [data-guide='chomp'] .chomp:not([disabled]),
+  [data-guide='next'] .after-mend .button {
+    animation: tap-me 1.6s ease-in-out infinite;
+  }
+  [data-guide='cut'] .nudge.longer:not([disabled]) {
+    animation-delay: 0.2s;
+  }
+  .gap-ruler.is-reveal {
+    animation: reveal 0.5s ease-out both;
+  }
+  .hint {
+    animation: hint-in 0.3s ease-out both;
+  }
+}
+@keyframes urgent {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tap-me {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+:host-context(.calm-motion) .cloud-chip.urgent .ring,
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .gap-ruler.is-reveal,
+:host-context(.calm-motion) .hint,
+:host-context(.calm-motion) [data-guide] .nudge,
+:host-context(.calm-motion) [data-guide] .chomp,
+:host-context(.calm-motion) [data-guide] .button {
+  animation: none;
+}

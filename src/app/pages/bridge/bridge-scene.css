@@ -1,0 +1,368 @@
+/* The flat river scene. Places come from the component in pixels; this file is paint and motion.
+   Timings arrive as custom properties from bridge-frame, so the picture keeps step with the page. */
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sky {
+  fill: url(#bridge-sky);
+}
+.trunk {
+  fill: #7a5230;
+}
+.tree {
+  fill: #6dbb6a;
+}
+.tree.is-dark {
+  fill: #4f9f5b;
+}
+.bank {
+  fill: #7fc26b;
+}
+.water {
+  fill: url(#bridge-water);
+}
+.ripple {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: scene-ripple 4.5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.9s);
+}
+
+/* The lodge and its lanterns. */
+.lodge-dome {
+  fill: #7a5230;
+  stroke: #4a2f12;
+  stroke-width: 2;
+}
+.lodge-sticks {
+  fill: none;
+  stroke: #b58a55;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.lodge-door {
+  fill: #33200f;
+}
+.lodge-string {
+  fill: none;
+  stroke: #4a2f12;
+  stroke-width: 1;
+}
+.lantern {
+  fill: #8a7a66;
+  stroke: #4a2f12;
+  stroke-width: 0.8;
+}
+.lantern.is-lit {
+  fill: var(--lantern);
+  filter: drop-shadow(0 0 2px var(--lantern));
+}
+
+/* The bridge. */
+.bridge {
+  animation: scene-bridge-in var(--scroll) ease-out both;
+}
+.post {
+  fill: #6b4423;
+}
+.pile {
+  fill: #6b4423;
+}
+.deck-top {
+  fill: #cfa268;
+}
+.deck-face {
+  fill: #9c6b3a;
+  stroke: #5a3a1c;
+  stroke-width: 1;
+}
+.deck-end,
+.piece-cut,
+.log-end {
+  fill: #f3dcae;
+}
+.placed-top {
+  fill: #e2c08a;
+}
+.placed-face {
+  fill: #b98a4e;
+  stroke: #5a3a1c;
+  stroke-width: 1;
+}
+
+/* The hedgehogs walk over once the gap is mended. */
+.hog {
+  transition: transform var(--cross) ease-in-out;
+  transition-delay: var(--late, 0s);
+}
+.hedgehogs.is-over .hog {
+  transform: translateX(var(--walk));
+}
+.hog-spines {
+  fill: #6b4a2e;
+  stroke: #3d2714;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.hog-face {
+  fill: #edd3a8;
+  stroke: #3d2714;
+  stroke-width: 1;
+}
+.hog-nose,
+.hog-eye {
+  fill: #2a1a10;
+}
+.hog-foot {
+  fill: #3d2714;
+}
+
+/* The cut piece: it lies on the log while Benno gnaws, flies to the gap, and lands. */
+.piece-x {
+  animation: scene-piece-x var(--toss) linear var(--gnaw) both;
+}
+.piece-y {
+  animation: scene-piece-y var(--toss) cubic-bezier(0.3, 0, 0.5, 1) var(--gnaw) both;
+}
+.piece-top {
+  fill: #dcb478;
+}
+.piece-face {
+  fill: #a8763f;
+  stroke: #5a3a1c;
+  stroke-width: 1;
+}
+.is-golden .piece-face,
+.is-golden .log {
+  fill: #e0a92a;
+}
+.is-golden .piece-top {
+  fill: #ffd86b;
+}
+/* Too long: it lies on top of the far half, a little askew, then rolls off. */
+.piece.is-long .piece-end {
+  transform: translateY(-28%) rotate(-2.5deg);
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: scene-roll var(--fall) ease-in var(--shown) forwards;
+}
+/* Too short: the hole shows, then it drops into the pond. */
+.piece.is-short .piece-end {
+  animation: scene-drop var(--fall) ease-in var(--shown) forwards;
+}
+.splash ellipse {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scene-splash 0.7s ease-out calc(var(--shown) + var(--fall) * 0.6) both;
+}
+.splash ellipse + ellipse {
+  animation-delay: calc(var(--shown) + var(--fall) * 0.6 + 0.15s);
+}
+
+/* The bench, the log and Benno. */
+.bench-top {
+  fill: #b98a4e;
+}
+.bench-face {
+  fill: #7d5530;
+}
+.cradle {
+  fill: #5f3f20;
+}
+.log {
+  fill: #a8763f;
+  stroke: #5a3a1c;
+  stroke-width: 1.5;
+}
+.log-shine {
+  fill: rgb(255 255 255 / 0.25);
+}
+.benno-tail ellipse {
+  fill: #5a3a22;
+  stroke: #33200f;
+  stroke-width: 1.5;
+}
+.benno-tail path {
+  fill: none;
+  stroke: #3d2714;
+  stroke-width: 1.2;
+}
+.benno-fur {
+  fill: #96633a;
+  stroke: #4a2f12;
+  stroke-width: 2;
+}
+.benno-belly {
+  fill: #f1d9b5;
+}
+.benno-ear {
+  fill: #7a4d2a;
+  stroke: #4a2f12;
+  stroke-width: 1.5;
+}
+.benno-ear-in {
+  fill: #dc9d88;
+}
+.benno-eye,
+.benno-nose {
+  fill: #23150b;
+}
+.benno-glint {
+  fill: #fff;
+}
+.benno-smile {
+  fill: none;
+  stroke: #23150b;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.benno-teeth {
+  fill: #f08a1c;
+  stroke: #7a3d00;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.is-golden .benno-teeth {
+  fill: #ffd64a;
+  filter: drop-shadow(0 0 3px #ffd64a);
+}
+.benno-paw {
+  fill: #7a4d2a;
+  stroke: #4a2f12;
+  stroke-width: 1.5;
+}
+.benno-head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.benno.is-gnawing .benno-head {
+  animation: scene-gnaw calc(var(--gnaw) / 4) ease-in-out 4;
+}
+.benno.is-oops .benno-head {
+  transform: rotate(-7deg);
+}
+
+/* The rain cloud. */
+.cloud {
+  transition: translate 0.4s linear;
+}
+.cloud path {
+  fill: #f4f7fa;
+  stroke: #9aa9b6;
+  stroke-width: 2;
+  transition: fill 0.6s;
+}
+.cloud.is-near path {
+  fill: #8f9dab;
+  stroke: #5f6d7a;
+}
+.rain {
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 9 27;
+  animation: scene-rain 0.6s linear infinite;
+  animation-delay: calc(var(--late) * -0.6s);
+}
+
+@keyframes scene-ripple {
+  to {
+    transform: translateX(10px);
+  }
+}
+@keyframes scene-bridge-in {
+  from {
+    transform: translateX(var(--shift));
+    opacity: 0;
+  }
+}
+@keyframes scene-piece-x {
+  from {
+    transform: translateX(var(--dx));
+  }
+}
+@keyframes scene-piece-y {
+  from {
+    transform: translateY(var(--dy)) scale(var(--sx), var(--sy));
+  }
+  55% {
+    transform: translateY(calc(var(--dy) * 0.35 - var(--lift))) scale(1);
+  }
+}
+@keyframes scene-drop {
+  to {
+    transform: translateY(var(--drop));
+    opacity: 0;
+  }
+}
+@keyframes scene-roll {
+  to {
+    transform: translateY(var(--drop)) rotate(24deg);
+    opacity: 0;
+  }
+}
+@keyframes scene-splash {
+  from {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes scene-gnaw {
+  50% {
+    transform: translateY(7px) rotate(4deg);
+  }
+}
+@keyframes scene-rain {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+/* Calm motion: nothing flies or wobbles; every piece simply lies where it ended up. */
+@media (prefers-reduced-motion: reduce) {
+  .ripple,
+  .bridge,
+  .piece-x,
+  .piece-y,
+  .piece .piece-end,
+  .benno.is-gnawing .benno-head,
+  .rain {
+    animation: none;
+  }
+  .hog,
+  .cloud {
+    transition: none;
+  }
+}
+:host-context(.calm-motion) .ripple,
+:host-context(.calm-motion) .bridge,
+:host-context(.calm-motion) .piece-x,
+:host-context(.calm-motion) .piece-y,
+:host-context(.calm-motion) .piece .piece-end,
+:host-context(.calm-motion) .benno.is-gnawing .benno-head,
+:host-context(.calm-motion) .rain {
+  animation: none;
+}
+:host-context(.calm-motion) .hog,
+:host-context(.calm-motion) .cloud {
+  transition: none;
+}
