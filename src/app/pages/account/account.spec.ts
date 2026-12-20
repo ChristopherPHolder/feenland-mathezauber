@@ -273,6 +273,28 @@ describe('grown-up pages', () => {
     expect(calls(sent)).toContain('POST /api/me/player/token');
   });
 
+  it("plays as a child of the grown-up's family straight from the account home", async () => {
+    const own = { ...kid('a1', 'Anna', ''), username: null, kind: 'adult', groups: [] };
+    const family = { ...classroom, id: 'f1', kind: 'family', name: 'The Holders', kids: [mia] };
+    const miaPlayer = { ...mia, kind: 'child', groups: [] };
+    const sent = setUp({
+      ...session,
+      'GET /api/groups': { body: { groups: [family, classroom] } },
+      'GET /api/me/player': { body: own },
+      'POST /api/kids/k1/token': { body: { token: 'mia-tok', player: miaPlayer } },
+    });
+    writeRegistry(localStorage, { version: 2, active: null, players: [], trialAvatar: null });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    const names = [...page(harness).querySelectorAll('.members .own-name')].map(text);
+    // Family children and the grown-up; a classroom's pupils stay off the grown-up's device.
+    expect(names).toEqual(['Mia', 'Anna']);
+    button(harness, 'Play as Mia').click();
+    await flush(harness);
+    expect(calls(sent)).toContain('POST /api/kids/k1/token');
+    expect(playerAccounts().signedIn).toEqual([{ token: 'mia-tok', player: miaPlayer, next: '/' }]);
+  });
+
   it('deletes the account only once the grown-up ticked that it cannot be undone', async () => {
     const sent = setUp({
       ...session,

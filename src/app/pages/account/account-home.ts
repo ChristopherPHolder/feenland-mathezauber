@@ -3,12 +3,12 @@ import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Avatar, Icon } from '@feenland/ui';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
+import { type FamilyMember, FamilyPlayers } from '../../core/accounts/family-players';
 import { GrownUps } from '../../core/accounts/grown-ups';
 import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { LocaleService } from '../../core/locale';
-import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { Players } from '../../core/players/players';
-import { avatarLook, defaultAvatar } from '../../core/players/player-colours';
+import { defaultAvatar } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
 import { ConfirmDialog } from './confirm-dialog';
@@ -23,30 +23,43 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
   imports: [AvatarPicturePipe, Avatar, ConfirmDialog, FormField, FormRoot, Icon, RouterLink],
   template: `<h1>{{ t('homeTitle', { name: grownUps.user()?.name ?? '' }) }}</h1>
     <section class="panel" aria-labelledby="own-title">
-      <h2 id="own-title">{{ t('ownPlayerTitle') }}</h2>
-      <div class="own">
-        @if (ownPlayer.value(); as player) {
-          <ui-avatar
-            [spec]="look(player.avatar)"
-            [picture]="(look(player.avatar) | avatarPicture)()"
-          />
-          <div>
-            <p class="own-name">{{ player.name }}</p>
-            <p class="help">{{ t('ownPlayerHelp') }}</p>
-          </div>
-        } @else {
-          <p class="help">{{ t('ownPlayerHelp') }}</p>
-        }
-      </div>
+      <h2 id="own-title">{{ t('playTitle') }}</h2>
+      <p class="help">{{ t('playHelp') }}</p>
+      @if (family.members().length) {
+        <ul class="members">
+          @for (member of family.members(); track member.id) {
+            <li class="own">
+              <ui-avatar [spec]="member.avatar" [picture]="(member.avatar | avatarPicture)()" />
+              <div class="who">
+                <p class="own-name">{{ member.name }}</p>
+                @if (member.kind === 'adult') {
+                  <p class="help">{{ t('ownPlayerHelp') }}</p>
+                }
+              </div>
+              @if (players.current()?.id === member.id) {
+                <p class="note" role="status">{{ t('playingNow') }}</p>
+              } @else {
+                <button
+                  type="button"
+                  class="button primary small"
+                  [disabled]="busy()"
+                  (click)="play(member)"
+                >
+                  {{
+                    member.kind === 'adult'
+                      ? t('playAlong')
+                      : t('playAsName', { name: member.name })
+                  }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (loadingFamily()) {
+        <p class="loading" role="status">{{ t('loading') }}</p>
+      }
       @if (ownFailure(); as failure) {
         <p class="alert" role="alert">{{ t(failure) }}</p>
-      }
-      @if (playingHere()) {
-        <p class="note" role="status">{{ t('playingHere') }}</p>
-      } @else {
-        <button type="button" class="button primary" (click)="playAlong()">
-          {{ t('playAlong') }}
-        </button>
       }
     </section>
 
@@ -261,15 +274,25 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
     .join button {
       margin-bottom: var(--space-roomy);
     }
+    .members {
+      display: grid;
+      gap: var(--space-medium);
+      margin: var(--space-medium) 0 0;
+      padding: 0;
+      list-style: none;
+    }
     .own {
       display: flex;
-      gap: var(--space-medium);
+      flex-wrap: wrap;
+      gap: var(--space-compact) var(--space-medium);
       align-items: center;
-      margin-bottom: var(--space-medium);
+    }
+    .who {
+      flex: 1 1 180px;
     }
     .own ui-avatar {
       flex: none;
-      width: 84px;
+      width: 72px;
       border-radius: 50%;
       background: var(--paper);
     }
@@ -287,13 +310,9 @@ export class AccountHome {
   protected readonly grownUps = inject(GrownUps);
   private readonly api = inject(GrownUpApi);
   private readonly router = inject(Router);
-  private readonly accounts = inject(PlayerAccounts);
-  private readonly players = inject(Players);
+  protected readonly players = inject(Players);
   private readonly locale = inject(LocaleService);
   protected readonly errorKey = errorMessage;
-  protected look(avatar: unknown) {
-    return avatarLook(avatar, 'blue');
-  }
   protected readonly guestAvatar = defaultAvatar;
 
   protected readonly groups = loadable({ loader: () => this.api.groups() });
@@ -304,10 +323,10 @@ export class AccountHome {
       this.deviceGuests().map((guest) => guest.name),
     ),
   );
-  protected readonly ownPlayer = loadable({ loader: () => this.api.ownPlayer() });
-  protected readonly playingHere = computed(
-    () => !!this.ownPlayer.value() && this.players.current()?.id === this.ownPlayer.value()?.id,
-  );
+  /** The grown-up's own player and every child of their families, to play as on this device. */
+  protected readonly family = inject(FamilyPlayers);
+  protected readonly loadingFamily = signal(true);
+  protected readonly busy = signal(false);
   protected readonly ownFailure = signal<ReturnType<typeof errorMessage> | null>(null);
   protected readonly deleteFailure = signal<ReturnType<typeof errorMessage> | null>(null);
   protected readonly joinError = signal<ReturnType<typeof errorMessage> | 'joinRequired' | null>(
@@ -337,15 +356,17 @@ export class AccountHome {
     },
   );
 
-  protected async playAlong() {
+  constructor() {
+    void this.family.refresh().finally(() => this.loadingFamily.set(false));
+  }
+
+  /** Signs the member in on this device; the app restarts on the home page, playing as them. */
+  protected async play(member: FamilyMember) {
     this.ownFailure.set(null);
-    try {
-      const signedIn = await this.api.ownPlayerToken(this.t('ownPlayerTitle'));
-      // The app restarts on the home page, playing as the grown-up's own player.
-      await this.accounts.signIn(signedIn.token, signedIn.player, '/');
-    } catch (error) {
-      this.ownFailure.set(errorMessage(error));
-    }
+    this.busy.set(true);
+    const outcome = await this.family.playAs(member.id, this.t('thisDevice'), '/');
+    this.busy.set(false);
+    if (outcome !== 'ok') this.ownFailure.set(outcome === 'offline' ? 'errOffline' : 'errGeneric');
   }
 
   protected async deleteAccount() {

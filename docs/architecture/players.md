@@ -130,6 +130,17 @@ so they are 0). Linked players queue it in their device key (at most 300 waiting
 with the next push as `POST /api/players/me/events`; the server counts a resent round once. It
 is not the anonymous usage statistics and never shares an id with them.
 
+### A signed-in grown-up's family
+
+While a grown-up is signed in on the device (Better Auth cookie), `FamilyPlayers`
+(`core/accounts/family-players.ts`, #602) loads their groups and their own player. "Who's
+playing?" then also shows every child of their **families** (not classrooms) who is not a player
+on the device yet, marked "In your family", and it replaces the welcome screen when the device has
+no players. One tap asks for a token (`POST /api/kids/:id/token`, or `/api/me/player/token` for
+the grown-up) and signs that player in as above, with no login. A family child whose token on the
+device is gone is signed in the same way instead of being sent to the kid login. The account home
+lists the same players under "Who plays on this device?".
+
 ### Classroom devices
 
 A device a grown-up set up for a class (see accounts.md, "Classroom devices in the app") keeps
