@@ -58,9 +58,21 @@ export function browserFamily(userAgent: string | null): string {
   return 'other';
 }
 
-/** Headless Chrome (screenshot and check scripts) says so in its user agent. */
-export function isHeadless(userAgent: string | null): boolean {
-  return /HeadlessChrome\//.test(userAgent ?? '');
+/**
+ * The hosts whose events count: the live site only. Local servers (`vp dev`, `vp preview`,
+ * `wrangler dev`) and Cloudflare's preview URLs are test runs. A new domain for the app must be
+ * added here, or its visits are dropped.
+ */
+export const USAGE_HOSTS: ReadonlySet<string> = new Set(['fun-math.chris-holder.workers.dev']);
+
+/**
+ * A request from a test run rather than a player: Headless Chrome (screenshot and check
+ * scripts), an Electron app's built-in browser (the T3 Code and Claude previews agents check
+ * with), or no browser at all (curl, Node). Every real browser's user agent starts `Mozilla/`.
+ */
+export function isTestRun(userAgent: string | null): boolean {
+  const agent = userAgent ?? '';
+  return !agent.startsWith('Mozilla/') || /HeadlessChrome\/|Electron\//.test(agent);
 }
 
 /**
@@ -101,8 +113,10 @@ export async function handleEvents(request: CloudflareRequest, env: Env): Promis
     batch = null;
   }
   if (!batch) return new Response(null, { status: 400 });
-  // Headless browsers are test runs, not players: accept the batch and keep nothing.
-  if (isHeadless(request.headers.get('User-Agent'))) return new Response(null, { status: 204 });
+  // Test runs are not players: accept the batch and keep nothing (AGENTS.md, docs/analytics.md).
+  const testRun =
+    !USAGE_HOSTS.has(new URL(request.url).hostname) || isTestRun(request.headers.get('User-Agent'));
+  if (testRun) return new Response(null, { status: 204 });
   const country = typeof request.cf?.country === 'string' ? request.cf.country : '';
   const browser = browserFamily(request.headers.get('User-Agent'));
   for (const point of dataPoints(batch, country, browser)) env.USAGE?.writeDataPoint(point);
