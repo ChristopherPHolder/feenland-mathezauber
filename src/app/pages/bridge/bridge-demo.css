@@ -200,7 +200,7 @@
   fill: #e0bc92;
 }
 .teeth {
-  fill: #fffdf5;
+  fill: var(--cream);
   stroke: #b9a47f;
   stroke-width: 0.6;
 }

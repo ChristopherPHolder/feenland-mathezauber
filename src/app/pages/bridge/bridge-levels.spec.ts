@@ -21,6 +21,7 @@ import {
   rulerNumber,
   RULERS,
   slipOf,
+  rulerTail,
   startCut,
   stepsFor,
   taskKey,
@@ -181,11 +182,7 @@ describe('bridge levels', () => {
       for (let round = 0; round < 300; round++) {
         const tasks = createRound(stage, random);
         expect(tasks).toHaveLength(ROUND_LENGTH);
-        // Level 3's long last gap draws from four lengths the gaps before it may have used up,
-        // so there one repeat can slip through (to be fixed in bridge-levels).
-        expect(new Set(tasks.map(taskKey)).size).toBeGreaterThanOrEqual(
-          stage.stage === 3 ? ROUND_LENGTH - 1 : ROUND_LENGTH,
-        );
+        expect(new Set(tasks.map(taskKey)).size).toBe(ROUND_LENGTH);
         for (const task of tasks) {
           const ruler = RULERS[task.ruler];
           const from = task.tell.kind === 'ruler' ? task.tell.from : 0;
@@ -197,6 +194,9 @@ describe('bridge levels', () => {
           expect(task.gapAt + task.placed + task.length).toBeLessThanOrEqual(ruler.span);
           // The far mark of an off-zero ruler is still on the log's ruler, so it can be cut.
           expect(from + task.length).toBeLessThanOrEqual(ruler.span);
+          // A ruler across the gap shows past the gap's far end, or its last number is the answer.
+          if (task.tell.kind === 'ruler' || task.tell.kind === 'eye')
+            expect(task.gapAt + task.length + rulerTail(ruler)).toBeLessThanOrEqual(ruler.span);
           expect(judge(task, task.length)).toBe('fit');
           expect(judge(task, 0)).toBe('short');
           // The cut mark never starts on the answer.

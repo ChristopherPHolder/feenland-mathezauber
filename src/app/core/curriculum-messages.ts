@@ -551,7 +551,7 @@ export const curriculumEn = {
   garden12Help:
     'Riddles on the whole square: 3 rows above 74, the number after 40, the end of row 8.',
   garden13: 'Garden master',
-  garden13Help: 'Riddles, ways and big cut-outs in turn. Three stars to master it.',  // Beaver Bridge
+  garden13Help: 'Riddles, ways and big cut-outs in turn. Three stars to master it.', // Beaver Bridge
   bridgeChapter: 'Beaver Bridge',
   bridgeChapterHelp:
     'Benno the beaver mends the bridge: measure each gap and cut the log to fit, in centimetres, decimetres, metres and millimetres.',
@@ -560,13 +560,16 @@ export const curriculumEn = {
   bridgeUnits: 'Units',
   bridgeBuild: 'Master builder',
   bridge1: 'Centimetres',
-  bridge1Help: 'A ruler lies across the gap from 0. Read how wide it is and cut the log, up to 9 cm.',
+  bridge1Help:
+    'A ruler lies across the gap from 0. Read how wide it is and cut the log, up to 9 cm.',
   bridge2: 'Longer logs',
   bridge2Help: 'Wider gaps on a longer ruler, up to 20 cm.',
   bridge3: 'Count the marks',
-  bridge3Help: 'The ruler only shows 5, 10, 15 and 20. Count the little marks from the last number.',
+  bridge3Help:
+    'The ruler only shows 5, 10, 15 and 20. Count the little marks from the last number.',
   bridge4: 'Not from zero',
-  bridge4Help: 'The ruler does not start at 0 at the gap. Count the steps from where the gap begins.',
+  bridge4Help:
+    'The ruler does not start at 0 at the gap. Count the steps from where the gap begins.',
   bridge5: 'Decimetres',
   bridge5Help: '1 dm is 10 cm. The sign says 1 dm 4 cm: cut the log at 14 cm.',
   bridge6: 'Metres',
@@ -1136,7 +1139,7 @@ export const curriculumDe: CurriculumMessages = {
   garden12: 'Zahlenrätsel',
   garden12Help: 'Rätsel im ganzen Feld: 3 Zeilen über 74, die Zahl nach 40, das Ende von Zeile 8.',
   garden13: 'Gartenmeister',
-  garden13Help: 'Rätsel, Wege und große Ausschnitte im Wechsel. Drei Sterne zum Meistern.',  // Die Biberbrücke
+  garden13Help: 'Rätsel, Wege und große Ausschnitte im Wechsel. Drei Sterne zum Meistern.', // Die Biberbrücke
   bridgeChapter: 'Die Biberbrücke',
   bridgeChapterHelp:
     'Biber Benno flickt die Brücke: Miss jede Lücke und nage den Stamm passend ab, in Zentimetern, Dezimetern, Metern und Millimetern.',
@@ -1164,7 +1167,8 @@ export const curriculumDe: CurriculumMessages = {
   bridge8: 'Der Rest',
   bridge8Help: 'In der Lücke liegt schon ein Stück. Wie lang ist das Stück, das noch fehlt?',
   bridge9: 'Nach Augenmaß',
-  bridge9Help: 'Kein Lineal an der Lücke: Schätze mit den Augen. Ein Zentimeter daneben passt noch.',
+  bridge9Help:
+    'Kein Lineal an der Lücke: Schätze mit den Augen. Ein Zentimeter daneben passt noch.',
   bridge10: 'Andere Einheiten',
   bridge10Help:
     'Schild und Lineal zeigen verschiedene Einheiten, wie 30 mm an einem Zentimeter-Lineal.',
@@ -1737,8 +1741,7 @@ export const curriculumEs: CurriculumMessages = {
   bridge2: 'Troncos más largos',
   bridge2Help: 'Huecos más anchos en una regla más larga, hasta 20 cm.',
   bridge3: 'Cuenta las rayas',
-  bridge3Help:
-    'La regla solo muestra 5, 10, 15 y 20. Cuenta las rayitas desde el último número.',
+  bridge3Help: 'La regla solo muestra 5, 10, 15 y 20. Cuenta las rayitas desde el último número.',
   bridge4: 'No desde el cero',
   bridge4Help:
     'La regla no empieza en 0 en el hueco. Cuenta los pasos desde donde empieza el hueco.',
@@ -2343,8 +2346,7 @@ export const curriculumFr: CurriculumMessages = {
   bridge5: 'Décimètres',
   bridge5Help: '1 dm, c’est 10 cm. Le panneau dit 1 dm 4 cm : coupe le tronc à 14 cm.',
   bridge6: 'Mètres',
-  bridge6Help:
-    '1 m, c’est 100 cm. Le panneau dit 1 m 30 cm : trouve 130 cm sur le mètre ruban.',
+  bridge6Help: '1 m, c’est 100 cm. Le panneau dit 1 m 30 cm : trouve 130 cm sur le mètre ruban.',
   bridge7: 'Millimètres',
   bridge7Help: '1 cm, c’est 10 mm. Lis les petits traits : 2 cm 4 mm, c’est 24 mm.',
   bridge8: 'Le reste',
@@ -2355,5 +2357,6 @@ export const curriculumFr: CurriculumMessages = {
   bridge10Help:
     'Le panneau et la règle n’ont pas la même unité, comme 30 mm sur une règle en centimètres.',
   bridge11: 'Maître bâtisseur',
-  bridge11Help: 'Règles, panneaux et les quatre unités tour à tour. Trois étoiles pour le maîtriser.',
+  bridge11Help:
+    'Règles, panneaux et les quatre unités tour à tour. Trois étoiles pour le maîtriser.',
 };

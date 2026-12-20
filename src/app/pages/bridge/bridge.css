@@ -315,7 +315,7 @@
     gap: 6px;
   }
   .intro-demo {
-    max-width: 260px;
+    max-width: 330px;
   }
   .pace {
     margin-top: 4px;
@@ -337,6 +337,39 @@
   }
   :host {
     padding-bottom: 6px;
+  }
+  /* The finished bridge and its stars share one phone screen. */
+  .outcome {
+    gap: 10px;
+  }
+  .bridge-card {
+    padding: 10px 14px;
+  }
+  .gap-lines {
+    gap: 2px;
+  }
+  .gap-lines li {
+    font-size: 15px;
+    padding-bottom: 2px;
+  }
+  .star {
+    width: 42px;
+    height: 42px;
+  }
+  .stars {
+    margin-bottom: 4px;
+  }
+  .tiles {
+    margin: 6px 0;
+  }
+  .tiles li {
+    padding: 5px 4px;
+  }
+  .tiles strong {
+    font-size: 22px;
+  }
+  .outcome-actions {
+    margin-top: 8px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

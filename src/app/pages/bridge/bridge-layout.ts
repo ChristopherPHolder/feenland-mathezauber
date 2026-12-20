@@ -40,6 +40,8 @@ export const PIECE = { y: DECK.top - DECK.radius, z: (DECK.front + DECK.back) / 
 export const GAP_RULER = { y: DECK.top, z: DECK.front } as const;
 /** The foot of the sign over the gap: the top of the signpost that stands in the river. */
 export const SIGN = { y: 2.4, z: PIECE.z } as const;
+/** The share of spare height that goes above the scene (the rest below). */
+const SKY_SHARE = 0.7;
 /** How far the scene reaches left and right of the middle at the log, in world units. */
 const HALF_WIDTH = RULER_WIDTH / 2 + 0.6;
 
@@ -137,7 +139,9 @@ export function viewFor(
     }
     view = { ...view, distance: far };
     const at = shown(view);
-    const off = (at.top + at.bottom) / 2 - (pad.top + h - pad.bottom) / 2;
+    // Spare height goes mostly above, to the sky (the cloud, the reward card), not to the water.
+    const spare = Math.max(0, h - pad.bottom - pad.top - (at.bottom - at.top));
+    const off = at.top - (pad.top + spare * SKY_SHARE);
     const perUnit = (h / (2 * HALF_FOV * view.distance)) * COS;
     view = { ...view, y: view.y - off / perUnit };
   }

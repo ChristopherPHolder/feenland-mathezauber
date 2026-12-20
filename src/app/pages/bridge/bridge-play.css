@@ -156,7 +156,9 @@
   --burst-cheer: var(--amber-ink);
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  /* Tall enough for sky over the bridge, where the rain cloud and the reward card go. */
+  aspect-ratio: 1;
+  max-block-size: 46dvh;
   border-radius: var(--radius-panel);
   background: linear-gradient(#bfe6f5, #dff3e6 55%, #8fcfe0);
   box-shadow: var(--shadow-panel);
@@ -341,10 +343,11 @@
   outline-offset: 2px;
 }
 
-/* Tablets upright: a little more sky. */
+/* Tablets upright: the river takes most of the page. */
 @media (min-width: 600px) and (orientation: portrait) {
   .board {
-    aspect-ratio: 3 / 2;
+    aspect-ratio: 10 / 9;
+    max-block-size: 62dvh;
   }
 }
 /* Wide and tall: the river fills the room over one low row of controls, whose height is fixed
@@ -362,20 +365,31 @@
   }
   .board {
     aspect-ratio: auto;
+    max-block-size: none;
     min-height: 240px;
   }
   .controls {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+    grid-template-rows: auto auto;
+    align-content: center;
     align-items: center;
     column-gap: 20px;
-    block-size: 132px;
+    row-gap: 6px;
+    block-size: 156px;
     box-sizing: border-box;
   }
-  .says {
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+  .cut-row,
+  .after-mend {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .hint {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 6px 12px;
+    font-size: 15px;
+    line-height: 1.3;
   }
 }
 /* A phone on its side: the river on the left, the controls beside it, everything compact. */
@@ -394,6 +408,7 @@
   }
   .board {
     aspect-ratio: auto;
+    max-block-size: none;
   }
   .controls {
     gap: 6px;
@@ -446,6 +461,8 @@
     display: none;
   }
   .status {
+    /* Room for two lines, so a longer question does not push the buttons down. */
+    min-block-size: 2.7em;
     font-size: 16px;
   }
   .slots {

@@ -360,11 +360,6 @@
             {{ statusText() }}
           </p>
           <p class="sr-only">{{ sceneText() }}</p>
-          @if (hintText(); as hint) {
-            <p class="hint" role="alert">
-              <strong>{{ t('hintLead') }}</strong> {{ hint }}
-            </p>
-          }
         </div>
         @if (round().mended) {
           <div class="after-mend">
@@ -404,6 +399,12 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
             </button>
           </div>
+        }
+        <!-- Under the buttons, so they stay put under the child's finger when a hint comes. -->
+        @if (hintText(); as hint) {
+          <p class="hint" role="alert">
+            <strong>{{ t('hintLead') }}</strong> {{ hint }}
+          </p>
         }
       </div>
     </div>

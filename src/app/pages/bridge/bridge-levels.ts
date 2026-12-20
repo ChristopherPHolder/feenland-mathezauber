@@ -44,19 +44,91 @@ export interface Ruler {
 }
 
 export const RULERS: Readonly<Record<RulerId, Ruler>> = {
-  cm10: { id: 'cm10', step: 10, span: 10, numberEvery: 1, numbers: 'cm', longEvery: 5, midEvery: 0, band: null },
-  cm15: { id: 'cm15', step: 10, span: 15, numberEvery: 1, numbers: 'cm', longEvery: 5, midEvery: 0, band: null },
-  cm20: { id: 'cm20', step: 10, span: 20, numberEvery: 1, numbers: 'cm', longEvery: 5, midEvery: 0, band: null },
+  cm10: {
+    id: 'cm10',
+    step: 10,
+    span: 10,
+    numberEvery: 1,
+    numbers: 'cm',
+    longEvery: 5,
+    midEvery: 0,
+    band: null,
+  },
+  cm15: {
+    id: 'cm15',
+    step: 10,
+    span: 15,
+    numberEvery: 1,
+    numbers: 'cm',
+    longEvery: 5,
+    midEvery: 0,
+    band: null,
+  },
+  cm20: {
+    id: 'cm20',
+    step: 10,
+    span: 20,
+    numberEvery: 1,
+    numbers: 'cm',
+    longEvery: 5,
+    midEvery: 0,
+    band: null,
+  },
   /** Numbers only at the fives: the marks between them have to be counted. */
-  cm20fives: { id: 'cm20fives', step: 10, span: 20, numberEvery: 5, numbers: 'cm', longEvery: 5, midEvery: 0, band: null },
+  cm20fives: {
+    id: 'cm20fives',
+    step: 10,
+    span: 20,
+    numberEvery: 5,
+    numbers: 'cm',
+    longEvery: 5,
+    midEvery: 0,
+    band: null,
+  },
   /** Three decimetres, each its own band. */
-  cm30: { id: 'cm30', step: 10, span: 30, numberEvery: 5, numbers: 'cm', longEvery: 5, midEvery: 0, band: { every: 10, unit: 'dm' } },
+  cm30: {
+    id: 'cm30',
+    step: 10,
+    span: 30,
+    numberEvery: 5,
+    numbers: 'cm',
+    longEvery: 5,
+    midEvery: 0,
+    band: { every: 10, unit: 'dm' },
+  },
   /** Five centimetres with every millimetre marked. */
-  mm50: { id: 'mm50', step: 1, span: 50, numberEvery: 10, numbers: 'cm', longEvery: 10, midEvery: 5, band: null },
+  mm50: {
+    id: 'mm50',
+    step: 1,
+    span: 50,
+    numberEvery: 10,
+    numbers: 'cm',
+    longEvery: 10,
+    midEvery: 5,
+    band: null,
+  },
   /** Two metres of measuring tape in steps of 10 cm, numbered in centimetres all the way. */
-  tape: { id: 'tape', step: 100, span: 20, numberEvery: 1, numbers: 'cm', longEvery: 5, midEvery: 0, band: { every: 10, unit: 'm' } },
+  tape: {
+    id: 'tape',
+    step: 100,
+    span: 20,
+    numberEvery: 1,
+    numbers: 'cm',
+    longEvery: 5,
+    midEvery: 0,
+    band: { every: 10, unit: 'm' },
+  },
   /** The same tape with a flag at each metre and the centimetres starting again after it. */
-  tapeM: { id: 'tapeM', step: 100, span: 20, numberEvery: 1, numbers: 'restart', longEvery: 5, midEvery: 0, band: { every: 10, unit: 'm' } },
+  tapeM: {
+    id: 'tapeM',
+    step: 100,
+    span: 20,
+    numberEvery: 1,
+    numbers: 'restart',
+    longEvery: 5,
+    midEvery: 0,
+    band: { every: 10, unit: 'm' },
+  },
 };
 
 /** The number printed at a step, or null where the ruler shows only a mark. */
@@ -184,22 +256,27 @@ export const ROUND_LENGTH = GAPS + 1;
 /** Three first-try cuts in a row: Benno's teeth glow gold and points double until a slip. */
 export const GOLDEN_STREAK = 3;
 
-/** Where the gap's left post goes: anywhere it fits, but not under the ruler's zero if it can be elsewhere. */
-function placeGap(random: Random, ruler: Ruler, width: number, least = 1): number {
-  const most = ruler.span - width;
-  return most <= 0 ? 0 : randomInt(random, Math.min(least, most), most);
+/**
+ * How much of a ruler laid across a gap shows past the gap's far end, in steps. Without it the
+ * ruler's last number would be the answer.
+ */
+export function rulerTail(ruler: Ruler): number {
+  return Math.max(1, Math.round(ruler.span / 10));
 }
 
-function rulerTask(
-  random: Random,
-  id: RulerId,
-  length: number,
-  rule: Rule,
-  from = 0,
-): Task {
+/**
+ * Where the gap's left post goes: anywhere it fits with `tail` steps of room after it, but not
+ * under the ruler's zero if it can be elsewhere.
+ */
+function placeGap(random: Random, ruler: Ruler, width: number, least = 1, tail = 0): number {
+  const most = Math.max(0, ruler.span - width - tail);
+  return randomInt(random, Math.min(least, most), most);
+}
+
+function rulerTask(random: Random, id: RulerId, length: number, rule: Rule, from = 0): Task {
   const ruler = RULERS[id];
   // The ruler across the gap starts at its own zero, so it needs `from` steps of room on the left.
-  const gapAt = placeGap(random, ruler, length, Math.max(1, from));
+  const gapAt = placeGap(random, ruler, length, Math.max(1, from), rulerTail(ruler));
   return { ruler: id, length, gapAt, placed: 0, tell: { kind: 'ruler', from }, tolerance: 0, rule };
 }
 
@@ -229,21 +306,22 @@ function firstRuler(random: Random, index: number): Task {
 
 /** Level 2: longer logs, up to 20 cm. */
 function longRuler(random: Random, index: number): Task {
-  const length = index === GAPS ? randomInt(random, 18, 19) : randomInt(random, 6, 17);
+  const length = index === GAPS ? randomInt(random, 16, 17) : randomInt(random, 6, 15);
   return rulerTask(random, 'cm20', length, 'read');
 }
 
 /** Level 3: numbers only at the fives, so the marks have to be counted. */
 function countMarks(random: Random, index: number): Task {
-  const lengths = Array.from({ length: 17 }, (_, n) => n + 3).filter((n) => n % 5 !== 0);
-  const length = index === GAPS ? pick(random, [16, 17, 18, 19]) : pick(random, lengths);
+  const lengths = Array.from({ length: 12 }, (_, n) => n + 3).filter((n) => n % 5 !== 0);
+  const length = index === GAPS ? pick(random, [16, 17]) : pick(random, lengths);
   return rulerTask(random, 'cm20fives', length, 'marks');
 }
 
 /** Level 4: the ruler across the gap does not start at 0. */
 function offRuler(random: Random, index: number): Task {
-  const length = index === GAPS ? randomInt(random, 8, 10) : randomInt(random, 3, 8);
-  const from = randomInt(random, 1, Math.min(5, 15 - length - 1));
+  const length = index === GAPS ? randomInt(random, 8, 9) : randomInt(random, 3, 7);
+  // Room for the ruler's own start before the gap and for its tail after it.
+  const from = randomInt(random, 1, Math.min(5, 15 - length - rulerTail(RULERS.cm15)));
   return rulerTask(random, 'cm15', length, 'zero', from);
 }
 
@@ -252,16 +330,17 @@ function decimetres(random: Random, index: number): Task {
   const length =
     index === GAPS
       ? randomInt(random, 25, 29)
-      : index % 3 === 0
-        ? pick(random, [10, 20])
+      : index === 3
+        ? // "2 dm", never "1 dm": the hint's rule (1 dm is 10 cm) must not be the answer.
+          20
         : pick(random, [11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24]);
   return signTask(random, 'cm30', length, ['dm', 'cm'], 'dm');
 }
 
 /** Level 6: metres on the measuring tape, in steps of 10 cm. */
 function metres(random: Random, index: number): Task {
-  const length =
-    index === GAPS ? pick(random, [18, 19]) : index === 0 ? 10 : randomInt(random, 11, 17);
+  // Never a bare "1 m": the hint's rule (1 m is 100 cm) must not be the answer.
+  const length = index === GAPS ? pick(random, [18, 19]) : randomInt(random, 11, 17);
   return signTask(random, 'tape', length, ['m', 'cm'], 'm');
 }
 
@@ -280,7 +359,7 @@ function millimetres(random: Random, index: number): Task {
 /** Level 8: a piece already lies in the gap. Cut the rest. */
 function restOfGap(random: Random, index: number): Task {
   const ruler = RULERS.cm20;
-  const whole = index === GAPS ? randomInt(random, 17, 20) : randomInt(random, 9, 16);
+  const whole = index === GAPS ? randomInt(random, 17, 19) : randomInt(random, 9, 16);
   const placed = randomInt(random, 3, whole - 3);
   return {
     ruler: 'cm20',
@@ -304,7 +383,7 @@ function byEye(random: Random, index: number): Task {
   return {
     ruler: 'cm15',
     length,
-    gapAt: placeGap(random, ruler, length, 2),
+    gapAt: placeGap(random, ruler, length, 2, rulerTail(ruler)),
     placed: 0,
     tell: { kind: 'eye' },
     tolerance: 1,
@@ -326,7 +405,7 @@ function otherUnits(random: Random, index: number): Task {
       return signTask(random, 'cm30', randomInt(random, 11, 29), ['dm', 'cm'], 'dm');
     default:
       // "4 cm" on the millimetre ruler, where every little mark is a step.
-      return signTask(random, 'mm50', 10 * randomInt(random, 1, 4), ['cm'], 'mm');
+      return signTask(random, 'mm50', 10 * randomInt(random, 2, 4), ['cm'], 'mm');
   }
 }
 
@@ -354,17 +433,87 @@ export interface BridgeStage {
 }
 
 export const bridgeStages: readonly BridgeStage[] = [
-  { stage: 1, group: 'bridgeCm', example: '0 → 7 = 7 cm', masteryStars: 2, demo: 'read', make: firstRuler },
-  { stage: 2, group: 'bridgeCm', example: '0 → 16 = 16 cm', masteryStars: 2, demo: 'read', make: longRuler },
-  { stage: 3, group: 'bridgeCm', example: '10 + 3 = 13 cm', masteryStars: 2, demo: 'marks', make: countMarks },
-  { stage: 4, group: 'bridgeCm', example: '2 → 9 = 7 cm', masteryStars: 2, demo: 'zero', make: offRuler },
-  { stage: 5, group: 'bridgeUnits', example: '1 dm 4 cm = 14 cm', masteryStars: 2, demo: 'sign', make: decimetres },
-  { stage: 6, group: 'bridgeUnits', example: '1 m 30 cm = 130 cm', masteryStars: 2, demo: 'sign', make: metres },
-  { stage: 7, group: 'bridgeUnits', example: '2 cm 4 mm = 24 mm', masteryStars: 2, demo: 'fine', make: millimetres },
-  { stage: 8, group: 'bridgeBuild', example: '15 cm = 9 cm + □', masteryStars: 2, demo: 'rest', make: restOfGap },
+  {
+    stage: 1,
+    group: 'bridgeCm',
+    example: '0 → 7 = 7 cm',
+    masteryStars: 2,
+    demo: 'read',
+    make: firstRuler,
+  },
+  {
+    stage: 2,
+    group: 'bridgeCm',
+    example: '0 → 16 = 16 cm',
+    masteryStars: 2,
+    demo: 'read',
+    make: longRuler,
+  },
+  {
+    stage: 3,
+    group: 'bridgeCm',
+    example: '10 + 3 = 13 cm',
+    masteryStars: 2,
+    demo: 'marks',
+    make: countMarks,
+  },
+  {
+    stage: 4,
+    group: 'bridgeCm',
+    example: '2 → 9 = 7 cm',
+    masteryStars: 2,
+    demo: 'zero',
+    make: offRuler,
+  },
+  {
+    stage: 5,
+    group: 'bridgeUnits',
+    example: '1 dm 4 cm = 14 cm',
+    masteryStars: 2,
+    demo: 'sign',
+    make: decimetres,
+  },
+  {
+    stage: 6,
+    group: 'bridgeUnits',
+    example: '1 m 30 cm = 130 cm',
+    masteryStars: 2,
+    demo: 'sign',
+    make: metres,
+  },
+  {
+    stage: 7,
+    group: 'bridgeUnits',
+    example: '2 cm 4 mm = 24 mm',
+    masteryStars: 2,
+    demo: 'fine',
+    make: millimetres,
+  },
+  {
+    stage: 8,
+    group: 'bridgeBuild',
+    example: '15 cm = 9 cm + □',
+    masteryStars: 2,
+    demo: 'rest',
+    make: restOfGap,
+  },
   { stage: 9, group: 'bridgeBuild', example: '≈ 8 cm', masteryStars: 2, demo: 'eye', make: byEye },
-  { stage: 10, group: 'bridgeBuild', example: '30 mm = 3 cm', masteryStars: 3, demo: 'sign', make: otherUnits },
-  { stage: 11, group: 'bridgeBuild', example: '1 m = 10 dm = 100 cm', masteryStars: 3, demo: 'zero', make: master },
+  {
+    stage: 10,
+    group: 'bridgeBuild',
+    example: '30 mm = 3 cm',
+    masteryStars: 3,
+    demo: 'sign',
+    make: otherUnits,
+  },
+  {
+    stage: 11,
+    group: 'bridgeBuild',
+    example: '1 m = 10 dm = 100 cm',
+    masteryStars: 3,
+    demo: 'zero',
+    make: master,
+  },
 ];
 
 export const TOTAL_STAGES = bridgeStages.length;
@@ -402,11 +551,16 @@ export function createRound(stage: BridgeStage, random: Random = Math.random): T
   return tasks;
 }
 
-/** Where the cut mark starts on a fresh log: the middle of the ruler, which is never the answer's giveaway. */
+/**
+ * Where the cut mark starts on a fresh log: the middle of the ruler, moved on where that would
+ * already fit, so a first tap on Chomp is never right by luck.
+ */
 export function startCut(task: Task): number {
   const ruler = RULERS[task.ruler];
   const middle = Math.round(ruler.span / 2);
-  return middle === task.length ? middle + 1 : middle;
+  return Math.abs(middle - task.length) <= task.tolerance
+    ? task.length + task.tolerance + 1
+    : middle;
 }
 
 // ---- Timer, points and stars ---------------------------------------------------------------------
