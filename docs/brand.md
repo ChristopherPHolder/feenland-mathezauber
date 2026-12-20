@@ -27,11 +27,11 @@ writes three kinds:
 
 ## Colours
 
-| Role       | HEX       | RGB           |
-| ---------- | --------- | ------------- |
-| Night sky  | `#210949` | 33, 9, 73     |
-| Moon gold  | `#FFC400` | 255, 196, 0   |
-| Page cream | `#FFF6D6` | 255, 246, 214 |
+| Role       | HEX       | RGB           | Token        |
+| ---------- | --------- | ------------- | ------------ |
+| Night sky  | `#210949` | 33, 9, 73     | `night-sky`  |
+| Moon gold  | `#FFC400` | 255, 196, 0   | `moon-gold`  |
+| Page cream | `#FFF6D6` | 255, 246, 214 | `page-cream` |
 
 Gold and cream on the night sky both pass WCAG AA for graphics (well over 3:1).
 
@@ -52,13 +52,20 @@ happen in ("the hungriest crocodile in Scoluna"). The welcome heading colours "l
 
 Shared links show `public/images/share/scoluna-share.jpg` (1200 × 630), rendered by
 `node scripts/build-share-image.cjs` from the logo, Fredoka and the start-screen painting.
-Every page sets `<link rel="canonical">` to its scoluna.com address (`core/site`).
+Every page sets `<link rel="canonical">` to its scoluna.com address (`core/site`), and
+`public/robots.txt` keeps the account, admin, API and move pages out of search results.
+
+Outreach material (logo PNGs, the share image, English and German screenshots) is in
+[`docs/branding/press-kit`](branding/press-kit/README.md).
 
 The old name stays only where changing it would break something or rewrite history:
 
 - internal identifiers: the `@feenland/ui` package, `feenland.*` storage keys (renaming them
   would lose every saved game), the `__FEENLAND_BUILD__` define, the `fun-math` Worker, D1
-  database and Analytics Engine dataset, and the GitHub repository;
+  database and Analytics Engine dataset, and the GitHub repository (so the privacy page's
+  contact link still reads `github.com/ChristopherPHolder/feenland-mathezauber`);
+- the `feenland-player` format tag inside a grown-up's player export (old exports must still
+  read); the downloaded file itself is named `scoluna-<username>.json`;
 - `public/images/feenland.webp` and the image-generation prompts in `public/images/**`;
 - history: `docs/history/` and older screenshots.
 
@@ -82,6 +89,10 @@ the start screen and the games hub. It never appears in a game, a login or the g
   old address is deleted, so a failed move can simply be tried again.
 - A family with a guest can instead keep the progress in a grown-up's account
   (`/account/keep`) and sign in on scoluna.com.
+- Links that outlive the page always point at scoluna.com, even when made on the old address:
+  printed login cards (their QR codes) and group invites (`publicOrigin` in `core/site`).
+  Accounts live in one database for both addresses, so they work on either.
+- Grown-up sessions are cookies of one address: a grown-up signs in once more on scoluna.com.
 
 After the retirement date: redirect ordinary pages to scoluna.com while `/move` and the notice
 stay reachable, compare legacy visits in the usage dashboard (both hosts count), and switch

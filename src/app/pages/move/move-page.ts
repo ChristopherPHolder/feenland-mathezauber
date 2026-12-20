@@ -68,8 +68,8 @@ type Step = 'reading' | 'ask' | 'busy' | 'done' | 'failed' | 'nothing';
     .who li {
       padding: 8px 16px;
       border-radius: 999px;
-      background: #fff6d6;
-      color: #210949;
+      background: var(--page-cream);
+      color: var(--night-sky);
       font-weight: 600;
     }
     .actions {

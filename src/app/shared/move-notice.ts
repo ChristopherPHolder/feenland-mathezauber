@@ -53,12 +53,12 @@ import { MoveNotice, RETIREMENT_DATE } from '../core/site/move-notice';
       padding: 20px 22px;
       border-radius: 24px;
       border: 1px solid #fff6d633;
-      background: #210949;
-      color: #fff6d6;
+      background: var(--night-sky);
+      color: var(--page-cream);
       box-shadow: var(--shadow-rest);
     }
     .move-notice:focus-visible {
-      outline: 3px solid #ffc400;
+      outline: 3px solid var(--moon-gold);
       outline-offset: 3px;
     }
     img {
