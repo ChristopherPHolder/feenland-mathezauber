@@ -5,6 +5,7 @@ import {
   type UsageBatch,
 } from '../app/core/analytics/usage-events';
 import { AUTH_BASE_PATH, createAuth } from './accounts/auth';
+import { ADMIN_USAGE_PATH, handleAdminUsage } from './admin/admin-usage';
 import type { D1Database } from './accounts/db';
 import { ApiError, errorResponse } from './accounts/http';
 import { handleAccounts } from './accounts/router';
@@ -15,6 +16,9 @@ import { handleAccounts } from './accounts/router';
  *
  * `/api/auth/*` is Better Auth (grown-up sign-up, sign-in, sessions) and the rest of `/api/*` is
  * the accounts API in ./accounts (docs/architecture/accounts.md).
+ *
+ * `GET /api/admin/usage` is the owner's private usage dashboard (./admin, issue #591); to
+ * everyone else it is an unknown path.
  *
  * `POST /api/events` stores the app's anonymous usage events in Workers Analytics Engine
  * (docs/analytics.md). It keeps no IP address and no user agent: it adds only the country
@@ -36,6 +40,10 @@ export interface Env {
   readonly ACCOUNTS?: D1Database;
   /** Signs Better Auth's session cookies; set with `wrangler secret put BETTER_AUTH_SECRET`. */
   readonly BETTER_AUTH_SECRET?: string;
+  /** Who may open the usage dashboard: comma-separated grown-up user ids (a Worker secret). */
+  readonly ADMIN_USER_IDS?: string;
+  /** Reads Analytics Engine for the usage dashboard (Account Analytics: Read; a Worker secret). */
+  readonly CLOUDFLARE_ANALYTICS_TOKEN?: string;
 }
 
 type CloudflareRequest = Request & { readonly cf?: { readonly country?: unknown } };
@@ -48,6 +56,11 @@ export function browserFamily(userAgent: string | null): string {
   if (/Chrome\/|CriOS\//.test(agent)) return 'chrome';
   if (/Safari\//.test(agent)) return 'safari';
   return 'other';
+}
+
+/** Headless Chrome (screenshot and check scripts) says so in its user agent. */
+export function isHeadless(userAgent: string | null): boolean {
+  return /HeadlessChrome\//.test(userAgent ?? '');
 }
 
 /**
@@ -88,6 +101,8 @@ export async function handleEvents(request: CloudflareRequest, env: Env): Promis
     batch = null;
   }
   if (!batch) return new Response(null, { status: 400 });
+  // Headless browsers are test runs, not players: accept the batch and keep nothing.
+  if (isHeadless(request.headers.get('User-Agent'))) return new Response(null, { status: 204 });
   const country = typeof request.cf?.country === 'string' ? request.cf.country : '';
   const browser = browserFamily(request.headers.get('User-Agent'));
   for (const point of dataPoints(batch, country, browser)) env.USAGE?.writeDataPoint(point);
@@ -106,6 +121,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === USAGE_ENDPOINT) return handleEvents(request, env);
+    if (pathname === ADMIN_USAGE_PATH) return handleAdminUsage(request, env);
     if (pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`)) {
       return handleAuth(request, env);
     }

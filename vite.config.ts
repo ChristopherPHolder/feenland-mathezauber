@@ -211,7 +211,7 @@ export default defineConfig(({ mode }) => ({
         cache: { input: [{ auto: true }, '!.wrangler/**'] },
       },
       // Prints the anonymous usage statistics; needs CLOUDFLARE_ANALYTICS_TOKEN (docs/analytics.md).
-      stats: { command: 'node scripts/usage-stats.mjs', cache: false },
+      stats: { command: 'vpx scripts/usage-stats.ts', cache: false },
       // Production deployment. Wrangler reads CLOUDFLARE_API_TOKEN, which Vite Task passes through.
       deploy: {
         command: 'wrangler deploy',
