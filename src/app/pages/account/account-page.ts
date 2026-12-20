@@ -1,8 +1,10 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Icon } from '@feenland/ui';
+import { GrownUpApi } from '../../core/accounts/grown-up-api';
+import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { GrownUps } from '../../core/accounts/grown-ups';
 import { safeNext } from '../../core/players/player-guard';
 import { Players } from '../../core/players/players';
@@ -161,6 +163,9 @@ export class AccountPage {
   private readonly query = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly api = inject(GrownUpApi);
+  private readonly accounts = inject(PlayerAccounts);
   private readonly players = inject(Players);
 
   /** Signed-out pages need no session; every other page waits for one. */
@@ -203,9 +208,26 @@ export class AccountPage {
     // A grown-up who is already signed in skips the sign-in and sign-up pages.
     effect(() => {
       if (SIGNED_OUT_PAGES.includes(this.page()) && this.grownUps.status() === 'signed-in') {
-        void this.router.navigateByUrl(this.next(), { replaceUrl: true });
+        // Explicit destinations (including admin) and classroom devices stay in management.
+        if (this.page() === 'sign-in' && !this.query().has('next') && !this.accounts.classroom()) {
+          untracked(() => void this.playAfterLogin());
+        } else {
+          void this.router.navigateByUrl(this.next(), { replaceUrl: true });
+        }
       }
     });
+  }
+
+  private async playAfterLogin() {
+    try {
+      const { token, player } = await this.api.ownPlayerToken(this.t('ownPlayerTitle'));
+      if (this.destroyRef.destroyed) return;
+      await this.accounts.signIn(token, player, '/');
+    } catch {
+      // The session is valid even if player setup failed. Allow a retry from the account.
+      if (!this.destroyRef.destroyed)
+        await this.router.navigateByUrl('/account', { replaceUrl: true });
+    }
   }
 
   protected here() {

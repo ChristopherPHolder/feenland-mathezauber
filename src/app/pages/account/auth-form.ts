@@ -10,7 +10,7 @@ import {
   required,
   type FieldTree,
 } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { GrownUps, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../../core/accounts/grown-ups';
 import { safeNext } from '../../core/players/player-guard';
 import { accountTranslator, errorMessage } from './account-text';
@@ -175,7 +175,6 @@ export class AuthForm {
 
   protected readonly t = accountTranslator();
   private readonly grownUps = inject(GrownUps);
-  private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly reveal = signal(false);
   protected readonly failure = signal<ReturnType<typeof errorMessage> | null>(null);
@@ -203,7 +202,7 @@ export class AuthForm {
           try {
             if (this.signUp()) await this.grownUps.signUp({ name, email, password });
             else await this.grownUps.signIn({ email, password });
-            await this.router.navigateByUrl(safeNext(this.next()));
+            // AccountPage owns navigation, including starting the grown-up player.
           } catch (error) {
             this.failure.set(errorMessage(error));
           }

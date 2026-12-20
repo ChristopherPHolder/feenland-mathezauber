@@ -184,6 +184,23 @@ describe('grown-up pages', () => {
     expect(text(page(harness))).toContain('Nothing here yet');
   });
 
+  it('starts the adult player immediately after ordinary email login on a fresh device', async () => {
+    const own = { ...kid('a1', 'Anna', ''), username: null, kind: 'adult', groups: [] };
+    const sent = setUp({
+      'GET /api/auth/get-session': { body: null },
+      'POST /api/auth/sign-in/email': { body: { user: anna } },
+      'POST /api/me/player/token': { body: { token: 'tok', player: own } },
+    });
+    writeRegistry(localStorage, { version: 2, active: null, players: [], trialAvatar: null });
+    const harness = await openRoute('/account/sign-in');
+    await flush(harness);
+    type(page(harness).querySelector('#auth-email'), 'anna@example.com');
+    type(page(harness).querySelector('#auth-password'), 'a long password');
+    await submit(harness, page(harness).querySelector('form'));
+    expect(playerAccounts().signedIn).toEqual([{ token: 'tok', player: own, next: '/' }]);
+    expect(calls(sent).filter((call) => call === 'POST /api/me/player/token')).toHaveLength(1);
+  });
+
   it('checks the sign-up form before sending it', async () => {
     const sent = setUp({
       'GET /api/auth/get-session': { body: null },
