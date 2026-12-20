@@ -207,4 +207,18 @@ describe('Anonymous usage statistics', () => {
     expect(localStorage.getItem('feenland.statistics-off')).toBe('true');
     expect(usage.sharing()).toBe(false);
   });
+
+  it('switches itself off for good when the first page is opened with ?test', () => {
+    const { usage, events } = setup();
+    history.replaceState(null, '', '/games?test');
+    try {
+      usage.start();
+      usage.error(new Error('checking'));
+      expect(events()).toEqual([]);
+      expect(usage.sharing()).toBe(false);
+      expect(localStorage.getItem('feenland.statistics-off')).toBe('true');
+    } finally {
+      history.replaceState(null, '', '/');
+    }
+  });
 });

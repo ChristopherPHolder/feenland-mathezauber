@@ -23,8 +23,14 @@ Workers Analytics Engine, dataset fun_math_usage (free tier, kept 3 months)
 - `UsageAnalytics.start()` runs from `app.config.ts`. Nothing is sent in development, in tests
   (`isDevMode()`), when the browser sends Global Privacy Control or Do Not Track, from automated
   browsers (`navigator.webdriver`, such as Playwright checks), or after a parent switches
-  **Anonymous statistics** off in Settings. The Worker also drops batches from `HeadlessChrome`
-  user agents, so preview checks and agents never show up as visits.
+  **Anonymous statistics** off in Settings.
+- **Testing never counts** (the rule is in `AGENTS.md`). Opening the first page with `?test`
+  switches the statistics off in that browser, like the Settings switch, for checks on a real
+  phone or tablet. The Worker keeps events only from the live host (`USAGE_HOSTS` in
+  `src/worker/index.ts`): local servers and Cloudflare preview URLs are dropped, and a new domain
+  must be added there. It also drops Headless Chrome, Electron previews (T3 Code, Claude) and
+  requests that are not from a browser (curl, scripts), so preview checks and agents never show
+  up as visits.
 
 ## What is recorded
 

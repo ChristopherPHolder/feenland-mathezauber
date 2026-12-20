@@ -77,6 +77,16 @@ Update it with `npx -y modern-web-guidance@latest update`.
 - When a game needs a presentational piece another game already has (a reward burst, a coach dialog, a pill button), put it in `@feenland/ui` and use it from both instead of copying the folder of the last game.
 - Keep everything only one game uses inside that game's folder. Something two games share goes to `shared` (widgets) or `core` (logic, stores), not into one game's folder for the other to import.
 
+## Usage statistics: testing never counts
+
+The live site records anonymous usage statistics (`docs/analytics.md`). Nothing done to build, test or check the app may show up in them.
+
+- Unit tests, `vp dev` and any local server never send: `isDevMode()` stops the app, and the Worker keeps events only from the live host in `USAGE_HOSTS` (`src/worker/index.ts`), so local servers and Cloudflare preview URLs are dropped.
+- Playwright, Puppeteer and Selenium set `navigator.webdriver`, so the app sends nothing. The Worker also drops Headless Chrome, Electron previews (T3 Code, Claude) and anything that is not a browser (curl, Node scripts).
+- When you check the live site in any other browser (your own phone or tablet, a browser that is not automated), open the first page with `?test`, for example `https://fun-math.chris-holder.workers.dev/?test`. It switches the statistics off in that browser, as the Settings switch does.
+- Never post to `/api/events` on the live site by hand, and never point a test or a script at it.
+- A new test tool or test host must not count either. Check it against these guards and extend them (and their specs in `src/worker/index.spec.ts` and `usage-analytics.spec.ts`) when it slips through. Do not weaken them.
+
 ## Tooling
 
 - The toolchain is Vite+ (`vp`); there is no Angular CLI and no `angular.json`. `vite.config.ts` holds the whole setup: the ngp and Cloudflare plugins, `lint`, `fmt`, `test`, `staged` and the `run.tasks`.

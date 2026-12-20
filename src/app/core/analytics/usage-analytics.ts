@@ -48,6 +48,8 @@ export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_
   },
 });
 
+/** `?test` on the first page: a tester's browser, which never counts (AGENTS.md). */
+export const TEST_PARAMETER = 'test';
 const FLUSH_AFTER_MS = 4_000;
 const FLUSH_AT_EVENTS = 20;
 const MAX_ERRORS_PER_VISIT = 5;
@@ -150,10 +152,17 @@ export class UsageAnalytics {
     }
   }
 
-  /** Starts recording the visit. The app calls it once, at startup. */
+  /**
+   * Starts recording the visit. The app calls it once, at startup. A first page opened with
+   * `?test` is someone checking the app, not a player: it switches the statistics off in this
+   * browser, the same as the Settings switch, before anything is sent.
+   */
   start() {
     if (this.started) return;
     this.started = true;
+    if (new URLSearchParams(this.document.location.search).has(TEST_PARAMETER)) {
+      this.setSharing(false);
+    }
     const view = this.document.defaultView;
     const path = this.path(this.document.location.pathname);
     this.track('visit', {
