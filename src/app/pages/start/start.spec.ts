@@ -57,7 +57,7 @@ describe('Start screen', () => {
   it('welcomes a new device with three ways in and a small just-try choice', () => {
     configure();
     const { page } = render(Start);
-    expect(text(page.querySelector('h1'))).toBe('Welcome to Feenland!');
+    expect(text(page.querySelector('h1'))).toBe('Welcome to Scoluna!');
     const ways = [...page.querySelectorAll<HTMLAnchorElement>('a.way')];
     expect(ways.map((way) => text(way.querySelector('strong')))).toEqual([
       'Log in',
@@ -81,7 +81,7 @@ describe('Start screen', () => {
       trialAvatar: null,
     });
     const { page } = render(Start);
-    expect(text(page.querySelector('h1'))).toBe('Welcome to Feenland!');
+    expect(text(page.querySelector('h1'))).toBe('Welcome to Scoluna!');
     expect(text(page.querySelector('.kept'))).toContain('stars from before');
     const guest = [...page.querySelectorAll<HTMLAnchorElement>('a.way')].at(-1)!;
     expect(text(guest.querySelector('strong'))).toBe('Keep playing as a guest');

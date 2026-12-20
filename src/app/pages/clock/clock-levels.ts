@@ -18,7 +18,7 @@ import { randomInt, shuffle, type Random } from '../../core/random';
 export { seeded, type Random } from '../../core/random';
 
 /**
- * The Clock Tower: Pip the owl keeps Feenland's big clock, and the whole village runs on it.
+ * The Clock Tower: Pip the owl keeps Scoluna's big clock, and the whole village runs on it.
  * Each turn is an event ("The bakery opens") with a time. The child sets the hands, reads them,
  * or works out how long until something happens.
  *

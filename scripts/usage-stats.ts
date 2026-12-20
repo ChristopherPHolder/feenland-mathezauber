@@ -71,7 +71,7 @@ const outcomes = (game: UsageGame): Row => ({
 const report = await buildUsageReport({ sql, days, now: Date.now() });
 const { totals, previous } = report;
 
-console.log(`Feenland Mathezauber, anonymous usage, last ${days} days (${report.timeZone})`);
+console.log(`Scoluna, anonymous usage, last ${days} days (${report.timeZone})`);
 table('Totals', [
   {
     '': 'this period',

@@ -95,7 +95,7 @@ describe('usage dashboard', () => {
       'Grown-up accounts',
     );
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
-    expect(document.title).toBe('Usage · Feenland Mathezauber');
+    expect(document.title).toBe('Usage · Scoluna');
   });
 
   it('asks for the chosen period', async () => {

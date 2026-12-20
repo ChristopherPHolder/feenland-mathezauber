@@ -30,18 +30,13 @@ p {
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  font-size: 23px;
+  font-size: 27px;
   font-weight: 600;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 .wordmark .brand-name {
   display: block;
-}
-.wordmark .brand-name > span {
-  display: block;
-  font-size: 19px;
-  margin-top: 5px;
 }
 nav {
   display: flex;
@@ -94,6 +89,18 @@ footer a {
   min-height: 24px;
   color: inherit;
 }
+/* On the old address only: reopens the "We've moved" notice (core/site/move-notice). */
+footer .move-link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .page {
   max-width: 1180px;
   margin: auto;
@@ -141,10 +148,7 @@ footer a {
     gap: 12px;
   }
   .wordmark {
-    font-size: 18px;
-  }
-  .wordmark .brand-name > span {
-    font-size: 15px;
+    font-size: 22px;
   }
   .wordmark img {
     width: 44px;
@@ -273,22 +277,17 @@ footer a {
 }
 
 /* A phone held sideways has under 500px of height: the header shrinks to one slim row,
-   the name on one line, and every nav target keeps its 44px. */
+   and every nav target keeps its 44px. */
 @media (orientation: landscape) and (max-height: 500px) {
   .site-header {
     padding: 6px 24px;
   }
   .wordmark {
-    font-size: 18px;
+    font-size: 20px;
   }
   .wordmark img {
     width: 36px;
     height: 36px;
-  }
-  .wordmark .brand-name > span {
-    display: inline;
-    font-size: inherit;
-    margin: 0;
   }
   nav {
     padding: 3px;
@@ -318,7 +317,7 @@ main.focused-game {
   app-root {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
   app-root > .site-header,
@@ -339,22 +338,27 @@ main.focused-game {
     z-index: 1;
   }
   app-root > main {
-    grid-row: 1 / 4;
+    grid-row: 1 / 5;
     display: grid;
     grid-template-rows: subgrid;
     grid-template-columns: minmax(0, 1fr);
   }
   app-root > main > * {
+    grid-row: 3;
+  }
+  /* The old address's "We've moved" notice sits in its own row above the page; the row is empty
+     everywhere else. */
+  app-root > main > app-move-notice {
     grid-row: 2;
   }
   app-root > main > router-outlet {
     display: none;
   }
   app-root > main > .save-warning {
-    grid-row: 3;
+    grid-row: 4;
   }
   app-root > footer {
-    grid-row: 4;
+    grid-row: 5;
     align-self: end;
   }
 }
@@ -628,5 +632,9 @@ app-root:has(app-treasure-opening) {
   }
   .site-header :focus-visible {
     outline-color: var(--sun);
+  }
+  /* The old address's move notice sits in the same night sky, not on a pale strip. */
+  & > main > app-move-notice {
+    background: #07193e;
   }
 }

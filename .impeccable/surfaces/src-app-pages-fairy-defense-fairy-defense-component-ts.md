@@ -1,6 +1,6 @@
 # Fairy Tower Defense — twenty-wave castle adventure
 
-Mode: Experience. Ordinary extension of the established Feenland visual world, using the user-approved storybook castle-defense direction for ages 6–8. Primary target: `src/app/pages/fairy-defense/fairy-defense.component.ts`.
+Mode: Experience. Ordinary extension of the established Scoluna (formerly Feenland) visual world, using the user-approved storybook castle-defense direction for ages 6–8. Primary target: `src/app/pages/fairy-defense/fairy-defense.component.ts`.
 
 ## Direction contract
 

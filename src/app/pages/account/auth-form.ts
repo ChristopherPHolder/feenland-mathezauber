@@ -119,7 +119,7 @@ interface Credentials {
   </div>`,
   styleUrl: './account.css',
   styles: `
-    /* The form beside the Feenland picture, so a wide screen looks finished; phones get the
+    /* The form beside the Scoluna picture, so a wide screen looks finished; phones get the
        form alone. */
     .auth {
       display: grid;

@@ -25,15 +25,15 @@ const CONTACT = 'github.com/ChristopherPHolder/feenland-mathezauber';
 
 const en: PrivacyText = {
   title: 'Privacy',
-  updated: 'Last updated: 19 December 2026',
+  updated: 'Last updated: 20 December 2026',
   intro:
-    'Feenland Mathezauber is a maths game for children. It has no adverts. Children can play as guests without any account; grown-ups can make a free account for a family or a classroom. This page explains which data the game handles and why.',
+    'Scoluna is a learning game for children, starting with maths. It has no adverts. Children can play as guests without any account; grown-ups can make a free account for a family or a classroom. This page explains which data the game handles and why.',
   back: 'Back to the adventure',
   sections: [
     {
       heading: 'Who is responsible',
       paragraphs: [
-        `Christopher Holder, who makes Feenland Mathezauber. Contact: through the project page at ${CONTACT}.`,
+        `Christopher Holder, who makes Scoluna. Contact: through the project page at ${CONTACT}.`,
       ],
     },
     {
@@ -93,15 +93,15 @@ const en: PrivacyText = {
 
 const de: PrivacyText = {
   title: 'Datenschutz',
-  updated: 'Stand: 19. Dezember 2026',
+  updated: 'Stand: 20. Dezember 2026',
   intro:
-    'Feenland Mathezauber ist ein Mathespiel für Kinder. Es hat keine Werbung. Kinder können ohne Konto als Gast spielen; Erwachsene können ein kostenloses Konto für eine Familie oder eine Klasse anlegen. Diese Seite erklärt, welche Daten das Spiel verarbeitet und warum.',
+    'Scoluna ist ein Lernspiel für Kinder, das mit Mathe beginnt. Es hat keine Werbung. Kinder können ohne Konto als Gast spielen; Erwachsene können ein kostenloses Konto für eine Familie oder eine Klasse anlegen. Diese Seite erklärt, welche Daten das Spiel verarbeitet und warum.',
   back: 'Zurück zum Abenteuer',
   sections: [
     {
       heading: 'Verantwortlich',
       paragraphs: [
-        `Christopher Holder, der Feenland Mathezauber entwickelt. Kontakt: über die Projektseite ${CONTACT}.`,
+        `Christopher Holder, der Scoluna entwickelt. Kontakt: über die Projektseite ${CONTACT}.`,
       ],
     },
     {
@@ -161,15 +161,15 @@ const de: PrivacyText = {
 
 const es: PrivacyText = {
   title: 'Privacidad',
-  updated: 'Última actualización: 19 de diciembre de 2026',
+  updated: 'Última actualización: 20 de diciembre de 2026',
   intro:
-    'Feenland Mathezauber es un juego de matemáticas para niños. No tiene publicidad. Los niños pueden jugar como invitados sin ninguna cuenta; los adultos pueden crear una cuenta gratuita para una familia o una clase. Esta página explica qué datos maneja el juego y por qué.',
+    'Scoluna es un juego educativo para niños que empieza por las matemáticas. No tiene publicidad. Los niños pueden jugar como invitados sin ninguna cuenta; los adultos pueden crear una cuenta gratuita para una familia o una clase. Esta página explica qué datos maneja el juego y por qué.',
   back: 'Volver a la aventura',
   sections: [
     {
       heading: 'Responsable',
       paragraphs: [
-        `Christopher Holder, quien crea Feenland Mathezauber. Contacto: a través de la página del proyecto, ${CONTACT}.`,
+        `Christopher Holder, quien crea Scoluna. Contacto: a través de la página del proyecto, ${CONTACT}.`,
       ],
     },
     {
@@ -229,15 +229,15 @@ const es: PrivacyText = {
 
 const fr: PrivacyText = {
   title: 'Confidentialité',
-  updated: 'Dernière mise à jour : 19 décembre 2026',
+  updated: 'Dernière mise à jour : 20 décembre 2026',
   intro:
-    'Feenland Mathezauber est un jeu de maths pour les enfants. Il n’a pas de publicité. Les enfants peuvent jouer en invité, sans aucun compte ; les adultes peuvent créer un compte gratuit pour une famille ou une classe. Cette page explique quelles données le jeu traite et pourquoi.',
+    'Scoluna est un jeu éducatif pour les enfants qui commence par les maths. Il n’a pas de publicité. Les enfants peuvent jouer en invité, sans aucun compte ; les adultes peuvent créer un compte gratuit pour une famille ou une classe. Cette page explique quelles données le jeu traite et pourquoi.',
   back: 'Retour à l’aventure',
   sections: [
     {
       heading: 'Responsable',
       paragraphs: [
-        `Christopher Holder, qui crée Feenland Mathezauber. Contact : via la page du projet, ${CONTACT}.`,
+        `Christopher Holder, qui crée Scoluna. Contact : via la page du projet, ${CONTACT}.`,
       ],
     },
     {
