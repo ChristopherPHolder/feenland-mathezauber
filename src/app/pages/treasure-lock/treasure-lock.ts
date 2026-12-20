@@ -102,6 +102,8 @@ interface Round {
 
 type Status =
   | 'ready'
+  | 'keyLost'
+  | 'restarted'
   | 'thorn'
   | 'gem'
   | 'sand'
@@ -142,7 +144,13 @@ const HURRY_SECONDS = 3;
   ],
   providers: [LockSounds, GameMusic],
   templateUrl: './treasure-lock.html',
-  styleUrls: ['./treasure-lock.css', './treasure-lock-play.css', './treasure-lock-plan.css'],
+  styleUrls: [
+    './treasure-lock.css',
+    // Before the play sheet, so its phone sizes still shrink the hop line.
+    './treasure-lock-keys.css',
+    './treasure-lock-play.css',
+    './treasure-lock-plan.css',
+  ],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -227,6 +235,19 @@ export class TreasureLock {
   protected readonly fever = computed(() => this.round().streak >= FEVER_STREAK);
   protected readonly chests = Array.from({ length: ROUND_LENGTH }, (_, index) => index);
   protected readonly keySlots = [1, 2, 3];
+  /** Keys this chest gives if it opens now: fewer hops, and no missed plans, keep all three. */
+  protected readonly keysNow = computed(() => {
+    const round = this.round();
+    const hops = this.planning() ? round.plan.length : round.hops.length;
+    return lockKeys(hops, this.lock().par, round.misses);
+  });
+  /** One dot per hop that still wins a second or third key; later hops show as "+n". */
+  protected readonly hopDots = computed(() =>
+    Array.from({ length: this.lock().par + 2 }, (_, index) => index),
+  );
+  protected readonly extraHops = computed(() =>
+    Math.max(0, this.round().hops.length - (this.lock().par + 2)),
+  );
   protected readonly stars = computed(() => roundStars(this.round().keys));
   protected readonly keysWon = computed(() => this.round().keys.reduce((sum, n) => sum + n, 0));
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
@@ -251,6 +272,8 @@ export class TreasureLock {
   protected readonly showHint = computed(() => {
     const round = this.round();
     if (round.phase !== 'ready' || this.stuck()) return false;
+    // A lost key or a restart is news first: the trick comes back with the next hop.
+    if (this.status() === 'keyLost' || this.status() === 'restarted') return false;
     // A planner hears the trick once a plan has missed and they are changing it.
     if (this.planning()) return round.misses > 0 && this.status() === 'plan';
     return round.hops.length >= this.lock().par + 2;
@@ -434,7 +457,8 @@ export class TreasureLock {
       return;
     }
     this.round.set(updated);
-    this.status.set(gem ? 'gem' : 'ready');
+    const keyLost = lockKeys(hops.length, lock.par) < lockKeys(round.hops.length, lock.par);
+    this.status.set(gem ? 'gem' : keyLost ? 'keyLost' : 'ready');
     this.sounds.play(gem ? 'gem' : 'hop');
   }
 
@@ -587,7 +611,8 @@ export class TreasureLock {
     const round = this.round();
     if (round.phase !== 'ready' || round.value === this.lock().start) return;
     this.round.set({ ...round, value: this.lock().start, trail: [], hopCount: round.hopCount + 1 });
-    this.status.set('ready');
+    // The hops made so far still count, and the child is told so.
+    this.status.set('restarted');
   }
 
   private open(round: Round) {
@@ -719,6 +744,10 @@ export class TreasureLock {
         return this.t('thorn');
       case 'gem':
         return this.t('gem');
+      case 'keyLost':
+        return this.t('keyLost');
+      case 'restarted':
+        return this.t('restarted');
       case 'sand':
         return this.t('sandOut');
       case 'encore':

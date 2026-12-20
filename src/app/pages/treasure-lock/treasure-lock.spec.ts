@@ -421,7 +421,44 @@ describe('the treasure lock game', () => {
     restart().click();
     fixture.detectChanges();
     expect(restart().classList).not.toContain('nudge');
-    expect(element.querySelector('.status')!.textContent).toContain(en.ready);
+    expect(element.querySelector('.status')!.textContent).toContain(en.restarted);
+  });
+
+  it('shows the keys the chest still gives, and that hops keep counting after a restart', () => {
+    const fixture = setup('treasure-lock-1');
+    start(fixture);
+    const element = fixture.nativeElement as HTMLElement;
+    useLock(fixture, {
+      start: 0,
+      target: 9,
+      max: 20,
+      spells: internals(fixture).lock().spells,
+      thorns: [],
+      gem: null,
+      par: 3,
+    });
+    const keys = () => element.querySelectorAll('.chest-keys .key.won').length;
+    const used = () => element.querySelectorAll('.hop-dot.used').length;
+    expect(element.querySelectorAll('.hop-dot')).toHaveLength(5);
+    expect(element.querySelectorAll('.hop-dot.extra')).toHaveLength(2);
+    expect(keys()).toBe(3);
+    hops(fixture, '+1', '+1', '+1');
+    expect(keys()).toBe(3);
+    expect(used()).toBe(3);
+    // The fourth hop is one more than the fewest: a key greys out and the child hears why.
+    hops(fixture, '+1');
+    expect(keys()).toBe(2);
+    expect(element.querySelectorAll('.chest-keys .key.lost')).toHaveLength(1);
+    expect(element.querySelector('.status')!.textContent).toContain(en.keyLost);
+    // Back to the start keeps the hops: the dots stay filled and the message says so.
+    element.querySelector<HTMLButtonElement>('.restart')!.click();
+    fixture.detectChanges();
+    expect(internals(fixture).round().value).toBe(0);
+    expect(used()).toBe(4);
+    expect(keys()).toBe(2);
+    expect(element.querySelector('.status')!.textContent).toContain(en.restarted);
+    hops(fixture, '+5', '+5', '−1');
+    expect(internals(fixture).round().keys).toEqual([1]);
   });
 
   it('brings the lock that cost keys back before the big chest, and keeps the better try', () => {

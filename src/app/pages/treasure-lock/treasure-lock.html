@@ -30,7 +30,18 @@
         <div class="intro-demo"><app-lock-demo [plan]="!!stage().plan" /></div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
-          <p class="sr-only">{{ t('story') }} {{ t('storyHops') }}</p>
+          <p class="sr-only">{{ t('story') }}</p>
+          <p class="key-rule">
+            <span class="rule-keys" aria-hidden="true">
+              @for (slot of keySlots; track slot) {
+                <svg class="key won" viewBox="0 0 12 24">
+                  <circle cx="6" cy="5" r="4" />
+                  <path d="M6 9v13m0-4h4m-4 3h3" />
+                </svg>
+              }
+            </span>
+            {{ t('storyHops') }}
+          </p>
           @if (stage().plan) {
             <p class="plan-rule">{{ t('planRule') }}</p>
           }
@@ -237,16 +248,51 @@
             </span>
           </p>
           <p class="where">{{ t('onNumber', { n: round().value }) }}</p>
-          <p class="hop-count">
+          <!--
+            What this chest still gives, kept in view while Pip hops: gold dots are the hops that
+            win all three keys, pink ones cost a key each pair, and a key greys out as it is lost.
+          -->
+          <div class="hop-count">
             @if (planning()) {
               <span>{{ t('planTries', { n: round().misses + 1 }) }}</span>
             } @else {
-              <span
-                >{{ t('hops') }}: <strong>{{ round().hops.length }}</strong></span
-              >
+              <span class="hop-meter">
+                <span
+                  >{{ t('hops') }}: <strong>{{ round().hops.length }}</strong></span
+                >
+                <span
+                  class="hop-dots"
+                  role="img"
+                  [attr.aria-label]="t('parGoal', { n: lock().par })"
+                >
+                  @for (dot of hopDots(); track dot) {
+                    <span
+                      class="hop-dot"
+                      [class.extra]="dot >= lock().par"
+                      [class.used]="dot < round().hops.length"
+                    ></span>
+                  }
+                  @if (extraHops()) {
+                    <span class="hop-more">+{{ extraHops() }}</span>
+                  }
+                </span>
+              </span>
             }
-            <span class="par">{{ t('parGoal', { n: lock().par }) }}</span>
-          </p>
+            <span class="chest-keys" role="img" [attr.aria-label]="t('keysNow', { n: keysNow() })">
+              @for (slot of keySlots; track slot) {
+                <svg
+                  class="key"
+                  [class.won]="slot <= keysNow()"
+                  [class.lost]="slot > keysNow()"
+                  viewBox="0 0 12 24"
+                  aria-hidden="true"
+                >
+                  <circle cx="6" cy="5" r="4" />
+                  <path d="M6 9v13m0-4h4m-4 3h3" />
+                </svg>
+              }
+            </span>
+          </div>
         </div>
         @if (planning()) {
           <ol
