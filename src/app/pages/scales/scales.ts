@@ -21,6 +21,7 @@ import {
   PlayBar,
   RewardBurst,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -149,6 +150,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
 @Component({
   selector: 'app-scales',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

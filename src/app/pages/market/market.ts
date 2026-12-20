@@ -25,6 +25,7 @@ import {
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
@@ -162,6 +163,7 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
 @Component({
   selector: 'app-market',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,

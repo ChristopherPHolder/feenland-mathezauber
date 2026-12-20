@@ -24,6 +24,7 @@ import {
   RewardBurst,
   RewardBurstKind,
 } from '@feenland/ui';
+import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -153,6 +154,7 @@ const ARROWS: Record<string, readonly [row: number, col: number]> = {
 @Component({
   selector: 'app-garden',
   imports: [
+    OutsideBook,
     CollectionRow,
     LevelRow,
     LevelWinnings,
