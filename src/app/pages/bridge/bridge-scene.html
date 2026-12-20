@@ -1,0 +1,394 @@
+@let f = frame();
+@let p = g();
+<svg
+  [attr.viewBox]="'0 0 ' + p.w + ' ' + p.h"
+  preserveAspectRatio="none"
+  [class.is-golden]="f.golden"
+  [class.is-raining]="f.raining"
+>
+  <defs>
+    <linearGradient id="bridge-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fd8f5" />
+      <stop offset="1" stop-color="#e3f5e6" />
+    </linearGradient>
+    <linearGradient id="bridge-water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fc3de" />
+      <stop offset="1" stop-color="#3f93bd" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sky, the far bank with its trees, and the pond. -->
+  <rect class="sky" x="0" y="0" [attr.width]="p.w" [attr.height]="p.h" />
+  @for (tree of trees; track tree.at) {
+    <g [attr.transform]="'translate(' + tree.at * p.w + ' ' + p.shore + ')'">
+      <g [attr.transform]="'scale(' + (p.treeSize * tree.size) / 40 + ')'">
+        <rect class="trunk" x="-3" y="-14" width="6" height="16" />
+        <path
+          class="tree"
+          [class.is-dark]="tree.dark"
+          d="M0-62Q26-40 20-14Q0-4-20-14Q-26-40 0-62Z"
+        />
+      </g>
+    </g>
+  }
+  <rect class="bank" x="0" [attr.y]="p.shore - 5" [attr.width]="p.w" height="8" />
+  <rect
+    class="water"
+    x="0"
+    [attr.y]="p.water.top"
+    [attr.width]="p.w"
+    [attr.height]="p.water.height"
+  />
+  @for (ripple of p.ripples; track $index) {
+    <path
+      class="ripple"
+      [style.--i]="$index"
+      [attr.d]="
+        'M' +
+        ripple.x +
+        ' ' +
+        ripple.y +
+        'q' +
+        ripple.w / 4 +
+        '-3 ' +
+        ripple.w / 2 +
+        ' 0t' +
+        ripple.w / 2 +
+        ' 0'
+      "
+    />
+  }
+
+  <!-- The lodge on the far side, with a lantern for every level finished. -->
+  @if (f.finale || f.finished) {
+    <g class="lodge" [attr.transform]="'translate(' + p.lodge.x + ' ' + p.lodge.y + ')'">
+      <g [attr.transform]="'scale(' + p.lodge.scale + ')'">
+        <path class="lodge-dome" d="M-38 0Q-36-42 0-46Q36-42 38 0Z" />
+        <path class="lodge-sticks" d="M-28-8 10-30M-12-4l34-18M-30-20l22-14M8-38l20 18" />
+        <path class="lodge-door" d="M-9 0v-14q9-10 18 0V0z" />
+        <path class="lodge-string" d="M-36-50q36 12 72 0" />
+        @for (lantern of p.lanterns; track $index) {
+          <circle
+            class="lantern"
+            [class.is-lit]="lantern.lit"
+            [attr.cx]="lantern.x"
+            [attr.cy]="lantern.y"
+            r="3"
+            [style.--lantern]="lantern.color"
+          />
+        }
+      </g>
+    </g>
+  }
+
+  <!-- The bridge. A new gap makes a new group, which slides in from the right. -->
+  @for (key of [f.gap]; track key) {
+    <g class="bridge" [style.--shift.px]="p.w * 0.35">
+      @if (p.post; as post) {
+        <rect
+          class="post"
+          [attr.x]="post.x - 2.5"
+          [attr.y]="post.top"
+          width="5"
+          [attr.height]="post.bottom - post.top"
+        />
+      }
+      <!-- Pilings under the ends of the two halves. -->
+      <rect
+        class="pile"
+        [attr.x]="p.deck.gapLeft - p.deck.pileWidth * 1.6"
+        [attr.y]="p.deck.top + p.deck.face"
+        [attr.width]="p.deck.pileWidth"
+        [attr.height]="p.deck.pileHeight"
+      />
+      <rect
+        class="pile"
+        [attr.x]="p.deck.gapRight + p.deck.pileWidth * 0.6"
+        [attr.y]="p.deck.top + p.deck.face"
+        [attr.width]="p.deck.pileWidth"
+        [attr.height]="p.deck.pileHeight"
+      />
+      <!-- Left half: up to the gap. -->
+      <rect
+        class="deck-top"
+        x="-20"
+        [attr.y]="p.deck.back"
+        [attr.width]="p.deck.gapLeft + 20"
+        [attr.height]="p.deck.surface"
+      />
+      <rect
+        class="deck-face"
+        x="-20"
+        [attr.y]="p.deck.top"
+        [attr.width]="p.deck.gapLeft + 20"
+        [attr.height]="p.deck.face"
+      />
+      <rect
+        class="deck-end"
+        [attr.x]="p.deck.gapLeft - 3"
+        [attr.y]="p.deck.top"
+        width="3"
+        [attr.height]="p.deck.face"
+      />
+      <!-- Right half: from the gap on. -->
+      <rect
+        class="deck-top"
+        [attr.x]="p.deck.gapRight"
+        [attr.y]="p.deck.back"
+        [attr.width]="p.w + 20 - p.deck.gapRight"
+        [attr.height]="p.deck.surface"
+      />
+      <rect
+        class="deck-face"
+        [attr.x]="p.deck.gapRight"
+        [attr.y]="p.deck.top"
+        [attr.width]="p.w + 20 - p.deck.gapRight"
+        [attr.height]="p.deck.face"
+      />
+      <rect
+        class="deck-end"
+        [attr.x]="p.deck.gapRight"
+        [attr.y]="p.deck.top"
+        width="3"
+        [attr.height]="p.deck.face"
+      />
+      <!-- A piece that already lies in the gap. -->
+      @if (p.placed; as placed) {
+        <rect
+          class="placed-top"
+          [attr.x]="placed.x"
+          [attr.y]="p.deck.back"
+          [attr.width]="placed.width"
+          [attr.height]="p.deck.surface"
+        />
+        <rect
+          class="placed-face"
+          [attr.x]="placed.x"
+          [attr.y]="p.deck.top"
+          [attr.width]="placed.width"
+          [attr.height]="p.deck.face"
+        />
+      }
+      <!-- The hedgehog family. -->
+      <g class="hedgehogs" [class.is-over]="f.mended || f.finished" [style.--walk.px]="p.walk">
+        @for (hog of p.hedgehogs; track $index) {
+          <g
+            [attr.transform]="
+              'translate(' + hog.x + ' ' + (p.deck.back + p.deck.surface * 0.55) + ')'
+            "
+          >
+            <g class="hog" [style.--late.s]="hog.late">
+              <g [attr.transform]="'scale(' + hog.scale + ')'">
+                <path
+                  class="hog-spines"
+                  d="M-20 0Q-23-20-7-25Q10-27 14-8V0ZM-17-16l-5-6 8 2ZM-9-23l-2-8 7 5ZM1-25l2-8 5 7ZM10-20l6-6 1 8Z"
+                />
+                <ellipse class="hog-face" cx="14" cy="-6" rx="9" ry="6.5" />
+                <circle class="hog-nose" cx="22.5" cy="-6.5" r="2.2" />
+                <circle class="hog-eye" cx="14.5" cy="-9" r="1.5" />
+                <ellipse class="hog-foot" cx="-9" cy="0" rx="4" ry="2" />
+                <ellipse class="hog-foot" cx="8" cy="0" rx="4" ry="2" />
+              </g>
+            </g>
+          </g>
+        }
+      </g>
+    </g>
+  }
+
+  <!-- The piece Benno cut: thrown from the log to the gap, where it fits, falls short or sticks out. -->
+  @if (p.piece; as piece) {
+    @for (key of [f.cuts]; track key) {
+      <g
+        class="piece"
+        [class.is-fit]="piece.verdict === 'fit'"
+        [class.is-short]="piece.verdict === 'short'"
+        [class.is-long]="piece.verdict === 'long'"
+        [style.--dx.px]="piece.dx"
+        [style.--dy.px]="piece.dy"
+        [style.--lift.px]="piece.lift"
+        [style.--drop.px]="piece.drop"
+        [style.--sx]="piece.scale"
+        [style.--sy]="p.log.height / (p.deck.surface + p.deck.face)"
+        [attr.transform]="'translate(' + piece.x + ' ' + p.deck.back + ')'"
+      >
+        <g class="piece-x">
+          <g class="piece-y">
+            <g class="piece-end">
+              <rect
+                class="piece-top"
+                x="0"
+                y="0"
+                [attr.width]="piece.width"
+                [attr.height]="p.deck.surface"
+              />
+              <rect
+                class="piece-face"
+                x="0"
+                [attr.y]="p.deck.surface"
+                [attr.width]="piece.width"
+                [attr.height]="p.deck.face"
+              />
+              <rect
+                class="piece-cut"
+                x="0"
+                [attr.y]="p.deck.surface"
+                width="3"
+                [attr.height]="p.deck.face"
+              />
+              <rect
+                class="piece-cut"
+                [attr.x]="piece.width - 3"
+                [attr.y]="p.deck.surface"
+                width="3"
+                [attr.height]="p.deck.face"
+              />
+            </g>
+          </g>
+        </g>
+      </g>
+      @if (piece.verdict === 'short') {
+        <g class="splash" [attr.transform]="'translate(' + piece.splash + ' ' + p.deck.water + ')'">
+          <ellipse rx="14" ry="4" />
+          <ellipse rx="26" ry="7" />
+        </g>
+      }
+    }
+  }
+
+  <!-- The bench: the top of Benno's dam. -->
+  <rect
+    class="bench-top"
+    x="0"
+    [attr.y]="p.bench.back"
+    [attr.width]="p.w"
+    [attr.height]="p.bench.front - p.bench.back"
+  />
+  <rect
+    class="bench-face"
+    x="0"
+    [attr.y]="p.bench.front"
+    [attr.width]="p.w"
+    [attr.height]="p.bench.height"
+  />
+
+  <!-- Benno stands behind the log, at the cut mark. -->
+  <g [attr.transform]="'translate(' + p.benno.x + ' ' + p.benno.y + ')'">
+    <g [attr.transform]="'scale(' + p.benno.scale + ')'">
+      <g
+        class="benno"
+        [class.is-gnawing]="!!f.attempt"
+        [class.is-happy]="f.mood === 'happy'"
+        [class.is-oops]="f.mood === 'oops'"
+      >
+        <g class="benno-tail">
+          <ellipse cx="46" cy="-20" rx="24" ry="11" transform="rotate(-28 46 -20)" />
+          <path d="M30-12 60-30M36-4l28-18M32-22l18 12M44-30l16 12" />
+        </g>
+        <ellipse class="benno-fur" cx="0" cy="-6" rx="31" ry="34" />
+        <ellipse class="benno-belly" cx="0" cy="-2" rx="18" ry="22" />
+        <g class="benno-head">
+          <circle class="benno-ear" cx="-21" cy="-66" r="8" />
+          <circle class="benno-ear" cx="21" cy="-66" r="8" />
+          <circle class="benno-ear-in" cx="-21" cy="-66" r="4" />
+          <circle class="benno-ear-in" cx="21" cy="-66" r="4" />
+          <ellipse class="benno-fur" cx="0" cy="-46" rx="28" ry="25" />
+          <ellipse class="benno-belly" cx="0" cy="-37" rx="16" ry="12" />
+          @if (f.mood === 'happy') {
+            <path class="benno-smile" d="M-16-53q5-6 10 0M6-53q5-6 10 0" />
+          } @else {
+            <circle class="benno-eye" cx="-11" cy="-54" [attr.r]="f.mood === 'oops' ? 5 : 4" />
+            <circle class="benno-eye" cx="11" cy="-54" [attr.r]="f.mood === 'oops' ? 5 : 4" />
+            <circle class="benno-glint" cx="-9.6" cy="-55.6" r="1.4" />
+            <circle class="benno-glint" cx="12.4" cy="-55.6" r="1.4" />
+          }
+          <ellipse class="benno-nose" cx="0" cy="-44" rx="6.5" ry="4.5" />
+          <path class="benno-teeth" d="M-6.5-35h6v10q0 2-3 2t-3-2zM0.5-35h6v10q0 2-3 2t-3-2z" />
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- The log in its two cradles, and Benno's paws on it. -->
+  <rect
+    class="cradle"
+    [attr.x]="p.log.left + (p.log.right - p.log.left) * 0.12 - p.unit * 0.2"
+    [attr.y]="p.log.top + p.log.height * 0.9"
+    [attr.width]="p.unit * 0.4"
+    [attr.height]="p.log.height * 0.32"
+  />
+  <rect
+    class="cradle"
+    [attr.x]="p.log.left + (p.log.right - p.log.left) * 0.88 - p.unit * 0.2"
+    [attr.y]="p.log.top + p.log.height * 0.9"
+    [attr.width]="p.unit * 0.4"
+    [attr.height]="p.log.height * 0.32"
+  />
+  @if (p.log.right - p.log.from > 0.5) {
+    <rect
+      class="log"
+      [attr.x]="p.log.from"
+      [attr.y]="p.log.top"
+      [attr.width]="p.log.right - p.log.from"
+      [attr.height]="p.log.height"
+      [attr.rx]="p.log.height * 0.18"
+    />
+    <rect
+      class="log-shine"
+      [attr.x]="p.log.from + 4"
+      [attr.y]="p.log.top + p.log.height * 0.18"
+      [attr.width]="p.log.right - p.log.from - 8 > 0 ? p.log.right - p.log.from - 8 : 0"
+      [attr.height]="p.log.height * 0.12"
+      [attr.rx]="p.log.height * 0.06"
+    />
+    <rect
+      class="log-end"
+      [attr.x]="p.log.from"
+      [attr.y]="p.log.top + 1"
+      width="4"
+      [attr.height]="p.log.height - 2"
+      rx="2"
+    />
+    <rect
+      class="log-end"
+      [attr.x]="p.log.right - 4"
+      [attr.y]="p.log.top + 1"
+      width="4"
+      [attr.height]="p.log.height - 2"
+      rx="2"
+    />
+  }
+  <g [attr.transform]="'translate(' + p.benno.x + ' ' + p.benno.y + ')'">
+    <g [attr.transform]="'scale(' + p.benno.scale + ')'">
+      <ellipse class="benno-paw" cx="-17" cy="2" rx="8" ry="5.5" />
+      <ellipse class="benno-paw" cx="17" cy="2" rx="8" ry="5.5" />
+    </g>
+  </g>
+
+  <!-- The rain cloud drifts in with the timer and rains once it is overhead. -->
+  @if (p.cloud; as cloud) {
+    <g
+      class="cloud"
+      [class.is-near]="cloud.near"
+      [style.translate]="cloud.x + 'px ' + cloud.y + 'px'"
+    >
+      <g [attr.transform]="'scale(' + cloud.scale + ')'">
+        <path
+          d="M-34 10q-16 0-16-13q0-12 14-12q4-15 20-13q10-12 26-3q16-4 20 12q14 1 14 14q0 15-18 15z"
+        />
+      </g>
+    </g>
+  }
+  @if (f.raining) {
+    @for (drop of rainLines; track $index) {
+      <line
+        class="rain"
+        [style.--late]="drop.late"
+        [attr.x1]="drop.x * p.w + 6"
+        y1="0"
+        [attr.x2]="drop.x * p.w - 6"
+        [attr.y2]="p.h"
+      />
+    }
+  }
+</svg>

@@ -1,0 +1,466 @@
+/* The film: a flat little river with the game's own rulers, laid out for 400 × 184 and scaled
+   to the box it gets. Pictures change by state; all movement sits in the motion block below. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.film {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 400 / 184;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #d3effc;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 184px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+}
+.stage > * {
+  position: absolute;
+}
+
+/* ---- The river and the bridge ---- */
+.far {
+  left: -20px;
+  top: 26px;
+  width: 440px;
+  height: 30px;
+  border-radius: 50%;
+  background: #9bd58e;
+}
+.water {
+  left: 0;
+  top: 40px;
+  width: 100%;
+  height: 62px;
+  background:
+    repeating-linear-gradient(175deg, #ffffff00 0 13px, #ffffff3d 13px 15px, #ffffff00 15px 31px),
+    linear-gradient(#5fb6e6, #7cc8ee);
+}
+.pile {
+  top: 58px;
+  width: 7px;
+  height: 42px;
+  border-radius: 0 0 3px 3px;
+  background: #76491f;
+}
+.deck,
+.lying,
+.log {
+  height: 17px;
+  border-radius: 8px;
+  background: linear-gradient(#cf9a5f, #b07a43 55%, #93602c);
+}
+.deck {
+  top: 46px;
+  height: 15px;
+}
+.deck.left {
+  left: 0;
+  border-radius: 0 7px 7px 0;
+  box-shadow: inset -5px 0 #f0d09a;
+}
+.deck.right {
+  right: 0;
+  border-radius: 7px 0 0 7px;
+  box-shadow: inset 5px 0 #f0d09a;
+}
+.lying {
+  top: 46px;
+  height: 15px;
+  /* In front of the sign's post, which stands in the water behind the bridge. */
+  z-index: 1;
+  background: linear-gradient(#e2b274, #c48f52 55%, #a8743a);
+  box-shadow:
+    inset 5px 0 #f6dcae,
+    inset -5px 0 #f6dcae;
+}
+.lying span {
+  position: absolute;
+  /* Under the piece, over the water: the sign above the gap keeps its own room. */
+  left: 50%;
+  top: 19px;
+  translate: -50% 0;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.open {
+  top: 46px;
+  height: 15px;
+  border: 2px dashed var(--pink-deep);
+  border-radius: 7px;
+  background: #ffffff59;
+}
+.gap-ruler {
+  top: 6px;
+  height: 40px;
+}
+.post {
+  top: 34px;
+  width: 4px;
+  height: 62px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #76491f;
+}
+.sign {
+  top: 10px;
+  margin: 0;
+  padding: 3px 9px;
+  translate: -50% 0;
+  border: 2px solid #76491f;
+  border-radius: 7px;
+  background: #fbe9bd;
+  color: #2e1d05;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.gone {
+  opacity: 0;
+}
+
+/* ---- The hedgehogs ---- */
+.hogs {
+  left: 4px;
+  top: 28px;
+  height: 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.hogs.cross {
+  translate: 306px 0;
+}
+.hog {
+  width: 27px;
+  height: 18px;
+}
+.hog.small {
+  width: 20px;
+  height: 13px;
+}
+.spikes {
+  fill: #6b4a2e;
+}
+.face {
+  fill: #f2d3a6;
+}
+.eye,
+.nose {
+  fill: #2b1a0c;
+}
+.cheer {
+  top: 14px;
+  translate: -50% 0;
+  color: var(--sun);
+  font-size: 26px;
+  line-height: 1;
+  text-shadow: 0 1px 0 #a86a00;
+}
+
+/* ---- Benno's bench ---- */
+.bank {
+  left: 0;
+  top: 100px;
+  width: 100%;
+  height: 84px;
+  border-top: 3px solid #6fae5c;
+  background: linear-gradient(#b4e09a, #96cf80);
+}
+.benno {
+  left: -22px;
+  top: 78px;
+  width: 44px;
+  height: 40px;
+}
+.fur {
+  fill: #9a6436;
+}
+.tail {
+  fill: #6b4423;
+}
+.muzzle {
+  fill: #e0bc92;
+}
+.teeth {
+  fill: #fffdf5;
+  stroke: #b9a47f;
+  stroke-width: 0.6;
+}
+.tooth-line {
+  stroke: #b9a47f;
+  stroke-width: 0.6;
+}
+.log {
+  top: 108px;
+  box-shadow:
+    inset 5px 0 #f0d09a,
+    inset -5px 0 #f0d09a;
+}
+.film[data-piece='fit'] .piece {
+  translate: var(--tx) var(--ty);
+}
+.film[data-piece='long'] .piece {
+  translate: var(--tx) var(--ty);
+  rotate: -4deg;
+}
+.ghost {
+  top: 46px;
+  height: 15px;
+  border: 2px dashed var(--violet);
+  border-radius: 7px;
+  background: #ffffff8c;
+  opacity: 0;
+}
+.ghost.down {
+  opacity: 1;
+  translate: var(--gx) 62px;
+}
+.cut {
+  left: 0;
+  top: 100px;
+  width: 0;
+  height: 33px;
+}
+.cut::before {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--pink-deep);
+}
+.cut.off {
+  opacity: 0;
+}
+.knob {
+  position: absolute;
+  left: -10px;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--pink);
+  box-shadow: 0 2px 3px #17255540;
+}
+.log-ruler {
+  top: 126px;
+  height: 40px;
+}
+.chomp {
+  left: 300px;
+  top: 106px;
+  width: 92px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--pink-deep);
+}
+.chomp.pressed {
+  translate: 0 2px;
+  box-shadow: 0 0 0 3px var(--sun);
+}
+.finger {
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 29px;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 3px #17255540);
+}
+
+/* ---- Under the film ---- */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  width: 100%;
+  max-width: 560px;
+  /* On a phone the step dots go and the caption sits beside the play button. */
+  --film-steps: none;
+}
+.caption {
+  flex: 0 1 auto;
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+@container (min-width: 430px) {
+  .controls {
+    flex-wrap: wrap;
+    --film-steps: flex;
+  }
+  .caption {
+    flex: 1 1 100%;
+    font-size: 18px;
+  }
+}
+
+/* ---- Movement: the film plays only where motion is welcome; otherwise it is stills. ---- */
+@keyframes toss {
+  from {
+    translate: 0 0;
+  }
+  50% {
+    translate: calc(var(--tx) * 0.5) calc(var(--ty) - 26px);
+    rotate: -10deg;
+  }
+  to {
+    translate: var(--tx) var(--ty);
+    rotate: 0deg;
+  }
+}
+@keyframes toss-long {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  14% {
+    translate: calc(var(--tx) * 0.5) calc(var(--ty) - 26px);
+    rotate: -10deg;
+  }
+  28% {
+    translate: var(--tx) var(--ty);
+    rotate: -4deg;
+  }
+  33% {
+    rotate: 3deg;
+  }
+  38% {
+    rotate: -4deg;
+  }
+  74% {
+    translate: var(--tx) var(--ty);
+    rotate: -4deg;
+    opacity: 1;
+  }
+  to {
+    translate: calc(var(--tx) + 30px) calc(var(--ty) + 64px);
+    rotate: 85deg;
+    opacity: 0;
+  }
+}
+@keyframes ghost-down {
+  from {
+    translate: 0 0;
+    opacity: 0.2;
+  }
+  25% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  to {
+    translate: var(--gx) 62px;
+    opacity: 1;
+  }
+}
+@keyframes nibble {
+  to {
+    translate: 0 3px;
+  }
+}
+@keyframes cheer-pop {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.4;
+    opacity: 1;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes open-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes hog-trot {
+  50% {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cut,
+  .finger,
+  .benno {
+    transition: translate 0.9s ease-in-out;
+  }
+  .gap-ruler,
+  .post,
+  .sign {
+    transition: opacity 0.4s;
+  }
+  .chomp {
+    transition:
+      translate 0.15s,
+      box-shadow 0.15s;
+  }
+  .benno.gnaw .head {
+    animation: nibble 0.07s linear 10 alternate;
+  }
+  .film[data-piece='fit'] .piece {
+    animation: toss 0.9s var(--wait, 0s) ease-in-out backwards;
+  }
+  .film[data-piece='long'] .piece {
+    animation: toss-long 2.9s var(--wait, 0s) ease-in-out both;
+  }
+  .ghost.down {
+    animation: ghost-down 1.5s ease-in-out both;
+  }
+  .hogs.cross {
+    transition: translate 1.7s linear calc(var(--wait, 0s) + 0.9s);
+  }
+  .hogs.cross .hog {
+    animation: hog-trot 0.24s linear calc(var(--wait, 0s) + 0.9s) 7;
+  }
+  .hogs.cross .hog.small {
+    animation-delay: calc(var(--wait, 0s) + 1.02s);
+  }
+  .cheer {
+    animation: cheer-pop 0.5s calc(var(--wait, 0s) + 0.9s) backwards;
+  }
+  .open {
+    animation: open-blink 1s ease-in-out infinite;
+  }
+}
+:host-context(.calm-motion) .stage * {
+  transition: none !important;
+  animation: none !important;
+}

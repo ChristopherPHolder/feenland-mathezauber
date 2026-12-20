@@ -1,0 +1,145 @@
+/* The cut mark over the scene. The range input is the whole control: its track and its thumb are
+   see-through, and the handle and cut line drawn over it follow its value. */
+:host {
+  --thumb: 48px;
+  --cut: #d8432b;
+  --ring: #fff;
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+:host(.is-golden) {
+  --cut: #b77a00;
+  --ring: #ffd64a;
+}
+
+.slider {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  appearance: none;
+  outline: none;
+  cursor: grab;
+  pointer-events: auto;
+  /* The log is a thin strip: a finger on it means "move the cut", never "scroll the page". */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.slider:active {
+  cursor: grabbing;
+}
+.slider:disabled {
+  cursor: default;
+}
+/* WebKit and Blink. */
+.slider::-webkit-slider-runnable-track {
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb);
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* Firefox. */
+.slider::-moz-range-track {
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+.slider::-moz-range-thumb {
+  width: var(--thumb);
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.line,
+.handle {
+  position: absolute;
+  pointer-events: none;
+  transition: left 70ms ease-out;
+}
+/* The saw line through the log, white-edged so it shows on bark and on the pale ruler alike. */
+.line {
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--cut);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.9);
+}
+.handle {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 2.5px solid var(--cut);
+  border-radius: 999px;
+  background: #fffaf0;
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 3px 6px rgb(40 24 6 / 0.45);
+}
+.handle svg {
+  display: block;
+  width: 42px;
+  height: 21px;
+}
+.arrow {
+  fill: #4a2f12;
+}
+/* Benno's two front teeth, which really are orange. */
+.tooth {
+  fill: #f08a1c;
+  stroke: #7a3d00;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+:host(.is-golden) .tooth {
+  fill: #ffd64a;
+}
+:host(.is-golden) .handle {
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 0 10px 3px rgb(255 214 74 / 0.8);
+}
+.slider:active ~ .handle {
+  scale: 1.08;
+}
+.slider:focus-visible ~ .handle {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.slider:focus-visible ~ .line {
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 0 0 4px var(--focus);
+}
+:host(.is-disabled) .handle,
+:host(.is-disabled) .line {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .handle {
+    transition: none;
+  }
+}
+:host-context(.calm-motion) .line,
+:host-context(.calm-motion) .handle {
+  transition: none;
+}
