@@ -97,6 +97,20 @@ export async function deleteGroups(db: D1Database, groupIds: readonly string[]) 
 }
 
 /** Takes a child out of every group this grown-up runs; deletes the child if no group is left. */
+/**
+ * Takes a kid out of this grown-up's groups and keeps everything else (issue #610): the profile,
+ * saves and events stay even when the kid is left in no group, and the login card still works.
+ */
+export async function detachKidFromUserGroups(db: D1Database, userId: string, kidId: string) {
+  await run(
+    db,
+    `DELETE FROM group_member WHERE player_id = ?
+     AND group_id IN (SELECT group_id FROM group_owner WHERE user_id = ?)`,
+    kidId,
+    userId,
+  );
+}
+
 export async function removeKidFromUserGroups(db: D1Database, userId: string, kidId: string) {
   await db.batch([
     statement(

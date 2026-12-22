@@ -205,6 +205,30 @@ describe('logging out', () => {
   });
 });
 
+describe('forgetting a detached kid on this device', () => {
+  it('signs their token out and removes their copy, keeping the player who plays now', async () => {
+    const { accounts, api } = setUp({ active: 'mia', players: [kid, mia] }, () => ({
+      status: 204,
+    }));
+    writeAccount(localStorage, newAccountRecord('kid-1', 'tok-1'));
+    await accounts.forgetHere('kid-1');
+    expect(api.paths()).toEqual(['POST /api/players/logout']);
+    expect(restarts).toEqual([]);
+    expect(readRegistry(localStorage)?.players.map((player) => player.id)).toEqual(['mia']);
+    expect(localStorage.getItem(accountKey('kid-1'))).toBeNull();
+  });
+
+  it('still forgets them offline, and leaves players it does not know alone', async () => {
+    const { accounts, api } = setUp({ active: null, players: [kid, mia] });
+    writeAccount(localStorage, newAccountRecord('kid-1', 'tok-1'));
+    api.offline = true;
+    await accounts.forgetHere('someone-else');
+    expect(api.paths()).toEqual([]);
+    await accounts.forgetHere('kid-1');
+    expect(readRegistry(localStorage)?.players.map((player) => player.id)).toEqual(['mia']);
+  });
+});
+
 describe('saves sync', () => {
   it('pushes the playing player’s changed saves, never device keys, once', async () => {
     const { sync, api } = setUp({ active: 'kid-1', players: [kid] }, () => ({

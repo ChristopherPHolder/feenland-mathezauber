@@ -209,6 +209,11 @@ export class GrownUpApi {
     return accountsFetch<Kid>('PATCH', path`/api/kids/${kidId}`, change);
   }
 
+  /** Takes the kid out of this grown-up's groups without deleting them (issue #610). */
+  detachKid(kidId: string) {
+    return accountsFetch<void>('POST', path`/api/kids/${kidId}/detach`);
+  }
+
   removeKid(kidId: string) {
     return accountsFetch<void>('DELETE', path`/api/kids/${kidId}`);
   }

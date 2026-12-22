@@ -168,6 +168,22 @@ function formOf(kid: Kid): KidForm {
         </button>
       </section>
 
+      <section class="panel" aria-labelledby="detach-title">
+        <h2 id="detach-title">{{ t('detachKidTitle', { name: kid.name }) }}</h2>
+        <p>{{ t('detachKidHelp', { name: kid.name }) }}</p>
+        <button type="button" class="button secondary small" (click)="detachDialog.open()">
+          {{ t('detachKid', { name: kid.name }) }}
+        </button>
+      </section>
+      <app-confirm-dialog
+        #detachDialog
+        [heading]="t('detachKidConfirm', { name: kid.name })"
+        [text]="t('detachKidText', { name: kid.name })"
+        [confirmLabel]="t('detachKid', { name: kid.name })"
+        [cancelLabel]="t('cancel')"
+        (confirmed)="detach()"
+      />
+
       <button type="button" class="danger-link" (click)="confirm.open()">
         {{ t('removeKid', { name: kid.name }) }}
       </button>
@@ -359,6 +375,17 @@ export class KidPage {
       link.download = `scoluna-${kid.username ?? kid.id}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  /** Lets go of the kid without deleting them: off this grown-up's groups and this device. */
+  protected async detach() {
+    await this.attempt(async () => {
+      const { group, kid } = this.ids();
+      await this.api.detachKid(kid);
+      this.fresh.forget(kid);
+      await this.accounts.forgetHere(kid);
+      await this.router.navigate(['/account/groups', group]);
     });
   }
 

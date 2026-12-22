@@ -214,6 +214,7 @@ Every child of the group is listed, also with no rounds in the window.
 | -------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `PATCH /api/kids/:id`                  | `{ name?, username?, age?, gender?, classYear?, birthMonth?, readAloud? }` | Kid; 409 `username_taken`                                                                 |
 | `DELETE /api/kids/:id`                 |                                                                            | 204: leaves all of this grown-up's groups; deleted with all data if in no group           |
+| `POST /api/kids/:id/detach`            |                                                                            | 204: leaves this grown-up's groups; never deleted, saves and login card stay (#610)       |
 | `POST /api/kids/:id/pattern`           |                                                                            | `{ pattern: [a, b, c, d] }`: a new random pattern lock, lifts a lockout                   |
 | `GET /api/kids/:id/export`             |                                                                            | `{ format: "feenland-player", version: 1, exportedAt, player, saves: SaveDoc[], events }` |
 | `POST /api/kids/:id/token`             | `{ label? }`                                                               | `{ token, player }`: signs the kid in on this device                                      |

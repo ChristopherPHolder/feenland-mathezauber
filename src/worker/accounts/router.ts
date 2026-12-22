@@ -64,6 +64,7 @@ export const ROUTES: readonly Route[] = [
   grownUp('DELETE', '/devices/:id', groups.removeDevice),
   grownUp('PATCH', '/kids/:id', kids.updateKid),
   grownUp('DELETE', '/kids/:id', kids.removeKid),
+  grownUp('POST', '/kids/:id/detach', kids.detachKid),
   grownUp('POST', '/kids/:id/pattern', kids.resetPattern),
   grownUp('GET', '/kids/:id/export', kids.exportKid),
   grownUp('POST', '/kids/:id/token', kids.kidToken),

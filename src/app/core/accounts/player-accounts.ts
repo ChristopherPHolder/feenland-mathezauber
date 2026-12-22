@@ -209,6 +209,19 @@ export class PlayerAccounts {
   }
 
   /**
+   * Forgets a player on this device: signs their token out when there is a connection (best
+   * effort) and removes their copy here. Their saves stay on the server (issue #610).
+   */
+  async forgetHere(id: string): Promise<void> {
+    if (!this.players.players().some((player) => player.id === id)) return;
+    // Playing now: send what is left first, as logging out does, so no star is lost.
+    if (this.players.current()?.id === id) await this.sync.flush().catch(() => undefined);
+    const token = readAccount(this.local(), id)?.token;
+    if (token) await withTimeout(this.client.logout(token), PULL_WAIT_MS).catch(() => undefined);
+    this.players.remove(id);
+  }
+
+  /**
    * Sends what a child changed about their look to their account, quietly: the device keeps the
    * change either way. A child changes only their own look; a grown-up changes the rest.
    */

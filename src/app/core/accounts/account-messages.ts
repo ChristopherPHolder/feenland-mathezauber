@@ -170,6 +170,13 @@ const en = {
   exportTitle: 'Download data',
   exportHelp: 'Everything stored about {name}, as one file.',
   exportButton: 'Download {name}’s data',
+  detachKidTitle: 'Let go of {name} without deleting',
+  detachKidHelp:
+    '{name} leaves your families and classrooms and this device. The profile and all progress stay, and {name} can still sign in with the login card.',
+  detachKid: 'Detach {name}',
+  detachKidConfirm: 'Detach {name}?',
+  detachKidText:
+    '{name} leaves your families and classrooms and this device. Nothing is deleted: keep the login card, because afterwards you can no longer see or change {name}’s profile.',
   removeKid: 'Remove {name}',
   removeKidTitle: 'Remove {name}?',
   removeKidText:
@@ -425,6 +432,13 @@ const de: Record<AccountMessageKey, string> = {
   exportTitle: 'Daten herunterladen',
   exportHelp: 'Alles, was über {name} gespeichert ist, als eine Datei.',
   exportButton: 'Daten von {name} herunterladen',
+  detachKidTitle: '{name} abgeben, ohne zu löschen',
+  detachKidHelp:
+    '{name} verlässt deine Familien und Klassen und dieses Gerät. Das Profil und aller Fortschritt bleiben, und {name} kann sich weiter mit der Anmeldekarte anmelden.',
+  detachKid: '{name} abkoppeln',
+  detachKidConfirm: '{name} abkoppeln?',
+  detachKidText:
+    '{name} verlässt deine Familien und Klassen und dieses Gerät. Nichts wird gelöscht: Heb die Anmeldekarte auf, denn danach kannst du das Profil von {name} nicht mehr sehen oder ändern.',
   removeKid: '{name} entfernen',
   removeKidTitle: '{name} entfernen?',
   removeKidText:
@@ -678,6 +692,13 @@ const es: Record<AccountMessageKey, string> = {
   exportTitle: 'Descargar los datos',
   exportHelp: 'Todo lo que guardamos sobre {name}, en un archivo.',
   exportButton: 'Descargar los datos de {name}',
+  detachKidTitle: 'Soltar a {name} sin borrar',
+  detachKidHelp:
+    '{name} sale de tus familias y clases y de este dispositivo. El perfil y todo el progreso se quedan, y {name} puede seguir entrando con su tarjeta de acceso.',
+  detachKid: 'Desvincular a {name}',
+  detachKidConfirm: '¿Desvincular a {name}?',
+  detachKidText:
+    '{name} sale de tus familias y clases y de este dispositivo. No se borra nada: guarda la tarjeta de acceso, porque después ya no podrás ver ni cambiar el perfil de {name}.',
   removeKid: 'Quitar a {name}',
   removeKidTitle: '¿Quitar a {name}?',
   removeKidText:
@@ -933,6 +954,13 @@ const fr: Record<AccountMessageKey, string> = {
   exportTitle: 'Télécharger les données',
   exportHelp: 'Tout ce qui est enregistré sur {name}, dans un seul fichier.',
   exportButton: 'Télécharger les données de {name}',
+  detachKidTitle: 'Laisser partir {name} sans supprimer',
+  detachKidHelp:
+    '{name} quitte tes familles et tes classes et cet appareil. Le profil et toute la progression restent, et {name} peut toujours se connecter avec sa carte de connexion.',
+  detachKid: 'Détacher {name}',
+  detachKidConfirm: 'Détacher {name} ?',
+  detachKidText:
+    '{name} quitte tes familles et tes classes et cet appareil. Rien n’est supprimé : garde la carte de connexion, car ensuite tu ne pourras plus voir ni modifier le profil de {name}.',
   removeKid: 'Retirer {name}',
   removeKidTitle: 'Retirer {name} ?',
   removeKidText:

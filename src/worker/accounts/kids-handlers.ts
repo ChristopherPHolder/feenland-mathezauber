@@ -1,7 +1,7 @@
 import { clearFailures, createPairingCode, liveTokensOf, revokeTokenById } from './access-db';
 import type { GrownUp } from './auth';
 import { param, type Context } from './context';
-import { removeKidFromUserGroups } from './groups-db';
+import { detachKidFromUserGroups, removeKidFromUserGroups } from './groups-db';
 import { ApiError, json, noContent, notFound, readObject } from './http';
 import { hashPattern, newPattern } from './patterns';
 import { issuePlayerToken, playerView } from './players';
@@ -56,6 +56,13 @@ export async function updateKid(context: Context, user: GrownUp) {
 export async function removeKid(context: Context, user: GrownUp) {
   const kid = await requireKid(context, user);
   await removeKidFromUserGroups(context.db, user.id, kid.id);
+  return noContent();
+}
+
+/** Lets go of a kid without deleting them: they leave this grown-up's groups only. */
+export async function detachKid(context: Context, user: GrownUp) {
+  const kid = await requireKid(context, user);
+  await detachKidFromUserGroups(context.db, user.id, kid.id);
   return noContent();
 }
 
