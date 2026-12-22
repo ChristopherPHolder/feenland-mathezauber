@@ -20,6 +20,13 @@ export const USAGE_TIME_ZONE = 'Europe/Vienna';
 
 export const USAGE_REPORT_PATH = '/api/admin/usage';
 
+/** `GET` answers {@link AdminAccess}: whether the signed-in grown-up may open the dashboard. */
+export const ADMIN_ACCESS_PATH = '/api/admin/access';
+
+export interface AdminAccess {
+  readonly admin: boolean;
+}
+
 /** The periods the dashboard offers, in days. */
 export const USAGE_PERIODS = [7, 30, 90] as const;
 export type UsagePeriod = (typeof USAGE_PERIODS)[number];

@@ -108,3 +108,32 @@ describe('The private usage report', () => {
     expect(response.status).toBe(502);
   });
 });
+
+describe('Asking whether to offer the dashboard', () => {
+  const access = (cookie?: string, method = 'GET') =>
+    new Request(`${ORIGIN}/api/admin/access`, {
+      method,
+      headers: cookie ? { Cookie: cookie } : {},
+    });
+
+  it('says yes only to the owner, privately, through the Worker', async () => {
+    const { h, cookie, id } = await owner();
+    const other = await h.signUp('Anna', 'anna@example.com');
+    const env = { ...h.env, ADMIN_USER_IDS: id };
+
+    const yes = await worker.fetch(access(cookie), env);
+    expect(yes.status).toBe(200);
+    expect(yes.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(yes.headers.get('X-Robots-Tag')).toContain('noindex');
+    expect(await yes.json()).toEqual({ admin: true });
+
+    for (const request of [access(), access(other), access('better-auth.session_token=forged')]) {
+      const response = await worker.fetch(request, env);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ admin: false });
+    }
+    // Without the secret nobody is offered it, and only reading is allowed.
+    expect(await (await worker.fetch(access(cookie), h.env)).json()).toEqual({ admin: false });
+    expect((await worker.fetch(access(cookie, 'POST'), env)).status).toBe(404);
+  });
+});

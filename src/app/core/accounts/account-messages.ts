@@ -76,6 +76,9 @@ const en = {
   playingNow: 'Playing now',
   accountTitle: 'Your account',
   signedInAs: 'Signed in as {email}',
+  usageStats: 'Usage statistics',
+  usageStatsOpen: 'Open the statistics',
+  usageStatsHelp: 'Only you, as the super admin, see this: how everyone uses the app.',
   deleteAccount: 'Delete my account',
   deleteAccountTitle: 'Delete your account?',
   deleteAccountText:
@@ -327,6 +330,9 @@ const de: Record<AccountMessageKey, string> = {
   playingNow: 'Spielt gerade',
   accountTitle: 'Dein Konto',
   signedInAs: 'Angemeldet als {email}',
+  usageStats: 'Nutzungsstatistik',
+  usageStatsOpen: 'Statistik öffnen',
+  usageStatsHelp: 'Nur du als Super-Admin siehst das: wie alle die App nutzen.',
   deleteAccount: 'Mein Konto löschen',
   deleteAccountTitle: 'Dein Konto löschen?',
   deleteAccountText:
@@ -578,6 +584,9 @@ const es: Record<AccountMessageKey, string> = {
   playingNow: 'Jugando ahora',
   accountTitle: 'Tu cuenta',
   signedInAs: 'Sesión iniciada como {email}',
+  usageStats: 'Estadísticas de uso',
+  usageStatsOpen: 'Abrir las estadísticas',
+  usageStatsHelp: 'Solo tú, como superadministrador, ves esto: cómo todos usan la app.',
   deleteAccount: 'Eliminar mi cuenta',
   deleteAccountTitle: '¿Eliminar tu cuenta?',
   deleteAccountText:
@@ -828,6 +837,10 @@ const fr: Record<AccountMessageKey, string> = {
   playingNow: 'En train de jouer',
   accountTitle: 'Ton compte',
   signedInAs: 'Connecté avec {email}',
+  usageStats: 'Statistiques d’utilisation',
+  usageStatsOpen: 'Ouvrir les statistiques',
+  usageStatsHelp:
+    'Toi seul, en tant que super admin, vois ceci : comment tout le monde utilise l’app.',
   deleteAccount: 'Supprimer mon compte',
   deleteAccountTitle: 'Supprimer ton compte ?',
   deleteAccountText:

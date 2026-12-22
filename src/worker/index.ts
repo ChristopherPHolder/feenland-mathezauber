@@ -6,7 +6,12 @@ import {
   type UsageBatch,
 } from '../app/core/analytics/usage-events';
 import { AUTH_BASE_PATH, createAuth } from './accounts/auth';
-import { ADMIN_USAGE_PATH, handleAdminUsage } from './admin/admin-usage';
+import {
+  ADMIN_ACCESS_PATH,
+  ADMIN_USAGE_PATH,
+  handleAdminAccess,
+  handleAdminUsage,
+} from './admin/admin-usage';
 import type { D1Database } from './accounts/db';
 import { ApiError, errorResponse } from './accounts/http';
 import { handleAccounts } from './accounts/router';
@@ -19,7 +24,8 @@ import { handleAccounts } from './accounts/router';
  * the accounts API in ./accounts (docs/architecture/accounts.md).
  *
  * `GET /api/admin/usage` is the owner's private usage dashboard (./admin, issue #591); to
- * everyone else it is an unknown path.
+ * everyone else it is an unknown path. `GET /api/admin/access` tells the account page whether to
+ * offer it (issue #608).
  *
  * `POST /api/events` stores the app's anonymous usage events in Workers Analytics Engine
  * (docs/analytics.md). It keeps no IP address and no user agent: it adds only the country
@@ -143,6 +149,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === USAGE_ENDPOINT) return handleEvents(request, env);
     if (pathname === ADMIN_USAGE_PATH) return handleAdminUsage(request, env);
+    if (pathname === ADMIN_ACCESS_PATH) return handleAdminAccess(request, env);
     if (pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`)) {
       return handleAuth(request, env);
     }
