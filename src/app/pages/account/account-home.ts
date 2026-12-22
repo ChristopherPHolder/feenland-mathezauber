@@ -156,6 +156,15 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
       </form>
     </section>
 
+    @if (admin.value()) {
+      <section class="panel" aria-labelledby="usage-title">
+        <h2 id="usage-title">{{ t('usageStats') }}</h2>
+        <p class="help">{{ t('usageStatsHelp') }}</p>
+        <a class="button secondary small usage" routerLink="/admin/usage"
+          ><ui-icon kind="grid" />{{ t('usageStatsOpen') }}</a
+        >
+      </section>
+    }
     <section class="panel" aria-labelledby="me-title">
       <h2 id="me-title">{{ t('accountTitle') }}</h2>
       <p>{{ t('signedInAs', { email: grownUps.user()?.email ?? '' }) }}</p>
@@ -299,6 +308,10 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
     .own p {
       margin: 0;
     }
+    .usage {
+      width: fit-content;
+      margin-top: var(--space-medium);
+    }
     .own-name {
       font-size: 20px;
       font-weight: 600;
@@ -316,6 +329,8 @@ export class AccountHome {
   protected readonly guestAvatar = defaultAvatar;
 
   protected readonly groups = loadable({ loader: () => this.api.groups() });
+  /** Only the owner (`ADMIN_USER_IDS`) is offered the private usage dashboard (issue #608). */
+  protected readonly admin = loadable({ loader: () => this.api.isAdmin() });
   /** Guests playing on this device, whose progress the grown-up can keep in a group. */
   protected readonly deviceGuests = inject(GuestUpgrade).ready;
   protected readonly guestNames = computed(() =>

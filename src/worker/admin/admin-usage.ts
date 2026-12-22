@@ -1,4 +1,6 @@
 import {
+  ADMIN_ACCESS_PATH,
+  type AdminAccess,
   USAGE_PERIODS,
   USAGE_REPORT_PATH,
   type UsageAccounts,
@@ -18,6 +20,7 @@ import { ANALYTICS_SQL_URL, buildUsageReport, wallClock, type UsageSql } from '.
  */
 
 export const ADMIN_USAGE_PATH = USAGE_REPORT_PATH;
+export { ADMIN_ACCESS_PATH };
 
 export interface AdminEnv {
   readonly ACCOUNTS?: D1Database;
@@ -123,6 +126,17 @@ export async function accountCounts(
     syncedPlayers: synced?.players ?? 0,
     signUpsDaily,
   };
+}
+
+/**
+ * `GET /api/admin/access`: `{ admin }` for whoever asks, so the account page can offer the
+ * dashboard to the owner (issue #608). It reveals nothing the public code does not; the
+ * dashboard itself still answers 404 to everyone else.
+ */
+export async function handleAdminAccess(request: Request, env: AdminEnv): Promise<Response> {
+  if (request.method !== 'GET') return hidden();
+  const body: AdminAccess = { admin: await isAdmin(request, env) };
+  return new Response(JSON.stringify(body), { headers: HEADERS });
 }
 
 export async function handleAdminUsage(

@@ -333,6 +333,31 @@ describe('grown-up pages', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
+  it('does not offer the usage statistics to other grown-ups', async () => {
+    const sent = setUp({ ...session, 'GET /api/groups': { body: { groups: [] } } });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    expect(calls(sent)).toContain('GET /api/admin/access');
+    expect(page(harness).querySelector('a[href="/admin/usage"]')).toBeNull();
+    expect(text(page(harness))).not.toContain('Usage statistics');
+  });
+
+  it('offers an admin a button to the usage statistics', async () => {
+    setUp({
+      ...session,
+      'GET /api/groups': { body: { groups: [] } },
+      'GET /api/admin/access': { body: { admin: true } },
+    });
+    const harness = await openRoute('/account');
+    await flush(harness);
+    const panel = page(harness).querySelector('section[aria-labelledby="usage-title"]');
+    expect(text(panel?.querySelector('h2'))).toBe('Usage statistics');
+    expect(text(panel)).toContain('Only you, as the super admin, see this');
+    expect(text(panel?.querySelector('a[href="/admin/usage"]'))).toBe('Open the statistics');
+    // Its own panel, away from the account's delete button.
+    expect(panel?.querySelector('.danger-link')).toBeNull();
+  });
+
   it('makes a classroom and adds a pasted class list, then shows their login cards', async () => {
     const added = [
       { ...kid('n1', 'Ana', 'otter-111'), pattern: [4, 0, 8, 5] },

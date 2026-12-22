@@ -9,6 +9,7 @@ import type {
   Player,
   SaveDoc,
 } from './accounts-api';
+import { ADMIN_ACCESS_PATH, type AdminAccess } from '../analytics/usage-report';
 import { accountsFetch } from './accounts-http';
 import type { Pattern } from './pattern-lock';
 
@@ -145,6 +146,14 @@ const path = (strings: TemplateStringsArray, ...ids: readonly string[]) =>
 
 @Service()
 export class GrownUpApi {
+  /** Whether this grown-up may open the private usage dashboard; `false` when asking fails. */
+  isAdmin() {
+    return accountsFetch<AdminAccess>('GET', ADMIN_ACCESS_PATH).then(
+      (body) => body.admin === true,
+      () => false,
+    );
+  }
+
   groups() {
     return accountsFetch<{ groups: Group[] }>('GET', '/api/groups').then((body) => body.groups);
   }

@@ -78,7 +78,10 @@ counted. It ends with a finish or a loss. Active time counts only while the page
 
 `/admin/usage` (issue #591) shows the last 7, 30 or 90 days in Vienna time: highlights in plain
 sentences, visits per day, how far visits get, when they come, every game's outcomes, devices
-and languages, the grown-up accounts' counts, errors and versions. Nothing links to it.
+and languages, the grown-up accounts' counts, errors and versions. Only admins get a link to it:
+a **Usage statistics** button in the Account panel of `/account` (issue #608), shown when
+`GET /api/admin/access` answers `{ "admin": true }`. That check uses the same rule as the
+report; the button is a shortcut, and the report's own `404` stays the protection.
 
 - **Who can see it.** `GET /api/admin/usage` (`src/worker/admin/admin-usage.ts`) answers only a
   grown-up signed in through Better Auth whose user id is in the `ADMIN_USER_IDS` Worker secret
