@@ -94,6 +94,12 @@ class FakePlayerAccounts {
   forgetDevice() {
     this.classroom.set(null);
   }
+
+  readonly forgotten: string[] = [];
+  forgetHere(id: string) {
+    this.forgotten.push(id);
+    return Promise.resolve();
+  }
 }
 
 function setUp(answers: Answers): SentRequest[] {
@@ -469,6 +475,33 @@ describe('grown-up pages', () => {
     await flush(harness);
     expect(text(page(harness).querySelector('.invite'))).toContain('ABCDE12345');
     expect(text(page(harness).querySelector('.invite'))).toContain('/account/invite/ABCDE12345');
+  });
+
+  it('detaches a kid without deleting them and forgets them on this device', async () => {
+    const sent = setUp({
+      ...session,
+      'GET /api/groups/g1': { body: classroom },
+      'GET /api/kids/k1/tokens': { body: { tokens: [] } },
+      'POST /api/kids/k1/detach': { status: 204 },
+    });
+    const harness = await openRoute('/account/groups/g1/kids/k1');
+    await flush(harness);
+    const panel = page(harness).querySelector('section[aria-labelledby="detach-title"]');
+    expect(text(panel)).toContain('The profile and all progress stay');
+    button(harness, 'Detach Mia').click();
+    await flush(harness);
+    const dialog = [...page(harness).querySelectorAll('dialog')].find((d) =>
+      d.hasAttribute('open'),
+    );
+    expect(text(dialog)).toContain('Nothing is deleted');
+    // No tick box: nothing is lost, so one confirmation is enough.
+    expect(dialog?.querySelector('input[type="checkbox"]')).toBeNull();
+    [...(dialog?.querySelectorAll('button') ?? [])].find((b) => text(b) === 'Detach Mia')?.click();
+    await flush(harness);
+    expect(calls(sent)).toContain('POST /api/kids/k1/detach');
+    expect(calls(sent)).not.toContain('DELETE /api/kids/k1');
+    expect(playerAccounts().forgotten).toEqual(['k1']);
+    expect(TestBed.inject(Router).url).toBe('/account/groups/g1');
   });
 
   it("changes a kid's details and makes a new pattern lock", async () => {

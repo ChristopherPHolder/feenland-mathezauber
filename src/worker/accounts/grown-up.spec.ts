@@ -121,6 +121,7 @@ describe('Grown-up accounts', () => {
       ['GET', `/api/groups/${groupId}/overview`],
       ['PATCH', `/api/kids/${kidId}`, { name: 'Changed' }],
       ['DELETE', `/api/kids/${kidId}`],
+      ['POST', `/api/kids/${kidId}/detach`, {}],
       ['POST', `/api/kids/${kidId}/pattern`, {}],
       ['GET', `/api/kids/${kidId}/export`],
       ['POST', `/api/kids/${kidId}/token`, {}],
@@ -242,6 +243,36 @@ describe('Grown-up accounts', () => {
     expect(h.db.sqlite.prepare('SELECT id FROM player WHERE id = ?').get(kids[0].id)).toBe(
       undefined,
     );
+  });
+
+  it('detaches a kid from the grown-up’s groups and keeps the profile and progress', async () => {
+    const { h, anna, groupId, kids } = await family();
+    const kidId = kids[0].id;
+    const { token } = (await h.call('POST', `/api/kids/${kidId}/token`, { cookie: anna, body: {} }))
+      .body;
+    await h.call('PUT', '/api/players/me/saves', {
+      token,
+      body: { docs: [{ key: 'feenland.room', value: '{"bed":1}' }] },
+    });
+
+    const detached = await h.call('POST', `/api/kids/${kidId}/detach`, { cookie: anna, body: {} });
+    expect(detached.status).toBe(204);
+    // Out of Anna's family, and out of her reach…
+    const group = await h.call('GET', `/api/groups/${groupId}`, { cookie: anna });
+    expect(group.body.kids.map((kid: { id: string }) => kid.id)).not.toContain(kidId);
+    const reach = await h.call('PATCH', `/api/kids/${kidId}`, {
+      cookie: anna,
+      body: { name: 'X' },
+    });
+    expect(reach.status).toBe(404);
+    // …but never deleted, even in no group: the profile, saves and sign-in stay.
+    expect(h.db.sqlite.prepare('SELECT id FROM player WHERE id = ?').get(kidId)).toEqual({
+      id: kidId,
+    });
+    expect(
+      h.db.sqlite.prepare('SELECT COUNT(*) AS n FROM save_doc WHERE player_id = ?').get(kidId),
+    ).toEqual({ n: 1 });
+    expect((await h.call('GET', '/api/players/me', { token })).status).toBe(200);
   });
 
   it('exports a kid with saves and play history', async () => {
