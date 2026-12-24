@@ -17,7 +17,9 @@ import { duelQuestion } from '../../pages/dragon-duel/duel-questions';
 import { buildRound, drumStage } from '../../pages/drums/drum-patterns';
 import { createJourney, expressStage } from '../../pages/express/express-riddles';
 import { SIDES, SIGNS, squareSteps } from '../../pages/express/express-squares';
-import { createCommission, glassStage } from '../../pages/glass/glass-levels';
+import { glassStage } from '../../pages/glass/glass-levels';
+import { createCommission } from '../../pages/glass/glass-tasks';
+import { isSolidTask } from '../../pages/glass/solid-tasks';
 import { gondolaStage } from '../../pages/gondola/gondola-levels';
 import {
   CHANGE,
@@ -543,7 +545,9 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
   if (glass) {
     // The book mirrors across and down (pages 17, 51, 181), lays rectangles, squares and
     // triangles (page 53) and counts cubes in buildings (page 58). It has no diagonal mirror
-    // lines, no parallelograms, no building plans and no views from the side or above.
+    // lines, no parallelograms, no building plans and no views from the side or above. Solids
+    // come on page 54, their corners, edges and faces on page 57 (the pyramid's on page 202)
+    // and prints on page 59.
     const problems: string[] = [];
     for (const task of createCommission(glass, random)) {
       if (task.kind === 'mirror' && task.window.line === 'diagonal')
@@ -554,6 +558,12 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
       if (task.kind === 'pieces' && task.outline.kinds.includes('para'))
         problems.push('parallelogram');
       if (task.kind === 'build' || task.kind === 'view') problems.push(`tower ${task.kind}`);
+      if (isSolidTask(task) && page < 54) problems.push('solids');
+      if (task.kind === 'light' && page < 57) problems.push('corners and edges');
+      if (task.kind === 'light' && task.solid === 'pyramid' && page < 202)
+        problems.push('parts of a pyramid');
+      if (task.kind === 'print' && page < 59) problems.push('prints');
+      if (task.kind === 'riddle' && page < 202) problems.push('riddles about every solid');
     }
     return { asks: [], problems };
   }
@@ -729,6 +739,11 @@ describe('the knowledge checks', () => {
     expect(problemsAt('glass-3', 203)).toContain('diagonal mirror line');
     expect(problemsAt('glass-8', 203)).toContain('parallelogram');
     expect(problemsAt('glass-11', 203)).toContain('tower view');
+    expect(problemsAt('glass-14', 53)).toContain('solids');
+    expect(problemsAt('glass-15', 56)).toContain('corners and edges');
+    expect(problemsAt('glass-16', 58)).toContain('prints');
+    expect(problemsAt('glass-17', 57)).toContain('parts of a pyramid');
+    expect(problemsAt('glass-18', 173)).toContain('riddles about every solid');
   });
 
   it('catch puzzle squares across ten and clues before their page', () => {

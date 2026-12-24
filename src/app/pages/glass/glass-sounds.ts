@@ -12,6 +12,7 @@ export type GlassSound =
   | 'hum'
   | 'cube'
   | 'lift'
+  | 'light'
   | 'fire'
   | 'chime'
   | 'cool'
@@ -95,6 +96,12 @@ const VOICES: Record<GlassSound, Voice> = {
   cube: (s, at, key) => {
     s.synth.drum('tock', s.out, at, 0.45);
     tink(s, at + 0.01, key + 24 + pick([0, 4, 7]), 0.8, 0.7);
+  },
+  // A corner, an edge or a face lights up: a glass note that climbs with the count.
+  light: (s, at, key, count) => {
+    const midi = key + 12 + degree(Math.min(count, 14) - 1);
+    tink(s, at, midi, 0.9, 1.5);
+    s.synth.note('celesta', s.out, at + 0.01, midi, 0.3, 0.6);
   },
   // Taking a cube back off the tower: a little upward swoop and a light ting.
   lift: (s, at, key) => {
