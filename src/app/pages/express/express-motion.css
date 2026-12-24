@@ -7,13 +7,13 @@
   .banner {
     animation: banner 2.6s ease-in-out both;
   }
-  [data-guide='platform'] .wait,
   [data-guide='clues'] .clue,
   [data-guide='pad'] .pad,
   [data-guide='go'] .go,
   [data-guide='next'] .next {
     animation: tap-me 1.8s ease-in-out infinite;
   }
+  [data-guide='platform'] .wait,
   [data-guide='train'] .car {
     animation: here 1.8s ease-in-out infinite;
   }
@@ -38,12 +38,12 @@
 }
 @keyframes here {
   0%,
-  45%,
+  35%,
   100% {
     background-color: transparent;
   }
-  70% {
-    background-color: #ffffff55;
+  65% {
+    background-color: #ffffff73;
   }
 }
 @keyframes speak {

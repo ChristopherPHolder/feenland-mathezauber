@@ -42,6 +42,13 @@
     background: #ffffff33;
   }
 }
+/* "Tap here": the figures and wagons are drawn in the scene, so the frame around them says it. It
+   stands around all of them, with and without motion. */
+[data-guide='platform'] .wait,
+[data-guide='train'] .car {
+  border: 3px dashed #fff;
+  box-shadow: 0 0 0 2px #7d4b0080;
+}
 .is-picked {
   border-color: #fff;
   background: #ffe27a66;
