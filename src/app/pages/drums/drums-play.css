@@ -277,6 +277,10 @@
 
 /* Sideways the answers sit in one row. */
 @media (orientation: landscape) {
+  /* The controls are a narrow column here: the row of numbers stays on one line. */
+  .sequence {
+    font-size: clamp(26px, 2.8vw, 40px);
+  }
   .answers,
   .answers:has(> .answer:nth-child(3):last-child) {
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));

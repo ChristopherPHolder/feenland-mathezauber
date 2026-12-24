@@ -168,6 +168,39 @@ const now = () => Date.now() / 1000;
       clip-path: inset(50%);
       white-space: nowrap;
     }
+    /* On short screens the film shows only the drums' strip of the picture, with the button on
+       it, so the tempo and the start button fit below. */
+    @media (max-width: 700px) and (max-height: 760px),
+      (max-height: 520px) and (orientation: landscape) {
+      :host {
+        position: relative;
+        gap: 2px;
+      }
+      .film {
+        gap: 5px;
+      }
+      .scene {
+        aspect-ratio: 500 / 190;
+      }
+      .scene app-drum-path {
+        height: 147.4%;
+        margin-top: -13%;
+      }
+      .chip {
+        min-height: 34px;
+        font-size: 18px;
+      }
+      .replay {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+      }
+    }
+    @media (max-height: 640px) {
+      .caption {
+        display: none;
+      }
+    }
     :host-context(.calm-motion) .chip,
     :host-context(.calm-motion) .finger {
       transition: none;

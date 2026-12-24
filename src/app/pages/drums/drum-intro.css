@@ -144,6 +144,55 @@ h2 {
     padding-top: 10px;
   }
 }
+/* Short upright phones and phones on their side: the pattern in one line and a lower film, so
+   the tempo shows above the start button. */
+@media (max-width: 700px) and (max-height: 760px),
+  (max-height: 520px) and (orientation: landscape) {
+  .panel {
+    padding-top: 10px;
+  }
+  .intro-grid {
+    gap: 8px;
+  }
+  .trick {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .trick-card {
+    padding-block: 4px;
+  }
+  .tempo {
+    margin-top: 2px;
+  }
+  .start-dock {
+    margin-top: 0;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .intro-grid {
+    grid-template-columns: 230px minmax(0, 1fr);
+    align-items: start;
+  }
+  /* The level's name is in the header. */
+  h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .trick-card {
+    margin: 0;
+  }
+  .start-dock {
+    padding-block: 6px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .beat-art.is-on[data-tempo='slow'] .dot:nth-child(1),
   .beat-art.is-on[data-tempo='medium'] .dot:nth-child(odd),
