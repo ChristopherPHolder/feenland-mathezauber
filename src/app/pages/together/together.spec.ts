@@ -108,21 +108,19 @@ describe('Play together', () => {
     expect(panel(page, 0).querySelector('.is-right')).toBeNull();
   });
 
-  it('takes no answer while a solved sum still shows, even between two ticks', async () => {
+  it('takes no answer while a solved sum still shows, however far the clock has jumped', async () => {
     const page = open();
     await start(page);
-    // Just before the next tick: the clock of the game is behind the finger.
-    const { time } = tug(page)();
-    while (tug(page)().time === time) await wait(page, 5);
-    await wait(page, 45);
     touch(page, 0);
-    for (let ms = 0; ms < 445; ms += 5) {
-      expect(panel(page, 0).querySelector('.is-right')).toBeTruthy();
-      for (const key of ['1', '2', '3'])
-        document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-      expect(tug(page)().sides[0]).toMatchObject({ right: 1, slips: 0 });
-      await wait(page, 5);
-    }
+    // The clock of the game ticks on its own: its wait may be over a little before the picture's.
+    tug(page).update((now) => ({ ...now, time: now.sides[0].waitUntil + 0.01 }));
+    page.detectChanges();
+    expect(panel(page, 0).querySelector('.is-right')).toBeTruthy();
+    for (const key of ['1', '2', '3']) press(page, key);
+    expect(tug(page)().sides[0]).toMatchObject({ right: 1, slips: 0 });
+    await wait(page, 600);
+    touch(page, 0);
+    expect(tug(page)().sides[0].right).toBe(2);
   });
 
   it('counts a finger once: the click after it changes nothing, a click by a key does', async () => {
