@@ -1,0 +1,306 @@
+import type { Signal } from '@angular/core';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { Suitcase } from './suitcase';
+import type { SuitcaseFrame } from './suitcase-frame';
+import { suitcaseTranslations } from './suitcase-messages';
+import { recordedRounds } from '../../testing/recorded-rounds';
+import { SuitcaseScores } from './suitcase-scores';
+import { thingName } from './suitcase-names';
+
+const en = suitcaseTranslations.en;
+
+interface Internals {
+  round: Signal<{
+    phase: string;
+    list: readonly string[];
+    places: readonly number[];
+    packed: number;
+    things: readonly { id: string }[];
+    turns: readonly boolean[];
+    score: number;
+    streak: number;
+    shown: string | null;
+  }>;
+  order: Signal<readonly string[]>;
+  frame: Signal<SuitcaseFrame>;
+  stars: Signal<number>;
+}
+type Page = ComponentFixture<Suitcase>;
+const inner = (page: Page) => page.componentInstance as unknown as Internals;
+const el = (page: Page) => page.nativeElement as HTMLElement;
+const round = (page: Page) => inner(page).round();
+const text = (page: Page, selector: string) =>
+  el(page).querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+function open(id: string): Page {
+  TestBed.configureTestingModule({
+    imports: [Suitcase],
+    providers: [
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } },
+    ],
+  });
+  const page = TestBed.createComponent(Suitcase);
+  page.detectChanges();
+  return page;
+}
+
+function wait(page: Page, ms: number) {
+  for (let t = 0; t < ms; t += 100) {
+    vi.advanceTimersByTime(100);
+    page.detectChanges();
+  }
+}
+
+function start(page: Page) {
+  el(page).querySelector<HTMLButtonElement>('.start-dock button')!.click();
+  page.detectChanges();
+}
+
+/** Taps a thing the way a finger does: through its button, if that is enabled. */
+function tap(page: Page, id: string) {
+  const things = round(page).things;
+  const at = round(page).places[things.findIndex((one) => one.id === id)];
+  el(page).querySelectorAll<HTMLButtonElement>('button.thing')[at].click();
+  page.detectChanges();
+}
+
+/** Plays on until one of these phases, choosing whatever is free when it is the child's pick. */
+function until(page: Page, ...phases: string[]) {
+  for (let t = 0; t < 400; t++) {
+    const now = round(page);
+    if (phases.includes(now.phase)) return;
+    if (now.phase === 'choose') tap(page, now.things.find((one) => !now.list.includes(one.id))!.id);
+    wait(page, 100);
+  }
+  throw new Error(`Never got to ${phases.join()}; still in ${round(page).phase}`);
+}
+
+const pack = (page: Page) => {
+  for (const id of inner(page).order().slice(round(page).packed)) tap(page, id);
+};
+const wrong = (page: Page) => {
+  const due = inner(page).order()[round(page).packed];
+  return round(page).things.find(
+    (one) =>
+      one.id !== due &&
+      !inner(page)
+        .frame()
+        .things.find((other) => other.id === one.id)!.packed,
+  )!.id;
+};
+
+describe('Pack My Suitcase', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+  });
+
+  it('says the sentence, sneezes everything out and asks for it back', () => {
+    const page = open('suitcase-1');
+    start(page);
+    until(page, 'add');
+    wait(page, 900);
+    const { shown, things } = round(page);
+    expect(shown).not.toBeNull();
+    const name = thingName('en', things.find((one) => one.id === shown) as never);
+    expect(text(page, '.status')).toContain(name);
+    expect(text(page, '.status')).toMatch(/^I’m packing my suitcase/);
+    until(page, 'pack');
+    expect(round(page).list).toHaveLength(1);
+    expect(
+      inner(page)
+        .frame()
+        .things.every((one) => !one.packed),
+    ).toBe(true);
+    expect(el(page).querySelectorAll('.slot')).toHaveLength(1);
+    // The row of places must not give the list away.
+    expect(el(page).querySelector('.slot-picture')).toBeNull();
+  });
+
+  it('grows the list by one a turn and pays for a trip packed by heart', () => {
+    const rounds = recordedRounds();
+    const page = open('suitcase-1');
+    start(page);
+    for (const length of [1, 2, 3, 4]) {
+      until(page, 'pack');
+      expect(round(page).list).toHaveLength(length);
+      pack(page);
+      expect(round(page).phase).toBe('close');
+      wait(page, 200);
+      until(page, 'add', 'leave');
+    }
+    until(page, 'done');
+    expect(round(page).turns).toEqual([true, true, true, true]);
+    expect(inner(page).stars()).toBe(3);
+    expect(rounds()).toEqual([{ levelId: 'suitcase-1', stars: 3, correct: 4, mistakes: 0 }]);
+    expect(el(page).querySelectorAll('.packing-list li')).toHaveLength(4);
+    const scores = TestBed.inject(SuitcaseScores);
+    expect(scores.stuck()[0]).toBe(true);
+    expect(scores.longest()).toBe(4);
+  });
+
+  it('asks a question after a slip and shows the list again after a second one', () => {
+    const page = open('suitcase-1');
+    start(page);
+    until(page, 'pack');
+    pack(page);
+    wait(page, 200);
+    until(page, 'add');
+    until(page, 'pack');
+    tap(page, inner(page).order()[0]);
+    tap(page, wrong(page));
+    expect(round(page).packed).toBe(1);
+    // It names the thing before, never the one that is due.
+    const [before, due] = inner(page)
+      .order()
+      .map((id) => thingName('en', round(page).things.find((one) => one.id === id) as never));
+    expect(text(page, '.status')).toContain(before);
+    expect(text(page, '.status')).not.toContain(due);
+    tap(page, wrong(page));
+    expect(round(page).phase).toBe('peek');
+    const seen: string[] = [];
+    for (let t = 0; t < 60 && round(page).phase === 'peek'; t++) {
+      const { shown } = round(page);
+      if (shown && seen.at(-1) !== shown) {
+        seen.push(shown);
+        // A screen reader hears every thing by its place and name.
+        const name = thingName('en', round(page).things.find((one) => one.id === shown) as never);
+        expect(text(page, '.status')).toBe(`${seen.length}. ${name}`);
+      }
+      wait(page, 100);
+    }
+    expect(seen).toEqual(round(page).list);
+    expect(round(page)).toMatchObject({ phase: 'pack', packed: 0 });
+    pack(page);
+    expect(round(page).turns).toEqual([true, false]);
+  });
+
+  it('waits with the first thing while the 3D scene is still hidden', () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {});
+    const context = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({} as unknown as ReturnType<HTMLCanvasElement['getContext']>);
+    try {
+      const page = open('suitcase-1');
+      start(page);
+      wait(page, 3900);
+      expect(round(page)).toMatchObject({ phase: 'add', shown: null, list: [] });
+      // The stage gives up waiting and shows the flat scene: now the trip begins.
+      wait(page, 1000);
+      expect(round(page).shown).not.toBeNull();
+    } finally {
+      context.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('packs the last thing first on the way home', () => {
+    const page = open('suitcase-6');
+    start(page);
+    until(page, 'pack');
+    const { list } = round(page);
+    expect(inner(page).order()).toEqual([...list].reverse());
+    tap(page, list[0]);
+    expect(round(page).packed).toBe(0);
+    tap(page, list.at(-1)!);
+    expect(round(page).packed).toBe(1);
+    // The last place on the list is filled first.
+    const slots = el(page).querySelectorAll('.slot');
+    expect(slots[slots.length - 1].querySelector('.slot-picture')).not.toBeNull();
+  });
+
+  it('puts everything somewhere new on a trip where the sneeze shuffles', () => {
+    const page = open('suitcase-3');
+    start(page);
+    until(page, 'sneeze');
+    const before = round(page).places;
+    until(page, 'pack');
+    round(page).places.forEach((place, index) => expect(place).not.toBe(before[index]));
+  });
+
+  it('keeps the never-ending suitcase going until three tickets are used', () => {
+    const page = open('suitcase-10');
+    start(page);
+    for (let turn = 1; turn <= 4; turn++) {
+      until(page, 'pack');
+      expect(round(page).list).toHaveLength(turn + 2);
+      if (turn > 1) {
+        el(page).querySelector<HTMLButtonElement>('.peek')!.click();
+        page.detectChanges();
+        until(page, 'pack');
+      }
+      pack(page);
+      expect(el(page).querySelectorAll('.ticket.used')).toHaveLength(turn - 1);
+      wait(page, 200);
+      until(page, 'add', 'leave');
+    }
+    expect(round(page).phase).toBe('leave');
+    until(page, 'done');
+    expect(inner(page).stars()).toBe(1);
+  });
+
+  it('turns golden after three by heart and loses it with a slip', () => {
+    const page = open('suitcase-2');
+    start(page);
+    for (let turn = 0; turn < 3; turn++) {
+      until(page, 'pack');
+      pack(page);
+      wait(page, 200);
+      until(page, 'add');
+    }
+    expect(inner(page).frame().golden).toBe(true);
+    expect(text(page, '.golden-chip')).toBe(en.golden);
+    until(page, 'pack');
+    tap(page, wrong(page));
+    expect(inner(page).frame().golden).toBe(false);
+  });
+
+  it('sends the balloon off only while the child packs, and never ends the turn', () => {
+    localStorage.setItem('feenland.suitcase-pace.v1', 'fast');
+    const page = open('suitcase-2');
+    start(page);
+    expect(inner(page).frame().timer).toBeNull();
+    until(page, 'pack');
+    wait(page, 500);
+    expect(inner(page).frame().timer).toBeGreaterThan(0.5);
+    wait(page, 12_000);
+    expect(round(page).phase).toBe('pack');
+    expect(text(page, '.status')).toBe(en.statusLate);
+    pack(page);
+    expect(round(page).turns).toEqual([true]);
+  });
+
+  it('waits for the help film', () => {
+    const page = open('suitcase-1');
+    start(page);
+    wait(page, 900);
+    const before = round(page);
+    el(page).querySelector<HTMLButtonElement>('.help')!.click();
+    page.detectChanges();
+    wait(page, 9000);
+    expect(round(page).list).toEqual(before.list);
+    expect(round(page).phase).toBe(before.phase);
+  });
+
+  it('names every thing on the shelf for a screen reader and lets only free ones be tapped', () => {
+    const page = open('suitcase-4');
+    start(page);
+    until(page, 'pack');
+    const names = [...el(page).querySelectorAll('button.thing')].map((one) =>
+      one.textContent!.trim(),
+    );
+    expect(new Set(names).size).toBe(8);
+    const id = inner(page).order()[0];
+    tap(page, id);
+    const at = round(page).places[round(page).things.findIndex((one) => one.id === id)];
+    expect(el(page).querySelectorAll<HTMLButtonElement>('button.thing')[at].disabled).toBe(true);
+  });
+});

@@ -1,0 +1,64 @@
+import type { AvatarSpec } from '../../core/players/avatar-spec';
+import type { TripId } from './suitcase-levels';
+import type { Thing } from './suitcase-things';
+
+/** A new thing is held up over the open case, then drops in. */
+export const SHOW_SECONDS = 1.25;
+/** The very first one takes longer: the whole sentence is said. */
+export const FIRST_SHOW_SECONDS = 2.3;
+export const DROP_SECONDS = 0.5;
+/** The dragon breathes in, sneezes, and everything has landed on the shelf. */
+export const INHALE_SECONDS = 0.7;
+export const SCATTER_SECONDS = 1.15;
+export const SNEEZE_SECONDS = INHALE_SECONDS + SCATTER_SECONDS;
+/** A thing the child packs flies this long; the next tap need not wait for it. */
+export const FLY_SECONDS = 0.5;
+/** Looking again: each thing is held up this long. */
+export const PEEK_SECONDS = 0.95;
+/** The lid falls shut and the catches snap. */
+export const CLOSE_SECONDS = 0.9;
+/** The last case: it stands up, gets its sticker, and off they go. */
+export const FINALE_SECONDS = 3.6;
+/** The sticker lands this long into the finale. */
+export const STICKER_SECONDS = 1.3;
+
+export interface PlacedThing extends Thing {
+  /** Its place on the shelf. */
+  readonly cell: number;
+  /** In the case (or on its way in). */
+  readonly packed: boolean;
+}
+
+export type CaseMood = 'wait' | 'happy' | 'oops' | 'proud';
+
+/** Everything the scene shows: the 3D world and the flat scene draw the same frame. */
+export interface SuitcaseFrame {
+  readonly things: readonly PlacedThing[];
+  readonly trip: TripId;
+  readonly hero: AvatarSpec;
+  /** The travel dragon's id (`DRAGONS`). */
+  readonly dragon: string;
+  readonly open: boolean;
+  /** Held up over the case for everyone to see. */
+  readonly shown: string | null;
+  /** Who holds it up: whoever picked it. */
+  readonly by: 'dragon' | 'hero';
+  /** The child is choosing what goes in next. */
+  readonly choosing: boolean;
+  readonly backwards: boolean;
+  readonly golden: boolean;
+  readonly mood: CaseMood;
+  /** Share of the balloon's drift past the window that is left, or null without a timer. */
+  readonly timer: number | null;
+  /** Stickers on the case, in level order. */
+  readonly stickers: readonly boolean[];
+  /** The last case is packed: they set off. */
+  readonly leaving: boolean;
+  /** The thing last tapped by mistake. */
+  readonly slip: string | null;
+  // Counters: a world plays an event once each time one goes up.
+  readonly sneezes: number;
+  readonly packs: number;
+  readonly slips: number;
+  readonly closes: number;
+}
