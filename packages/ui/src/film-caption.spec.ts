@@ -10,12 +10,13 @@ describe('FilmCaption', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent?.trim()).toBe('Tap it');
-    expect(
-      [...element.querySelectorAll('.sizer')].map((sizer) => sizer.getAttribute('data-caption')),
-    ).toEqual(['Tap it', 'The heavier side goes down']);
+    const holding = () =>
+      [...element.querySelectorAll('.sizer')].map((sizer) => sizer.getAttribute('data-caption'));
+    expect(holding()).toEqual(['The heavier side goes down']);
 
     fixture.componentRef.setInput('text', 'The heavier side goes down');
     await fixture.whenStable();
     expect(element.textContent?.trim()).toBe('The heavier side goes down');
+    expect(holding()).toEqual(['Tap it']);
   });
 });

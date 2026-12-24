@@ -146,10 +146,11 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
               class="player"
               [disabled]="!!fetching()"
               (click)="playFamily(member)"
-              [attr.aria-label]="t('playAs', { name: member.name }) + '. ' + l('familyLabel')"
+              [attr.aria-label]="cardLabel(member.name, l('familyLabel'))"
             >
               <ui-avatar [spec]="member.avatar" [picture]="(member.avatar | avatarPicture)()" />
-              <span class="name">{{ member.name }}</span>
+              <span class="name">{{ member.name }}</span
+              >&ngsp;
               <span class="family-tag">{{ l('familyLabel') }}</span>
             </button>
           </li>
@@ -284,8 +285,17 @@ export class Start {
    * all of the card's visible words (WCAG 2.5.3, label in name).
    */
   protected playerLabel(player: { readonly id: string; readonly name: string }) {
-    const label = this.t('playAs', { name: player.name || this.t('earlierStars') });
-    return player.id === this.players.active() ? `${label}. ${this.t('playingNow')}` : label;
+    const name = player.name || this.t('earlierStars');
+    return this.cardLabel(name, player.id === this.players.active() ? this.t('playingNow') : '');
+  }
+
+  /**
+   * What a player card is called. The words on a card with a tag come first and in one piece, so
+   * asking for it by voice works in every language (WCAG 2.5.3).
+   */
+  protected cardLabel(name: string, tag: string) {
+    const label = this.t('playAs', { name });
+    return tag ? `${name} ${tag}. ${label}` : label;
   }
 
   protected fallback(colour: Parameters<typeof defaultAvatar>[0]) {
