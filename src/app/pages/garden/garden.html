@@ -2,7 +2,7 @@
   class="game"
   [class.playing]="started() && round().phase !== 'complete'"
   [class.finished]="started() && round().phase === 'complete'"
-  [class.is-tap]="started() && round().phase !== 'complete' && task() === 'find'"
+  [class.is-tap]="started() && round().phase !== 'complete' && whole()"
   [class.is-tap-only]="tapOnly()"
   [class.is-mixed]="mixed()"
   aria-labelledby="game-title"
@@ -253,8 +253,8 @@
           [selected]="frame().selected"
           [disabled]="!playing()"
           [guided]="guideStones()"
-          [roving]="task() === 'find'"
-          [label]="t(task() === 'find' ? 'findLabel' : 'pieceLabel')"
+          [roving]="whole()"
+          [label]="t(whole() ? 'findLabel' : 'pieceLabel')"
           [stoneName]="stoneName()"
           (pick)="select($event)"
         />
@@ -277,7 +277,8 @@
           class="ask-card"
           [class.is-finale]="finale()"
           [class.is-way]="task() === 'way'"
-          [class.is-find]="task() === 'find'"
+          [class.is-find]="whole()"
+          [class.is-family]="task() === 'family'"
         >
           @if (task() === 'way') {
             <p class="way-line" role="img" [attr.aria-label]="waySentence()">
@@ -287,16 +288,24 @@
               }
             </p>
           }
+          @if (task() === 'family') {
+            <p class="family-sign" aria-hidden="true">{{ familyPattern() }}</p>
+          }
           <div class="ask-copy">
             <p class="turn-name">{{ turnName() }}</p>
             <p class="ask">{{ askText() }}</p>
           </div>
-          @if (round().phase === 'play' && task() !== 'find') {
+          @if (round().phase === 'play' && !whole()) {
             <p class="readout" aria-hidden="true">
               <span class="readout-label">{{ t('readout') }}</span>
               <span class="field" [class.is-empty]="!round().typed">{{
                 round().typed || '?'
               }}</span>
+            </p>
+          } @else if (task() === 'family') {
+            <p class="readout to-go" aria-hidden="true">
+              <span class="readout-label">{{ t('familyToGo') }}</span>
+              <span class="field">{{ familyToGo() }}</span>
             </p>
           }
         </div>
@@ -308,9 +317,9 @@
           @if (!tapOnly()) {
             <ui-number-pad
               [class.is-guided]="guidePad()"
-              [class.is-away]="round().phase === 'solved' || task() === 'find'"
+              [class.is-away]="round().phase === 'solved' || whole()"
               [value]="round().typed"
-              [disabled]="!playing() || task() === 'find'"
+              [disabled]="!playing() || whole()"
               [answerLabel]="t('answerLabel')"
               [padLabel]="t('keypadLabel')"
               [deleteLabel]="t('delete')"
@@ -324,13 +333,13 @@
             <button class="button primary next" type="button" (click)="advance()">
               {{ nextText() }}<ui-icon kind="arrow" />
             </button>
-          } @else if (task() === 'find') {
+          } @else if (whole()) {
             <p class="tap-hint" [class.is-guided]="guideTap()">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="9" width="18" height="12" rx="4" />
                 <path d="M12 2v9M8 7l4 4 4-4" />
               </svg>
-              {{ t('tapHint') }}
+              {{ t(task() === 'family' ? 'tapAll' : 'tapHint') }}
             </p>
           }
         </div>
@@ -338,7 +347,7 @@
     </div>
     @if (coaching()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
-        <app-garden-demo [kind]="task()" />
+        <app-garden-demo [kind]="task()" [alternate]="filmClash()" />
       </ui-coach-dialog>
     }
   }

@@ -34,6 +34,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { Sequence } from '../../shared/sequence';
+import { CALENDAR_MUSIC } from './calendar-music';
 import { GAGS } from './calendar-art';
 import { CalendarBoard, loadCalendarWorld } from './calendar-board';
 import { exists, type Month, type Season } from './calendar-dates';
@@ -416,7 +417,7 @@ export class Calendar {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('calendar', 0);
+        if (level === 0) this.music.play(CALENDAR_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -466,7 +467,7 @@ export class Calendar {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('calendar', 1);
+    this.music.play(CALENDAR_MUSIC, 1);
     this.sounds.play('start');
     this.ring(1.1);
   }

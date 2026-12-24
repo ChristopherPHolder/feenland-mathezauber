@@ -19,14 +19,20 @@ export interface GardenFrame {
    * The kind of turn. `fill`: a cut-out to write. `way`: Momo follows arrows from a numbered
    * stone (`route`). `find`: the whole garden lies in view and the child taps a stone; nothing
    * rises (`cells` is empty) and only rulers, anchors and stones tapped so far show numbers.
+   * A family turn draws as `find` too: its stones found so far are in `lit`.
    */
-  readonly task: GardenTask;
+  readonly task: Exclude<GardenTask, 'family'>;
   /** The stones the camera frames: this turn's cut-out, or all hundred. */
   readonly focus: readonly number[];
   /** This turn's cut-out: its stones rise out of the grass. Empty outside a turn. */
   readonly cells: readonly number[];
   /** Stones of the cut-out whose number shows: the given ones and those written right. */
   readonly shown: readonly number[];
+  /**
+   * A family that is complete: its stones in counting order, so they light up one after another
+   * and the child sees the column, row or slant they make. Empty at any other time.
+   */
+  readonly ribbon: readonly number[];
   /** Stones finished in earlier turns of the round: they glow and keep their number. */
   readonly lit: readonly number[];
   /** The stone being written (it shows `typed`, or a question mark), or null. */

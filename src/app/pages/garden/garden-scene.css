@@ -254,6 +254,11 @@
   :host(.is-solved) .stone.cell .top {
     animation: shine 0.9s ease-out;
   }
+  /* A family is complete: its stones flash one after another. */
+  .stone.wave .top {
+    animation: shine 0.5s ease-out backwards;
+    animation-delay: calc(0.3s + var(--wave) * 0.08s);
+  }
   /* Momo runs a way: each stone wakes and turns up its number as she lands on it. */
   :host(.is-solved) .stone.run .top {
     animation: wake 0.3s ease-out backwards;
@@ -361,6 +366,7 @@
 :host-context(.calm-motion) .firefly,
 :host-context(.calm-motion) .lantern.glowing,
 :host-context(.calm-motion) .stone.cell .top,
+:host-context(.calm-motion) .stone.wave .top,
 :host-context(.calm-motion) .stone.run .top,
 :host-context(.calm-motion) .stone.run .side,
 :host-context(.calm-motion) .stone.run .number {
