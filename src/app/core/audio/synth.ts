@@ -104,8 +104,10 @@ export const EFFECT_PLAYERS: readonly Recorded[] = [
 
 /** Ears are sharpest between 2 and 5 kHz: up there a sound needs far less to be heard. */
 const gentle = (frequency: number) => Math.min(1, (1200 / frequency) ** 0.9);
-/** Slides stay below this: above it they squeak. */
-const SLIDE_TOP = 1200;
+/** Above this a slide squeaks: from here on it climbs half as far. */
+const SLIDE_BEND = 900;
+const bent = (frequency: number) =>
+  frequency > SLIDE_BEND ? Math.sqrt(SLIDE_BEND * frequency) : frequency;
 
 /** Pan positions -1 (left) … 1 (right). */
 type Pan = number;
@@ -494,7 +496,7 @@ export class Synth {
     source.stop(time + duration + 0.05);
   }
 
-  /** A pitched slide: boings, swoops and pops. High ones come down an octave or two. */
+  /** A pitched slide: boings, swoops and pops. The high end is folded in, so they never squeak. */
   slide(
     out: AudioNode,
     time: number,
@@ -505,13 +507,10 @@ export class Synth {
     type: OscillatorType = 'sine',
     vibrato = 0,
   ) {
-    const octaves = Math.max(0, Math.ceil(Math.log2(Math.max(from, to) / SLIDE_TOP)));
-    from /= 2 ** octaves;
-    to /= 2 ** octaves;
     const oscillator = this.context.createOscillator();
     oscillator.type = type;
-    oscillator.frequency.setValueAtTime(from, time);
-    oscillator.frequency.exponentialRampToValueAtTime(to, time + duration);
+    oscillator.frequency.setValueAtTime(bent(from), time);
+    oscillator.frequency.exponentialRampToValueAtTime(bent(to), time + duration);
     if (vibrato) this.wobble(oscillator, time, duration, vibrato, 18);
     const gain = this.context.createGain();
     gain.gain.setValueAtTime(0.0001, time);
