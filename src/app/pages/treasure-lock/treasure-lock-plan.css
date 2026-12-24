@@ -161,6 +161,27 @@
   }
 }
 
+/* A phone on its side: Cast stands beside the message, so it is always in view. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .controls:has(.scroll) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(130px, auto);
+    align-content: start;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .controls:has(.scroll) > :not(.status, .plan-actions) {
+    grid-column: 1 / -1;
+  }
+  .scroll-slot {
+    min-height: 42px;
+  }
+  .plan-actions {
+    grid-auto-flow: row;
+    gap: 6px;
+  }
+}
+
 /* A second try that won keys back: the chest's slot in the HUD flashes pink and gold. */
 @media (prefers-reduced-motion: no-preference) {
   .chest-slot.won-back {
