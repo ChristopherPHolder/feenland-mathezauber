@@ -103,7 +103,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private readonly meadow: Mesh;
   private readonly lawn: Mesh;
   private readonly sleepers: InstancedMesh;
-  private readonly steam: Mesh;
+  private readonly steam = buildSteamBank();
   private readonly fx = new ParticleSystem({ capacity: 900 });
   private hero?: HeroModel;
 
@@ -205,7 +205,6 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     this.cars = CAR_COLORS.map((color, index) => buildCar(kit, color, CAR_SHADES[index]!));
     this.train.add(this.engine.root, this.wagon.root, ...this.cars.map((car) => car.root));
     this.clouds = [0, 1, 2].map(() => buildCloud(kit));
-    this.steam = buildSteamBank(kit);
     this.steam.visible = false;
     scene.add(
       this.hills,
@@ -557,6 +556,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     const high = unproject(this.view, this.view.width, 0, z);
     const wide = high.x - low.x;
     steam.scale.set((wide * 1.3) / 9, (high.y - low.y) / 4.4, 1);
+    steam.material.uniforms['drift'].value = -age * 0.9;
     const sign = this.view.side === 'left' ? 1 : -1;
     const share = age < COVER ? age / COVER - 1 : (age - COVER) / (COVERED - COVER);
     steam.position.set(share * wide * 1.28 * sign, (low.y + high.y) / 2 + 0.05, z);

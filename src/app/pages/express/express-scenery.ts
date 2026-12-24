@@ -1,5 +1,4 @@
-import { Group, type Mesh } from 'three';
-import { seeded } from '../../core/random';
+import { Group, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
 import { bunting } from '../../shared/archipelago/figures';
 import type { Xyz } from '../../shared/archipelago/parts';
 import { arch, SoftParts } from '../../shared/archipelago/soft-parts';
@@ -569,32 +568,56 @@ export function buildStation(kit: Kit, grand: boolean, roof: string, wide: numbe
   return { root, hand, arm, red, green };
 }
 
-/** A great bank of steam: for a moment it hides the train, which comes out somewhere else. */
-export function buildSteamBank(kit: Kit): Mesh {
-  const bank = kit.bake('steam-bank', () => {
-    const p = new SoftParts(kit);
-    p.block('#f1f6fb', [0, 0, -0.4], [9.2, 5.6, 0.2]);
-    const random = seeded(663);
-    for (let row = 0; row < 7; row++)
-      for (let puff = 0; puff < 11; puff++) {
-        const edge = puff === 0 || puff === 10;
-        const x = (puff - 5) * 0.98 + (row % 2) * 0.46 + (random() - 0.5) * 0.4;
-        const y = (row - 3) * 0.86 + (random() - 0.5) * 0.3;
-        const r = 0.62 + random() * 0.26 + (edge ? 0.12 : 0);
-        p.ball(
-          random() < 0.3 ? '#e4edf7' : '#ffffff',
-          [x, y, random() * 0.34],
-          [r, r * 0.92, 0.42],
-        );
-      }
-    return p.group;
-  });
-  // Steam shines through: hardly any shade between the puffs.
-  bank.material = kit.mat('#dfe6ee', {
-    emissive: '#ffffff',
-    emissiveIntensity: 0.55,
-    roughness: 1,
-    envMapIntensity: 0.4,
-  });
+const STEAM_VERTEX = /* glsl */ `
+  varying vec2 at;
+  void main() {
+    at = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const STEAM_FRAGMENT = /* glsl */ `
+  varying vec2 at;
+  uniform float drift;
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(41.3, 289.1))) * 9871.7);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+  float puffs(vec2 p) {
+    return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 3.0) * 0.15;
+  }
+  void main() {
+    vec2 p = at * vec2(8.0, 5.0) + vec2(0.0, drift);
+    float thick = puffs(p);
+    // Ragged at both ends, whole in the middle.
+    float end = min(at.x, 1.0 - at.x);
+    float alpha = smoothstep(0.0, 0.07, end - thick * 0.11);
+    float light = smoothstep(0.25, 0.75, puffs(p + vec2(0.35, -0.45)) * 0.6 + thick * 0.4);
+    gl_FragColor = vec4(mix(vec3(0.76, 0.83, 0.92), vec3(1.0), light), alpha);
+    #include <colorspace_fragment>
+  }
+`;
+/** Steam, soft as mist: for a moment it hides the train, which comes out somewhere else. */
+export function buildSteamBank(): Mesh<PlaneGeometry, ShaderMaterial> {
+  const bank = new Mesh(
+    new PlaneGeometry(9.2, 5.6),
+    new ShaderMaterial({
+      uniforms: { drift: { value: 0 } },
+      vertexShader: STEAM_VERTEX,
+      fragmentShader: STEAM_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    }),
+  );
+  bank.renderOrder = 50;
   return bank;
 }

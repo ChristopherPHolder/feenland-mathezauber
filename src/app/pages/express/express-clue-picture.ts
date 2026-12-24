@@ -21,6 +21,8 @@ interface Picture {
   readonly cells: readonly Cell[];
   /** Dots where any number of carriages may be. */
   readonly gaps: readonly number[];
+  /** Without the engine nobody can tell the two ends apart: "between" holds both ways round. */
+  readonly loose?: boolean;
   readonly bag?: Thing;
   readonly off?: boolean;
   readonly bars?: readonly {
@@ -93,7 +95,7 @@ const ENGINE = 30;
             side() === 'right' ? 'translate(' + picture().width + ' 0) scale(-1 1)' : null
           "
         >
-          @if (picture().kind === 'train') {
+          @if (picture().kind === 'train' && !picture().loose) {
             <path class="engine" d="M4 28V21H16V12H27V28z" />
             <path class="funnel" d="M7 21V12H12V21z" />
             <circle class="wheel" cx="9" cy="31" r="4" />
@@ -183,8 +185,9 @@ const ENGINE = 30;
     .cross {
       fill: none;
       stroke: #c1121f;
-      stroke-width: 3.6;
+      stroke-width: 3;
       stroke-linecap: round;
+      opacity: 0.85;
     }
     .bar {
       fill: #cfe0ea;
@@ -314,16 +317,19 @@ export function pictureOf(clue: Clue, theme: Theme, size: number): Picture {
       );
     }
     case 'between': {
-      const lead = ENGINE + 14;
-      return train(
-        [
-          { x: lead, who: clue.of },
-          { x: lead + 47, who: me, me: true },
-          { x: lead + 94, who: clue.and },
-        ],
-        [lead + 23.5, lead + 70.5],
-        lead + 109,
-      );
+      const lead = 15;
+      return {
+        ...train(
+          [
+            { x: lead, who: clue.of },
+            { x: lead + 47, who: me, me: true },
+            { x: lead + 94, who: clue.and },
+          ],
+          [lead + 23.5, lead + 70.5],
+          lead + 109,
+        ),
+        loose: true,
+      };
     }
     case 'with':
       return {

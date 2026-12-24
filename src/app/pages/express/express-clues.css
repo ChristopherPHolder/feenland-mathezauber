@@ -190,6 +190,9 @@
   .clues:has(li:nth-child(5)) .words {
     font-size: 16px;
   }
+  .clues:has(li:nth-child(5)) .picture {
+    height: 38px;
+  }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .clues {

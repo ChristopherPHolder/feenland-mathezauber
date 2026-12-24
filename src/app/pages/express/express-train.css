@@ -48,7 +48,8 @@
   box-shadow: 0 0 0 3px #7d4b00;
 }
 /* What is dragged along under the finger; in its place it is only in the scene. */
-.ghost {
+.ghost,
+.ghost.tag {
   display: none;
 }
 .is-drag-ghost {
