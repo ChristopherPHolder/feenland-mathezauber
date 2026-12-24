@@ -13,6 +13,9 @@ const TUFTS = [
   'M66 82l4-10l4 10M76 84l3-7l3 7',
 ] as const;
 
+const standing = ({ x, y }: Field, spin: number) =>
+  `translate(${x * CELL + 50}px, ${y * CELL + 50}px) rotate(${spin * 90}deg) scale(0.86)`;
+
 /**
  * The village drawn flat, from above, on 5 × 5 fields. It stands in for the 3D village where
  * there is no WebGL and plays the demo film; `plan` makes it the plan of the village: every house
@@ -77,7 +80,7 @@ const TUFTS = [
           <path class="ridge" d="M20 20L42 50L20 80M80 20L58 50L80 80M42 50H58" />
         } @else {
           @if (house.wanted) {
-            <circle class="wanted" cx="50" cy="50" r="50" />
+            <rect class="wanted" x="1" y="1" width="98" height="98" rx="14" />
           }
           <g transform="translate(6 4) scale(0.88)">
             @for (part of house.art; track $index) {
@@ -131,6 +134,21 @@ const TUFTS = [
         }
         @if (face.glad) {
           <path class="heart" d="M36-12q-11-8-7-15q5-4 7 3q2-7 7-3q4 7-7 15z" />
+        }
+      </g>
+    }
+    @if (ghost(); as ghost) {
+      <g class="ghost" [style.transform]="ghost">
+        <path class="nose" d="M-13-56L0-72L13-56" />
+        @for (part of [wings, body]; track $index) {
+          @for (path of part; track $index) {
+            <path
+              [attr.d]="path.d"
+              [attr.fill]="path.fill ?? 'none'"
+              [attr.stroke]="path.line"
+              [attr.stroke-width]="path.width"
+            />
+          }
         }
       </g>
     }
@@ -237,7 +255,11 @@ export class PostMap {
   });
   protected readonly dragon = computed(() => {
     const { pose, spin } = this.frame();
-    return `translate(${pose.x * CELL + 50}px, ${pose.y * CELL + 50}px) rotate(${spin * 90}deg) scale(0.86)`;
+    return standing(pose, spin);
+  });
+  protected readonly ghost = computed(() => {
+    const { ghost } = this.frame();
+    return ghost && !this.plan() ? standing(ghost.pose, ghost.pose.heading) : null;
   });
   protected readonly opened = computed(() => {
     const { door, landing } = this.frame();

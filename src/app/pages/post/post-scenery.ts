@@ -410,6 +410,39 @@ export function buildChevron(kit: Kit, color = '#ffffff', key = 'chevron'): Mesh
   return mesh;
 }
 
+/** The field a letter goes to: the whole lawn lights up. */
+export function buildGoal(kit: Kit): Mesh {
+  return kit.bake('goal', () => {
+    const p = new PostParts(kit);
+    const flat = [-Math.PI / 2, 0, 0] as const;
+    p.slab('#f08a00', roundedSquare(TILE - 0.16, 0.34), 0.05, [0, 0, 0], flat, 0.02);
+    p.slab('#ffd91f', roundedSquare(TILE - 0.36, 0.26), 0.05, [0, 0.022, 0], flat, 0.02);
+    return p.group;
+  });
+}
+/** A big red arrow pointing down at a roof, its tip at the origin. */
+export function buildPointer(kit: Kit): Mesh {
+  const mesh = kit.bake('pointer', () => {
+    const p = new PostParts(kit);
+    const outline = (grow: number): [number, number][] => [
+      [0, -grow * 1.4],
+      [0.4 + grow, 0.38],
+      [0.4 + grow, 0.38 + grow],
+      [0.17 + grow, 0.38 + grow],
+      [0.17 + grow, 0.7 + grow],
+      [-0.17 - grow, 0.7 + grow],
+      [-0.17 - grow, 0.38 + grow],
+      [-0.4 - grow, 0.38 + grow],
+      [-0.4 - grow, 0.38],
+    ];
+    p.slab('#ffffff', outline(0.06), 0.1, [0, 0.08, -0.02], undefined, 0.02);
+    p.slab('#e0243f', outline(0), 0.14, [0, 0.08, 0.02], undefined, 0.03);
+    return p.group;
+  });
+  mesh.castShadow = true;
+  return mesh;
+}
+
 /** Clouds lie all around: the village ends here. */
 export function buildCloud(kit: Kit, kind: number, dark = false): Mesh {
   const nr = kind % 3;
