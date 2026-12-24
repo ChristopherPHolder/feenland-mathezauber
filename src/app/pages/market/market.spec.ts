@@ -14,6 +14,7 @@ import { MarketSounds } from './market-sounds';
 import { RoomStore } from './market-room-store';
 import { Denomination } from './market-money';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { MARKET_MUSIC } from './market-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -360,7 +361,7 @@ describe('The Fairy Market', () => {
     const win = vi.spyOn(music, 'win');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(MarketSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('market', 1);
+    expect(play).toHaveBeenLastCalledWith(MARKET_MUSIC, 1);
     expect(sounds).toHaveBeenCalledWith('start');
     payExactly(fixture);
     expect(sounds).toHaveBeenCalledWith('till');
