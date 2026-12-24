@@ -8,6 +8,10 @@ import { Component, input } from '@angular/core';
  * The way out should be a link or button styled with the `ui-pill` class, so it matches the
  * actions. Put its text in a `.ui-pill-label` span: on a phone the label is hidden visually
  * and the pill turns round, but screen readers still hear it.
+ *
+ * A game that puts the bar beside its board makes the box around it a container named
+ * `game-bar` (`container: game-bar / inline-size`): in a narrow one the bar goes as compact as
+ * on a phone, and only the title is seen.
  */
 @Component({
   selector: 'ui-game-bar',
@@ -81,6 +85,25 @@ import { Component, input } from '@angular/core';
       p {
         margin-top: 2px;
         line-height: 1.2;
+      }
+    }
+    @container game-bar (max-width: 420px) {
+      :host {
+        gap: 6px;
+      }
+      h1 {
+        font-size: 17px;
+      }
+      p {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .actions {
+        gap: 6px;
       }
     }
   `,

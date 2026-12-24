@@ -56,6 +56,9 @@ Reach for these before writing the same thing again in a game folder:
   and calls `onEnd` once.
 - **`shared/demo-film.ts`**: `demoFilm(durations)` plays a game's wordless demo film: it starts
   once rendered, steps through its shots, rests on the last and replays from the start.
+- **`shared/sequence.ts`**: `Sequence` does one thing after the other in a turn (a flight, a
+  landing, the next visitor). There is only one next thing; `hold()` keeps it waiting while the
+  help is open and `release()` goes on with what was left of its time.
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.
@@ -75,9 +78,9 @@ Reach for these before writing the same thing again in a game folder:
 Each new game has copied the same building blocks from the last one. They are candidates for
 `@feenland/ui` (presentation) and `core` (logic):
 
-| Piece                                | Copies                                                                               | Destination                                                                                                                                                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `*-guide.ts` "tap here next" counter | bakery, drums, fireworks, gondola, potions, star-catcher (identical but for the key) | `core/guide-counter.ts` exists (market, scales, clock, picnic, glass, mine, meadow, garden, bridge, weaver, suitcase, theatre, fair, pasture use it); move the rest over           |
-| `*-coach.ts` demo-film dialog        | bakery, crocodile, fireworks, potions                                                | `ui-coach-dialog` exists (market, dragon duels, scales, gondola, clock, picnic, glass, mine, meadow, garden, bridge, weaver, suitcase, theatre, fair, pasture); move the rest over |
-| `*-reward.ts` / `.css` burst card    | bakery, fireworks, gondola, lock, potions, star-catcher (~160 lines of CSS each)     | `ui-reward-burst` exists (market, scales, clock, picnic, glass, mine, meadow, garden, bridge, weaver, theatre, fair, pasture use it); move the rest over                           |
-| local `.sr-only` rules               | about 20 stylesheets                                                                 | the global `.sr-only` in `base.css`                                                                                                                                                |
+| Piece                                | Copies                                                                               | Destination                                                                                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `*-guide.ts` "tap here next" counter | bakery, drums, fireworks, gondola, potions, star-catcher (identical but for the key) | `core/guide-counter.ts` exists (market, scales, clock, picnic, glass, mine, meadow, garden, bridge, weaver, suitcase, theatre, fair, calendar, pasture use it); move the rest over           |
+| `*-coach.ts` demo-film dialog        | bakery, crocodile, fireworks, potions                                                | `ui-coach-dialog` exists (market, dragon duels, scales, gondola, clock, picnic, glass, mine, meadow, garden, bridge, weaver, suitcase, theatre, fair, calendar, pasture); move the rest over |
+| `*-reward.ts` / `.css` burst card    | bakery, fireworks, gondola, lock, potions, star-catcher (~160 lines of CSS each)     | `ui-reward-burst` exists (market, scales, clock, picnic, glass, mine, meadow, garden, bridge, weaver, theatre, fair, calendar, pasture use it); move the rest over                           |
+| local `.sr-only` rules               | about 20 stylesheets                                                                 | the global `.sr-only` in `base.css`                                                                                                                                                          |

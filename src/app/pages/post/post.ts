@@ -76,7 +76,7 @@ import {
   TAILWIND_STREAK,
 } from './post-rounds';
 import { ALL_STAMPS, PostScores, SERIES, type Stamp } from './post-scores';
-import { Sequence } from './post-sequence';
+import { Sequence } from '../../shared/sequence';
 import { PostSounds } from './post-sounds';
 import { PostStamp } from './post-stamp';
 import { PostStrip } from './post-strip';

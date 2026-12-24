@@ -1,0 +1,385 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    class="head"
+    [title]="t('title')"
+    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-calendar-demo [kind]="info().demo" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+            @if (fistsInTip()) {
+              <app-calendar-fists class="tip-fists" />
+            }
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="calendar-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <app-calendar-picture
+            class="pace-icon"
+            [picture]="{ is: 'tilo', doze: dozeOf(option.id) }"
+          />
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        [heading]="t('houseRow')"
+        [count]="t('houseProgress', { n: scores.things(), total: allThings })"
+        [note]="t('houseHelp')"
+      >
+        <ul class="house">
+          @for (window of house(); track window.month) {
+            <li class="window" [attr.data-month]="window.month">
+              @if (window.thing; as thing) {
+                <app-calendar-picture [picture]="{ is: 'thing', thing }" />
+              } @else {
+                <span class="shut" aria-hidden="true"></span>
+              }
+              <span class="dots" aria-hidden="true">
+                @for (dot of window.dots; track $index) {
+                  <span [class.on]="dot"></span>
+                }
+              </span>
+              <span class="sr-only">{{ window.label }}</span>
+            </li>
+          }
+        </ul>
+      </ui-collection-row>
+      <section class="own" aria-labelledby="own-title">
+        <h3 id="own-title">{{ t('ownRow') }}</h3>
+        @if (nextOwn(); as next) {
+          <p>{{ next }}</p>
+        }
+        <button type="button" class="own-open" (click)="ownOpen.set(true)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="cake" d="M4 12h16v8H4z" />
+            <path class="icing" d="M4 12q2 3 4 0q2 3 4 0q2 3 4 0q2 3 4 0V11H4z" />
+            <path class="candle" d="M12 11V6.5" />
+            <path class="flame" d="M12 2q2.4 2.6 0 4.2q-2.4-1.6 0-4.2z" />
+          </svg>
+          {{ t('ownOpen') }}
+        </button>
+      </section>
+    </section>
+    @if (ownOpen()) {
+      <ui-coach-dialog [heading]="t('ownRow')" [goLabel]="t('ownDone')" (done)="closeOwn()">
+        <app-calendar-own-days />
+      </ui-coach-dialog>
+    }
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="book">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <h3 class="sr-only">{{ t('roundVisitors') }}</h3>
+        <ol class="guests">
+          @for (guest of guests(); track $index) {
+            <li [style.--i]="$index">
+              <app-calendar-picture [picture]="{ is: 'visitor', who: guest.who }" />
+              <span class="sr-only">{{ guest.name }}</span>
+              <span class="tick" [class.first]="guest.first || guest.back" aria-hidden="true">{{
+                guest.first || guest.back ? '★' : '✓'
+              }}</span>
+              @if (guest.first || guest.back) {
+                <span class="sr-only">{{ t(guest.first ? 'firstMark' : 'wonBack') }}</span>
+              }
+            </li>
+          }
+        </ol>
+        @if (round().things.length) {
+          <h3 class="things-title">{{ t('thingsWon') }}</h3>
+          <ul class="things">
+            @for (thing of round().things; track $index) {
+              <li [style.--i]="$index" [attr.data-month]="thing.month">
+                <app-calendar-picture [picture]="{ is: 'thing', thing }" /><span class="sr-only">{{
+                  monthOf(thing.month)
+                }}</span>
+              </li>
+            }
+          </ul>
+        } @else if (scores.things() === allThings) {
+          <p class="best-line">{{ t('houseFull') }}</p>
+        }
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ round().results.length }}</strong
+            ><span>{{ t('tileVisitors') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li [style.--i]="3">
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+        </ul>
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('playAgain') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="found()"
+      [boosted]="golden()"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="slots"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: slots().length })"
+      >
+        @for (slot of slots(); track slot.key) {
+          <li
+            class="slot"
+            [class.done]="slot.index < round().results.length"
+            [class.current]="slot.index === round().index"
+            [class.feast]="slot.feast"
+            [class.comeback]="slot.comeback"
+          >
+            @if (slot.index < round().results.length) {
+              <app-calendar-picture [picture]="{ is: 'visitor', who: slot.visitor }" />
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (slot.comeback) {
+                  <path class="back-icon" d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+                } @else {
+                  <path class="door-icon" d="M5 21V10a7 7 0 0 1 14 0v11z" />
+                  <circle class="knob" cx="15" cy="14" r="1.4" />
+                  @if (slot.feast) {
+                    <path
+                      class="feast-icon"
+                      d="M12 5.5l1.5 3.1l3.4.5l-2.5 2.4l.6 3.4l-3-1.6l-3 1.6l.6-3.4l-2.5-2.4l3.4-.5z"
+                    />
+                  }
+                }
+              </svg>
+            }
+          </li>
+        }
+      </ol>
+      @if (golden()) {
+        <p class="golden-chip">
+          <span class="chip-long">{{ t('golden') }}</span
+          ><span class="chip-short" aria-hidden="true">×2</span>
+        </p>
+      }
+      @if (timed() && sleepyTotal() && !found()) {
+        <div
+          class="sleepy-chip"
+          [class.urgent]="!round().asleep && secondsLeft() <= 6"
+          [class.over]="round().asleep"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().asleep ? 0 : sleepyShare() * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('sleepy') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            round().asleep ? 'Zzz' : t('secondsLeft', { n: secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div
+      class="play-area"
+      [class.found]="found()"
+      [class.with-cards]="task().tap === 'cards'"
+      [attr.data-board]="task().board"
+      [attr.data-cards]="task().cards.length || null"
+      [attr.data-guide]="nextTap()"
+    >
+      <div class="board-wrap" [class.golden]="golden()">
+        <app-calendar-board
+          class="board"
+          [frame]="frame()"
+          [task]="task()"
+          [busy]="found()"
+          (pick)="choose($event)"
+        />
+        @if (reward(); as reward) {
+          <ui-reward-burst
+            [class.low]="low()"
+            [kind]="reward.kind === 'feast' ? 'big' : reward.kind === 'golden' ? 'golden' : 'plain'"
+            [cheer]="reward.cheer"
+            [badges]="reward.tags"
+            [points]="reward.points"
+            [wait]="reward.wait"
+          />
+        } @else if (banner(); as banner) {
+          <p class="banner" [class.gold]="banner === 'goldenBanner'" aria-hidden="true">
+            {{ t(banner) }}
+          </p>
+        }
+      </div>
+      <div class="controls">
+        <div class="ask">
+          @for (nr of [frame().task]; track nr) {
+            <app-calendar-picture class="who" [picture]="{ is: 'visitor', who: task().visitor }" />
+          }
+          <div class="says">
+            <span class="name"
+              >{{ visitorName() }}
+              @if (feast()) {
+                <span class="feast-tag">{{ t('feastTag') }}</span>
+              }
+            </span>
+            <p class="question" role="status">{{ question() }}</p>
+          </div>
+        </div>
+        <div class="work">
+          @if (hintText(); as hint) {
+            <div class="hint" role="alert">
+              <p>
+                <strong>{{ t('hintLead') }}</strong> {{ hint }}
+              </p>
+              @if (fistsInHint()) {
+                <app-calendar-fists />
+              }
+            </div>
+          }
+          <p class="status" role="status">{{ statusText() }}</p>
+          @if (found()) {
+            <p class="sr-only">{{ thingText() }}</p>
+            <button type="button" class="button primary next" (click)="next()">
+              {{ t(feast() ? 'lastVisitor' : 'nextVisitor') }}<ui-icon kind="arrow" />
+            </button>
+          } @else if (cards().length) {
+            <ul
+              class="cards"
+              [attr.aria-label]="t('cardsLabel')"
+              [attr.data-count]="cards().length"
+            >
+              @for (card of cards(); track card.answer) {
+                <li>
+                  <button
+                    type="button"
+                    class="card"
+                    [class.tried]="card.tried"
+                    [attr.aria-label]="card.tried ? card.text + ' (' + t('tried') + ')' : card.text"
+                    [attr.aria-disabled]="card.tried || null"
+                    (click)="choose(card.answer)"
+                  >
+                    @if (card.picture; as thing) {
+                      <app-calendar-picture [picture]="{ is: 'thing', thing }" />
+                    }
+                    <span>{{ card.text }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('help')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-calendar-demo [kind]="info().demo" />
+      </ui-coach-dialog>
+    }
+  }
+</section>
