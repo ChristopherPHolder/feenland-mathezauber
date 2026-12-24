@@ -1,8 +1,8 @@
-import type { Plant } from './climates';
+import type { Plant, WildPlant } from './climates';
 import type { Parts } from './parts';
+import { addProp, isProp, propHeight } from './props';
 
-/** How tall each plant stands, so tall ones never hide a stone or a name behind them. */
-export const PLANT_HEIGHT: Readonly<Record<Plant, number>> = {
+const HEIGHT: Readonly<Record<WildPlant, number>> = {
   oak: 1.9,
   palm: 2.2,
   pine: 2.1,
@@ -19,6 +19,10 @@ export const PLANT_HEIGHT: Readonly<Record<Plant, number>> = {
   cactus: 1,
 };
 
+/** How tall it stands, so tall ones never hide a stone or a name behind them. */
+export const plantHeight = (plant: Plant): number =>
+  isProp(plant) ? propHeight(plant) : HEIGHT[plant];
+
 function tree(p: Parts, x: number, y: number, z: number, s: number, leaves: readonly string[]) {
   p.rod('#8a5a33', [x, y, z], [x, y + 0.95 * s, z], 0.13 * s, 0.1 * s);
   p.ball(leaves[0]!, [x, y + 1.15 * s, z], [0.66 * s, 0.56 * s, 0.62 * s]);
@@ -33,7 +37,7 @@ function conifer(p: Parts, x: number, y: number, z: number, s: number, green: st
   p.cone(tip, [x, y + 1.65 * s, z], 0.34 * s, 0.75 * s);
 }
 
-/** Adds one plant with its foot at (x, y, z); `random` picks its little differences. */
+/** Adds one plant or prop with its foot at (x, y, z); `random` picks its little differences. */
 export function addPlant(
   p: Parts,
   plant: Plant,
@@ -43,6 +47,7 @@ export function addPlant(
   s: number,
   random: () => number,
 ) {
+  if (isProp(plant)) return addProp(p, plant, x, y, z, s, random);
   switch (plant) {
     case 'oak':
       return tree(p, x, y, z, s, ['#3f9f4b', '#55b757', '#6ccb63']);

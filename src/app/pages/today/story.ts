@@ -41,7 +41,7 @@ export const STORY: readonly StoryPage[] = [
     },
   },
   {
-    scene: { place: 'star-catcher', sky: 'night', lights: 0, mood: 'wave' },
+    scene: { place: 'sea', sky: 'night', lights: 0, mood: 'wave' },
     text: {
       en: '“The moon is asleep under the sea,” the stars whisper. “Only her seven lights can wake her.”',
       de: '„Der Mond schläft unter dem Meer“, flüstern die Sterne. „Nur seine sieben Lichter können ihn wecken.“',
