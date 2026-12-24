@@ -23,6 +23,7 @@ import { beyond } from '../../core/schoolbook/statement';
 import { lessonById, lessons } from '../../core/schoolbook/syllabus';
 import type { ComparisonQuestion } from './comparison';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { POND_MUSIC } from './pond-music';
 
 const labels = {
   '>': 'Greater than. The crocodile eats the left side.',
@@ -73,10 +74,10 @@ describe('the hungry crocodile game', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(crocodileTranslations.en.trick);
     expect(element.textContent).toContain('Level 2 of 17');
-    expect(play).toHaveBeenLastCalledWith('pond', 0);
+    expect(play).toHaveBeenLastCalledWith(POND_MUSIC, 0);
     element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
-    expect(play).toHaveBeenLastCalledWith('pond', 1);
+    expect(play).toHaveBeenLastCalledWith(POND_MUSIC, 1);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
     expect(element.querySelectorAll('.choice').length).toBe(3);
     const seen = new Set<string>();

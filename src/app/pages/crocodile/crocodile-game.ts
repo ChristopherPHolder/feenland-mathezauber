@@ -68,6 +68,7 @@ import { preloadWorld, ThreeStage } from '../../shared/three/three-stage';
 import { RuleHintCard } from './rule-hint';
 import { lessonSkill, ruleHint } from './rule-hints';
 import { MAX_RETURNS, returnSnack } from './snack-return';
+import { POND_MUSIC } from './pond-music';
 interface Round {
   readonly questions: readonly ComparisonQuestion[];
   readonly golden: ReadonlySet<number>;
@@ -410,7 +411,7 @@ export class CrocodileGame {
     // The level list plays the calypso calmly; the band joins in when the feeding starts.
     effect(() => {
       this.levelId();
-      untracked(() => this.music.play('pond', 0));
+      untracked(() => this.music.play(POND_MUSIC, 0));
     });
     effect(() => {
       if (!this.pondShown()) return;
@@ -518,7 +519,7 @@ export class CrocodileGame {
     clearTimeout(this.idleTimer);
     this.started.set(true);
     this.music.hurry(false);
-    this.music.play('pond', 1);
+    this.music.play(POND_MUSIC, 1);
     this.sounds.play('start');
     if (!hasCoached()) {
       this.showCoach(false);

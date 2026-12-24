@@ -106,10 +106,9 @@ export class CrocodileSounds extends SoundEffects {
         synth.drum('crash', o, t + 0.3, 0.4);
         return 0.9;
       case 'golden':
-        // The golden snack glints: a coin ping and a shimmer up high.
-        synth.partial(o, t, 2637, 0.08, 0.001, 0.5);
-        synth.partial(o, t + 0.07, 3520, 0.07, 0.001, 0.6);
-        synth.drum('triangle', o, t + 0.07, 0.7);
+        // The golden snack glints: two small bells and a shimmer.
+        synth.note('bell', o, t, r + 16, 0.4, 0.6);
+        synth.note('bell', o, t + 0.09, r + 19, 0.6, 0.6);
         sparkle(b, t + 0.1, r, 6);
         return 0.7;
       case 'boss': {
