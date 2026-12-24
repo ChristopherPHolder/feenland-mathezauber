@@ -44,21 +44,24 @@ describe('dragon treasures', () => {
   it('fits every treasure on every form without lifting the dragon off the ground', () => {
     // Every dragon starts its wing beat somewhere else; here they beat together.
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    for (const treasure of TREASURES)
-      for (let stage = 0; stage <= GRAND; stage++) {
-        const dragon = dragonById('ember')!;
-        const plain = new DragonModel(dragon, stage);
-        const dressed = new DragonModel(dragon, stage, { [treasure.slot]: treasure.id });
-        for (const model of [plain, dressed]) model.update(0.3, false, true);
+    const dragon = dragonById('ember')!;
+    const measure = (stage: number, outfit = {}) => {
+      const model = new DragonModel(dragon, stage, outfit);
+      model.update(0.3, false, true);
+      // Exact boxes: the quick ones grow with how a merged mesh happens to be turned.
+      const box = new Box3().setFromObject(model.root, true);
+      return { triangles: triangles(model), bottom: box.min.y, top: box.max.y };
+    };
+    for (let stage = 0; stage <= GRAND; stage++) {
+      const plain = measure(stage);
+      for (const treasure of TREASURES) {
+        const dressed = measure(stage, { [treasure.slot]: treasure.id });
         const name = `${treasure.id} on form ${stage}`;
-        expect(triangles(dressed), name).toBeGreaterThan(triangles(plain));
-        // Exact boxes: the quick ones grow with how a merged mesh happens to be turned.
-        const box = (model: DragonModel) => new Box3().setFromObject(model.root, true);
-        const bottom = (model: DragonModel) => box(model).min.y;
-        expect(bottom(dressed), name).toBeGreaterThan(bottom(plain) - 0.05);
-        if (treasure.slot === 'head')
-          expect(box(dressed).max.y, name).toBeGreaterThan(box(plain).max.y - 0.05);
+        expect(dressed.triangles, name).toBeGreaterThan(plain.triangles);
+        expect(dressed.bottom, name).toBeGreaterThan(plain.bottom - 0.05);
+        if (treasure.slot === 'head') expect(dressed.top, name).toBeGreaterThan(plain.top - 0.05);
       }
+    }
   });
 
   it('lets the tail keep its flame, fin or leaf under a hat', () => {
