@@ -70,7 +70,8 @@ describe('the fence of a meadow', () => {
     for (const cells of [RECT, ELL, PLUS]) {
       const fence = fenceOf(grid, cells);
       const walk = walkOrder(grid, fence);
-      expect([...walk].sort()).toEqual([...fence].sort());
+      expect(new Set(walk)).toEqual(new Set(fence));
+      expect(walk).toHaveLength(fence.length);
       walk.forEach((edge, n) => {
         const a = placeOfEdge(grid, edge);
         const b = placeOfEdge(grid, walk[(n + 1) % walk.length]);
@@ -112,7 +113,7 @@ describe('what a meadow is like', () => {
 
   it('measures the straight sides', () => {
     const sides = sidesOf(grid, ELL);
-    expect(sides.map(({ length }) => length).sort()).toEqual([1, 1, 2, 3, 3, 4]);
+    expect(sides.map(({ length }) => length).sort((a, b) => a - b)).toEqual([1, 1, 2, 3, 3, 4]);
     expect(sides.reduce((sum, { length }) => sum + length, 0)).toBe(fenceLength(grid, ELL));
     expect(sidesOf(grid, RECT)).toHaveLength(4);
   });
