@@ -170,6 +170,30 @@ describe('The Calendar House', () => {
     expect(game.frame().hops).toEqual([]);
   });
 
+  it('tells a screen reader which window has lost its sign, never its month', async () => {
+    const { start, solve, goOn, game, page } = setup('calendar-4');
+    start();
+    let asked = 0;
+    for (let visitor = 0; visitor < game.round().tasks.length; visitor++) {
+      const { kind, right } = game.task();
+      if (kind === 'sign') {
+        const windows = page.querySelector('app-calendar-board .sr-only')!.textContent!.split(', ');
+        const marked = windows.filter((name) => name.includes('question mark'));
+        // Every window without a sign says so in two parts: its place and what is missing.
+        const n = Number(right[0]!.slice(1));
+        expect(marked).toEqual(['with a question mark']);
+        expect(page.querySelector('app-calendar-board .sr-only')!.textContent).toContain(
+          `Window ${n}, with a question mark`,
+        );
+        asked++;
+      }
+      solve();
+      goOn();
+      await browserTurn();
+    }
+    expect(asked).toBeGreaterThan(0);
+  });
+
   it('says what to tap until the first doors are open, and never after a slip', () => {
     const { start, tap, wrong, solve, goOn, game, text } = setup('calendar-1');
     start();

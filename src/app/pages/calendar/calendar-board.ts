@@ -14,14 +14,14 @@ import {
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
-import { weekdayOf } from './calendar-dates';
+import { weekdayOf, type Month } from './calendar-dates';
 import type { CalendarFrame } from './calendar-frame';
 import { type Box, layoutFor, middle } from './calendar-layout';
 import { type CalendarMessageKey, calendarText } from './calendar-messages';
 import { fullDate, pageName, weekdayName } from './calendar-names';
 import { placeName } from './calendar-question';
 import { CalendarScene } from './calendar-scene';
-import { type Answer, meaningOf, type Task } from './calendar-tasks';
+import { type Answer, meaningOf, monthAnswer, type Task } from './calendar-tasks';
 
 interface Place {
   readonly answer: Answer;
@@ -153,14 +153,19 @@ export class CalendarBoard {
   /** What a child who cannot see the board needs of it: its first day, or its signs in order. */
   protected readonly spoken = computed(() => {
     const locale = this.i.locale();
-    const { board, page, signs } = this.frame();
+    const { board, page, signs, asked } = this.frame();
     if (board === 'page') {
       const first = { ...page!, day: 1 };
       return `${pageName(locale, first)}. ${fullDate(locale, first, weekdayOf(first))}.`;
     }
     if (board === 'house' && this.task().kind === 'sign')
       return signs.months
-        .map((name, index) => name || this.t('windowBlank', { n: index + 1 }))
+        .map((name, index) => {
+          const n = index + 1;
+          return (
+            name || this.t(asked === monthAnswer(n as Month) ? 'windowAsked' : 'windowBlank', { n })
+          );
+        })
         .join(', ');
     return null;
   });
