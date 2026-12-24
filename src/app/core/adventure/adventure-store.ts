@@ -9,7 +9,7 @@ import { saved } from '../saved';
 import { adventureLevels, ageYear } from './level-years';
 import { Picks } from './picks';
 import { placePicks, planAdventure, type PlannedStop, type StopKind } from './plan-adventure';
-import { STORY_PAGES } from './story-length';
+import { STORY_PAGES, storyPlace, storyPlaces } from './story-length';
 
 export interface AdventureStop extends PlannedStop {
   readonly done: boolean;
@@ -54,6 +54,19 @@ export class AdventureStore {
     () => this.stops().length > 0 && this.done() === this.stops().length,
   );
   readonly pages = computed(() => this.state().pages);
+  /**
+   * The story today's page belongs to: the page just found, or the one still waiting. `found` is
+   * how many of its pages are here.
+   */
+  readonly story = computed(() => {
+    const pages = this.pages();
+    const place = storyPlace(this.finished() ? pages : pages + 1);
+    return { ...place, found: Math.max(0, Math.min(place.pages, pages - place.first + 1)) };
+  });
+  /** Stories read to the end, to read again while another one goes on. */
+  readonly oldStories = computed(() =>
+    storyPlaces().filter(({ id, last }) => last <= this.pages() && id !== this.story().id),
+  );
   /** The stop to play now: the first one still open. */
   readonly next = computed(() => this.stops().find((stop) => !stop.done));
 
