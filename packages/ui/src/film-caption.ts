@@ -14,9 +14,9 @@ import { Component, computed, input } from '@angular/core';
   selector: 'ui-film-caption',
   template: `@for (caption of captions(); track $index) {
     @if (caption === text()) {
-      <span class="line">{{ caption }}</span>
+      <span class="caption-line">{{ caption }}</span>
     } @else {
-      <span class="line sizer" [attr.data-caption]="caption" aria-hidden="true"></span>
+      <span class="caption-line sizer" [attr.data-caption]="caption" aria-hidden="true"></span>
     }
   }`,
   styles: `
@@ -24,7 +24,7 @@ import { Component, computed, input } from '@angular/core';
       display: grid;
       align-items: center;
     }
-    .line {
+    .caption-line {
       grid-area: 1 / 1;
       min-width: 0;
       text-wrap: balance;
