@@ -195,7 +195,13 @@ const WAYS = ['way0', 'way1', 'way2', 'way3'] as const;
   ],
   providers: [GameMusic, PostSounds],
   templateUrl: './post.html',
-  styleUrls: ['./post.css', './post-play.css', './post-desk.css', './post-motion.css'],
+  styleUrls: [
+    './post.css',
+    './post-play.css',
+    './post-desk.css',
+    './post-motion.css',
+    './post-fit.css',
+  ],
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Post {
