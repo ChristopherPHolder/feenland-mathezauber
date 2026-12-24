@@ -329,7 +329,7 @@ const de: Messages = {
   askClothes: 'Finde jede Verkleidung für Rosa.',
   askLanterns: 'Häng die Laternen in eine Reihe. Finde jede Reihe!',
   askOpen: 'Tippe auf „Das sind alle!“, wenn du jede hast.',
-  countCones: 'Wie viele verschiedene Eis gibt es?',
+  countCones: 'Wie viele verschiedene Eistüten gibt es?',
   countClothes: 'Wie viele verschiedene Verkleidungen gibt es?',
   countLanterns: 'In wie vielen verschiedenen Reihen können sie hängen?',
   impossible: 'unmöglich',
