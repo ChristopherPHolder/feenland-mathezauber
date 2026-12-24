@@ -24,7 +24,7 @@
       </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
-          <app-scales-demo [kind]="demoKind()" />
+          <app-scales-demo [kind]="demoKind()" [deka]="demoDeka()" />
         </div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
@@ -74,7 +74,7 @@
       <ui-collection-row
         class="feast-strip"
         [heading]="t('feastTable')"
-        [count]="t('feastProgress', { n: scores.dishes() })"
+        [count]="t('feastProgress', { n: scores.dishes(), total: total })"
       >
         <ul class="plates">
           @for (cooked of scores.table(); track $index) {
@@ -304,7 +304,7 @@
           }
         </div>
       </section>
-      <div class="controls" [attr.data-guide]="nextTap()">
+      <div class="controls" [class.is-set]="unit() === 'dag'" [attr.data-guide]="nextTap()">
         <p class="line-count">
           {{
             feast()
@@ -367,7 +367,13 @@
                     [disabled]="line().placed.length >= maxPieces"
                     (click)="add(size)"
                   >
-                    <span aria-hidden="true">{{ weightLabel(size) }}</span>
+                    @if (unit() === 'dag') {
+                      <span class="set-label" aria-hidden="true"
+                        >{{ chipLabel(size) }}<small>dag</small></span
+                      >
+                    } @else {
+                      <span aria-hidden="true">{{ weightLabel(size) }}</span>
+                    }
                   </button>
                 }
               </div>
@@ -382,7 +388,7 @@
                         [attr.aria-label]="t('removeWeight', { w: weightLabel(amount) })"
                         (click)="remove($index)"
                       >
-                        {{ weightLabel(amount) }}<span aria-hidden="true" class="x">×</span>
+                        {{ chipLabel(amount) }}<span aria-hidden="true" class="x">×</span>
                       </button>
                     </li>
                   } @empty {
@@ -471,7 +477,7 @@
     </div>
     @if (coachOpen()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
-        <app-scales-demo [kind]="demoKind()" />
+        <app-scales-demo [kind]="demoKind()" [deka]="demoDeka()" />
       </ui-coach-dialog>
     }
   }

@@ -150,6 +150,8 @@ const BASE: ScalesFrame = {
 export class ScalesDemo {
   private readonly i = inject(LocaleService);
   readonly kind = input<DemoKind>('balance');
+  /** In dekagrams: laying an amount, or filling up to 1 kg beside a weight that lies there. */
+  readonly deka = input<'lay' | 'fill' | null>(null);
 
   protected readonly steps = computed(() => demoSteps(this.kind()));
   private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
@@ -176,13 +178,17 @@ export class ScalesDemo {
             : 'demoSummaryMissing';
   });
 
-  private amount(value: number, unit: 'kg' | 'l') {
+  private amount(value: number, unit: 'kg' | 'dag' | 'l') {
     return formatAmount(value, unit, this.i.locale());
+  }
+  /** The film's weights: 5, 2 and 1 kg, or 50, 20 and 10 dag. */
+  private kilos(value: number) {
+    return this.deka() ? this.amount(value * 10, 'dag') : this.amount(value, 'kg');
   }
 
   /** The pretend controls under the picture: weights and Weigh, digits and Check, jugs and Done. */
   protected readonly buttons = computed(() => {
-    const kg = (n: number) => this.amount(n, 'kg');
+    const kg = (n: number) => this.kilos(n);
     switch (this.kind()) {
       case 'balance':
         return [
@@ -228,8 +234,8 @@ export class ScalesDemo {
     const weight = (amount: number, added = true): PanThing => ({
       kind: 'weight',
       item: null,
-      size: Math.sqrt(amount / 5),
-      label: this.amount(amount, 'kg'),
+      size: Math.min(1.2, Math.sqrt(amount / 5)),
+      label: this.kilos(amount),
       added,
     });
     const item = (id: ItemId, label = ''): PanThing => ({
@@ -241,12 +247,15 @@ export class ScalesDemo {
     });
     switch (this.kind()) {
       case 'balance': {
-        const right = step === 0 ? [] : step === 1 ? [weight(5)] : [weight(5), weight(1)];
+        const added = step === 0 ? [] : step === 1 ? [weight(5)] : [weight(5), weight(1)];
+        const fill = this.deka() === 'fill';
         return {
           ...BASE,
           ...cooked,
-          left: [item('pumpkin', this.amount(6, 'kg'))],
-          right,
+          left: [
+            fill ? weight(10, false) : item(this.deka() ? 'berries' : 'pumpkin', this.kilos(6)),
+          ],
+          right: fill ? [weight(4, false), ...added] : added,
           held: step === 1 || step === 2,
           tilt: step === 0 ? tiltFor(6, 6) : 0,
         };

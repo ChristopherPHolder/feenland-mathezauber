@@ -347,6 +347,7 @@ export const curriculumFr: CurriculumMessages = {
   scalesBoth: 'Les deux côtés',
   scalesPour: 'On verse',
   scalesFeast: 'Le festin',
+  scalesDeka: 'Décagrammes',
   scales1: 'Qu’est-ce qui est le plus lourd ?',
   scales1Help: 'Le côté le plus lourd de la balance descend. Gros ne veut pas dire lourd !',
   scales2: 'Équilibrer avec des cubes',
@@ -372,6 +373,12 @@ export const curriculumFr: CurriculumMessages = {
   scales11Help: '1 l, c’est 1000 ml : verse des pichets de 1 l, 500 ml et 250 ml jusqu’au trait.',
   scales12: 'Le festin du géant',
   scales12Help: 'Peser, lire et verser, tout mélangé. Trois étoiles pour le maîtriser.',
+  scales13: 'Peser en décagrammes',
+  scales13Help: 'Équilibre jusqu’à 1 kg avec des poids de 50 à 1 dag. 1 kg, c’est 100 dag.',
+  scales14: 'Jusqu’au kilogramme',
+  scales14Help: 'Combien manque-t-il pour 1 kg ? Comme 72 dag + □ = 1 kg.',
+  scales15: 'La recette de Bramble',
+  scales15Help: 'Des boîtes pareilles, deux fois plus et ce qui reste de 1 kg.',
   // Marché des fées
   marketChapter: 'Le marché des fées',
   marketChapterHelp: heroLine(

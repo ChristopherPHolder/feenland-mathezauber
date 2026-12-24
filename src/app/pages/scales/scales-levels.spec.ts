@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  againTask,
   compareAnswer,
   cookPoints,
   createRound,
@@ -9,6 +10,7 @@ import {
   POINTS,
   ROUND_LENGTH,
   roundStars,
+  sameSidesTask,
   scalesLevels,
   scalesStage,
   scalesStages,
@@ -34,12 +36,12 @@ const rounds = (stage: number, count = 150) =>
   );
 
 describe('scales levels', () => {
-  it('has twelve levels with stable ids in six topics', () => {
+  it('has fifteen levels with stable ids in seven topics', () => {
     expect(scalesLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 12 }, (_, index) => `scales-${index + 1}`),
+      Array.from({ length: 15 }, (_, index) => `scales-${index + 1}`),
     );
-    expect(new Set(scalesStages.map((stage) => stage.group)).size).toBe(6);
-    expect(scalesStage('scales-13')).toBeUndefined();
+    expect(new Set(scalesStages.map((stage) => stage.group)).size).toBe(7);
+    expect(scalesStage('scales-16')).toBeUndefined();
     expect(scalesStage('bakery-1')).toBeUndefined();
   });
 
@@ -95,6 +97,30 @@ describe('balancing', () => {
     }
   });
 
+  it('lays dekagrams with the book’s weight set, a whole kilogram once, five weights at the end', () => {
+    for (const round of rounds(13, 60)) {
+      const tasks = ofKind(round, 'balance');
+      expect(tasks).toHaveLength(ROUND_LENGTH);
+      expect(
+        tasks.every((task) => task.unit === 'dag' && task.sizes.join() === '50,20,10,5,2,1'),
+      ).toBe(true);
+      expect(tasks.filter((task) => task.need === 100)).toHaveLength(1);
+      expect(fewestFor(tasks[LINES])).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('fills up to exactly one kilogram, whole tens first', () => {
+    for (const round of rounds(14, 60)) {
+      const tasks = ofKind(round, 'balance');
+      for (const task of tasks) {
+        const own = task.side === 'left' ? task.left : task.right;
+        expect(task.need + sum(own.map((load) => load.amount))).toBe(100);
+      }
+      expect(tasks[0].need % 10).toBe(0);
+      expect(tasks[2].need % 5).toBe(0);
+    }
+  });
+
   it('writes the equation levels with weights on both pans', () => {
     for (const task of ofKind(rounds(7).flat(), 'balance')) {
       expect(task.equation).toBe(true);
@@ -121,6 +147,39 @@ describe('mystery boxes', () => {
     for (const task of lines) {
       const sacks = task.left.filter((load) => load.kind === 'sack');
       expect(new Set(sacks.map((s) => s.amount)).size).toBe(1);
+    }
+  });
+});
+
+describe('the recipe in dekagrams', () => {
+  it('asks for equal boxes, twice as much and what is left of a kilogram', () => {
+    for (const round of rounds(15, 60)) {
+      const tasks = ofKind(round, 'missing');
+      expect(tasks).toHaveLength(ROUND_LENGTH);
+      const boxes = tasks.map(
+        (task) => [...task.left, ...task.right].filter((load) => load.kind === 'mystery').length,
+      );
+      expect(boxes[0]).toBeGreaterThan(1);
+      expect(boxes[1]).toBe(1);
+      expect(tasks[1].left.filter((load) => load.kind === 'sack')).toHaveLength(2);
+      expect(sum(tasks[2].left.map((load) => load.amount))).toBe(100);
+      expect(boxes[LINES]).toBe(2);
+      for (const task of tasks)
+        expect(sum(task.left.map((load) => load.amount))).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('stays in dekagrams when a missed line comes back', () => {
+    for (const level of [13, 14, 15]) {
+      const stage = scalesStage(`scales-${level}`)!;
+      const random = seeded(level);
+      const round = createRound(stage, random);
+      round.forEach((task, index) => {
+        const again = againTask(stage, task, index, round, random);
+        expect(again?.unit, `${level}:${index}`).toBe('dag');
+        const both = sameSidesTask(task, round, random);
+        expect(both?.unit).toBe('dag');
+      });
     }
   });
 });

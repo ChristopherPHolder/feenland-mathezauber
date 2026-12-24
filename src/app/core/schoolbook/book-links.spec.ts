@@ -353,8 +353,9 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
     const asks: Ask[] = [];
     const problems: string[] = [];
     for (const task of scalesRound(scales, random)) {
-      // The book weighs in kg and dag only; grams and millilitres are not in it.
-      if (task.unit !== 'kg' && task.unit !== 'block') problems.push(`weighs in ${task.unit}`);
+      // The book weighs in kg and, from page 145, dag; grams and millilitres are not in it.
+      if (task.unit !== 'kg' && task.unit !== 'block' && !(task.unit === 'dag' && page >= 145))
+        problems.push(`weighs in ${task.unit}`);
       if (task.kind === 'compare')
         asks.push(
           ask(
@@ -373,7 +374,25 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
         const boxes = [...task.left, ...task.right].filter(
           (load) => load.kind === 'mystery',
         ).length;
-        const whole = [...task.left, ...task.right].find((load) => load.kind === 'weight')!.amount;
+        if (task.unit === 'dag' && task.left[0].kind === 'sack') {
+          // Twice the recipe, written as 24 dag + 24 dag = □.
+          asks.push(
+            chain(
+              '+',
+              task.left.map((load) => load.amount),
+            ),
+          );
+          continue;
+        }
+        const beside = task.left.find((load) => load.kind === 'weight');
+        if (boxes === 2 && beside && task.right[0].kind === 'weight') {
+          // □ + □ + 40 dag = 1 kg: first what the boxes weigh together, then half of it.
+          asks.push(ask(`□ + ${beside.amount} = ${task.right[0].amount}`, task.answer * 2));
+          asks.push(ask(`Half of ${task.answer * 2} = □`, task.answer));
+          continue;
+        }
+        const whole =
+          [...task.left, ...task.right].find((load) => load.kind === 'weight')?.amount ?? 0;
         asks.push(
           boxes === 1
             ? ask(`${panText(task.left)} = ${panText(task.right)}`, task.answer)
