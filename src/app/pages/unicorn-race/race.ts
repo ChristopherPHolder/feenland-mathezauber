@@ -81,8 +81,8 @@ export interface RaceState {
   readonly streak: number;
   readonly correct: number;
   readonly mistakes: number;
-  /** Sums that needed another try, each once however many wrong taps it took. */
-  readonly slips: number;
+  /** Sums by their first try, each counted once, for the play history. */
+  readonly tally: { readonly correct: number; readonly mistakes: number };
   /** The sum on screen has already been missed once; it is answered until it is right. */
   readonly slipped: boolean;
   readonly sparkles: number;
@@ -204,7 +204,7 @@ export function createRace(
     streak: 0,
     correct: 0,
     mistakes: 0,
-    slips: 0,
+    tally: { correct: 0, mistakes: 0 },
     slipped: false,
     sparkles: 0,
     done: false,
@@ -295,9 +295,13 @@ export function tick(state: RaceState, dtMs: number, random: Random = Math.rando
     done: player.finishedAt !== undefined,
   };
 }
-/** A correct answer speeds the unicorn up; a wrong one makes her stumble and lose pace. */
-export function answer(state: RaceState, correct: boolean): RaceState {
+/**
+ * A correct answer speeds the unicorn up; a wrong one makes her stumble and lose pace. `isBack`
+ * says the sum was missed earlier and is back, so the play history has counted it already.
+ */
+export function answer(state: RaceState, correct: boolean, isBack = false): RaceState {
   if (state.done) return state;
+  const counts = state.slipped || isBack ? 0 : 1;
   const streak = correct ? state.streak + 1 : 0;
   const rainbow = correct && streak >= RAINBOW_STREAK;
   const racers = state.racers.map((current) => {
@@ -324,15 +328,14 @@ export function answer(state: RaceState, correct: boolean): RaceState {
     sinceAnswerMs: 0,
     correct: state.correct + (correct ? 1 : 0),
     mistakes: state.mistakes + (correct ? 0 : 1),
-    slips: state.slips + (correct || state.slipped ? 0 : 1),
+    tally: {
+      correct: state.tally.correct + (correct ? counts : 0),
+      mistakes: state.tally.mistakes + (correct ? 0 : counts),
+    },
     slipped: !correct,
     sparkles: state.sparkles + (correct ? (rainbow ? SPARKLES_RAINBOW : SPARKLES_PER_ANSWER) : 0),
     stumbleMs: correct ? state.stumbleMs : STUMBLE_MS,
   };
-}
-/** Sums right on the first try, for the play history; a missed sum still open is no right one. */
-export function firstTries(state: RaceState): number {
-  return state.correct - (state.slips - (state.slipped ? 1 : 0));
 }
 export function isRainbow(state: RaceState): boolean {
   return state.streak >= RAINBOW_STREAK;

@@ -79,6 +79,8 @@ interface Round {
   readonly back: ReadonlySet<number>;
   readonly index: number;
   readonly mistakes: number;
+  /** Mistakes on snacks that had not swum back: each snack counts once in the play history. */
+  readonly missed: number;
   readonly stolen: number;
   /** How many missed snacks have come back so far. */
   readonly returns: number;
@@ -87,6 +89,14 @@ interface Round {
   readonly score: number;
   readonly phase: 'ready' | 'chomping' | 'stolen' | 'complete';
   readonly chosen: Comparison | null;
+}
+/** Only the first try on a snack is a mistake. */
+function slip(round: Round): Pick<Round, 'mistakes' | 'missed'> {
+  const first = round.attempts === 0 ? 1 : 0;
+  return {
+    mistakes: round.mistakes + first,
+    missed: round.missed + (round.back.has(round.index) ? 0 : first),
+  };
 }
 interface HeronFlight {
   readonly target: 'left' | 'right' | 'center';
@@ -214,11 +224,13 @@ export class CrocodileGame {
   protected readonly secondsLeft = signal(0);
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const mistakes = this.round().mistakes;
-    const snacks = this.round().questions.length;
+    // For the play history a snack that swam back is not a new one: its first try counted.
+    const { questions, back, missed } = this.round();
+    const snacks = questions.length - back.size;
     return {
       stars: roundStars(mistakes),
       mastered: isMastered(mistakes),
-      ...roundCounts(snacks - mistakes, snacks),
+      ...roundCounts(snacks - missed, snacks),
     };
   });
   protected readonly saveFailed = this.levelCompletion.saveFailed;
@@ -574,7 +586,7 @@ export class CrocodileGame {
       this.round.set({
         ...round,
         attempts: round.attempts + 1,
-        mistakes: round.mistakes + (round.attempts === 0 ? 1 : 0),
+        ...slip(round),
         streak: 0,
       });
       this.wrongPick.set(choice);
@@ -684,7 +696,7 @@ export class CrocodileGame {
     this.round.set({
       ...round,
       phase: 'stolen',
-      mistakes: round.mistakes + (round.attempts === 0 ? 1 : 0),
+      ...slip(round),
       stolen: round.stolen + 1,
       streak: 0,
     });
@@ -798,6 +810,7 @@ export class CrocodileGame {
       back: new Set(),
       index: 0,
       mistakes: 0,
+      missed: 0,
       stolen: 0,
       returns: 0,
       streak: 0,

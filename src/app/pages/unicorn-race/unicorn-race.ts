@@ -29,7 +29,6 @@ import { OutsideBook } from '../../shared/outside-book';
 import {
   answer,
   createRace,
-  firstTries,
   FINAL_STRETCH,
   finalSparkles,
   gapTo,
@@ -262,8 +261,7 @@ export class UnicornRace {
       return {
         stars: raceStars(race),
         mastered: isMastered(race),
-        correct: firstTries(race),
-        mistakes: race.slips,
+        ...race.tally,
       };
     },
   );
@@ -665,7 +663,7 @@ export class UnicornRace {
     )
       return;
     const correct = value === this.question().answer;
-    const next = answer(this.race(), correct);
+    const next = answer(this.race(), correct, !!this.comeback());
     this.race.set(next);
     if (correct) {
       this.setBandLevel(next);

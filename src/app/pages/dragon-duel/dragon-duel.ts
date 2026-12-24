@@ -37,7 +37,6 @@ import {
   Hit,
   duelPoints,
   duelSprite,
-  duelCounts,
   duelStars,
   HEARTS,
   parseDuelPace,
@@ -248,7 +247,7 @@ export class DragonDuel {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: this.stars() === 3,
-    ...duelCounts(this.duel()),
+    ...this.duel().tally,
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly coachOpen = signal(false);

@@ -273,8 +273,10 @@ describe('the hungry crocodile game', () => {
     expect(progress.completed).toContain('crocodile-1');
     expect(progress.mastered).not.toContain('crocodile-1');
     expect(progress.stars?.['crocodile-1']).toBe(1);
-    // Three snacks took two or three picks each: three mistakes, not six.
-    expect(rounds()).toEqual([{ levelId: 'crocodile-1', stars: 1, correct: SNACKS, mistakes: 3 }]);
+    // Three snacks took two or three picks each and swam back: three mistakes, counted once.
+    expect(rounds()).toEqual([
+      { levelId: 'crocodile-1', stars: 1, correct: SNACKS - 3, mistakes: 3 },
+    ]);
   });
   it('keeps the 2D pond inside the 3D stage wherever WebGL is missing', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
