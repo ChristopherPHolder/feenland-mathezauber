@@ -268,8 +268,8 @@ describe('second chances', () => {
           expect(letters[index]!.mode).toBe(letters[of]!.mode);
         });
       });
-    // Now and then a village has no other letter to give; that is rare.
-    expect(extra / (postStages.length * SEEDS * 2)).toBeGreaterThan(0.97);
+    // Every slip can be made good, also where the village has no new letter left.
+    expect(extra).toBe(postStages.length * SEEDS * 2);
   });
 
   it('gives the last letter and a second chance no other', () => {

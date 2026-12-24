@@ -394,6 +394,11 @@
     grid-column: 2;
     grid-row: 1 / span 2;
   }
+  /* The balls and the button side by side: one above the other is taller than the row. */
+  .build:has(app-fair-bag-maker) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
   .hint {
     grid-column: 1;
     grid-row: 2;
