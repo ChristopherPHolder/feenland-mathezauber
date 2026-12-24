@@ -12,6 +12,7 @@ import { CAST_STEP } from './treasure-lock';
 import { LockScores } from './lock-scores';
 import { TreasureLock } from './treasure-lock';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { TREASURE_MUSIC } from './treasure-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -143,7 +144,7 @@ describe('the treasure lock game', () => {
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('treasure', 1);
+    expect(play).toHaveBeenLastCalledWith(TREASURE_MUSIC, 1);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('tens');
     expect([...element.querySelectorAll('.spell')].map((b) => b.textContent!.trim())).toEqual([
       '+10',

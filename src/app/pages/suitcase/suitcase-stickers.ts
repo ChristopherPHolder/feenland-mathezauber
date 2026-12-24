@@ -94,6 +94,79 @@ const ART: Readonly<Record<TripId, StickerArt>> = {
       <g fill="#fff"><ellipse cx="20" cy="73" rx="14" ry="8"/><ellipse cx="80" cy="73" rx="14" ry="8"/></g>
       ${star(50, 26, 0.8, '#ffc93c')}`,
   },
+  train: {
+    shape: 'square',
+    ground: '#2f3a78',
+    art: `<circle cx="76" cy="28" r="9" fill="#fff3c4"/>${star(26, 24, 0.5, '#fff3c4')}${star(50, 34, 0.35, '#fff3c4')}
+      <path d="M0 72h100v22H0z" fill="#4b8a63"/><path d="M0 74h100" stroke="#d8c7a8" stroke-width="4"/>
+      <path d="M12 46h30v24H12z" fill="#5aa7e0"/><path d="M46 38h18v32H46z" fill="#e2483f"/>
+      <path d="M62 50h24q4 0 4 6v14H62z" fill="#e2483f"/><path d="M76 38h8v13h-8z" fill="#ffc94a"/>
+      <path d="M17 51h8v8h-8zM29 51h8v8h-8zM50 43h10v10H50z" fill="#ffe59a"/>
+      <g fill="#2a2440"><circle cx="20" cy="71" r="5"/><circle cx="35" cy="71" r="5"/><circle cx="54" cy="71" r="6"/><circle cx="70" cy="71" r="5"/><circle cx="83" cy="71" r="5"/></g>`,
+  },
+  harbour: {
+    shape: 'badge',
+    ground: '#bfe9f7',
+    art: `<path d="M0 66h100v34H0z" fill="#2f8fc4"/>
+      <path d="M22 66 27 28h12l5 38z" fill="#fffaf0"/><path d="m25.3 41-1.4 10h18.2l-1.4-10z" fill="#e2483f"/>
+      <path d="M26 20h14v9H26z" fill="#ffd34d"/><path d="m24 20 9-8 9 8z" fill="#e2483f"/>
+      <path d="M16 68q17-9 34 0z" fill="#8f8aa6"/>
+      <path d="M52 64h36l-7 13H58z" fill="#d9534a"/><path d="M69 26v36" stroke="#7a4a2b" stroke-width="3"/>
+      <path d="M71 30q17 12 14 29H71z" fill="#fffaf0"/><path d="M67 36v23H55z" fill="#ffd76a"/>`,
+  },
+  jungle: {
+    shape: 'round',
+    ground: '#c9efc4',
+    art: `<path d="M38 16h24v60H38z" fill="#7fd0ee"/><path d="M45 18v56M54 18v56" stroke="#fff" stroke-width="3" opacity=".8"/>
+      <path d="M0 14h40l-3 66H0zM62 14h38v66H65z" fill="#2f8a50"/>
+      <path d="M0 74h100v26H0z" fill="#4fae5f"/><ellipse cx="50" cy="76" rx="22" ry="6" fill="#8fdcf2"/>
+      <g fill="#6cc067"><path d="M4 40q22-14 32 6-18-4-32-6zM96 34q-22-12-32 8 18-6 32-8zM8 66q18-12 28 4-14-4-28-4z"/></g>
+      <path d="M66 62q-2-14 9-15 10 1 8 13-2 9-9 9z" fill="#e2483f"/><path d="M66 60q1 12 10 17l-3-14z" fill="#3a7fd0"/>
+      <circle cx="75" cy="53" r="2.2" fill="#2a2440"/><path d="m83 53 7 3-7 3z" fill="#ffc94a"/>`,
+  },
+  volcano: {
+    shape: 'badge',
+    ground: '#ffcf9e',
+    art: `<g fill="#c9b6c4"><circle cx="50" cy="18" r="9"/><circle cx="61" cy="13" r="8"/><circle cx="41" cy="12" r="6"/></g>
+      <path d="M10 84 40 32h20l30 52z" fill="#7a4a50"/>
+      <path d="M40 32h20l5 9q-4 4-6 0t-5 8-6-4-5 1-7-6z" fill="#ff7a2f"/>
+      <path d="M50 44q8 14-2 24t4 18" fill="none" stroke="#ff9d2f" stroke-width="6" stroke-linecap="round"/>
+      <path d="M0 80q50-12 100 0v20H0z" fill="#5fa05a"/>`,
+  },
+  desert: {
+    shape: 'square',
+    ground: '#ffe1a8',
+    art: `<circle cx="24" cy="28" r="10" fill="#ff9d47"/>
+      <path d="M28 72 54 32l26 40z" fill="#e8b765"/><path d="M54 32 80 72H60z" fill="#c78f45"/>
+      <path d="M0 72q30-12 58-2t42-4v26H0z" fill="#f5c877"/>
+      <path d="M22 82V52M22 70h-9V60M22 66h9V56" fill="none" stroke="#3f9d5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  },
+  reef: {
+    shape: 'round',
+    ground: '#3fb4d8',
+    art: `<path d="M0 76q50-14 100 0v24H0z" fill="#ffe0a0"/>
+      <path d="M22 80V58m0 12-9-9m9 4 9-9" stroke="#ff6f91" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M80 80q-9-12 0-22t0-20" stroke="#4fbf7a" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M34 42q18-17 34 0-16 17-34 0z" fill="#ff9d2f"/><path d="M36 42 24 33v18z" fill="#ff7a2f"/>
+      <path d="M48 34.5q-4 8 0 15" stroke="#fffaf0" stroke-width="4" fill="none"/><circle cx="59" cy="40" r="2.6" fill="#2a2440"/>
+      <g fill="none" stroke="#e8fbff" stroke-width="2.5"><circle cx="72" cy="26" r="4"/><circle cx="64" cy="17" r="2.5"/></g>`,
+  },
+  clouds: {
+    shape: 'badge',
+    ground: '#a9d6fb',
+    art: `<path d="M34 40h32v28H34z" fill="#fff0c9"/><path d="M26 34h11v34H26zM63 34h11v34H63zM44 28h12v40H44z" fill="#ffe3a6"/>
+      <path d="m23 35 8.5-15L40 35zM60 35l8.5-15L77 35zM41 29l9-17 9 17z" fill="#ff8fb0"/>
+      <path d="M45 68V58q5-7 10 0v10z" fill="#b5703a"/>
+      <g fill="#fff"><circle cx="24" cy="72" r="13"/><circle cx="42" cy="75" r="14"/><circle cx="61" cy="75" r="14"/><circle cx="78" cy="71" r="12"/><path d="M20 72h62v14H20z"/></g>`,
+  },
+  stars: {
+    shape: 'round',
+    ground: '#1c1a4a',
+    art: `<circle cx="54" cy="54" r="19" fill="#ffb347"/><path d="M36 48q18 7 36-2M36 60q18 6 35 0" stroke="#f08a3c" stroke-width="4" fill="none"/>
+      <path d="M31 65Q14 78 27 77q32-6 53-31 6-10-9-5" fill="none" stroke="#e9d9ff" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="24" cy="36" r="7" fill="#7ddf9b"/>
+      ${star(76, 24, 0.75, '#ffe27a')}${star(46, 20, 0.4, '#fff')}${star(82, 70, 0.4, '#fff')}`,
+  },
 };
 
 const SHAPES: Record<StickerArt['shape'], string> = {

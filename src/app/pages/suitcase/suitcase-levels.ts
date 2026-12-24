@@ -15,6 +15,14 @@ export const TRIPS = [
   'world',
   'moon',
   'rainbow',
+  'train',
+  'harbour',
+  'jungle',
+  'volcano',
+  'desert',
+  'reef',
+  'clouds',
+  'stars',
 ] as const;
 export type TripId = (typeof TRIPS)[number];
 
@@ -26,13 +34,21 @@ interface Twins {
   readonly pick: number;
 }
 
+/**
+ * Which way round a list goes back in: first thing first, last thing first (the way home), or
+ * either, which an arrow shows only once everything has been sneezed out.
+ */
+export type Way = 'there' | 'back' | 'either';
+
 export interface SuitcaseStage {
   readonly stage: number;
   readonly trip: TripId;
   readonly group: MessageKey;
-  /** Things in the case on the first and on the last turn; every turn adds one. */
+  /** Things in the case on the first and on the last turn. */
   readonly from: number;
   readonly to: number;
+  /** How many things longer the list gets with every turn. */
+  readonly step: 1 | 2;
   /** Things on the shelf, packed ones included. */
   readonly shelf: number;
   /** Single things the shelf is filled from. */
@@ -42,16 +58,26 @@ export interface SuitcaseStage {
   readonly youChoose: boolean;
   /** The sneeze blows everything to a new place, so where it lay is no help. */
   readonly shuffled: boolean;
-  /** The last thing goes back in first. */
-  readonly backwards: boolean;
-  /** No last turn: the list grows until three turns were not by heart. */
-  readonly endless: boolean;
+  readonly way: Way;
+  /** From the second turn on the dragon first takes one thing off the list again. */
+  readonly staysHome: boolean;
+  /** Every turn starts with an empty case and a whole new list: nothing was said before. */
+  readonly fresh: boolean;
+  /**
+   * No last turn: the list grows until three turns were not by heart. The longest list by heart
+   * that earns two and three stars.
+   */
+  readonly endless: { readonly two: number; readonly three: number } | null;
   readonly masteryStars: 2 | 3;
   /** What the level's card shows in the hub. */
   readonly example: string;
 }
 
-const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
+/** A trip as written down here: rules it does not mention are the plain ones. */
+type Rules = 'step' | 'way' | 'staysHome' | 'fresh' | 'endless';
+type Trip = Omit<SuitcaseStage, 'stage' | Rules> & Partial<Pick<SuitcaseStage, Rules>>;
+
+const stages: readonly Trip[] = [
   {
     trip: 'cottage',
     group: 'suitcaseFirst',
@@ -62,8 +88,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: false,
     shuffled: false,
-    backwards: false,
-    endless: false,
     masteryStars: 2,
     example: '1 → 4',
   },
@@ -77,8 +101,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: true,
     shuffled: false,
-    backwards: false,
-    endless: false,
     masteryStars: 2,
     example: '2 → 5',
   },
@@ -103,8 +125,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: true,
     shuffled: true,
-    backwards: false,
-    endless: false,
     masteryStars: 2,
     example: '2 → 6',
   },
@@ -122,8 +142,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     },
     youChoose: true,
     shuffled: true,
-    backwards: false,
-    endless: false,
     masteryStars: 2,
     example: '2 → 5',
   },
@@ -141,8 +159,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     },
     youChoose: true,
     shuffled: true,
-    backwards: false,
-    endless: false,
     masteryStars: 2,
     example: '3 → 6',
   },
@@ -156,8 +172,7 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: true,
     shuffled: false,
-    backwards: true,
-    endless: false,
+    way: 'back',
     masteryStars: 2,
     example: '4 → 1',
   },
@@ -182,8 +197,7 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: true,
     shuffled: true,
-    backwards: true,
-    endless: false,
+    way: 'back',
     masteryStars: 2,
     example: '5 → 1',
   },
@@ -212,8 +226,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: true,
     shuffled: true,
-    backwards: false,
-    endless: false,
     masteryStars: 2,
     example: '3 → 7',
   },
@@ -231,8 +243,6 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     },
     youChoose: true,
     shuffled: true,
-    backwards: false,
-    endless: false,
     masteryStars: 3,
     example: '4 → 8',
   },
@@ -246,15 +256,209 @@ const stages: readonly Omit<SuitcaseStage, 'stage'>[] = [
     twins: null,
     youChoose: true,
     shuffled: true,
-    backwards: false,
-    endless: true,
+    endless: { two: 6, three: 8 },
     masteryStars: 3,
     example: '3 → …',
+  },
+  {
+    trip: 'train',
+    group: 'suitcaseTricky',
+    from: 2,
+    to: 8,
+    step: 2,
+    shelf: 10,
+    pool: [
+      'clock',
+      'book',
+      'teddy',
+      'sleepingbag',
+      'toothbrush',
+      'flask',
+      'map',
+      'camera',
+      'apple',
+      'torch',
+      'guitar',
+      'key',
+    ],
+    twins: null,
+    youChoose: true,
+    shuffled: true,
+    masteryStars: 2,
+    example: '2 → 8',
+  },
+  {
+    trip: 'harbour',
+    group: 'suitcaseTricky',
+    from: 3,
+    to: 7,
+    shelf: 10,
+    pool: [
+      'ring',
+      'compass',
+      'telescope',
+      'bucket',
+      'map',
+      'flask',
+      'camera',
+      'umbrella',
+      'duck',
+      'ball',
+      'key',
+      'sunglasses',
+    ],
+    twins: null,
+    youChoose: true,
+    shuffled: true,
+    way: 'either',
+    masteryStars: 2,
+    example: '1 ⇄ 7',
+  },
+  {
+    trip: 'jungle',
+    group: 'suitcaseTricky',
+    from: 4,
+    to: 7,
+    shelf: 10,
+    pool: [
+      'banana',
+      'compass',
+      'boots',
+      'torch',
+      'map',
+      'camera',
+      'flask',
+      'drum',
+      'telescope',
+      'sunhat',
+      'guitar',
+      'duck',
+    ],
+    twins: null,
+    youChoose: true,
+    shuffled: true,
+    staysHome: true,
+    masteryStars: 2,
+    example: '4 → 7',
+  },
+  {
+    trip: 'volcano',
+    group: 'suitcaseTricky',
+    from: 3,
+    to: 7,
+    shelf: 10,
+    pool: ['torch', 'compass', 'flask', 'camera'],
+    twins: {
+      kinds: ['boots', 'hat', 'shirt', 'socks', 'gift'],
+      tints: ['red', 'blue', 'yellow', 'green'],
+      pick: 2,
+    },
+    youChoose: true,
+    shuffled: true,
+    way: 'back',
+    masteryStars: 2,
+    example: '7 → 1',
+  },
+  {
+    trip: 'desert',
+    group: 'suitcaseMaster',
+    from: 3,
+    to: 6,
+    shelf: 9,
+    pool: [
+      'sunhat',
+      'sunglasses',
+      'flask',
+      'compass',
+      'camera',
+      'map',
+      'banana',
+      'umbrella',
+      'telescope',
+      'key',
+      'drum',
+    ],
+    twins: null,
+    youChoose: false,
+    shuffled: true,
+    fresh: true,
+    masteryStars: 2,
+    example: '3 → 6',
+  },
+  {
+    trip: 'reef',
+    group: 'suitcaseMaster',
+    from: 3,
+    to: 9,
+    step: 2,
+    shelf: 12,
+    pool: [
+      'ring',
+      'bucket',
+      'sunglasses',
+      'camera',
+      'duck',
+      'key',
+      'telescope',
+      'crown',
+      'banana',
+      'torch',
+    ],
+    twins: {
+      kinds: ['ball', 'book', 'shirt', 'umbrella', 'mittens'],
+      tints: ['blue', 'yellow'],
+      pick: 2,
+    },
+    youChoose: true,
+    shuffled: true,
+    way: 'either',
+    masteryStars: 2,
+    example: '1 ⇄ 9',
+  },
+  {
+    trip: 'clouds',
+    group: 'suitcaseMaster',
+    from: 4,
+    to: 7,
+    shelf: 12,
+    pool: ['crown', 'wand', 'teddy', 'key', 'clock', 'rocket'],
+    twins: {
+      kinds: ['scarf', 'hat', 'mittens', 'gift', 'book'],
+      tints: ['red', 'blue', 'yellow', 'green'],
+      pick: 2,
+    },
+    youChoose: false,
+    shuffled: true,
+    fresh: true,
+    masteryStars: 2,
+    example: '4 → 7',
+  },
+  {
+    trip: 'stars',
+    group: 'suitcaseMaster',
+    from: 3,
+    to: 12,
+    shelf: 12,
+    pool: KINDS,
+    twins: null,
+    youChoose: false,
+    shuffled: true,
+    way: 'either',
+    fresh: true,
+    // Heard once and either way round, six things are as good as eight said again every turn.
+    endless: { two: 5, three: 6 },
+    masteryStars: 3,
+    example: '1 ⇄ …',
   },
 ];
 
 export const suitcaseStages: readonly SuitcaseStage[] = stages.map((one, index) => ({
   stage: index + 1,
+  step: 1,
+  way: 'there',
+  staysHome: false,
+  fresh: false,
+  endless: null,
   ...one,
 }));
 export const TOTAL_STAGES = suitcaseStages.length;
@@ -263,7 +467,11 @@ export const suitcaseLevels: readonly Level[] = suitcaseStages.map((stage) => ({
   id: `suitcase-${stage.stage}`,
   title: `suitcase${stage.stage}` as MessageKey,
   description: `suitcase${stage.stage}Help` as MessageKey,
-  skills: ['memory', stage.backwards ? 'memory-backwards' : 'memory-order'],
+  skills: [
+    'memory',
+    ...(stage.way === 'back' ? [] : ['memory-order']),
+    ...(stage.way === 'there' ? [] : ['memory-backwards']),
+  ],
   format: 'suitcase',
   group: stage.group,
   example: stage.example,
@@ -317,7 +525,31 @@ export function packOrder(list: readonly string[], backwards: boolean): string[]
 }
 
 export function turnCount(stage: SuitcaseStage): number {
-  return stage.to - stage.from + 1;
+  return (stage.to - stage.from) / stage.step + 1;
+}
+
+/**
+ * How long the list is on the turn after this one. A never-ending trip with a new list every
+ * turn asks for the same length again after a miss: nothing of the old list helps with a longer one.
+ */
+export function nextLength(stage: SuitcaseStage, length: number, byHeart: boolean): number {
+  if (stage.endless && stage.fresh && !byHeart) return length;
+  return Math.min(stage.to, length + stage.step);
+}
+
+/**
+ * Whether this turn's list goes back in last thing first. Where it can be either, it is a coin
+ * toss, but never the same way three times running, so every trip has both.
+ */
+export function goesBack(
+  stage: SuitcaseStage,
+  earlier: readonly boolean[],
+  random: Random = Math.random,
+): boolean {
+  if (stage.way !== 'either') return stage.way === 'back';
+  const last = earlier.at(-1);
+  if (last !== undefined && earlier.at(-2) === last) return !last;
+  return random() < 0.5;
 }
 
 // ---- Timer, points and stars ---------------------------------------------------------------------
@@ -368,9 +600,6 @@ export function turnPoints(turn: PackedTurn): number {
   );
 }
 
-/** The longest list by heart that earns two and three stars on the never-ending suitcase. */
-export const ENDLESS_STARS = { two: 6, three: 8 } as const;
-
 /**
  * Three stars when all but one turn went by heart, two for half of them. The never-ending
  * suitcase counts the longest list packed by heart instead.
@@ -381,7 +610,8 @@ export function tripStars(
   longestByHeart: number,
 ): 1 | 2 | 3 {
   if (stage.endless) {
-    return longestByHeart >= ENDLESS_STARS.three ? 3 : longestByHeart >= ENDLESS_STARS.two ? 2 : 1;
+    const { two, three } = stage.endless;
+    return longestByHeart >= three ? 3 : longestByHeart >= two ? 2 : 1;
   }
   const turns = turnCount(stage);
   return byHeart >= turns - 1 ? 3 : byHeart * 2 >= turns ? 2 : 1;
@@ -393,7 +623,14 @@ export function tripStars(
  * do not count: a child who gets that far has nothing to practise.
  */
 export function judgedTurns(stage: SuitcaseStage, turns: readonly boolean[]): readonly boolean[] {
-  return stage.endless ? turns.slice(0, ENDLESS_STARS.three - stage.from + 1) : turns;
+  const { endless } = stage;
+  if (!endless) return turns;
+  let length = stage.from;
+  return turns.filter((byHeart) => {
+    const counts = length <= endless.three;
+    length = nextLength(stage, length, byHeart);
+    return counts;
+  });
 }
 
 export function isMastered(stage: SuitcaseStage, stars: number): boolean {

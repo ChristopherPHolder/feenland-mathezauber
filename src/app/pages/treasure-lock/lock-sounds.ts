@@ -178,8 +178,8 @@ export class LockSounds extends SoundEffects {
         // The treasure pile: a cascade of coins pouring out, under the winner's fanfare.
         for (let i = 0; i < 24; i++) {
           const at = t + i * 0.045 + (i % 3) * 0.01;
-          synth.partial(o, at, 2400 + ((i * 7) % 5) * 380, 0.045, 0.001, 0.14);
-          synth.hiss(o, at, 0.02, 6000, 0.03, 'highpass', 1, 0.001);
+          synth.note('bell', o, at, r + 12 + [0, 4, 7, 9, 12][(i * 7) % 5], 0.08, 0.28);
+          synth.hiss(o, at, 0.02, 3600, 0.03, 'bandpass', 1, 0.001);
         }
         return;
       case 'best':

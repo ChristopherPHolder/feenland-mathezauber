@@ -14,6 +14,7 @@ import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
 import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { MEADOW_MUSIC } from './meadow-music';
 
 const en = meadowTranslations.en;
 
@@ -361,10 +362,10 @@ describe('The Meadow Count', () => {
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('meadow-3');
-    expect(play).toHaveBeenLastCalledWith('meadow', 0);
+    expect(play).toHaveBeenLastCalledWith(MEADOW_MUSIC, 0);
     const sounds = vi.spyOn(fixture.debugElement.injector.get(MeadowSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('meadow', 1);
+    expect(play).toHaveBeenLastCalledWith(MEADOW_MUSIC, 1);
     let fireflies = false;
     for (let sheet = 0; sheet < 3; sheet++) {
       const round = internals(fixture).round();

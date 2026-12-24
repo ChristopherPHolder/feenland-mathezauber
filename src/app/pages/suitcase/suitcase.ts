@@ -41,6 +41,7 @@ import {
   DROP_SECONDS,
   FINALE_SECONDS,
   FIRST_SHOW_SECONDS,
+  HOME_SECONDS,
   INHALE_SECONDS,
   PEEK_SECONDS,
   type PlacedThing,
@@ -54,10 +55,12 @@ import { labelHeight, suitcaseLayout } from './suitcase-layout';
 import {
   dragonPicks,
   fillShelf,
+  goesBack,
   GOLDEN_STREAK,
   isMastered,
   judgedTurns,
   newPlaces,
+  nextLength,
   packOrder,
   packSeconds,
   parseSuitcasePace,
@@ -83,11 +86,11 @@ import { ThingPicture } from './suitcase-thing-picture';
 import { SuitcaseVoice } from './suitcase-voice';
 
 /**
- * Where a turn stands. A new thing is held up and dropped in (`add`), or the child picks one
- * (`choose`); the dragon sneezes everything out; the child packs it all again; the lid shuts.
- * `peek` shows the list once more.
+ * Where a turn stands. On some trips the dragon first takes a thing off the list (`home`). A new
+ * thing is held up and dropped in (`add`), or the child picks one (`choose`); the dragon sneezes
+ * everything out; the child packs it all again; the lid shuts. `peek` shows the list once more.
  */
-type Phase = 'add' | 'choose' | 'sneeze' | 'pack' | 'peek' | 'close' | 'leave' | 'done';
+type Phase = 'home' | 'add' | 'choose' | 'sneeze' | 'pack' | 'peek' | 'close' | 'leave' | 'done';
 type RewardKind = 'packed' | 'heart' | 'golden' | 'finale';
 
 interface Round {
@@ -98,6 +101,12 @@ interface Round {
   readonly list: readonly string[];
   /** How many things the list has at the end of this turn. */
   readonly target: number;
+  /** Things the dragon took off the list again. */
+  readonly left: readonly string[];
+  /** This turn's list goes in last thing first. */
+  readonly backwards: boolean;
+  /** Which way round the finished turns went. */
+  readonly ways: readonly boolean[];
   readonly phase: Phase;
   /** How many of the list are back in the case, in pack order. */
   readonly packed: number;
@@ -132,6 +141,8 @@ const PACE_KEY = 'feenland.suitcase-pace.v1';
 const OPENING_PAUSE = 700;
 /** How long the points stay up once the case is shut. */
 const REWARD_PAUSE = 1000;
+/** A whole new list: time to see the old things leave the case first. */
+const FRESH_PAUSE = 1500;
 /** A second slip on one thing: a moment to see it hop back before the list is shown. */
 const SLIP_PAUSE = 800;
 const HURRY_SECONDS = 5;
@@ -221,7 +232,7 @@ export class Suitcase {
     () => new Map(this.round().things.map((one) => [one.id, one] as const)),
   );
   /** The list in the order it has to go in this turn. */
-  private readonly order = computed(() => packOrder(this.round().list, this.stage().backwards));
+  private readonly order = computed(() => packOrder(this.round().list, this.round().backwards));
   /** The case has gone back on the shelf: only what the child has packed is in it. */
   private readonly inCase = computed<ReadonlySet<string>>(() => {
     const round = this.round();
@@ -282,7 +293,7 @@ export class Suitcase {
     const order = this.order();
     const last = round.list.length - 1;
     const due =
-      round.phase === 'pack' ? (this.stage().backwards ? last - round.packed : round.packed) : -1;
+      round.phase === 'pack' ? (round.backwards ? last - round.packed : round.packed) : -1;
     const inCase = this.inCase();
     const seen = round.phase === 'pack' || round.phase === 'close' || round.phase === 'leave';
     return Array.from({ length: Math.max(round.target, round.list.length) }, (_, index) => {
@@ -299,7 +310,7 @@ export class Suitcase {
   /** On a phone a long list gets a row of its own; it depends on the trip, so nothing jumps. */
   protected readonly crowded = computed(() => {
     const { to, endless } = this.stage();
-    return endless || to > 6 || (this.timed() && to > 4);
+    return !!endless || to > 6 || (this.timed() && to > 4);
   });
 
   // ---- The scene and what lies over it --------------------------------------------------------
@@ -349,7 +360,8 @@ export class Suitcase {
       shown: round.shown,
       by: round.by,
       choosing: round.phase === 'choose',
-      backwards: this.stage().backwards,
+      backwards: round.backwards,
+      takenOut: round.phase === 'home',
       golden: this.golden(),
       mood:
         round.phase === 'leave'
@@ -373,6 +385,25 @@ export class Suitcase {
   protected readonly loadWorld = earlyWorld<SuitcaseFrame>(() =>
     import('./suitcase-world').then((m) => m.SuitcaseWorld),
   );
+
+  /**
+   * The sign on the bed. It carries the trip's rule without words: which way round the list goes
+   * (its numbers and an arrow), that a thing stays at home, or that a whole new list begins.
+   */
+  protected readonly sign = computed(() => {
+    const { phase, list, backwards, turns } = this.round();
+    const { way, fresh } = this.stage();
+    const { room } = this.layout();
+    const at = { x: room.x + room.w / 2, y: room.y + room.h };
+    if (phase === 'home') return { kind: 'home', text: this.t('signHome'), last: 0, at };
+    if (fresh && turns.length && phase === 'add' && !list.length)
+      return { kind: 'fresh', text: this.t('signFresh'), last: 0, at };
+    if (way !== 'there' && list.length > 1 && (phase === 'pack' || phase === 'peek')) {
+      // Numbered like the places above, so the arrow points the way they fill up.
+      return { kind: backwards ? 'back' : 'there', text: '', last: list.length, at };
+    }
+    return null;
+  });
 
   protected readonly reward = computed(() => {
     const round = this.round();
@@ -502,16 +533,35 @@ export class Suitcase {
       this.focusShelf();
       return;
     }
-    const free = round.things.filter((one) => !round.list.includes(one.id));
+    const free = round.things.filter((one) => this.isFree(one.id));
     const next = free[Math.floor(Math.random() * free.length)];
     this.showNew(next.id, 'dragon');
+  }
+
+  /** The dragon changes its mind: one thing comes out of the case and off the list. */
+  private leaveOut() {
+    const { list, left } = this.round();
+    const id = list[Math.floor(Math.random() * list.length)];
+    this.patch({ phase: 'home', shown: id, by: 'dragon', left: [...left, id] });
+    this.sounds.play('home');
+    this.voice.say(this.homeSentence(id));
+    this.script.play([
+      {
+        after: seconds(HOME_SECONDS),
+        run: () => {
+          this.patch({ shown: null, list: this.round().list.filter((one) => one !== id) });
+          this.sounds.play('drop');
+        },
+      },
+      { after: seconds(DROP_SECONDS) + 200, run: () => this.addNext() },
+    ]);
   }
 
   /** Holds a new thing up for everyone to see, then drops it into the case. */
   private showNew(id: string, by: 'dragon' | 'hero') {
     const { list } = this.round();
     const first = list.length === 0;
-    this.patch({ phase: 'add', shown: id, by });
+    this.patch({ phase: 'add', shown: id, by, slip: null });
     this.sounds.play('show', list.length);
     this.voice.say(this.sentence(id, first));
     this.script.play([
@@ -541,7 +591,18 @@ export class Suitcase {
           });
         },
       },
-      { after: seconds(SCATTER_SECONDS), run: () => this.beginPacking() },
+      {
+        after: seconds(SCATTER_SECONDS),
+        run: () => {
+          const backwards = goesBack(this.stage(), this.round().ways);
+          this.patch({ backwards });
+          this.beginPacking();
+          if (this.stage().way !== 'either') return;
+          // Only now does the arrow show which way round, so nobody could get ready for it.
+          this.sounds.play('sign', backwards ? 1 : 0);
+          this.voice.say(this.t(backwards ? 'statusBack' : 'statusPack'));
+        },
+      },
     ]);
   }
 
@@ -553,11 +614,22 @@ export class Suitcase {
     this.focusShelf();
   }
 
+  /** May still join the list: not on it, and not told to stay at home on this trip. */
+  private isFree(id: string) {
+    const { list, left } = this.round();
+    return !list.includes(id) && !left.includes(id);
+  }
+
   /** A tap on a thing: choose it for the trip, or pack it as the next one on the list. */
   protected tap(id: string) {
     const round = this.round();
     if (round.phase === 'choose') {
-      if (!round.list.includes(id)) this.showNew(id, 'hero');
+      if (this.isFree(id)) this.showNew(id, 'hero');
+      else if (round.left.includes(id)) {
+        // A reminder, not a slip in the list: it costs nothing.
+        this.patch({ slip: id, slips: round.slips + 1 });
+        this.sounds.play('oops');
+      }
       return;
     }
     if (round.phase !== 'pack' || this.inCase().has(id)) return;
@@ -615,7 +687,7 @@ export class Suitcase {
     const turns = [...round.turns, byHeart];
     const lastTurn =
       round.target >= this.stage().to ||
-      (this.stage().endless && turns.filter((one) => !one).length >= TICKETS);
+      (!!this.stage().endless && turns.filter((one) => !one).length >= TICKETS);
     const gain = turnPoints({
       length: round.list.length,
       byHeart,
@@ -636,6 +708,7 @@ export class Suitcase {
       tags,
       reward: lastTurn ? 'finale' : golden ? 'golden' : byHeart ? 'heart' : 'packed',
       turns,
+      ways: [...round.ways, round.backwards],
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
       longest: byHeart ? Math.max(round.longest, round.list.length) : round.longest,
@@ -654,16 +727,24 @@ export class Suitcase {
 
   private nextTurn() {
     const round = this.round();
+    const { fresh, staysHome } = this.stage();
     this.patch({
       phase: 'add',
-      target: round.target + 1,
+      list: fresh ? [] : round.list,
+      target: nextLength(this.stage(), round.target, round.turns.at(-1) ?? false),
+      backwards: false,
       packed: 0,
       tries: 0,
       late: false,
       byHeart: true,
       reward: null,
     });
-    this.script.play([{ after: OPENING_PAUSE, run: () => this.addNext() }]);
+    this.script.play([
+      {
+        after: fresh ? FRESH_PAUSE : OPENING_PAUSE,
+        run: () => (staysHome ? this.leaveOut() : this.addNext()),
+      },
+    ]);
   }
 
   /** The case stands up, gets its sticker, and off they go. */
@@ -699,13 +780,22 @@ export class Suitcase {
     });
   }
 
+  private homeSentence(id: string) {
+    return this.t('sayHome', { thing: thingName(this.i.locale(), this.byId().get(id)!) });
+  }
+
   protected readonly statusText = computed(() => {
     const round = this.round();
     switch (round.phase) {
+      case 'home':
+        return this.homeSentence(round.left.at(-1)!);
       case 'add':
-        return round.shown
-          ? this.sentence(round.shown, round.list.length === 0)
-          : this.t('statusDragon');
+        if (round.shown) return this.sentence(round.shown, round.list.length === 0);
+        return this.t(
+          this.stage().fresh && round.turns.length && !round.list.length
+            ? 'statusFresh'
+            : 'statusDragon',
+        );
       case 'choose':
         return this.t('statusChoose');
       case 'sneeze':
@@ -720,7 +810,7 @@ export class Suitcase {
       case 'pack':
         if (round.late && !round.slip) return this.t('statusLate');
         if (round.packed > 0) return this.t('statusMore');
-        return this.t(this.stage().backwards ? 'statusBack' : 'statusPack');
+        return this.t(round.backwards ? 'statusBack' : 'statusPack');
       case 'close':
         return this.t(round.turns.at(-1) ? 'statusHeart' : 'statusClosed');
       default:
@@ -728,11 +818,20 @@ export class Suitcase {
     }
   });
 
+  /** The slip was on something the dragon took off the list. */
+  protected readonly leftBehind = computed(() => {
+    const { slip, left, list } = this.round();
+    return slip !== null && left.includes(slip) && !list.includes(slip);
+  });
+
   /** After a slip: a question that brings the list back to mind, never the thing itself. */
   protected readonly hintText = computed(() => {
     const round = this.round();
-    if (!round.slip || round.phase !== 'pack') return '';
-    const { backwards } = this.stage();
+    if (!round.slip) return '';
+    // It was on the list once: say why it is not the answer.
+    if (this.leftBehind()) return this.t('hintHome');
+    if (round.phase !== 'pack') return '';
+    const { backwards } = round;
     if (round.packed === 0) return this.t(backwards ? 'hintLast' : 'hintFirst');
     const previous = this.byId().get(this.order()[round.packed - 1])!;
     return this.t(backwards ? 'hintBefore' : 'hintAfter', {
@@ -797,6 +896,9 @@ export class Suitcase {
       places: things.map((_, index) => index),
       list: [],
       target: stage.from,
+      left: [],
+      backwards: false,
+      ways: [],
       phase: 'add',
       packed: 0,
       recalled: 0,

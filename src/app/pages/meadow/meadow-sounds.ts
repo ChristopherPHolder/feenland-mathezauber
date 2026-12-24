@@ -147,7 +147,7 @@ export class MeadowSounds extends SoundEffects {
   /** A little bird: two quick rising chirps; `pitch` makes a different bird. */
   private bird(s: SoundOut, t: number, loudness: number, pitch = 1) {
     const { synth, out } = s;
-    synth.slide(out, t, 0.07, 2600 * pitch, 3600 * pitch, 0.1 * loudness);
-    synth.slide(out, t + 0.11, 0.07, 2900 * pitch, 4100 * pitch, 0.1 * loudness);
+    synth.slide(out, t, 0.07, 1500 * pitch, 2300 * pitch, 0.05 * loudness);
+    synth.slide(out, t + 0.11, 0.07, 1700 * pitch, 2600 * pitch, 0.05 * loudness);
   }
 }

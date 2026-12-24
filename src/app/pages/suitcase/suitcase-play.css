@@ -204,6 +204,86 @@
   position: absolute;
   inset: 0;
 }
+/* The trip's rule as a sign on the bed: numbers and an arrow, a house, or a new list. */
+.sign {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 16px;
+  border: 3px solid var(--sign-edge);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #4a342455;
+  translate: -50% calc(-100% - 6px);
+  pointer-events: none;
+}
+.sign svg {
+  flex: none;
+  height: 28px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sign.is-there {
+  --sign-edge: #1f6bb0;
+}
+.sign.is-back {
+  --sign-edge: var(--pink-deep);
+}
+.sign.is-home {
+  --sign-edge: #6b7fc0;
+}
+.sign.is-fresh {
+  --sign-edge: var(--gold-deep);
+}
+.sign.is-there,
+.sign.is-back {
+  gap: 10px;
+  font-size: 24px;
+}
+.sign span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+/* Where the packing starts. */
+.sign .is-start {
+  border-radius: 10px;
+  background: var(--sign-edge);
+  color: #fff;
+}
+.arrow {
+  fill: var(--sign-edge);
+}
+.is-back .arrow {
+  transform: scaleX(-1);
+  transform-origin: 24px;
+}
+.house {
+  fill: #fff1d6;
+  stroke: var(--sign-edge);
+  stroke-width: 2.4;
+}
+.roof,
+.lines {
+  fill: none;
+  stroke: var(--sign-edge);
+  stroke-width: 3;
+}
+.door {
+  fill: var(--sign-edge);
+}
 /* One see-through button over every thing; its name is the label on the shelf's edge. */
 .things {
   margin: 0;
@@ -317,6 +397,30 @@
 .voice-toggle:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* A small room needs a small sign, or it hides the case. */
+@media (max-height: 700px) {
+  .sign,
+  .sign.is-there,
+  .sign.is-back {
+    gap: 6px;
+    min-height: 32px;
+    padding: 1px 10px;
+    border-width: 2px;
+    font-size: 16px;
+    translate: -50% calc(-100% - 3px);
+  }
+  .sign svg {
+    height: 19px;
+  }
+  .sign span {
+    width: 24px;
+    height: 24px;
+  }
+  .sign .is-start {
+    border-radius: 7px;
+  }
 }
 
 /* A phone on its side: the board on the left, the words beside it. */

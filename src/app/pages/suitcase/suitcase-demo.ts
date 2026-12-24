@@ -16,53 +16,118 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
 import { SuitcaseCaseArt } from './suitcase-case-art';
+import type { SuitcaseStage } from './suitcase-levels';
 import { type SuitcaseMessageKey, suitcaseText } from './suitcase-messages';
 import { ThingPicture } from './suitcase-thing-picture';
 
-/** The film's three things: two go on the list, the third comes along at the end. */
-const THINGS = ['sunhat', 'ball', 'key'] as const;
+/** The film's things: two go on the list, the others wait for their turn. */
+const THINGS = ['sunhat', 'ball', 'key', 'duck'] as const;
 type Place = 'shelf' | 'shown' | 'case';
+
+/** What the film has to show of a trip's rules. */
+export type DemoRules = Pick<SuitcaseStage, 'way' | 'step' | 'staysHome' | 'fresh'>;
 
 /** One picture of the film. */
 export interface DemoStep {
   readonly caption: SuitcaseMessageKey;
   readonly ms: number;
-  /** Where each of the three things is. */
-  readonly at: readonly [Place, Place, Place];
+  /** Where each thing is. */
+  readonly at: readonly Place[];
+  /** The list so far, by index: what the places above count. */
+  readonly list: readonly number[];
   readonly open: boolean;
   /** The thing under the finger, by index. */
   readonly tap: number | null;
   readonly sneeze: boolean;
+  /** The sign over the case: a house, or an arrow. */
+  readonly sign: 'home' | 'back' | null;
   /** How many places of the list are filled in the row above. */
   readonly filled: number;
 }
 
-const step = (
-  caption: SuitcaseMessageKey,
-  ms: number,
-  at: DemoStep['at'],
-  more: Partial<Pick<DemoStep, 'open' | 'tap' | 'sneeze' | 'filled'>> = {},
-): DemoStep => ({ caption, ms, at, open: true, tap: null, sneeze: false, filled: 0, ...more });
+/**
+ * The film: two things go in, ah-choo!, and both go back in order. Every rule of the trip gets
+ * its own picture: a thing that stays at home, the arrow that turns the list round, two new
+ * things at a time, or an empty case and a whole new list.
+ */
+export function demoSteps(rules: DemoRules): readonly DemoStep[] {
+  const steps: DemoStep[] = [];
+  const where: Place[] = Array.from({ length: demoThings(rules).length }, () => 'shelf');
+  let list: readonly number[] = [];
+  const shoot = (
+    caption: SuitcaseMessageKey,
+    ms: number,
+    more: Partial<Pick<DemoStep, 'open' | 'tap' | 'sneeze' | 'sign' | 'filled'>> = {},
+  ) =>
+    steps.push({
+      caption,
+      ms,
+      at: [...where],
+      list,
+      open: true,
+      tap: null,
+      sneeze: false,
+      sign: null,
+      filled: 0,
+      ...more,
+    });
+  const add = (caption: SuitcaseMessageKey, thing: number) => {
+    where[thing] = 'shown';
+    shoot(caption, 1300);
+    where[thing] = 'case';
+    list = [...list, thing];
+    shoot(caption, 750);
+  };
 
-/** The film: a hat, a ball, ah-choo!, and both back in order (or last one first). */
-export function demoSteps(backwards: boolean): readonly DemoStep[] {
-  const [first, second] = backwards ? [1, 0] : [0, 1];
-  const caption = backwards ? 'filmBack' : 'filmPack';
-  const once: DemoStep['at'] = backwards ? ['shelf', 'case', 'shelf'] : ['case', 'shelf', 'shelf'];
-  return [
-    step('filmAdd', 700, ['shelf', 'shelf', 'shelf']),
-    step('filmAdd', 1300, ['shown', 'shelf', 'shelf']),
-    step('filmAdd', 700, ['case', 'shelf', 'shelf']),
-    step('filmAdd', 1300, ['case', 'shown', 'shelf']),
-    step('filmAdd', 800, ['case', 'case', 'shelf']),
-    step('filmSneeze', 1700, ['shelf', 'shelf', 'shelf'], { sneeze: true }),
-    step(caption, 1200, ['shelf', 'shelf', 'shelf'], { tap: first }),
-    step(caption, 900, once, { tap: first, filled: 1 }),
-    step(caption, 1100, once, { tap: second, filled: 1 }),
-    step(caption, 900, ['case', 'case', 'shelf'], { tap: second, filled: 2 }),
-    step('filmDone', 1600, ['case', 'case', 'shelf'], { open: false, filled: 2 }),
-    step('filmDone', 1000, ['case', 'case', 'shown'], { filled: 0 }),
-  ];
+  shoot('filmAdd', 700);
+  add('filmAdd', 0);
+  add('filmAdd', 1);
+  if (rules.staysHome) {
+    where[0] = 'shown';
+    shoot('filmHome', 1800, { sign: 'home' });
+    where[0] = 'shelf';
+    list = [1];
+    shoot('filmHome', 900, { sign: 'home' });
+    add('filmHome', 2);
+  }
+  where.fill('shelf');
+  shoot('filmSneeze', 1700, { sneeze: true });
+
+  const back = rules.way !== 'there';
+  // On the trips where it can be either way the film shows the arrow that points back.
+  const sign = rules.way === 'either' ? 'back' : null;
+  const caption =
+    rules.way === 'either' ? 'filmWay' : rules.way === 'back' ? 'filmBack' : 'filmPack';
+  if (sign) shoot(caption, 1500, { sign });
+  (back ? [...list].reverse() : list).forEach((thing, filled) => {
+    shoot(caption, 1150, { tap: thing, filled, sign });
+    where[thing] = 'case';
+    shoot(caption, 900, { tap: thing, filled: filled + 1, sign });
+  });
+
+  const last = where.length - 1;
+  if (rules.fresh) {
+    shoot('filmFresh', 1300, { open: false, filled: 2 });
+    where.fill('shelf');
+    list = [];
+    shoot('filmFresh', 1100);
+    where[last] = 'shown';
+    shoot('filmFresh', 1300);
+  } else if (rules.step === 2) {
+    shoot('filmPairs', 1300, { open: false, filled: 2 });
+    add('filmPairs', last - 1);
+    add('filmPairs', last);
+  } else {
+    shoot('filmDone', 1600, { open: false, filled: 2 });
+    where[last] = 'shown';
+    shoot('filmDone', 1000);
+  }
+  return steps;
+}
+
+/** Three things tell most films; a fourth is there when a rule needs one more. */
+export function demoThings(rules: DemoRules): readonly (typeof THINGS)[number][] {
+  return THINGS.slice(0, rules.staysHome || rules.step === 2 ? 4 : 3);
 }
 
 /**
@@ -74,8 +139,8 @@ export function demoSteps(backwards: boolean): readonly DemoStep[] {
   selector: 'app-suitcase-demo',
   imports: [DragonFace, FilmCaption, FilmControls, SuitcaseCaseArt, ThingPicture],
   template: `
-    <div class="film" aria-hidden="true">
-      <ol class="places">
+    <div class="film" [class.has-four]="things().length > 3" aria-hidden="true">
+      <ol class="places" [class.is-long]="places().length > 2">
         @for (place of places(); track $index) {
           <li [class.is-filled]="place.filled">
             @if (place.filled) {
@@ -92,13 +157,23 @@ export function demoSteps(backwards: boolean): readonly DemoStep[] {
         <span class="puff"></span>
       }
       <span class="board"></span>
-      @for (thing of things; track thing) {
+      @for (thing of things(); track thing) {
         <app-thing-picture
           class="thing"
           [class]="'at-' + shot().at[$index]"
           [style.--n]="$index"
           [thing]="thing"
         />
+      }
+      @if (shot().sign; as sign) {
+        <svg class="sign" viewBox="0 0 48 34">
+          <rect x="1.5" y="1.5" width="45" height="31" rx="7" />
+          @if (sign === 'home') {
+            <path class="mark" d="M12 18 24 8l12 10M16 16v11h16V16" />
+          } @else {
+            <path class="arrow" d="M40 13H22V7L9 17l13 10v-6h18z" />
+          }
+        </svg>
       }
       <svg
         class="finger"
@@ -115,14 +190,14 @@ export function demoSteps(backwards: boolean): readonly DemoStep[] {
       <ui-film-caption [text]="t(shot().caption)" [all]="captions()" />
     </p>
     <ui-film-controls
-      [count]="4"
+      [count]="chapters()"
       [current]="chapter()"
       [playing]="playing()"
       [playLabel]="t('demoPlay')"
       [pauseLabel]="t('demoPause')"
       (toggle)="toggle()"
     />
-    <p class="sr-only">{{ t(backwards() ? 'filmSummaryBack' : 'filmSummary') }}</p>
+    <p class="sr-only">{{ summary() }}</p>
   `,
   styleUrl: './suitcase-demo.css',
 })
@@ -130,11 +205,11 @@ export class SuitcaseDemo {
   private readonly i = inject(LocaleService);
   private readonly motion = inject(MotionPreference);
   private readonly view = inject(DOCUMENT).defaultView;
-  readonly backwards = input(false);
+  readonly rules = input.required<DemoRules>();
 
-  protected readonly things = THINGS;
+  protected readonly things = computed(() => demoThings(this.rules()));
   protected readonly dragon = DRAGONS[0];
-  protected readonly steps = computed(() => demoSteps(this.backwards()));
+  protected readonly steps = computed(() => demoSteps(this.rules()));
   private readonly reduced = signal(false);
   private readonly calm = computed(() => this.motion.calm() || this.reduced());
   private readonly player = demoFilm(() => this.steps().map((one) => one.ms), { autoplay: false });
@@ -147,6 +222,9 @@ export class SuitcaseDemo {
   protected readonly shot = computed(() => this.steps()[this.shown()]);
   /** Every caption, so the box holds the tallest one and the page never moves. */
   protected readonly captions = computed(() => this.steps().map((one) => this.t(one.caption)));
+  protected readonly chapters = computed(
+    () => new Set(this.steps().map((one) => one.caption)).size,
+  );
   /** What the numbers under the film count: pack, sneeze, pack again, one more thing. */
   protected readonly chapter = computed(() => {
     const seen = this.steps()
@@ -154,25 +232,36 @@ export class SuitcaseDemo {
       .map((one) => one.caption);
     return new Set(seen).size;
   });
-  /** The two places of the list: filled from the back when packing backwards. */
+  /** The places of the list: filled from the back when packing backwards. */
   protected readonly places = computed(() => {
-    const { filled } = this.shot();
-    return [0, 1].map((index) => ({
-      thing: THINGS[index],
-      filled: this.backwards() ? index >= 2 - filled : index < filled,
+    const { filled, list } = this.shot();
+    const back = this.rules().way !== 'there';
+    return Array.from({ length: Math.max(2, list.length) }, (_, index) => ({
+      thing: THINGS[list[index] ?? 0],
+      filled: back ? index >= 2 - filled && index < 2 : index < filled,
     }));
+  });
+  /** The film in words: how it goes, then the trip's own rules. */
+  protected readonly summary = computed(() => {
+    const { way, step, staysHome, fresh } = this.rules();
+    const words: SuitcaseMessageKey[] = [way === 'there' ? 'filmSummary' : 'filmSummaryBack'];
+    if (staysHome) words.push('filmHome');
+    if (way === 'either') words.push('filmWay');
+    if (step === 2) words.push('filmPairs');
+    if (fresh) words.push('filmFresh');
+    return words.map((key) => this.t(key)).join(' ');
   });
 
   constructor() {
-    let seen: boolean | null = null;
+    let seen: DemoRules | null = null;
     effect(() => {
-      const backwards = this.backwards();
-      if (seen !== null && seen !== backwards)
+      const rules = this.rules();
+      if (seen !== null && seen !== rules)
         untracked(() => {
           this.still.set(0);
           if (!this.calm()) this.player.replayFrom(0);
         });
-      seen = backwards;
+      seen = rules;
     });
     effect(() => {
       if (!this.calm()) return;

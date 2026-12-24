@@ -14,6 +14,13 @@
   overflow: hidden;
   border-radius: 14px;
   background: linear-gradient(#f3dfef, #fbeedd 58%, #c98f5d 58%, #b87c4b);
+  /* Where the shelf's things stand. */
+  --first: 17.5%;
+  --gap: 24%;
+}
+.film.has-four {
+  --first: 8%;
+  --gap: 22.3%;
 }
 .film > * {
   position: absolute;
@@ -40,6 +47,16 @@
   color: var(--bronze);
   font-size: 5cqw;
   font-weight: 600;
+}
+/* Four places stay clear of the case. */
+.places.is-long {
+  gap: 0.8cqw;
+}
+.places.is-long li {
+  width: 5.6cqw;
+  height: 7cqw;
+  border-radius: 1.6cqw;
+  font-size: 4cqw;
 }
 .places li.is-filled {
   border-color: var(--sun);
@@ -79,7 +96,7 @@
   width: 17cqw;
 }
 .thing.at-shelf {
-  left: calc(17.5% + var(--n) * 24%);
+  left: calc(var(--first) + var(--n) * var(--gap));
   top: 66%;
 }
 .thing.at-shown {
@@ -94,9 +111,30 @@
   opacity: 0;
   scale: 0.6;
 }
+.sign {
+  z-index: 3;
+  left: 5%;
+  top: 27%;
+  width: 21cqw;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sign rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.sign .mark {
+  stroke: #56699f;
+  stroke-width: 3.4;
+}
+.sign .arrow {
+  fill: var(--pink-deep);
+}
 .finger {
   z-index: 4;
-  left: calc(24% + var(--n) * 24%);
+  left: calc(var(--first) + 6.5% + var(--n) * var(--gap));
   top: 78%;
   width: 9cqw;
   fill: #fff6ec;
