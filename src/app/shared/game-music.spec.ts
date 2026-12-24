@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fakeAudio, type FakeAudio } from '../core/audio/fake-audio';
+import { fakeAudio, recordingFiles, type FakeAudio } from '../core/audio/fake-audio';
+import type { Score } from '../core/audio/score';
 import { PlaytestStore } from '../core/playtest-store';
 import { GameMusic } from './game-music';
 
@@ -109,6 +110,69 @@ describe('game music', () => {
     const after = audio.started().length;
     run(2);
     expect(audio.started().length).toBe(after);
+  });
+
+  describe('with a score for recorded instruments', () => {
+    const score: Score = {
+      bpm: 120,
+      stepsPerBar: 4,
+      stepsPerBeat: 2,
+      tonic: 62,
+      parts: { harp: { instrument: 'harp', as: 'arp', pattern: '0123' } },
+      sections: { A: { chords: 'D | G' } },
+      form: ['A'],
+    };
+    const arrive = () => vi.advanceTimersByTimeAsync(0);
+    beforeEach(() => {
+      audio = fakeAudio({ recordings: true });
+      vi.stubGlobal('AudioContext', audio.AudioContext);
+      vi.stubGlobal('fetch', recordingFiles);
+    });
+
+    it('starts once the instruments are there, and is in its key before that', async () => {
+      const music = TestBed.inject(GameMusic);
+      TestBed.tick();
+      music.play(score, 1);
+      expect(music.tonic).toBe(62);
+      expect(audio.started()).toHaveLength(0);
+      await arrive();
+      run(1);
+      expect(audio.started().length).toBeGreaterThan(3);
+    });
+
+    it('does not start any more when the child has left, paused or finished meanwhile', async () => {
+      const music = TestBed.inject(GameMusic);
+      TestBed.tick();
+      music.play(score, 1);
+      music.pause();
+      await arrive();
+      run(1);
+      expect(audio.started()).toHaveLength(0);
+      music.resume();
+      await arrive();
+      run(1);
+      expect(audio.started().length).toBeGreaterThan(0);
+      music.stop(0);
+      const after = audio.started().length;
+      music.play(score, 1);
+      TestBed.resetTestingModule();
+      await arrive();
+      run(1);
+      expect(audio.started().length).toBe(after);
+    });
+
+    it('stays quiet, and the game goes on, when the instruments cannot be loaded', async () => {
+      vi.stubGlobal('fetch', async () => {
+        throw new TypeError('offline');
+      });
+      const music = TestBed.inject(GameMusic);
+      TestBed.tick();
+      music.play(score, 1);
+      await arrive();
+      run(1);
+      expect(audio.started()).toHaveLength(0);
+      expect(music.win(3)).toBeGreaterThan(1000);
+    });
   });
 
   it('plays no fanfare with the effects switched off', () => {

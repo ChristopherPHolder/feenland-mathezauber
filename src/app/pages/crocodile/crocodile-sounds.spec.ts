@@ -34,16 +34,18 @@ describe('the pond sounds', () => {
 
   it('chimes higher as the combo grows, in the pond tune’s key', async () => {
     const note = vi.spyOn(Synth.prototype, 'note');
-    const glock = () =>
-      note.mock.calls.filter(([instrument]) => instrument === 'glock').map(([, , , midi]) => midi);
+    const chime = () =>
+      note.mock.calls
+        .filter(([instrument]) => instrument === 'marimba')
+        .map(([, , , midi]) => midi);
     sounds().play('chomp', 0);
-    await vi.waitFor(() => expect(glock()).toHaveLength(2));
-    const first = glock();
+    await vi.waitFor(() => expect(chime()).toHaveLength(2));
+    const first = chime();
     note.mockClear();
     sounds().play('chomp', 4);
-    await vi.waitFor(() => expect(glock()).toHaveLength(2));
+    await vi.waitFor(() => expect(chime()).toHaveLength(2));
     expect(first[0] % 12).toBe(67 % 12);
-    expect(glock()[0]).toBeGreaterThan(first[0]);
+    expect(chime()[0]).toBeGreaterThan(first[0]);
   });
 
   it('keeps a wrong answer soft and low', async () => {

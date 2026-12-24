@@ -2,14 +2,22 @@ import { DestroyRef, effect, inject, Injectable, Injector, untracked } from '@an
 import { UsageAnalytics } from '../core/analytics/usage-analytics';
 import { AudioEngine, type Buses } from '../core/audio/audio-engine';
 import { Band } from '../core/audio/band';
+import { Ensemble } from '../core/audio/ensemble';
+import { compiledScore, type Score } from '../core/audio/score';
 import * as stingers from '../core/audio/stingers';
-import type { Countdown } from './countdown';
+import { EFFECT_PLAYERS } from '../core/audio/synth';
 import { theme, type ThemeName } from '../core/audio/themes';
+import type { Countdown } from './countdown';
+
+/** A game's music: its score, or the name of a tune that still plays on the synthesiser. */
+export type Tune = ThemeName | Score;
+
+const keyOf = (tune: Tune) => (typeof tune === 'string' ? theme(tune).theme : tune);
 
 /**
  * A game's soundtrack and its big moments. Provide it in the game component:
  *
- * - `play('bakery')` when the game opens (menus run at intensity 0), `intensity(1)` once a
+ * - `play(BAKERY_MUSIC)` when the game opens (menus run at intensity 0), `intensity(1)` once a
  *   round starts, `intensity(2)` for a streak or the last stretch, `hurry(true)` when a timer
  *   is nearly out;
  * - `pause()` / `resume()` with the game's pause menu;
@@ -24,11 +32,11 @@ export class GameMusic {
   private readonly injector = inject(Injector);
   /** A round starting or being lost is also what the usage statistics count. */
   private readonly analytics = inject(UsageAnalytics);
-  private band?: Band;
-  private current?: ThemeName;
-  private wanted?: ThemeName;
-  /** The last theme asked for, so fanfares stay in its key after the tune stops. */
-  private key: ThemeName = 'bakery';
+  private band?: Band | Ensemble;
+  private current?: Tune;
+  private wanted?: Tune;
+  /** The last tune asked for, so fanfares stay in its key after it stops. */
+  private key: Pick<Score, 'tonic' | 'minor'> = { tonic: 60 };
   private level = 0;
   private hurried = false;
   private paused = false;
@@ -54,22 +62,22 @@ export class GameMusic {
 
   /** The tonic of the playing (or last played) theme, for games' own effects to match. */
   get tonic(): number {
-    return normalise(theme(this.key).theme.tonic);
+    return normalise(this.key.tonic);
   }
 
   /** Whether the playing (or last played) theme is in a minor key. */
   get minor(): boolean {
-    return !!theme(this.key).theme.minor;
+    return !!this.key.minor;
   }
 
-  /** Starts a theme (or keeps it going if it is already playing). */
-  play(name: ThemeName, intensity = this.level) {
+  /** Starts a tune (or keeps it going if it is already playing). */
+  play(tune: Tune, intensity = this.level) {
     clearTimeout(this.resumeTimer);
-    this.wanted = name;
-    this.key = name;
+    this.wanted = tune;
+    this.key = keyOf(tune);
     this.level = intensity;
     this.paused = false;
-    if (this.current !== name) this.stopBand(0.5);
+    if (this.current !== tune) this.stopBand(0.5);
     this.sync();
     this.band?.setIntensity(this.hurried ? 2 : intensity);
     if (intensity >= 1) this.analytics.roundStarted();
@@ -146,9 +154,9 @@ export class GameMusic {
    * cleared); the default leaves it quiet for the finish card.
    */
   win(stars = 3, then: 'stop' | 'resume' = 'stop'): number {
-    const theme = this.wanted;
+    const tune = this.wanted;
     const ms = this.sting((buses, at, tonic) => stingers.fanfare(buses, at, tonic, stars));
-    if (then === 'resume' && theme) this.later(() => this.play(theme), ms);
+    if (then === 'resume' && tune) this.later(() => this.play(tune), ms);
     return ms;
   }
 
@@ -286,13 +294,38 @@ export class GameMusic {
 
   private sync() {
     if (this.destroyed || this.paused || !this.wanted || !this.engine.musicOn) return;
-    if (this.band && this.current === this.wanted) return;
     const buses = this.engine.get();
     if (!buses) return;
-    this.current = this.wanted;
-    this.band = new Band(buses, theme(this.wanted));
-    if (this.hurried) this.band.setTempo(1.15);
-    this.band.start(0.8, this.hurried ? 2 : this.level);
+    const tune = this.wanted;
+    if (this.band && this.current === tune) {
+      // A player whose recording did not arrive gets another chance every round.
+      if (typeof tune !== 'string') void buses.synth.recorded.load(compiledScore(tune).instruments);
+      return;
+    }
+    if (typeof tune === 'string') {
+      this.current = tune;
+      this.begin(new Band(buses, theme(tune)));
+      void buses.synth.recorded.load(EFFECT_PLAYERS);
+      return;
+    }
+    const score = compiledScore(tune);
+    const { recorded } = buses.synth;
+    // The tune first, then what fanfares and effects are played with.
+    void recorded.load(score.instruments).then(() => {
+      if (this.destroyed) return;
+      recorded.keepOnly([...score.instruments, ...EFFECT_PLAYERS]);
+      void recorded.load(EFFECT_PLAYERS);
+      // By now the child may have moved on, paused or switched the music off.
+      if (this.paused || this.wanted !== tune || !this.engine.musicOn || this.band) return;
+      this.current = tune;
+      this.begin(new Ensemble(buses, score));
+    });
+  }
+
+  private begin(band: Band | Ensemble) {
+    this.band = band;
+    if (this.hurried) band.setTempo(1.15);
+    band.start(0.8, this.hurried ? 2 : this.level);
   }
 
   private stopBand(fade: number) {
