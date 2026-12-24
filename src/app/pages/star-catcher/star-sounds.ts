@@ -58,7 +58,7 @@ export class StarSounds extends SoundEffects {
       case 'appear':
         // A shooting star: a falling whoosh with a glittering tail.
         synth.whoosh(out, t, 0.65, 6500, 1200, 0.06);
-        synth.slide(out, t, 0.5, 2600, 1300, 0.018);
+        synth.slide(out, t, 0.5, 1100, 550, 0.02);
         for (let i = 0; i < 4; i++)
           synth.note(
             'celesta',

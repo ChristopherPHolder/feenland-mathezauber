@@ -68,6 +68,7 @@ import { type Beat, performanceOf, questionTableau } from './theatre-script';
 import { TheatreSounds } from './theatre-sounds';
 import { storyText } from './theatre-stories';
 import { type Happening, type Plan, type Sum, sumKey, sumText } from './theatre-sums';
+import { THEATRE_MUSIC } from './theatre-music';
 
 /** What the child does now: pick the story (when the sum is given), the plan, the sum, answer. */
 type Step = 'card' | 'plan' | 'sum' | 'answer' | 'ending';
@@ -426,7 +427,7 @@ export class Theatre {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('theatre', 0);
+        if (level === 0) this.music.play(THEATRE_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -481,7 +482,7 @@ export class Theatre {
     this.newPoster.set(null);
     this.curtain.set(true);
     this.started.set(true);
-    this.music.play('theatre', 1);
+    this.music.play(THEATRE_MUSIC, 1);
     this.sounds.play('start');
     this.beginStory(900);
     this.armIdle();

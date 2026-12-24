@@ -89,6 +89,7 @@ import { MineScores } from './mine-scores';
 import { MineSounds } from './mine-sounds';
 import { MineTreasure } from './mine-treasure';
 import { saved } from '../../core/saved';
+import { MINE_MUSIC } from './mine-music';
 
 interface LogEntry {
   readonly treasure: TreasureKind;
@@ -393,7 +394,7 @@ export class Mine {
     effect(() => {
       if (this.started()) this.p.explore('tens');
       // The level picker: the mine tune, calm.
-      else untracked(() => this.music.play('mine', 0));
+      else untracked(() => this.music.play(MINE_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -501,7 +502,7 @@ export class Mine {
     this.newBest.set(false);
     this.freshTreasures.set([]);
     this.started.set(true);
-    this.music.play('mine', 1);
+    this.music.play(MINE_MUSIC, 1);
     this.sounds.play('start');
     this.beginOrder();
   }

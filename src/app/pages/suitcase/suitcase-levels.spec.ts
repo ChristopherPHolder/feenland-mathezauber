@@ -3,9 +3,11 @@ import { translations } from '../../core/messages/all';
 import {
   dragonPicks,
   fillShelf,
+  goesBack,
   isMastered,
   judgedTurns,
   newPlaces,
+  nextLength,
   packOrder,
   packSeconds,
   parseSuitcasePace,
@@ -26,7 +28,7 @@ function seeded(seed: number) {
   };
 }
 
-describe('the ten trips', () => {
+describe('the trips', () => {
   it('has a level, a title and a help line for each', () => {
     expect(suitcaseLevels.map((level) => level.id)).toEqual(
       suitcaseStages.map((stage) => `suitcase-${stage.stage}`),
@@ -38,7 +40,8 @@ describe('the ten trips', () => {
         expect(translations[locale][level.group!], `${locale} ${level.id}`).toBeTruthy();
       }
     expect(suitcaseStage('suitcase-10')?.trip).toBe('rainbow');
-    expect(suitcaseStage('suitcase-11')).toBeUndefined();
+    expect(suitcaseStage('suitcase-18')?.trip).toBe('stars');
+    expect(suitcaseStage('suitcase-19')).toBeUndefined();
   });
 
   it('fills every shelf with different things, enough for the longest list and one to spare', () => {
@@ -85,6 +88,48 @@ describe('the ten trips', () => {
     expect([1, 2, 3, 4].every((length) => dragonPicks(cottage, length))).toBe(true);
   });
 
+  it('reaches the last list in whole turns, with a free thing left to choose', () => {
+    for (const stage of suitcaseStages) {
+      expect(Number.isInteger(turnCount(stage)), `level ${stage.stage}`).toBe(true);
+      let length = stage.from;
+      for (let turn = 1; turn < turnCount(stage); turn++) length = nextLength(stage, length, true);
+      expect(length, `level ${stage.stage}`).toBe(stage.to);
+      // What stayed at home never comes back, so every turn after the first uses up one more.
+      if (stage.staysHome)
+        expect(stage.shelf).toBeGreaterThanOrEqual(stage.to + turnCount(stage) - 1);
+    }
+    expect(turnCount(suitcaseStage('suitcase-11')!)).toBe(4);
+  });
+
+  it('turns the list round by surprise, but never three times the same way', () => {
+    const harbour = suitcaseStage('suitcase-12')!;
+    for (let seed = 1; seed < 80; seed++) {
+      const random = seeded(seed * 7919);
+      const ways: boolean[] = [];
+      for (let turn = 0; turn < turnCount(harbour); turn++)
+        ways.push(goesBack(harbour, ways, random));
+      expect(new Set(ways).size, `seed ${seed}`).toBe(2);
+      ways.forEach((way, index) => {
+        if (index > 1) expect(way && ways[index - 1] && ways[index - 2]).toBe(false);
+      });
+    }
+    // Both ways can come first, so there is nothing to get ready for.
+    const first = Array.from({ length: 40 }, (_, seed) =>
+      goesBack(harbour, [], seeded(seed * 104729 + 1)),
+    );
+    expect(new Set(first).size).toBe(2);
+    expect(goesBack(suitcaseStage('suitcase-2')!, [])).toBe(false);
+    expect(goesBack(suitcaseStage('suitcase-14')!, [true, true])).toBe(true);
+  });
+
+  it('asks for the same length again after a miss where every list is new', () => {
+    const stars = suitcaseStage('suitcase-18')!;
+    expect(nextLength(stars, 5, true)).toBe(6);
+    expect(nextLength(stars, 5, false)).toBe(5);
+    expect(nextLength(suitcaseStage('suitcase-10')!, 5, false)).toBe(6);
+    expect(nextLength(suitcaseStage('suitcase-15')!, 5, false)).toBe(6);
+  });
+
   it('packs the last thing first on the way home', () => {
     expect(packOrder(['hat', 'ball', 'key'], false)).toEqual(['hat', 'ball', 'key']);
     expect(packOrder(['hat', 'ball', 'key'], true)).toEqual(['key', 'ball', 'hat']);
@@ -120,6 +165,8 @@ describe('time, points and stars', () => {
     expect([3, 5, 6, 7, 8, 12].map((longest) => tripStars(endless, 0, longest))).toEqual([
       1, 1, 2, 2, 3, 3,
     ]);
+    const stars = suitcaseStage('suitcase-18')!;
+    expect([4, 5, 6].map((longest) => tripStars(stars, 0, longest))).toEqual([1, 2, 3]);
     expect(isMastered(beach, 2)).toBe(true);
     expect(isMastered(endless, 2)).toBe(false);
   });
@@ -131,5 +178,14 @@ describe('time, points and stars', () => {
     const far = [true, true, true, true, true, true, false, false, false];
     expect(judgedTurns(suitcaseStage('suitcase-10')!, far)).toEqual(far.slice(0, 6));
     expect(judgedTurns(suitcaseStage('suitcase-10')!, [true, false, false, false])).toHaveLength(4);
+    // 3 to 6 by heart, then three misses at 7: only the lists up to 6 count.
+    const stars = suitcaseStage('suitcase-18')!;
+    expect(judgedTurns(stars, [true, true, true, true, false, false, false])).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(judgedTurns(stars, [true, false, false, false])).toHaveLength(4);
   });
 });

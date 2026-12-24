@@ -24,7 +24,7 @@
       </ui-level-row>
       <div class="intro-grid">
         <div class="intro-demo">
-          <app-suitcase-demo [backwards]="stage().backwards" />
+          <app-suitcase-demo [rules]="stage()" />
         </div>
         <div class="intro-copy">
           <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
@@ -161,7 +161,7 @@
         <p class="outcome-help">
           {{
             stage().endless && stars() < 3
-              ? t('endlessStars')
+              ? t('endlessStars', stage().endless!)
               : t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar')
           }}
         </p>
@@ -317,6 +317,40 @@
               </li>
             }
           </ul>
+          @if (sign(); as sign) {
+            <p
+              class="sign"
+              [class]="'is-' + sign.kind"
+              [style.left.px]="sign.at.x"
+              [style.top.px]="sign.at.y"
+              aria-hidden="true"
+            >
+              @switch (sign.kind) {
+                @case ('home') {
+                  <svg viewBox="0 0 32 28">
+                    <path class="roof" d="M2 15 16 3l14 12" />
+                    <path class="house" d="M6 13v12h20V13L16 5z" />
+                    <path class="door" d="M13 25v-7h6v7z" />
+                  </svg>
+                  {{ sign.text }}
+                }
+                @case ('fresh') {
+                  <svg viewBox="0 0 32 28">
+                    <path class="house" d="M6 3h20v22H6z" />
+                    <path class="lines" d="M10 9h12M10 14h12M10 19h7" />
+                  </svg>
+                  {{ sign.text }}
+                }
+                @default {
+                  <span [class.is-start]="sign.kind === 'there'">1</span>
+                  <svg viewBox="0 0 48 28">
+                    <path class="arrow" d="M3 10h26V3l16 11-16 11v-7H3z" />
+                  </svg>
+                  <span [class.is-start]="sign.kind === 'back'">{{ sign.last }}</span>
+                }
+              }
+            </p>
+          }
           @if (reward(); as reward) {
             <ui-reward-burst
               [kind]="
@@ -341,7 +375,10 @@
           </p>
           <p class="status" role="status" aria-live="polite" aria-atomic="true">
             @if (hintText(); as hint) {
-              <strong>{{ t('hintLead') }}</strong> {{ hint }}
+              @if (!leftBehind()) {
+                <strong>{{ t('hintLead') }}</strong>
+              }
+              {{ hint }}
             } @else {
               {{ statusText() }}
             }
@@ -363,7 +400,7 @@
     </div>
     @if (coachOpen()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
-        <app-suitcase-demo [backwards]="stage().backwards" />
+        <app-suitcase-demo [rules]="stage()" />
       </ui-coach-dialog>
     }
   }

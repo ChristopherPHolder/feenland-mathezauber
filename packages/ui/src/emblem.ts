@@ -409,6 +409,24 @@ import { Component, input } from '@angular/core';
         <path d="M12 60h40" stroke-width="3" />
       </svg>
     }
+    @case ('dragon-meadows') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M21 14 17 4l9 5M43 14l4-10-9 5" fill="#ffe1a0" />
+        <path d="M16 33Q15 9 32 9t16 24z" fill="#ff7a4d" />
+        <circle cx="25" cy="23" r="4.6" fill="#fff" stroke-width="1.6" />
+        <circle cx="39" cy="23" r="4.6" fill="#fff" stroke-width="1.6" />
+        <circle cx="25.6" cy="23.6" r="2" class="dot" />
+        <circle cx="38.4" cy="23.6" r="2" class="dot" />
+        <path d="M27 31q5 3 10 0" stroke-width="2" />
+        <path d="M4 48h14v12H4zM32 48h14v12H32z" fill="#4fae45" />
+        <path d="M18 48h14v12H18zM46 48h14v12H46z" fill="#74cc5a" />
+        <path d="M3 41h58" stroke="#a8713a" stroke-width="5" />
+        <path
+          d="M7 50V36l4-4 4 4v14zM21 50V36l4-4 4 4v14zM35 50V36l4-4 4 4v14zM49 50V36l4-4 4 4v14z"
+          fill="#fbe3b4"
+        />
+      </svg>
+    }
     @case ('memory') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path

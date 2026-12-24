@@ -9,6 +9,8 @@ import { SuitcaseSounds, type SuitcaseSound } from './suitcase-sounds';
 const KINDS: readonly SuitcaseSound[] = [
   'start',
   'show',
+  'home',
+  'sign',
   'drop',
   'sneeze',
   'pack',

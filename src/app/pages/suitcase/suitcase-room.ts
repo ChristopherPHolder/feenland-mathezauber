@@ -100,18 +100,26 @@ export interface CaseModel {
 
 /** Where each trip's sticker sits on the lid: x across, z from the hinge, and its lean. */
 const STICKER_SPOTS: readonly (readonly [x: number, z: number, lean: number])[] = [
-  [-0.68, 0.3, 0.2],
-  [-0.24, 0.27, -0.12],
-  [0.22, 0.31, 0.15],
-  [0.67, 0.28, -0.2],
-  [-0.46, 0.58, -0.16],
-  [0, 0.6, 0.08],
-  [0.46, 0.6, -0.06],
-  [-0.68, 0.85, 0.12],
-  [-0.22, 0.87, -0.1],
-  [0.67, 0.86, 0.18],
+  [-0.75, 0.24, 0.2],
+  [-0.45, 0.22, -0.12],
+  [-0.15, 0.25, 0.15],
+  [0.16, 0.22, -0.2],
+  [0.46, 0.25, 0.1],
+  [0.76, 0.23, -0.14],
+  [-0.76, 0.55, -0.16],
+  [-0.46, 0.53, 0.08],
+  [-0.15, 0.56, -0.06],
+  [0.15, 0.54, 0.12],
+  [0.45, 0.56, -0.1],
+  [0.76, 0.54, 0.18],
+  [-0.74, 0.87, 0.1],
+  [-0.45, 0.85, -0.18],
+  [-0.15, 0.88, 0.14],
+  [0.15, 0.86, -0.08],
+  [0.46, 0.88, 0.16],
+  [0.75, 0.86, -0.12],
 ];
-const STICKER_SIZE = 0.4;
+const STICKER_SIZE = 0.32;
 
 export function buildCase(kit: Kit): CaseModel {
   const { d, base, lid: lidHeight } = CASE;
@@ -560,6 +568,15 @@ function stars(kit: Kit, g: Group, z: number, seed: number, color = '#fff3c4') {
   }
 }
 
+/** A part of a view built full size and shrunk towards a point, to fit under the window's arch. */
+function smaller(g: Group, share: number, [x, y, z]: Place): Group {
+  const part = new Group();
+  part.scale.setScalar(share);
+  part.position.set(x * (1 - share), y * (1 - share), z * (1 - share));
+  g.add(part);
+  return part;
+}
+
 const facing = (mesh: Mesh) => {
   mesh.rotation.x = Math.PI / 2;
   return mesh;
@@ -847,6 +864,446 @@ const VIEWS: Readonly<Record<TripId, View>> = {
       puff(kit, g, 1.5, 1.6, -7.6, 0.62);
       puff(kit, g, 0, 1.35, -7, 0.75);
       g.add(slab(kit.mat('#ffd34d'), starShape(0.3), 0.1, 0.03, [0, 2.2, -7.8]));
+    },
+  },
+  train: {
+    sky: ['#232c66', '#7d6fb8'],
+    build(kit, g) {
+      stars(kit, g, -9.2, 5);
+      sun(kit, g, -0.75, 2.78, -9, 0.22, '#fff3c4');
+      hill(kit, g, '#3f6f6a', -1.7, 0.7, -8, 2.6, 1.35);
+      hill(kit, g, '#35615f', 1.5, 0.6, -7.8, 2.8, 1.25);
+      const y = 1.72;
+      g.add(
+        box(kit.mat('#8d7a66'), 9, 0.12, 0.6, [0, y - 0.32, -5.6], 0.03),
+        box(kit.mat('#d8dbe6', { metalness: 0.4 }), 9, 0.05, 0.05, [0, y - 0.24, -5.35], 0.02),
+      );
+      const lit = kit.mat('#ffd97a', { emissive: '#ffd97a', emissiveIntensity: 0.8 });
+      const dark = kit.mat('#2a2440');
+      const wheel = (x: number, size: number) =>
+        g.add(facing(kit.can(dark, size, 0.1, x, y - 0.24 + size, -5.22)));
+      // Two carriages with lit windows, then the engine.
+      for (const [x, color] of [
+        [-1.75, '#5aa7e0'],
+        [-0.72, '#7ddf9b'],
+      ] as const) {
+        g.add(
+          box(kit.mat(color), 0.94, 0.56, 0.5, [x, y + 0.2, -5.6], 0.06),
+          box(kit.mat('#fffaf0'), 1.0, 0.1, 0.56, [x, y + 0.5, -5.6], 0.04),
+        );
+        for (const side of [-0.28, 0, 0.28])
+          g.add(box(lit, 0.2, 0.22, 0.03, [x + side, y + 0.26, -5.34], 0.02));
+        wheel(x - 0.27, 0.11);
+        wheel(x + 0.27, 0.11);
+      }
+      const red = kit.mat('#e2483f');
+      const boiler = kit.can(red, 0.26, 0.8, 0.82, y + 0.14, -5.6);
+      boiler.rotation.z = Math.PI / 2;
+      g.add(
+        box(red, 0.5, 0.74, 0.52, [0.2, y + 0.28, -5.6], 0.05),
+        box(kit.mat('#ffc94a'), 0.6, 0.1, 0.6, [0.2, y + 0.68, -5.6], 0.04),
+        box(lit, 0.26, 0.24, 0.03, [0.2, y + 0.38, -5.33], 0.02),
+        boiler,
+        kit.can(kit.mat('#ffc94a'), 0.09, 0.34, 1.0, y + 0.52, -5.6),
+        kit.blob(lit, 0.08, 0.1, 0.1, 1.24, y + 0.14, -5.6),
+      );
+      wheel(0.2, 0.17);
+      wheel(0.68, 0.12);
+      wheel(1.0, 0.12);
+      puff(kit, g, 0.85, y + 0.98, -5.7, 0.2, '#e9e4f5');
+      puff(kit, g, 0.45, y + 1.3, -5.8, 0.28, '#d9d3ec');
+      hill(kit, g, '#4b8a63', 0, 0.55, -4.9, 4, 0.8);
+    },
+  },
+  harbour: {
+    sky: ['#7fd0f2', '#eafaff'],
+    build(kit, g) {
+      puff(kit, g, 1.3, 3.35, -8.8, 0.42);
+      puff(kit, g, -0.2, 2.95, -9, 0.3);
+      g.add(box(kit.mat('#2f8fc4', { roughness: 0.4 }), 9, 1.1, 0.5, [0, 1.45, -8], 0.02));
+      const light = smaller(g, 0.74, [-0.6, 1.5, -6.4]);
+      const rock = kit.mat('#8f8aa6', { roughness: 0.95 });
+      light.add(
+        kit.blob(rock, 0.85, 0.36, 0.5, -0.95, 1.52, -6.4),
+        kit.blob(rock, 0.4, 0.26, 0.4, -1.55, 1.62, -6.2),
+      );
+      // The lighthouse: red and white rings, a lamp under a red cap.
+      const high = [1.62, 1.94, 2.26, 2.58];
+      high.forEach((y, index) => {
+        const wide = 0.3 - index * 0.032;
+        const ring = turned(kit.mat(index % 2 ? '#e2483f' : '#fffaf0'), [
+          [wide, 0],
+          [wide - 0.032, 0.32],
+        ]);
+        ring.position.set(-0.95, y, -6.4);
+        light.add(ring);
+      });
+      const cap = put(kit.cone, kit.mat('#e2483f'), [-0.95, 3.3, -6.4]);
+      cap.scale.set(0.25, 0.26, 0.25);
+      light.add(
+        kit.can(kit.mat('#4a4560'), 0.26, 0.06, -0.95, 2.92, -6.4),
+        kit.can(
+          kit.mat('#ffe27a', { emissive: '#ffd34d', emissiveIntensity: 0.9 }),
+          0.15,
+          0.26,
+          -0.95,
+          3.06,
+          -6.4,
+        ),
+        cap,
+      );
+      // A little sailing boat.
+      g.add(
+        slab(
+          kit.mat('#d9534a'),
+          outline([
+            [-0.5, 0.26],
+            [0.55, 0.26],
+            [0.36, 0],
+            [-0.34, 0],
+          ]),
+          0.3,
+          0.04,
+          [0.72, 1.62, -5.8],
+        ),
+        kit.rod(
+          kit.mat('#7a4a2b'),
+          new Vector3(0.72, 1.8, -5.8),
+          new Vector3(0.72, 3.0, -5.8),
+          0.03,
+        ),
+        slab(
+          kit.mat('#fffaf0'),
+          outline([
+            [0, 0],
+            [0.52, 0],
+            [0, 0.95],
+          ]),
+          0.04,
+          0.01,
+          [0.77, 1.98, -5.8],
+        ),
+        slab(
+          kit.mat('#ffd76a'),
+          outline([
+            [0, 0],
+            [-0.36, 0],
+            [0, 0.72],
+          ]),
+          0.04,
+          0.01,
+          [0.67, 1.98, -5.8],
+        ),
+      );
+      g.add(box(kit.mat('#46a9d6', { roughness: 0.35 }), 9, 0.9, 0.5, [0, 1.28, -5.4], 0.05));
+    },
+  },
+  jungle: {
+    sky: ['#9fe0c0', '#effbd9'],
+    build(kit, g) {
+      hill(kit, g, '#4c9c62', -1.7, 1.5, -8.6, 1.5, 1.9);
+      hill(kit, g, '#4c9c62', 1.7, 1.5, -8.6, 1.5, 1.9);
+      // A waterfall between the hills, foaming into its pool.
+      g.add(box(kit.mat('#6fcdf0', { roughness: 0.3 }), 0.95, 2.1, 0.2, [0, 2.35, -8.3], 0.08));
+      for (const x of [-0.26, 0.02, 0.28])
+        g.add(box(kit.mat('#e9fbff'), 0.09, 2.0, 0.06, [x, 2.35, -8.16], 0.03));
+      g.add(kit.blob(kit.mat('#8fdcf2', { roughness: 0.3 }), 1.3, 0.2, 0.7, 0, 1.52, -7.4));
+      puff(kit, g, 0, 1.62, -7.9, 0.4);
+      palm(kit, g, -1.25, 1.35, -5.8, 1.5);
+      palm(kit, g, 1.0, 1.3, -6, 1.3);
+      hill(kit, g, '#5fb563', 0, 0.55, -5.4, 4, 0.9);
+      const leaf = kit.mat('#2f8a50', { roughness: 0.9 });
+      for (const [x, lean] of [
+        [-1.35, 0.7],
+        [-1.05, 0.2],
+        [-0.75, -0.4],
+        [0.75, 0.5],
+        [1.05, -0.1],
+        [1.35, -0.7],
+      ]) {
+        const blade = kit.blob(leaf, 0.13, 0.42, 0.05, x, 1.55, -4.9);
+        blade.rotation.z = lean;
+        g.add(blade);
+      }
+      // A parrot on its branch.
+      const red = kit.mat('#e2483f');
+      const wing = kit.blob(kit.mat('#3a7fd0'), 0.07, 0.17, 0.05, 0.4, 1.95, -4.55);
+      wing.rotation.z = 0.25;
+      const tail = kit.blob(kit.mat('#ffc94a'), 0.045, 0.2, 0.03, 0.46, 1.68, -4.75);
+      tail.rotation.z = 0.2;
+      g.add(
+        kit.rod(
+          kit.mat('#8a5a34'),
+          new Vector3(-0.05, 1.72, -4.7),
+          new Vector3(1.5, 1.84, -4.7),
+          0.035,
+        ),
+        kit.blob(red, 0.14, 0.22, 0.13, 0.38, 1.96, -4.7),
+        kit.blob(red, 0.12, 0.12, 0.12, 0.33, 2.2, -4.68),
+        wing,
+        tail,
+        kit.blob(kit.mat('#ffc94a'), 0.07, 0.05, 0.05, 0.2, 2.18, -4.66),
+        kit.blob(kit.mat('#2a2440'), 0.022, 0.022, 0.02, 0.29, 2.23, -4.57),
+      );
+    },
+  },
+  volcano: {
+    sky: ['#ff9d6f', '#ffe3b8'],
+    build(kit, g) {
+      const peak = smaller(g, 0.74, [0, 1.1, -7.6]);
+      const rock = turned(kit.mat('#7a4a50', { roughness: 0.95 }), [
+        [1.75, 0],
+        [1.05, 0.85],
+        [0.6, 1.6],
+        [0.44, 1.95],
+        [0.34, 1.9],
+        [0, 1.8],
+      ]);
+      rock.position.set(0, 1.0, -7.6);
+      const lava = kit.mat('#ff7a2f', { emissive: '#ff5a1f', emissiveIntensity: 0.8 });
+      peak.add(rock, kit.can(lava, 0.4, 0.06, 0, 2.88, -7.6));
+      for (const [x, low, wide] of [
+        [-0.2, 1.9, 0.09],
+        [0.08, 1.55, 0.12],
+        [0.28, 2.25, 0.08],
+      ])
+        peak.add(
+          tube(
+            lava,
+            [
+              [x, 2.96, -7.18],
+              [x * 1.3, 2.55, -6.98],
+              [x * 1.9 + 0.05, (2.4 + low) / 2, -6.72],
+              [x * 2.1, low, -6.45],
+            ],
+            wide,
+          ),
+        );
+      puff(kit, peak, 0.05, 3.25, -7.8, 0.4, '#d9c5cf');
+      puff(kit, peak, 0.6, 3.62, -8, 0.5, '#e6d5dc');
+      hill(kit, g, '#6fb06a', -1.5, 0.6, -6, 2.4, 1.05);
+      hill(kit, g, '#5fa05a', 1.4, 0.5, -5.6, 2.6, 1.0);
+      palm(kit, g, -1.3, 1.5, -5.6, 1.05);
+    },
+  },
+  desert: {
+    sky: ['#ffc37a', '#fff2cf'],
+    build(kit, g) {
+      sun(kit, g, -0.55, 2.72, -9, 0.26, '#ff9d47');
+      hill(kit, g, '#f0bd6c', 1.8, 0.9, -8.6, 3, 0.9);
+      // Two pyramids, a corner to the front so one side lies in the shade.
+      for (const [x, y, z, size] of [
+        [0.35, 1.45, -7.6, 1.05],
+        [1.35, 1.45, -8, 0.7],
+      ]) {
+        const sides = [
+          [-1, '#ecc076'],
+          [1, '#c78f45'],
+        ] as const;
+        for (const [side, color] of sides) {
+          const face = slab(
+            kit.mat(color, { roughness: 0.95 }),
+            outline([
+              [0, 0],
+              [side * size, 0.16 * size],
+              [0, 1.5 * size],
+            ]),
+            0.05,
+            0.01,
+            [x, y, z],
+          );
+          g.add(face);
+        }
+      }
+      hill(kit, g, '#f7cd82', -1.2, 0.7, -6.4, 2.8, 0.95);
+      hill(kit, g, '#fbdb9b', 1.1, 0.45, -5.6, 3.2, 1.0);
+      const green = kit.mat('#3f9d5a', { roughness: 0.9 });
+      const arm = (points: readonly Place[], thick: number) => tube(green, points, thick);
+      g.add(
+        arm(
+          [
+            [-0.95, 1.4, -5],
+            [-0.95, 2.0, -5],
+            [-0.95, 2.62, -5],
+          ],
+          0.14,
+        ),
+        kit.blob(green, 0.14, 0.14, 0.14, -0.95, 2.62, -5),
+        arm(
+          [
+            [-0.95, 1.9, -5],
+            [-1.27, 1.93, -5],
+            [-1.33, 2.32, -5],
+          ],
+          0.085,
+        ),
+        kit.blob(green, 0.085, 0.085, 0.085, -1.33, 2.32, -5),
+        arm(
+          [
+            [-0.95, 2.05, -5],
+            [-0.63, 2.08, -5],
+            [-0.57, 2.42, -5],
+          ],
+          0.085,
+        ),
+        kit.blob(green, 0.085, 0.085, 0.085, -0.57, 2.42, -5),
+        kit.blob(kit.mat('#ff6f91'), 0.09, 0.07, 0.09, -0.95, 2.78, -5),
+      );
+    },
+  },
+  reef: {
+    sky: ['#1f86c0', '#8fe3ee'],
+    build(kit, g) {
+      hill(kit, g, '#3f9fc4', -1.4, 1.1, -9, 1.6, 1.0);
+      hill(kit, g, '#3f9fc4', 1.5, 1.0, -9, 1.8, 1.25);
+      hill(kit, g, '#ffe0a0', 0, 0.55, -6, 4, 0.95);
+      const branch = (color: string, x: number, size: number) => {
+        const coral = kit.mat(color, { roughness: 0.85 });
+        for (const lean of [-0.55, 0, 0.5])
+          g.add(
+            tube(
+              coral,
+              [
+                [x, 1.35, -5.4],
+                [x + lean * 0.4 * size, 1.35 + 0.4 * size, -5.4],
+                [x + lean * size, 1.35 + (0.85 - Math.abs(lean) * 0.3) * size, -5.4],
+              ],
+              (share) => 0.08 - share * 0.02,
+            ),
+            kit.blob(
+              coral,
+              0.07,
+              0.07,
+              0.07,
+              x + lean * size,
+              1.35 + (0.85 - Math.abs(lean) * 0.3) * size,
+              -5.4,
+            ),
+          );
+      };
+      branch('#ff6f91', -1.05, 1.1);
+      branch('#ffb347', 0.35, 0.7);
+      const weed = kit.mat('#4fbf7a', { roughness: 0.9 });
+      for (const [x, high] of [
+        [1.0, 1.35],
+        [1.22, 1.0],
+        [-0.45, 0.75],
+      ])
+        g.add(
+          tube(
+            weed,
+            [
+              [x, 1.3, -5.6],
+              [x - 0.12, 1.3 + high * 0.33, -5.6],
+              [x + 0.1, 1.3 + high * 0.66, -5.6],
+              [x - 0.05, 1.3 + high, -5.6],
+            ],
+            (share) => 0.07 - share * 0.045,
+          ),
+        );
+      const fish = (x: number, y: number, z: number, size: number, color: string, way: 1 | -1) => {
+        const skin = kit.mat(color, { roughness: 0.6 });
+        g.add(
+          kit.blob(skin, 0.3 * size, 0.19 * size, 0.1 * size, x, y, z),
+          slab(
+            skin,
+            outline([
+              [-way * 0.22 * size, 0],
+              [-way * 0.46 * size, 0.2 * size],
+              [-way * 0.46 * size, -0.2 * size],
+            ]),
+            0.05,
+            0.01,
+            [x, y, z],
+          ),
+          kit.blob(kit.mat('#fffaf0'), 0.045 * size, 0.165 * size, 0.09 * size, x, y, z + 0.03),
+          kit.blob(
+            kit.mat('#2a2440'),
+            0.032 * size,
+            0.032 * size,
+            0.03,
+            x + way * 0.17 * size,
+            y + 0.04 * size,
+            z + 0.09 * size,
+          ),
+        );
+      };
+      fish(-0.2, 2.25, -5.8, 1.25, '#ff9d2f', 1);
+      fish(0.6, 2.62, -7, 0.9, '#ffd34d', -1);
+      fish(-0.85, 2.72, -7.4, 0.7, '#b79bff', 1);
+      const bubble = kit.mat('#dff8ff', { roughness: 0.15 });
+      for (const [x, y, size] of [
+        [0.5, 2.5, 0.055],
+        [0.6, 2.75, 0.04],
+        [0.52, 2.95, 0.065],
+        [-0.8, 2.6, 0.045],
+      ])
+        g.add(kit.blob(bubble, size, size, size, x, y, -5.7));
+    },
+  },
+  clouds: {
+    sky: ['#6fb7f2', '#ffe9f3'],
+    build(kit, g) {
+      puff(kit, g, -1.15, 2.6, -9, 0.3);
+      puff(kit, g, 1.2, 2.45, -9, 0.34);
+      const castle = smaller(g, 0.68, [0, 1.75, -7]);
+      const stone = kit.mat('#fff0c9');
+      const roof = kit.mat('#ff8fb0');
+      castle.add(box(stone, 1.25, 0.9, 0.5, [0, 2.1, -7], 0.04));
+      for (const [x, high, wide] of [
+        [-0.72, 1.15, 0.23],
+        [0.72, 1.15, 0.23],
+        [-0.27, 1.45, 0.19],
+        [0.3, 1.65, 0.21],
+      ]) {
+        const top = put(kit.cone, roof, [x, 1.7 + high + 0.24, -7]);
+        top.scale.set(wide * 1.35, 0.52, wide * 1.35);
+        castle.add(kit.can(kit.mat('#ffe3a6'), wide, high, x, 1.7 + high / 2, -6.95), top);
+      }
+      castle.add(
+        box(kit.mat('#b5703a'), 0.32, 0.46, 0.08, [0, 1.98, -6.68], 0.06),
+        slab(kit.mat('#ffd34d'), starShape(0.13), 0.05, 0.015, [0, 2.42, -6.7]),
+      );
+      // It floats on a bank of cloud.
+      puff(kit, g, -0.85, 1.55, -6.3, 0.52);
+      puff(kit, g, 0.85, 1.53, -6.3, 0.54);
+      puff(kit, g, 0.05, 1.32, -6, 0.6, '#f6fbff');
+    },
+  },
+  stars: {
+    sky: ['#0f1036', '#4a2f86'],
+    build(kit, g) {
+      stars(kit, g, -9.4, 21);
+      stars(kit, g, -9.2, 47, '#c9dcff');
+      const planet = kit.mat('#ffb347', { roughness: 0.8 });
+      g.add(kit.blob(planet, 0.72, 0.72, 0.72, 0.25, 2.35, -7.4));
+      for (const [y, wide] of [
+        [2.6, 0.7],
+        [2.18, 0.725],
+      ])
+        g.add(kit.can(kit.mat('#f08a3c'), wide, 0.1, 0.25, y, -7.4));
+      const ring = hoop(kit.mat('#e9d9ff'), 1.12, 0.055, [0.25, 2.35, -7.4]);
+      ring.rotation.set(1.28, 0.28, 0);
+      g.add(ring);
+      g.add(
+        kit.blob(kit.mat('#7ddf9b'), 0.26, 0.26, 0.26, -0.95, 2.72, -8),
+        kit.blob(kit.mat('#57bd79'), 0.1, 0.08, 0.05, -1.0, 2.8, -7.77),
+        kit.blob(kit.mat('#ff8fb0'), 0.2, 0.2, 0.2, 1.3, 1.75, -7),
+      );
+      // A shooting star with its tail.
+      const glow = kit.mat('#ffe27a', { emissive: '#ffd34d', emissiveIntensity: 0.7 });
+      g.add(
+        slab(glow, starShape(0.2), 0.06, 0.02, [-0.95, 1.95, -6.6]),
+        tube(
+          glow,
+          [
+            [-1.0, 2.02, -6.65],
+            [-1.3, 2.25, -6.7],
+            [-1.65, 2.42, -6.75],
+          ],
+          (share) => 0.07 * (1 - share) + 0.005,
+        ),
+      );
     },
   },
 };

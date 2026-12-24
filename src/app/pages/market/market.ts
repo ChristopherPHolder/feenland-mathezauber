@@ -98,6 +98,7 @@ import { PiggyStore, pocketFor } from './piggy-store';
 import { MarketVoice } from './market-voice';
 import { VoiceMessageKey, voiceText } from './market-voice-messages';
 import { saved } from '../../core/saved';
+import { MARKET_MUSIC } from './market-music';
 
 interface Bought {
   readonly good: GoodId;
@@ -534,7 +535,7 @@ export class Market {
     });
     // The musette plays softly on the level page and the free trip's shelves.
     effect(() => {
-      if (!this.started()) untracked(() => this.music.play('market', 0));
+      if (!this.started()) untracked(() => this.music.play(MARKET_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -619,7 +620,7 @@ export class Market {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.newTreats.set(0);
-    this.music.play('market', 1);
+    this.music.play(MARKET_MUSIC, 1);
     this.sounds.play('start');
     this.startSun();
     this.beginTurn();

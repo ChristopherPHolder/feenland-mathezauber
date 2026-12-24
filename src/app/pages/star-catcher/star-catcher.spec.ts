@@ -13,6 +13,7 @@ import { starTranslations } from './star-messages';
 import { StarScores } from './star-scores';
 import { StarSounds } from './star-sounds';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { STARS_MUSIC } from './stars-music';
 
 const en = starTranslations.en;
 
@@ -132,7 +133,7 @@ describe('the star catcher', () => {
     const win = vi.spyOn(music, 'win');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('stars', 1);
+    expect(play).toHaveBeenLastCalledWith(STARS_MUSIC, 1);
     expect(sounds).toHaveBeenCalledWith('start');
     for (let star = 0; star < 3; star++) answer(fixture);
     expect(sounds).toHaveBeenCalledWith('comet', { delay: 0.25 });

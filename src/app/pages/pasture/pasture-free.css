@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+.free,
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 32px);
+  color: var(--ink);
+}
+.board {
+  position: relative;
+  block-size: clamp(260px, calc(100dvh - 420px), 122vw);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: #c9ebfb;
+  box-shadow: var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.lead {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.numbers {
+  display: flex;
+  justify-content: center;
+  gap: 34px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.numbers span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 2.6em;
+}
+.numbers app-pasture-icon {
+  width: 44px;
+  height: 44px;
+}
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.row .button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 320px;
+  padding-inline: 10px;
+}
+.row .secondary {
+  border: 2px solid var(--violet);
+}
+.row .button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .head .button {
+    min-height: 46px;
+    padding: 4px 16px;
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .free {
+    gap: 6px;
+  }
+  .work {
+    grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr);
+  }
+  .board {
+    block-size: calc(100dvh - 124px);
+    min-block-size: 220px;
+  }
+  .head .button {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .row .button {
+    flex: none;
+    min-height: 46px;
+    font-size: 17px;
+  }
+}

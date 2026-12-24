@@ -646,6 +646,47 @@ export const curriculumFr: CurriculumMessages = {
   weaver12: 'Maître tisserand',
   weaver12Help: 'Tous les motifs tour à tour. Trois étoiles pour le maîtriser.',
 
+  // Dragon Meadows
+  pastureChapter: 'Les enclos des dragons',
+  pastureChapterHelp:
+    'Pose des carrés d’herbe sur la colline et construis une barrière autour, pour que tes dragons puissent jouer, se cacher et dormir.',
+  pasturePlay: 'Construire un enclos',
+  pastureLayTopic: 'Poser l’herbe',
+  pastureFenceTopic: 'Un tour complet',
+  pastureTwoTopic: 'Dedans et autour',
+  pastureMasterTopic: 'Grandes commandes',
+  pasture1: 'Les premiers enclos',
+  pasture1Help: 'Pose l’herbe sans laisser de trou, et compte les carrés.',
+  pasture2: 'Rangée par rangée',
+  pasture2Help: 'Déroule des rangées d’herbe. Combien y a-t-il de carrés, même sous le nuage ?',
+  pasture3: 'Rectangles sur commande',
+  pasture3Help: 'Pose un rectangle de 12 carrés. Il y en a plus d’un !',
+  pasture4: 'Autour de l’étang',
+  pasture4Help: 'Pose l’herbe autour de l’étang, du rocher et du vieil arbre.',
+  pasture5: 'La barrière pas à pas',
+  pasture5Help: 'Construis la barrière morceau par morceau et fais le tour une fois.',
+  pasture6: 'Fermer la barrière',
+  pasture6Help: 'Une partie de la barrière est déjà là. Combien de morceaux manque-t-il ?',
+  pasture7: 'Juste assez de barrière',
+  pasture7Help: 'Combien de morceaux de barrière faut-il ? Dis-le avant de construire.',
+  pasture8: 'Même herbe, autre barrière',
+  pasture8Help:
+    'Déplace les carrés jusqu’à ce que la barrière soit aussi longue que le dragon la veut.',
+  pasture9: 'Même barrière, autre enclos',
+  pasture9Help: 'La barrière garde sa longueur. Est-ce que plus d’herbe peut tenir dedans ?',
+  pasture10: 'Plus grand ou plus long ?',
+  pasture10Help:
+    'Quel enclos est plus grand, et quelle barrière est plus longue ? Ce n’est pas toujours le même.',
+  pasture11: 'Des enclos à coin',
+  pasture11Help: 'Des enclos sans un de leurs coins : combien de carrés, et combien de barrière ?',
+  pasture12: 'Deux en un',
+  pasture12Help:
+    'Ici, pas de carrés à compter, juste un nombre sur chaque côté. Coupe l’enclos en deux rectangles.',
+  pasture13: 'La barrière la plus courte',
+  pasture13Help: '9 carrés, et le moins de barrière possible. Quel enclos est-ce ?',
+  pasture14: 'La grande commande',
+  pasture14Help:
+    'De l’herbe, une barrière et un souhait, tout à la fois. Trois étoiles pour la maîtriser.',
   // The Wishing Fair
   fairChapter: 'La fête des vœux',
   fairChapterHelp:
@@ -690,6 +731,8 @@ export const curriculumFr: CurriculumMessages = {
   suitcaseTwins: 'Presque pareils',
   suitcaseBack: 'À l’envers',
   suitcaseLong: 'Longs voyages',
+  suitcaseTricky: 'Voyages corsés',
+  suitcaseMaster: 'Maîtres de la mémoire',
   suitcase1: 'La maison de mamie',
   suitcase1Help: 'La liste passe d’une chose à quatre. Tout reste à sa place.',
   suitcase2: 'La plage',
@@ -711,6 +754,25 @@ export const curriculumFr: CurriculumMessages = {
     'Jusqu’à huit choses, dont des presque pareilles. Trois étoiles pour le maîtriser.',
   suitcase10: 'La valise sans fin',
   suitcase10Help: 'Jusqu’où ira ta liste ? Elle grandit jusqu’à trois tours sans le par cœur.',
+  suitcase11: 'Le train de nuit',
+  suitcase11Help: 'Deux nouvelles choses à chaque tour, jusqu’à huit.',
+  suitcase12: 'Aller ou retour ?',
+  suitcase12Help:
+    'Après l’éternuement, une flèche montre dans quel sens ranger, jusqu’à sept choses.',
+  suitcase13: 'Dans la jungle',
+  suitcase13Help: 'Le dragon change d’avis : à chaque tour, une chose reste à la maison.',
+  suitcase14: 'Retour du volcan',
+  suitcase14Help: 'Sept choses à l’envers, et les mêmes choses en quatre couleurs.',
+  suitcase15: 'À travers le désert',
+  suitcase15Help: 'Une toute nouvelle liste à chaque tour, jusqu’à six choses.',
+  suitcase16: 'Sous la mer',
+  suitcase16Help:
+    'Deux nouvelles choses par tour, des presque pareilles et la flèche, jusqu’à neuf.',
+  suitcase17: 'Le château dans les nuages',
+  suitcase17Help:
+    'Une toute nouvelle liste à chaque tour, jusqu’à sept choses, dont des presque pareilles.',
+  suitcase18: 'Vers les étoiles',
+  suitcase18Help: 'Une nouvelle liste à chaque tour, à l’endroit ou à l’envers. Jusqu’où iras-tu ?',
   theatreChapter: 'Le théâtre des histoires',
   theatreChapterHelp:
     'Des marionnettes jouent une petite histoire. Trouve ce qui se passe, choisis le bon calcul et donne sa fin au spectacle.',

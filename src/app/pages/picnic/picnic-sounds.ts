@@ -69,7 +69,7 @@ export class PicnicSounds extends SoundEffects {
         // Scissors: snip-snip.
         for (const at of [t, t + 0.08]) {
           synth.hiss(out, at, 0.035, 4200, 0.2, 'bandpass', 1.5);
-          synth.partial(out, at, 3600, 0.03, 0.001, 0.05, 'triangle');
+          synth.partial(out, at, 1500, 0.03, 0.001, 0.05);
         }
         break;
       case 'unsnip':

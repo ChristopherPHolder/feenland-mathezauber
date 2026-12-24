@@ -4,6 +4,7 @@ import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { MineSounds, type MineSound } from './mine-sounds';
+import { MINE_MUSIC } from './mine-music';
 
 const KINDS: readonly MineSound[] = [
   'start',
@@ -36,7 +37,7 @@ describe("the mine's sounds", () => {
     vi.stubGlobal('AudioContext', audio.AudioContext);
     TestBed.configureTestingModule({ providers: [GameMusic, MineSounds] });
     // The game's tune sets the key its sounds play in.
-    TestBed.inject(GameMusic).play('mine', 0);
+    TestBed.inject(GameMusic).play(MINE_MUSIC, 0);
     TestBed.inject(GameMusic).stop(0);
   });
   afterEach(() => {
