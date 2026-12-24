@@ -2,6 +2,7 @@ import {
   addMinutes,
   at,
   digital,
+  DAY,
   dialHour,
   ClockFormat,
   HALF_DAY,
@@ -12,9 +13,12 @@ import {
   wrapDial,
 } from './clock-time';
 import { randomInt, shuffle, type Random } from '../../core/random';
+import { randomLength } from './clock-lengths';
+import { createVisits, inOrder, type Visit } from './clock-visits';
 import {
   type ClockTask,
   type ClockShow,
+  type LengthAsk,
   type MinuteRule,
   type EventId,
   type Mode,
@@ -69,7 +73,26 @@ export interface ClockItem {
   readonly rule?: MinuteRule;
   /** "How long ago?": the event was at `start`, the clock shows now (`time`); count back. */
   readonly back?: boolean;
+  /** How many minutes the event lasts (`length` turns, and `set` turns that ask for the end). */
+  readonly length?: number;
+  /** What a `length` turn wants typed or picked. */
+  readonly ask?: LengthAsk;
+  /** Who comes to the tower on an `order` turn, in the order of the cards. */
+  readonly visits?: readonly Visit[];
 }
+
+/** Events that go on for a while, so asking how long they last makes sense. */
+const LASTING: readonly EventId[] = [
+  'school',
+  'market',
+  'lunch',
+  'nap',
+  'swim',
+  'tea',
+  'bath',
+  'fireworks',
+  'stars',
+];
 
 export const TOTAL_STAGES = clockStages.length;
 
@@ -150,6 +173,33 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
       ...(mode.back ? { back: true } : {}),
       ...untilItem(event, random, mode.noon),
     };
+  if (mode.task === 'order') {
+    const visits = createVisits(!!mode.near, event.id, random);
+    const time = inOrder(visits).at(-1)!.time;
+    return { event: event.id, task: 'order', show: mode.show, step, rule, visits, time };
+  }
+  if (mode.lasts) {
+    // It begins at an hour that suits it, and is over before midnight.
+    let start: number;
+    let length: number;
+    do {
+      start = eventTime(event, rule, random);
+      length = randomLength('set', random);
+    } while (start + length >= DAY);
+    const time = start + length;
+    return { event: event.id, task: 'set', show: mode.show, step, rule, start, length, time };
+  }
+  if (mode.task === 'length')
+    return {
+      event: event.id,
+      task: 'length',
+      show: mode.show,
+      step,
+      rule,
+      ask: mode.ask,
+      length: randomLength(mode.ask!, random),
+      time: eventTime(event, rule, random),
+    };
   if (mode.later)
     return {
       event: event.id,
@@ -171,17 +221,23 @@ function makeItem(event: ClockEvent, mode: Mode, stage: ClockStage, random: Rand
 
 /**
  * Two turns that clash: the same kind of turn showing the same clock picture, or two events at
- * the very same time of day (Pip's planner can't have tea and the bath both at 17:30).
+ * the very same time of day (Pip's planner can't have tea and the bath both at 17:30), or the
+ * same length asked twice.
  */
 const clash = (a: ClockItem, b: ClockItem) =>
-  a.task === b.task ? sameOnDial(a.time, b.time) : a.time === b.time;
+  (a.length !== undefined && a.length === b.length) ||
+  (a.task === b.task ? sameOnDial(a.time, b.time) : a.time === b.time);
 
 /**
  * A round: eight events in a shuffled order, each once, and the midnight bell last. The level's
  * kinds of turn take turns, so a mixed level mixes. No two turns ask the same clock picture.
  */
 export function createRound(stage: ClockStage, random: Random = Math.random): ClockItem[] {
-  const pool = stage.afternoon ? EVENTS.filter((event) => event.to >= 13) : EVENTS;
+  const pool = stage.afternoon
+    ? EVENTS.filter((event) => event.to >= 13)
+    : stage.lasting
+      ? EVENTS.filter((event) => LASTING.includes(event.id))
+      : EVENTS;
   const events = shuffle(random, pool).slice(0, stage.turns - 1);
   // Keep the day in order: the village wakes up, then goes to bed.
   events.sort((a, b) => a.from - b.from);
@@ -244,7 +300,9 @@ export function timeChoices(item: ClockItem, random: Random = Math.random): numb
     // The hands swapped: the short hand read as minutes and the long one as the hour.
     const swappedHour = Math.round(m / 5) % 12;
     const swapped = at(swappedHour || 12, (dialHour(time) % 12) * 5);
-    candidates.push(swapped);
+    // On half of the five-minute times it takes the place of the mirrored minutes.
+    if (m !== 0 && m !== 30 && random() < 0.5) candidates.splice(1, 0, swapped);
+    else candidates.push(swapped);
     if (m === 0) candidates.push(at(h, 30), addMinutes(time, 60), addMinutes(time, -60));
     candidates.push(addMinutes(time, item.step === 1 ? 10 : 15), addMinutes(time, 60));
     candidates.push(addMinutes(time, -60));
@@ -303,8 +361,12 @@ export function untilMinutes(item: ClockItem): number {
   return minutesBetween(item.start ?? item.time, item.time);
 }
 
-/** Where the hands stand when a turn begins: 12 o'clock, or the start for "later". */
+/**
+ * Where the hands stand when a turn begins: 12 o'clock, or the start for "later". On a `length`
+ * turn the clock is a stopwatch that starts at 12; a day of visits starts at six in the morning.
+ */
 export function startDial(item: ClockItem): number {
+  if (item.task === 'order') return at(6);
   return wrapDial(item.task === 'set' && item.start !== undefined ? item.start : 0);
 }
 
@@ -375,11 +437,26 @@ export type ClockPace = (typeof CLOCK_PACES)[number]['id'];
  * buttons, more so whole hours on, typing the time, and most of all building the hops of a
  * "how long" on the time line and adding them.
  */
-const TURN_PACE = { pick: 1, set: 1.3, later: 1.4, type: 1.4, until: 2 } as const;
+const TURN_PACE = {
+  pick: 1,
+  set: 1.3,
+  later: 1.4,
+  type: 1.4,
+  until: 2,
+  length: 1.4,
+  lasts: 1.8,
+  order: 1.4,
+} as const;
 
-function paceOf(turn: Pick<Mode, 'task' | 'later'> | Pick<ClockItem, 'task' | 'hours'>) {
-  const later = 'later' in turn ? turn.later : 'hours' in turn && turn.hours !== undefined;
-  return later ? TURN_PACE.later : TURN_PACE[turn.task];
+function paceOf(turn: Mode | ClockItem) {
+  if (turn.task === 'set') {
+    if ('lasts' in turn ? turn.lasts : 'length' in turn && turn.length !== undefined)
+      return TURN_PACE.lasts;
+    if ('later' in turn ? turn.later : 'hours' in turn && turn.hours !== undefined)
+      return TURN_PACE.later;
+  }
+  if (turn.task === 'length' && turn.ask === 'words') return TURN_PACE.pick;
+  return TURN_PACE[turn.task];
 }
 
 /** Candle seconds for one turn: the pace's seconds, stretched for slower kinds of turn. */

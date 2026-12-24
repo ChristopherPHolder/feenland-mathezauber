@@ -28,7 +28,7 @@
         }
       </ui-level-row>
       <div class="intro-grid">
-        <app-clock-demo class="demo" />
+        <app-clock-demo class="demo" [kind]="introFilm()" />
         <div class="intro-side">
           <div class="trick-card">
             <h3>
@@ -135,7 +135,7 @@
                   [style.--body]="critter(entry.event).body"
                   aria-hidden="true"
                 ></span>
-                <span class="planner-event">{{ eventName(entry.event) }}</span>
+                <span class="planner-event">{{ entry.name }}</span>
                 <span class="planner-time">{{ entry.text }}</span>
                 @if (entry.first) {
                   <ui-icon class="planner-star" kind="star" />
@@ -241,21 +241,17 @@
         </p>
       }
     </ui-play-bar>
-    <div
-      class="play-area"
-      [class.is-reading]="task() !== 'set'"
-      [class.is-pad]="task() === 'type' || task() === 'until'"
-    >
+    <div class="play-area" [class.is-reading]="task() !== 'set'" [class.is-pad]="padKind()">
       <section class="board" [class.midnight]="midnight()" [attr.aria-label]="t('boardLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-clock-scene [frame]="frame()" />
         </app-three-stage>
-        @if (task() === 'set') {
+        @if (winds()) {
           <app-clock-dial
             [dial]="round().dial"
             [step]="item().step"
             [disabled]="!playing()"
-            [guided]="guide()"
+            [guided]="guide() && task() === 'set'"
             [hourLabel]="t('hourSlider')"
             [minuteLabel]="t('minuteSlider')"
             [valueText]="handsText()"
@@ -295,8 +291,8 @@
         <div
           class="event-card"
           [class.midnight]="midnight()"
-          [style.--body]="critter(item().event).body"
-          [style.--accent]="critter(item().event).accent"
+          [style.--body]="critter(cardFace()).body"
+          [style.--accent]="critter(cardFace()).accent"
         >
           <span class="event-face" aria-hidden="true"></span>
           <div class="event-copy">
@@ -309,8 +305,8 @@
                     : t('turnCount', { n: round().index + 1, total: round().base })
               }}
             </p>
-            <p class="event-name">{{ eventName(item().event) }}</p>
-            <p class="event-time" [class.is-ask]="task() !== 'set'">
+            <p class="event-name">{{ turnTitle(item()) }}</p>
+            <p class="event-time" [class.is-ask]="task() !== 'set' || item().length">
               {{ cardTime() }}
             </p>
           </div>
@@ -318,12 +314,7 @@
         <p class="step">{{ stepText() }}</p>
         <p
           class="status"
-          [class.is-scene]="
-            status()?.key === 'sceneSet' ||
-            status()?.key === 'readAsk' ||
-            status()?.key === 'untilAsk' ||
-            status()?.key === 'agoAsk'
-          "
+          [class.is-scene]="isScene()"
           role="status"
           aria-live="polite"
           aria-atomic="true"
@@ -336,7 +327,7 @@
             {{ t('next') }}<ui-icon kind="arrow" />
           </button>
         } @else {
-          @switch (task()) {
+          @switch (control()) {
             @case ('set') {
               <div
                 class="hands"
@@ -449,7 +440,7 @@
                   <button
                     type="button"
                     class="choice"
-                    [class.is-words]="item().show === 'words'"
+                    [class.is-words]="item().show === 'words' || task() === 'length'"
                     (click)="pick(choice)"
                   >
                     {{ choiceText(choice) }}
@@ -457,16 +448,31 @@
                 }
               </div>
             }
+            @case ('order') {
+              <app-clock-visitors
+                [visits]="item().visits!"
+                [placed]="round().placed"
+                [guided]="guideVisitors()"
+                (tap)="tapVisitor($event)"
+              />
+            }
             @default {
               <div class="readout" aria-hidden="true">
-                @if (task() === 'type') {
+                @if (padKind() !== 'minutes') {
                   <span class="field" [class.active]="round().field === 'hours'">{{
                     typedDisplay().hours
                   }}</span>
-                  <span class="colon">:</span>
+                  @if (padKind() === 'split') {
+                    <span class="unit">h</span>
+                  } @else {
+                    <span class="colon">:</span>
+                  }
                   <span class="field" [class.active]="round().field === 'minutes'">{{
                     typedDisplay().minutes
                   }}</span>
+                  @if (padKind() === 'split') {
+                    <span class="unit">{{ t('minutesUnit') }}</span>
+                  }
                 } @else {
                   @if (pendingHop(); as hop) {
                     <span class="unit hop-label">{{ hopToText(hop.to) }}:</span>
@@ -499,7 +505,7 @@
     </div>
     @if (coaching()) {
       <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeHelp()">
-        <app-clock-demo [alternate]="demoClash()" />
+        <app-clock-demo [kind]="turnFilm()" [alternate]="demoClash()" />
       </ui-coach-dialog>
     }
   }

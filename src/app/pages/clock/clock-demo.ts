@@ -2,6 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
+import { ClockFilm, type ClockFilmKind, FILM_SHOTS } from './clock-film';
 import { clockText, ClockMessageKey } from './clock-messages';
 import { at, digital, handAngles } from './clock-time';
 
@@ -34,58 +35,63 @@ function shots(target: number): Shot[] {
  * clock at 12, a finger tapping the short-hand + and then the long-hand + in fives while the
  * short hand creeps along, and the bell ringing. The time is 2:15, or 7:45 when the turn on
  * screen is 2:15, so it shows how to play without giving an answer away. It plays once and
- * waits on the last picture; the button plays it again or pauses it.
+ * waits on the last picture; the button plays it again or pauses it. The other kinds of turn
+ * (hops, lengths, visitors) have their own pictures in `clock-film.ts`.
  */
 @Component({
   selector: 'app-clock-demo',
-  imports: [FilmCaption],
+  imports: [ClockFilm, FilmCaption],
   template: `
-    <svg class="film" viewBox="0 0 320 200" [attr.data-press]="shot().press" aria-hidden="true">
-      <rect class="sky" width="320" height="200" rx="16" />
-      <g class="card" transform="translate(14 16)">
-        <rect width="104" height="64" rx="12" />
-        <circle class="cupcake" cx="22" cy="24" r="10" />
-        <path class="cupcake-base" d="M12 30h20l-3 12H15z" />
-        <text x="72" y="40">{{ label() }}</text>
-      </g>
-      <g transform="translate(206 92)">
-        <circle class="rim" r="74" />
-        <circle class="face" r="66" />
-        @for (n of numbers; track n) {
-          <text class="number" [attr.x]="48 * sin(n * 30)" [attr.y]="-48 * cos(n * 30) + 5">
-            {{ n }}
-          </text>
-        }
-        <g class="hand hour" [style.rotate.deg]="angles().hour">
-          <path d="M-5 6 0-34 5 6z" />
+    @if (kind() !== 'set') {
+      <app-clock-film [kind]="kind()" [step]="player.step()" [alternate]="alternate()" />
+    } @else {
+      <svg class="film" viewBox="0 0 320 200" [attr.data-press]="shot().press" aria-hidden="true">
+        <rect class="sky" width="320" height="200" rx="16" />
+        <g class="card" transform="translate(14 16)">
+          <rect width="104" height="64" rx="12" />
+          <circle class="cupcake" cx="22" cy="24" r="10" />
+          <path class="cupcake-base" d="M12 30h20l-3 12H15z" />
+          <text x="72" y="40">{{ label() }}</text>
         </g>
-        <g class="hand minute" [style.rotate.deg]="angles().minute">
-          <path d="M-3.5 8 0-58 3.5 8z" />
+        <g transform="translate(206 92)">
+          <circle class="rim" r="74" />
+          <circle class="face" r="66" />
+          @for (n of numbers; track n) {
+            <text class="number" [attr.x]="48 * sin(n * 30)" [attr.y]="-48 * cos(n * 30) + 5">
+              {{ n }}
+            </text>
+          }
+          <g class="hand hour" [style.rotate.deg]="angles().hour">
+            <path d="M-5 6 0-34 5 6z" />
+          </g>
+          <g class="hand minute" [style.rotate.deg]="angles().minute">
+            <path d="M-3.5 8 0-58 3.5 8z" />
+          </g>
+          <circle class="pin" r="5" />
         </g>
-        <circle class="pin" r="5" />
-      </g>
-      <g class="bell" [class.ringing]="shot().press === 'ring'" transform="translate(206 10)">
-        <path d="M-10 18q0-16 10-16t10 16l3 3h-26z" />
-      </g>
-      <g class="buttons">
-        <g class="btn" [class.pressed]="shot().press === 'hour'" transform="translate(14 104)">
-          <rect width="104" height="34" rx="10" />
-          <text x="52" y="23">◷ +1</text>
+        <g class="bell" [class.ringing]="shot().press === 'ring'" transform="translate(206 10)">
+          <path d="M-10 18q0-16 10-16t10 16l3 3h-26z" />
         </g>
-        <g class="btn" [class.pressed]="shot().press === 'minute'" transform="translate(14 146)">
-          <rect width="104" height="34" rx="10" />
-          <text x="52" y="23">◴ +5</text>
+        <g class="buttons">
+          <g class="btn" [class.pressed]="shot().press === 'hour'" transform="translate(14 104)">
+            <rect width="104" height="34" rx="10" />
+            <text x="52" y="23">◷ +1</text>
+          </g>
+          <g class="btn" [class.pressed]="shot().press === 'minute'" transform="translate(14 146)">
+            <rect width="104" height="34" rx="10" />
+            <text x="52" y="23">◴ +5</text>
+          </g>
         </g>
-      </g>
-      <path
-        class="finger"
-        [attr.transform]="finger()"
-        d="M10 18V4a3.5 3.5 0 0 1 7 0v10l7 1.6a4 4 0 0 1 2.8 4.5L25.4 30a7 7 0 0 1-7 5.8H12a7 7 0 0 1-5.6-3L1 26a3 3 0 0 1 4.6-3.9L10 26z"
-      />
-    </svg>
+        <path
+          class="finger"
+          [attr.transform]="finger()"
+          d="M10 18V4a3.5 3.5 0 0 1 7 0v10l7 1.6a4 4 0 0 1 2.8 4.5L25.4 30a7 7 0 0 1-7 5.8H12a7 7 0 0 1-5.6-3L1 26a3 3 0 0 1 4.6-3.9L10 26z"
+        />
+      </svg>
+    }
     <div class="controls">
       <p class="caption" aria-hidden="true">
-        <ui-film-caption [text]="t(shot().caption)" [all]="captions()" />
+        <ui-film-caption [text]="t(caption())" [all]="captions()" />
       </p>
       <button
         type="button"
@@ -243,15 +249,24 @@ function shots(target: number): Shot[] {
 })
 export class ClockDemo {
   private readonly i = inject(LocaleService);
+  readonly kind = input<ClockFilmKind>('set');
   /** The turn on screen is the film's usual time: show the other one. */
   readonly alternate = input(false);
   protected readonly numbers = Array.from({ length: 12 }, (_, index) => index + 1);
   private readonly film = computed(() => shots(this.alternate() ? at(7, 45) : at(2, 15)));
-  private readonly player = demoFilm(() => this.film().map((shot) => shot.ms));
+  /** Captions and lengths of the film on show. */
+  private readonly script = computed<readonly { caption: ClockMessageKey; ms: number }[]>(() => {
+    const kind = this.kind();
+    return kind === 'set' ? this.film() : FILM_SHOTS[kind];
+  });
+  protected readonly player = demoFilm(() => this.script().map((shot) => shot.ms));
   private readonly index = this.player.step;
   protected readonly playing = this.player.playing;
   /** Every caption, so the box can hold the tallest one and the page never moves. */
-  protected readonly captions = computed(() => this.film().map((shot) => this.t(shot.caption)));
+  protected readonly captions = computed(() => this.script().map((shot) => this.t(shot.caption)));
+  protected readonly caption = computed(
+    () => this.script()[Math.min(this.index(), this.script().length - 1)].caption,
+  );
   protected readonly shot = computed(
     () => this.film()[Math.min(this.index(), this.film().length - 1)],
   );

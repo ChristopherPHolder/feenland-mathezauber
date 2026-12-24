@@ -34,16 +34,18 @@ const item = (patch: Partial<ClockItem>): ClockItem => ({
 });
 
 describe('clock levels', () => {
-  it('has fourteen levels in five topics, the new ones before the tower master', () => {
+  it('has sixteen levels in five topics, the new ones before the tower master', () => {
     expect(clockLevels.map((level) => level.id)).toEqual([
       ...Array.from({ length: 11 }, (_, index) => `clock-${index + 1}`),
       'clock-13',
+      'clock-15',
       'clock-14',
+      'clock-16',
       'clock-12',
     ]);
     expect(new Set(clockStages.map((stage) => stage.group)).size).toBe(5);
     expect(clockStage('clock-12')?.strict).toBe(true);
-    expect(clockStage('clock-15')).toBeUndefined();
+    expect(clockStage('clock-17')).toBeUndefined();
     expect(clockStage('gondola-1')).toBeUndefined();
   });
 
@@ -65,9 +67,13 @@ describe('clock levels', () => {
     for (const stage of clockStages) {
       for (const turn of createRound(stage, seeded(3))) {
         if (turn.event === 'midnight' || turn.task === 'until') continue;
+        // Anyone may visit at any time of the day.
+        if (turn.task === 'order') continue;
         const event = EVENTS.find((e) => e.id === turn.event)!;
-        expect(hourOf(turn.time)).toBeGreaterThanOrEqual(event.from);
-        expect(hourOf(turn.time)).toBeLessThanOrEqual(event.to);
+        // An event that lasts begins at its time and ends later.
+        const time = turn.task === 'set' && turn.length ? turn.start! : turn.time;
+        expect(hourOf(time)).toBeGreaterThanOrEqual(event.from);
+        expect(hourOf(time)).toBeLessThanOrEqual(event.to);
       }
     }
   });
@@ -206,6 +212,73 @@ describe('checking an answer', () => {
   });
 });
 
+describe('the mix-ups on offer', () => {
+  /** How many of a level's picking turns offer a wrong choice of this kind, 0 … 1. */
+  function share(id: string, show: ClockItem['show'], mixUp: (turn: ClockItem) => number | null) {
+    let turns = 0;
+    let offered = 0;
+    for (let seed = 1; seed <= 200; seed++)
+      for (const turn of createRound(clockStage(id)!, seeded(seed))) {
+        const wrong = turn.task === 'pick' && turn.show === show ? mixUp(turn) : null;
+        if (wrong === null) continue;
+        turns++;
+        const labels = timeChoices(turn, seeded(seed)).map((time) => time % (24 * 60));
+        const same = (time: number) =>
+          show === 'digital24' ? time === wrong : wrapDial(time) === wrapDial(wrong);
+        if (labels.some(same)) offered++;
+      }
+    expect(turns).toBeGreaterThan(20);
+    return offered / turns;
+  }
+
+  const halb = (turn: ClockItem) => (minuteOf(turn.time) === 30 ? turn.time + 60 : null);
+  const swapped = (turn: ClockItem) => {
+    const minute = minuteOf(turn.time);
+    if (minute === 0 || minute === 30) return null;
+    return at(minute / 5, (hourOf(turn.time) % 12) * 5);
+  };
+  const otherHalf = (turn: ClockItem) => (turn.time + 12 * 60) % (24 * 60);
+
+  it('keeps the halb slip, swapped hands and the other half of the day on the master level', () => {
+    expect(share('clock-12', 'words', halb)).toBe(1);
+    expect(share('clock-12', 'digital', swapped)).toBeGreaterThan(0.3);
+    expect(share('clock-12', 'digital24', otherHalf)).toBeGreaterThan(0.8);
+  });
+
+  it('offers swapped hands on about half of the five-minute times', () => {
+    expect(share('clock-5', 'digital', swapped)).toBeGreaterThan(0.35);
+    expect(share('clock-5', 'words', swapped)).toBeGreaterThan(0.35);
+  });
+});
+
+describe('minutes to hours', () => {
+  const stage = clockStage('clock-15')!;
+  const rounds = Array.from({ length: 60 }, (_, seed) => createRound(stage, seeded(seed)));
+
+  it('mixes its four kinds of turn and never asks a length twice', () => {
+    for (const round of rounds) {
+      const kinds = new Set(round.map((turn) => turn.ask ?? turn.task));
+      expect(kinds).toEqual(new Set(['words', 'hours', 'minutes', 'set']));
+      expect(new Set(round.map((turn) => turn.length)).size).toBe(round.length);
+    }
+  });
+
+  it('only asks about things that last, and ends them before midnight', () => {
+    for (const turn of rounds.flat()) {
+      expect(['rooster', 'bakery', 'post']).not.toContain(turn.event);
+      if (turn.task !== 'set') continue;
+      expect(turn.time - turn.start!).toBe(turn.length);
+      expect(turn.time).toBeLessThan(24 * 60);
+      expect(startDial(turn)).toBe(wrapDial(turn.start!));
+    }
+  });
+
+  it('winds every length from twelve', () => {
+    const turn = rounds.flat().find((other) => other.task === 'length')!;
+    expect(startDial(turn)).toBe(0);
+  });
+});
+
 describe('repeats, points and stars', () => {
   it('puts a missed time back before the midnight bell, twice at most', () => {
     const round = createRound(clockStage('clock-1')!, seeded(1));
@@ -243,7 +316,12 @@ describe('repeats, points and stars', () => {
     expect(turnCandleSeconds('normal', item({ task: 'set', hours: 2 }))).toBe(35);
     expect(turnCandleSeconds('normal', item({ task: 'type' }))).toBe(35);
     expect(turnCandleSeconds('normal', item({ task: 'until' }))).toBe(50);
+    expect(turnCandleSeconds('normal', item({ task: 'length', ask: 'words' }))).toBe(25);
+    expect(turnCandleSeconds('normal', item({ task: 'length', ask: 'hours' }))).toBe(35);
+    expect(turnCandleSeconds('normal', item({ task: 'set', length: 90 }))).toBe(45);
+    expect(turnCandleSeconds('normal', item({ task: 'order' }))).toBe(35);
     expect(candleRange('fast', clockStage('clock-1')!)).toEqual([15, 20]);
+    expect(candleRange('fast', clockStage('clock-15')!)).toEqual([15, 27]);
     expect(candleRange('relaxed', clockStage('clock-11')!)).toEqual([80, 80]);
     expect(parseClockPace('fast')).toBe('fast');
     expect(parseClockPace('warp')).toBe('off');
