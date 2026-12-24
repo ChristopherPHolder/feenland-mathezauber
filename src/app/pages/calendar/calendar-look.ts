@@ -13,6 +13,17 @@ export const WEEKDAY_COLORS = [
   '#d8433b',
 ] as const;
 
+/** The same seven, deep enough to carry white letters: over the columns of a page. */
+export const HEAD_COLORS = [
+  '#3a6fc4',
+  '#b5540e',
+  '#2c8049',
+  '#7c54bd',
+  '#96690a',
+  '#197a87',
+  '#c6362f',
+] as const;
+
 export interface SeasonLook {
   readonly sky: readonly [string, string];
   readonly ground: string;

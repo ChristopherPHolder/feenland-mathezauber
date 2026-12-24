@@ -18,6 +18,13 @@ export interface Progress {
   readonly found: boolean;
 }
 
+/** The present on the day it is counted to; on a snowed over door it would tell where that is. */
+function endOf({ end, kind, page }: Task): Answer | null {
+  if (!end) return null;
+  const at = dateAnswer(end);
+  return kind === 'weekday' && page?.blank.includes(at) ? null : at;
+}
+
 /** The doors that stand open: what was found, or the door a card stands for. */
 export function openDoors(task: Task, { picked, found }: Progress): readonly Answer[] {
   const { tap, kind, asked, end, month, right, hops } = task;
@@ -83,7 +90,7 @@ export function viewOf(
     today: task.today ? weekdayAnswer(task.today) : null,
     asked: task.asked ? monthAnswer(task.asked) : null,
     start: task.start ? dateAnswer(task.start) : null,
-    end: task.end ? dateAnswer(task.end) : null,
+    end: endOf(task),
     open: openDoors(task, progress),
     hops: found ? task.hops.map(({ at }) => at) : [],
     visitor: task.visitor,

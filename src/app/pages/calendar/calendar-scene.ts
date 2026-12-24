@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { type Art, GAGS, thingArt, tiloArt, VISITOR_ART } from './calendar-art';
 import type { CalendarFrame } from './calendar-frame';
 import { type Box, type SceneLayout, SIGN_SHARE, type Stand, WHEEL } from './calendar-layout';
-import { lookOf, MILD, toneOf, WEEKDAY_COLORS } from './calendar-look';
+import { HEAD_COLORS, lookOf, MILD, toneOf, WEEKDAY_COLORS } from './calendar-look';
 import { type Answer, meaningOf } from './calendar-tasks';
 
 interface Leaf {
@@ -320,8 +320,8 @@ export class CalendarScene {
     return this.layout().heads.map((box, index) => ({
       box,
       text: signs.short[index]!,
-      fill: WEEKDAY_COLORS[index]!,
-      size: fit('m'.repeat(longest), box.w, box.h * 0.74),
+      fill: HEAD_COLORS[index]!,
+      size: Math.min(fit('m'.repeat(longest), box.w * 0.94, box.h * 0.74), box.w * 0.42),
       open: open.includes(`w${index + 1}`),
       tried: tried.includes(`w${index + 1}`),
     }));

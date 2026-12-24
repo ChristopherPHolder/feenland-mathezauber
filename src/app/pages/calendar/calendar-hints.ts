@@ -74,7 +74,7 @@ export function lookAt(task: Task, slips: number): CalendarMessageKey {
     case 'door':
       return 'lookDoor';
     case 'weekday':
-      return 'lookUp';
+      return again && task.page?.blank.length ? 'lookDoor' : 'lookUp';
     case 'nthDay':
       return 'lookColumn';
     case 'lastDay':

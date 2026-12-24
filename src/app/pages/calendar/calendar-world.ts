@@ -35,6 +35,7 @@ import {
   SEASON_LOOKS,
   type SeasonLook,
   toneOf,
+  HEAD_COLORS,
   WEEKDAY_COLORS,
 } from './calendar-look';
 import {
@@ -400,8 +401,15 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
       const [hw, hh] = [box.w / unit, box.h / unit];
       const root = new Group();
       root.position.set(this.x(box.x + box.w / 2), this.y(box.y + box.h / 2), 0);
-      root.add(block(kit, WEEKDAY_COLORS[index]!, [0, 0, 0.07], [hw, hh * 0.94, 0.16]));
-      const label = this.text('head', frame.signs.short[index]!, '#ffffff', hw, hh * 1.18);
+      root.add(block(kit, HEAD_COLORS[index]!, [0, 0, 0.07], [hw, hh * 0.94, 0.16]));
+      const label = this.text(
+        'head',
+        frame.signs.short[index]!,
+        '#ffffff',
+        hw,
+        // All seven the same size, however wide their letters are.
+        Math.min(hh * 1.18, hw * 0.62),
+      );
       label.position.z = 0.156;
       root.add(label);
       const key: Answer = `w${index + 1}`;
