@@ -72,7 +72,7 @@ const SKIES: Record<StoryScene['sky'], Sky> = {
     stars: 1,
   },
   dawn: {
-    top: '#6fa9ea',
+    top: '#4b86cf',
     low: '#ffe3c2',
     shallow: '#c9f2ea',
     deep: '#5aaede',

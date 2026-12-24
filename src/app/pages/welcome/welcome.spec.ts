@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { routes } from '../../app.routes';
+import { AdventureStore } from '../../core/adventure/adventure-store';
 import { LocaleService } from '../../core/locale';
 import { openRoute } from '../../testing/route-harness';
 describe('Home game cards', () => {
@@ -32,6 +33,20 @@ describe('Home game cards', () => {
     expect(card?.textContent).toContain(
       TestBed.inject(LocaleService).t('chapterStars', { n: 0, total: 51 }),
     );
+  });
+  it("leads into today's adventure and says how far it is", async () => {
+    const h = await openRoute('/');
+    const adventure = TestBed.inject(AdventureStore);
+    const link = h.routeNativeElement?.querySelector('.adventure-actions a.primary');
+    expect(link?.getAttribute('href')).toBe('/today');
+    expect(link?.textContent).toContain('3 stops and a story');
+    const [first, ...others] = adventure.stops();
+    adventure.finish(first!.levelId);
+    await h.fixture.whenStable();
+    expect(link?.textContent).toContain('1 of 3 stops done');
+    others.forEach((stop) => adventure.finish(stop.levelId));
+    await h.fixture.whenStable();
+    expect(link?.textContent).toContain('Read the story');
   });
   it('offers one "All games" button, not a second link beside the games heading', async () => {
     const h = await openRoute('/');

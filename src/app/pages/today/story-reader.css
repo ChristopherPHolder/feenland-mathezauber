@@ -12,7 +12,7 @@
   background: linear-gradient(#3b3a8c, #ff9d7a);
 }
 :host([data-sky='dawn']) {
-  background: linear-gradient(#6fa9ea, #ffe3c2);
+  background: linear-gradient(#4b86cf, #ffe3c2);
 }
 @keyframes story-in {
   from {
@@ -97,6 +97,7 @@ article p {
   min-height: 56px;
 }
 .step {
+  flex: none;
   display: grid;
   place-items: center;
   width: 56px;

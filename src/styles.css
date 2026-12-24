@@ -651,6 +651,9 @@ app-root:has(app-games-map, app-today) {
   }
 }
 /* The story's pictures play at night. */
-app-root:has(app-story-reader) .brand-name {
-  color: var(--paper);
+app-root:has(app-story-reader) {
+  background: #0b1440;
+  .brand-name {
+    color: var(--paper);
+  }
 }
