@@ -137,7 +137,12 @@ const PACE_LABELS: Readonly<Record<DuelPace, DuelMessageKey>> = {
   ],
   providers: [DuelSounds, GameMusic],
   templateUrl: './dragon-duel.html',
-  styleUrls: ['./dragon-duel.css', './dragon-duel-play.css', './dragon-duel-fx.css'],
+  styleUrls: [
+    './dragon-duel.css',
+    './dragon-duel-play.css',
+    './dragon-duel-fx.css',
+    './dragon-duel-short.css',
+  ],
   host: {
     '(document:visibilitychange)': 'visibilityChanged()',
     '(document:keydown)': 'onKey($event)',

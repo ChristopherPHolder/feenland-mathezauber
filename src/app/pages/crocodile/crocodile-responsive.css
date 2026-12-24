@@ -489,3 +489,40 @@
     min-height: 100px;
   }
 }
+/* A small phone, or one with the browser's bars open: the pond gives way so the three answers
+   stay on the screen, also with a hint in the water. */
+@media (max-width: 640px) and (orientation: portrait) and (max-height: 700px) {
+  :host:has(.game.playing) {
+    padding-bottom: 12px;
+  }
+  .game.playing {
+    gap: 8px;
+    min-height: calc(100dvh - 24px - var(--safe-y));
+  }
+  .playing .board {
+    padding: 12px 12px 10px;
+  }
+  .playing .side {
+    min-height: 92px;
+  }
+  .playing .sides.needs-maths .slot {
+    min-height: 66px;
+  }
+  .playing .sides.needs-maths .slot-croc {
+    width: 72px;
+  }
+  .playing .choice-sign {
+    font-size: 24px;
+  }
+  .playing .instruction.has-rule {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .playing .choice {
+    min-height: 84px;
+    padding-block: 4px;
+  }
+  .playing .choice-croc {
+    width: 68px;
+  }
+}
