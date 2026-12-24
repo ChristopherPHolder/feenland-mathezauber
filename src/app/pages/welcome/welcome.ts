@@ -18,6 +18,8 @@ import { levels as wallLevels } from '../number-wall/number-wall';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
 import { STAGES } from '../../core/dragons/dragons';
+import { togetherText } from '../../core/together';
+import { TogetherPicture } from '../../shared/together-picture';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { hatcheryText } from '../../core/dragons/hatchery-messages';
@@ -68,6 +70,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
     Emblem,
     EggIcon,
     DragonFace,
+    TogetherPicture,
   ],
   template: ` <section class="home" aria-labelledby="welcome-title">
     <app-treasure-opening>
@@ -172,6 +175,14 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
         </span>
         <span class="hatchery-go">{{ f('open') }}<ui-icon kind="arrow" /></span>
       </a>
+      <a class="hatchery-card together-card" routerLink="/together">
+        <app-together-picture class="together-art" />
+        <span class="hatchery-copy">
+          <strong>{{ togetherText(i.locale(), 'title') }}</strong>
+          <span>{{ togetherText(i.locale(), 'invite') }}</span>
+        </span>
+        <span class="hatchery-go">{{ i.t('play') }}<ui-icon kind="arrow" /></span>
+      </a>
       <section class="games" aria-labelledby="games-title">
         <h2 id="games-title">{{ i.t('homeGames') }}</h2>
         <ul class="game-list">
@@ -238,6 +249,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
 export class Welcome {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
+  protected readonly togetherText = togetherText;
   protected readonly hatchery = inject(HatcheryStore);
   protected readonly adventure = inject(AdventureStore);
   protected readonly todayHelp = computed(() => {

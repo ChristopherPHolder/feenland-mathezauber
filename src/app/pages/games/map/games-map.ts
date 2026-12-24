@@ -23,6 +23,8 @@ import type { MessageKey } from '../../../core/messages';
 import { MotionPreference } from '../../../core/motion';
 import { Hero } from '../../../core/players/hero';
 import { ProgressService } from '../../../core/progress';
+import { togetherText } from '../../../core/together';
+import { TogetherPicture } from '../../../shared/together-picture';
 import { ThreeStage, type WorldLoader } from '../../../shared/three/three-stage';
 import { CampaignStore } from '../../fairy-defense/campaign';
 import { TOTAL_WAVES } from '../../fairy-defense/waves';
@@ -78,7 +80,7 @@ const loadWorld: WorldLoader<MapState> = () =>
  */
 @Component({
   selector: 'app-games-map',
-  imports: [Emblem, Icon, MapGestures, RouterLink, StarRating, ThreeStage, Loader],
+  imports: [Emblem, Icon, MapGestures, RouterLink, StarRating, ThreeStage, Loader, TogetherPicture],
   templateUrl: './games-map.html',
   styleUrls: ['../../../shared/archipelago/map-page.css', './games-map.css'],
   host: { '[class.is-veiled]': 'diving() || waiting()', '(keydown.escape)': 'open() && back()' },
@@ -381,6 +383,7 @@ export class GamesMap {
     put(untracked(this.signs), untracked(this.signPoints));
   }
 
+  protected readonly togetherLabel = computed(() => togetherText(this.i.locale(), 'title'));
   protected m(key: MapKey, values?: Record<string, string | number>) {
     return mapText(this.i.locale(), key, values);
   }

@@ -1,7 +1,7 @@
 import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { disposeTree } from '../../shared/three/stage';
 import type { SpriteId } from './duel';
-import { SpriteModel } from './duel-models';
+import { SpriteModel } from '../../shared/three/sprites/sprite-model';
 
 /**
  * Renders each sprite once into a small picture for the sprite book, then drops the GL context

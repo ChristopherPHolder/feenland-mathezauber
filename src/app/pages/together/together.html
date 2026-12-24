@@ -1,0 +1,215 @@
+<section
+  class="game"
+  [class.playing]="playing()"
+  [attr.aria-labelledby]="playing() ? null : 'game-title'"
+  [attr.aria-label]="playing() ? t('arena') : null"
+>
+  @if (!playing()) {
+    <app-game-header [title]="title()" [sound]="sounds.enabled" (soundToggle)="sounds.toggle()" />
+  }
+
+  <div class="board" [class.is-team]="mode() === 'team'">
+    <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
+      <app-tug-scene [frame]="frame()" />
+    </app-three-stage>
+
+    @if (!playing()) {
+      <p class="intro">{{ t('intro') }}</p>
+      <div class="names">
+        @for (seat of seats; track seat) {
+          @let side = t(seat === 0 ? 'left' : 'right');
+          <div class="name-pick" [style.--mine]="dragons()[seat].body">
+            <button
+              type="button"
+              [attr.aria-label]="t('dragonBefore', { side: side })"
+              (click)="turnDragon(seat, -1)"
+            >
+              <ui-icon kind="arrow" />
+            </button>
+            <strong aria-live="polite">{{ names()[seat] }}</strong>
+            <button
+              type="button"
+              [attr.aria-label]="t('dragonNext', { side: side })"
+              (click)="turnDragon(seat, 1)"
+            >
+              <ui-icon kind="arrow" />
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="hud">
+        @for (end of seats; track end) {
+          @let grumble = mode() === 'team' && end === 1;
+          <div
+            class="score"
+            role="img"
+            [attr.aria-label]="winsLabel(end)"
+            [style.--mine]="grumble ? '#5d5f86' : dragons()[end].body"
+          >
+            @if (mode() === 'rivals') {
+              <ui-dragon-face [colors]="dragons()[end]" />
+            } @else if (grumble) {
+              <app-sprite-face sprite="grumble" />
+            } @else {
+              <ui-dragon-face [colors]="dragons()[0]" /><ui-dragon-face [colors]="dragons()[1]" />
+            }
+            @for (n of roundSlots; track n) {
+              <span class="pip" [class.is-won]="tug().wins[end] >= n"></span>
+            }
+          </div>
+        }
+        @if (!paused() && (phase() === 'pulling' || phase() === 'ready')) {
+          <button type="button" class="pause" [attr.aria-label]="t('pause')" (click)="pause()">
+            <span></span><span></span>
+          </button>
+        }
+      </div>
+      @if (phase() === 'ready' && !paused()) {
+        @for (n of [counting()]; track n) {
+          <p class="count" aria-hidden="true">{{ n || '' }}</p>
+        }
+      }
+      @if (callout(); as key) {
+        <p class="callout" [attr.data-kind]="key">{{ t(key) }}</p>
+      }
+    }
+    <div class="banner" role="status">
+      @if (result(); as result) {
+        <h2>{{ result.title }}</h2>
+        @if (result.help) {
+          <p>{{ result.help }}</p>
+        }
+      }
+    </div>
+  </div>
+
+  @if (!playing()) {
+    <div class="setup">
+      <fieldset class="modes">
+        <legend class="sr-only">{{ t('mode') }}</legend>
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === 'rivals'"
+          (click)="chooseMode('rivals')"
+        >
+          <span class="mode-picture">
+            <ui-dragon-face [colors]="dragons()[0]" /><i></i
+            ><ui-dragon-face [colors]="dragons()[1]" />
+          </span>
+          {{ t('rivals') }}
+        </button>
+        <button type="button" [attr.aria-pressed]="mode() === 'team'" (click)="chooseMode('team')">
+          <span class="mode-picture">
+            <ui-dragon-face [colors]="dragons()[0]" /><ui-dragon-face
+              [colors]="dragons()[1]"
+            /><i></i><app-sprite-face sprite="grumble" />
+          </span>
+          {{ t('team') }}
+        </button>
+      </fieldset>
+
+      <div class="sides">
+        @for (seat of seats; track seat) {
+          <div
+            class="side"
+            role="group"
+            [attr.aria-label]="t('sums', { name: names()[seat] })"
+            [style.--mine]="dragons()[seat].body"
+          >
+            <button
+              type="button"
+              [attr.aria-label]="t('easier', { name: names()[seat] })"
+              [disabled]="steps()[seat] === 0"
+              (click)="turnSums(seat, -1)"
+            >
+              <ui-icon kind="minus" />
+            </button>
+            <div class="sums">
+              <strong aria-live="polite">{{ example(seat) }}</strong>
+              <span
+                class="dots"
+                role="img"
+                [attr.aria-label]="t('step', { n: steps()[seat] + 1, total: stepSlots.length })"
+              >
+                @for (step of stepSlots; track step) {
+                  <i [class.is-on]="step <= steps()[seat]"></i>
+                }
+              </span>
+            </div>
+            <button
+              type="button"
+              [attr.aria-label]="t('harder', { name: names()[seat] })"
+              [disabled]="steps()[seat] === stepSlots.length - 1"
+              (click)="turnSums(seat, 1)"
+            >
+              <ui-icon kind="plus" />
+            </button>
+          </div>
+        }
+      </div>
+      <button type="button" class="button primary start" (click)="start()">
+        {{ t('start') }}<ui-icon kind="arrow" />
+      </button>
+      <p class="key-help">{{ t('keys') }}</p>
+    </div>
+  } @else if (paused()) {
+    <div class="card">
+      <button #goOn type="button" class="button primary" (click)="resume()">
+        {{ t('goOn') }}<ui-icon kind="play" />
+      </button>
+      <div class="card-row">
+        <button type="button" class="button secondary" (click)="toSetup()">
+          {{ t('change') }}
+        </button>
+        <a class="button secondary" routerLink="/games">{{ i.t('allGames') }}</a>
+        <ui-sound-toggle
+          [on]="sounds.enabled"
+          [onLabel]="i.t('soundOn')"
+          [offLabel]="i.t('soundOff')"
+          (toggle)="sounds.toggle()"
+        />
+      </div>
+    </div>
+  } @else if (phase() === 'finished') {
+    <div class="card">
+      <ul class="tally">
+        @for (seat of seats; track seat) {
+          <li [style.--mine]="dragons()[seat].body">
+            <ui-dragon-face [colors]="dragons()[seat]" />
+            <span>
+              <strong>{{ names()[seat] }}</strong>
+              {{ t('solved', { n: tug().sides[seat].right }) }}
+              <small>{{ t('inARow', { n: tug().sides[seat].best }) }}</small>
+            </span>
+          </li>
+        }
+      </ul>
+      <div class="card-row">
+        <button #again type="button" class="button primary" (click)="start()">
+          {{ t('again') }}
+        </button>
+        <button type="button" class="button secondary" (click)="toSetup()">
+          {{ t('change') }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="panels">
+      @for (seat of seats; track seat) {
+        <app-tug-panel
+          [sum]="tug().sides[seat].sum"
+          [struck]="tug().sides[seat].struck"
+          [solved]="solved()[seat]"
+          [open]="open(seat)"
+          [hint]="hint(seat)"
+          [color]="dragons()[seat].body"
+          [spoken]="spoken(seat)"
+          [keys]="keys[seat]"
+          [words]="words()"
+          (choose)="answer(seat, $event)"
+        />
+      }
+    </div>
+  }
+</section>

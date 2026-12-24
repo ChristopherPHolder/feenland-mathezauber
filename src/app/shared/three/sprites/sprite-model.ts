@@ -13,8 +13,7 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
-import type { SpriteId } from './duel';
-import { SPRITE_LOOKS } from './duel-looks';
+import { SPRITE_LOOKS, type SpriteId } from './sprite-looks';
 
 export function paint(
   color: string,

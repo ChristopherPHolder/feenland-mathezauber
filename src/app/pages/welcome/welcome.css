@@ -414,6 +414,19 @@ dd {
   width: 84px;
   height: 64px;
 }
+.together-card {
+  margin-top: 16px;
+  background: linear-gradient(100deg, #d9f3c9, #c9ecdf 55%, #cfe8fb);
+}
+.together-card .hatchery-copy span {
+  color: var(--ink);
+}
+.together-art {
+  justify-content: center;
+  width: 84px;
+  height: 64px;
+  font-size: 26px;
+}
 .sky-art ui-icon {
   width: 54px;
   height: 54px;

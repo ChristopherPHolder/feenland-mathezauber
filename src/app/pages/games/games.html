@@ -7,11 +7,16 @@
       } @else {
         <h1 id="games-title">{{ i.t('gamesTitle') }}</h1>
         <p class="lead">{{ i.t('gamesHelp') }}</p>
-        @if (choice.mapAvailable) {
-          <button type="button" class="button secondary map-button" (click)="choice.show('map')">
-            <ui-icon kind="map" />{{ mapLabel() }}
-          </button>
-        }
+        <div class="ways">
+          @if (choice.mapAvailable) {
+            <button type="button" class="button secondary map-button" (click)="choice.show('map')">
+              <ui-icon kind="map" />{{ mapLabel() }}
+            </button>
+          }
+          <a class="button secondary" routerLink="/together"
+            ><app-together-picture />{{ togetherLabel() }}</a
+          >
+        </div>
       }
     </div>
     @if (shelf === 'book') {

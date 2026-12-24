@@ -3,7 +3,7 @@ import { DragonFace, FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { DAY_DRAGONS } from '../../core/dragons/dragons';
-import { SPRITE_LOOKS } from './duel-looks';
+import { SPRITE_LOOKS } from '../../shared/three/sprites/sprite-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
 
 /**

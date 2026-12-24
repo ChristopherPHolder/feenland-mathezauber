@@ -4,7 +4,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { dragonById } from '../../core/dragons/dragons';
-import { ball, paint, SpriteModel } from './duel-models';
+import { ball, paint, SpriteModel } from '../../shared/three/sprites/sprite-model';
 
 /** One fire ball across and back to rest takes this long; the scene loops on it. */
 export const VOLLEY_SECONDS = 1.8;

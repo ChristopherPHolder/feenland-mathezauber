@@ -1,17 +1,21 @@
 /**
- * The sums each sprite asks. Every topic comes in three steps (tiers), from a gentle start to a
- * real stretch, and the duel moves between them as the child answers. Every question has four
+ * Quick sums with four choices, for the games where a right answer is a move: the Dragon Duels
+ * and Play together. Every topic comes in three steps (tiers), from a gentle start to a real
+ * stretch, and the game moves between them as the child answers. Every question has four
  * choices, exactly one right; the wrong ones are the slips children really make (adding
  * everything for a missing number, the next answer in the times row, changing the ones instead
  * of the tens) and near misses beside the answer.
  */
-export type DuelSkill =
+export type SumKind =
   | 'add10'
   | 'take10'
   | 'plusMinus20'
   | 'doubles'
   | 'tens100'
+  | 'plus100'
   | 'times'
+  | 'tables'
+  | 'share'
   | 'missing'
   | 'mixed';
 
@@ -19,7 +23,7 @@ export type DuelSkill =
 export type Tier = 0 | 1 | 2;
 export const TOP_TIER: Tier = 2;
 
-export interface DuelQuestion {
+export interface QuickSum {
   /** The sum as shown, like "7 + 5" or "7 + ? = 12". */
   readonly text: string;
   readonly answer: number;
@@ -178,6 +182,69 @@ function times(random: Random, tier: Tier): Fact {
   return { text, answer, slips: [answer + row, answer - row, row + other] };
 }
 
+/** Plus and minus to 100: 36 + 7 and 42 − 5 across a ten, then 34 + 25, then 47 + 28 and 62 − 37. */
+function plus100(random: Random, tier: Tier): Fact {
+  const plus = random() < 0.5;
+  if (tier === 0) {
+    const tens = int(random, 2, 8) * 10;
+    const b = int(random, 3, 9);
+    if (plus) {
+      const a = tens + int(random, 11 - b, 9);
+      return { text: `${a} + ${b}`, answer: a + b, slips: [a + b - 10] };
+    }
+    const a = tens + int(random, 1, b - 1);
+    return { text: `${a} − ${b}`, answer: a - b, slips: [a - b + 10] };
+  }
+  const ones = int(random, 1, 8);
+  if (tier === 1) {
+    const a = int(random, 2, 5) * 10 + ones;
+    const b = int(random, 1, 4) * 10;
+    const more = plus ? int(random, 1, 9 - ones) : int(random, 1, ones);
+    return plus
+      ? { text: `${a} + ${b + more}`, answer: a + b + more, slips: [a + b, a + b + more + 10] }
+      : {
+          text: `${a + 40} − ${b + more}`,
+          answer: a + 40 - b - more,
+          slips: [a + 40 - b, a + 30 - b - more],
+        };
+  }
+  // Across the ten with two tens numbers: the ten that is carried is the one children lose.
+  if (plus) {
+    const a = int(random, 1, 5) * 10 + ones + 1;
+    const b = int(random, 1, 3) * 10 + int(random, 10 - ones, 9);
+    return { text: `${a} + ${b}`, answer: a + b, slips: [a + b - 10, a + b + 10] };
+  }
+  const a = int(random, 5, 9) * 10 + ones;
+  const b = int(random, 1, 3) * 10 + int(random, ones + 1, 9);
+  return { text: `${a} − ${b}`, answer: a - b, slips: [a - b + 10, a - b - 10] };
+}
+
+/** The rows of the bigger tables, step by step. */
+const TABLE_ROWS: Readonly<Record<Tier, readonly number[]>> = {
+  0: [3, 4],
+  1: [3, 4, 6, 9],
+  2: [6, 7, 8, 9],
+};
+
+/** The bigger times tables: threes and fours, then sixes and nines, then 7 × 8. */
+function tables(random: Random, tier: Tier): Fact {
+  const row = pick(random, TABLE_ROWS[tier]);
+  const other = tier === 0 ? int(random, 2, 6) : int(random, 3, 9);
+  const answer = row * other;
+  return {
+    text: either(random, `${row} × ${other}`, `${other} × ${row}`),
+    answer,
+    slips: [answer + row, answer - row, answer + other, answer - other],
+  };
+}
+
+/** Sharing: 12 ÷ 2 and 30 ÷ 5, then threes and fours, then 56 ÷ 7. */
+function share(random: Random, tier: Tier): Fact {
+  const by = pick(random, tier === 0 ? [2, 5, 10] : tier === 1 ? [3, 4, 5] : [6, 7, 8, 9]);
+  const answer = tier === 0 ? int(random, 2, 8) : int(random, 3, 9);
+  return { text: `${by * answer} ÷ ${by}`, answer, slips: [answer + 1, answer - 1, by] };
+}
+
 /** A hidden number: 3 + ? = 8, then 7 + ? = 15 or ? + 6 = 14, then 15 − ? = 9 or ? − 4 = 9. */
 function missing(random: Random, tier: Tier): Fact {
   if (tier === 0) {
@@ -202,18 +269,20 @@ function missing(random: Random, tier: Tier): Fact {
   return { text: `? − ${b} = ${left}`, answer: left + b, slips: [left - b, left] };
 }
 
-const SKILLS: Readonly<Record<Exclude<DuelSkill, 'mixed'>, (random: Random, tier: Tier) => Fact>> =
-  {
-    add10,
-    take10,
-    plusMinus20,
-    doubles,
-    tens100,
-    times,
-    missing,
-  };
+const SKILLS: Readonly<Record<Exclude<SumKind, 'mixed'>, (random: Random, tier: Tier) => Fact>> = {
+  add10,
+  take10,
+  plusMinus20,
+  doubles,
+  tens100,
+  plus100,
+  times,
+  tables,
+  share,
+  missing,
+};
 
-function fact(skill: DuelSkill, tier: Tier, random: Random): Fact {
+function fact(skill: SumKind, tier: Tier, random: Random): Fact {
   if (skill !== 'mixed') return SKILLS[skill](random, tier);
   // The boss asks a bit of everything, leaning on the later sprites.
   return pick(random, [plusMinus20, doubles, tens100, times, times, missing, missing])(
@@ -272,12 +341,12 @@ function shuffle<T>(random: Random, items: readonly T[]): T[] {
  * One question at `tier` with four shuffled choices, avoiding the sums in `avoid` (by key,
  * so a turned-round sum counts as the same).
  */
-export function duelQuestion(
-  skill: DuelSkill,
+export function quickSum(
+  skill: SumKind,
   tier: Tier = 0,
   random: Random = Math.random,
   avoid: readonly string[] = [],
-): DuelQuestion {
+): QuickSum {
   let next = fact(skill, tier, random);
   for (let tries = 0; tries < 24 && avoid.includes(sumKey(next.text)); tries++)
     next = fact(skill, tier, random);
@@ -295,7 +364,7 @@ export function duelQuestion(
 }
 
 /** The same sum again with its choices in a new order, for a missed sum coming back. */
-export function reshuffled(question: DuelQuestion, random: Random = Math.random): DuelQuestion {
+export function reshuffled(question: QuickSum, random: Random = Math.random): QuickSum {
   let choices = shuffle(random, question.choices);
   for (let tries = 0; tries < 4 && choices.every((v, i) => v === question.choices[i]); tries++)
     choices = shuffle(random, question.choices);
