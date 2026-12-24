@@ -8,6 +8,7 @@ import type { Chapter, Level, World } from '../catalog';
 const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   fireworks: [0.8, 2],
   'compare-crocodile': [1, 3.4],
+  'pattern-weaver': [1, 3.2],
   'friends-of-ten': [1.2, 3.6],
   'star-catcher': [1.2, 3.6],
   'clock-tower': [1.2, 3.2],

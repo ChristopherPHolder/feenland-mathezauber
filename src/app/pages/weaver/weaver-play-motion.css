@@ -1,0 +1,93 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .wind-chip.urgent .ring {
+    animation: urgent 0.5s ease-in-out infinite alternate;
+  }
+  .banner {
+    animation: banner 2.6s ease-in-out both;
+  }
+  [data-guide='basket'] .tools,
+  [data-guide='size'] .nudge:not([disabled]),
+  [data-guide='go'] .go:not([disabled]),
+  [data-guide='next'] .after .button,
+  [data-guide='ribbon'] .tap-ribbon svg {
+    animation: tap-me 1.6s ease-in-out infinite;
+  }
+  [data-guide='size'] .nudge.more:not([disabled]) {
+    animation-delay: 0.2s;
+  }
+  .asked {
+    animation: ask 1.1s ease-in-out infinite alternate;
+  }
+  .hint {
+    animation: hint-in 0.3s ease-out both;
+  }
+  .slot.comeback {
+    animation: slot-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+@keyframes urgent {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tap-me {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  80% {
+    transform: translateY(0);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes ask {
+  to {
+    scale: 1.08;
+  }
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+:host-context(.calm-motion) .wind-chip.urgent .ring,
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .asked,
+:host-context(.calm-motion) .hint,
+:host-context(.calm-motion) .slot.comeback,
+:host-context(.calm-motion) .tools,
+:host-context(.calm-motion) .tap-ribbon svg,
+:host-context(.calm-motion) [data-guide] .nudge,
+:host-context(.calm-motion) [data-guide] .go,
+:host-context(.calm-motion) [data-guide] .button {
+  animation: none;
+}
