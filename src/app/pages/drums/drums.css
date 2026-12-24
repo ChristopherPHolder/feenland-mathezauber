@@ -257,6 +257,19 @@
     display: none;
   }
 }
+/* A sideways tablet inside Safari is shorter: with help showing, the chart goes back over the
+   forest, so the drum card never pushes the page down. */
+@media (orientation: landscape) and (min-height: 640px) and (max-height: 760px) {
+  .play-area .chart-side {
+    width: min(100%, 30dvh, 340px);
+  }
+  .play-area.with-help .chart-side {
+    display: none;
+  }
+  .play-area.with-help .chart-inset {
+    display: grid;
+  }
+}
 /* A sideways phone: no room for extras next to the board. */
 @media (orientation: landscape) and (max-height: 500px) {
   .keys-help,
