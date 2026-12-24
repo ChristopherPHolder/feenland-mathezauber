@@ -635,7 +635,8 @@ export const curriculumDe: CurriculumMessages = {
 
   // Dragon Meadows
   pastureChapter: 'Die Drachenweiden',
-  pastureChapterHelp: 'Leg Rasenstücke auf den Hang und bau einen Zaun darum, damit deine Drachen spielen, sich verstecken und schlafen können.',
+  pastureChapterHelp:
+    'Leg Rasenstücke auf den Hang und bau einen Zaun darum, damit deine Drachen spielen, sich verstecken und schlafen können.',
   pasturePlay: 'Weide bauen',
   pastureLayTopic: 'Gras legen',
   pastureFenceTopic: 'Einmal rundherum',
@@ -660,11 +661,13 @@ export const curriculumDe: CurriculumMessages = {
   pasture9: 'Gleicher Zaun, andere Weide',
   pasture9Help: 'Der Zaun bleibt so lang, wie er ist. Passt mehr Gras hinein?',
   pasture10: 'Größer oder länger?',
-  pasture10Help: 'Welche Weide ist größer und welcher Zaun ist länger? Das ist nicht immer dieselbe.',
+  pasture10Help:
+    'Welche Weide ist größer und welcher Zaun ist länger? Das ist nicht immer dieselbe.',
   pasture11: 'Weiden mit Ecke',
   pasture11Help: 'Weiden, denen eine Ecke fehlt: wie viele Rasenstücke und wie viel Zaun?',
   pasture12: 'Zwei in einer',
-  pasture12Help: 'Hier gibt es keine Stücke zu zählen, nur eine Zahl an jeder Seite. Teile die Weide in zwei Rechtecke.',
+  pasture12Help:
+    'Hier gibt es keine Stücke zu zählen, nur eine Zahl an jeder Seite. Teile die Weide in zwei Rechtecke.',
   pasture13: 'Der kürzeste Zaun',
   pasture13Help: '9 Rasenstücke und so wenig Zaun wie möglich. Welche Weide ist das?',
   pasture14: 'Der ganz große Wunsch',

@@ -633,7 +633,8 @@ export const curriculumEs: CurriculumMessages = {
 
   // Dragon Meadows
   pastureChapter: 'El valle de los dragones',
-  pastureChapterHelp: 'Pon losetas de hierba en la ladera y construye una valla alrededor, para que tus dragones puedan jugar, esconderse y dormir.',
+  pastureChapterHelp:
+    'Pon losetas de hierba en la ladera y construye una valla alrededor, para que tus dragones puedan jugar, esconderse y dormir.',
   pasturePlay: 'Hacer un prado',
   pastureLayTopic: 'Poner hierba',
   pastureFenceTopic: 'Una vuelta entera',
@@ -662,7 +663,8 @@ export const curriculumEs: CurriculumMessages = {
   pasture11: 'Prados con esquina',
   pasture11Help: 'Prados a los que les falta una esquina: ¿cuántas losetas y cuánta valla?',
   pasture12: 'Dos en uno',
-  pasture12Help: 'Aquí no hay losetas que contar, solo un número en cada lado. Divide el prado en dos rectángulos.',
+  pasture12Help:
+    'Aquí no hay losetas que contar, solo un número en cada lado. Divide el prado en dos rectángulos.',
   pasture13: 'La valla más corta',
   pasture13Help: '9 losetas y la menor valla posible. ¿Qué prado es?',
   pasture14: 'El gran encargo',

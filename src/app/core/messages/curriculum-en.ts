@@ -631,7 +631,8 @@ export const curriculumEn = {
 
   // Dragon Meadows
   pastureChapter: 'Dragon Meadows',
-  pastureChapterHelp: 'Lay grass tiles on the hillside and build a fence around them, so your dragons have a place to play, hide and sleep.',
+  pastureChapterHelp:
+    'Lay grass tiles on the hillside and build a fence around them, so your dragons have a place to play, hide and sleep.',
   pasturePlay: 'Build a meadow',
   pastureLayTopic: 'Laying grass',
   pastureFenceTopic: 'Once all the way round',
@@ -656,11 +657,13 @@ export const curriculumEn = {
   pasture9: 'Same fence, other meadow',
   pasture9Help: 'The fence stays as long as it is. Can more grass fit inside?',
   pasture10: 'Bigger or longer?',
-  pasture10Help: 'Which meadow is bigger, and which fence is longer? That is not always the same one.',
+  pasture10Help:
+    'Which meadow is bigger, and which fence is longer? That is not always the same one.',
   pasture11: 'Corner meadows',
   pasture11Help: 'Meadows with a corner missing: how many tiles, and how much fence?',
   pasture12: 'Two in one',
-  pasture12Help: 'The lawn has no tiles to count, only a number on every side. Cut it into two rectangles.',
+  pasture12Help:
+    'The lawn has no tiles to count, only a number on every side. Cut it into two rectangles.',
   pasture13: 'The shortest fence',
   pasture13Help: '9 tiles, and as little fence as you can. Which meadow is it?',
   pasture14: 'The grand order',

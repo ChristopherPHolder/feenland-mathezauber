@@ -648,7 +648,8 @@ export const curriculumFr: CurriculumMessages = {
 
   // Dragon Meadows
   pastureChapter: 'Les enclos des dragons',
-  pastureChapterHelp: 'Pose des carrés d’herbe sur la colline et construis une barrière autour, pour que tes dragons puissent jouer, se cacher et dormir.',
+  pastureChapterHelp:
+    'Pose des carrés d’herbe sur la colline et construis une barrière autour, pour que tes dragons puissent jouer, se cacher et dormir.',
   pasturePlay: 'Construire un enclos',
   pastureLayTopic: 'Poser l’herbe',
   pastureFenceTopic: 'Un tour complet',
@@ -669,19 +670,23 @@ export const curriculumFr: CurriculumMessages = {
   pasture7: 'Juste assez de barrière',
   pasture7Help: 'Combien de morceaux de barrière faut-il ? Dis-le avant de construire.',
   pasture8: 'Même herbe, autre barrière',
-  pasture8Help: 'Déplace les carrés jusqu’à ce que la barrière soit aussi longue que le dragon la veut.',
+  pasture8Help:
+    'Déplace les carrés jusqu’à ce que la barrière soit aussi longue que le dragon la veut.',
   pasture9: 'Même barrière, autre enclos',
   pasture9Help: 'La barrière garde sa longueur. Est-ce que plus d’herbe peut tenir dedans ?',
   pasture10: 'Plus grand ou plus long ?',
-  pasture10Help: 'Quel enclos est plus grand, et quelle barrière est plus longue ? Ce n’est pas toujours le même.',
+  pasture10Help:
+    'Quel enclos est plus grand, et quelle barrière est plus longue ? Ce n’est pas toujours le même.',
   pasture11: 'Des enclos à coin',
   pasture11Help: 'Des enclos sans un de leurs coins : combien de carrés, et combien de barrière ?',
   pasture12: 'Deux en un',
-  pasture12Help: 'Ici, pas de carrés à compter, juste un nombre sur chaque côté. Coupe l’enclos en deux rectangles.',
+  pasture12Help:
+    'Ici, pas de carrés à compter, juste un nombre sur chaque côté. Coupe l’enclos en deux rectangles.',
   pasture13: 'La barrière la plus courte',
   pasture13Help: '9 carrés, et le moins de barrière possible. Quel enclos est-ce ?',
   pasture14: 'La grande commande',
-  pasture14Help: 'De l’herbe, une barrière et un souhait, tout à la fois. Trois étoiles pour la maîtriser.',
+  pasture14Help:
+    'De l’herbe, une barrière et un souhait, tout à la fois. Trois étoiles pour la maîtriser.',
   // The Wishing Fair
   fairChapter: 'La fête des vœux',
   fairChapterHelp:
