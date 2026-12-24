@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
-import { en as app } from '../../core/messages';
+import { en as app } from '../../core/messages/en';
 import { StarCatcher } from './star-catcher';
 import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';

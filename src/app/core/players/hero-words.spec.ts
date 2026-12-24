@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { translations } from '../messages';
+import { translations } from '../messages/all';
 import { heroForm, heroLine, heroLineProblems, heroTable, heroText, NO_HERO } from './hero-words';
 
 const askLeft = heroLine(

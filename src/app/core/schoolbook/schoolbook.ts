@@ -15,7 +15,7 @@ import { drawRound, LessonPlan, Random } from './formats';
 import { Knowledge, knowledgeAt } from './knowledge';
 import { lessonSteps } from './step-registry';
 import { Lesson, lessons } from './syllabus';
-import type { SchoolbookKey } from './schoolbook-messages';
+import type { SchoolbookKey } from '../messages/schoolbook-en';
 
 const plans: Readonly<Record<string, LessonPlan>> = {
   ...chapter1,

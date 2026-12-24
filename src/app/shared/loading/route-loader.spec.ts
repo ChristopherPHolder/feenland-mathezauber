@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LocaleService } from '../../core/locale';
-import { translations } from '../../core/messages';
+import { translations } from '../../core/messages/all';
 import { StateWorld, WorldLoader } from '../three/three-stage';
 import { ANNOUNCE_DELAY, RouteLoader } from './route-loader';
 

@@ -43,9 +43,11 @@ export class GamePause {
     event.preventDefault();
     this.resume.emit();
   }
-  protected selectLanguage(value: string) {
-    const locale = this.languages.find((language) => language.id === value)?.id;
+  protected selectLanguage(select: HTMLSelectElement) {
+    const locale = this.languages.find((language) => language.id === select.value)?.id;
     if (locale) this.i.select(locale);
+    // The old language until the new one has arrived; then the binding follows `locale()`.
+    select.value = this.i.locale();
   }
   protected t(key: GameMessageKey) {
     return gameText(this.i.locale(), key);
