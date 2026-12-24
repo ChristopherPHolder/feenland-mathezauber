@@ -76,6 +76,13 @@ import { Component, input } from '@angular/core';
         gap: 6px;
       }
     }
+    /* A small phone, or one with the browser's bars open: a detail that wraps costs less. */
+    @media (max-width: 540px) and (max-height: 720px) {
+      p {
+        margin-top: 2px;
+        line-height: 1.2;
+      }
+    }
   `,
 })
 export class GameBar {

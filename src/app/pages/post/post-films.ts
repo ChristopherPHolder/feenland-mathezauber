@@ -10,6 +10,7 @@ import {
   type Token,
   type Village,
   type Villager,
+  waySoFar,
 } from './post-village';
 
 /** The film's village is made up and always the same; no letter of a round comes from it. */
@@ -52,6 +53,8 @@ export interface Film {
   /** The cards the level has, as they lie on its pile. */
   readonly pile: readonly (Card | 'open')[];
   readonly named: boolean;
+  /** Every card shows on the map as it is laid. */
+  readonly steps: boolean;
   readonly shots: readonly Shot[];
 }
 
@@ -66,7 +69,11 @@ const AWAY: Script = {
   route: ['ahead', 'right', 'ahead', 'ahead'],
 };
 const SCRIPTS: Readonly<Record<DemoKind, Script>> = {
-  ahead: { to: 'fox', start: { x: 1, y: 4, heading: 0 }, route: ['ahead', 'ahead', 'ahead'] },
+  first: {
+    to: 'bear',
+    start: { x: 2, y: 3, heading: 0 },
+    route: ['ahead', 'ahead', 'right', 'ahead'],
+  },
   lay: {
     ...AWAY,
     start: { x: 1, y: 2, heading: 0 },
@@ -197,7 +204,7 @@ export function filmOf(kind: DemoKind): Film {
     default:
       shot(kind === 'names' ? 'capField' : 'capLetter', 1700);
       if (kind === 'towards') shot('capTowards', 1900);
-      lay(kind === 'loop' ? 'capLoop' : 'capLay');
+      lay(kind === 'loop' ? 'capLoop' : kind === 'first' ? 'capShow' : 'capLay');
       shot('capFly', 700, { finger: 'fly' });
       deliver();
   }
@@ -205,11 +212,9 @@ export function filmOf(kind: DemoKind): Film {
     to,
     start,
     side: kind === 'where' ? 'houses' : kind === 'plan' ? 'plan' : 'pile',
-    pile:
-      kind === 'ahead'
-        ? ['ahead']
-        : ['left', 'ahead', 'right', ...(kind === 'loop' ? (['open'] as const) : [])],
+    pile: ['left', 'ahead', 'right', ...(kind === 'loop' ? (['open'] as const) : [])],
     named: kind === 'names',
+    steps: kind === 'first',
     shots,
   };
 }
@@ -217,6 +222,8 @@ export function filmOf(kind: DemoKind): Film {
 /** What the film's village shows in one picture. */
 export function filmFrame(film: Film, shot: Shot): PostFrame {
   const home = shot.landing === 'home';
+  const laying = film.steps && shot.lit === null && !shot.landing;
+  const ghost = laying ? waySoFar(FILM_VILLAGE, film.start, shot.tokens as readonly Token[]) : null;
   return {
     village: FILM_VILLAGE,
     letter: 0,
@@ -227,7 +234,8 @@ export function filmFrame(film: Film, shot: Shot): PostFrame {
     ms: 560,
     loose: [],
     to: home || (film.side !== 'houses' && !film.named) ? film.to : null,
-    trail: [],
+    trail: ghost?.fields ?? [],
+    ghost,
     landing: shot.landing,
     door: home ? film.to : null,
     names: film.named,

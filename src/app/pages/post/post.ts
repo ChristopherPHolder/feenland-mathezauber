@@ -95,6 +95,7 @@ import {
   type Step,
   type Token,
   type Villager,
+  waySoFar,
 } from './post-village';
 
 /** The child thinks, the dragon flies, the village makes something of a miss, the letter is there. */
@@ -155,6 +156,8 @@ const CARD_TIME = { least: 420, most: 720 };
 const HURRY_SECONDS = 6;
 /** A short way has nothing to shorten; from here on the shortest one earns a little extra. */
 const WORTH_SHORTENING = 5;
+/** After this many misses with a letter every card shows on the map again. */
+const STUCK = 2;
 
 const NAMES: Readonly<Record<Token | 'gap', PostMessageKey>> = {
   ahead: 'cardAhead',
@@ -322,11 +325,8 @@ export class Post {
         return { card, token, name: this.t(NAMES[token]) };
       };
       if (this.mode() === 'gaps') return [one('left'), one('right')];
-      const base =
-        this.stage().pile.length === 1
-          ? (['ahead'] as const)
-          : (['left', 'ahead', 'right'] as const);
-      return [...base.map(one), ...(this.letter().loop ? [one('loop')] : [])];
+      const base = (['left', 'ahead', 'right'] as const).map(one);
+      return this.letter().loop ? [...base, one('loop')] : base;
     },
   );
   protected readonly canFly = computed(() => {
@@ -398,6 +398,18 @@ export class Post {
 
   // ---- The village -------------------------------------------------------------------------------
 
+  /**
+   * Where the cards laid so far lead. The first letters of a level that brings something new show
+   * it, and it comes back for a letter that went wrong twice: it is the child's own way, never the
+   * right one.
+   */
+  private readonly ghost = computed(() => {
+    const { village, phase, showing, slips, desk } = this.round();
+    const { steps, start } = this.letter();
+    if (this.mode() !== 'lay' || phase !== 'lay' || showing) return null;
+    return steps || slips >= STUCK ? waySoFar(village, start, desk.route) : null;
+  });
+
   protected readonly frame = computed<PostFrame>(() => {
     const round = this.round();
     const letter = this.letter();
@@ -410,6 +422,7 @@ export class Post {
     const landed = phase === 'miss' || phase === 'home';
     const landing = phase === 'home' ? 'home' : landed ? (flight?.landing ?? null) : null;
     const end = houseAt(round.village, round.pose);
+    const ghost = this.ghost();
     return {
       village: round.village,
       letter: round.nr * 100 + round.index,
@@ -420,7 +433,8 @@ export class Post {
       ms: round.ms,
       loose: letter.pickups.map((at, index) => ({ at, taken: picked.has(index) })),
       to: this.ended() || (!this.asksWho() && !letter.named) ? letter.to : null,
-      trail: round.trail,
+      trail: ghost?.fields ?? round.trail,
+      ghost,
       landing,
       door:
         phase === 'home' ? letter.to : landing === 'door' || landing === 'forgot' ? end!.who : null,
@@ -728,7 +742,13 @@ export class Post {
   private tell(card: PileCard, at: number) {
     const token: Token = card === 'loop' ? 'open' : card;
     this.sounds.play('card', at);
-    this.said.set(this.t('cardPlace', { card: this.t(NAMES[token]), n: at + 1 }));
+    const laid = this.t('cardPlace', { card: this.t(NAMES[token]), n: at + 1 });
+    const pose = this.ghost()?.pose;
+    this.said.set(
+      pose
+        ? `${laid}. ${this.t('boardSay', { at: fieldName(pose), way: this.t(WAYS[pose.heading]) })}`
+        : laid,
+    );
   }
 
   /** A card dragged from the pile was let go: over the strip it goes in just there. */
