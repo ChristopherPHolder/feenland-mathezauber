@@ -478,7 +478,12 @@
   width: 22px;
   height: 22px;
 }
+/* Beside the number it deletes, so the bake key has room for its word in every language. */
+.pad-key.erase {
+  width: 52px;
+}
 .pad-key.bake {
+  grid-column: span 2;
   background: var(--pink);
   color: var(--paper);
   font-size: 18px;
@@ -531,49 +536,6 @@
 @media (orientation: landscape) and (min-width: 700px) {
   .play-area {
     grid-template-columns: minmax(0, 1.35fr) minmax(290px, 1fr);
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .board {
-    height: max(220px, calc(100dvh - 150px));
-  }
-  .controls {
-    gap: 6px;
-    padding: 10px 12px;
-  }
-  .wants {
-    display: none;
-  }
-  .status {
-    min-height: 0;
-    font-size: 15px;
-  }
-  .question strong {
-    font-size: 22px;
-  }
-  .tray-text {
-    font-size: 17px;
-  }
-  .choice {
-    min-height: 52px;
-    font-size: 26px;
-  }
-  .pad-key {
-    min-height: 44px;
-  }
-  .dir-button,
-  .nudge {
-    min-height: 44px;
-  }
-  .nudge {
-    width: 44px;
-    height: 44px;
-  }
-  .cut-button {
-    min-height: 48px;
-  }
-  .slot {
-    height: 32px;
   }
 }
 @media (max-width: 520px) {
