@@ -124,6 +124,10 @@ const en = {
   statusBack: '{name} comes back later with a new question.',
   statusBackWon: 'Second chance won!',
   statusAsleep: 'Tilo is snoring. Take your time.',
+  tapDoor: 'Tap a door!',
+  tapWindow: 'Tap a window!',
+  tapHead: 'Tap a weekday at the top!',
+  tapCard: 'Tap an answer!',
 
   hintLead: 'Oops!',
   sawPlace: 'This is {what}.',
@@ -334,6 +338,10 @@ const de: Messages = {
   statusBack: '{name} kommt später mit einer neuen Frage wieder.',
   statusBackWon: 'Zweite Chance genutzt!',
   statusAsleep: 'Tilo schnarcht. Lass dir Zeit.',
+  tapDoor: 'Tipp auf eine Tür!',
+  tapWindow: 'Tipp auf ein Fenster!',
+  tapHead: 'Tipp oben auf einen Wochentag!',
+  tapCard: 'Tipp auf eine Antwort!',
 
   hintLead: 'Hoppla!',
   sawPlace: 'Hier ist {what}.',
@@ -542,6 +550,10 @@ const es: Messages = {
   statusBack: '{name} vuelve luego con otra pregunta.',
   statusBackWon: '¡Segunda oportunidad ganada!',
   statusAsleep: 'Tilo ronca. Tómate tu tiempo.',
+  tapDoor: '¡Toca una puerta!',
+  tapWindow: '¡Toca una ventana!',
+  tapHead: '¡Toca arriba un día de la semana!',
+  tapCard: '¡Toca una respuesta!',
 
   hintLead: '¡Uy!',
   sawPlace: 'Aquí está {what}.',
@@ -750,6 +762,10 @@ const fr: Messages = {
   statusBack: '{name} revient plus tard avec une autre question.',
   statusBackWon: 'Deuxième chance gagnée !',
   statusAsleep: 'Tilo ronfle. Prends ton temps.',
+  tapDoor: 'Touche une porte !',
+  tapWindow: 'Touche une fenêtre !',
+  tapHead: 'Touche un jour tout en haut !',
+  tapCard: 'Touche une réponse !',
 
   hintLead: 'Oups !',
   sawPlace: 'Ici, c’est {what}.',

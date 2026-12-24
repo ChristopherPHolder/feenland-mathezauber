@@ -488,7 +488,7 @@ import { Component, input } from '@angular/core';
         <path d="M43 9h6v10l-6-5z" fill="#8a5a3c" />
         <circle cx="32" cy="17.5" r="4.2" class="gold" stroke-width="1.6" />
         <path d="M17 42v-8q0-4 4-4t4 4v8z" fill="#8fc3ea" stroke-width="2" />
-        <path d="M28 42v-8q0-4 4-4t4 4v8z" fill="#ffd23f" stroke-width="2" />
+        <path d="M28 42v-8q0-4 4-4t4 4v8z" class="gold" stroke-width="2" />
         <path d="M39 42v-8q0-4 4-4t4 4v8z" fill="#a9d59a" stroke-width="2" />
         <path d="M36 42V32l5 2.5V44z" fill="#d9863f" stroke-width="2" />
         <path d="M17 56v-5q0-4 4-4t4 4v5z" fill="#f3b183" stroke-width="2" />

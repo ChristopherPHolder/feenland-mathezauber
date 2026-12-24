@@ -68,6 +68,7 @@ import {
   createGuests,
   type Guests,
   meaningOf,
+  type Tap,
   type Task,
   VISITORS,
   withComeback,
@@ -115,6 +116,15 @@ const HURRY_SECONDS = 6;
 /** The way to the answer is counted out on the doors: when it starts, and each step. */
 const HOP_TIME = { first: 0.35, each: 0.26 };
 
+/** What there is to tap, said until the first doors are open. */
+const TAP_WORDS: Readonly<Record<Tap, CalendarMessageKey>> = {
+  wheel: 'tapDoor',
+  doors: 'tapDoor',
+  windows: 'tapWindow',
+  heads: 'tapHead',
+  cards: 'tapCard',
+};
+
 /** The picture on each season's card. */
 const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
   spring: { month: 3, nr: 0 },
@@ -145,7 +155,12 @@ const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
   ],
   providers: [GameMusic, CalendarSounds],
   templateUrl: './calendar.html',
-  styleUrls: ['./calendar.css', './calendar-play.css', './calendar-motion.css'],
+  styleUrls: [
+    './calendar.css',
+    './calendar-play.css',
+    './calendar-short.css',
+    './calendar-motion.css',
+  ],
 })
 export class Calendar {
   protected readonly i = inject(LocaleService);
@@ -607,7 +622,10 @@ export class Calendar {
     }
     if (hint.length) return '';
     if (picked.length) return this.t('statusMore', { n: right.length - picked.length });
-    return asleep ? this.t('statusAsleep') : '';
+    if (asleep) return this.t('statusAsleep');
+    // Until the first doors are open, and for a child who waits: what to do, in so many words.
+    const next = this.nextTap();
+    return next === 'board' || next === 'cards' ? this.t(TAP_WORDS[this.task().tap]) : '';
   });
   /** For whoever does not see the door: what came out of it. */
   protected readonly thingText = computed(() => {

@@ -197,7 +197,10 @@ function pageLayout(
   const rows = rowsOf(doors);
   const narrow = width < 480 || width / height < 1.12;
   const side = narrow ? 0 : clamp(width * 0.135, 66, 180);
-  const strip = narrow ? clamp(height * 0.16, 46, 190) : clamp(height * 0.07, 14, 64);
+  // On a small phone the doors need the height more than Tilo does.
+  const strip = narrow
+    ? clamp(height * 0.16, height < 340 ? 30 : 46, 190)
+    : clamp(height * 0.07, 14, 64);
   const edge = clamp(width * 0.012, 4, 14);
   const title = clamp(height * 0.085, 26, 62);
   const head = page.tall ? clamp(height * 0.105, 46, 66) : clamp(height * 0.065, 20, 46);

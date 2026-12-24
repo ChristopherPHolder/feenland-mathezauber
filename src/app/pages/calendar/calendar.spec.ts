@@ -170,6 +170,22 @@ describe('The Calendar House', () => {
     expect(game.frame().hops).toEqual([]);
   });
 
+  it('says what to tap until the first doors are open, and never after a slip', () => {
+    const { start, tap, wrong, solve, goOn, game, text } = setup('calendar-1');
+    start();
+    expect(text('.status')).toBe(en.tapDoor);
+    tap(wrong());
+    expect(text('.status')).toBe('');
+    solve();
+    for (let nr = 0; nr < 4; nr++) {
+      goOn();
+      expect(text('.status')).toBe(game.nextTap() === 'board' ? en.tapDoor : '');
+      solve();
+    }
+    goOn();
+    expect(text('.status')).toBe('');
+  });
+
   it('brings a missed question back as another one, and counts first tries only', async () => {
     const rounds = recordedRounds();
     const { start, tap, wrong, solve, goOn, game, page, text } = setup('calendar-10');

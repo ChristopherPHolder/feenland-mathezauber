@@ -43,7 +43,7 @@
   inset: 18% 12% auto;
   padding: 3cqi 5cqi 4cqi;
   border-radius: 4cqi;
-  background: #fffdf5;
+  background: var(--cream);
   box-shadow:
     0 0 0 2px #26315c,
     0 8px 20px #0004;

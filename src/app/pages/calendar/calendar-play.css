@@ -48,7 +48,7 @@
   fill: #ffe08a;
 }
 .feast-icon {
-  fill: #ffd23f;
+  fill: var(--gold);
 }
 .back-icon {
   fill: none;
