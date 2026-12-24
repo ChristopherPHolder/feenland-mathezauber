@@ -1,0 +1,89 @@
+/* A small upright phone, or one with the browser's bars open: the name of the level goes, the desk
+   closes up and the board takes what is left, so the cards and "next" are always in view. */
+@media (orientation: portrait) and (max-width: 520px) and (max-height: 760px) {
+  :host:has(.game.playing) {
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+  .game.playing {
+    gap: 8px;
+    height: calc(100dvh - var(--safe-y) - 18px);
+  }
+  .playing .head {
+    container: game-bar / inline-size;
+  }
+  .play-area {
+    gap: 8px;
+  }
+  .board-wrap,
+  .play-area:not(.with-cards)[data-board='page'] .board-wrap {
+    min-height: 0;
+  }
+  .controls {
+    min-height: 194px;
+    gap: 6px;
+    padding: 8px;
+  }
+  .with-cards .controls {
+    min-height: 270px;
+  }
+  .with-cards[data-cards='3'] .controls {
+    min-height: 212px;
+  }
+  .who {
+    width: 46px;
+  }
+  .says {
+    padding: 4px 10px 6px;
+  }
+  .name {
+    font-size: 13px;
+  }
+  .question {
+    font-size: 16px;
+  }
+  .work {
+    gap: 6px;
+  }
+  .status {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .hint {
+    padding: 5px 10px;
+    font-size: 14px;
+    line-height: 1.22;
+  }
+  .hint app-calendar-fists {
+    width: 72px;
+  }
+  .cards {
+    gap: 6px;
+  }
+  .card {
+    min-height: 44px;
+    padding: 2px 6px;
+    font-size: 16px;
+  }
+  .card app-calendar-picture {
+    width: 32px;
+  }
+  .next {
+    min-height: 46px;
+    padding-block: 6px;
+  }
+}
+/* A phone on its side: the longest hint and two rows of cards. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .with-cards[data-cards] .controls {
+    gap: 4px;
+    padding-block: 5px 6px;
+  }
+  .with-cards .work {
+    gap: 5px;
+  }
+  .with-cards .hint {
+    padding-block: 3px;
+    line-height: 1.18;
+  }
+}

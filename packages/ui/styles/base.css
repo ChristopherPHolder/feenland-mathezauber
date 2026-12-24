@@ -168,6 +168,21 @@ dialog::backdrop {
     white-space: nowrap;
   }
 }
+/* A game bar beside the board has no more room than a phone's (see GameBar). */
+@container game-bar (max-width: 420px) {
+  .ui-pill:has(.ui-pill-label) {
+    padding: 8px;
+    border-radius: 50%;
+  }
+  .ui-pill-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

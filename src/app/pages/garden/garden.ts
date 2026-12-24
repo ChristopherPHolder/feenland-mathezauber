@@ -84,6 +84,7 @@ import { GardenScene } from './garden-scene';
 import { GardenScores } from './garden-scores';
 import { GardenSounds } from './garden-sounds';
 import { GardenStones } from './garden-stones';
+import { GARDEN_MUSIC } from './garden-music';
 
 type Phase = 'play' | 'solved' | 'complete';
 
@@ -549,7 +550,7 @@ export class Garden {
     effect(() => {
       if (this.started()) this.p.explore('tens');
       // The level picker: the garden tune, calm.
-      else untracked(() => this.music.play('garden', 0));
+      else untracked(() => this.music.play(GARDEN_MUSIC, 0));
     });
     effect(() => {
       const hovering = this.hovering();
@@ -605,7 +606,7 @@ export class Garden {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('garden', 1);
+    this.music.play(GARDEN_MUSIC, 1);
     this.sounds.play('start');
     this.beginTurn();
   }

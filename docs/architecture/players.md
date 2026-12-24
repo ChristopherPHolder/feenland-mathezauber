@@ -111,7 +111,9 @@ _Keep my stars everywhere_ link in "Who's playing?" (the playing guest only, nev
 
 Only linked players sync; guests and the trial never do.
 
-- **Push.** Every save of the playing player (`isPlayerKey`, never device keys) is compared
+- **Push.** Every save of the playing player (`isSyncedKey`: never device keys, and never
+  `feenland.this-device.*`, which a player keeps for one device only, like the birthday in the
+  Calendar House) is compared
   with a fingerprint of what the server last accepted; a differing save is a change, noted with
   the time it was first seen in that form. Changes go out with `PUT /api/players/me/saves`
   (values are the stored strings; a removed save is `null`) four seconds after a `saved()`

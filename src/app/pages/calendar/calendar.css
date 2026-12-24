@@ -1,0 +1,576 @@
+:host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  display: block;
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--safe-y));
+  background: linear-gradient(#cfe3f8, #fdf3dc 45%, #f4dfc4);
+  padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left));
+  color: var(--ink);
+}
+.game {
+  max-width: 1200px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel {
+  background: var(--cream);
+  border-radius: var(--radius-panel);
+  padding: 24px;
+  box-shadow: var(--shadow-panel);
+}
+.best-line {
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.intro-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 380px) 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.intro-demo {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+}
+.intro h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 0 8px;
+}
+.intro p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.trick-card {
+  margin: 14px 0 6px;
+  padding: 14px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+}
+.trick-card h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--amber-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pace {
+  margin-top: 18px;
+}
+.pace-icon {
+  width: 44px;
+}
+.start-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 8px;
+  padding: 16px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#fffdf500, var(--cream) 24px);
+}
+.start-dock .button {
+  margin: 0 auto;
+  max-width: 360px;
+}
+
+/* The house: a window for each month with the last thing that went in, and four dots under it. */
+.house {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 8px;
+}
+.window {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 5px 4px 6px;
+  border-radius: 14px 14px 8px 8px;
+  background: #e9dcc4;
+  box-shadow: inset 0 0 0 2px #cbb38a;
+}
+.window app-calendar-picture,
+.shut {
+  width: 100%;
+  max-width: 62px;
+  aspect-ratio: 1;
+}
+.shut {
+  border-radius: 10px 10px 4px 4px;
+  background:
+    linear-gradient(#a5794c, #a5794c) 50% 0 / 2px 100% no-repeat,
+    repeating-linear-gradient(#d9b98a 0 6px, #c9a673 6px 8px);
+}
+.dots {
+  display: flex;
+  gap: 3px;
+}
+.dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px #7a5a34;
+}
+.dots .on {
+  background: #7a5a34;
+}
+/* The sky behind each month's things. */
+[data-month='3'],
+[data-month='4'],
+[data-month='5'] {
+  background: #dff3d6;
+  box-shadow: inset 0 0 0 2px #8fbf7c;
+}
+[data-month='6'],
+[data-month='7'],
+[data-month='8'] {
+  background: #fff0b8;
+  box-shadow: inset 0 0 0 2px #d9ae3a;
+}
+[data-month='9'],
+[data-month='10'],
+[data-month='11'] {
+  background: #fbdcc0;
+  box-shadow: inset 0 0 0 2px #cf8d55;
+}
+[data-month='12'],
+[data-month='1'],
+[data-month='2'] {
+  background: #dfeafb;
+  box-shadow: inset 0 0 0 2px #86a9d9;
+}
+
+/* The child's own days */
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 2px solid var(--parchment-deep);
+  border-radius: var(--radius-surface);
+  background: var(--parchment);
+}
+.own h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.own p {
+  margin: 0;
+  font-weight: 600;
+}
+.own-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 16px;
+  border: 2px solid var(--violet);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--violet);
+  font: 600 16px/1.2 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.own-open:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.own-open svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.cake {
+  fill: #c98a5a;
+}
+.icing {
+  fill: #f6a8c4;
+}
+.candle {
+  stroke: #2f7fc0;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.flame {
+  fill: #ffb52e;
+}
+.tip-fists {
+  max-width: 230px;
+  margin: 8px 0 2px;
+}
+
+/* The end of the round: the visitors' book beside the stars */
+.outcome {
+  display: grid;
+  grid-template-columns: minmax(240px, 380px) 1fr;
+  align-items: start;
+  gap: 24px;
+}
+.outcome:focus {
+  outline: none;
+}
+.book {
+  padding: 16px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--parchment);
+  box-shadow:
+    inset 0 0 0 3px var(--parchment-deep),
+    var(--shadow-rest);
+  rotate: -1deg;
+}
+.book h2 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.guests {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guests li {
+  position: relative;
+}
+.guests app-calendar-picture {
+  padding: 4px;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 2px var(--parchment-deep);
+}
+.things-title {
+  margin: 12px 0 6px;
+  font-size: 16px;
+}
+.things {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.things li {
+  width: 58px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 12px;
+}
+.tick {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--success-strong);
+  color: var(--success-strong);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tick.first {
+  box-shadow: 0 0 0 2px var(--gold-deep);
+  background: var(--warm-ground);
+  color: var(--amber-ink);
+}
+.stars {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.star {
+  width: 52px;
+  height: 52px;
+  color: var(--star-empty);
+}
+.star ui-icon {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.star.earned {
+  color: var(--star-earned-big);
+}
+.score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 24px;
+}
+.new-best {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+}
+.outcome-help {
+  color: var(--muted);
+}
+.save-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-chip);
+  background: #fff2d2;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.tiles li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+  text-align: center;
+}
+.tiles strong {
+  font-size: 26px;
+  color: var(--amber-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tiles span {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  :host {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  .game {
+    gap: 8px;
+  }
+  /* A phone on its side: the film and the tip fit over the Start button, which stays in reach. */
+  .panel.intro {
+    padding: 10px 16px 0;
+  }
+  .intro-grid {
+    grid-template-columns: minmax(200px, 250px) 1fr;
+    gap: 16px;
+  }
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro .trick-card h3,
+  .intro .best-line {
+    display: none;
+  }
+  .intro .trick-card {
+    margin: 0;
+    padding: 6px 14px;
+  }
+  .intro .trick-card p {
+    margin: 4px 0;
+  }
+  .intro .start-dock {
+    margin-top: 0;
+    padding-top: 10px;
+  }
+  .panel.outcome {
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px;
+  }
+  .book {
+    padding: 6px 14px;
+  }
+  .book h2 {
+    margin-bottom: 2px;
+    font-size: 20px;
+  }
+  .things-title {
+    margin: 4px 0 2px;
+    font-size: 14px;
+  }
+  .things li {
+    width: 36px;
+  }
+  .star {
+    width: 32px;
+    height: 32px;
+  }
+  .stars {
+    margin-bottom: 2px;
+  }
+  .score-line {
+    font-size: 20px;
+  }
+  .outcome-copy p {
+    margin: 4px 0;
+  }
+  .tiles {
+    margin: 4px 0;
+  }
+  .tiles li {
+    padding: 2px 4px;
+  }
+  .tiles strong {
+    font-size: 20px;
+  }
+  .outcome-actions {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 1000px) {
+  .house {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .intro-grid,
+  .outcome {
+    /* minmax(0, …) lets the column shrink to the screen instead of to its widest child. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    padding: 18px;
+  }
+}
+/* The phone intro fits one screen: the film, the timer choice, Start and the house. */
+@media (max-width: 520px) {
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro .trick-card,
+  .intro .best-line {
+    display: none;
+  }
+  .intro-grid {
+    gap: 6px;
+  }
+  .intro-demo {
+    max-width: 330px;
+  }
+  .pace {
+    margin-top: 4px;
+  }
+  .house {
+    gap: 5px;
+  }
+  .window {
+    padding: 3px 3px 4px;
+    gap: 2px;
+  }
+  .window app-calendar-picture,
+  .shut {
+    max-width: 38px;
+  }
+  .dots span {
+    width: 5px;
+    height: 5px;
+  }
+  .guests {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .guests app-calendar-picture {
+    padding: 1px;
+    border-radius: 10px;
+  }
+  .tick {
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+  }
+  .panel.intro {
+    padding: 10px 12px 0;
+  }
+  .intro .start-dock {
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+  :host {
+    padding-bottom: 6px;
+  }
+  .outcome {
+    gap: 10px;
+  }
+  .book {
+    padding: 10px 14px;
+  }
+  .things li {
+    width: 42px;
+  }
+  .star {
+    width: 42px;
+    height: 42px;
+  }
+  .stars {
+    margin-bottom: 4px;
+  }
+  .tiles {
+    margin: 6px 0;
+  }
+  .tiles li {
+    padding: 5px 4px;
+  }
+  .tiles strong {
+    font-size: 22px;
+  }
+  .outcome-actions {
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tiles li,
+  .things li,
+  .star.earned {
+    animation: star-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(var(--i) * 160ms);
+  }
+}
+@keyframes star-pop {
+  from {
+    transform: scale(0);
+  }
+}
+:host-context(.calm-motion) .tiles li,
+:host-context(.calm-motion) .guests li,
+:host-context(.calm-motion) .things li,
+:host-context(.calm-motion) .star.earned {
+  animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
+}

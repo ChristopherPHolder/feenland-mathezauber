@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { Sequence } from './post-sequence';
+import { Sequence } from './sequence';
 
 describe('one thing after the other', () => {
   beforeEach(() => vi.useFakeTimers());

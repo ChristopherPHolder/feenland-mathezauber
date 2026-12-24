@@ -1,4 +1,10 @@
-import { packSaves, type PlayerProfile, readBundle, TRIAL } from '../players/player-storage';
+import {
+  isSyncedKey,
+  packSaves,
+  type PlayerProfile,
+  readBundle,
+  TRIAL,
+} from '../players/player-storage';
 import { SAVE_KEY_PATTERN } from './accounts-api';
 import type { AccountsClient } from './accounts-client';
 
@@ -30,12 +36,12 @@ export function needsName(player: PlayerProfile): boolean {
 
 /**
  * A guest's saves as the sync sends them: the live `feenland.*` keys while they play, otherwise
- * their bundle. Device keys never come along.
+ * their bundle. Device keys and what is kept for this device only never come along.
  */
 export function guestSaves(local: Storage, id: string, playing: boolean): SaveText[] {
   const bundle = playing ? packSaves(local) : readBundle(local, id);
   return Object.entries(bundle)
-    .filter(([key]) => SAVE_KEY_PATTERN.test(key))
+    .filter(([key]) => isSyncedKey(key) && SAVE_KEY_PATTERN.test(key))
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([key, value]) => ({ key, value }));
 }

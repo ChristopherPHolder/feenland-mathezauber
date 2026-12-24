@@ -1,0 +1,133 @@
+/* The film: the question on top, the flat scene under it, and the cards where there are any.
+   `justify-self` keeps its width inside the help dialog's grid. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.film {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--parchment-deep);
+}
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 2.5cqi;
+  /* Two lines in every language, so the picture under it stays put. */
+  min-height: 13.5cqi;
+  padding: 1cqi 3cqi;
+  font-size: 4.5cqi;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ask app-calendar-picture {
+  flex: none;
+  width: 12cqi;
+}
+.stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+.stage app-calendar-scene {
+  position: absolute;
+  inset: 0;
+}
+.fists {
+  position: absolute;
+  inset: 18% 12% auto;
+  padding: 3cqi 5cqi 4cqi;
+  border-radius: 4cqi;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 2px #26315c,
+    0 8px 20px #0004;
+}
+.fists b {
+  display: block;
+  margin-bottom: 2cqi;
+  font-size: 6cqi;
+  line-height: 1.1;
+  text-align: center;
+}
+.hop {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 6.4cqi;
+  height: 6.4cqi;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #1c5f7c;
+  color: #fff;
+  font-size: 4cqi;
+  font-weight: 700;
+  line-height: 1;
+}
+.cards {
+  display: flex;
+  gap: 2cqi;
+  padding: 2cqi 2.5cqi;
+}
+.card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-height: 11cqi;
+  padding: 0 1cqi;
+  border: 2px solid #8a6a9c;
+  border-radius: 2.5cqi;
+  background: var(--paper);
+  font-size: 4.2cqi;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+.card.chosen {
+  scale: 0.95;
+}
+.card.right {
+  border-color: var(--success-strong);
+  background: #e6f7e0;
+}
+.finger {
+  position: absolute;
+  z-index: 2;
+  width: 8cqi;
+  translate: -45% -8%;
+  fill: #fff;
+  stroke: #2a1b14;
+  stroke-width: 1.8;
+}
+.card .finger {
+  left: 50%;
+  top: 40%;
+}
+.finger.tap {
+  scale: 0.86;
+}
+.film-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.film-caption {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage > .finger {
+    transition:
+      left 0.35s ease-in-out,
+      top 0.35s ease-in-out;
+  }
+}
