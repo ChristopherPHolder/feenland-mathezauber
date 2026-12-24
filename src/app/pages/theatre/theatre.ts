@@ -148,7 +148,12 @@ const PLAN_NAMES: Readonly<Record<Happening, TheatreMessageKey>> = {
   ],
   providers: [GameMusic, TheatreSounds],
   templateUrl: './theatre.html',
-  styleUrls: ['./theatre.css', './theatre-play.css', './theatre-play-motion.css'],
+  styleUrls: [
+    './theatre.css',
+    './theatre-play.css',
+    './theatre-play-motion.css',
+    './theatre-fit.css',
+  ],
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Theatre {
