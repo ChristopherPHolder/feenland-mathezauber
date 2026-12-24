@@ -613,11 +613,7 @@ export class WeaverWorld extends Stage implements StateWorld<WeaverFrame> {
   private lay(fresh: boolean) {
     const { frame, loom } = this;
     if (!frame) return;
-    this.ribbon = placeRibbon(loom, frame.slots.length, {
-      gapAfter: frame.gapAfter,
-      places: frame.places,
-      mirror: frame.mirror,
-    });
+    this.ribbon = placeRibbon(loom, frame.slots.length, frame);
     for (const child of [...this.bands.children] as Mesh[]) {
       child.geometry.dispose();
       this.bands.remove(child);

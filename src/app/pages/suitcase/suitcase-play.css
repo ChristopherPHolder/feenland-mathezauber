@@ -1,0 +1,430 @@
+/* A trip in play. The board fills whatever the header, the play bar and the controls leave; the
+   layout inside it (shelf under the bed, or beside it) follows its shape, see suitcase-layout. */
+.hud {
+  --play-bar-accent: var(--pink-deep);
+}
+
+/* The list: one numbered place per thing, its picture only once the child has packed it. */
+.slots {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slot {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  max-width: 48px;
+  height: 44px;
+  box-sizing: border-box;
+  border: 2px solid #d8b183;
+  border-radius: var(--radius-chip);
+  background: #fffaf0;
+  color: var(--bronze);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.slot.current {
+  border-color: var(--pink);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #e5487f33;
+}
+.slot.shown {
+  border-color: var(--gold-deep);
+  background: var(--gold);
+  color: var(--ink);
+}
+.slot.done {
+  border-color: var(--sun);
+  background: var(--warm-ground);
+}
+.slot-picture {
+  width: min(38px, 100%);
+}
+.slots.is-long {
+  gap: 2px;
+}
+.slots.is-long .slot {
+  font-size: 13px;
+}
+.tickets {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin: 0;
+}
+.ticket {
+  width: 26px;
+  height: 18px;
+  fill: #ffd76a;
+  stroke: #8a5a00;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.perforation {
+  fill: none;
+  stroke-dasharray: 1.6 1.6;
+}
+.ticket.used {
+  fill: #ece4d6;
+  stroke: #b3a58d;
+}
+.golden-chip {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--gold-deep);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(#ffe680, #ffc21a);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.balloon-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 4px 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.ring {
+  width: 30px;
+  height: 30px;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: #ffe9ee;
+  stroke: #f3bccb;
+  stroke-width: 5;
+}
+.ring-fill {
+  fill: none;
+  stroke: #a3315a;
+  stroke-width: 5;
+  transition: stroke-dasharray 0.3s linear;
+}
+.balloon-chip.gone .ring-fill {
+  stroke: #8d8596;
+}
+.seconds {
+  min-width: 3ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.timer-off,
+.voice-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  cursor: pointer;
+}
+.timer-off {
+  width: 36px;
+  height: 36px;
+  border: 2px solid #e2c3cd;
+  color: var(--ink);
+}
+.timer-off svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.voice-toggle {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  color: var(--bronze);
+  box-shadow: var(--shadow-rest);
+}
+.voice-toggle svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.voice-toggle[aria-pressed='true'] .bubble {
+  fill: #ffe7c2;
+}
+.voice-toggle[aria-pressed='false'] {
+  color: var(--muted);
+}
+
+/* The room and the shelf */
+.game.playing {
+  height: calc(100dvh - var(--safe-y) - 32px);
+  min-height: 460px;
+}
+.play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-height: 0;
+}
+.board-wrap {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(#f3dfef, #fbeedd 48%, #c98f5d);
+  box-shadow: var(--shadow-panel);
+}
+.board.golden {
+  box-shadow:
+    0 0 0 4px var(--gold),
+    0 0 28px #ffc21a99;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+/* One see-through button over every thing; its name is the label on the shelf's edge. */
+.things {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.things li {
+  position: absolute;
+  z-index: 1;
+}
+.thing {
+  position: absolute;
+  inset: 2px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.thing[disabled] {
+  cursor: default;
+}
+.name {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: #fffaf0f2;
+  font-size: clamp(12px, 1.9vw, 16px);
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 1px 3px #4a342455;
+  transition: opacity 0.2s ease;
+}
+.thing.is-away .name {
+  opacity: 0;
+}
+.thing:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: -4px;
+  background: #ffffff2e;
+}
+.thing.is-slip .name {
+  background: #ffe0e6;
+  box-shadow: 0 0 0 2px var(--pink);
+}
+@media (hover: hover) {
+  .thing:hover:not([disabled]) .name {
+    background: var(--sun);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.says {
+  min-width: 0;
+}
+.turn-count {
+  margin: 0;
+  color: var(--amber-ink);
+  font-weight: 600;
+}
+.status {
+  display: flow-root;
+  margin: 2px 0 0;
+  /* Room for two lines, so a longer sentence never moves the board. */
+  min-block-size: 2.7em;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.status strong {
+  color: var(--pink-deep);
+}
+.peek {
+  flex: none;
+  min-height: 56px;
+}
+.peek svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+.peek[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.timer-off:focus-visible,
+.voice-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* A phone on its side: the board on the left, the words beside it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 14px);
+    min-height: 0;
+  }
+  .play-area {
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 170px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow-y: auto;
+  }
+  .turn-count {
+    font-size: 14px;
+  }
+  .status {
+    font-size: 15px;
+  }
+  .peek {
+    min-height: 46px;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .slot {
+    height: 34px;
+  }
+  .slot-picture {
+    width: min(28px, 100%);
+  }
+  .name {
+    max-width: calc(100% + 10px);
+    margin-inline: -5px;
+    padding: 0 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 520px) {
+  .controls {
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .turn-count {
+    display: none;
+  }
+  .status {
+    margin: 0;
+    font-size: 16px;
+  }
+  .peek {
+    flex-direction: column;
+    gap: 0;
+    min-height: 54px;
+    padding: 4px 12px;
+    font-size: 14px;
+  }
+  .slots {
+    gap: 3px;
+  }
+  .slot {
+    height: 36px;
+    font-size: 15px;
+  }
+  .slots.is-long .slot {
+    font-size: 13px;
+  }
+  /* The list takes the full width and the rest wraps under it. */
+  .hud.is-crowded {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 6px;
+  }
+  .hud.is-crowded .slots {
+    width: calc(100vw - 24px);
+  }
+  .hud.is-crowded .tickets {
+    margin-right: auto;
+  }
+  /* The golden rim round the room says it already. */
+  .golden-chip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 18px);
+  }
+  .name {
+    padding: 0 3px;
+    font-size: 12px;
+  }
+}
+/* A narrow phone with a timer: the seconds alone say how long is left. */
+@media (max-width: 420px) {
+  .balloon-chip {
+    padding: 0 3px;
+  }
+  .balloon-chip .ring {
+    display: none;
+  }
+}

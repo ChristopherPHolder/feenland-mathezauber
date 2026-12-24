@@ -150,6 +150,7 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
   'gem-mine': stone,
   'hundred-garden': night,
   'glass-workshop': beach,
+  'pack-my-suitcase': beach,
   book: meadow,
   dragons: volcano,
 };

@@ -1,5 +1,6 @@
 import { Locale } from '../messages';
 import { PLAYER_CHIP_MESSAGES } from './player-chip-messages';
+import { french } from '../french';
 
 const en = {
   ...PLAYER_CHIP_MESSAGES.en,
@@ -276,7 +277,12 @@ const fr: Record<PlayerMessageKey, string> = {
   rider: 'Cavalier de dragon',
 };
 
-const translations: Record<Locale, Record<PlayerMessageKey, string>> = { en, de, es, fr };
+const translations: Record<Locale, Record<PlayerMessageKey, string>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 
 export function playerText(
   locale: Locale,

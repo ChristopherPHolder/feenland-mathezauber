@@ -58,6 +58,6 @@ describe('Hero', () => {
     i.select('en');
     expect(i.t('market3')).toBe('Can Mia buy it?');
     i.select('fr');
-    expect(i.t('market3')).toBe('Mia peut-elle l’acheter ?');
+    expect(i.t('market3')).toBe('Mia peut-elle l’acheter\u00a0?');
   });
 });

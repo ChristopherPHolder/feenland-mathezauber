@@ -2,7 +2,7 @@ import { TestBed, DeferBlockBehavior, DeferBlockState } from '@angular/core/test
 import { provideRouter, Router } from '@angular/router';
 import { App } from '../../app';
 import { routes } from '../../app.routes';
-import { translations } from '../../core/messages';
+import { translations } from '../../core/messages/all';
 
 describe('Route shells', () => {
   beforeEach(() => {

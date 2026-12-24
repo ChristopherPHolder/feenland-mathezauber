@@ -26,7 +26,8 @@ export type ThemeName =
   | 'wall'
   | 'garden'
   | 'bridge'
-  | 'weaver';
+  | 'weaver'
+  | 'suitcase';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -705,6 +706,47 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
       tambourine: '....x...',
     },
     fill: { kick: 'x...x.x.', woodblock: '..x.x.xx' },
+  },
+
+  // A travel song in G for packing the suitcase: a plucked tune over a train-track shaker, with
+  // an accordion on the off-beats like a platform band. A round brings the brushes in; a golden
+  // case or the last list adds the harp and a flute that answers.
+  suitcase: {
+    bpm: 116,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    swing: 0.12,
+    tonic: 67,
+    volume: 0.92,
+    sections: [
+      {
+        chords: 'G | G | C | D | G | Em | Am D | G',
+        melody:
+          'B4 D5 G5:2 F#5 G5 D5:2 | B4:2 D5 B4 G4:4 | C5 E5 G5:2 E5 G5 C5:2 | D5:2 A4:2 D5:4 | ' +
+          'B4 D5 G5:2 F#5 G5 D5:2 | E5:2 G5 E5 B4:4 | C5:2 E5 C5 D5:2 F#5:2 | G5:6 r:2',
+        counter:
+          'r:8 | r:4 G4 A4 B4 D5 | r:8 | r:4 F#4 A4 D5 A4 | ' +
+          'r:8 | r:4 E4 G4 B4 G4 | r:8 | r:2 B4 D5 G4:2 r:2',
+      },
+      {
+        chords: 'C | G | D | G | C | G | A7 D7 | G',
+        melody:
+          'E5:3 F#5 G5:2 E5:2 | D5:3 C5 B4:4 | A4 B4 C5 D5 F#5:2 A5:2 | G5:2 D5:2 B4:4 | ' +
+          'E5:3 F#5 G5:2 A5:2 | B5:2 G5 A5 G5:2 D5:2 | C#5:2 E5:2 C5:2 A4:2 | G4:4 r:4',
+        counter:
+          'G4:4 E4:4 | r:4 G4 A4 B4 G4 | F#4:4 A4:4 | r:8 | ' +
+          'G4:4 E4:4 | r:8 | E4:4 F#4:4 | r:4 B4 A4 G4:2',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'pluck', volume: 1.15 },
+    leadAlt: { instrument: 'whistle', volume: 0.85 },
+    counter: { instrument: 'flute', volume: 0.7, pan: -0.3 },
+    bass: { instrument: 'pluckbass', pattern: 'R...5...', register: 43 },
+    comp: { instrument: 'accordion', pattern: '..x...x.', register: 62, volume: 0.35, pan: 0.25 },
+    arp: { instrument: 'harp', pattern: '0.1.2.1.', register: 74, volume: 0.35, pan: -0.25 },
+    drums: { kick: 'x...x...', brush: '..x...x.', shaker: 'xgxgxgxg' },
+    fill: { kick: 'x...x.x.', brush: '..x.xxxx' },
   },
 };
 

@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 283 selectable levels across twenty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 293 selectable levels across twenty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -41,6 +41,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds or 9 mixed turns, up to 2 again   | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min            |
 | Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)     | 7–9 × 15–30 s ≈ 2–4.5 min                                   |
 | The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again      | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)      |
+| Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)  | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -329,12 +330,25 @@ The wrong answers are the slips children make, and `slipOf` gives each its own l
 
 A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points.
 
+### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
+
+| Topic       | Levels, easiest first                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First trips | cottage 1 → 4 things · beach 2 → 5, the child picks every other thing · forest 2 → 6, the sneeze blows everything to a new place                  |
+| Look-alikes | snow 2 → 5 in red and blue · castle 3 → 6 in four colours                                                                                         |
+| Backwards   | island 2 → 4 · city 2 → 5: the last thing goes in first                                                                                           |
+| Long trips  | round the world 3 → 7 · moon 4 → 8 with look-alikes (needs three stars) · rainbow 3 → 12, until three turns were not by heart (needs three stars) |
+
+The one game that is not maths (issue #616). It trains remembering things in order. The list is built up one thing at a time and said again from the start on every turn, so a child packs the beginning of the list many times before it gets long. Backwards lists are harder than forward ones, so those trips end at four and five things. The game does not promise more than practice at remembering: training studies find that people get better at tasks like the one they train, with no convincing evidence that it carries over to reading or arithmetic ([Melby-Lervåg, Redick and Hulme 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4968033)).
+
+`suitcase-sequence.ts` holds the rules as pure functions. A slip on a place asks what comes after the last thing; the second slip on it, or "Look again", shows the whole list once more. A turn with a slip or a look still counts and still grows the list, but it is not "by heart". Stars: three when all but one turn were by heart, two for half of them, always at least one; on the endless trip the longest list by heart counts (eight and six). On the look-alike trips the shelf holds the same thing in several colours, so the colour has to be remembered too.
+
 ## Adding a level
 
 1. Give it a new id. Never reuse or renumber an existing one.
 2. Put it in the game's list where its difficulty belongs, with a `group` (topic).
 3. Size its round so it lasts about two to four minutes, using the table above.
-4. Add its title and help in all four languages in `core/curriculum-messages.ts`.
+4. Add its title and help in all four languages in `core/messages/curriculum-<locale>.ts`.
 5. If the game's route matches ids with a pattern (`app.routes.ts`), widen the pattern.
 
 ### The Mushroom Drums: 12 levels (`pages/drums/drum-patterns.ts`)

@@ -1,3 +1,4 @@
+import { french } from '../../core/french';
 import type { Locale } from '../../core/messages';
 
 /**
@@ -187,6 +188,11 @@ const fr: Text = {
     'Un petit film : feuille et étoile alternent et le ruban est enroulé après la place 5. On cherche la place 10. En comptant par morceaux de deux, 10 finit un morceau : c’est une étoile. Un doigt touche l’étoile, le ruban se déroule et elle est juste.',
 };
 
-export const weaverDemoTranslations: Readonly<Record<Locale, Text>> = { en, de, es, fr };
+export const weaverDemoTranslations: Readonly<Record<Locale, Text>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 export const weaverDemoText = (locale: Locale, key: WeaverDemoKey): string =>
   weaverDemoTranslations[locale][key];

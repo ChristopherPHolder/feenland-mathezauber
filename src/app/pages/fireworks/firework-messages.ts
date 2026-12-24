@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Firework Show',
@@ -485,7 +486,7 @@ const fr: Messages = {
   help: 'Comment jouer',
 };
 
-export const fireworkTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const fireworkTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function fireworkText(
   locale: Locale,

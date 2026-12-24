@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Gem Mine',
@@ -1006,7 +1007,7 @@ const fr: Messages = {
   roundFar: 'Cette étagère est loin. Entre quelles deux étagères se trouve le nombre ?',
 };
 
-export const mineTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const mineTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function mineText(
   locale: Locale,

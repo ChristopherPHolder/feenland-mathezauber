@@ -7,7 +7,8 @@ import { emptyProgress } from '../../core/catalog';
 import { ProgressService } from '../../core/progress';
 import { GameMusic } from '../../shared/game-music';
 import { LocaleService } from '../../core/locale';
-import { en as app, Locale } from '../../core/messages';
+import type { Locale } from '../../core/messages';
+import { en as app } from '../../core/messages/en';
 import { BUBBLE_PACE_KEY } from './bubble-pace';
 import { COACH_KEY } from './coach-memory';
 import { CrocodileGame } from './crocodile-game';
@@ -72,7 +73,7 @@ describe('the hungry crocodile game', () => {
     expect(element.textContent).toContain(crocodileTranslations.en.trick);
     expect(element.textContent).toContain('Level 2 of 17');
     expect(play).toHaveBeenLastCalledWith('pond', 0);
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     expect(play).toHaveBeenLastCalledWith('pond', 1);
     expect(TestBed.inject(ProgressService).progress().explored).toContain('numbers');
@@ -201,7 +202,7 @@ describe('the hungry crocodile game', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     const missed: ReturnType<typeof current>[] = [];
     // The three missed snacks swim back, so the round grows by three.
@@ -282,7 +283,7 @@ describe('the hungry crocodile game', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     const pond = element.querySelector('.board.pond')!;
     expect(pond.classList).not.toContain('in-3d');
@@ -320,7 +321,7 @@ describe('the hungry crocodile game', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     const coins = () =>
       [...element.querySelectorAll('.side .coin')].map((c) => c.getAttribute('data-points'));
@@ -348,7 +349,7 @@ describe('the hungry crocodile game', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     for (let n = 0; n < SNACKS; n++) {
       const question = current(element);
@@ -370,7 +371,7 @@ describe('the hungry crocodile game', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     vi.advanceTimersByTime(20);
     fixture.detectChanges();
@@ -642,7 +643,7 @@ describe('the hungry crocodile game', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     const left = element.querySelector('[data-side="left"]')!;
     expect(left.querySelector('.side-text')?.textContent?.trim()).toMatch(/^½ von \d+$/);
@@ -660,7 +661,7 @@ describe('the hungry crocodile game', () => {
       const fixture = TestBed.createComponent(CrocodileGame);
       fixture.detectChanges();
       const element = fixture.nativeElement as HTMLElement;
-      element.querySelector<HTMLButtonElement>('.intro button')!.click();
+      element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
       fixture.detectChanges();
       const game = fixture.componentInstance;
       return {

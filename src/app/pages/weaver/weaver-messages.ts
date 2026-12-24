@@ -1,3 +1,4 @@
+import { french } from '../../core/french';
 import { Locale } from '../../core/messages';
 
 const en = {
@@ -697,7 +698,12 @@ const fr: Messages = {
   shell: 'triangle turquoise',
 };
 
-export const weaverTranslations: Readonly<Record<Locale, Messages>> = { en, de, es, fr };
+export const weaverTranslations: Readonly<Record<Locale, Messages>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 
 export function weaverText(
   locale: Locale,

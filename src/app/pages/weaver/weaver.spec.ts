@@ -301,6 +301,23 @@ describe('the Pattern Weaver', () => {
     expect(round(fixture).gone).toBe(false);
   });
 
+  it('waits with the finish card until the film is closed', () => {
+    const fixture = setup('weaver-1');
+    start(fixture);
+    for (let turn = 1; turn < ROUND_LENGTH; turn++) {
+      solve(fixture);
+      goOn(fixture);
+    }
+    solve(fixture);
+    click(fixture, 'ui-play-bar .help');
+    step(fixture, 20_000);
+    expect(round(fixture).complete).toBe(false);
+    expect(el(fixture).querySelector('ui-coach-dialog')).not.toBeNull();
+    click(fixture, 'ui-coach-dialog .primary');
+    expect(round(fixture).complete).toBe(true);
+    expect(el(fixture).querySelector('ui-coach-dialog')).toBeNull();
+  });
+
   it('visits the hall and hangs a ribbon of its own from the free loom', () => {
     const fixture = setup('weaver-1');
     click(fixture, '.places button', 0);

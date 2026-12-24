@@ -346,7 +346,13 @@
                 {{ t(item().kind === 'add' ? 'hopIn' : 'sendDown') }}
               </button>
             }
-            <div class="taps" role="group" [attr.aria-labelledby]="'tap-label'">
+            <div
+              class="taps"
+              role="group"
+              aria-labelledby="tap-label"
+              [class.is-many]="tapCounts().length > 5"
+              [style.--half]="tapRow()"
+            >
               <p id="tap-label" class="tap-label">
                 {{ t(item().kind === 'add' ? 'tapAdd' : 'tapSub') }}
               </p>

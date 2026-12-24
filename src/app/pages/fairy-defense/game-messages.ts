@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 const en = {
   continueWave: 'Continue · Wave {n}',
   nextWave: 'Next wave',
@@ -383,7 +384,7 @@ export const gameMessages: Record<Locale, GameMessages> = {
     mediumDetail: 'Pista si te atascas',
     hardDetail: 'Cuentas más difíciles',
   },
-  fr: {
+  fr: french({
     continueWave: 'Continuer · Vague {n}',
     nextWave: 'Vague suivante',
     chooseWave: 'Choisir une vague',
@@ -509,7 +510,7 @@ export const gameMessages: Record<Locale, GameMessages> = {
     easyDetail: 'Des points t’aident',
     mediumDetail: 'Un indice si tu bloques',
     hardDetail: 'Calculs plus durs',
-  },
+  }),
 };
 export type GameMessageKey = keyof GameMessages;
 export function gameText(locale: Locale, key: GameMessageKey, values: Record<string, number> = {}) {

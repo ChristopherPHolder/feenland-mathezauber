@@ -1,0 +1,110 @@
+/* The film: two number tiles on lily pads with Kiki between them, and the sum in signs below. */
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.film {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  gap: 4px 6px;
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  height: 180px;
+  padding: 14px 14px 10px;
+  overflow: hidden;
+  border-radius: var(--radius-surface);
+  background: linear-gradient(#d9f1ec, #a9dcd3);
+  box-shadow: inset 0 0 0 3px #7cbfb2;
+}
+.number {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 4px solid var(--success);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 36px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.number.is-tapped,
+.number.is-eaten {
+  border-color: var(--pink);
+  color: var(--pink-deep);
+}
+.kiki {
+  display: block;
+  width: 100%;
+  max-width: 124px;
+  border-radius: 24px;
+}
+.is-tapped {
+  box-shadow: 0 0 0 5px var(--gold);
+}
+.sum {
+  grid-column: 1 / -1;
+  padding: 2px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+/* The finger waits in the corner, then points at what to tap. */
+.finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  translate: calc(min(100cqw, 360px) - 50px) 140px;
+}
+.finger[data-at='right'] {
+  translate: calc(min(100cqw, 360px) - 74px) 82px;
+}
+.finger[data-at='kiki'] {
+  translate: calc(min(100cqw, 360px) / 2 - 18px) 92px;
+}
+/* One button in the film's corner; the caption counts the two halves by itself. */
+.film-controls {
+  --film-steps: none;
+  position: absolute;
+  top: 128px;
+  left: calc((100% - min(100%, 360px)) / 2 + 10px);
+}
+.caption {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    transition: translate 0.5s ease-in-out;
+  }
+}
+:host-context(.calm-motion) .finger {
+  transition: none;
+}

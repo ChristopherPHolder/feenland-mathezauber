@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Clock Tower',
@@ -736,7 +737,7 @@ const fr: Messages = {
   coachGo: 'Compris !',
 };
 
-export const clockTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const clockTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function clockText(
   locale: Locale,

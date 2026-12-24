@@ -1,4 +1,5 @@
 import type { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 /**
  * The privacy notice, for parents and teachers. It describes exactly what
@@ -299,4 +300,4 @@ const fr: PrivacyText = {
   ],
 };
 
-export const privacyText: Record<Locale, PrivacyText> = { en, de, es, fr };
+export const privacyText: Record<Locale, PrivacyText> = { en, de, es, fr: french(fr) };

@@ -498,6 +498,8 @@ export class Weaver {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private stepTimer?: ReturnType<typeof setTimeout>;
   private advanceTimer?: ReturnType<typeof setTimeout>;
+  /** The pause after a finished ribbon ran out while the film was open. */
+  private nextAfterCoach = false;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
 
@@ -778,7 +780,14 @@ export class Weaver {
     if (streak === GOLDEN_STREAK) this.sounds.play('golden', 0, 0.8);
     const proof = task.kind === 'place' || task.kind === 'tall';
     clearTimeout(this.advanceTimer);
-    this.advanceTimer = setTimeout(() => this.next(), proof ? PROOF_PAUSE : ADVANCE_PAUSE);
+    this.advanceTimer = setTimeout(
+      () => {
+        // Never under the open film: the next ribbon comes when it is closed.
+        if (this.coachOpen()) this.nextAfterCoach = true;
+        else this.next();
+      },
+      proof ? PROOF_PAUSE : ADVANCE_PAUSE,
+    );
     this.focus('.after .primary');
   }
 
@@ -927,6 +936,9 @@ export class Weaver {
     this.wind.release('coach');
     this.armIdle();
     this.focus('.help');
+    if (!this.nextAfterCoach) return;
+    this.nextAfterCoach = false;
+    this.next();
   }
 
   private showBanner(key: WeaverMessageKey) {

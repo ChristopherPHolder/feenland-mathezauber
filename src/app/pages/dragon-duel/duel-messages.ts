@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'Dragon Duels',
@@ -423,7 +424,7 @@ const fr: Messages = {
   newBest: 'Nouveau record !',
 };
 
-export const duelTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const duelTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function duelText(
   locale: Locale,
