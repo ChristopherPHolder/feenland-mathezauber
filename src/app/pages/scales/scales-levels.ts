@@ -74,7 +74,7 @@ export interface BalanceTask {
 /** A mystery box (or a few of the same) sits on a pan: the child types what one weighs. */
 export interface MissingTask {
   readonly kind: 'missing';
-  readonly unit: 'kg';
+  readonly unit: 'kg' | 'dag';
   readonly left: readonly Load[];
   readonly right: readonly Load[];
   readonly answer: number;
@@ -196,6 +196,8 @@ export function compareAnswer(task: CompareTask): Side | 'yes' | 'no' {
 // ---- Balancing with weights ---------------------------------------------------------------------
 
 const KG_ITEMS: readonly ItemId[] = ['pumpkin', 'melon', 'potatoes', 'cheese', 'flour', 'cabbage'];
+/** Light things, weighed in dekagrams. */
+const DEKA_ITEMS: readonly ItemId[] = ['butter', 'berries', 'honey', 'nuts', 'carrots', 'apples'];
 const GRAM_ITEMS: readonly ItemId[] = ['butter', 'berries', 'honey', 'nuts', 'flour', 'apples'];
 
 function itemBalance(
@@ -223,6 +225,9 @@ const BLOCKS = [5, 1] as const;
 const KILOS = [10, 5, 2, 1] as const;
 const GRAMS = [500, 200, 100] as const;
 const EQUATION_SIZES = [5, 2, 1] as const;
+/** The book's weight set (p. 145). A kilogram is 100 dag. */
+const DEKAS = [50, 20, 10, 5, 2, 1] as const;
+const KILO = 100;
 
 function blockTask(random: Random, index: number): BalanceTask {
   const need =
@@ -244,6 +249,45 @@ function gramTask(random: Random, index: number): BalanceTask {
         ? 1000
         : randomInt(random, 2, 9) * 100;
   return itemBalance('g', GRAMS, need, pick(random, GRAM_ITEMS));
+}
+
+/** 82 dag = 50 + 20 + 10 + 2: whole tens first, one line a whole kilogram, then any number. */
+function dekaTask(random: Random, index: number): BalanceTask {
+  const lay = (need: number) => itemBalance('dag', DEKAS, need, pick(random, DEKA_ITEMS));
+  if (index === 0) return lay(randomInt(random, 2, 9) * 10);
+  if (index === 3) return lay(KILO);
+  if (index < 3) return lay(randomInt(random, 11, 49));
+  for (;;) {
+    const need = randomInt(random, 51, 99);
+    // The feast dish takes five weights or more.
+    if (index < LINES || fewestWeights(need, DEKAS)!.length >= 5) return lay(need);
+  }
+}
+
+/** 72 dag + □ = 1 kg: tens, then fives, then any number, and two weights for the feast. */
+function fillTask(random: Random, index: number): BalanceTask {
+  const parts =
+    index === LINES
+      ? [randomInt(random, 2, 5) * 10, randomInt(random, 1, 3) * 10 + randomInt(random, 1, 9)]
+      : index < 2
+        ? [randomInt(random, 1, 9) * 10]
+        : index < 4
+          ? [randomInt(random, 2, 18) * 5]
+          : [randomInt(random, 21, 89)];
+  const fixed = parts.map(weight);
+  const side: Side = random() < 0.65 ? 'left' : 'right';
+  const kilo = [weight(KILO)];
+  return {
+    kind: 'balance',
+    unit: 'dag',
+    left: side === 'left' ? fixed : kilo,
+    right: side === 'left' ? kilo : fixed,
+    side,
+    sizes: DEKAS,
+    need: KILO - sum(parts),
+    item: 'salt',
+    equation: true,
+  };
 }
 
 /** 7 + □ = 4 + 5: weights on both pans, the child fills the gap on one side. */
@@ -344,6 +388,46 @@ function timesTask(random: Random, index: number): MissingTask {
   };
 }
 
+/**
+ * The recipe card in dekagrams (book pp. 147–148): how heavy is one of several equal boxes, twice
+ * the recipe, and what is left of a kilogram. The feast puts two of them together.
+ */
+function dekaRecipeTask(random: Random, index: number): MissingTask {
+  const line = (left: readonly Load[], right: readonly Load[], answer: number): MissingTask => ({
+    kind: 'missing',
+    unit: 'dag',
+    left,
+    right,
+    answer,
+  });
+  const same = (count: number, load: Load) => Array.from({ length: count }, () => load);
+  if (index === LINES) {
+    // □ + □ + 40 dag = 1 kg
+    const rest = randomInt(random, 1, 4) * 20;
+    const box = (KILO - rest) / 2;
+    return line([...same(2, mystery(box)), weight(rest)], [weight(KILO)], box);
+  }
+  switch (index % 3) {
+    case 0: {
+      // □ + □ + □ + □ = 12 dag
+      const count = randomInt(random, 2, 5);
+      const box = randomInt(random, 2, index ? 9 : 5);
+      return line(same(count, mystery(box)), [weight(count * box)], box);
+    }
+    case 1: {
+      // Twice the recipe: 24 dag + 24 dag = □
+      // Doubling never crosses a ten: the book does that a chapter later.
+      const pack = randomInt(random, 1, index > 1 ? 4 : 2) * 10 + randomInt(random, 0, 4);
+      return line(same(2, { kind: 'sack', amount: pack }), [mystery(pack * 2)], pack * 2);
+    }
+    default: {
+      // □ + 40 dag = 1 kg
+      const used = index > 2 ? randomInt(random, 21, 79) : randomInt(random, 2, 8) * 10;
+      return line([mystery(KILO - used), weight(used)], [weight(KILO)], KILO - used);
+    }
+  }
+}
+
 // ---- Reading a dial ------------------------------------------------------------------------------
 
 const KG_DIALS: readonly Dial[] = [
@@ -439,7 +523,7 @@ function millilitreTask(random: Random, index: number): PourTask {
   };
 }
 
-// ---- The twelve levels ---------------------------------------------------------------------------
+// ---- The levels -----------------------------------------------------------------------------------
 
 const MIXED = [
   kiloTask,
@@ -511,6 +595,27 @@ export const scalesStages: readonly ScalesStage[] = [
     make: (random, index) =>
       index === LINES ? kiloTask(random, LINES) : pick(random, MIXED)(random, index),
   },
+  {
+    stage: 13,
+    group: 'scalesDeka',
+    example: '82 dag = 50 + 20 + 10 + 2',
+    masteryStars: 2,
+    make: dekaTask,
+  },
+  {
+    stage: 14,
+    group: 'scalesDeka',
+    example: '72 dag + □ = 1 kg',
+    masteryStars: 2,
+    make: fillTask,
+  },
+  {
+    stage: 15,
+    group: 'scalesDeka',
+    example: '□ + □ + □ = 12 dag',
+    masteryStars: 2,
+    make: dekaRecipeTask,
+  },
 ];
 
 export const TOTAL_STAGES = scalesStages.length;
@@ -520,7 +625,10 @@ export const scalesLevels: readonly Level[] = scalesStages.map((stage) => ({
   example: stage.example,
   title: `scales${stage.stage}` as MessageKey,
   description: `scales${stage.stage}Help` as MessageKey,
-  skills: ['measurement', stage.stage >= 7 && stage.stage <= 9 ? 'equality' : 'weight'],
+  skills: [
+    'measurement',
+    (stage.stage >= 7 && stage.stage <= 9) || stage.stage === 14 ? 'equality' : 'weight',
+  ],
   format: 'scales',
   group: stage.group,
 }));
@@ -625,7 +733,13 @@ export function sameSidesTask(
   if (slipped.kind !== 'balance' && slipped.kind !== 'missing') return null;
   const keys = new Set(used.map(taskKey));
   for (let tries = 0; tries < 60; tries++) {
-    const task = slipped.kind === 'balance' ? equationTask(random, 2) : missingTask(random, 1);
+    const deka = slipped.unit === 'dag';
+    const task =
+      slipped.kind === 'balance'
+        ? (deka ? fillTask : equationTask)(random, 2)
+        : deka
+          ? dekaRecipeTask(random, 5)
+          : missingTask(random, 1);
     if (!keys.has(taskKey(task))) return task;
   }
   return null;

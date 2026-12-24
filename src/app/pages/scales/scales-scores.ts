@@ -2,7 +2,7 @@ import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
 
 const KEY = 'feenland.scales.v1';
-const LEVEL_ID = /^scales-([1-9]|1[0-2])$/;
+const LEVEL_ID = /^scales-([1-9]|1[0-5])$/;
 
 export interface ScalesRecord {
   readonly version: 1;
@@ -46,7 +46,7 @@ export class ScalesScores {
   readonly best = computed(() => this.state().best);
   /** One plate per level, in level order: true once its dish was cooked. */
   readonly table = computed(() =>
-    Array.from({ length: 12 }, (_, index) => this.state().dishes.includes(`scales-${index + 1}`)),
+    Array.from({ length: 15 }, (_, index) => this.state().dishes.includes(`scales-${index + 1}`)),
   );
   readonly dishes = computed(() => this.state().dishes.length);
 

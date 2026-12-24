@@ -342,6 +342,7 @@ export const curriculumDe: CurriculumMessages = {
   scalesBoth: 'Beide Seiten',
   scalesPour: 'Gießen',
   scalesFeast: 'Das Festmahl',
+  scalesDeka: 'Dekagramm',
   scales1: 'Was ist schwerer?',
   scales1Help: 'Die schwerere Seite der Waage geht nach unten. Groß ist nicht immer schwer!',
   scales2: 'Mit Klötzen ausgleichen',
@@ -366,6 +367,12 @@ export const curriculumDe: CurriculumMessages = {
   scales11Help: '1 l sind 1000 ml: Gieße mit Krügen für 1 l, 500 ml und 250 ml bis zum Strich.',
   scales12: 'Das Riesenfestmahl',
   scales12Help: 'Wiegen, Ablesen und Gießen, alles gemischt. Drei Sterne zum Meistern.',
+  scales13: 'Dekagramm legen',
+  scales13Help: 'Gleiche bis 1 kg mit Gewichten von 50 bis 1 dag aus. 1 kg sind 100 dag.',
+  scales14: 'Bis zum Kilogramm',
+  scales14Help: 'Wie viel fehlt auf 1 kg? Wie 72 dag + □ = 1 kg.',
+  scales15: 'Brambles Rezept',
+  scales15Help: 'Gleich schwere Kisten, doppelt so viel und was von 1 kg übrig bleibt.',
   // Feenmarkt
   marketChapter: 'Der Feenmarkt',
   marketChapterHelp: heroLine(

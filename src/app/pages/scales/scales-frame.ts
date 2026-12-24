@@ -89,6 +89,9 @@ export const DISHES: readonly { readonly color: string; readonly top: string }[]
   { color: '#f3eadb', top: '#ffffff' },
   { color: '#8e2c6f', top: '#d67ab1' },
   { color: '#e2467c', top: '#ffd1e1' },
+  { color: '#b5533c', top: '#ffe9c9' },
+  { color: '#5f8f3e', top: '#dcefc2' },
+  { color: '#7a4a2b', top: '#fff3e0' },
 ];
 
 /** What each ingredient looks like, for the 3D world and the flat picture alike. */

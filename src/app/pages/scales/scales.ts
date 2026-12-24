@@ -146,6 +146,9 @@ const DEMO_KINDS: readonly DemoKind[] = [
   'pour',
   'pour',
   'balance',
+  'balance',
+  'balance',
+  'missing',
 ];
 const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
 
@@ -260,6 +263,10 @@ export class Scales {
 
   /** The film on the level card and in the ? dialog: what this level's lines mostly ask. */
   protected readonly demoKind = computed<DemoKind>(() => DEMO_KINDS[this.stage().stage - 1]);
+  protected readonly demoDeka = computed(() => {
+    const stage = this.stage().stage;
+    return stage < 13 ? null : stage === 14 ? 'fill' : 'lay';
+  });
   /** Which controls hop to say "tap one of these": always while learning, else after a wait. */
   protected readonly nextTap = computed(() => {
     if (!this.started() || this.round().complete || this.coachOpen()) return null;
@@ -322,17 +329,18 @@ export class Scales {
     const task = this.task();
     const line = this.line();
     if (task.kind !== 'missing' && !(task.kind === 'balance' && task.equation)) return null;
-    const gap = line.done
-      ? formatNumber(task.kind === 'missing' ? task.answer : task.need, this.i.locale())
-      : '□';
+    // Dekagrams keep their unit, since 1 kg can stand on the other side: 72 dag + □ = 1 kg.
+    const written = (amount: number) =>
+      task.unit === 'dag' ? this.amount(amount) : formatNumber(amount, this.i.locale());
+    const gap = line.done ? written(task.kind === 'missing' ? task.answer : task.need) : '□';
     const side = (loads: readonly Load[], mine: boolean) => {
       const sacks = loads.filter((load) => load.kind === 'sack');
       const parts = loads
         .filter((load) => load.kind !== 'sack')
-        .map((load) =>
-          load.kind === 'mystery' ? gap : formatNumber(load.amount, this.i.locale()),
-        );
-      if (sacks.length) parts.unshift(`${sacks.length} × ${sacks[0].amount}`);
+        .map((load) => (load.kind === 'mystery' ? gap : written(load.amount)));
+      // Twice the recipe is written as a sum: the book doubles such numbers a chapter later.
+      if (task.unit === 'dag') parts.unshift(...sacks.map((sack) => written(sack.amount)));
+      else if (sacks.length) parts.unshift(`${sacks.length} × ${written(sacks[0].amount)}`);
       if (mine) parts.push(gap);
       return parts.join(' + ');
     };
@@ -457,6 +465,8 @@ export class Scales {
       1,
       ...(task.kind === 'balance' ? task.sizes : []),
       ...loads.map((load) => (load.kind === 'item' ? 0 : load.amount)),
+      // A wild guess for a box stays as big as the biggest weight, not a tower.
+      line.guess ?? 0,
     );
     const weight = (amount: number, added: boolean): PanThing => ({
       kind: 'weight',
@@ -490,7 +500,7 @@ export class Scales {
             kind: 'sack',
             item: null,
             size: 1,
-            label: this.amount(load.amount, 'kg'),
+            label: this.amount(load.amount, task.unit),
             added: false,
           };
       }
@@ -973,6 +983,10 @@ export class Scales {
 
   protected weightLabel(amount: number) {
     return this.amount(amount);
+  }
+  /** On the pan's list six kinds of dekagram weights only fit without their unit. */
+  protected chipLabel(amount: number) {
+    return this.unit() === 'dag' ? formatNumber(amount, this.i.locale()) : this.weightLabel(amount);
   }
 
   protected placedTotal() {

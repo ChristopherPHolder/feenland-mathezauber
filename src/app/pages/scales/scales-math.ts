@@ -4,8 +4,11 @@
  * how amounts are written in each language.
  */
 
-/** How an amount is measured. Litres are counted in millilitres, so `l` and `ml` add up. */
-export type Unit = 'block' | 'kg' | 'g' | 'l' | 'ml';
+/**
+ * How an amount is measured. Litres are counted in millilitres, so `l` and `ml` add up. `dag` is
+ * the dekagram Austrian kitchens and the school book weigh with: 100 of them are 1 kg.
+ */
+export type Unit = 'block' | 'kg' | 'dag' | 'g' | 'l' | 'ml';
 
 /** The steepest the beam tips, in radians, when one pan rests on the stand. */
 export const MAX_TILT = 0.32;
@@ -145,6 +148,10 @@ export function formatAmount(
       return blockWord(n(amount));
     case 'kg':
       return `${n(amount)}${NBSP}kg`;
+    case 'dag':
+      return amount > 0 && amount % 100 === 0
+        ? `${n(amount / 100)}${NBSP}kg`
+        : `${n(amount)}${NBSP}dag`;
     case 'g':
       return amount > 0 && amount % 1000 === 0
         ? `${n(amount / 1000)}${NBSP}kg`
