@@ -91,6 +91,8 @@ export const bookLinks: readonly BookLink[] = [
   link(3, '47', 'garden-2'),
   // "Wo wohnt die Zahl?": finding a number on the whole square, by its tens and ones.
   link(3, '47', 'garden-11'),
+  // "Alle Zahlen mit 7 Einern", "mit 9 Zehnern": whole columns and rows.
+  link(3, '47', 'garden-14'),
   // "Ausschnitte aus dem Hunderterfeld: Ergänze die fehlenden Zahlen!"
   link(3, '48', 'garden-3'),
   link(3, '48', 'garden-5'),

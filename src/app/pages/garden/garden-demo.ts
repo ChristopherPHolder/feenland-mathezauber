@@ -4,8 +4,8 @@ import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { GardenDemoKey, gardenDemoText } from './garden-demo-text';
 
-/** Which kind of turn a film shows: a cut-out, one of Momo's ways, or finding a stone. */
-export type GardenDemoKind = 'fill' | 'way' | 'find';
+/** Which kind of turn a film shows: a cut-out, one of Momo's ways, a stone or a family to find. */
+export type GardenDemoKind = 'fill' | 'way' | 'find' | 'family';
 
 /** A stepping stone of the film, in the film's own units (320 × 180). */
 interface FilmStone {
@@ -328,6 +328,70 @@ function findShots(target: number): Shot[] {
 }
 
 /**
+ * The same corner of the garden: Momo names a family by its pattern ("▢4"), the finger taps its
+ * stones one after another and the whole column glows.
+ */
+function familyShots(ones: number): Shot[] {
+  const members = Array.from({ length: FIND.rows }, (_, row) => row * 10 + ones);
+  const picture = (
+    caption: GardenDemoKey,
+    ms: number,
+    found: number,
+    finger: readonly [number, number] = FIND_REST,
+  ): Shot => {
+    const stones: FilmStone[] = [];
+    for (let r = 0; r < FIND.rows; r++) {
+      for (let c = 0; c < FIND.cols; c++) {
+        const n = r * 10 + c + 1;
+        const [x, y] = smallPlace(r, c);
+        const ruler = r === 0 || c === 0;
+        const lit = members.slice(0, found).includes(n);
+        stones.push({
+          id: String(n),
+          x,
+          y,
+          small: true,
+          label: ruler || lit ? String(n) : '',
+          raised: false,
+          known: ruler && !lit,
+          selected: false,
+          poked: false,
+          found: lit,
+        });
+      }
+    }
+    const all = found === members.length;
+    return {
+      caption,
+      ms,
+      stones,
+      finger,
+      key: null,
+      rules: [],
+      arrows: [],
+      chips: null,
+      clue: `▢${ones}`,
+      momo: [224, 158],
+      momoScale: 1,
+      jump: all && ms > 0 ? 1 : 0,
+    };
+  };
+  const at = (row: number): readonly [number, number] => {
+    const [x, y] = smallPlace(row, ones - 1);
+    return [x - 2, y + 19];
+  };
+  return [
+    picture('familyLook', 2100, 1),
+    picture('familyTap', 1000, 2, at(1)),
+    picture('familyTap', 900, 3, at(2)),
+    picture('familyTap', 700, 4, at(3)),
+    picture('familyTap', 700, 5, at(4)),
+    picture('familyRule', 2000, 6, at(5)),
+    picture('familyRule', 0, 6),
+  ];
+}
+
+/**
  * A tiny "how to play" film in the game's own pieces, one for each kind of turn:
  *
  * - `fill`: a cut-out of three stepping stones with a made-up number on one, a finger that taps
@@ -337,6 +401,7 @@ function findShots(target: number): Shot[] {
  *   number of the stone where Momo lands is typed, and she hops the way.
  * - `find`: a corner of the whole garden with its ruler row and column, the number Momo names,
  *   a tap one row too high that turns up its own number, and then the right stone.
+ * - `family`: the same corner, the pattern of a family and a tap on each of its stones.
  *
  * The numbers are made up (34, 35, 44 and 45; 24), or another set when `alternate` is set
  * because the turn on screen uses the first ones, so a film never gives an answer away. It
@@ -348,7 +413,7 @@ function findShots(target: number): Shot[] {
   template: `
     <svg class="film" viewBox="0 0 320 180" aria-hidden="true">
       <rect class="grass" width="320" height="180" rx="16" />
-      @if (kind() !== 'find') {
+      @if (!whole()) {
         <circle class="mote" cx="150" cy="24" r="2.5" />
         <circle class="mote" cx="24" cy="150" r="2" />
         <circle class="mote" cx="142" cy="150" r="2.2" />
@@ -439,7 +504,9 @@ function findShots(target: number): Shot[] {
         <g class="clue">
           <rect class="pad-back" x="198" y="22" width="110" height="92" rx="14" />
           <text class="clue-number" x="253" y="62">{{ clue }}</text>
-          <text class="clue-ask" x="253" y="96">?</text>
+          @if (kind() === 'find') {
+            <text class="clue-ask" x="253" y="96">?</text>
+          }
         </g>
       } @else {
         <g class="pad">
@@ -495,10 +562,14 @@ export class GardenDemo {
   readonly alternate = input(false);
   /** Which kind of turn the film shows: a cut-out, one of Momo's ways, or finding a stone. */
   readonly kind = input<GardenDemoKind>('fill');
+  /** The ones of the family in its film. */
+  private readonly ones = computed(() => (this.alternate() ? 6 : 4));
+  protected readonly whole = computed(() => this.kind() === 'find' || this.kind() === 'family');
   private readonly film = computed(() => {
     const other = this.alternate();
     if (this.kind() === 'way') return wayShots(other ? 62 : 34);
     if (this.kind() === 'find') return findShots(other ? 35 : 24);
+    if (this.kind() === 'family') return familyShots(this.ones());
     return fillShots(other ? 62 : 34);
   });
   private readonly player = demoFilm(() => this.film().map((shot) => shot.ms));
@@ -553,7 +624,7 @@ export class GardenDemo {
   }
 
   protected t(key: GardenDemoKey) {
-    return gardenDemoText(this.i.locale(), key);
+    return gardenDemoText(this.i.locale(), key, this.ones());
   }
 
   protected toggle() {
