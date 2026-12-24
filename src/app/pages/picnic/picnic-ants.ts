@@ -10,7 +10,7 @@ import {
   Object3D,
   Vector3,
 } from 'three';
-import { ball, paint } from './picnic-critters';
+import { ball, paint } from '../../shared/three/animals/critter';
 
 const ANT_COUNT = 6;
 /** The ants are big enough to read on a phone: about a guest's paw long. */

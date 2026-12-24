@@ -97,7 +97,7 @@
         <ul class="friend-row">
           @for (friend of friends; track friend) {
             <li [class.away]="!scores.joined().includes(friend)">
-              <app-picnic-face [kind]="friend" />
+              <app-animal-face [kind]="friend" />
               @if (scores.joined().includes(friend)) {
                 <span class="sr-only">{{ t(friend) }}</span>
               }
@@ -156,7 +156,7 @@
         </ul>
         @if (newFriend(); as friend) {
           <p class="friend-line">
-            <app-picnic-face [kind]="friend" />
+            <app-animal-face [kind]="friend" />
             {{ t('friendJoined', { name: t(friend) }) }}
           </p>
         }
@@ -381,7 +381,7 @@
             @if (task(); as name) {
               @if (name.kind === 'name' && nameDrawing(); as drawing) {
                 <div class="name-row">
-                  <app-picnic-face class="hero" [kind]="hero()" />
+                  <app-animal-face class="hero" [kind]="hero()" />
                   <app-picnic-food
                     class="work-food"
                     [class.strip]="drawing.food === 'bar' || drawing.food === 'ribbon'"
@@ -522,7 +522,7 @@
                       @if (blanket.friends.length) {
                         <span class="blanket-friends" aria-hidden="true">
                           @for (friend of blanket.friends; track $index) {
-                            <app-picnic-face [kind]="friend" />
+                            <app-animal-face [kind]="friend" />
                           }
                         </span>
                       }

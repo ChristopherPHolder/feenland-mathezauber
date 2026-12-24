@@ -23,7 +23,7 @@ import { approach, easeOutBack, EventCounter, smooth } from '../../shared/three/
 import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { AntLine } from './picnic-ants';
-import { ball, Critter, paint } from './picnic-critters';
+import { ball, Critter, paint } from '../../shared/three/animals/critter';
 import type { FoodOnBlanket, PicnicFrame } from './picnic-frame';
 import { FRIENDS, type FriendKind } from './picnic-friends';
 import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';

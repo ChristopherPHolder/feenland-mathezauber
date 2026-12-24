@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { PicnicFace } from './picnic-face';
+import { AnimalFace } from '../../shared/animals/animal-face';
 import { PicnicFood } from './picnic-food';
 import { PicnicMeasure } from './picnic-measure';
 import type { PicnicFrame } from './picnic-frame';
@@ -11,7 +11,7 @@ import type { PicnicFrame } from './picnic-frame';
  */
 @Component({
   selector: 'app-picnic-scene',
-  imports: [PicnicFace, PicnicFood, PicnicMeasure],
+  imports: [AnimalFace, PicnicFood, PicnicMeasure],
   host: {
     'aria-hidden': 'true',
     '[class.golden]': 'frame().golden',
@@ -24,13 +24,13 @@ import type { PicnicFrame } from './picnic-frame';
     @if (frame().joined.length) {
       <div class="joined">
         @for (friend of frame().joined; track friend) {
-          <app-picnic-face [kind]="friend" />
+          <app-animal-face [kind]="friend" />
         }
       </div>
     }
     <div class="guests">
       @for (guest of frame().guests; track $index) {
-        <app-picnic-face [kind]="guest" [class.munch]="frame().served" [style.--i]="$index" />
+        <app-animal-face [kind]="guest" [class.munch]="frame().served" [style.--i]="$index" />
       }
     </div>
     <div class="blanket">

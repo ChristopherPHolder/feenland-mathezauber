@@ -660,6 +660,12 @@ export const curriculumFr: CurriculumMessages = {
   bridge11: 'Maître bâtisseur',
   bridge11Help:
     'Règles, panneaux et les quatre unités tour à tour. Trois étoiles pour le maîtriser.',
+  bridge12: 'Mains et doigts',
+  bridge12Help: 'Une main fait environ 10 cm, un doigt 1 cm : mesure le trou avec.',
+  bridge13: 'Le reste en deux unités',
+  bridge13Help: 'Le panneau dit 2 dm, le morceau 8 cm. Combien manque-t-il ?',
+  bridge14: 'Quel rondin va ?',
+  bridge14Help: 'Trois rondins, trois unités : trouve celui qui est aussi long que le trou.',
   memoryWorld: 'Mémoire',
   memoryWorldPreview: 'Retiens ce qui vient ensuite',
   weaverChapter: 'La tisseuse de motifs',

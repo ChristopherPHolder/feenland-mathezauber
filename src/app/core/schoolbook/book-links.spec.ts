@@ -4,6 +4,7 @@ import { worlds } from '../../game-catalog';
 import { practiceConfig, questionPool } from '../practice';
 import { bakeryStage, createRound as bakeryRound } from '../../pages/bakery/bakery-levels';
 import {
+  BODY_MM,
   bridgeStage,
   createRound as bridgeRound,
   type LengthUnit,
@@ -491,6 +492,14 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
           asks.push(chain('+', [inCm(big!.value, big!.unit), inCm(small!.value, small!.unit)]));
         }
       }
+      if (task.tell.kind === 'body') {
+        // "2 hands and 4 fingers" is 20 + 4, "1 step and 3 hands" is 100 + 30.
+        const [big, small] = task.tell.parts.map(
+          ({ measure, count }) => (count * BODY_MM[measure]) / 10,
+        );
+        asks.push(small === undefined ? shown(big!) : chain('+', [big!, small]));
+        if (task.tell.parts.some(({ measure }) => measure === 'step')) needs('m');
+      }
       if (task.tell.kind === 'rest')
         asks.push(
           ask(`${cm(task.placed)} + □ = ${cm(task.placed + task.length)}`, cm(task.length)),
@@ -732,6 +741,8 @@ describe('the knowledge checks', () => {
     expect(problemsAt('bridge-6', 66).length).toBeGreaterThan(0);
     expect(problemsAt('bridge-7', 203)).toContain('measures in mm');
     expect(problemsAt('bridge-10', 203)).toContain('measures in mm');
+    expect(problemsAt('bridge-13', 203)).toContain('measures in mm');
+    expect(problemsAt('bridge-14', 203)).toContain('measures in mm');
     expect(problemsAt('bridge-11', 203)).toContain('measures in mm');
   });
 

@@ -59,6 +59,9 @@ Reach for these before writing the same thing again in a game folder:
 - **`shared/sequence.ts`**: `Sequence` does one thing after the other in a turn (a flight, a
   landing, the next visitor). There is only one next thing; `hold()` keeps it waiting while the
   help is open and `release()` goes on with what was left of its time.
+- **`shared/animals`**: the animal friends more than one game shows. `ANIMALS` and their looks,
+  their names in every language (`ANIMAL_NAMES`), and `app-animal-face`, the drawn head;
+  `shared/three/animals/critter.ts` builds the same animal in 3D (picnic, bridge).
 - **`shared/level-completion.ts`**: `levelCompletion(levelId, outcome)` records a finished round,
   opens the reward screen and reports a failed save. A game only supplies how its stars and
   mastery are worked out.

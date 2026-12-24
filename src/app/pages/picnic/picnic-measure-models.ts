@@ -9,7 +9,7 @@ import {
   TorusGeometry,
 } from 'three';
 import type { Fraction } from './fractions';
-import { ball, paint } from './picnic-critters';
+import { ball, paint } from '../../shared/three/animals/critter';
 
 /** A measure on the blanket: a jug or a clock that fills to its fraction. */
 export interface MeasureModel {

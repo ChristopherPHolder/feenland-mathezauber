@@ -1,3 +1,4 @@
+import type { AnimalKind } from '../../shared/animals/animals';
 import {
   BoxGeometry,
   BufferGeometry,
@@ -62,7 +63,9 @@ import {
   Benno,
   boardGeometry,
   deckSectionGeometry,
+  Guest,
   Hedgehog,
+  type Walker,
   Kit,
   lanternPlace,
   Lodge,
@@ -235,7 +238,10 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   private sparkleDue = 0;
 
   // The friends
-  private readonly friends: Hedgehog[] = [];
+  private readonly friends: Walker[] = [];
+  /** The level's own friend, in front of the little hedgehogs; the big hedgehog on level 1. */
+  private guest?: Guest;
+  private readonly leader: Walker;
   private readonly friendX: number[] = [];
   private readonly scrollFrom: number[] = [];
   private startleAt = -100;
@@ -357,6 +363,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       this.friendX.push(-3 - index);
       this.scrollFrom.push(0);
     }
+
+    this.leader = this.friends[0];
 
     this.cloud = makeCloud(kit);
     this.cloud.castShadow = true;
@@ -528,6 +536,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   setState(frame: BridgeFrame) {
     const before = this.frame;
     this.frame = frame;
+    this.invite(frame.friend);
     const now = this.elapsed;
     const key = siteKey(frame);
     const current = this.next ?? this.site;
@@ -694,6 +703,19 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     };
   }
 
+  /** Another level: another friend leads the way. */
+  private invite(kind: AnimalKind) {
+    if (kind === (this.guest?.kind ?? 'hedgehog')) return;
+    this.guest?.dispose();
+    this.guest = kind === 'hedgehog' ? undefined : new Guest(this.kit, kind);
+    if (this.guest) {
+      this.guest.root.position.copy(this.leader.root.position);
+      this.scene.add(this.guest.root);
+    }
+    this.leader.root.visible = !this.guest;
+    this.friends[0] = this.guest ?? this.leader;
+  }
+
   private paintLanterns() {
     const frame = this.frame;
     for (const site of [this.site, this.next]) {
@@ -752,6 +774,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     this.moveBenno(dt, t, frame, gnawing, calm);
     this.moveSites(dt, t, frame);
     this.moveFriends(dt, t, frame, calm);
+    this.guest?.live(t, calm);
     this.weather(dt, t, frame, calm);
     this.party(dt, t, frame);
     this.fx.update(dt);

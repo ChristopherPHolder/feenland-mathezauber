@@ -21,7 +21,8 @@ const frame: BridgeFrame = {
   finale: false,
   timer: null,
   raining: false,
-  lanterns: [true, false, false, false, false, false, false, false, false, false, false],
+  lanterns: Array.from({ length: 14 }, (_, index) => index === 0),
+  friend: 'hedgehog',
   finished: false,
   mood: 'wait',
   cuts: 0,
@@ -151,7 +152,7 @@ describe('the flat river scene', () => {
   it('shows the lodge with a lantern per level at the last gap and when the round is over', () => {
     expect(render().root.querySelector('.lodge')).toBeNull();
     const { root } = render({ finale: true });
-    expect(root.querySelectorAll('.lantern')).toHaveLength(11);
+    expect(root.querySelectorAll('.lantern')).toHaveLength(14);
     expect(root.querySelectorAll('.lantern.is-lit')).toHaveLength(1);
     const done = render({ finished: true, mended: true }).root;
     expect(done.querySelector('.lodge')).not.toBeNull();

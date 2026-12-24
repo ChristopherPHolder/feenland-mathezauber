@@ -16,7 +16,8 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { demoFilm } from '../../shared/demo-film';
 import { BridgeDemoKey, bridgeDemoText } from './bridge-demo-text';
-import { type DemoKind, type Ruler, RULERS } from './bridge-levels';
+import { BridgeBody } from './bridge-body';
+import { type BodyPart, type DemoKind, type Ruler, RULERS } from './bridge-levels';
 import { BridgeRuler, RULER_CAP } from './bridge-ruler';
 
 /** Hops a ruler draws over its steps, for counting. */
@@ -31,8 +32,11 @@ export interface DemoStep {
   readonly ms: number;
   /** Where the cut mark stands, in steps of the log's ruler. */
   readonly cut: number;
-  /** Where the finger is: waiting, on the cut mark (it drags it there), or on Chomp. */
-  readonly finger: 'rest' | 'mark' | 'chomp';
+  /**
+   * Where the finger is: waiting, on the cut mark (it drags it there), on Chomp, or on the log
+   * that fits.
+   */
+  readonly finger: 'rest' | 'mark' | 'chomp' | 'pick';
   /**
    * What became of the piece: still part of the log, in the gap, or (too long) lying over the
    * gap before it rolls off.
@@ -66,7 +70,11 @@ export interface DemoSet {
   readonly pieceLabel: string;
   /** Steps still open: what the right cut measures. */
   readonly length: number;
-  readonly tell: 'ruler' | 'sign' | 'none';
+  readonly tell: 'ruler' | 'sign' | 'body' | 'none';
+  /** Hands and fingers across the gap. */
+  readonly parts?: readonly BodyPart[];
+  /** Lengths to pick from in place of the cut mark; the last one fits. */
+  readonly logs?: readonly string[];
   /** The mark of the ruler across the gap at the gap's left end, and the last mark it shows. */
   readonly from: number;
   readonly last: number;
@@ -164,6 +172,35 @@ const SETS: Readonly<Record<DemoKind, DemoSet>> = {
     sign: '',
     summary: 'summaryEye',
   },
+  body: {
+    ruler: { ...RULERS.cm20, numberEvery: 5, band: { every: 10, unit: 'dm' } },
+    gapAt: 4,
+    placed: 0,
+    pieceLabel: '',
+    length: 13,
+    tell: 'body',
+    parts: [
+      { measure: 'hand', count: 1 },
+      { measure: 'finger', count: 3 },
+    ],
+    from: 0,
+    last: 0,
+    sign: '',
+    summary: 'summaryBody',
+  },
+  pick: {
+    ruler: { ...RULERS.cm20, numberEvery: 5, band: { every: 10, unit: 'dm' } },
+    gapAt: 4,
+    placed: 0,
+    pieceLabel: '',
+    length: 13,
+    tell: 'sign',
+    from: 0,
+    last: 0,
+    sign: `${unit(1, 'dm')} ${unit(3, 'cm')}`,
+    logs: [unit(4, 'cm'), unit(103, 'mm'), unit(130, 'mm')],
+    summary: 'summaryPick',
+  },
 };
 
 /** The rulers and the gap of a film. */
@@ -256,6 +293,22 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         chomp(5),
         fits('capClose'),
       ];
+    case 'body':
+      return [
+        still('capHands', 2200, 5),
+        slide('capHand', 2300, 10, { flags: true, logPulse: 10 }),
+        slide('capFingers', 2300, 13, { logHops: { from: 10, to: 13 } }),
+        chomp(13),
+        fits(),
+      ];
+    case 'pick':
+      return [
+        still('capSign', 1700, 0),
+        still('capDm', 2300, 0, { flags: true, logPulse: 10 }),
+        still('capMore', 2300, 0, { logHops: { from: 10, to: 13 } }),
+        still('capPick', 2200, 13, { finger: 'pick', gnaw: true }),
+        fits(),
+      ];
   }
 }
 
@@ -281,7 +334,7 @@ const GNAW = 0.7;
  */
 @Component({
   selector: 'app-bridge-demo',
-  imports: [BridgeRuler, FilmControls],
+  imports: [BridgeBody, BridgeRuler, FilmControls],
   template: `
     <div
       #film
@@ -322,6 +375,15 @@ const GNAW = 0.7;
             [hops]="step().gapHops"
             [pulse]="step().gapPulse"
             [style.left.px]="gapLeft() - set().from * stepPx() - cap"
+          />
+        } @else if (set().parts; as parts) {
+          <app-bridge-body
+            class="body-row"
+            [class.gone]="mended()"
+            [parts]="parts"
+            [ruler]="set().ruler"
+            [step]="stepPx()"
+            [style.left.px]="gapLeft()"
           />
         } @else if (set().tell === 'sign') {
           <i class="post" [class.gone]="mended()" [style.left.px]="signX()"></i>
@@ -401,7 +463,11 @@ const GNAW = 0.7;
             [style.--gx.px]="zero - openLeft()"
           ></div>
         }
-        <div class="cut" [class.off]="step().piece !== 'log'" [style.translate]="cutX() + 'px 0'">
+        <div
+          class="cut"
+          [class.off]="step().piece !== 'log' || !!set().logs"
+          [style.translate]="cutX() + 'px 0'"
+        >
           <i class="knob"></i>
         </div>
         <app-bridge-ruler
@@ -414,7 +480,20 @@ const GNAW = 0.7;
           [flags]="step().flags"
           [style.left.px]="zero - cap"
         />
-        <span class="chomp" [class.pressed]="step().finger === 'chomp'">{{ t('demoChomp') }}</span>
+        @if (set().logs; as logs) {
+          @for (log of logs; track log) {
+            <span
+              class="pick"
+              [class.pressed]="$last && step().finger === 'pick'"
+              [style.top.px]="92 + $index * 28"
+              >{{ log }}</span
+            >
+          }
+        } @else {
+          <span class="chomp" [class.pressed]="step().finger === 'chomp'">{{
+            t('demoChomp')
+          }}</span>
+        }
         <svg class="finger" viewBox="0 0 28 37" [style.translate]="finger()">
           <path
             d="M10 18V4a3.5 3.5 0 0 1 7 0v10l7 1.6a4 4 0 0 1 2.8 4.5L25.4 30a7 7 0 0 1-7 5.8H12a7 7 0 0 1-5.6-3L1 26a3 3 0 0 1 4.6-3.9L10 26z"
@@ -489,9 +568,13 @@ export class BridgeDemo {
     switch (this.step().finger) {
       case 'mark':
         return `${this.cutX() - 9}px ${LOG_TOP + 6}px`;
+      case 'pick':
+        return `376px ${LOG_TOP + 50}px`;
       case 'chomp':
         return `334px ${LOG_TOP + 14}px`;
       default:
+        // Never over the logs to pick from: they stand where the finger rests in the other films.
+        if (this.set().logs) return `374px ${LOG_TOP - 40}px`;
         return `344px ${LOG_TOP + RULER_HEIGHT + 6}px`;
     }
   });

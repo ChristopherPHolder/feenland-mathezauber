@@ -80,19 +80,23 @@
       </div>
       <ui-collection-row
         class="lantern-strip"
-        [heading]="t('lanternRow')"
-        [count]="t('lanternProgress', { n: scores.lanterns(), total: total })"
+        [heading]="t('friendRow')"
+        [count]="t('friendProgress', { n: scores.lanterns(), total: total })"
       >
-        <ul class="lanterns">
-          @for (lit of scores.lit(); track $index) {
-            <li class="lantern" [class.lit]="lit" [style.--glow]="lanternColors[$index]">
-              <span class="sr-only"
-                >{{ t('lantern', { n: $index + 1 }) }}{{ lit ? ' ✓' : '' }}</span
-              >
+        <ul class="friends">
+          @for (friend of friends(); track friend.stage) {
+            <li
+              class="friend"
+              [class.is-here]="friend.here"
+              [class.is-next]="friend.stage === stage().stage"
+              [style.--glow]="friend.glow"
+            >
+              <app-animal-face [kind]="friend.kind" />
+              <span class="sr-only">{{ friend.text }}</span>
             </li>
           }
         </ul>
-        <p class="sr-only">{{ t('lanternHelp') }}</p>
+        <p class="sr-only">{{ t('friendHelp') }}</p>
       </ui-collection-row>
     </section>
   } @else if (round().complete) {
@@ -167,11 +171,12 @@
         @if (lanternAdded()) {
           <p class="lantern-line">
             <span
-              class="lantern lit"
+              class="friend is-here"
               aria-hidden="true"
               [style.--glow]="lanternColors[stage().stage - 1]"
-            ></span>
-            {{ t('lanternAdded') }}
+              ><app-animal-face [kind]="friend()"
+            /></span>
+            {{ t('friendCame', { name: animalName() }) }}
           </p>
         }
         <p class="outcome-help">
@@ -307,6 +312,18 @@
               [style.height.px]="rulerPx()"
             />
           }
+          @if (bodyRow(); as row) {
+            <app-bridge-body
+              class="body-row"
+              [class.is-away]="tellAway()"
+              [parts]="row.parts"
+              [ruler]="ruler()"
+              [step]="row.step"
+              [style.left.px]="row.left"
+              [style.top.px]="row.bottom - row.height"
+              [style.height.px]="row.height"
+            />
+          }
           @if (sign(); as board) {
             <p
               class="sign"
@@ -328,30 +345,32 @@
               <span class="sr-only">{{ t('pieceLabel') }}:</span>{{ chip.text }}
             </p>
           }
-          <div
-            class="cut-length"
-            [class.is-away]="locked()"
-            aria-hidden="true"
-            [style.left.px]="cutLength().left"
-            [style.width.px]="cutLength().width"
-            [style.top.px]="cutLength().top"
-            [style.height.px]="cutLength().height"
-          ></div>
-          <app-bridge-cut
-            class="cut"
-            [class.is-guided]="nextTap() === 'cut'"
-            [value]="round().cut"
-            (valueChange)="setCut($event)"
-            [span]="ruler().span"
-            [zero]="overlay().log.zero"
-            [step]="overlay().log.step"
-            [top]="overlay().log.logTop"
-            [bottom]="overlay().log.top"
-            [label]="t('cutLabel')"
-            [valueText]="lengthText(round().cut)"
-            [disabled]="locked()"
-            [golden]="golden()"
-          />
+          @if (!logs()) {
+            <div
+              class="cut-length"
+              [class.is-away]="locked()"
+              aria-hidden="true"
+              [style.left.px]="cutLength().left"
+              [style.width.px]="cutLength().width"
+              [style.top.px]="cutLength().top"
+              [style.height.px]="cutLength().height"
+            ></div>
+            <app-bridge-cut
+              class="cut"
+              [class.is-guided]="nextTap() === 'cut'"
+              [value]="round().cut"
+              (valueChange)="setCut($event)"
+              [span]="ruler().span"
+              [zero]="overlay().log.zero"
+              [step]="overlay().log.step"
+              [top]="overlay().log.logTop"
+              [bottom]="overlay().log.top"
+              [label]="t('cutLabel')"
+              [valueText]="lengthText(round().cut)"
+              [disabled]="locked()"
+              [golden]="golden()"
+            />
+          }
           @if (banner(); as banner) {
             <p class="banner" [class.gold]="banner === 'goldenBanner'" aria-hidden="true">
               {{ t(banner) }}
@@ -387,8 +406,22 @@
         @if (round().mended) {
           <div class="after-mend">
             <button type="button" class="button primary" (click)="next()">
-              {{ t('nextGap') }}<ui-icon kind="arrow" />
+              {{ t(finale() ? 'toLodge' : 'nextGap') }}<ui-icon kind="arrow" />
             </button>
+          </div>
+        } @else if (logs(); as logs) {
+          <div class="log-row" role="group" [attr.aria-label]="t('logsLabel')">
+            @for (choice of logs; track choice.text) {
+              <button
+                type="button"
+                class="pick-log"
+                [class.is-struck]="choice.struck"
+                [disabled]="locked() || choice.struck"
+                (click)="pickLog(choice.log)"
+              >
+                {{ choice.text }}
+              </button>
+            }
           </div>
         } @else {
           <div class="cut-row">

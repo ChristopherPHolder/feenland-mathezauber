@@ -1,9 +1,9 @@
 import { Component, computed, input } from '@angular/core';
-import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
+import { ANIMAL_LOOKS, AnimalKind } from './animals';
 
-/** A friend's flat face in its own colours, for the plates, the blankets and the collection. */
+/** An animal's flat face in its own colours, for plates, labels and collections. */
 @Component({
-  selector: 'app-picnic-face',
+  selector: 'app-animal-face',
   template: `<svg viewBox="0 0 40 40" aria-hidden="true">
     @switch (look().ears) {
       @case ('long') {
@@ -111,9 +111,9 @@ import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
     }
   `,
 })
-export class PicnicFace {
-  readonly kind = input.required<FriendKind>();
-  protected readonly look = computed(() => FRIEND_LOOKS[this.kind()]);
+export class AnimalFace {
+  readonly kind = input.required<AnimalKind>();
+  protected readonly look = computed(() => ANIMAL_LOOKS[this.kind()]);
   /** A panda's round ears are black outside too. */
   protected readonly earColour = computed(() =>
     this.kind() === 'panda' ? this.look().dark : this.look().fur,

@@ -10,7 +10,7 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
-import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
+import { ANIMAL_LOOKS, AnimalKind } from '../../animals/animals';
 
 export const paint = (color: string, extra: MeshStandardMaterialParameters = {}) =>
   new MeshStandardMaterial({ color, roughness: 0.8, ...extra });
@@ -77,10 +77,10 @@ export class Critter {
   private readonly phase: number;
 
   constructor(
-    readonly kind: FriendKind,
+    readonly kind: AnimalKind,
     seed = 0,
   ) {
-    const look = FRIEND_LOOKS[kind];
+    const look = ANIMAL_LOOKS[kind];
     this.phase = seed * 1.7;
     this.blinkAt = 1 + seed * 0.6;
     const fur = paint(look.fur, { roughness: 0.9 });

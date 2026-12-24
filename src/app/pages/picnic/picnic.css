@@ -92,12 +92,12 @@
   max-width: 360px;
 }
 /* The friends who joined, in the collection row under Start. */
-.friend-row app-picnic-face {
+.friend-row app-animal-face {
   width: 36px;
   height: 36px;
 }
 /* A friend still to come is a soft shadow, like the other games' empty slots. */
-.friend-row .away app-picnic-face {
+.friend-row .away app-animal-face {
   filter: brightness(0);
   opacity: 0.16;
 }
@@ -206,7 +206,7 @@
   font-weight: 600;
   color: var(--pink-deep);
 }
-.friend-line app-picnic-face {
+.friend-line app-animal-face {
   width: 40px;
   height: 40px;
 }
@@ -275,7 +275,7 @@
   .intro .start-dock {
     padding-top: 10px;
   }
-  .friend-row app-picnic-face {
+  .friend-row app-animal-face {
     width: 30px;
     height: 30px;
   }
