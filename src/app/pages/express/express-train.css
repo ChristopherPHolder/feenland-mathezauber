@@ -1,0 +1,280 @@
+/* What the page lays over the train: buttons, numbers, notes and signs. The buttons themselves
+   are see-through; the train and its passengers are in the scene below them. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+.car,
+.wait,
+.field,
+.plate,
+.hung,
+.notes {
+  position: absolute;
+  box-sizing: border-box;
+}
+.car,
+.wait {
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+.car:focus-visible,
+.wait:focus-visible,
+.field:focus-visible {
+  outline: 3px solid #1a4fa0;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 3px #fff;
+}
+.car[aria-disabled='true'],
+.wait[aria-disabled='true'] {
+  cursor: default;
+}
+@media (hover: hover) {
+  .car:not([aria-disabled='true']):hover,
+  .wait:not([aria-disabled='true']):hover {
+    background: #ffffff33;
+  }
+}
+/* "Tap here": the figures and wagons are drawn in the scene, so the frame around them says it. It
+   stands around all of them, with and without motion. */
+[data-guide='platform'] .wait,
+[data-guide='train'] .car {
+  border: 3px dashed #fff;
+  box-shadow: 0 0 0 2px #7d4b0080;
+}
+.is-picked {
+  border-color: #fff;
+  background: #ffe27a66;
+  box-shadow: 0 0 0 3px #7d4b00;
+}
+/* What is dragged along under the finger; in its place it is only in the scene. */
+.ghost,
+.ghost.tag {
+  display: none;
+}
+.is-drag-ghost {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.is-drag-ghost .ghost {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 84px);
+  height: fit-content;
+  filter: drop-shadow(0 5px 6px #0005);
+}
+.is-drag-ghost .ghost.tag {
+  display: grid;
+}
+
+/* A place's number, a hung sign and the child's own notes, on the side of a carriage */
+.plate,
+.hung,
+.notes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.plate {
+  color: #fff;
+  font-size: clamp(15px, 4.4cqi, 30px);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 0 3px #0009,
+    0 1px 2px #0008;
+}
+.tag {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border: 2px solid #7d4b00;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #3b2410;
+  font-size: clamp(12px, 3cqi, 21px);
+  font-weight: 700;
+  line-height: 1.02;
+  white-space: nowrap;
+}
+.wait .tag {
+  position: absolute;
+  inset: 12% 3% auto;
+  height: 64%;
+  min-height: 34px;
+  box-shadow: 0 4px 6px #0003;
+}
+.wait .tag::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7d4b00;
+}
+.wait.is-picked .tag {
+  background: #ffe27a;
+}
+.hung {
+  flex-direction: column;
+  scale: 1 1.12;
+}
+.notes {
+  gap: 2px;
+}
+.note {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 auto;
+  width: clamp(18px, 5cqi, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  color: #3b2410;
+  font-size: clamp(11px, 2.4cqi, 16px);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 1.5px #a5121f;
+}
+.note app-express-face {
+  width: 88%;
+}
+/* Crossed out: not here. */
+.note::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(-45deg, transparent 45%, #c1121f 45% 55%, transparent 55%);
+}
+.notes.many {
+  gap: 0;
+}
+.notes.many .note {
+  width: clamp(14px, 3.6cqi, 26px);
+  margin-inline: -1px;
+}
+
+.front {
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 9px 2px 4px;
+  border-radius: var(--radius-pill);
+  background: #7a3414;
+  color: #fff;
+  font-size: clamp(13px, 2.6cqi, 18px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.front svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentColor;
+}
+.front.right {
+  flex-direction: row-reverse;
+  padding: 2px 4px 2px 9px;
+}
+.front.right svg {
+  scale: -1 1;
+}
+.leave {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 14px 4px 10px;
+  border: 2px solid #7d4b00;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 10px #0003;
+}
+.leave svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #7d4b00;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The puzzle square: crates and signs carry their numbers */
+.field {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 3px dashed transparent;
+  border-radius: 10px;
+  background: none;
+  color: #3b2410;
+  font: inherit;
+  font-size: clamp(20px, 7.6cqi, 52px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.field:not(.is-crate) {
+  font-size: clamp(17px, 5.4cqi, 38px);
+}
+.field:not(.is-given) {
+  border-color: #7d4b00;
+  background: #ffffffb0;
+  color: #1a4fa0;
+}
+.field.is-given {
+  cursor: default;
+}
+/* Without 3D nothing else draws the crates and the sign boards. */
+.flat .field.is-given {
+  border: 2px solid #7d4b00;
+  background: #fffaf0;
+}
+.flat .field.is-crate.is-given {
+  background: #dca05c;
+}
+.field.is-active {
+  border-style: solid;
+  border-color: #1a4fa0;
+  background: #fff;
+  box-shadow: 0 0 0 3px #ffe27a;
+}
+/* A sign that does not fit yet wears a wavy line, not only another colour. */
+.field.is-flagged span {
+  text-decoration: underline wavy #c1121f 2px;
+  text-underline-offset: 4px;
+}
+.field.is-flagged {
+  border-style: solid;
+  border-color: #c1121f;
+  background: #fff;
+}
