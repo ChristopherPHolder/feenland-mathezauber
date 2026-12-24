@@ -247,7 +247,7 @@ export const calendarStages: readonly CalendarStage[] = [
     { kind: 'next', n: [1, 1] },
     { kind: 'next', n: [1, 1], back: true },
     { kind: 'sign' },
-    { kind: 'next', n: [1, 1], wrap: true },
+    { kind: 'next', n: [1, 1], wrap: true, again: { kind: 'next', n: [2, 3], wrap: true } },
     { kind: 'next', n: [2, 2] },
     { kind: 'sign' },
     { kind: 'next', n: [2, 3], wrap: true },

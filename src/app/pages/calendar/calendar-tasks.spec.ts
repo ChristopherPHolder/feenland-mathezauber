@@ -142,9 +142,9 @@ describe('the questions of the Calendar House', () => {
       for (let seed = 1; seed <= ROUNDS; seed++) {
         const random = seeded(seed * 7 + stage.stage);
         let guests = createGuests(stage, random);
-        guests = withComeback(stage, guests, seed % 6, random);
-        guests = withComeback(stage, guests, (seed + 1) % 6, random);
-        guests = withComeback(stage, guests, (seed + 2) % 6, random);
+        // Any two of the six come back; a third one does not.
+        for (const by of [0, 1 + (seed % 5), 1 + ((seed + 1) % 5)])
+          guests = withComeback(stage, guests, (Math.floor(seed / 5) + by) % 6, random);
         const keys = guests.tasks.map(({ key }) => key);
         expect(new Set(keys).size, `${stage.stage}/${seed}: ${keys.join('\n')}`).toBe(keys.length);
         expect(keys).toHaveLength(stage.orders.length + MAX_COMEBACKS);

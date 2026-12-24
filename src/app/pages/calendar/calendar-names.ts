@@ -122,6 +122,23 @@ export const monthName = (locale: Locale, month: Month): string => NAMES[locale]
 export const seasonName = (locale: Locale, season: Season): string => NAMES[locale].seasons[season];
 export const nthName = (locale: Locale, nth: number): string => NAMES[locale].nth[nth - 1]!;
 
+/**
+ * A season with its article, as it stands after "after" and "before": "nach dem Herbst",
+ * "tras el otoño", "après l’automne".
+ */
+const THE_SEASON: Readonly<Record<Locale, Readonly<Record<Season, string>>>> = {
+  en: NAMES.en.seasons,
+  de: {
+    spring: 'dem Frühling',
+    summer: 'dem Sommer',
+    autumn: 'dem Herbst',
+    winter: 'dem Winter',
+  },
+  es: { spring: 'la primavera', summer: 'el verano', autumn: 'el otoño', winter: 'el invierno' },
+  fr: { spring: 'le printemps', summer: 'l’été', autumn: 'l’automne', winter: 'l’hiver' },
+};
+export const theSeason = (locale: Locale, season: Season): string => THE_SEASON[locale][season];
+
 type DayAndMonth = Pick<CalendarDate, 'month' | 'day'>;
 
 /** "17 March", "17. März", "17 de marzo", "17 mars". Also a date that is in no calendar. */
