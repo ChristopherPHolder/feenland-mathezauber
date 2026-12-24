@@ -1,9 +1,11 @@
 import { midiToHz } from './notes';
+import { RecordedInstruments, type Recorded } from './recorded';
 
 /**
- * Every pitched sound the games make, synthesised so nothing downloads. Each instrument is a
- * small recipe of oscillators, filters and envelopes; the sounds go to whatever node the caller
- * passes (the engine's music or effects bus), so mixing, reverb and limiting happen once.
+ * The sounds of the games' effects. An instrument is played from recordings once those are loaded
+ * (`PLAYED_BY`), and until then by a small recipe of oscillators, filters and envelopes. The sounds
+ * go to whatever node the caller passes (the engine's music or effects bus), so mixing, reverb and
+ * limiting happen once.
  */
 export type Instrument =
   | 'marimba'
@@ -52,6 +54,54 @@ export type Drum =
   | 'conga'
   | 'anvil';
 
+/**
+ * Who plays a synthesised instrument once the recordings are there. `top` keeps effects out of the
+ * piercing octaves: higher notes come down an octave.
+ */
+const PLAYED_BY: Readonly<
+  Partial<Record<Instrument, { by: Recorded; volume?: number; top?: number }>>
+> = {
+  marimba: { by: 'marimba', top: 96 },
+  bell: { by: 'handchimes', volume: 0.8, top: 88 },
+  celesta: { by: 'handchimes', volume: 0.7, top: 91 },
+  musicbox: { by: 'handchimes', volume: 0.7, top: 91 },
+  glock: { by: 'handchimes', volume: 0.75, top: 89 },
+  kalimba: { by: 'marimba', top: 91 },
+  steelpan: { by: 'marimba', top: 91 },
+  harp: { by: 'harp', top: 93 },
+  pluck: { by: 'harp', top: 88 },
+  pizz: { by: 'harp', volume: 0.9, top: 84 },
+  clarinet: { by: 'clarinet', volume: 0.75, top: 86 },
+  synthlead: { by: 'clarinet', volume: 0.75, top: 84 },
+  flute: { by: 'clarinet', volume: 0.75, top: 86 },
+  whistle: { by: 'clarinet', volume: 0.75, top: 84 },
+  brass: { by: 'trumpet', volume: 0.7, top: 82 },
+  horn: { by: 'horn', volume: 0.75, top: 77 },
+};
+
+const HIT_BY: Readonly<Partial<Record<Drum, { by: Recorded; volume?: number }>>> = {
+  kick: { by: 'bassdrum' },
+  lowtom: { by: 'bassdrum', volume: 0.8 },
+  snare: { by: 'marchsnare', volume: 0.9 },
+  tambourine: { by: 'jingles', volume: 0.6 },
+  woodblock: { by: 'wood', volume: 0.9 },
+  crash: { by: 'cymbal', volume: 0.9 },
+  timpani: { by: 'timpano' },
+};
+
+/**
+ * What fanfares and effects are played with in every game. `GameMusic` loads it after the tune;
+ * until then, and where nothing can be loaded, the synthesised versions below play.
+ */
+export const EFFECT_PLAYERS: readonly Recorded[] = [
+  ...new Set([
+    ...Object.values(PLAYED_BY).map((player) => player.by),
+    ...Object.values(HIT_BY).map((player) => player.by),
+  ]),
+  'trombone',
+  'handclap',
+];
+
 /** Pan positions -1 (left) … 1 (right). */
 type Pan = number;
 
@@ -60,7 +110,12 @@ export class Synth {
   private noiseBuffer?: AudioBuffer;
   private readonly panners = new WeakMap<AudioNode, Map<number, StereoPannerNode>>();
 
-  constructor(private readonly context: BaseAudioContext) {}
+  /** The recorded instruments of the game music. */
+  readonly recorded: RecordedInstruments;
+
+  constructor(private readonly context: BaseAudioContext) {
+    this.recorded = new RecordedInstruments(context);
+  }
 
   /** Two seconds of white noise, made once and shared by every noisy sound. */
   get noise(): AudioBuffer {
@@ -87,6 +142,14 @@ export class Synth {
     const f = midiToHz(midi);
     const v = Math.max(0, Math.min(1.5, velocity));
     const dest = this.panned(out, pan);
+    const player = PLAYED_BY[instrument];
+    if (player) {
+      const pitch = player.top
+        ? midi - 12 * Math.max(0, Math.ceil((midi - player.top) / 12))
+        : midi;
+      if (this.recorded.note(player.by, dest, time, pitch, duration, v * (player.volume ?? 1)))
+        return;
+    }
     switch (instrument) {
       case 'marimba':
         this.partial(dest, time, f, 0.42 * v, 0.004, Math.min(0.9, 0.35 + duration), 'sine');
@@ -326,6 +389,8 @@ export class Synth {
   drum(kind: Drum, out: AudioNode, time: number, velocity = 1, pan: Pan = 0) {
     const v = Math.max(0, Math.min(1.5, velocity));
     const dest = this.panned(out, pan);
+    const player = HIT_BY[kind];
+    if (player && this.recorded.hit(player.by, dest, time, v * (player.volume ?? 1))) return;
     switch (kind) {
       case 'kick':
         this.sweep(dest, time, 150, 42, 0.13, 0.75 * v, 0.32);
