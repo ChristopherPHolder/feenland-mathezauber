@@ -307,6 +307,21 @@ const PROPS = {
     p.dome(INK, at(0, 0, 0.44), [0.15 * s, 0.4 * s, 0.05]);
   }),
   /** A string of festival beads on a pole. */
+  /** A smiling theatre mask on a gilded stand. */
+  mask: prop(1.2, (p, at, s, pick) => {
+    const c = pick(['#fff6e4', '#ffcf5c', '#ff9fb5']);
+    p.rod(GOLD, at(0, 0, 0), at(0, 0.55, 0), 0.05 * s).can(GOLD, at(0, 0.05, 0), 0.22 * s, 0.1 * s);
+    p.ball(c, at(0, 0.85, 0), [0.36 * s, 0.42 * s, 0.14 * s]);
+    for (const x of [-0.13, 0.13]) p.ball(INK, at(x, 0.94, 0.13), [0.07 * s, 0.05 * s, 0.03 * s]);
+    for (const [x, y] of [
+      [-0.16, 0.74],
+      [-0.08, 0.67],
+      [0, 0.65],
+      [0.08, 0.67],
+      [0.16, 0.74],
+    ] as const)
+      p.ball('#c93a55', at(x, y, 0.13), 0.045 * s);
+  }),
   beads: prop(1.3, (p, at, s) => {
     p.rod(WOOD, at(0, 0, 0), at(0, 1.25, 0), 0.05 * s);
     for (let bead = 0; bead < 5; bead++)

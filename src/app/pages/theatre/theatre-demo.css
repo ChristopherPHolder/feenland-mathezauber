@@ -1,0 +1,111 @@
+/* The film: the game's own flat stage over a strip of cards, with a finger that taps. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.film {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #7a1430;
+}
+.film-stage {
+  aspect-ratio: 1000 / 600;
+}
+.film-sum {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  translate: -50% -50%;
+  padding: 2cqi 5cqi;
+  border: 3px solid var(--gold-deep);
+  border-radius: 12px;
+  background: var(--parchment);
+  font-size: 9cqi;
+  font-weight: 700;
+}
+.film-strip {
+  position: relative;
+  display: flex;
+  height: 19cqi;
+  /* The front of the stage with its lamps, until there is something to choose. */
+  background:
+    radial-gradient(circle at 50% 34%, #fff3c0 0 1.5cqi, #ffd35c66 1.6cqi 3cqi, transparent 3.1cqi)
+      0 0 / 12.5cqi 100%,
+    linear-gradient(#d9a062 0 12%, #a5682f 12% 88%, #7f4d20 88%);
+}
+.film:not([data-strip='none']) .film-strip {
+  background: var(--cream);
+}
+.film-card {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  margin: 1.4cqi;
+  padding: 1cqi;
+  border: 2px solid #d8c3a0;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 5.6cqi;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.film-card.wide {
+  display: block;
+  align-content: center;
+  text-align: center;
+  font-size: 7cqi;
+}
+.film-card app-theatre-plan {
+  width: 100%;
+  max-height: 14cqi;
+}
+.film-card.chosen {
+  border-color: var(--success-strong);
+  background: #eaf8e4;
+}
+.finger {
+  position: absolute;
+  top: 52%;
+  width: 8cqi;
+  margin-left: -3cqi;
+  fill: #fff;
+  stroke: #2a1b14;
+  stroke-width: 1.8;
+}
+.film-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.film-caption {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    transition:
+      left 0.5s ease-in-out,
+      translate 0.2s ease 0.5s;
+  }
+  .finger.tapping {
+    translate: 0 -3cqi;
+  }
+  .film-card {
+    transition:
+      background 0.2s ease 0.55s,
+      border-color 0.2s ease 0.55s;
+  }
+}
+:host-context(.calm-motion) .finger,
+:host-context(.calm-motion) .film-card {
+  transition: none;
+}

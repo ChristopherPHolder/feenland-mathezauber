@@ -1,0 +1,470 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.position }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-theatre-demo [kind]="stage().demo" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+            <p class="example">{{ example() }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="theatre-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <circle class="pace-face" cx="16" cy="17" r="10.5" />
+            <path class="pace-face" d="M8 10L6.5 3.5L13 7.4M24 10l1.5-6.5L19 7.4" />
+            @switch (option.id) {
+              @case ('off') {
+                <path class="pace-line" d="M10.5 16q2-2.4 4 0M17.5 16q2-2.4 4 0M12 21q4 3.5 8 0" />
+              }
+              @case ('relaxed') {
+                <path class="pace-line" d="M12.5 15.5v1M19.5 15.5v1M12.5 21q3.5 2.5 7 0" />
+              }
+              @case ('normal') {
+                <path class="pace-line" d="M12.5 15v2M19.5 15v2M13 21.5h6" />
+              }
+              @default {
+                <path
+                  class="pace-line"
+                  d="M12.5 15v2M19.5 15v2M10 12l4 1.5M22 12l-4 1.5M13 22q3-2 6 0"
+                />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        [heading]="t('posterRow')"
+        [count]="t('posterProgress', { n: scores.posters(), total: total })"
+      >
+        <ul class="posters">
+          @for (stars of scores.wall(); track $index) {
+            <li>
+              <app-theatre-poster [stage]="$index + 1" [stars]="stars" />
+              <span class="sr-only"
+                >{{ t('poster', { n: $index + 1 }) }}{{ stars === 3 ? ', ' + t('posterGold') : ''
+                }}{{ stars ? ' ✓' : '' }}</span
+              >
+            </li>
+          }
+        </ul>
+        <p class="sr-only">{{ t('posterHelp') }}</p>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="programme">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <h3 class="sr-only">{{ t('programme') }}</h3>
+        <ol class="acts">
+          @for (row of programme(); track $index) {
+            <li [style.--i]="$index">
+              <span class="act-sum">{{ row.text }}</span>
+              @if (row.back; as back) {
+                <span class="back" [class.won]="back.won">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+                  </svg>
+                  <span class="sr-only">{{ t('comebackMark') }}:</span>{{ back.text }}
+                </span>
+              }
+              <span class="tick" [class.first]="row.clean" aria-hidden="true">{{
+                row.clean ? '★' : '✓'
+              }}</span>
+              @if (row.clean) {
+                <span class="sr-only">{{ t(row.first ? 'firstMark' : 'wonBack') }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ round().results.length }}</strong
+            ><span>{{ t('tileStories') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li [style.--i]="3">
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+        </ul>
+        @if (newPoster(); as poster) {
+          <p class="poster-line">
+            <app-theatre-poster [stage]="stage().stage" [stars]="stars()" />
+            {{ t(poster === 'new' ? 'posterNew' : 'posterGilded') }}
+          </p>
+        }
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('playAgain') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="ended()"
+      [boosted]="golden()"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="slots"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: slots().length })"
+      >
+        @for (slot of slots(); track slot.key) {
+          <li
+            class="slot"
+            [class.done]="slot.index < round().results.length"
+            [class.current]="slot.index === round().index"
+            [class.finale]="slot.finale"
+            [class.comeback]="slot.comeback"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (slot.comeback) {
+                <path class="back-icon" d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+              } @else if (slot.finale) {
+                <path
+                  class="mask"
+                  d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"
+                />
+              } @else {
+                <path class="mask" d="M4 5q8-3 16 0v7q-1 7-8 9q-7-2-8-9z" />
+                <path
+                  class="mask-line"
+                  d="M7.5 10q1.5-1.8 3 0M13.5 10q1.5-1.8 3 0M8.5 14q3.5 3 7 0"
+                />
+              }
+            </svg>
+          </li>
+        }
+      </ol>
+      @if (golden()) {
+        <p class="golden-chip">
+          <span class="chip-long">{{ t('golden') }}</span
+          ><span class="chip-short" aria-hidden="true">×2</span>
+        </p>
+      }
+      @if (timed() && patienceTotal() && !ended()) {
+        <div
+          class="patience-chip"
+          [class.urgent]="!round().restless && secondsLeft() <= 6"
+          [class.over]="round().restless"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().restless ? 0 : patienceShare() * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('patience') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            round().restless ? '0' : t('secondsLeft', { n: secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div class="play-area" [attr.data-step]="acting() === null ? round().step : 'watch'">
+      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+        <div class="board" [class.golden]="golden()">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+            <app-theatre-scene [frame]="frame()" />
+          </app-three-stage>
+          @if (round().step === 'card') {
+            <p class="sum-poster">{{ sumText() }}</p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="
+                reward.kind === 'finale' ? 'big' : reward.kind === 'golden' ? 'golden' : 'plain'
+              "
+              [cheer]="reward.cheer"
+              [badges]="reward.tags"
+              [points]="reward.points"
+              [wait]="sceneReady() ? 1 : 0.6"
+            />
+          } @else if (banner(); as banner) {
+            <p class="banner" [class.gold]="banner === 'goldenBanner'" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+        </div>
+      </section>
+      <div class="controls" [attr.data-guide]="nextTap()">
+        <div class="says">
+          <p class="story-count">
+            {{
+              finale()
+                ? t('finaleLine')
+                : comeback()
+                  ? t('comebackLead')
+                  : t('storyCount', { n: round().index + 1, total: round().stories.length })
+            }}
+          </p>
+          @if (round().step !== 'card') {
+            <div class="tale">
+              @for (line of text().lines; track $index) {
+                <p
+                  class="tale-line"
+                  [class.now]="actedLine() === $index"
+                  [class.later]="actedLine() !== null && actedLine()! < $index"
+                >
+                  {{ line }}
+                </p>
+              }
+              @if (ended()) {
+                <p class="tale-line ending">{{ text().ending }}</p>
+              } @else if (acting() === null && round().step !== 'answer') {
+                <p class="tale-line asked">{{ text().question }}</p>
+              }
+            </div>
+          }
+          @if (acting() === null) {
+            @if (!ended()) {
+              <p class="question">{{ question() }}</p>
+            }
+            <p class="status" role="status" aria-live="polite">{{ statusText() }}</p>
+          }
+          @if (hintText(); as hint) {
+            <div class="hint" role="alert">
+              <p>
+                <strong>{{ t('hintLead') }}</strong> {{ hint }}
+              </p>
+            </div>
+          }
+        </div>
+        <div class="work">
+          @if (acting() !== null) {
+            <button type="button" class="button secondary skip" (click)="skip()">
+              {{ t('skip') }}<ui-icon kind="arrow" />
+            </button>
+          } @else {
+            @switch (round().step) {
+              @case ('card') {
+                <ul class="cards story-cards">
+                  @for (card of storyCards(); track card.index) {
+                    <li>
+                      <button
+                        type="button"
+                        class="card story-card"
+                        [class.tried]="card.tried"
+                        [attr.aria-disabled]="card.tried"
+                        (click)="pickCard(card.told)"
+                      >
+                        <app-theatre-scene
+                          class="card-scene"
+                          [frame]="card.frame"
+                          [bare]="true"
+                          [still]="true"
+                        />
+                        <span class="card-lines">
+                          @for (line of card.lines.lines; track $index) {
+                            <span>{{ line }}</span>
+                          }
+                          <span class="card-ask">{{ card.lines.question }}</span>
+                        </span>
+                        @if (card.tried) {
+                          <span class="sr-only">({{ t('tried') }})</span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @case ('plan') {
+                <ul class="cards plan-cards" [style.--n]="planCards().length">
+                  @for (card of planCards(); track card.plan) {
+                    <li>
+                      <button
+                        type="button"
+                        class="card plan-card"
+                        [class.tried]="card.tried"
+                        [attr.aria-disabled]="card.tried"
+                        (click)="pickPlan(card.plan)"
+                      >
+                        <app-theatre-plan [plan]="card.plan" />
+                        <span class="card-name">{{ card.name }}</span>
+                        @if (card.tried) {
+                          <span class="sr-only">({{ t('tried') }})</span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @case ('sum') {
+                @if (strips(); as rows) {
+                  <app-theatre-strips class="strips" [rows]="rows" />
+                }
+                <ul class="cards sum-cards" [style.--n]="sumCards().length">
+                  @for (card of sumCards(); track card.key) {
+                    <li>
+                      <button
+                        type="button"
+                        class="card sum-card"
+                        [class.tried]="card.tried"
+                        [attr.aria-disabled]="card.tried"
+                        (click)="pickSum(card.sum)"
+                      >
+                        {{ card.text }}
+                        @if (card.tried) {
+                          <span class="sr-only">({{ t('tried') }})</span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              @case ('answer') {
+                <p class="answer-line" aria-hidden="true">
+                  {{ sumText() }} =
+                  <span class="answer-box" [class.off]="round().off !== null">{{
+                    round().typed || round().off || '?'
+                  }}</span>
+                </p>
+                <ui-number-pad
+                  class="pad"
+                  [value]="round().typed"
+                  [answerLabel]="t('answerLabel')"
+                  [padLabel]="t('padLabel')"
+                  [deleteLabel]="t('delete')"
+                  [okLabel]="t('ok')"
+                  (digit)="digit($event)"
+                  (erase)="erase()"
+                  (submit)="submit()"
+                />
+              }
+              @case ('ending') {
+                <p class="answer-line">
+                  {{ sumText() }} = <b>{{ story().answer }}</b>
+                </p>
+                <button type="button" class="button primary next" (click)="next()">
+                  {{ t(finale() ? 'lastBow' : 'nextStory') }}<ui-icon kind="arrow" />
+                </button>
+              }
+            }
+            @if (round().step !== 'card' && !ended()) {
+              <button type="button" class="replay" (click)="watchAgain()">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+                </svg>
+                {{ t('again') }}
+              </button>
+            }
+          }
+        </div>
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-theatre-demo [kind]="stage().demo" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

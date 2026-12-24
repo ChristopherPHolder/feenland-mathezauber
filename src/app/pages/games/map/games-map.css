@@ -1,4 +1,6 @@
 .spots {
+  /* The picked name lies over the others, never over the panel. */
+  isolation: isolate;
   overflow: clip;
   touch-action: none;
   cursor: grab;

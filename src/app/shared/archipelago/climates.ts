@@ -303,6 +303,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#19b5dc',
     plants: ['parasol', 'palm', 'luggage', 'palm', 'parasol'],
   },
+  /** A theatre in the park. */
+  'story-theatre': {
+    grass: '#86c89a',
+    lip: '#c93a55',
+    earth: '#8a5a4a',
+    sand: '#f7e6cf',
+    path: '#f7dcc0',
+    shallow: '#ffd9d2',
+    deep: '#c4587a',
+    plants: ['mask', 'blossom', 'lamp', 'mask', 'tulip'],
+  },
   /** A page from an exercise book. */
   book: {
     grass: '#fbfaf2',

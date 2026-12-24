@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 293 selectable levels across twenty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 314 selectable levels across twenty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -41,6 +41,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds or 9 mixed turns, up to 2 again   | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min            |
 | Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)     | 7–9 × 15–30 s ≈ 2–4.5 min                                   |
 | The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again      | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)      |
+| The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again         | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
 | Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)  | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -329,6 +330,23 @@ The first game about patterns (issue #619). A turn is a `Task` (`weaver-tasks.ts
 The wrong answers are the slips children make, and `slipOf` gives each its own line: the same bead again, starting the piece over where the ribbon stops, a mirror read as a copy, a staircase that stays the same height, one jump miscounted, "twice as many steps is twice as many tiles", and the bead right after the ribbon when place 10 was asked. For the stamp, a piece twice as long as needed also weaves the ribbon, so it is no mistake: `judgePiece` says `twice` and the child is asked for a smaller one. A stamp that does not fit is laid along the ribbon for a moment and the beads that clash wobble; nothing marks the right length.
 
 A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points.
+
+### The Story Theatre: 14 levels (`pages/theatre/theatre-rounds.ts`)
+
+| Topic             | Levels, easiest first                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Together and away | all together to 10 · some go away: how many are left, how many went · stories to 20 · what was there before (start unknown)      |
+| How many more?    | who has more, to 10 · more or fewer to 20, also turned round ("that is 5 more than Mila has") · big numbers to 100               |
+| Groups            | the same for everyone · sharing out, by people and by plates · plus or times, the same two numbers in two stories                |
+| The big show      | two things happen 9 + 4 − 3 · one number too many · find the story for a sum · the grand premiere (all kinds, needs three stars) |
+
+The first game about word problems (issue #632). A story is a `Play` (`theatre-plays.ts`: who, what, where and its `shape`) with its numbers. The shapes follow the types research on word problems uses ([Carpenter and Moser 1984](https://doi.org/10.2307/748348)): join and part-whole, take away, change unknown (`gone`, `came`), start unknown (`beforeAway`, `beforeJoin`), compare with the difference, the bigger or the smaller amount unknown (`diff`, `more`, `less`), equal groups, and both ways of dividing (`sharing`, `pack`). Start-unknown and turned-round compare stories are the hardest and get their own levels. The child says what happens before choosing a sum, because the sign can be the opposite of the word: in "Kiko took 3 away, 4 are left" things go away and the sum is plus.
+
+The wrong sums (`sumsFor`) are the slips children make: the other signs on the same two numbers, the numbers the wrong way round (3 − 8) and, with a spare number, the sums that use it. The set is the same whatever happens in the story, so the cards never give it away. No story has a 1 in it (every noun stays a plural), no plus or minus story contains its own answer, and `theatre-rounds.spec.ts` acts out thousands of seeded stories by plain counting and checks each against its sum, its one right card and the level's range. Whole sentences are written per play and per language (`theatre-stories-<locale>.ts`); nothing is glued together from nouns.
+
+What the puppets do is a script (`theatre-script.ts`): a list of tableaux with the place of every puppet, thing, board and cloth. The 3D stage, the flat stage, the film and the story cards all draw the same tableaux, and the spec counts what a child can see: every number needed hangs on a board, what nobody knows is under the cloth, and at the end the right amount stands there. More than 20 things in one place become a full basket with its number.
+
+A show is five stories in any order and the grand finale (`SCENES` 6), which pays double. A story that took more than one try brings another one of the same shape back before the finale (`withComeback`, `MAX_COMEBACKS` 2), and a second chance won counts for the story it stands for: three stars for five of six, two for three. The skill report leaves second chances out. A first try at a plain sum goes into the memory of facts, but the stories choose their own numbers and never draw due facts. The audience's patience (`THEATRE_PACES`: 70, 45 or 28 s, a quarter more for two steps, a spare number or numbers over 20) runs only once the story has been acted and only carries off the bonus of 15 points.
 
 ### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
 

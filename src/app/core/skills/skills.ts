@@ -24,6 +24,7 @@ export const SKILL_IDS = [
   'times',
   'share',
   'mixed',
+  'stories',
   'money',
   'time',
   'length',
@@ -58,6 +59,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'geometry-towers': 'shapes',
   geometry: 'shapes',
   memory: 'memory',
+  'word-problems': 'stories',
   // The castle's campaign: its numbers go to 10, 30 or 100, whatever the child chose.
   'make-ten': 'mixed',
   measurement: { length: 'length', weight: 'weight', equality: 'weight' },

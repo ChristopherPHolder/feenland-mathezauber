@@ -268,7 +268,10 @@ export class GamesMap {
           ? Math.max(24, Math.min(46, box.width / 12.6, box.height / 9.5))
           : Math.max(13.5, Math.min(27, Math.sqrt(box.width * box.height) / 30));
         this.view.setSize(box.fullWidth, box.fullHeight);
-        this.view.setMap(boundsOf(islands, layout ? -1 : -3.5), base);
+        const bounds = boundsOf(islands, layout ? -1 : -3.5);
+        // The front row's names lie before their islands: let the camera come all the way down.
+        const front = layout ? bounds.maxZ : boundsOf(islands, 0.5).maxZ;
+        this.view.setMap({ ...bounds, maxZ: front }, base);
         const now = framed === undefined || this.calm() || !this.stage().ready();
         this.view.setClear(box.offsetX, box.offsetY, now);
         if (framed !== id) {
