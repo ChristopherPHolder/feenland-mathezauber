@@ -63,6 +63,12 @@ describe('account storage', () => {
     ]);
   });
 
+  it('never sends what a player keeps for this device only', () => {
+    localStorage.setItem('feenland.this-device.calendar-days.v1', '{}');
+    const scanned = scanChanges(localStorage, newAccountRecord('kid-1', 't'), 100);
+    expect(scanned.changed).toEqual({});
+  });
+
   it('keeps the time a change was first seen until the save changes again', () => {
     localStorage.setItem('feenland.progress', 'a');
     const first = scanChanges(localStorage, newAccountRecord('kid-1', 't'), 100);

@@ -9,6 +9,7 @@ import {
   type LengthUnit,
   RULERS,
 } from '../../pages/bridge/bridge-levels';
+import { calendarStage, createGuests, type TaskKind } from '../../pages/calendar/calendar-tasks';
 import { clockStage, createRound as clockRound } from '../../pages/clock/clock-levels';
 import { comparisonStage, createComparisonRound } from '../../pages/crocodile/comparison';
 import { duelSprite } from '../../pages/dragon-duel/duel';
@@ -101,6 +102,31 @@ function bookMinutes(page: number): readonly number[] {
   if (page < 131) return [0, 30];
   return [0, 15, 30, 45];
 }
+
+/** From which page the book asks this on a calendar; the seasons and going on into the next
+ * month are not in it. */
+const CALENDAR_PAGES: Readonly<Partial<Record<TaskKind, number>>> = {
+  next: 126,
+  sign: 126,
+  long: 126,
+  withDays: 126,
+  shortest: 126,
+  door: 126,
+  weekday: 126,
+  near: 127,
+  nearBack: 127,
+  days: 127,
+  nth: 127,
+  place: 127,
+  after: 127,
+  sleeps: 127,
+  fake: 127,
+  monthEnd: 127,
+  weeks: 176,
+  nthDay: 176,
+  weekLater: 176,
+  lastDay: 176,
+};
 
 const euros = (cents: number) => cents / 100;
 
@@ -375,6 +401,18 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
     }
     return { asks: [], problems };
   }
+  const calendar = calendarStage(levelId);
+  if (calendar) {
+    const { tasks } = createGuests(calendar, random);
+    return {
+      asks: [],
+      problems: tasks.flatMap(({ kind }) => {
+        const from = CALENDAR_PAGES[kind];
+        if (from === undefined) return [`${kind} is not in the book`];
+        return from > page ? [`${kind} before page ${from}`] : [];
+      }),
+    };
+  }
   const star = starStage(levelId);
   if (star)
     return sums(
@@ -610,6 +648,13 @@ describe('the knowledge checks', () => {
     expect(problemsAt('clock-3', 130).length).toBeGreaterThan(0);
     expect(problemsAt('clock-2', 129).length).toBeGreaterThan(0);
     expect(problemsAt('clock-5', 203).length).toBeGreaterThan(0);
+  });
+
+  it('catch calendar questions before their page, and those the book does not ask', () => {
+    expect(problemsAt('calendar-5', 126)).toContain('nth before page 127');
+    expect(problemsAt('calendar-3', 127)).toEqual(['weeks before page 176']);
+    for (const level of [6, 12, 14])
+      expect(problemsAt(`calendar-${level}`, 203).length).toBeGreaterThan(0);
   });
 
   it('catch grams, which the book does not use', () => {

@@ -1,14 +1,14 @@
 import { Group } from 'three';
 import { animal, eye } from '../../shared/archipelago/figures';
 import type { Kit } from '../../shared/three/toy-kit';
-import { PostParts } from './post-parts';
+import { SoftParts } from '../../shared/archipelago/soft-parts';
 import type { Villager } from './post-village';
 
 /** How big a villager is: about as high as a door, with room for ears. */
 const SIZE = 0.44;
 
 /** The eight villagers, facing the child, with their feet on the ground. */
-const FIGURES: Readonly<Record<Villager, (p: PostParts, s: number) => void>> = {
+const FIGURES: Readonly<Record<Villager, (p: SoftParts, s: number) => void>> = {
   bear: (p, s) => {
     animal(p, 0, 0, 0, s * 1.1, { coat: '#9a6238', belly: '#e8c39c', ears: 'round' });
     p.block('#d8433b', [0, 0.86 * s, 0.1 * s], [0.74 * s, 0.14 * s, 0.72 * s], undefined, 0.03);
@@ -110,7 +110,7 @@ const FIGURES: Readonly<Record<Villager, (p: PostParts, s: number) => void>> = {
 export function buildVillager(kit: Kit, who: Villager): Group {
   const root = new Group();
   const mesh = kit.bake(`villager-${who}`, () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     FIGURES[who](p, SIZE);
     return p.group;
   });

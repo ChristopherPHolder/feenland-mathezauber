@@ -31,6 +31,7 @@ export type ThemeName =
   | 'theatre'
   | 'fair'
   | 'post'
+  | 'calendar'
   | 'pasture';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
@@ -869,6 +870,38 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
     arp: { instrument: 'glock', pattern: '0.2.1.3.', register: 76, volume: 0.28, pan: 0.25 },
     drums: { kick: 'x...x...', brush: '..x...x.', woodblock: 'x.xxx.xx' },
     fill: { kick: 'x...x.x.', brush: '..x.xxxx' },
+  },
+
+  // The Calendar House has a music box for a clock: a waltz in A that turns like a wheel, with a
+  // woodblock ticking under it and a clarinet that yawns through the second round.
+  calendar: {
+    bpm: 138,
+    volume: 1.3,
+    stepsPerBar: 6,
+    stepsPerBeat: 2,
+    tonic: 69,
+    sections: [
+      {
+        chords: 'A | E7 | A | D | A | F#m | Bm E7 | A',
+        melody:
+          'E5:2 A5:2 C#6:2 | B5:3 G#5 E5:2 | C#5:2 E5:2 A5:2 | F#5:4 E5 D5 | ' +
+          'C#5:2 E5 A5 C#6:2 | A5:3 F#5 C#5:2 | D5:2 F#5 G#5:2 B5 | A5:4 r:2',
+      },
+      {
+        chords: 'D | A | E7 | A | D | A | B7 | E7',
+        melody:
+          'F#5 G#5 A5 F#5 D5:2 | E5 F#5 E5 C#5 A4:2 | G#4 B4 D5 F#5 E5:2 | C#5:4 E5:2 | ' +
+          'F#5 G#5 A5 B5 A5:2 | C#6:2 A5 E5:3 | D#5:2 F#5:2 A5:2 | G#5:4 E5:2',
+      },
+    ],
+    form: [0, 1, 0],
+    lead: { instrument: 'celesta', volume: 1.15 },
+    leadAlt: { instrument: 'clarinet', volume: 1 },
+    bass: { instrument: 'pluckbass', pattern: 'R.....', register: 38 },
+    comp: { instrument: 'pluck', pattern: '..x.x.', register: 62, volume: 0.42, pan: 0.25 },
+    arp: { instrument: 'harp', pattern: '012321', register: 69, volume: 0.4, pan: -0.3 },
+    drums: { woodblock: 'x.g.g.', triangle: 'x.....' },
+    fill: { woodblock: 'x.xxx.', triangle: 'x.....' },
   },
 
   // A morning on the hill, F major: a wooden flute skips along over a plucked guitar, and a
