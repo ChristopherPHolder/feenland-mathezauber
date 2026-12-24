@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { routes } from '../../app.routes';
 import { suggestedGame } from '../../core/schoolbook/lesson-games';
-import { lessonKnowledge, playableLessons } from '../../core/schoolbook/schoolbook';
+import { lessonKnowledge } from '../../core/schoolbook/lesson-plans';
 import { beyond } from '../../core/schoolbook/statement';
-import { lessonById } from '../../core/schoolbook/syllabus';
+import { lessonById, lessons } from '../../core/schoolbook/syllabus';
 import { openRoute } from '../../testing/route-harness';
 import { of } from 'rxjs';
 import { vi } from 'vite-plus/test';
@@ -907,7 +907,7 @@ describe('Unicorn race lesson route', () => {
   });
   it('links the book cards of lessons that suggest the race', { timeout: 20_000 }, async () => {
     const h = await openRoute('/book');
-    const racing = playableLessons.filter((lesson) => suggestedGame(lesson.id) === 'race');
+    const racing = lessons.filter((lesson) => suggestedGame(lesson.id) === 'race');
     expect(racing.length).toBeGreaterThan(10);
     // One pass over the page's links: a selector per lesson is slow on a page of 500 cards.
     const links = new Map(

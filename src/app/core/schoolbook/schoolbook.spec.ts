@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Random } from './formats';
-import {
-  lessonKnowledge,
-  lessonPlan,
-  lessonRound,
-  LESSON_QUESTIONS,
-  playableLessons,
-} from './schoolbook';
-import { lessonSteps } from './step-registry';
+import { lessonKnowledge, lessonPlan, lessonRound, LESSON_QUESTIONS } from './lesson-plans';
+import { lessonSteps } from './step-list';
 import { beyond, isTrue, solutions } from './statement';
 import { bookLessonList, firstPage, lastPage, lessons } from './syllabus';
 import { locales } from '../messages';
@@ -52,8 +46,14 @@ describe('the Zahlenreise 2 syllabus', () => {
     for (const lesson of bookLessonList) expect(lesson.id).toBe(`zr2-${lesson.page}`);
   });
 
+  it('has questions for every lesson and practice level', () => {
+    expect(lessons.filter((lesson) => !lessonPlan(lesson.id)).map((lesson) => lesson.id)).toEqual(
+      [],
+    );
+  });
+
   it('has five levels for every lesson of the book', () => {
-    expect(playableLessons.length).toBeGreaterThanOrEqual(5 * bookLessonList.length);
+    expect(lessons.length).toBeGreaterThanOrEqual(5 * bookLessonList.length);
   });
 
   it('numbers each lesson’s practice levels from 1, in book order, before the lesson', () => {
@@ -96,58 +96,55 @@ describe('the Zahlenreise 2 syllabus', () => {
 
 // Every playable lesson is checked the same way: many questions, each one true, with exactly one
 // answer, and asking nothing the class has not learnt by the lesson's page.
-describe.each(playableLessons.map((lesson) => [lesson.id, lesson] as const))(
-  'lesson %s',
-  (id, lesson) => {
-    const plan = lessonPlan(id)!;
-    const known = lessonKnowledge(lesson);
-    const random = seeded(lesson.page * 7919);
-    const drawn = plan.formats.map((entry) => {
-      const texts = new Map<string, number>();
-      for (let i = 0; i < 400; i++) {
-        const question = entry.make(random);
-        if (question) texts.set(question.text, question.answer);
+describe.each(lessons.map((lesson) => [lesson.id, lesson] as const))('lesson %s', (id, lesson) => {
+  const plan = lessonPlan(id)!;
+  const known = lessonKnowledge(lesson);
+  const random = seeded(lesson.page * 7919);
+  const drawn = plan.formats.map((entry) => {
+    const texts = new Map<string, number>();
+    for (let i = 0; i < 400; i++) {
+      const question = entry.make(random);
+      if (question) texts.set(question.text, question.answer);
+    }
+    return texts;
+  });
+
+  it('can ask every one of its kinds of question', () => {
+    drawn.forEach((texts, index) => expect(texts.size, `format ${index}`).toBeGreaterThan(0));
+  });
+
+  it('asks only true questions with a whole-number answer', () => {
+    for (const texts of drawn)
+      for (const [text, answer] of texts) {
+        expect(Number.isInteger(answer) && answer >= 0, `${text} → ${answer}`).toBe(true);
+        expect(isTrue(text, answer), `${text} → ${answer}`).toBe(true);
       }
-      return texts;
-    });
+  });
 
-    it('can ask every one of its kinds of question', () => {
-      drawn.forEach((texts, index) => expect(texts.size, `format ${index}`).toBeGreaterThan(0));
-    });
+  it('asks only what the class has learnt by this page', () => {
+    for (const texts of drawn)
+      for (const [text, answer] of texts)
+        expect(beyond(text, answer, known), `${text} → ${answer}`).toEqual([]);
+  });
 
-    it('asks only true questions with a whole-number answer', () => {
-      for (const texts of drawn)
-        for (const [text, answer] of texts) {
-          expect(Number.isInteger(answer) && answer >= 0, `${text} → ${answer}`).toBe(true);
-          expect(isTrue(text, answer), `${text} → ${answer}`).toBe(true);
-        }
-    });
+  it('has exactly one right answer', () => {
+    const limit = Math.max(100, known.max);
+    for (const texts of drawn)
+      for (const [text, answer] of [...texts].slice(0, 25))
+        expect(solutions(text, limit), text).toEqual([answer]);
+  });
 
-    it('asks only what the class has learnt by this page', () => {
-      for (const texts of drawn)
-        for (const [text, answer] of texts)
-          expect(beyond(text, answer, known), `${text} → ${answer}`).toEqual([]);
-    });
+  it(`has at least ${plan.distinct} different questions`, () => {
+    const all = new Set(drawn.flatMap((texts) => [...texts.keys()]));
+    expect(all.size).toBeGreaterThanOrEqual(plan.distinct);
+    if (lesson.lesson) expect(plan.distinct).toBeGreaterThanOrEqual(STEP_DISTINCT);
+  });
 
-    it('has exactly one right answer', () => {
-      const limit = Math.max(100, known.max);
-      for (const texts of drawn)
-        for (const [text, answer] of [...texts].slice(0, 25))
-          expect(solutions(text, limit), text).toEqual([answer]);
-    });
-
-    it(`has at least ${plan.distinct} different questions`, () => {
-      const all = new Set(drawn.flatMap((texts) => [...texts.keys()]));
-      expect(all.size).toBeGreaterThanOrEqual(plan.distinct);
-      if (lesson.lesson) expect(plan.distinct).toBeGreaterThanOrEqual(STEP_DISTINCT);
-    });
-
-    it('fills a battle with different questions at every difficulty', () => {
-      for (const difficulty of ['easy', 'medium', 'hard'] as const) {
-        const round = lessonRound(id, difficulty, seeded(lesson.page + difficulty.length));
-        expect(round).toHaveLength(LESSON_QUESTIONS);
-        expect(new Set(round.map((question) => question.text)).size).toBe(LESSON_QUESTIONS);
-      }
-    });
-  },
-);
+  it('fills a battle with different questions at every difficulty', () => {
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      const round = lessonRound(id, difficulty, seeded(lesson.page + difficulty.length));
+      expect(round).toHaveLength(LESSON_QUESTIONS);
+      expect(new Set(round.map((question) => question.text)).size).toBe(LESSON_QUESTIONS);
+    }
+  });
+});

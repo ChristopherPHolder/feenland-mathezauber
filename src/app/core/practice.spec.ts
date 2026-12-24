@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-  createRound,
   HALF_OF,
   localQuestion,
   practiceConfig,
@@ -8,6 +7,7 @@ import {
   questionPool,
   STAGE_QUESTIONS,
 } from './practice';
+import { createRound } from './practice-round';
 const stage = (key: number) => practiceConfig(`practice-30-${key}`)!;
 describe('practice progression', () => {
   it('offers forty selectable stages with valid equations at every difficulty', () => {

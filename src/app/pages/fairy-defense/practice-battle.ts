@@ -1,11 +1,11 @@
 import {
-  createRound,
   Difficulty,
   PracticeConfig,
   questionPool,
   Question,
   STAGE_QUESTIONS,
 } from '../../core/practice';
+import { createRound } from '../../core/practice-round';
 import { factKey } from '../../core/facts/fact-key';
 import type { Battle } from './battle';
 import { shuffle, spellChoices } from './spell-choices';

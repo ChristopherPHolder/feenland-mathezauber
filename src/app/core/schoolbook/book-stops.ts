@@ -1,8 +1,7 @@
 import { findLevel, World } from '../catalog';
 import { chapterLinks, wallLevelOf } from './book-links';
 import { lessonGameLink, suggestedGame } from './lesson-games';
-import { playableLessons } from './schoolbook';
-import { firstPage } from './syllabus';
+import { firstPage, lessons } from './syllabus';
 
 /** Ten chapters, each ending with a Mathe-Check, and "Fit für die 3. Klasse". */
 const BOOK_CHAPTERS = 11;
@@ -39,7 +38,7 @@ export function bookChapters(catalog: readonly World[]): ReadonlyMap<number, rea
     stops.push(stop);
     chapters.set(stop.chapter, stops);
   };
-  for (const lesson of playableLessons)
+  for (const lesson of lessons)
     add({
       id: lesson.id,
       chapter: lesson.chapter,

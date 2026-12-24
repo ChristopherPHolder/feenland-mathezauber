@@ -38,7 +38,7 @@ Rules for plans:
 - A question has one answer. `0 × □ = 0` has eleven and fails the spec.
 - Mathe-Check lessons mix the chapter's formats.
 
-Practice levels live in `chapters/chapter-NN-steps.ts` (`LessonStep` in `steps.ts`): an id, the pages, an example, a title in all four languages (German in the book's words: Malreihe, Nachbaraufgaben, Schlüsselaufgaben, …) and a plan. A plan mostly reuses its lesson's formats and adds the book's exercises the lesson plan has no format for, with a comment naming the page and exercise. It asks what its lesson may ask, unless its plan narrows that to its own page. The specs also check that every lesson's practice levels are numbered from 1 in book order and sit just before it, that they stay inside the chapter's pages, and that there are five levels for every lesson of the book. On the book page a lesson's card is filed at its last page (`Lesson.bookPage`), so it comes after its practice levels and the other games' levels for the same pages.
+A practice level has three parts, joined by its id: its row in `step-list.ts` (the pages and an example), its name in `core/messages/steps-<language>.ts` (German in the book's words: Malreihe, Nachbaraufgaben, Schlüsselaufgaben, …) and its plan in `chapters/chapter-NN-steps.ts`. The specs name any level that misses one of them. A plan mostly reuses its lesson's formats and adds the book's exercises the lesson plan has no format for, with a comment naming the page and exercise. It asks what its lesson may ask, unless its plan narrows that to its own page. The specs also check that every lesson's practice levels are numbered from 1 in book order and sit just before it, that they stay inside the chapter's pages, and that there are five levels for every lesson of the book. On the book page a lesson's card is filed at its last page (`Lesson.bookPage`), so it comes after its practice levels and the other games' levels for the same pages.
 
 ## Lesson map
 
@@ -55,6 +55,10 @@ Practice levels live in `chapters/chapter-NN-steps.ts` (`LessonStep` in `steps.t
 | 9 · p. 166–180             | Zehnerunterschreitung (166–167) · gemischte Zehner mit Überschreitung (168–169) · Unterschied (170–171) · Malreihe 9 (174–175) · Malreihe 7 (176) · Runden (177–178) · Mathe-Check 9 (179–180)                                     |
 | 10 · p. 181–197            | Einmaleins-Strategien, Mal und Teilen (182–185) · Rechenwege (186–190) · Zahlenraum bis 1000 (191–195) · Mathe-Check 10 (196–197)                                                                                                  |
 | 11 · Fit für die 3. Klasse | the whole year mixed: Teil 1 (198–199) · Teil 2 (200–201) · Teil 3 (202–203)                                                                                                                                                       |
+
+## What the start download holds
+
+The plans are about 100 kB, and only the games that ask the questions need them. So the menus, routes, catalog and book page import `syllabus.ts`, `schoolbook.ts` and `lesson-games.ts`, which know ids, pages, examples and names, and never `lesson-plans.ts`, `lesson-rounds.ts`, `core/practice-round.ts` or `chapters/`. Those load with the castle, the race and the crocodile. Whether the crocodile can play a lesson depends on its plan, so `without-crocodile.ts` keeps the answer; `lesson-games.spec.ts` works it out again and says which ids to change. The start bundle's size limit in `vite.config.ts` fails the build when the plans slip back in.
 
 ## The book's pages in the other games
 

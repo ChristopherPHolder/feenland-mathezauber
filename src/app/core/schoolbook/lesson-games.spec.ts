@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Random } from './formats';
-import {
-  LESSON_SNACKS,
-  lessonChoices,
-  lessonComparisons,
-  lessonGames,
-  suggestedGame,
-} from './lesson-games';
-import { lessonKnowledge, playableLessons } from './schoolbook';
+import { lessonGames, suggestedGame } from './lesson-games';
+import { lessonKnowledge } from './lesson-plans';
+import { feedsCrocodile, LESSON_SNACKS, lessonChoices, lessonComparisons } from './lesson-rounds';
 import { beyond, read } from './statement';
+import { lessons } from './syllabus';
+import { WITHOUT_CROCODILE } from './without-crocodile';
 
 function seeded(seed: number): Random {
   let state = seed >>> 0;
@@ -34,7 +31,7 @@ describe('lesson games', () => {
   });
 
   it('plays every lesson in at least the castle, and suggests one of its games', () => {
-    for (const lesson of playableLessons) {
+    for (const lesson of lessons) {
       const games = lessonGames(lesson.id).map((entry) => entry.game);
       expect(games).toContain('castle');
       expect(games).toContain(suggestedGame(lesson.id));
@@ -43,7 +40,7 @@ describe('lesson games', () => {
 
   // The crocodile's snacks are the lesson's own sums: each comparison must be true and stay in
   // the lesson's range.
-  it.each(playableLessons.map((lesson) => [lesson.id, lesson] as const))(
+  it.each(lessons.map((lesson) => [lesson.id, lesson] as const))(
     'compares only true, in-range sums for %s',
     (id, lesson) => {
       const max = lessonKnowledge(lesson).max;
@@ -61,14 +58,20 @@ describe('lesson games', () => {
     },
   );
 
+  // The app cannot work this out itself: the question plans are not in the start download.
+  it('keeps the list of lessons without the crocodile right', () => {
+    const without = lessons.filter((lesson) => !feedsCrocodile(lesson.id));
+    expect([...WITHOUT_CROCODILE].sort()).toEqual(without.map((lesson) => lesson.id).sort());
+  });
+
   it('feeds the crocodile only lessons with sums to work out, and then a whole round', () => {
-    const fed = playableLessons.filter((lesson) =>
+    const fed = lessons.filter((lesson) =>
       lessonGames(lesson.id).some((entry) => entry.game === 'crocodile'),
     );
     // Reading, bundling, completing to 100 and rounding have no worked-out sums. Practice
     // levels with only a few short sums stay with the other games too.
     expect(
-      playableLessons
+      lessons
         .filter((lesson) => !lesson.lesson && !fed.includes(lesson))
         .map((lesson) => lesson.id),
     ).toEqual(['zr2-18', 'zr2-19', 'zr2-33', 'zr2-74', 'zr2-113', 'zr2-177']);
@@ -77,7 +80,7 @@ describe('lesson games', () => {
         LESSON_SNACKS,
       );
     // A chapter tab is a mix: the castle and the crocodile take turns.
-    const suggested = new Set(playableLessons.map((lesson) => suggestedGame(lesson.id)));
+    const suggested = new Set(lessons.map((lesson) => suggestedGame(lesson.id)));
     expect(suggested).toContain('crocodile');
     expect(suggested).toContain('castle');
   });
@@ -86,7 +89,7 @@ describe('lesson games', () => {
   it.each(['zr2-31', 'zr2-120', 'zr2-154', 'zr2-191'])(
     'keeps every snack of %s inside what the class knows',
     (id) => {
-      const lesson = playableLessons.find((entry) => entry.id === id)!;
+      const lesson = lessons.find((entry) => entry.id === id)!;
       const known = lessonKnowledge(lesson);
       for (let seed = 1; seed <= 30; seed++)
         for (const { left, right, answer } of lessonComparisons(id, LESSON_SNACKS, seeded(seed)))
