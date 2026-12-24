@@ -42,8 +42,8 @@ const en = {
   lengths:
     '60 minutes are one hour: once round for the long hand. The minutes left over come after it.',
   day: 'After 12 noon the 24-hour clock counts on. 3 in the afternoon is 15:00, 7 in the evening is 19:00.',
-  stepEnd: 'When is it over? Set the clock to the end, then ring.',
-  stepWords: 'How long is that? Pick the right name.',
+  stepEnd: 'Set the clock to the end, then ring.',
+  stepWords: 'How long is that?',
   stepHours: 'How many hours and minutes is that?',
   stepMinutes: 'How many minutes is that?',
   stepVisits: 'Tap them in order, from first to last.',
@@ -57,8 +57,7 @@ const en = {
   visitorsLabel: 'The visitors: tap them in order',
   visitorPlace: 'number {n}',
   visitRight: '{name} at {time}!',
-  wrongLength:
-    'Not quite. Wind the long hand on the clock: once all the way round is 60 minutes, one hour.',
+  wrongLength: 'Not quite. Wind the long hand: once all the way round is 60 minutes, one hour.',
   wrongHundred: 'Careful: an hour has 60 minutes, not 100.',
   wrongEnd:
     'Not quite. Wind the long hand once all the way round: that is 60 minutes. Then wind on the minutes that are left.',
@@ -271,8 +270,8 @@ const de: Messages = {
   lengths:
     '60 Minuten sind eine Stunde: einmal herum für den großen Zeiger. Die übrigen Minuten kommen dahinter.',
   day: 'Nach 12 Uhr mittags zählt die 24-Stunden-Uhr weiter. 3 Uhr nachmittags ist 15:00, 7 Uhr abends ist 19:00.',
-  stepEnd: 'Wann ist es vorbei? Stell die Uhr auf das Ende, dann läute.',
-  stepWords: 'Wie lange ist das? Tippe den richtigen Namen an.',
+  stepEnd: 'Stell die Uhr auf das Ende, dann läute.',
+  stepWords: 'Wie lange ist das?',
   stepHours: 'Wie viele Stunden und Minuten sind das?',
   stepMinutes: 'Wie viele Minuten sind das?',
   stepVisits: 'Tippe sie der Reihe nach an.',
@@ -287,7 +286,7 @@ const de: Messages = {
   visitorPlace: 'Nummer {n}',
   visitRight: '{name} um {time}!',
   wrongLength:
-    'Noch nicht ganz. Dreh den großen Zeiger an der Uhr: Einmal ganz herum sind 60 Minuten, eine Stunde.',
+    'Noch nicht ganz. Dreh den großen Zeiger: Einmal ganz herum sind 60 Minuten, eine Stunde.',
   wrongHundred: 'Aufgepasst: Eine Stunde hat 60 Minuten, nicht 100.',
   wrongEnd:
     'Noch nicht ganz. Dreh den großen Zeiger einmal ganz herum: Das sind 60 Minuten. Dreh dann die übrigen Minuten weiter.',
@@ -498,8 +497,8 @@ const es: Messages = {
   lengths:
     '60 minutos son una hora: una vuelta entera de la aguja larga. Los minutos que sobran van después.',
   day: 'Después de las 12 del mediodía, el reloj de 24 horas sigue contando. Las 3 de la tarde son las 15:00 y las 7 de la tarde, las 19:00.',
-  stepEnd: '¿Cuándo termina? Pon el reloj en el final y toca la campana.',
-  stepWords: '¿Cuánto es? Elige el nombre correcto.',
+  stepEnd: 'Pon el reloj en el final y toca la campana.',
+  stepWords: '¿Cuánto tiempo es?',
   stepHours: '¿Cuántas horas y minutos son?',
   stepMinutes: '¿Cuántos minutos son?',
   stepVisits: 'Tócalos en orden, del primero al último.',
@@ -513,7 +512,7 @@ const es: Messages = {
   visitorsLabel: 'Las visitas: tócalas en orden',
   visitorPlace: 'número {n}',
   visitRight: '¡{name}, {time}!',
-  wrongLength: 'Casi. Gira la aguja larga del reloj: una vuelta entera son 60 minutos, una hora.',
+  wrongLength: 'Casi. Gira la aguja larga: una vuelta entera son 60 minutos, una hora.',
   wrongHundred: 'Cuidado: una hora tiene 60 minutos, no 100.',
   wrongEnd:
     'Casi. Da una vuelta entera a la aguja larga: son 60 minutos. Luego sigue con los minutos que sobran.',
@@ -724,8 +723,8 @@ const fr: Messages = {
   lengths:
     '60 minutes font une heure : un tour complet de la grande aiguille. Les minutes qui restent viennent après.',
   day: 'Après midi, l’horloge de 24 heures continue de compter. 3 heures de l’après-midi, c’est 15:00 ; 7 heures du soir, c’est 19:00.',
-  stepEnd: 'Quand est-ce fini ? Mets l’horloge à la fin, puis sonne.',
-  stepWords: 'Ça fait combien de temps ? Choisis le bon nom.',
+  stepEnd: 'Mets l’horloge à la fin, puis sonne.',
+  stepWords: 'Ça fait combien de temps ?',
   stepHours: 'Ça fait combien d’heures et de minutes ?',
   stepMinutes: 'Ça fait combien de minutes ?',
   stepVisits: 'Touche-les dans l’ordre, du premier au dernier.',
@@ -740,7 +739,7 @@ const fr: Messages = {
   visitorPlace: 'numéro {n}',
   visitRight: '{name} à {time} !',
   wrongLength:
-    'Pas tout à fait. Tourne la grande aiguille de l’horloge : un tour complet fait 60 minutes, une heure.',
+    'Pas tout à fait. Tourne la grande aiguille : un tour complet fait 60 minutes, une heure.',
   wrongHundred: 'Attention : une heure a 60 minutes, pas 100.',
   wrongEnd:
     'Pas tout à fait. Fais faire un tour complet à la grande aiguille : ça fait 60 minutes. Puis avance des minutes qui restent.',

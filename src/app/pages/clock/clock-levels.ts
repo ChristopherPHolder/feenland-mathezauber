@@ -300,7 +300,9 @@ export function timeChoices(item: ClockItem, random: Random = Math.random): numb
     // The hands swapped: the short hand read as minutes and the long one as the hour.
     const swappedHour = Math.round(m / 5) % 12;
     const swapped = at(swappedHour || 12, (dialHour(time) % 12) * 5);
-    candidates.push(swapped);
+    // On half of the five-minute times it takes the place of the mirrored minutes.
+    if (m !== 0 && m !== 30 && random() < 0.5) candidates.splice(1, 0, swapped);
+    else candidates.push(swapped);
     if (m === 0) candidates.push(at(h, 30), addMinutes(time, 60), addMinutes(time, -60));
     candidates.push(addMinutes(time, item.step === 1 ? 10 : 15), addMinutes(time, 60));
     candidates.push(addMinutes(time, -60));

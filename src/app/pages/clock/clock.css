@@ -310,7 +310,10 @@
     padding: 10px 14px;
   }
   .intro-grid {
-    grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 215px) minmax(0, 1fr);
+  }
+  .demo {
+    font-size: 13.5px;
   }
   .trick-card p {
     display: none;

@@ -42,7 +42,8 @@ const WORDS: Readonly<Record<Locale, readonly string[]>> = {
   de: [
     'eine Viertelstunde',
     'eine halbe Stunde',
-    'eine Dreiviertelstunde',
+    // The soft hyphen lets a narrow button break the word.
+    'eine Dreiviertel\u00ADstunde',
     'eine Stunde',
     'eineinviertel Stunden',
     'eineinhalb Stunden',

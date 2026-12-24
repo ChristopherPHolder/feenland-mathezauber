@@ -64,6 +64,8 @@ export const DIAL = {
 const ROOF_GAP = 6;
 /** The bronze rim round the face, in face radii. */
 const RIM = 1.16;
+/** A face smaller than this (in pixels) can't be read. */
+const SMALLEST = 26;
 
 export interface DialBox {
   readonly left: number;
@@ -90,8 +92,9 @@ export function dialPlace(width: number, height: number, foot = 0): { radius: nu
   if (foot) {
     const usual = dialPlace(width, height);
     const free = height - foot;
-    if (usual.cy * height + usual.radius * RIM <= free) return usual;
-    const radius = Math.max(12, Math.min((free - 2 * ROOF_GAP) / (2 * RIM), width * 0.3));
+    const radius = Math.min((free - 2 * ROOF_GAP) / (2 * RIM), width * 0.3);
+    // On a very short board the line needs all the room: the tower stands behind it.
+    if (usual.cy * height + usual.radius * RIM <= free || radius < SMALLEST) return usual;
     return { radius, cy: free / 2 / height };
   }
   let radius = Math.min(DIAL.r * Math.min(width, height), DIAL.maxShare * width);

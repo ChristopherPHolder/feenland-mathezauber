@@ -119,25 +119,49 @@ import { type Visit, visitText } from './clock-visits';
       outline: 4px solid var(--gold);
       outline-offset: 1px;
     }
+    @media (orientation: portrait) and (max-height: 700px) {
+      .visitors {
+        gap: 7px;
+      }
+      .visitor {
+        min-height: 48px;
+        padding: 2px 10px;
+      }
+      .face {
+        width: 34px;
+        height: 34px;
+      }
+      .name {
+        font-size: 13px;
+        line-height: 1.2;
+      }
+      .when {
+        font-size: 19px;
+      }
+      .part {
+        font-size: 15px;
+      }
+    }
     @media (orientation: landscape) and (max-height: 520px) {
       .visitors {
         gap: 6px;
       }
       .visitor {
-        min-height: 46px;
-        padding: 2px 10px;
+        min-height: 44px;
+        padding: 0 10px;
       }
       .face {
-        width: 32px;
-        height: 32px;
+        width: 30px;
+        height: 30px;
       }
       .copy {
-        grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: 8px;
       }
       .when {
-        font-size: 19px;
+        font-size: 18px;
+        white-space: nowrap;
       }
       .part {
         font-size: 15px;

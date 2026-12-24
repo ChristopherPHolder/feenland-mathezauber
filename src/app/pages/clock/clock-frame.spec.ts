@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { grabbedHand } from './clock-dial';
-import { DIAL, dialBox, dialPlace } from './clock-frame';
+import { DIAL, dialBox, dialPlace, LINE_FOOT } from './clock-frame';
 
 describe('where the clock face sits', () => {
   // Boards measured in play: a phone with iPhone insets (set and typing turns), both iPads,
@@ -29,6 +29,23 @@ describe('where the clock face sits', () => {
     const box = dialBox(1000, 2000);
     expect(box.left + box.size / 2).toBe(500);
     expect(box.top + box.size / 2).toBeCloseTo(cy * 2000);
+  });
+});
+
+describe('the clock face above a time line', () => {
+  it('keeps the whole face and its rim in view above the line on an upright phone', () => {
+    const [width, height] = [366, 397];
+    const { radius, cy } = dialPlace(width, height, LINE_FOOT);
+    const free = height - LINE_FOOT;
+    expect(cy * height + radius * 1.16).toBeLessThanOrEqual(free);
+    expect(cy * height - radius * 1.16).toBeGreaterThanOrEqual(0);
+    // Moving in on the face makes its numbers bigger, never smaller.
+    expect(radius).toBeGreaterThan(dialPlace(width, height).radius);
+  });
+
+  it('leaves the tower alone where the line covers nothing, or needs all the room', () => {
+    expect(dialPlace(648, 665, 20)).toEqual(dialPlace(648, 665));
+    expect(dialPlace(366, 150, LINE_FOOT)).toEqual(dialPlace(366, 150));
   });
 });
 

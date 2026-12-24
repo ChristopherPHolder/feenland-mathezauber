@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { GameMusic } from '../../shared/game-music';
 import { Clock } from './clock';
 import { ClockItem, startDial, timeChoices, turnCandleSeconds } from './clock-levels';
+import { lengthChoices } from './clock-lengths';
 import { clockTranslations } from './clock-messages';
 import { ClockScores } from './clock-scores';
 import { at, digital, minuteOf, wrapDial } from './clock-time';
@@ -45,6 +46,8 @@ const internals = (fixture: ComponentFixture<Clock>) =>
   fixture.componentInstance as unknown as Internals;
 const status = (fixture: ComponentFixture<Clock>) =>
   element(fixture).querySelector('.status')!.textContent!.trim();
+const card = (fixture: ComponentFixture<Clock>) =>
+  element(fixture).querySelector('.event-time')!.textContent!.trim();
 const points = (fixture: ComponentFixture<Clock>) =>
   element(fixture).querySelector('.points strong')!.textContent!.trim();
 
@@ -63,7 +66,13 @@ function useItem(fixture: ComponentFixture<Clock>, patch: Partial<ClockItem>) {
       ...round,
       items,
       dial: startDial(item),
-      choices: item.task === 'pick' ? timeChoices(item, seeded(3)) : [],
+      field: 'hours' as const,
+      choices:
+        item.task === 'pick'
+          ? timeChoices(item, seeded(3))
+          : item.ask === 'words'
+            ? lengthChoices(item.length!, seeded(3))
+            : [],
     };
   });
   internals(fixture).announce();
@@ -118,10 +127,10 @@ describe('the clock tower', () => {
   it('shows the rule, the candle choice and the empty balcony on the intro', () => {
     const fixture = setup('clock-2');
     const text = element(fixture).textContent!;
-    expect(text).toContain('Level 2 of 14');
+    expect(text).toContain('Level 2 of 16');
     expect(text).toContain(en.half);
     expect(text).toContain(en.balconyEmpty);
-    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(14);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(16);
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
   });
 
@@ -383,6 +392,121 @@ describe('the clock tower', () => {
     expect(rounds()).toEqual([{ levelId: 'clock-1', stars: 3, correct: 9, mistakes: 0 }]);
     expect(TestBed.inject(ClockScores).best()['clock-1']).toBeGreaterThan(0);
     expect(win).toHaveBeenCalledWith(3);
+  });
+
+  it('shows a length in words to pick from, and the pad is not on screen', () => {
+    const fixture = setup('clock-15');
+    start(fixture);
+    useItem(fixture, { event: 'lunch', task: 'length', ask: 'words', length: 90, time: at(12) });
+    expect(card(fixture)).toBe('It lasts 90 minutes.');
+    expect(element(fixture).querySelector('ui-number-pad')).toBeNull();
+    const choices = [...element(fixture).querySelectorAll<HTMLButtonElement>('.choice')];
+    expect(choices).toHaveLength(3);
+    choices.find((b) => !/an hour and a half/i.test(b.textContent!))!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toContain(en.wrongLength);
+    choices.find((b) => /an hour and a half/i.test(b.textContent!))!.click();
+    fixture.detectChanges();
+    expect(status(fixture)).toContain('90 minutes are an hour and a half.');
+    expect(points(fixture)).toBe('10');
+  });
+
+  it('types hours and minutes, and knows the hour of 100 minutes', () => {
+    const fixture = setup('clock-15');
+    start(fixture);
+    useItem(fixture, { event: 'lunch', task: 'length', ask: 'hours', length: 125, time: at(12) });
+    expect(card(fixture)).toBe('It lasts 125 minutes.');
+    typeKeys(fixture, '125');
+    ok(fixture);
+    expect(status(fixture)).toContain(en.wrongHundred);
+    expect(status(fixture)).not.toContain('2 h');
+    typeKeys(fixture, '25');
+    ok(fixture);
+    expect(status(fixture)).toContain('Ding dong!');
+    expect(internals(fixture).round().dial).toBe(at(2, 5));
+  });
+
+  it('types the minutes of a length in hours, and knows the hour of 100 minutes', () => {
+    const fixture = setup('clock-15');
+    start(fixture);
+    useItem(fixture, { event: 'lunch', task: 'length', ask: 'minutes', length: 80, time: at(12) });
+    expect(card(fixture)).toBe('It lasts 1 h 20 min.');
+    typeKeys(fixture, '120');
+    ok(fixture);
+    expect(status(fixture)).toContain(en.wrongHundred);
+    expect(status(fixture)).not.toContain('80');
+    typeKeys(fixture, '80');
+    ok(fixture);
+    expect(status(fixture)).toContain('Ding dong!');
+  });
+
+  it('winds the clock on to the end of an event', () => {
+    const fixture = setup('clock-15');
+    start(fixture);
+    const time = at(16, 15);
+    useItem(fixture, { event: 'swim', task: 'set', start: at(14, 30), length: 105, time });
+    expect(card(fixture)).toBe('Starts at 2:30 and lasts 105 minutes.');
+    ring(fixture);
+    expect(status(fixture)).toContain(en.wrongEnd);
+    press(fixture, en.longOn.replace('{n}', '5'), 105 / 5);
+    ring(fixture);
+    expect(status(fixture)).toContain('It is over at 4:15.');
+  });
+
+  it('rings when the visitors are tapped from the first to the last', () => {
+    const fixture = setup('clock-16');
+    start(fixture);
+    const visits = [
+      { friend: 'swim', time: at(15, 10), said: false },
+      { friend: 'stars', time: at(19, 20), said: true },
+      { friend: 'post', time: at(9, 30), said: false },
+    ] as const;
+    useItem(fixture, {
+      event: 'stars',
+      task: 'order',
+      show: 'digital24',
+      visits,
+      time: at(19, 20),
+    });
+    const visitor = (index: number) =>
+      element(fixture).querySelectorAll<HTMLButtonElement>('.visitor')[index]!;
+    const tap = (index: number) => {
+      visitor(index).click();
+      fixture.detectChanges();
+    };
+    // The card shows Pip, not whoever comes last.
+    expect(element(fixture).querySelector('.event-card')!.textContent).toContain(en.visitsName);
+    expect(visitor(0).textContent).toContain('15:10');
+    expect(visitor(1).textContent).toContain('7:20');
+    expect(visitor(1).textContent).toContain('in the evening');
+    tap(1);
+    expect(status(fixture)).toContain(en.wrongVisitHour);
+    expect(visitor(1).disabled).toBe(false);
+    tap(2);
+    expect(visitor(2).disabled).toBe(true);
+    expect(visitor(2).textContent).toContain('number 1');
+    expect(card(fixture)).toBe(en.visitsNext);
+    tap(0);
+    expect(card(fixture)).toBe(en.visitsLast);
+    tap(1);
+    expect(status(fixture)).toContain('Ding dong! First the bluebird');
+    expect(points(fixture)).toBe('10');
+  });
+
+  it('shows the film of the turn on screen', () => {
+    const film = (id: string) => {
+      const fixture = setup(id);
+      start(fixture);
+      element(fixture).querySelector<HTMLButtonElement>('.help')!.click();
+      fixture.detectChanges();
+      const text = element(fixture).querySelector('ui-coach-dialog .caption')!.textContent!.trim();
+      TestBed.resetTestingModule();
+      return text;
+    };
+    expect(film('clock-11')).toBe(en.demoHopFirst);
+    expect(film('clock-13')).toBe(en.demoHopBack);
+    expect(film('clock-15')).toBe(en.demoLasts);
+    expect(film('clock-16')).toBe(en.demoWhoFirst);
   });
 
   it('opens the film from ? and closes it again', () => {

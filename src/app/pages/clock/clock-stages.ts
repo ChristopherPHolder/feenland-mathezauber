@@ -265,7 +265,11 @@ export const clockStages: readonly ClockStage[] = [
     minutes: 'five',
     modes: [
       set('words', 'five'),
-      pick('digital', 'quarters'),
+      // Each picking turn has its own slip among the choices: half four for half past three,
+      // swapped hands, and the other half of the day.
+      pick('words', 'quarters'),
+      pick('digital', 'five'),
+      pick('digital24', 'quarters'),
       { task: 'type', show: 'digital', minutes: 'five' },
       set('digital24', 'quarters'),
       { task: 'until', show: 'digital', minutes: 'five' },

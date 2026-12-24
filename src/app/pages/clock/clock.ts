@@ -200,7 +200,7 @@ const IDLE_MS = 6000;
   ],
   providers: [GameMusic, ClockSounds],
   templateUrl: './clock.html',
-  styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css'],
+  styleUrls: ['./clock.css', './clock-play.css', './clock-candle.css', './clock-compact.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
