@@ -159,7 +159,7 @@ export class MarketSounds extends SoundEffects {
         for (const step of [0, 4, 7]) synth.note('harp', out, t + 0.81, tonic + step, 0.5, 0.45);
         for (let chirp = 0; chirp < 3; chirp++)
           for (let i = 0; i < 3; i++)
-            synth.partial(out, t + 1.3 + chirp * 0.32 + i * 0.03, 4300, 0.025, 0.002, 0.018);
+            synth.partial(out, t + 1.3 + chirp * 0.32 + i * 0.03, 2100, 0.025, 0.002, 0.018);
         break;
       }
       case 'think':
