@@ -355,6 +355,9 @@
     width: min(28px, 100%);
   }
   .name {
+    max-width: calc(100% + 10px);
+    margin-inline: -5px;
+    padding: 0 3px;
     font-size: 12px;
   }
 }

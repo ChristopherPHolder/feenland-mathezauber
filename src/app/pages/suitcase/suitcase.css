@@ -322,6 +322,10 @@
   .list-card {
     padding: 10px 14px;
   }
+  /* The sticker hangs over the corner, clear of the first row of the list. */
+  .list-card h2 {
+    margin-bottom: 16px;
+  }
   .packing-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
@@ -335,7 +339,8 @@
     width: 30px;
   }
   .card-sticker {
-    width: 70px;
+    top: -14px;
+    width: 64px;
   }
   .star {
     width: 42px;
