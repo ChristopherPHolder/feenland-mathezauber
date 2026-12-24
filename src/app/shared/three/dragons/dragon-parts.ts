@@ -37,6 +37,14 @@ export interface DragonRig {
   readonly flames: Mesh[];
   /** Wings beat forward and back (`y`, standing forms) or up and down (`z`, four-legged ones). */
   flap: 'y' | 'z';
+  /** The dragon wears something on its head, so its crest makes room. */
+  readonly covered: boolean;
+  /**
+   * Where things to wear go. `head` sits on top of the head, sized for a hat with a brim round a
+   * band of radius 0.2; `neck` is the middle of the neck, sized for a ring of radius 0.2, its
+   * front along +z.
+   */
+  readonly seats: { readonly head: Group; readonly neck: Group };
 }
 
 export interface DragonPaints {
@@ -225,6 +233,8 @@ export function eye(rig: DragonRig, paints: DragonPaints, side: number, size = 1
 export function buildCrest(rig: DragonRig, paints: DragonPaints, head: Group) {
   const { element } = rig.dragon;
   const { accent, belly } = paints;
+  // A hat takes the crest's place; the star on the forehead shows below its brim.
+  if (rig.covered && element !== 'star') return;
   if (element === 'fire') {
     const flame = cone(glow('#ffb347', '#ff7a2f', 0.4), 0.07, 0.18);
     flame.position.set(0, 0.47, 0.08);
@@ -320,6 +330,8 @@ export function buildFamilyFeatures(rig: DragonRig, paints: DragonPaints, head: 
 export function buildTailTip(rig: DragonRig, paints: DragonPaints, tip: Group) {
   const { element } = rig.dragon;
   const { accent, belly } = paints;
+  // A hat takes the crest's place; the star on the forehead shows below its brim.
+  if (rig.covered && element !== 'star') return;
   if (element === 'fire') {
     const outer = cone(glow('#ff7a2f', '#ff5a1f', 0.5), 0.11, 0.3);
     const inner = cone(glow('#ffe066', '#ffd43f', 0.7), 0.06, 0.2);

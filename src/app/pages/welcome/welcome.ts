@@ -96,7 +96,11 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
       </div>
     </app-treasure-opening>
     <div class="contents">
-      <a class="hatchery-card" routerLink="/hatchery" [class.is-ready]="hatchery.ready()">
+      <a
+        class="hatchery-card"
+        routerLink="/hatchery"
+        [class.is-ready]="hatchery.ready() || hatchery.chests() > 0"
+      >
         <span class="hatchery-art" aria-hidden="true">
           @if (homeDragon(); as dragon) {
             @if (portraits.pictures()[dragon.id]; as picture) {
@@ -142,7 +146,21 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
             <small>{{ h(stages[hatchery.stage(dragon)]) }}</small>
           } @else {
             <strong>{{ h('allGrand') }}</strong>
-            <small>{{ h('allGrandHelp') }}</small>
+            @if (hatchery.needed(); as needed) {
+              <span>{{
+                h('chestPoints', {
+                  n: i.format(hatchery.progress()),
+                  total: i.format(needed),
+                })
+              }}</span>
+            } @else {
+              <small>{{ h('allGrandHelp') }}</small>
+            }
+          }
+          @if (hatchery.chests()) {
+            <strong class="hatchery-chest"
+              ><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</strong
+            >
           }
         </span>
         <span class="hatchery-go">{{ h('homeAction') }}<ui-icon kind="arrow" /></span>

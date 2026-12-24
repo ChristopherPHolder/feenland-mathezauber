@@ -311,6 +311,7 @@ export class DragonDuel {
     return {
       dragon: this.dragon(),
       form: this.form(),
+      outfit: this.hatchery.outfit(this.dragon()),
       sprite: sprite.id,
       sky: skyFor(sprite.stage),
       phase: this.phase() === 'intro' ? 'intro' : duel.phase,
