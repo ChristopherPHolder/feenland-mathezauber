@@ -58,3 +58,17 @@ is handled by `core/stale-build.ts` and the offline notice ([offline](offline.md
 `vp dev` loads every `@defer` block at once, so look at a production build. Slow the network down
 over CDP, or hold the file back with Playwright's `page.route`, and look at frames, not at the end
 result. `scripts/verify-route-handover.cjs` measures layout shift from the tap to the game.
+
+## What the start download holds
+
+The first page of any visit fetches one bundle: Angular, the menu, and what the menu knows of every
+level (`game-catalog.ts`). Its size limit in `vite.config.ts` fails the build. So a game keeps its
+**levels** (ids, names, groups, examples, how many turns) in one file and whatever **makes puzzles**
+(rounds, choices, checks) in another that only the game imports. The catalog and the game's score
+store import the first. Where the two were one file, the puzzle file re-exports the levels, so the
+game itself still imports from one place: `garden-levels.ts` and `garden-math.ts`,
+`race-levels.ts` and `race-questions.ts`, `firework-stages.ts` and `firework-levels.ts`,
+`star-stages.ts` and `star-levels.ts`, `clock-stages.ts` and `clock-levels.ts`,
+`comparison-levels.ts` and `comparison.ts`, `duel-levels.ts` and `duel.ts`.
+
+The school book has [the same split](../schoolbook.md#what-the-start-download-holds).

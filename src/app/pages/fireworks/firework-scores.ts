@@ -1,6 +1,6 @@
 import { Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { FireworkPace, parsePace } from './firework-levels';
+import { FireworkPace, parsePace } from './firework-stages';
 import { BOOK_SHAPES, BookShape } from './firework-shapes';
 
 const KEY = 'feenland.firework-show.v1';
