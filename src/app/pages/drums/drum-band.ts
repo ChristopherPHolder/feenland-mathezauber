@@ -47,3 +47,11 @@ export function newlyJoined(before: number, after: number): readonly BandExtra[]
     (extra) => extra.id,
   );
 }
+
+/**
+ * How much of the picture's foot the band gets: 0 on wide boards, where it stands in the corner,
+ * to 1 on upright ones, where it is a stage along the whole foot and Pom's path moves up.
+ */
+export function bandStage(aspect: number): number {
+  return Math.min(1, Math.max(0, (1.5 - aspect) / 0.35));
+}
