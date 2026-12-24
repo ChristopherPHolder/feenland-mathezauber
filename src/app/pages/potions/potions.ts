@@ -745,6 +745,10 @@ export class Potions {
         .map((key) => this.t(key, status.values))
         .join(' ');
     }
+    return this.stepText();
+  }
+  /** What to tap next: a bottle, a spell, the second bottle. */
+  protected stepText() {
     const round = this.round();
     const first = this.first();
     if (!first) return this.t('pickFirst');

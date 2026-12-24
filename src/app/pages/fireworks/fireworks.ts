@@ -348,7 +348,8 @@ export class Fireworks {
     this.round.set({ ...round, phase: 'look', lookNow, bursts: round.bursts + 1 });
     this.sounds.play('pop');
     if (round.misses === 0 && !round.peeked && round.phase === 'launch')
-      this.status.set({ key: 'look' });
+      // The question comes with the sparks, not after them: the pad takes answers from now on.
+      this.status.set({ key: this.makeTen() ? 'askEmpty' : 'ask' });
     this.later(() => this.fadeAway(), lookNow * 1000);
     this.focusPad();
   }

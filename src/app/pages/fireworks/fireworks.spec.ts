@@ -118,6 +118,8 @@ describe('the firework show', () => {
     expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(true);
     tick(fixture, RISE + 0.01);
     expect(internals(fixture).frame().phase).toBe('look');
+    // The pad is open, so the question is there already.
+    expect(status(fixture)).toBe(en.ask);
     expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(false);
     tick(fixture, internals(fixture).frame().look + FADE_OUT + 0.1);
     expect(internals(fixture).frame().phase).toBe('gone');
