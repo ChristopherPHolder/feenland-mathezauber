@@ -166,3 +166,7 @@ export function fullDate(locale: Locale, date: DayAndMonth, weekday: Weekday): s
 export function pageName(locale: Locale, { year, month }: Pick<CalendarDate, 'year' | 'month'>) {
   return `${monthName(locale, month)}${locale === 'es' ? ' de' : ''} ${year}`;
 }
+
+/** Keeps the number and the word of a date or an amount on one line: "17 March", "3-mal". */
+export const whole = (text: string) =>
+  text.replace(/(\d\.?) (?=\p{L})/gu, '$1\u00a0').replace(/(\d-)(?=\p{L})/gu, '$1\u2060');

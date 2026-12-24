@@ -176,14 +176,14 @@
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 250px;
+  min-height: 272px;
   border-radius: var(--radius-panel);
   background: #cfeaf8;
   box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 /* Six weeks of doors with room for a finger each. */
-.play-area:not(.with-cards) .board-wrap {
+.play-area:not(.with-cards)[data-board='page'] .board-wrap {
   min-height: 372px;
 }
 .board-wrap.golden {
@@ -240,7 +240,7 @@
   gap: 8px;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 218px;
+  min-height: 234px;
   padding: 10px;
   border-radius: var(--radius-panel);
   background: var(--cream);
@@ -248,7 +248,7 @@
 }
 /* Room for the longest hint over the cards, in every language. */
 .with-cards .controls {
-  min-height: 304px;
+  min-height: 326px;
 }
 .with-cards[data-cards='3'] .controls {
   min-height: 262px;
@@ -394,7 +394,7 @@
 
 @media (min-width: 600px) and (orientation: portrait) {
   .controls {
-    min-height: 220px;
+    min-height: 266px;
     padding: 18px;
     gap: 14px;
   }
@@ -451,7 +451,7 @@
     overscroll-behavior: contain;
   }
   .board-wrap,
-  .play-area:not(.with-cards) .board-wrap {
+  .play-area:not(.with-cards)[data-board='page'] .board-wrap {
     min-height: 0;
   }
   .ask {
@@ -563,7 +563,7 @@
     flex: 1;
   }
   .hint app-calendar-fists {
-    width: 84px;
+    width: 62px;
   }
   .status {
     font-size: 15px;

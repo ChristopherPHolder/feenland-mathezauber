@@ -45,7 +45,7 @@ import { hintFor, lookAt } from './calendar-hints';
 import { CALENDAR_CARDS, TOTAL_STAGES } from './calendar-levels';
 import { layoutFor, middle } from './calendar-layout';
 import { type CalendarMessageKey, calendarText } from './calendar-messages';
-import { dateName, monthName } from './calendar-names';
+import { dateName, monthName, whole } from './calendar-names';
 import { CalendarOwnDays } from './calendar-own-days';
 import { CalendarPicture } from './calendar-picture';
 import { cardText, placeName, question } from './calendar-question';
@@ -114,9 +114,6 @@ const SLIP_TIME = 1900;
 const HURRY_SECONDS = 6;
 /** The way to the answer is counted out on the doors: when it starts, and each step. */
 const HOP_TIME = { first: 0.35, each: 0.26 };
-
-/** Keeps the number and the word of a date or an amount on one line: "17 March", "3 Tage". */
-const whole = (text: string) => text.replace(/(\d\.?) (?=\p{L})/gu, '$1\u00a0');
 
 /** The picture on each season's card. */
 const SEASON_THINGS: Readonly<Record<Season, Thing>> = {

@@ -119,7 +119,7 @@ describe('the words of the Calendar House', () => {
           for (const slips of [1, 2]) {
             const lines = hintFor(locale, task, picked, slips);
             const hint = lines.join(' ');
-            if (lines.length !== 2 || NONE.test(hint) || told.test(hint))
+            if (lines.length < (task.tap === 'cards' ? 1 : 2) || NONE.test(hint) || told.test(hint))
               bad.push(`${locale} ${task.kind} ${picked}: ${hint}`);
           }
         }

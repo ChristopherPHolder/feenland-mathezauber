@@ -289,6 +289,7 @@
       class="play-area"
       [class.found]="found()"
       [class.with-cards]="task().tap === 'cards'"
+      [attr.data-board]="task().board"
       [attr.data-cards]="task().cards.length || null"
       [attr.data-guide]="nextTap()"
     >

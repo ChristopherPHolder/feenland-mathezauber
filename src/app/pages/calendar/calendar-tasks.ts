@@ -147,6 +147,8 @@ export interface Page {
   readonly turn: boolean;
   /** Doors whose number is snowed over. */
   readonly blank: readonly Answer[];
+  /** The weekdays on top are what is tapped: they need the room for a finger. */
+  readonly tall?: boolean;
 }
 
 export interface Task {
@@ -680,7 +682,7 @@ const MAKERS: Readonly<Record<TaskKind, Maker>> = {
       right: [weekdayAnswer(weekdayOf(date))],
       said: { date },
       month: date.month,
-      page: pageOf(random, date.year, date.month, order.blank, date),
+      page: { ...pageOf(random, date.year, date.month, order.blank, date), tall: true },
       end: date,
       hops: above,
       own: own?.kind,

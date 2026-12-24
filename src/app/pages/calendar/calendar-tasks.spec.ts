@@ -208,8 +208,9 @@ describe('the questions of the Calendar House', () => {
     eachRound((tasks) => {
       for (const { kind, hops, right, said, back, start, end, board, page } of tasks) {
         if (page && board === 'page') {
-          const answers = doorsOf(page).map(({ answer }) => answer);
-          for (const { at } of hops) expect(answers).toContain(at);
+          // After the end of a month the page turns, and the counting goes on over there.
+          const shown = kind === 'overDate' ? doorsOf({ ...page, turn: true }) : doorsOf(page);
+          for (const { at } of hops) expect(shown.map(({ answer }) => answer)).toContain(at);
         }
         if (kind === 'after' || kind === 'over' || kind === 'weekLater') {
           expect(hops.at(-1)!.at).toBe(right[0]);

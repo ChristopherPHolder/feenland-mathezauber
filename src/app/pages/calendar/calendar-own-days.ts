@@ -3,7 +3,7 @@ import { LocaleService } from '../../core/locale';
 import { type Month, MONTHS, neverExists, sleepsBetween, weekdayOf } from './calendar-dates';
 import { CalendarDaysStore, FAMILY_DAYS, nextOf, todayOf } from './calendar-days-store';
 import { type CalendarMessageKey, calendarText } from './calendar-messages';
-import { dateName, monthName, weekdayName } from './calendar-names';
+import { dateName, monthName, weekdayName, whole } from './calendar-names';
 import type { OwnDay } from './calendar-tasks';
 
 interface Row {
@@ -221,6 +221,6 @@ export class CalendarOwnDays {
     const date = dateName(locale, next);
     const says = this.t('ownNext', { date, weekday: weekdayName(locale, weekdayOf(next)) });
     if (n === 0) return `${says} ${this.t('ownToday')}`;
-    return `${says} ${n === 1 ? this.t('ownSleep') : this.t('ownSleeps', { n })}`;
+    return whole(`${says} ${n === 1 ? this.t('ownSleep') : this.t('ownSleeps', { n })}`);
   }
 }

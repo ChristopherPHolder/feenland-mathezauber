@@ -6,20 +6,23 @@ import { placeName } from './calendar-question';
 import { type Answer, meaningOf, type Task } from './calendar-tasks';
 
 /**
- * After a miss: what the child has just opened, and where to look next. The first line may name
- * what was tapped, because that is on the door anyway; no line says the answer or counts to it.
+ * After a miss: what the child has just opened, if there is something to say about it, and where
+ * to look next. The first line may name what was tapped, because that is on the door anyway; no
+ * line says the answer or counts to it.
  */
 export function hintFor(locale: Locale, task: Task, picked: Answer, slips: number): string[] {
-  return [saw(locale, task, picked), calendarText(locale, lookAt(task, slips))];
+  const seen = saw(locale, task, picked);
+  const look = calendarText(locale, lookAt(task, slips));
+  return seen ? [seen, look] : [look];
 }
 
-function saw(locale: Locale, { kind, tap }: Task, picked: Answer): string {
+function saw(locale: Locale, { kind, tap }: Task, picked: Answer): string | null {
   const meaning = meaningOf(picked);
   if (kind === 'monthEnd' && meaning.is === 'date') {
     const what = dateName(locale, meaning.date);
     if (!exists(meaning.date)) return calendarText(locale, 'sawNoDay', { what });
     // Only for a day far from the end; for the last but one it would say the answer.
-    return calendarText(locale, meaning.date.day === 28 ? 'sawNotLast' : 'sawCard', { what });
+    return meaning.date.day === 28 ? calendarText(locale, 'sawNotLast', { what }) : null;
   }
   if (kind === 'overDate' && meaning.is === 'date' && !exists(meaning.date))
     return calendarText(locale, 'sawNoDay', { what: dateName(locale, meaning.date) });
@@ -27,7 +30,7 @@ function saw(locale: Locale, { kind, tap }: Task, picked: Answer): string {
     return calendarText(locale, 'sawRealDay', {
       what: meaning.is === 'date' ? dateName(locale, meaning.date) : '',
     });
-  if (tap === 'cards') return calendarText(locale, 'sawCard');
+  if (tap === 'cards') return null;
   return calendarText(locale, 'sawPlace', { what: placeName(locale, picked) });
 }
 

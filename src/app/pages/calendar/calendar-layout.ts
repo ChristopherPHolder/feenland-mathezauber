@@ -61,7 +61,7 @@ const clamp = (value: number, least: number, most: number) =>
 
 export function layoutFor(
   board: Board,
-  page: Pick<Page, 'year' | 'month' | 'turn'> | null,
+  page: Pick<Page, 'year' | 'month' | 'turn' | 'tall'> | null,
   width: number,
   height: number,
 ): SceneLayout {
@@ -161,7 +161,8 @@ function houseLayout(width: number, height: number): SceneLayout {
       ];
     }),
   );
-  const size = narrow ? strip * 1.05 : clamp(side * 1.15, 70, 210);
+  // Upright they stand in the strip under the wall and leave the lowest signs free.
+  const size = narrow ? strip * 0.9 : clamp(side * 1.15, 70, 210);
   const out = narrow ? size * 0.62 : side * 0.52;
   return {
     board: 'house',
@@ -188,18 +189,18 @@ export const SIGN_SHARE = 0.29;
 // ---- The page of a month -----------------------------------------------------------------------
 
 function pageLayout(
-  page: Pick<Page, 'year' | 'month' | 'turn'>,
+  page: Pick<Page, 'year' | 'month' | 'turn' | 'tall'>,
   width: number,
   height: number,
 ): SceneLayout {
   const doors = doorsOf(page);
   const rows = rowsOf(doors);
-  const narrow = width / height < 1.12;
+  const narrow = width < 480 || width / height < 1.12;
   const side = narrow ? 0 : clamp(width * 0.135, 66, 180);
   const strip = narrow ? clamp(height * 0.16, 46, 190) : clamp(height * 0.07, 14, 64);
   const edge = clamp(width * 0.012, 4, 14);
   const title = clamp(height * 0.085, 26, 62);
-  const head = clamp(height * 0.065, 20, 46);
+  const head = page.tall ? clamp(height * 0.105, 46, 66) : clamp(height * 0.065, 20, 46);
   const foot = page.turn ? title * 0.86 : 0;
   // Doors as big as fit, never much wider than high.
   const room = {

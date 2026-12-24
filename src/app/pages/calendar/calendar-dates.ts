@@ -129,7 +129,10 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 
 export const seasonOf = (month: Month): Season => SEASONS[Math.floor(((month + 9) % 12) / 3)]!;
-export const monthsOf = (season: Season): readonly Month[] =>
-  MONTHS.filter((month) => seasonOf(month) === season);
+/** In the order they come: winter begins in December. */
+export const monthsOf = (season: Season): readonly Month[] => {
+  const first = SEASONS.indexOf(season) * 3 + 3;
+  return [0, 1, 2].map((on) => (((first + on - 1) % 12) + 1) as Month);
+};
 export const shiftSeason = (season: Season, by: number): Season =>
   SEASONS[(((SEASONS.indexOf(season) + by) % 4) + 4) % 4]!;
