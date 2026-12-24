@@ -74,6 +74,7 @@ import { FireworkCoach } from './firework-coach';
 import { FireworkDemo } from './firework-demo';
 import { FireworkFuse } from './firework-fuse';
 import { GUIDE_KEY, GUIDED_FIREWORKS } from './firework-guide';
+import { FIREWORKS_MUSIC } from './fireworks-music';
 
 interface Round {
   readonly patterns: readonly Pattern[];
@@ -266,7 +267,7 @@ export class Fireworks {
     });
     // The festival band plays softly on the level page.
     effect(() => {
-      if (!this.started()) untracked(() => this.music.play('fireworks', 0));
+      if (!this.started()) untracked(() => this.music.play(FIREWORKS_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -319,7 +320,7 @@ export class Fireworks {
     this.newBest.set(false);
     this.newShape.set(false);
     this.started.set(true);
-    this.music.play('fireworks', 1);
+    this.music.play(FIREWORKS_MUSIC, 1);
     this.sounds.play('start');
     this.launch();
   }
