@@ -16,25 +16,27 @@ function fakeSql(
 ): UsageSql {
   return (query) => {
     seen.push(query);
-    const key = query.includes('AS hour')
-      ? 'events'
-      : query.includes("blob1 = 'page'")
-        ? 'pages'
-        : query.includes('AS device, blob10')
-          ? 'visits'
-          : query.includes('AS level')
-            ? 'levels'
-            : query.includes("blob1 = 'error'")
-              ? 'errors'
-              : query.includes('render_2d')
-                ? 'fallbacks'
-                : query.includes("'setting'")
-                  ? 'settings'
-                  : query.includes('AS first')
-                    ? 'versions'
-                    : query.includes('level_open')
-                      ? 'livePlaying'
-                      : 'live';
+    const key = query.includes('AS visitor_hour')
+      ? 'visitors'
+      : query.includes('AS hour')
+        ? 'events'
+        : query.includes("blob1 = 'page'")
+          ? 'pages'
+          : query.includes('AS device, blob10')
+            ? 'visits'
+            : query.includes('AS level')
+              ? 'levels'
+              : query.includes("blob1 = 'error'")
+                ? 'errors'
+                : query.includes('render_2d')
+                  ? 'fallbacks'
+                  : query.includes("'setting'")
+                    ? 'settings'
+                    : query.includes('AS first')
+                      ? 'versions'
+                      : query.includes('level_open')
+                        ? 'livePlaying'
+                        : 'live';
     return Promise.resolve(answers[key] ?? []);
   };
 }
@@ -148,6 +150,28 @@ describe('The usage report', () => {
     live: [{ visits: '3' }],
     livePlaying: [{ visits: '1' }],
   };
+
+  it('counts unique visitors on their Vienna day, and not before counting began', async () => {
+    const seen: string[] = [];
+    const visitors = [
+      // 23:00 in Vienna on the 25th, then midnight: the 26th.
+      { visitor_hour: hour('2026-12-25T22:00:00Z'), count: '3' },
+      { visitor_hour: hour('2026-12-25T23:00:00Z'), count: '2' },
+      // The evening before the first whole day.
+      { visitor_hour: hour('2026-12-24T21:00:00Z'), count: '9' },
+    ];
+    const report = await buildUsageReport({
+      sql: fakeSql({ visitors }, seen),
+      days: 7,
+      now: Date.parse('2026-12-27T11:00:00Z'),
+    });
+    expect(report.daily.map((day) => day.visitors)).toEqual([null, null, null, null, 3, 2, 0]);
+    // A visitor row has no visit, so no other number may count it.
+    expect(report.totals.visits).toBe(0);
+    for (const query of seen.filter((q) => !q.includes('visitor_hour'))) {
+      expect(query).toContain("blob1 != 'visitor'");
+    }
+  });
 
   it('counts visits and rounds on the right Vienna day and period', async () => {
     const seen: string[] = [];

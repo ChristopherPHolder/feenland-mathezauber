@@ -20,6 +20,7 @@ import {
   USAGE_REPORT_PATH,
   type UsagePeriod,
   type UsageReport,
+  VISITORS_SINCE,
 } from '../../core/analytics/usage-report';
 import { WORLD_CATALOG } from '../../core/catalog';
 import { AdminBar } from './admin-bar';
@@ -110,7 +111,19 @@ export class UsageDashboard {
     const against = `vs ${r.days} days before`;
     const trend = (pick: (day: UsageReport['daily'][number]) => number) => r.daily.map(pick);
     const ended = rounds(r.totals);
+    const counted = r.daily.flatMap((day) => (day.visitors === null ? [] : [day.visitors]));
+    const today = counted.at(-1);
+    // Today isn't over, so the average leaves it out.
+    const whole = counted.slice(0, -1);
     return [
+      {
+        label: 'Unique visitors today',
+        value: today === undefined ? '–' : count(today),
+        detail: whole.length
+          ? `${count(whole.reduce((sum, n) => sum + n, 0) / whole.length)} a day on average before`
+          : `Counted from ${dayLabel(VISITORS_SINCE, 4)}`,
+        trend: counted,
+      },
       {
         label: 'Visits',
         value: count(r.totals.visits),
