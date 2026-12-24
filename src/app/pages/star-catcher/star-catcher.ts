@@ -58,6 +58,7 @@ import { StarPicture } from './star-picture';
 import { StarReward } from './star-reward';
 import { StarScores } from './star-scores';
 import { StarSounds } from './star-sounds';
+import { STARS_MUSIC } from './stars-music';
 
 type Phase = 'falling' | 'caught' | 'bounced' | 'complete';
 
@@ -383,7 +384,7 @@ export class StarCatcher {
     });
     // The lullaby plays softly on the level page.
     effect(() => {
-      if (!this.started()) untracked(() => this.music.play('stars', 0));
+      if (!this.started()) untracked(() => this.music.play(STARS_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -433,7 +434,7 @@ export class StarCatcher {
     this.newBest.set(false);
     this.finished.set(false);
     this.started.set(true);
-    this.music.play('stars', 1);
+    this.music.play(STARS_MUSIC, 1);
     this.sounds.play('start');
     this.startFall(true);
     this.restartIdle();
