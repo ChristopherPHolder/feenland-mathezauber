@@ -1,0 +1,58 @@
+# Loading: what a child sees while something is on its way
+
+Rule: **there is never an empty box, a frozen page or an old picture.** Every wait shows the same
+loader, in the colours of the place, and fades into what was waited for.
+
+## The layers
+
+| Wait                      | What shows                                                                                    | Where                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| The app itself            | The splash in `index.html`, until the first page shows                                        | `core/boot-splash.ts`                             |
+| A page's code             | The route shell's `app-route-loader`; for games a small 3D scene when the wait is long enough | `shared/loading/`                                 |
+| A 3D scene                | `app-scene-cover` over the stage, until the world has drawn its first picture                 | `shared/three/three-stage.ts`, `scene-cover.ts`   |
+| The map, Today            | The clouds (`.veil`) with the loader; the panel with Play works at once                       | `shared/archipelago/map-page.css`                 |
+| An answer from the server | `<p class="loading" role="status"><ui-loader />…</p>`                                         | the account pages, `.loading` in `src/styles.css` |
+
+The picture is always `ui-loader` from `@feenland/ui`. Its colours are the `--loader-*` properties
+of the route's tone (`.is-route-tone[data-tone]` in `src/styles.css`), which everything inside the
+game inherits.
+
+## A 3D scene
+
+`ThreeStage` covers itself, so a game does nothing for it. The order matters: the cover is painted
+first, then the world is built (which can block the page for up to a second on an old tablet),
+then its first picture is drawn (which compiles the shaders), and only then does the cover fade.
+The flat scene inside the stage shows where there is no WebGL, when the world fails, or when it
+takes longer than `[hold]` (8 s). `[hold]="0"` is for a stage over a picture that is already
+there (Home).
+
+What a game puts over its stage (labels, handles) lies under the cover. A page that stacks things
+differently sets `--scene-cover-layer`.
+
+**No time passes behind a cover.** `countdown()` holds by itself. A game with a clock of its own
+asks `SceneLoading.active()` in its tick. A round that starts by showing something for a moment
+(a rocket, the 3-2-1 of a race, the first beat) starts it with `whenSceneShows()`.
+
+## Loading ahead
+
+- `PagePreload` (`core/page-preload.ts`) fetches a page's code when a finger or pointer comes near
+  its link, and for the pick on the map, today's stop and Home's two ways on. It finds the page
+  through the static `load` of the route shell, so **every new route shell needs one** (a spec
+  checks it).
+- `earlyWorld()` wraps a game's `loadWorld`, so its 3D world downloads while the level card is
+  open. By the time the child presses Start, only the building is left.
+- `warmThree` fetches Three.js once the first page stands.
+
+None of it runs when the device asks to save data.
+
+## When it takes very long
+
+After 8 s the route loader says so and offers to load again or go to the other games: a game
+hides the app's menu, so without this a child would be stuck. A file that cannot be fetched at all
+is handled by `core/stale-build.ts` and the offline notice ([offline](offline.md)).
+
+## Checking a change
+
+`vp dev` loads every `@defer` block at once, so look at a production build. Slow the network down
+over CDP, or hold the file back with Playwright's `page.route`, and look at frames, not at the end
+result. `scripts/verify-route-handover.cjs` measures layout shift from the tap to the game.

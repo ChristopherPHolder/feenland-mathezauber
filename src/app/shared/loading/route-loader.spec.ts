@@ -4,13 +4,7 @@ import { provideRouter } from '@angular/router';
 import { LocaleService } from '../../core/locale';
 import { translations } from '../../core/messages/all';
 import { StateWorld, WorldLoader } from '../three/three-stage';
-import {
-  ANNOUNCE_DELAY,
-  RouteLoader,
-  SCENE_AFTER,
-  SCENE_BEFORE,
-  SLOW_AFTER,
-} from './route-loader';
+import { ANNOUNCE_DELAY, RouteLoader, SCENE_AFTER, SCENE_BEFORE, SLOW_AFTER } from './route-loader';
 
 const made: FakeScene[] = [];
 class FakeScene implements StateWorld<null> {

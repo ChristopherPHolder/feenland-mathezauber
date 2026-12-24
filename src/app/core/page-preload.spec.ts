@@ -22,7 +22,8 @@ const pages: Routes = [
     children: [
       { path: 'games', component: GamesShell },
       {
-        matcher: (segments) => (segments[1]?.path.startsWith('clock-') ? { consumed: segments } : null),
+        matcher: (segments) =>
+          segments[1]?.path.startsWith('clock-') ? { consumed: segments } : null,
         component: ClockShell,
       },
       { path: '**', redirectTo: '' },

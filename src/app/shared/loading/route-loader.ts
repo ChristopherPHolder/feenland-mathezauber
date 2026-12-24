@@ -99,9 +99,13 @@ export const SLOW_AFTER = 8000;
         animation: slow-in 300ms ease-out both;
       }
       .slow p {
-        flex-basis: 100%;
-        margin: 0;
+        /* On its own line, on the pill's colour: the ground under it is a gradient. */
+        margin: 0 calc((100% - 34ch) / 2);
+        padding: 6px 16px;
+        border-radius: 999px;
+        background: var(--loader-pill);
         font-size: 18px;
+        line-height: 1.4;
         text-align: center;
       }
       @media (max-height: 560px) {
