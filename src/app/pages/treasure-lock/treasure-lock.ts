@@ -59,6 +59,7 @@ import {
 import { LockScores } from './lock-scores';
 import { LockSounds } from './lock-sounds';
 import { saved } from '../../core/saved';
+import { TREASURE_MUSIC } from './treasure-music';
 
 interface Round {
   readonly locks: readonly LockPuzzle[];
@@ -368,7 +369,7 @@ export class TreasureLock {
     // The level list plays the jungle tune calmly; the drums join when the hunt starts.
     effect(() => {
       this.stage();
-      untracked(() => this.music.play('treasure', 0));
+      untracked(() => this.music.play(TREASURE_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
@@ -423,7 +424,7 @@ export class TreasureLock {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('treasure', 1);
+    this.music.play(TREASURE_MUSIC, 1);
     this.sounds.play('start');
     this.startSand();
     this.focusSpells();
