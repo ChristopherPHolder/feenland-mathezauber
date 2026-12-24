@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   ConeGeometry,
   ExtrudeGeometry,
   Group,
@@ -171,16 +172,33 @@ export function makeSod(kit: Kit, shade: 0 | 1, look: number): Mesh {
 }
 export const SOD_TOP = SOD_HIGH;
 
-/** A tile of a mown lawn: it joins the next one without a seam, so nothing is left to count. */
-export function makeLawn(kit: Kit): Mesh {
-  return kit.bake('lawn', () => {
+export const LAWN_LOOKS = 6;
+/**
+ * A tile of a mown lawn: it joins the next one without a seam, so nothing is left to count. The
+ * odd blade and daisy lies anywhere on it, more here and none there.
+ */
+export function makeLawn(kit: Kit, look: number): Mesh {
+  return kit.bake(`lawn-${look}`, () => {
     const group = new Group();
     const top = new Mesh(kit.plane, kit.mat(LAND.lawn));
     top.rotation.x = -Math.PI / 2;
     top.position.y = SOD_HIGH;
     top.scale.setScalar(1.002);
-    const edge = slab(kit, LAND.sodDark[0], [1, 1, SOD_HIGH - 0.004], 0.03);
+    const edge = new Mesh(
+      new BoxGeometry(1.002, SOD_HIGH - 0.004, 1.002),
+      kit.mat(LAND.sodDark[0]),
+    );
+    edge.position.y = (SOD_HIGH - 0.004) / 2;
     group.add(edge, top);
+    for (let n = 0; n < look; n++) {
+      const x = (noise(look * 31 + n * 3) - 0.5) * 0.86;
+      const z = (noise(look * 23 + n * 7) - 0.5) * 0.8;
+      group.add(
+        n === 2
+          ? blossom(kit, '#ffffff', x, z, SOD_HIGH + 0.012)
+          : tuft(kit, n % 2 ? LAND.sodDark[0] : '#74c95f', x, z, SOD_HIGH, 0.7),
+      );
+    }
     return group;
   });
 }

@@ -27,6 +27,7 @@ import {
   growPanel,
   Kit,
   makeBush,
+  LAWN_LOOKS,
   makeLawn,
   makePanel,
   makePeg,
@@ -35,6 +36,7 @@ import {
   makePuff,
   makeRock,
   makeSod,
+  noise,
   makeSoil,
   makeTree,
   placePanel,
@@ -282,7 +284,9 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
     for (const cell of frame.cells) {
       if (this.tiles.has(cell)) continue;
       const shade = ((colOf(frame.grid, cell) + rowOf(frame.grid, cell)) % 2) as 0 | 1;
-      const mesh = frame.mown ? makeLawn(this.kit) : makeSod(this.kit, shade, cell % SOD_LOOKS);
+      const mesh = frame.mown
+        ? makeLawn(this.kit, Math.floor(noise(cell * 3 + 1) * LAWN_LOOKS))
+        : makeSod(this.kit, shade, cell % SOD_LOOKS);
       this.put(mesh, frame.grid, cell);
       mesh.castShadow = !frame.mown;
       mesh.receiveShadow = true;
