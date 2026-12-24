@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { worlds } from '../../../game-catalog';
 import { Kit } from '../../../shared/three/toy-kit';
-import { climateOf } from './climates';
-import { reach } from './island';
-import { islandGeometry } from './island-mesh';
-import { buildLandmark, LANDMARKS } from './landmarks';
-import { levelLayout } from './level-layout';
-import { worldIslands } from './world-layout';
+import { climateOf } from '../../../shared/archipelago/climates';
+import { reach } from '../../../shared/archipelago/island';
+import { islandGeometry } from '../../../shared/archipelago/island-mesh';
+import { buildLandmark, LANDMARKS } from '../../../shared/archipelago/landmarks';
+import { levelLayout } from '../../../shared/archipelago/level-layout';
+import { worldIslands } from '../../../shared/archipelago/world-layout';
 
 const games = worlds
   .filter((world) => world.id !== 'school')

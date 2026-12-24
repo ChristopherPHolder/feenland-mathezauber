@@ -57,7 +57,14 @@ function shoreTexture(islands: readonly Island[], area: Vector4): DataTexture {
 export class Water extends Mesh<PlaneGeometry, ShaderMaterial> {
   private readonly shore: DataTexture;
 
-  constructor(islands: readonly Island[], bounds: MapBounds, shallow: string, deep: string) {
+  constructor(
+    islands: readonly Island[],
+    bounds: MapBounds,
+    shallow: string,
+    deep: string,
+    /** Seen from low over the water, the sea fades into this colour of the sky. */
+    horizon?: string,
+  ) {
     const area = new Vector4(
       bounds.minX - MARGIN,
       bounds.minZ - MARGIN,
@@ -72,6 +79,8 @@ export class Water extends Mesh<PlaneGeometry, ShaderMaterial> {
         uArea: { value: area },
         uShallow: { value: new Color(shallow) },
         uDeep: { value: new Color(deep) },
+        uHorizon: { value: new Color(horizon ?? deep) },
+        uHaze: { value: horizon ? 1 : 0 },
       },
       vertexShader: `
         varying vec2 vGround;
@@ -86,6 +95,8 @@ export class Water extends Mesh<PlaneGeometry, ShaderMaterial> {
         uniform vec4 uArea;
         uniform vec3 uShallow;
         uniform vec3 uDeep;
+        uniform vec3 uHorizon;
+        uniform float uHaze;
         varying vec2 vGround;
         void main() {
           float shore = texture2D(uShore, (vGround - uArea.xy) / uArea.zw).r * ${(FAR - NEAR).toFixed(1)} + ${NEAR.toFixed(1)};
@@ -94,14 +105,15 @@ export class Water extends Mesh<PlaneGeometry, ShaderMaterial> {
           // Soft bands of light that drift over the deep.
           float glint = sin(p.x * 0.9 + uTime * 0.7 + sin(p.y * 0.6 + uTime * 0.3) * 1.7)
             * sin(p.y * 1.2 - uTime * 0.5 + sin(p.x * 0.4) * 1.4);
-          colour = mix(colour, vec3(1.0), smoothstep(0.8, 0.9, glint) * 0.2);
+          float away = uHaze * smoothstep(8.0, 60.0, length(vGround));
+          colour = mix(colour, vec3(1.0), smoothstep(0.8, 0.9, glint) * 0.2 * (1.0 - smoothstep(0.0, 0.2, away)));
           // One line of foam breathes at the sand; a second runs out and fades.
           float lap = 0.16 + 0.07 * sin(uTime * 1.5 + p.x * 0.8 + p.y * 0.5);
           float foam = 1.0 - smoothstep(0.0, 0.13, abs(shore - lap));
           float ring = fract(uTime * 0.2);
           foam += (1.0 - smoothstep(0.0, 0.08, abs(shore - (0.35 + ring * 0.6)))) * (1.0 - ring) * 0.6;
           colour = mix(colour, vec3(1.0), clamp(foam, 0.0, 1.0) * 0.8);
-          gl_FragColor = vec4(colour, 1.0);
+          gl_FragColor = vec4(mix(colour, uHorizon, away), 1.0);
           #include <colorspace_fragment>
         }`,
     });

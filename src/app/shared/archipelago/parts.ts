@@ -1,5 +1,5 @@
 import { BoxGeometry, Euler, Group, Mesh, TorusGeometry, Vector3 } from 'three';
-import type { Kit } from '../../../shared/three/toy-kit';
+import type { Kit } from '../three/toy-kit';
 
 export type Xyz = readonly [number, number, number];
 

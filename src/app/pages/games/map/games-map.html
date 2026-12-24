@@ -183,9 +183,10 @@
     @let place = pickedPlace();
     <div class="picked" aria-live="polite">
       <h2 id="map-picked">
-        <ui-emblem [id]="place.id" [fallback]="place.game?.chapter?.emblem ?? ''" />{{
-          place.title
-        }}
+        <ui-emblem
+          [id]="place.id === 'book' ? 'zahlenreise-2' : place.id"
+          [fallback]="place.game?.chapter?.emblem ?? ''"
+        />{{ place.title }}
       </h2>
       <p class="help">{{ place.help }}</p>
       @if (place.game) {

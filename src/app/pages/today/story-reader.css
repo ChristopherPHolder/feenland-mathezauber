@@ -1,0 +1,160 @@
+:host {
+  --top: calc(84px + env(safe-area-inset-top, 0px));
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: var(--top) auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  background: linear-gradient(#0b1440, #3f57ab);
+  overflow: clip;
+  animation: story-in 320ms ease-out;
+}
+:host([data-sky='dusk']) {
+  background: linear-gradient(#3b3a8c, #ff9d7a);
+}
+:host([data-sky='dawn']) {
+  background: linear-gradient(#4b86cf, #ffe3c2);
+}
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+}
+.picture {
+  grid-area: 1 / 1 / 4 / 2;
+  /* The words lie over the lower edge of the picture. */
+  margin-bottom: -28px;
+}
+.flat {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: min(40vw, 30dvh);
+}
+.top {
+  position: relative;
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px))
+    max(16px, env(safe-area-inset-right, 0px));
+}
+.top .ui-pill {
+  background: var(--paper);
+  box-shadow: var(--shadow-float);
+}
+h1 {
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: var(--radius-button);
+  background: var(--paper);
+  font-size: 20px;
+  line-height: 1.2;
+  box-shadow: var(--shadow-float);
+}
+h1:focus {
+  outline: none;
+}
+article {
+  position: relative;
+  grid-area: 4 / 1;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 20px max(24px, 50% - 390px) calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: var(--cream);
+  box-shadow: 0 -8px 30px #0b144055;
+}
+article p {
+  margin: 0;
+}
+.number {
+  color: var(--pink-deep);
+  font-size: 15px;
+  font-weight: 600;
+}
+.words {
+  /* The same height for every page, so the buttons stay where they are. */
+  min-height: 2.8em;
+  margin-top: 4px;
+  font-size: clamp(21px, 2.6vw, 28px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.end {
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--parchment-deep);
+  color: var(--ink);
+}
+.is-next {
+  margin-left: auto;
+  background: var(--pink);
+  color: var(--paper);
+}
+.step ui-icon {
+  width: 28px;
+  height: 28px;
+}
+.is-back {
+  rotate: 180deg;
+}
+.waits {
+  margin-left: auto !important;
+  color: var(--muted);
+  font-size: 16px;
+  text-align: right;
+}
+@media (max-width: 540px) {
+  .words {
+    min-height: 5.6em;
+  }
+}
+/* Sideways phones: the words stand beside the picture. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :host {
+    --top: calc(62px + env(safe-area-inset-top, 0px));
+    grid-template: var(--top) auto minmax(0, 1fr) / minmax(0, 1fr) min(400px, 46vw);
+  }
+  .picture {
+    margin: 0;
+  }
+  .top .ui-pill-label {
+    display: none;
+  }
+  article {
+    grid-area: 1 / 2 / 4 / 3;
+    align-content: space-between;
+    padding: calc(var(--top) + 12px) max(20px, env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px)) 20px;
+    border-radius: 0;
+  }
+  .words {
+    font-size: 20px;
+    line-height: 1.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    animation: none;
+  }
+}

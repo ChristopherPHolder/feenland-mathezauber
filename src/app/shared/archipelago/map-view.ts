@@ -1,4 +1,4 @@
-import { clamp01, smooth } from '../../../shared/three/motion';
+import { clamp01, smooth } from '../three/motion';
 
 /** Where the map's camera looks: a point on the ground, and how close. */
 export interface MapSpot {
