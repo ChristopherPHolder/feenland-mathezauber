@@ -103,6 +103,10 @@ export class MySounds extends SoundEffects {
 
 `silence()` fades out what the game still has ringing and drops cues that have not started, so stale feedback never plays over a new answer. Leaving the game does the same; the shared context stays open. Specs stub Web Audio with `fakeAudio()` from `core/audio/fake-audio.ts`.
 
+## The Mushroom Drums
+
+The drums are the one game whose music leads the game: Pom lands on the beat, so `pages/drums/drum-sounds.ts` keeps its own audio context and clock and does not use `Ensemble`. The twelve songs are written in `drum-songs.ts` (a chord a bar and a tune, checked by `drum-songs.spec.ts`), and `drum-players.ts` says who plays them as the band grows. It uses the same mixer and the same recordings as every other game.
+
 ## Hearing it
 
 The specs read the notes, they do not listen. To listen while changing a score, render it offline: bundle `createMixer` and `Ensemble` with esbuild into a page that creates an `OfflineAudioContext`, loads the instruments, calls `ensemble.cue(0, intensity)` and `ensemble.scheduleUntil(seconds)`, and writes the buffer to a WAV. The tunes sit around −18 LUFS at intensity 1, with the energy between 250 Hz and 2 kHz: anything strong above 4 kHz is the squeak nobody wants.
