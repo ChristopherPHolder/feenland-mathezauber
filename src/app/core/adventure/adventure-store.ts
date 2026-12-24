@@ -1,6 +1,5 @@
-import { computed, effect, inject, Service, untracked } from '@angular/core';
+import { computed, inject, Service } from '@angular/core';
 import { WORLD_CATALOG } from '../catalog';
-import { CompletionService } from '../completion';
 import { Players } from '../players/players';
 import { ProgressService } from '../progress';
 import { seeded } from '../random';
@@ -39,27 +38,17 @@ export class AdventureStore {
   private readonly catalog = inject(WORLD_CATALOG);
   private readonly progress = inject(ProgressService);
   private readonly players = inject(Players);
-  private readonly completion = inject(CompletionService);
   private readonly levels = adventureLevels(this.catalog);
   private readonly state = saved('feenland.adventure.v1', parseAdventure);
 
   readonly stops = computed(() => this.state().stops);
   readonly done = computed(() => this.stops().filter((stop) => stop.done).length);
-  readonly finished = computed(() => this.stops().length > 0 && this.done() === this.stops().length);
+  readonly finished = computed(
+    () => this.stops().length > 0 && this.done() === this.stops().length,
+  );
   readonly pages = computed(() => this.state().pages);
   /** The stop to play now: the first one still open. */
   readonly next = computed(() => this.stops().find((stop) => !stop.done));
-
-  constructor() {
-    // The last result may be from before: only one recorded from now on finishes a stop.
-    let seen = this.completion.result();
-    effect(() => {
-      const result = this.completion.result();
-      if (!result || result === seen) return;
-      seen = result;
-      untracked(() => this.finish(result.levelId));
-    });
-  }
 
   /** Makes sure today has its stops. Home and the adventure page call it when they open. */
   open(now: Date = new Date()) {
@@ -81,7 +70,12 @@ export class AdventureStore {
       recent,
       random: seeded(hash(day + (this.players.current()?.id ?? ''))),
     });
-    this.state.set({ ...save, day, recent, stops: stops.map((stop) => ({ ...stop, done: false })) });
+    this.state.set({
+      ...save,
+      day,
+      recent,
+      stops: stops.map((stop) => ({ ...stop, done: false })),
+    });
   }
 
   /** Is this level one of today's stops? */
@@ -89,14 +83,19 @@ export class AdventureStore {
     return this.stops().some((stop) => stop.levelId === levelId);
   }
 
-  private finish(levelId: string) {
+  /**
+   * A level was finished: if it is an open stop, it is done now. The finish card's winnings call
+   * it. True when that was the last stop and a new page of the story was found.
+   */
+  finish(levelId: string): boolean {
     const save = this.state();
-    if (!save.stops.some((stop) => stop.levelId === levelId && !stop.done)) return;
+    if (!save.stops.some((stop) => stop.levelId === levelId && !stop.done)) return false;
     const stops = save.stops.map((stop) =>
       stop.levelId === levelId ? { ...stop, done: true } : stop,
     );
-    const page = stops.every((stop) => stop.done) ? 1 : 0;
-    this.state.set({ ...save, stops, pages: Math.min(STORY_PAGES, save.pages + page) });
+    const found = stops.every((stop) => stop.done) && save.pages < STORY_PAGES;
+    this.state.set({ ...save, stops, pages: save.pages + (found ? 1 : 0) });
+    return found;
   }
 
   private gameOf(levelId: string): string | undefined {
@@ -140,5 +139,7 @@ function parseStop(stored: unknown): AdventureStop[] {
   if (!stored || typeof stored !== 'object') return [];
   const { levelId, kind, done } = stored as Record<string, unknown>;
   const known = KINDS.find((entry) => entry === kind);
-  return typeof levelId === 'string' && known ? [{ levelId, kind: known, done: done === true }] : [];
+  return typeof levelId === 'string' && known
+    ? [{ levelId, kind: known, done: done === true }]
+    : [];
 }

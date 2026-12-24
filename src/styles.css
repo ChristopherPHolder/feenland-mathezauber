@@ -639,8 +639,8 @@ app-root:has(app-treasure-opening) {
   }
 }
 
-/* The games map fills the whole screen behind the header, and has no footer. */
-app-root:has(app-games-map) {
+/* A map fills the whole screen behind the header, and has no footer. */
+app-root:has(app-games-map, app-today) {
   > footer {
     display: none;
   }
@@ -649,4 +649,8 @@ app-root:has(app-games-map) {
   .site-header .player-chip:not(.is-trying) {
     background: var(--paper);
   }
+}
+/* The story's pictures play at night. */
+app-root:has(app-story-reader) .brand-name {
+  color: var(--paper);
 }

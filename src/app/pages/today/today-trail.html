@@ -1,0 +1,102 @@
+<app-three-stage class="stage" [world]="loadWorld" [state]="state()" [hold]="8000" />
+
+<ol class="layer spots" [attr.aria-label]="t('stops')">
+  @for (stop of stops(); track stop.levelId) {
+    <li>
+      <button
+        #spot
+        type="button"
+        class="stop"
+        [class.is-picked]="$index === picked()"
+        [class.is-done]="stop.done"
+        [attr.aria-current]="$index === picked() ? 'true' : null"
+        (click)="pick($index)"
+      >
+        @if (flat()) {
+          <ui-emblem [id]="stop.chapter.id" [fallback]="stop.chapter.emblem" />
+        }
+        <span class="badge">
+          @if (stop.done) {
+            <ui-icon kind="check" /><span class="sr-only">{{ t('stopDone') }}</span>
+          } @else {
+            {{ $index + 1 }}
+          }
+        </span>
+        <span>{{ i.t(stop.chapter.title) }}</span>
+      </button>
+    </li>
+  }
+  <li>
+    <button
+      #spot
+      type="button"
+      class="stop is-story"
+      [class.is-picked]="picked() === stops().length"
+      [attr.aria-current]="picked() === stops().length ? 'true' : null"
+      (click)="pick(stops().length)"
+    >
+      @if (flat()) {
+        <ui-emblem id="sleeping-moon" />
+      }
+      <span>{{ t('story') }}</span>
+    </button>
+  </li>
+</ol>
+
+<div class="veil" aria-hidden="true"></div>
+<div class="mist"></div>
+<div class="clear" #clear></div>
+
+<div class="top">
+  <h1 class="title">{{ t('title') }}</h1>
+</div>
+
+<section class="panel" aria-labelledby="today-picked">
+  @if (stop(); as stop) {
+    <div class="picked" aria-live="polite">
+      <p class="kicker">{{ t(stop.kind) }}</p>
+      <h2 id="today-picked">
+        <ui-emblem [id]="stop.chapter.id" [fallback]="stop.chapter.emblem" />{{
+          i.t(stop.chapter.title)
+        }}
+      </h2>
+      @if (stop.level.title !== stop.chapter.title) {
+        <p class="help">{{ i.t(stop.level.title) }}</p>
+      }
+      <p class="won">
+        <ui-star-rating [stars]="stop.stars" [label]="i.t('starsOf', { n: stop.stars })" />
+      </p>
+    </div>
+    <div class="go">
+      <a
+        class="button"
+        [class.primary]="!stop.done"
+        [class.secondary]="stop.done"
+        [routerLink]="['/adventure', stop.levelId]"
+        ><ui-icon kind="play" />{{ i.t(stop.done ? 'playAgain' : 'play') }}</a
+      >
+    </div>
+  } @else {
+    <div class="picked" aria-live="polite">
+      @if (adventure.pages(); as n) {
+        <p class="kicker">{{ t('pageOf', { n, total }) }}</p>
+      }
+      <h2 id="today-picked">
+        <ui-emblem id="sleeping-moon" />{{ t(adventure.finished() ? 'finished' : 'story') }}
+      </h2>
+      <p class="help">{{ t(adventure.finished() ? 'finishedHelp' : 'storyWaits') }}</p>
+    </div>
+    @if (adventure.pages(); as n) {
+      <div class="go">
+        <a
+          class="button"
+          [class.primary]="adventure.finished()"
+          [class.secondary]="!adventure.finished()"
+          routerLink="/today"
+          [queryParams]="{ page: n }"
+          ><ui-icon kind="book" />{{ t('readPage', { n }) }}</a
+        >
+      </div>
+    }
+  }
+</section>

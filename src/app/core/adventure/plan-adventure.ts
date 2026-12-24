@@ -80,13 +80,25 @@ export function planAdventure(input: PlanInput): readonly PlannedStop[] {
     return { levelId: level.id, kind };
   };
   const surprise = () =>
-    take('surprise', best(steps, (level) => far(level, year))) ??
-    take('surprise', best(levels, (level) => far(level, year)));
+    take(
+      'surprise',
+      best(steps, (level) => far(level, year)),
+    ) ??
+    take(
+      'surprise',
+      best(levels, (level) => far(level, year)),
+    );
 
   // The new level is chosen first, since it has the fewest good places; it is played second.
   const next =
-    take('new', best(steps, (level) => far(level, year + 0.15))) ??
-    take('new', best(fresh, (level) => far(level, year)));
+    take(
+      'new',
+      best(steps, (level) => far(level, year + 0.15)),
+    ) ??
+    take(
+      'new',
+      best(fresh, (level) => far(level, year)),
+    );
   const again = take(
     'again',
     best(
@@ -102,7 +114,11 @@ export function planAdventure(input: PlanInput): readonly PlannedStop[] {
         // Not the very first things they ever did, if there is a choice.
         (level) => Math.abs(level.year - (year - 0.4)) * 0.5,
       ),
-    ) ?? take('warmup', best(fresh, (level) => far(level, year - 0.4)));
+    ) ??
+    take(
+      'warmup',
+      best(fresh, (level) => far(level, year - 0.4)),
+    );
   return [warmup ?? surprise(), next ?? surprise(), again ?? surprise()].filter(
     (stop) => stop !== undefined,
   );

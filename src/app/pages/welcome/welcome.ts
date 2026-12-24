@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { type AdventureKey, adventureText } from '../../core/adventure/adventure-messages';
+import { AdventureStore } from '../../core/adventure/adventure-store';
 import { TreasureOpening } from '../../shared/treasure-opening';
 import { Chapter, entryLevel, levelStars, WORLD_CATALOG } from '../../core/catalog';
 import { LocaleService } from '../../core/locale';
@@ -71,20 +73,13 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
       </header>
       <div class="adventure-actions">
         <p class="intro">{{ i.t('intro') }}</p>
-        @if (p.next(); as next) {
-          <a class="button primary" [routerLink]="['/adventure', next.id]"
-            ><span class="play" aria-hidden="true"><ui-icon kind="play" /></span
-            ><span
-              >{{ i.t(p.progress().mastered.length ? 'continue' : 'start')
-              }}<small>{{ i.t(p.nextWorld()?.title ?? 'missing') }}</small></span
-            ><ui-icon kind="arrow"
-          /></a>
-        } @else {
-          <div class="caught">
-            <strong>{{ i.t('caught') }}</strong>
-            <p>{{ i.t('caughtText') }}</p>
-          </div>
-        }
+        <a class="button primary" routerLink="/today"
+          ><span class="play" aria-hidden="true"
+            ><ui-icon [kind]="adventure.finished() ? 'book' : 'play'" /></span
+          ><span
+            >{{ today('title') }}<small>{{ todayHelp() }}</small></span
+          ><ui-icon kind="arrow"
+        /></a>
         <a class="button secondary" routerLink="/games"
           ><ui-icon kind="grid" />{{ i.t('allGames') }}</a
         >
@@ -209,6 +204,14 @@ export class Welcome {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
   protected readonly hatchery = inject(HatcheryStore);
+  protected readonly adventure = inject(AdventureStore);
+  protected readonly todayHelp = computed(() => {
+    const n = this.adventure.done();
+    if (this.adventure.finished()) return this.today('allDone');
+    return n
+      ? this.today('stopsDone', { n, total: this.adventure.stops().length })
+      : this.today('start');
+  });
   private readonly players = inject(Players);
   /** "Hi Mia!" with Mia's avatar, for the player who is playing (issue #514). */
   protected readonly hello = computed(() => {
@@ -229,7 +232,11 @@ export class Welcome {
       : this.hatchery.favorite(),
   );
   constructor() {
+    this.adventure.open();
     if (this.hatchery.favorite()) this.portraits.load();
+  }
+  protected today(key: AdventureKey, values?: Record<string, string | number>) {
+    return adventureText(this.i.locale(), key, values);
   }
   protected h(
     key: Parameters<typeof hatcheryText>[1],

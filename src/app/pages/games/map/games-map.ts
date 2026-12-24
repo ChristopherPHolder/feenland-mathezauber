@@ -79,7 +79,7 @@ const loadWorld: WorldLoader<MapState> = () =>
   selector: 'app-games-map',
   imports: [Emblem, Icon, MapGestures, RouterLink, StarRating, ThreeStage],
   templateUrl: './games-map.html',
-  styleUrl: './games-map.css',
+  styleUrls: ['../../../shared/archipelago/map-page.css', './games-map.css'],
   host: { '[class.is-veiled]': 'diving() || waiting()', '(keydown.escape)': 'open() && back()' },
 })
 export class GamesMap {
