@@ -80,6 +80,8 @@ import {
   crossShare,
   DECK_REACH,
   deckSections,
+  calmCross,
+  cloudFit,
   FINISH_SHIFT,
   FRIENDS,
   GapSpan,
@@ -89,6 +91,8 @@ import {
   PITCH,
   Place,
   restPlace,
+  settleIn,
+  settleOut,
   tossPoint,
   waitSpot,
   worldLength,
@@ -112,9 +116,9 @@ const FINISH_SECONDS = 1.5;
 const FLIP_LENGTH = 3;
 const FRIEND_SIZES = [0.8, 0.58, 0.52] as const;
 const FRIEND_SCARVES = ['#e4574e', '#4f8fe0', '#f2c230'] as const;
-/** The cloud hangs this far behind the bridge's middle, and never lower than this. */
+/** The cloud hangs this far behind the bridge's middle, over heads that reach this high. */
 const CLOUD_Z = PIECE.z - 0.5;
-const CLOUD_LOW = 3.05;
+const HEADS = DECK.top + 0.72;
 /** How wide a board of the deck is, and how many boards and beams the bridge can show. */
 const BOARD_WIDTH = 0.44;
 const BOARDS = 280;
@@ -242,6 +246,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   private readonly rain = new Rain();
   private cloudX = 40;
   private cloudY = 3.3;
+  private cloudSize = 1;
   private dark = 0;
   private wet = 0;
   private dripDue = 0;
@@ -720,7 +725,9 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     const top =
       view.y +
       (HALF_FOV * (view.distance - CLOUD_Z * COS) + CLOUD_Z * SIN) / (COS + HALF_FOV * SIN);
-    this.cloudY = Math.max(CLOUD_LOW, Math.min(3.7, top - 0.62));
+    const cloud = cloudFit(top, HEADS);
+    this.cloudY = cloud.y;
+    this.cloudSize = cloud.scale;
   }
 
   // ---- Every frame -------------------------------------------------------------------------
@@ -753,7 +760,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   /** The bridge and the far bank slide left: on to the next gap, and at the end to the lodge. */
   private slide(t: number) {
     if (this.next) {
-      const k = (t - this.scrollAt) / SCROLL_SECONDS;
+      // Calm motion: the next gap is simply there.
+      const k = this.calm ? 1 : (t - this.scrollAt) / SCROLL_SECONDS;
       if (k >= 1) this.settleScroll();
       else {
         const x = -PITCH * smooth(k);
@@ -761,7 +769,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
         this.backdrop.position.x = x;
       }
     } else if (this.finishAt >= 0) {
-      const x = -FINISH_SHIFT * smooth((t - this.finishAt) / FINISH_SECONDS);
+      const x = -FINISH_SHIFT * (this.calm ? 1 : smooth((t - this.finishAt) / FINISH_SECONDS));
       this.strip.position.x = x;
       this.backdrop.position.x = x;
     }
@@ -769,7 +777,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
 
   private swapLogs(t: number) {
     if (this.swapAt < 0) return;
-    const k = (t - this.swapAt) / SWAP_SECONDS;
+    const k = this.calm ? 1 : (t - this.swapAt) / SWAP_SECONDS;
     const fresh = this.stocks[this.live];
     const old = this.stocks[1 - this.live];
     const reach = this.benchEdge + RULER_WIDTH;
@@ -790,7 +798,10 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     const age = t - chomp.at;
     const stock = this.stocks[this.live];
     const flyer = this.flyer;
+    const calm = this.calm;
     if (age < GNAW_SECONDS) {
+      // Calm motion: he nibbles, and nothing flies.
+      if (calm) return 0.35;
       // Chips fly from his teeth while he gnaws.
       chomp.chips += dt;
       while (chomp.chips > 0.045) {
@@ -812,9 +823,16 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       stock.root.visible = rest > 0.01;
       this.ringLog(stock, frame.span, piece, frame.span, chomp.cutX + rest / 2);
       this.whole = false;
-      this.chips(chomp.cutX, LOG.y + LOG.radius, LOG.z, 16);
+      if (!calm) this.chips(chomp.cutX, LOG.y + LOG.radius, LOG.z, 16);
     }
     const flight = (age - GNAW_SECONDS) / TOSS_SECONDS;
+    if (flight < 1 && calm) {
+      // No toss: the piece grows in where it comes to rest, and is whole when it would land.
+      flyer.root.position.set(chomp.to.x, chomp.to.y, chomp.to.z);
+      flyer.root.rotation.set(0, 0, chomp.to.tilt);
+      flyer.root.scale.setScalar(settleIn(flight));
+      return 0;
+    }
     if (flight < 1) {
       const at = tossPoint(flight, chomp.from, chomp.to, TOSS_LIFT);
       flyer.root.position.set(at.x, at.y, at.z);
@@ -832,7 +850,15 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       chomp.landed = true;
       flyer.root.rotation.set(0, 0, chomp.to.tilt);
       flyer.root.position.set(chomp.to.x, chomp.to.y, chomp.to.z);
-      if (chomp.verdict === 'fit') {
+      flyer.root.scale.setScalar(1);
+      if (chomp.verdict === 'fit' && calm) {
+        flyer.root.visible = false;
+        chomp.site.mended.root.visible = true;
+        // Long ago, as far as the squash and bounce are concerned.
+        chomp.site.fitAt = t - 5;
+      } else if (calm) {
+        // It simply lies there.
+      } else if (chomp.verdict === 'fit') {
         flyer.root.visible = false;
         chomp.site.mended.root.visible = true;
         chomp.site.fitAt = t;
@@ -858,6 +884,18 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     if (chomp.splashed) return;
     const half = chomp.length / 2;
     const fall = (since - SHOW_MISS_SECONDS) / FALL_SECONDS;
+    if (this.calm) {
+      // Calm motion: it lies still for all to see, then shrinks away. No fall, no splash.
+      flyer.root.rotation.set(0, 0, chomp.to.tilt);
+      flyer.root.position.set(chomp.to.x, chomp.to.y, chomp.to.z);
+      flyer.root.scale.setScalar(settleOut(fall / 0.5));
+      if (fall >= 0.5) {
+        chomp.splashed = true;
+        flyer.root.visible = false;
+        flyer.root.scale.setScalar(1);
+      }
+      return;
+    }
     if (chomp.verdict === 'short') {
       // It rests on the left shelf only: it sags, then tips over its end and drops.
       const sag = -0.03 - 0.025 * Math.sin(since * 10) * Math.max(0, 1 - since);
@@ -889,7 +927,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       }
     }
     if (flyer.root.position.y <= 0.02 && fall > 0) {
-      // Into the water: a splash, and the piece floats off towards the dam.
+      // Into the water: a splash, and the piece floats off down the river.
       chomp.splashed = true;
       const { x, z } = flyer.root.position;
       this.splash(x, z, chomp.length);
@@ -909,14 +947,16 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     if (this.driftAt < 0) return;
     const age = t - this.driftAt;
     const drift = this.drift.root;
-    if (age > 2.2) {
+    if (age > 1.9) {
       drift.visible = false;
       this.driftAt = -100;
       return;
     }
-    drift.position.z += dt * 0.95;
+    // Out from under the bridge, then away down the river: never into Benno's dam.
+    drift.position.z += dt * 0.95 * (1 - smooth(age / 1.1));
+    drift.position.x -= dt * 1.5 * smooth(age / 0.9);
     drift.position.y =
-      -0.13 + Math.sin(age * 5) * 0.03 * Math.max(0, 1 - age) - smooth((age - 1.3) / 0.9) * 0.5;
+      -0.13 + Math.sin(age * 5) * 0.03 * Math.max(0, 1 - age) - smooth((age - 0.9) / 0.9) * 0.55;
     drift.rotation.y = Math.sin(age * 1.3) * 0.06;
     drift.rotation.x += dt * 0.6;
   }
@@ -944,11 +984,11 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     // "Oops" is a moment, not a sulk: after it he only keeps his ears a little low.
     const rue = this.mood === 'oops' ? (since < 2.3 ? 1 : 0.2) : 0;
     this.sorry = approach(this.sorry, rue, since < 2.3 ? 9 : 4, dt);
-    const hop = Math.abs(Math.sin(since * 10)) * 0.2 * cheer;
+    const hop = calm ? 0 : Math.abs(Math.sin(since * 10)) * 0.2 * cheer;
 
     // The spin that flips the piece off the bench.
     const slap = chomp ? (t - chomp.at - GNAW_SECONDS) / SLAP_SECONDS : -1;
-    const turn = slap >= 0 && slap < 1 ? Math.PI * 2 * easeOut(slap) : 0;
+    const turn = !calm && slap >= 0 && slap < 1 ? Math.PI * 2 * easeOut(slap) : 0;
 
     this.gnaw = approach(this.gnaw, gnawing, 18, dt);
     const g = this.gnaw;
@@ -981,7 +1021,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     // Arms: paws on the log, up in the air for a fit, one on his head for an oops.
     benno.arms.forEach((arm, index) => {
       const side = index === 0 ? -1 : 1;
-      const wave = Math.sin(since * 13 + index) * 0.22 * cheer;
+      const wave = calm ? 0 : Math.sin(since * 13 + index) * 0.22 * cheer;
       const rue = index === 1 ? -2.3 * this.sorry : 0.15 * this.sorry;
       arm.rotation.set(
         rue - 0.12 * g - 0.5 * cheer,
@@ -996,7 +1036,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
 
     // The tail pats now and then, and slaps fast when he is pleased.
     const pat = calm ? 0 : -0.3 * Math.max(0, Math.sin(t * 1.6)) ** 12;
-    benno.tail.rotation.z = 0.62 + pat + Math.sin(since * 17) * 0.3 * cheer;
+    benno.tail.rotation.z = 0.62 + pat + (calm ? 0 : Math.sin(since * 17) * 0.3 * cheer);
 
     // Blinking; smiling eyes while he cheers.
     if (t > this.blinkAt + 0.14) this.blinkAt = t + 2.2 + ((t * 7.3) % 1.9);
@@ -1043,7 +1083,8 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       if (site.post) {
         // The signpost stands in the open gap and sinks away once the gap is closed.
         const gone = site.fitAt >= 0 || site.crossAt >= 0;
-        site.post.position.y = approach(site.post.position.y, gone ? -(SIGN.y + 0.7) : 0, 7, dt);
+        const rest = gone ? -(SIGN.y + 0.7) : 0;
+        site.post.position.y = this.calm ? rest : approach(site.post.position.y, rest, 7, dt);
         site.post.visible = site.post.position.y > -(SIGN.y + 0.6);
       }
       if (site.lodge) {
@@ -1081,14 +1122,19 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       let x: number;
       let z = PIECE.z;
       let hop = 0;
+      // Calm motion: no running. A friend shrinks where it stands and grows where it is going.
+      let size = 1;
       if (partying && site.lodge) {
         // Off the bridge and up to the lodge's door, then a dance.
         const k = clamp01((t - this.finishAt - index * 0.12) / FINISH_SECONDS);
         const from = crossedSpot(site.span.right, index);
         const door = BANK_EDGE + site.lodge.door.x - 0.2 + (FRIENDS - 1 - index) * 0.62;
-        x = from + (door - from) * smooth(k) + this.strip.position.x;
-        z = PIECE.z + (site.lodge.door.z - PIECE.z) * smooth(k);
-        if (k >= 1) hop = Math.abs(Math.sin(t * 6.5 + index * 1.3)) * 0.26;
+        const jump = calm ? calmCross(k) : null;
+        const share = jump ? (jump.over ? 1 : 0) : smooth(k);
+        if (jump) size = jump.size;
+        x = from + (door - from) * share + this.strip.position.x;
+        z = PIECE.z + (site.lodge.door.z - PIECE.z) * share;
+        if (k >= 1 && !calm) hop = Math.abs(Math.sin(t * 6.5 + index * 1.3)) * 0.26;
       } else if (this.next) {
         // They scurry along while the bridge slides under them.
         const k = smooth((t - this.scrollAt) / SCROLL_SECONDS);
@@ -1098,8 +1144,13 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       } else if (site.crossAt >= 0) {
         const share = crossShare((t - site.crossAt) / CROSS_SECONDS, index);
         const from = waitSpot(site.span.left, index);
-        x = from + (crossedSpot(site.span.right, index) - from) * smooth(share);
-        if (share <= 0) hop = Math.abs(Math.sin((t - site.crossAt) * 12)) * 0.12;
+        const jump = calm ? calmCross(share) : null;
+        if (jump) size = jump.size;
+        x =
+          from +
+          (crossedSpot(site.span.right, index) - from) *
+            (jump ? (jump.over ? 1 : 0) : smooth(share));
+        if (share <= 0 && !calm) hop = Math.abs(Math.sin((t - site.crossAt) * 12)) * 0.12;
       } else {
         x = waitSpot(site.span.left, index);
         // Waiting: an impatient little hop now and then, and a jump at a splash.
@@ -1110,15 +1161,16 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
       const moved = Math.abs(x - this.friendX[index]);
       // The bridge sliding under their feet counts as running, too.
       const ground = this.next ? (PITCH / SCROLL_SECONDS) * dt * 0.25 : 0;
-      const pace = (moved + ground) / Math.max(dt, 1e-3);
+      const pace = calm ? 0 : (moved + ground) / Math.max(dt, 1e-3);
       friend.phase += Math.min(26, pace * 9) * dt;
       this.friendX[index] = x;
       friend.root.position.set(x, DECK.top, z);
+      friend.root.scale.setScalar(friend.size * size);
       friend.pose(Math.min(1, pace / 1.2), hop / friend.size, 0);
       const up = this.shelter;
       friend.umbrella.visible = up > 0.02;
-      friend.umbrella.scale.setScalar(Math.max(0.001, easeOutBack(up)));
-      friend.umbrella.rotation.z = -0.12 + Math.sin(t * 3 + index) * 0.04;
+      friend.umbrella.scale.setScalar(Math.max(0.001, calm ? up : easeOutBack(up)));
+      friend.umbrella.rotation.z = -0.12 + (calm ? 0 : Math.sin(t * 3 + index) * 0.04);
     });
   }
 
@@ -1143,10 +1195,19 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     this.cloud.visible = this.cloudX < away + 1.2;
     const bob = calm ? 0 : Math.sin(t * 0.9) * 0.05;
     this.cloud.position.set(this.cloudX, this.cloudY + bob, CLOUD_Z);
+    this.cloud.scale.setScalar(this.cloudSize);
     this.cloud.material.color.copy(WHITE).lerp(STORM, this.dark * 0.9);
     const raining = frame.raining && !frame.mended && Math.abs(this.cloudX - queue) < 1.5;
     this.wet = approach(this.wet, raining ? 1 : 0, 5, dt);
-    this.rain.fall(calm ? 0 : t, this.wet, this.cloudX, this.cloudY - 0.3, CLOUD_Z + 0.3, DECK.top);
+    this.rain.fall(
+      calm ? 0 : t,
+      this.wet,
+      this.cloudX,
+      this.cloudY - 0.3 * this.cloudSize,
+      CLOUD_Z + 0.3,
+      DECK.top,
+      1.15 * this.cloudSize,
+    );
     if (this.wet < 0.5 || calm) return;
     // Drops burst on the boards.
     this.dripDue += dt * 26;
@@ -1160,7 +1221,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
     while (this.dripDue > 1) {
       this.dripDue -= 1;
       this.fx.emit(
-        this.cloudX + (Math.random() - 0.5) * 2.6,
+        this.cloudX + (Math.random() - 0.5) * 2.6 * this.cloudSize,
         DECK.top + 0.02,
         PIECE.z + (Math.random() - 0.5) * 0.8,
         (Math.random() - 0.5) * 0.6,

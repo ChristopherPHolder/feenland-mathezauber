@@ -107,6 +107,8 @@ export class BridgeScene {
     cross: CROSS_SECONDS,
     scroll: SCROLL_SECONDS,
   };
+  /** The gradients' ids carry this, so two scenes on one page never share a gradient. */
+  protected readonly uid = Math.random().toString(36).slice(2, 8);
   protected readonly trees = TREES;
   protected readonly rainLines = RAIN;
 

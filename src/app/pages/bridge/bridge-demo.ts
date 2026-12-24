@@ -387,6 +387,10 @@ const GNAW = 0.7;
             [style.--tx.px]="openLeft() - zero"
             [style.--ty.px]="pieceRise()"
           ></div>
+          @if (step().gnaw) {
+            <!-- While Benno still gnaws, the log is whole: this hides the cut until he is through. -->
+            <div class="log cover" [style.left.px]="zero" [style.width.px]="rulerWidth"></div>
+          }
         }
         @if (kind() === 'eye') {
           <div

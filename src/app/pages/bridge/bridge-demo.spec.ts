@@ -211,6 +211,29 @@ describe('the bridge film on the page', () => {
     expect(film.film().dataset['step']).toBe(String(steps.length - 1));
   });
 
+  it('keeps the log whole while Benno gnaws, also where the piece flies in the same picture', () => {
+    const zero = show('zero');
+    const steps = demoSteps('zero');
+    const slip = steps.findIndex((step) => step.piece === 'long');
+    expect(steps[slip].gnaw).toBe(true);
+    zero.wait(steps.slice(0, slip).reduce((ms, step) => ms + step.ms, 0) + 50);
+    expect(zero.film().dataset['piece']).toBe('long');
+    // The cut pieces are there for the toss, with the whole log laid over them for the gnaw.
+    const cover = zero.root.querySelector<HTMLElement>('.log.cover')!;
+    const offcut = zero.root.querySelector<HTMLElement>('.log.offcut')!;
+    const piece = zero.root.querySelector<HTMLElement>('.log.piece')!;
+    expect(parseFloat(cover.style.left)).toBe(parseFloat(piece.style.left));
+    expect(parseFloat(cover.style.width)).toBeCloseTo(
+      parseFloat(piece.style.width) + parseFloat(offcut.style.width),
+    );
+    expect(piece.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A picture without gnawing shows the cut log as it is.
+    const read = show('read');
+    read.wait(30_000);
+    expect(read.film().dataset['piece']).toBe('fit');
+    expect(read.root.querySelector('.log.cover')).toBeNull();
+  });
+
   it('shows the gap with its ruler, or with its sign, or with neither', () => {
     const read = show('read');
     expect(read.root.querySelectorAll('app-bridge-ruler')).toHaveLength(2);
