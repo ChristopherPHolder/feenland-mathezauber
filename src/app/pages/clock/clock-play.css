@@ -406,12 +406,42 @@ ui-number-pad.is-guided {
   .event-name {
     font-size: 15px;
   }
-  .event-time {
-    font-size: 22px;
+  .event-time,
+  .event-time.is-ask {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  /* Four minute buttons in one row need the wider half. */
+  .hands:has(.small) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  }
+  .ring-button {
+    min-height: 48px;
+  }
+  /* The answer stands beside its question, so the whole keypad is in view, OK included. */
+  .controls:has(> .readout) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    column-gap: 10px;
+    > * {
+      grid-column: 1 / -1;
+    }
+    > .event-card {
+      grid-row: 1;
+    }
+    > .step {
+      grid-area: 2 / 1;
+    }
+    > .readout {
+      grid-area: 2 / 2;
+    }
   }
   .status {
     min-height: 0;
     font-size: 15px;
+    line-height: 1.25;
   }
   .hand-button,
   .choice {
