@@ -21,6 +21,7 @@ import { BridgeScores } from './pages/bridge/bridge-scores';
 import { WeaverScores } from './pages/weaver/weaver-scores';
 import { FairScores } from './pages/fair/fair-scores';
 import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
+import { CalendarScores } from './pages/calendar/calendar-scores';
 import { PostScores } from './pages/post/post-scores';
 import { TheatreScores } from './pages/theatre/theatre-scores';
 import { practiceLevels } from './core/practice';
@@ -45,6 +46,7 @@ import { bridgeLevels } from './pages/bridge/bridge-levels';
 import { weaverLevels } from './pages/weaver/weaver-levels';
 import { fairLevels } from './pages/fair/fair-levels';
 import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
+import { calendarLevels } from './pages/calendar/calendar-levels';
 import { postLevels } from './pages/post/post-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -221,6 +223,13 @@ export const worlds: readonly World[] = [
         levels: clockLevels,
       },
       {
+        id: 'calendar-house',
+        title: 'calChapter',
+        description: 'calChapterHelp',
+        emblem: '🗓️',
+        levels: calendarLevels,
+      },
+      {
         id: 'dragon-duel',
         title: 'duelChapter',
         description: 'duelChapterHelp',
@@ -347,6 +356,7 @@ export function provideLevelBests(): Provider {
       inject(SuitcaseScores).best,
       inject(TheatreScores).best,
       inject(PostScores).best,
+      inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
   };

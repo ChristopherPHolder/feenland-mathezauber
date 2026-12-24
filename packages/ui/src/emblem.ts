@@ -481,6 +481,22 @@ import { Component, input } from '@angular/core';
         <path d="M16 38v-4M20 38v-4M44 38v-4M48 38v-4" stroke="#1d9a90" stroke-width="3" />
       </svg>
     }
+    @case ('calendar-house') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M12 24h40v36H12z" fill="#fff3dc" />
+        <path d="M6 26 32 5l26 21z" fill="#c8503f" />
+        <path d="M43 9h6v10l-6-5z" fill="#8a5a3c" />
+        <circle cx="32" cy="17.5" r="4.2" class="gold" stroke-width="1.6" />
+        <path d="M17 42v-8q0-4 4-4t4 4v8z" fill="#8fc3ea" stroke-width="2" />
+        <path d="M28 42v-8q0-4 4-4t4 4v8z" fill="#ffd23f" stroke-width="2" />
+        <path d="M39 42v-8q0-4 4-4t4 4v8z" fill="#a9d59a" stroke-width="2" />
+        <path d="M36 42V32l5 2.5V44z" fill="#d9863f" stroke-width="2" />
+        <path d="M17 56v-5q0-4 4-4t4 4v5z" fill="#f3b183" stroke-width="2" />
+        <path d="M39 56v-5q0-4 4-4t4 4v5z" fill="#c9b8f0" stroke-width="2" />
+        <path d="M27 60v-8q0-5 5-5t5 5v8z" fill="#7a4a86" />
+        <circle cx="34.5" cy="54" r="1.3" class="gold" stroke-width="1" />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />

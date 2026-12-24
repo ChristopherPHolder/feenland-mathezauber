@@ -185,7 +185,7 @@ const inside = ({ x, y, w, h }: Box, share = 0.86) => {
             <circle
               class="knob"
               [attr.cx]="leaf.box.x + leaf.box.w * 0.86"
-              [attr.cy]="leaf.box.y + leaf.box.h * 0.66"
+              [attr.cy]="leaf.box.y + leaf.box.h * (layout().board === 'wheel' ? 0.82 : 0.66)"
               [attr.r]="leaf.box.h * 0.055"
             />
           }
@@ -360,7 +360,7 @@ export class CalendarScene {
         box,
         fill,
         text,
-        size: meaning.is === 'weekday' ? fit(text, box.w * 0.96, box.h * 0.3) : box.h * 0.52,
+        size: meaning.is === 'weekday' ? fit(text, box.w * 0.78, box.h * 0.26) : box.h * 0.52,
         open: found || slipped,
         tried: frame.tried.includes(key) && !slipped,
         blank,

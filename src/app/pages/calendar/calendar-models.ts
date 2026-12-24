@@ -19,13 +19,19 @@ const HALF_TURN = Math.PI / 2;
 export class Prints {
   private readonly made = new Map<string, MeshBasicMaterial>();
 
-  /** A sticker has a white rim; a picture is printed on a lit wall and fills its box. */
-  of(key: string, art: Art, kind: 'sticker' | 'picture' = 'sticker'): MeshBasicMaterial {
-    const name = `${kind}-${key}`;
+  /** A sticker has a white rim; a picture is printed on a lit wall, `aspect` times as wide. */
+  of(
+    key: string,
+    art: Art,
+    kind: 'sticker' | 'picture' = 'sticker',
+    aspect = 1,
+  ): MeshBasicMaterial {
+    const wide = Math.max(0.5, Math.min(2.5, Math.round(aspect * 10) / 10));
+    const name = `${kind}-${key}-${wide}`;
     let material = this.made.get(name);
     if (!material) {
       material = new MeshBasicMaterial({
-        map: print(art, kind),
+        map: print(art, kind, wide),
         transparent: kind === 'sticker',
         toneMapped: false,
         alphaTest: kind === 'sticker' ? 0.02 : 0,
@@ -44,20 +50,29 @@ export class Prints {
   }
 }
 
-function print(art: Art, kind: 'sticker' | 'picture'): CanvasTexture {
+function print(art: Art, kind: 'sticker' | 'picture', aspect: number): CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
+  canvas.width = Math.round(256 * aspect);
+  canvas.height = 256;
   const c = canvas.getContext('2d')!;
   c.lineCap = c.lineJoin = 'round';
   if (kind === 'picture') {
-    const glow = c.createRadialGradient(128, 120, 10, 128, 128, 180);
+    const glow = c.createRadialGradient(
+      canvas.width / 2,
+      120,
+      10,
+      canvas.width / 2,
+      128,
+      180 * Math.max(1, aspect),
+    );
     glow.addColorStop(0, '#fff3c4');
     glow.addColorStop(1, '#f0b35a');
     c.fillStyle = glow;
-    c.fillRect(0, 0, 256, 256);
+    c.fillRect(0, 0, canvas.width, 256);
   }
-  const [scale, off] = kind === 'picture' ? [3.1, 28] : [3.4, 19];
-  c.setTransform(scale, 0, 0, scale, off, off);
+  // The drawings are 64 units wide and high.
+  const scale = (kind === 'picture' ? 3.1 : 3.4) * Math.min(1, aspect);
+  c.setTransform(scale, 0, 0, scale, canvas.width / 2 - 32 * scale, 128 - 32 * scale);
   const paths = art.map((part) => ({ ...part, path: new Path2D(part.d) }));
   if (kind === 'sticker') {
     c.strokeStyle = c.fillStyle = '#ffffff';

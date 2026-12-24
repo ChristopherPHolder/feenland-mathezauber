@@ -6,8 +6,10 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { LocaleService } from '../../core/locale';
@@ -109,7 +111,18 @@ export class CalendarBoard {
     return layoutFor(board, page, width, height);
   });
   /** The one place the Tab key stops at; the arrow keys go from place to place. */
-  protected readonly current = signal(0);
+  protected readonly current = linkedSignal<number, number>({
+    // With every new question it starts where the child starts to count.
+    source: () => this.frame().task,
+    computation: () =>
+      untracked(() => {
+        const { start, today } = this.frame();
+        return Math.max(
+          0,
+          this.places().findIndex(({ answer }) => answer === (start ?? today)),
+        );
+      }),
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -188,16 +201,19 @@ export class CalendarBoard {
     return this.task().hops.flatMap(({ at, n }, nr) => {
       const box = cells.get(at);
       if (n === null || !box || !hops.includes(at)) return [];
-      const { x } = middle(box);
-      return [{ key: `${nr}`, nr, n, x, y: box.y + box.h * 0.86 }];
+      // In a corner, so the number, the sign and what is behind the door can still be seen.
+      const [across, down] = this.frame().board === 'house' ? [0.14, 0.13] : [0.8, 0.86];
+      return [{ key: `${nr}`, nr, n, x: box.x + box.w * across, y: box.y + box.h * down }];
     });
   });
 
   protected readonly slipLabel = computed(() => {
-    const { slip } = this.frame();
+    const { slip, signs } = this.frame();
     if (!slip) return null;
     const { cells, heads, width } = this.layout();
     const meaning = meaningOf(slip.at);
+    // A window that has its sign says it already.
+    if (meaning.is === 'month' && signs.months[meaning.month - 1]) return null;
     const box =
       cells.get(slip.at) ?? (meaning.is === 'weekday' ? heads[meaning.weekday - 1] : null);
     if (!box) return null;

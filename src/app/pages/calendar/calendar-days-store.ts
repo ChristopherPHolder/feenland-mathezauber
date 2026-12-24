@@ -60,6 +60,10 @@ export class CalendarDaysStore {
   add(day: OwnDay) {
     this.state.set({ version: 1, days: tidy([...this.days(), day]) });
   }
+  /** All of them at once, as they stand on the page where they are put in. */
+  keep(days: readonly OwnDay[]) {
+    this.state.set({ version: 1, days: tidy(days) });
+  }
   remove(day: OwnDay) {
     this.state.set({ version: 1, days: this.days().filter((one) => one !== day) });
   }

@@ -826,7 +826,7 @@ const MAKERS: Readonly<Record<TaskKind, Maker>> = {
       month: to.month,
       page: { ...page, turn: false },
       start,
-      hops: steps(start, n).filter(({ at }) => at.startsWith(`d${start.year}-${start.month}-`)),
+      hops: steps(start, n),
     };
   },
 

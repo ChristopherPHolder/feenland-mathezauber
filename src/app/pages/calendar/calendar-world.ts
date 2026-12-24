@@ -309,7 +309,8 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     const root = new Group();
     root.position.set(x, y, 0);
     const inside = new Mesh(this.kit.plane, this.kit.mat('#5b3b26'));
-    inside.position.z = 0.03;
+    // In front of the dark back of a window's casing.
+    inside.position.z = 0.055;
     inside.scale.set(w * 0.96, h * 0.96, 1);
     inside.visible = false;
     root.add(inside);
@@ -536,7 +537,7 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
           w,
           h,
           WEEKDAY_COLORS[index]!,
-          this.text('weekday', name, INK, w * 0.92, h * 0.4),
+          this.text('weekday', name, INK, w * 0.84, h * 0.36),
         );
         if (answer === frame.today) this.gold(group, w, h);
         return [{ hinge: group.children.find((one) => one instanceof Group) as Group, side: -1 }];
@@ -726,9 +727,8 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
       thing ? `thing-${thing.month}-${thing.nr}` : 'present',
       thingArt(thing),
       'picture',
+      w / h,
     );
-    const size = Math.min(w, h) * 0.95;
-    inside.scale.set(size, size, 1);
   }
 
   private mark({ root, w, h }: Opening) {

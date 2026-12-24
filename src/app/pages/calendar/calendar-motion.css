@@ -1,0 +1,100 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .sleepy-chip.urgent .ring {
+    animation: urgent 0.5s ease-in-out infinite alternate;
+  }
+  .banner {
+    animation: banner 2.6s ease-in-out both;
+  }
+  [data-guide='cards'] .cards,
+  [data-guide='next'] .next {
+    animation: tap-me 1.8s ease-in-out infinite;
+  }
+  [data-guide='board'] .board-wrap::after {
+    animation: ring 1.8s ease-in-out infinite;
+  }
+  /* The cheer makes way again, so the open door and the way to it can be looked at. */
+  ui-reward-burst {
+    animation: make-way 0.4s ease-in calc(var(--wait, 0s) + 2.3s) both;
+  }
+  .who {
+    animation: rise-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .hint {
+    animation: rise-in 0.3s ease-out;
+  }
+  .slot.comeback {
+    animation: slot-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+@keyframes urgent {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes make-way {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes ring {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes tap-me {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-6px);
+  }
+  84% {
+    transform: translateY(0);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+:host-context(.calm-motion) .sleepy-chip.urgent .ring,
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .hint,
+:host-context(.calm-motion) .slot.comeback,
+:host-context(.calm-motion) .who,
+:host-context(.calm-motion) ui-reward-burst,
+:host-context(.calm-motion) .board-wrap::after,
+:host-context(.calm-motion) .cards,
+:host-context(.calm-motion) .next {
+  animation: none;
+}
