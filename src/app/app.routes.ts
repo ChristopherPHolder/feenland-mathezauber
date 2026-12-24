@@ -32,6 +32,7 @@ import { GardenRoute } from './pages/garden/garden-route';
 import { BridgeRoute } from './pages/bridge/bridge-route';
 import { WeaverRoute } from './pages/weaver/weaver-route';
 import { SuitcaseRoute } from './pages/suitcase/suitcase-route';
+import { TheatreRoute } from './pages/theatre/theatre-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
 import {
@@ -368,6 +369,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: SuitcaseRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^theatre-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: TheatreRoute,
   },
   {
     path: 'adventure/market-room',

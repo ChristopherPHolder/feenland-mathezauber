@@ -1,6 +1,6 @@
 import { animal, bunting, eye, fairy, flag, GOLD, INK } from '../figures';
 import type { Parts } from '../parts';
-import { DARK_WOOD, type Scene, WOOD } from './scene';
+import { CREAM, DARK_WOOD, type Scene, WOOD } from './scene';
 
 const gondola: Scene = (p, move, put) => {
   for (const [x, z, r, h, c] of [
@@ -390,6 +390,76 @@ const weaver: Scene = (p, move, put) => {
   put('tent', 2.6, -1.45, 1.35);
 };
 
+const theatre: Scene = (p, move, put) => {
+  // The open-air stage in the park, with rows of benches and the audience before it.
+  p.patch('#f2dcae', [0, 0.05, 0.6], 3.3, 2).patch('#e9738a', [0, 0.062, 1.2], 0.55, 1.35);
+  p.box('#8a5a33', [0, 0.22, 0], [3.7, 0.44, 1.9]).box(
+    '#c98a4b',
+    [0, 0.47, 0.05],
+    [3.5, 0.08, 1.8],
+  );
+  p.box('#bfe6f7', [0, 1.6, -0.55], [2.9, 2.2, 0.1]);
+  p.ball('#fff4b8', [0.62, 2.3, -0.48], [0.24, 0.24, 0.05]);
+  p.dome('#8fcf6b', [-0.55, 0.5, -0.45], [0.95, 0.6, 0.1]).dome(
+    '#75bd5b',
+    [0.7, 0.5, -0.42],
+    [0.85, 0.42, 0.1],
+  );
+  for (const side of [-1, 1]) {
+    p.can('#f3dcb0', [side * 1.62, 1.55, -0.25], 0.15, 2.2)
+      .can(GOLD, [side * 1.62, 0.56, -0.25], 0.22, 0.16)
+      .can(GOLD, [side * 1.62, 2.66, -0.25], 0.22, 0.16);
+    // The curtain in folds, drawn aside and tied with a golden cord.
+    for (let fold = 0; fold < 4; fold++)
+      p.rod(
+        fold % 2 ? '#c93a55' : '#e2506b',
+        [side * (1.42 - fold * 0.2), 2.6, -0.2],
+        [side * (1.42 - fold * 0.05), 0.55, -0.1],
+        0.13,
+        0.1,
+      );
+    p.ball(GOLD, [side * 1.32, 1.35, 0], [0.22, 0.07, 0.12]);
+  }
+  for (let swag = 0; swag < 6; swag++)
+    p.ball(swag % 2 ? '#c93a55' : '#e2506b', [-1.38 + swag * 0.55, 2.62, -0.08], [0.31, 0.3, 0.13]);
+  p.box('#f3dcb0', [0, 2.86, -0.3], [3.8, 0.22, 0.5]).cone('#e2506b', [0, 3.35, -0.45], 1.3, 0.85);
+  p.star(GOLD, [0, 3, 0.05], 0.34).ball(GOLD, [0, 3.84, -0.45], 0.13);
+  const fox = move('bob', 2.6, 0.07);
+  fox.cone('#5b83d6', [-0.42, 0.86, 0.53], 0.36, 0.95).ball('#f08a3c', [-0.42, 1.48, 0.56], 0.35);
+  fox.ball(CREAM, [-0.42, 1.38, 0.82], [0.2, 0.15, 0.14]).ball(INK, [-0.42, 1.44, 0.96], 0.05);
+  for (const dx of [-0.2, 0.2])
+    fox.cone('#f08a3c', [-0.42 + dx, 1.84, 0.52], 0.12, 0.28, [0, 0, -dx]);
+  eye(fox, -0.55, 1.56, 0.64, 0.08);
+  eye(fox, -0.29, 1.56, 0.64, 0.08);
+  const frog = move('bob', 3.1, 0.06);
+  frog
+    .cone('#ffcf5c', [0.5, 0.82, 0.58], 0.36, 0.85)
+    .ball('#7cc45a', [0.5, 1.36, 0.6], [0.38, 0.31, 0.33]);
+  frog.ball('#d9efb0', [0.5, 1.24, 0.84], [0.24, 0.13, 0.12]);
+  eye(frog, 0.34, 1.62, 0.56, 0.12);
+  eye(frog, 0.66, 1.62, 0.56, 0.12);
+  for (const puppet of [fox, frog]) {
+    puppet.group.scale.setScalar(1.18);
+    puppet.group.position.set(0, -0.08, 0);
+  }
+  for (let light = 0; light < 5; light++) p.ball('#fff0a0', [-1.4 + light * 0.7, 0.55, 0.98], 0.1);
+  // Two guests have come early.
+  for (const [x, fur, belly, ears] of [
+    [-1.55, '#a9a4b8', '#e9e4f2', 'round'],
+    [1.55, '#fff6ea', '#ffe1ea', 'long'],
+  ] as const) {
+    p.box('#c98a4b', [x, 0.3, 1.5], [1.5, 0.12, 0.5]);
+    for (const leg of [-0.6, 0.6]) p.box(DARK_WOOD, [x + leg, 0.14, 1.5], [0.12, 0.28, 0.4]);
+    animal(p, x + 0.2, 0.36, 1.45, 0.55, { coat: fur, belly, ears, nose: '#5b4a5e' });
+  }
+  for (const x of [-3.05, 3.05]) p.rod(CREAM, [x, 0, -0.4], [x, 2.6, -0.4], 0.07);
+  const lights = ['#ffcf5c', '#ff8fa3', '#8fd0f5'];
+  bunting(p, [-3.05, 2.6, -0.4], [-1.85, 3, 0.2], 4, lights);
+  bunting(p, [1.85, 3, 0.2], [3.05, 2.6, -0.4], 4, lights);
+  put('mask', -2.75, 0.55, 1.2);
+  put('mask', 2.75, 0.55, 1.2);
+};
+
 const book: Scene = (p, move, put) => {
   // The island is a page of squared paper, with crayons, blocks and the open book.
   for (let line = 0; line < 9; line++)
@@ -441,5 +511,6 @@ export const VILLAGE_LANDS: Readonly<Record<string, Scene>> = {
   bakery,
   'glass-workshop': glass,
   'pattern-weaver': weaver,
+  'story-theatre': theatre,
   book,
 };

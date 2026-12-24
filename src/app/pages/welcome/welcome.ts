@@ -45,6 +45,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   bridge: 'bridgePlay',
   'pattern-weaver': 'weaverPlay',
   suitcase: 'suitcasePlay',
+  theatre: 'theatrePlay',
 };
 /** Games that share a level format with another game get their verb by chapter. */
 const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {

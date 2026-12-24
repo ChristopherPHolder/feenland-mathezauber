@@ -287,7 +287,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
         cloud.position.set(
           bounds.minX - 17 + x,
           5.5,
-          index % 2 ? bounds.minZ - 7.5 : bounds.maxZ + 8,
+          index % 2 ? bounds.minZ - 7.5 : bounds.maxZ + 10.5,
         );
       });
     };
