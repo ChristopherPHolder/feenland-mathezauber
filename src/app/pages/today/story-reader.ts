@@ -3,8 +3,10 @@ import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
+  Injector,
   input,
   viewChild,
 } from '@angular/core';
@@ -97,10 +99,17 @@ export class StoryReader {
 
   constructor() {
     const document = inject(DOCUMENT);
-    // The button that opened the story left with the page before it.
-    afterNextRender(() => {
-      if (!document.activeElement || document.activeElement === document.body)
-        this.title().nativeElement.focus({ preventScroll: true });
+    const injector = inject(Injector);
+    // The button that opened the story, or turned to its first or last page, left with that page.
+    effect(() => {
+      this.page();
+      afterNextRender(
+        () => {
+          if (!document.activeElement || document.activeElement === document.body)
+            this.title().nativeElement.focus({ preventScroll: true });
+        },
+        { injector },
+      );
     });
   }
 

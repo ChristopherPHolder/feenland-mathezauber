@@ -68,10 +68,14 @@ describe("Today's adventure", () => {
     expect(page.querySelector('.words')?.textContent).toBe(STORY[1]!.text.en);
     expect(page.querySelector('.is-next')).toBeNull();
     expect(page.querySelector('.waits')).toBeTruthy();
-    page.querySelector<HTMLAnchorElement>('.step')!.click();
+    const back = page.querySelector<HTMLAnchorElement>('.step')!;
+    back.focus();
+    back.click();
     await h.fixture.whenStable();
     expect(page.querySelector('.words')?.textContent).toBe(STORY[0]!.text.en);
     expect(TestBed.inject(Router).url).toBe('/today?page=1');
+    // The arrow back is gone on page 1: a keyboard goes on from the heading.
+    expect(document.activeElement?.tagName).toBe('H1');
   }, 20_000);
 
   it('never opens a page that was not found yet', async () => {
