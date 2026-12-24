@@ -2,7 +2,7 @@ import { Group, type Mesh, Shape } from 'three';
 import type { Xyz } from '../../shared/archipelago/parts';
 import type { Kit } from '../../shared/three/toy-kit';
 import { HOUSE_LOOKS, type HouseLook } from './post-art';
-import { arch, PostParts } from './post-parts';
+import { arch, SoftParts } from '../../shared/archipelago/soft-parts';
 import { buildVillager } from './post-villagers';
 import type { Villager } from './post-village';
 
@@ -28,18 +28,18 @@ interface Door {
 interface Plan {
   readonly top: number;
   readonly door: Door;
-  readonly build: (p: PostParts, look: HouseLook) => void;
+  readonly build: (p: SoftParts, look: HouseLook) => void;
 }
 
 /** A round window with a cross in it. */
-function pane(p: PostParts, x: number, y: number, z: number, r: number) {
+function pane(p: SoftParts, x: number, y: number, z: number, r: number) {
   p.can(FRAME, [x, y, z], r * 1.28, 0.07, [Math.PI / 2, 0, 0]);
   p.can(GLASS, [x, y, z + 0.02], r, 0.07, [Math.PI / 2, 0, 0]);
   p.block(FRAME, [x, y, z + 0.055], [r * 2, 0.026, 0.02], undefined, 0.005);
   p.block(FRAME, [x, y, z + 0.055], [0.026, r * 2, 0.02], undefined, 0.005);
 }
 /** The hole behind the door leaf, with its frame and a step. */
-function doorway(p: PostParts, { x, z, w, h, round }: Door, frame: string) {
+function doorway(p: SoftParts, { x, z, w, h, round }: Door, frame: string) {
   const shape = (grow: number) =>
     round ? arch(w + grow, h + grow / 2) : square(w + grow, h + grow / 2);
   p.slab(frame, shape(0.13), 0.09, [x, 0, z - 0.02], undefined, 0.015);
@@ -56,7 +56,7 @@ function square(width: number, height: number): Shape {
   return shape;
 }
 /** A pot of flowers, or a bush beside the wall. */
-function bush(p: PostParts, x: number, z: number, r: number, blossom: string) {
+function bush(p: SoftParts, x: number, z: number, r: number, blossom: string) {
   p.ball('#5aa648', [x, r * 0.7, z], [r, r * 0.85, r]);
   p.ball('#6dba56', [x + r * 0.3, r * 1.0, z + r * 0.2], r * 0.62);
   for (const [dx, dy, dz] of [
@@ -68,7 +68,7 @@ function bush(p: PostParts, x: number, z: number, r: number, blossom: string) {
 }
 /** Two roof boards leaning on each other along z, laid with rows of shingles. */
 function gable(
-  p: PostParts,
+  p: SoftParts,
   look: HouseLook,
   at: { y: number; z: number; half: number; rise: number; depth: number; thick?: number },
 ) {
@@ -98,7 +98,7 @@ function gable(
 
 // ---- The signs ----------------------------------------------------------------------------------
 
-const SIGNS: Readonly<Record<Villager, (p: PostParts, x: number, y: number, z: number) => void>> = {
+const SIGNS: Readonly<Record<Villager, (p: SoftParts, x: number, y: number, z: number) => void>> = {
   bear: (p, x, y, z) => {
     p.ball('#ffae2b', [x, y - 0.03, z], [0.15, 0.13, 0.1]);
     p.can('#fff3d2', [x, y + 0.1, z], 0.12, 0.05);
@@ -445,7 +445,7 @@ export function buildHouse(kit: Kit, who: Villager): HouseModel {
   root.add(
     shaded(
       kit.bake(`house-${who}`, () => {
-        const p = new PostParts(kit);
+        const p = new SoftParts(kit);
         plan.build(p, look);
         doorway(p, plan.door, FRAME);
         return p.group;
@@ -459,7 +459,7 @@ export function buildHouse(kit: Kit, who: Villager): HouseModel {
   door.add(
     shaded(
       kit.bake(`door-${who}`, () => {
-        const p = new PostParts(kit);
+        const p = new SoftParts(kit);
         p.slab(look.door, round ? arch(w, h) : square(w, h), 0.05, [w / 2, 0, 0], undefined, 0.01);
         p.ball(GOLD, [w * 0.82, h * 0.45, 0.04], 0.03);
         p.slab(

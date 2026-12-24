@@ -10,7 +10,7 @@ import { eye } from '../../shared/archipelago/figures';
 import { FollowChain } from '../../shared/three/motion';
 import type { Kit } from '../../shared/three/toy-kit';
 import { shaded } from './post-houses';
-import { arch, PostParts, roundedSquare } from './post-parts';
+import { arch, SoftParts, roundedSquare } from '../../shared/archipelago/soft-parts';
 import { SIZE } from './post-village';
 
 /** The side of a field, in world units. */
@@ -27,7 +27,7 @@ const EARTH = '#b98552';
 /** The island the village stands on: gardens side by side with sandy lanes between them. */
 export function buildGround(kit: Kit): Mesh {
   const mesh = kit.bake('ground', () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     const flat = [-Math.PI / 2, 0, 0] as const;
     p.slab(LANE, roundedSquare(HALF * 2 + 0.7, 0.9), 0.3, [0, -0.2, 0], flat, 0.05);
     p.slab('#6fb54d', roundedSquare(HALF * 2 + 1.1, 1.1), 0.34, [0, -0.36, 0], flat, 0.1);
@@ -50,7 +50,7 @@ export function buildGround(kit: Kit): Mesh {
 }
 
 /** Four little gardens. Everything keeps to the corners, so the dragon's way stays clear. */
-const GARDENS: readonly ((p: PostParts) => void)[] = [
+const GARDENS: readonly ((p: SoftParts) => void)[] = [
   (p) => {
     flowers(p, -0.62, 0.6, ['#ff7f9f', '#ffffff', '#ff7f9f']);
     tuft(p, 0.6, -0.55);
@@ -87,7 +87,7 @@ const GARDENS: readonly ((p: PostParts) => void)[] = [
     tuft(p, -0.55, 0.6);
   },
 ];
-function flowers(p: PostParts, x: number, z: number, colors: readonly string[]) {
+function flowers(p: SoftParts, x: number, z: number, colors: readonly string[]) {
   colors.forEach((color, index) => {
     const [fx, fz] = [x + (index - 1) * 0.15, z + (index % 2 ? -0.1 : 0.05)];
     const high = 0.17 + (index % 2) * 0.06;
@@ -103,7 +103,7 @@ function flowers(p: PostParts, x: number, z: number, colors: readonly string[]) 
     p.ball(color === '#ffd84a' ? '#e8842a' : '#ffc93f', [fx, high + 0.015, fz], 0.026);
   });
 }
-function tuft(p: PostParts, x: number, z: number) {
+function tuft(p: SoftParts, x: number, z: number) {
   for (const lean of [-1, 0, 1])
     p.cone('#63ab4a', [x + lean * 0.05, 0.08, z], 0.032, lean ? 0.17 : 0.22, [0, 0, -lean * 0.35]);
 }
@@ -111,7 +111,7 @@ export function buildGarden(kit: Kit, kind: number): Mesh {
   const nr = kind % GARDENS.length;
   return shaded(
     kit.bake(`garden-${nr}`, () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       GARDENS[nr]!(p);
       return p.group;
     }),
@@ -122,7 +122,7 @@ export function buildGarden(kit: Kit, kind: number): Mesh {
 export function buildOffice(kit: Kit): Mesh {
   return shaded(
     kit.bake('office', () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       const red = '#d3283a';
       const dark = '#951a28';
       p.block('#fff4dc', [0, 0.36, -0.42], [1.5, 0.72, 0.8]);
@@ -173,7 +173,7 @@ export function buildOffice(kit: Kit): Mesh {
 /** The yellow flag on the post office. It waves by itself. */
 export function buildFlag(kit: Kit): Mesh {
   return kit.bake('flag', () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     p.slab(
       '#ffcb3d',
       [
@@ -195,7 +195,7 @@ export function buildFlag(kit: Kit): Mesh {
 
 export function buildPond(kit: Kit): Mesh {
   const mesh = kit.bake('pond', () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     p.ball('#f0dca8', [0, 0.0, 0], [0.9, 0.05, 0.84]);
     p.ball('#59b9e6', [0, 0.02, 0], [0.8, 0.045, 0.74]);
     p.ball('#7fd0f2', [-0.08, 0.035, 0.05], [0.6, 0.04, 0.52]);
@@ -230,7 +230,7 @@ export function buildPond(kit: Kit): Mesh {
 export function buildDuck(kit: Kit): Mesh {
   return shaded(
     kit.bake('duck', () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       p.ball('#ffd84a', [0, 0.07, 0], [0.12, 0.1, 0.17]);
       p.ball('#ffd84a', [0, 0.13, -0.16], [0.05, 0.05, 0.07]);
       p.ball('#ffd84a', [0, 0.23, 0.1], 0.095);
@@ -259,7 +259,7 @@ export class Cat {
     this.root.add(
       shaded(
         kit.bake('cat-hut', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.block('#b98a5a', [0, 0.24, -0.2], [0.96, 0.48, 0.8]);
           for (const x of [-0.3, -0.1, 0.1, 0.3])
             p.block('#99703f', [x, 0.24, 0.2], [0.02, 0.44, 0.03], undefined, 0.006);
@@ -278,7 +278,7 @@ export class Cat {
     cat.add(
       shaded(
         kit.bake('cat-body', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.ball(coat, [0, 0.24, -0.05], [0.25, 0.28, 0.25]);
           p.ball('#fff6ea', [0, 0.24, 0.1], [0.14, 0.19, 0.13]);
           for (const side of [-1, 1]) p.ball(coat, [side * 0.17, 0.08, 0.1], [0.11, 0.09, 0.16]);
@@ -295,7 +295,7 @@ export class Cat {
     head.add(
       shaded(
         kit.bake('cat-head', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.ball(coat, [0, 0, 0], [0.27, 0.23, 0.22]);
           p.ball('#fff6ea', [0, -0.075, 0.17], [0.12, 0.085, 0.09]);
           p.ball('#ff9fb0', [0, -0.03, 0.265], [0.032, 0.024, 0.02]);
@@ -314,7 +314,7 @@ export class Cat {
     paw.add(
       shaded(
         kit.bake('cat-paw', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.ball(coat, [0, -0.1, 0.02], [0.075, 0.15, 0.08]);
           p.ball('#fff6ea', [0, -0.22, 0.05], [0.075, 0.065, 0.085]);
           return p.group;
@@ -352,7 +352,7 @@ export class Cat {
 export function buildMillPole(kit: Kit): Mesh {
   return shaded(
     kit.bake('mill-pole', () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       p.rod('#fffaf0', [0, 0, 0], [0, 0.78, 0], 0.03);
       p.can('#e8d5b0', [0, 0.03, 0], 0.1, 0.06);
       return p.group;
@@ -362,7 +362,7 @@ export function buildMillPole(kit: Kit): Mesh {
 export function buildMillWheel(kit: Kit): Mesh {
   return shaded(
     kit.bake('mill-wheel', () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       const colors = ['#ff6f91', '#ffd84a', '#5cc8f2', '#8fd46b'];
       colors.forEach((color, sail) => {
         const turn = (sail / 4) * Math.PI * 2;
@@ -388,7 +388,7 @@ export function buildMillWheel(kit: Kit): Mesh {
 /** A white arrowhead lying on the ground, pointing to −z. */
 export function buildChevron(kit: Kit, color = '#ffffff', key = 'chevron'): Mesh {
   const mesh = kit.bake(key, () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     p.slab(
       color,
       [
@@ -447,7 +447,7 @@ export function buildPointer(kit: Kit): Mesh {
 export function buildCloud(kit: Kit, kind: number, dark = false): Mesh {
   const nr = kind % 3;
   return kit.bake(`cloud-${nr}-${dark}`, () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     const top = dark ? '#8d9bb8' : '#ffffff';
     const low = dark ? '#717f9f' : '#e6f0fb';
     const puffs = (
@@ -528,7 +528,7 @@ export class Rain {
 export function buildSign(kit: Kit): Mesh {
   return shaded(
     kit.bake('sign', () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       p.block('#fff6e0', [0, 0.27, 0], [0.56, 0.5, 0.09], [-0.5, 0, 0], 0.08);
       p.block('#b98a5a', [0, 0.25, -0.03], [0.66, 0.6, 0.07], [-0.5, 0, 0], 0.08);
       return p.group;

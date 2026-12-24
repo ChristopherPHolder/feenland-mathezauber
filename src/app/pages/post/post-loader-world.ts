@@ -6,7 +6,7 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { buildEnvelope, PostDragon } from './post-dragon';
 import { shaded } from './post-houses';
-import { PostParts, roundedSquare } from './post-parts';
+import { SoftParts, roundedSquare } from '../../shared/archipelago/soft-parts';
 import { buildCloud } from './post-scenery';
 
 const DEG = Math.PI / 180;
@@ -68,7 +68,7 @@ export class PostLoaderWorld extends Stage implements StateWorld<null> {
     studio.dispose();
 
     const ground = kit.bake('island', () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       const flat = [-Math.PI / 2, 0, 0] as const;
       p.slab('#9bd873', roundedSquare(3.5, 1.3), 0.24, [0, -0.12, 0], flat, 0.08);
       p.slab('#b98552', roundedSquare(3.1, 1.2), 0.5, [0, -0.42, 0], flat, 0.18);
@@ -87,7 +87,7 @@ export class PostLoaderWorld extends Stage implements StateWorld<null> {
     this.box.add(
       shaded(
         kit.bake('letterbox', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.rod('#8a5a33', [0, 0, 0], [0, 0.56, 0], 0.1, 0.09);
           p.block('#ffcb3d', [0, 0.9, 0], [0.86, 0.78, 0.6], undefined, 0.07);
           p.block('#c8202f', [0, 1.34, 0], [1, 0.14, 0.74], undefined, 0.05);
