@@ -36,7 +36,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { piecePaths, foodBox } from './food-geometry';
 import { equalSizes, frac, Fraction, fractionOfSet, TICKS } from './fractions';
 import { PicnicCutter } from './picnic-cutter';
@@ -589,8 +589,9 @@ export class Picnic {
       ...round.counters,
     };
   });
-  protected readonly loadWorld: WorldLoader<PicnicFrame> = () =>
-    import('./picnic-world').then((m) => m.PicnicWorld);
+  protected readonly loadWorld = earlyWorld<PicnicFrame>(() =>
+    import('./picnic-world').then((m) => m.PicnicWorld),
+  );
 
   protected readonly reward = computed(() => {
     const round = this.round();

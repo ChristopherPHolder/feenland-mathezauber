@@ -293,7 +293,7 @@
     <div class="play-area">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
         <div class="board" [class.golden]="golden()" [class.is-open]="open()">
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()" [hold]="4000">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-suitcase-scene [frame]="frame()" [layout]="layout()" />
           </app-three-stage>
           <ul class="things" [class.is-guided]="guiding()" [attr.aria-label]="t('shelfLabel')">

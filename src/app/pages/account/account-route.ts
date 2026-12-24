@@ -22,4 +22,7 @@ import { AccountPage } from './account-page';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class AccountRoute {}
+export class AccountRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./account-page');
+}

@@ -17,7 +17,7 @@
 @if (group.error(); as error) {
   <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
 } @else if (!group.hasValue()) {
-  <p class="loading" role="status">{{ t('loading') }}</p>
+  <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
 }
 <ul class="cards">
   @for (card of cards(); track card.kid.id) {

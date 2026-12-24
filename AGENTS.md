@@ -75,6 +75,7 @@ Update it with `npx -y modern-web-guidance@latest update`.
 - `@feenland/ui` holds dumb components only: inputs, `model()`, outputs and content projection; no `inject()`, router, forms, storage, translation or Three.js. Lint enforces it. Selectors use the `ui-` prefix. Read `packages/ui/README.md` before adding to it.
 - Import the design system as `@feenland/ui`, never by a relative path.
 - When a game needs a presentational piece another game already has (a reward burst, a coach dialog, a pill button), put it in `@feenland/ui` and use it from both instead of copying the folder of the last game.
+- Every wait shows the shared loader, never an empty box or an old picture. A game's `loadWorld` uses `earlyWorld()`, its route shell has a static `load`, and no round clock runs before its scene shows. See `docs/architecture/loading.md`.
 - Keep everything only one game uses inside that game's folder. Something two games share goes to `shared` (widgets) or `core` (logic, stores), not into one game's folder for the other to import.
 
 ## Usage statistics: testing never counts

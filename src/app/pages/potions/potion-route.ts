@@ -27,5 +27,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'potion' },
 })
 export class PotionRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./potions');
   protected readonly loaderScene = loaderScene;
 }

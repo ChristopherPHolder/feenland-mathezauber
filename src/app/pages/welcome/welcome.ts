@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { afterNextRender, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type AdventureKey, adventureText } from '../../core/adventure/adventure-messages';
 import { AdventureStore } from '../../core/adventure/adventure-store';
@@ -7,6 +7,7 @@ import { Chapter, entryLevel, levelStars, WORLD_CATALOG } from '../../core/catal
 import { FactMemory } from '../../core/facts/fact-memory';
 import { type FactMessageKey, factText } from '../../core/facts/fact-messages';
 import { LocaleService } from '../../core/locale';
+import { PagePreload } from '../../core/page-preload';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { Avatar, DragonFace, Emblem, Icon } from '@feenland/ui';
@@ -249,8 +250,14 @@ export class Welcome {
       ? (this.hatchery.raising() ?? this.hatchery.favorite())
       : this.hatchery.favorite(),
   );
+  private readonly pages = inject(PagePreload);
   constructor() {
     this.adventure.open();
+    // The two ways on from here are fetched once this page stands.
+    afterNextRender(() => {
+      this.pages.soon('/today');
+      this.pages.soon('/games');
+    });
     if (this.hatchery.favorite()) this.portraits.load();
   }
   protected today(key: AdventureKey, values?: Record<string, string | number>) {

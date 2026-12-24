@@ -1,5 +1,7 @@
 /* The frame of a page that is a map: the sea behind everything, what floats over it, the panel. */
 :host {
+  /* The veil is this page's loading cover: what lies over the map can be used meanwhile. */
+  --scene-cover-layer: auto;
   --top: calc(84px + env(safe-area-inset-top, 0px));
   position: fixed;
   inset: 0;
@@ -158,6 +160,7 @@
 }
 /* White clouds close over the map while one map changes into another. */
 .veil {
+  display: grid;
   background: radial-gradient(circle, #f4fdff, #bfeef4);
   opacity: 0;
   pointer-events: none;

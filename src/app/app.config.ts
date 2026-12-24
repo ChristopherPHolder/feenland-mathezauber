@@ -23,6 +23,7 @@ import { Offline } from './core/offline/offline';
 import { Players } from './core/players/players';
 import { WORLD_CATALOG } from './core/catalog';
 import { provideLevelBests, worlds } from './game-catalog';
+import { PagePreload } from './core/page-preload';
 import { pageTransition } from './core/page-transition';
 import { isMissingChunk, reloadFresh, StaleBuildErrorHandler } from './core/stale-build';
 
@@ -37,6 +38,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(UsageAnalytics).start()),
     // Every page names its scoluna.com address as canonical, whichever host served it.
     provideAppInitializer(() => inject(CanonicalLink).start()),
+    // A finger on a link already fetches the page behind it.
+    provideAppInitializer(() => inject(PagePreload).start()),
     // On the old address, the notice that Scoluna moved waits for a safe page (issue #597).
     provideAppInitializer(() => inject(MoveNotice).start()),
     // Games this device has opened also work without internet (docs/architecture/offline.md).

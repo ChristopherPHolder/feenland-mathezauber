@@ -28,7 +28,7 @@ const loadWorld: WorldLoader<StoryState> = () => import('./story-world').then((m
   selector: 'app-story-reader',
   imports: [Emblem, Icon, RouterLink, ThreeStage],
   template: `
-    <app-three-stage class="picture" [world]="loadWorld" [state]="state()" [hold]="8000">
+    <app-three-stage class="picture" [world]="loadWorld" [state]="state()">
       <ui-emblem class="flat" [id]="emblem()" />
     </app-three-stage>
     <div class="top">

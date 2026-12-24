@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { Avatar, Icon } from '@feenland/ui';
+import { Avatar, Icon, Loader } from '@feenland/ui';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { type FamilyMember, FamilyPlayers } from '../../core/accounts/family-players';
 import { GrownUps } from '../../core/accounts/grown-ups';
@@ -20,7 +20,16 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
  */
 @Component({
   selector: 'app-account-home',
-  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, FormField, FormRoot, Icon, RouterLink],
+  imports: [
+    AvatarPicturePipe,
+    Avatar,
+    ConfirmDialog,
+    FormField,
+    FormRoot,
+    Icon,
+    RouterLink,
+    Loader,
+  ],
   template: `<h1>{{ t('homeTitle', { name: grownUps.user()?.name ?? '' }) }}</h1>
     <section class="panel" aria-labelledby="own-title">
       <h2 id="own-title">{{ t('playTitle') }}</h2>
@@ -56,7 +65,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
           }
         </ul>
       } @else if (loadingFamily()) {
-        <p class="loading" role="status">{{ t('loading') }}</p>
+        <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
       }
       @if (ownFailure(); as failure) {
         <p class="alert" role="alert">{{ t(failure) }}</p>
@@ -90,7 +99,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
         </ul>
       }
     } @else if (groups.isLoading()) {
-      <p class="loading" role="status">{{ t('loading') }}</p>
+      <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
     }
     <div class="new">
       <a

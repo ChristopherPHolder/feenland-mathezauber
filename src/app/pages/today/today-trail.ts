@@ -13,11 +13,12 @@ import {
   viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Emblem, Icon, StarRating } from '@feenland/ui';
+import { Emblem, Icon, StarRating, Loader } from '@feenland/ui';
 import { type AdventureKey, adventureText } from '../../core/adventure/adventure-messages';
 import { AdventureStore } from '../../core/adventure/adventure-store';
 import { findLevel, levelStars, WORLD_CATALOG } from '../../core/catalog';
 import { LocaleService } from '../../core/locale';
+import { PagePreload } from '../../core/page-preload';
 import { MotionPreference } from '../../core/motion';
 import { Hero } from '../../core/players/hero';
 import { ProgressService } from '../../core/progress';
@@ -48,7 +49,7 @@ const loadWorld: WorldLoader<MapState> = () =>
 /** The trail: three islands to play and the one with the story, all in view at once. */
 @Component({
   selector: 'app-today-trail',
-  imports: [Emblem, Icon, RouterLink, StarRating, ThreeStage],
+  imports: [Emblem, Icon, RouterLink, StarRating, ThreeStage, Loader],
   templateUrl: './today-trail.html',
   styleUrls: ['../../shared/archipelago/map-page.css', './today-trail.css'],
   host: { '[class.is-veiled]': 'waiting()' },
@@ -93,7 +94,7 @@ export class TodayTrail {
   protected readonly stop = computed(() => this.stops()[this.picked()]);
 
   protected readonly flat = computed(() => !this.stage().ready() && !this.stage().holding());
-  protected readonly waiting = computed(() => this.stage().holding() && !this.stage().ready());
+  protected readonly waiting = computed(() => this.stage().covered());
 
   private readonly box = signal<{
     readonly fullWidth: number;
@@ -133,7 +134,14 @@ export class TodayTrail {
     view: this.view,
   }));
 
+  private readonly pages = inject(PagePreload);
+
   constructor() {
+    // The stop that is picked is fetched, so Play leads straight to the game.
+    effect((cleanup) => {
+      const stop = this.stop();
+      if (stop && !this.waiting()) cleanup(this.pages.soon(`/adventure/${stop.levelId}`));
+    });
     const view = this.document.defaultView;
     const destroyed = inject(DestroyRef);
     this.view.moved = () => this.placeButtons();

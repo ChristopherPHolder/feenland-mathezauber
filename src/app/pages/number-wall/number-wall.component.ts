@@ -66,7 +66,8 @@ import {
   nextBrick,
 } from './number-wall';
 import { NumberWallStore } from './number-wall-store';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { SceneLoading } from '../../shared/three/scene-loading';
 import { BrickRect, pairFor, WallFrame } from './wall-frame';
 import { WallPick } from './wall-pick';
 import { WallScene } from './wall-scene';
@@ -237,8 +238,9 @@ export class NumberWallComponent {
   private readonly castCount = signal(0);
   /** Where the 3D world drew each brick, so real buttons can lie over the open ones. */
   protected readonly brickRects = signal<readonly BrickRect[]>([]);
-  protected readonly loadWorld: WorldLoader<WallFrame> = () =>
-    import('./wall-world').then((m) => m.WallWorld);
+  protected readonly loadWorld = earlyWorld<WallFrame>(() =>
+    import('./wall-world').then((m) => m.WallWorld),
+  );
   private wallMisses = 0;
   private brickMissed = false;
   private tick?: ReturnType<typeof setInterval>;
@@ -366,6 +368,8 @@ export class NumberWallComponent {
   private readonly nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
   private readonly summaryPanel = viewChild<ElementRef<HTMLElement>>('summary');
   private readonly scene = viewChild<ElementRef<HTMLElement>>('scene');
+  private readonly scenes = inject(SceneLoading);
+
   constructor() {
     // The games hub links to a level with `?level=n`: its start screen opens, as in every other
     // game. The school book's "next in the book" can change only the level (`?level=4` →
@@ -495,7 +499,7 @@ export class NumberWallComponent {
     const seconds = wall && trollSeconds(this.pace(), wall.missing.length);
     if (!seconds || this.locked() || this.coaching() || this.phase() !== 'playing') return;
     this.tick = setInterval(() => {
-      if (this.trollBump()) return;
+      if (this.trollBump() || this.scenes.active()) return;
       if (this.frozenMs() > 0) {
         this.frozenMs.update((ms) => Math.max(0, ms - TICK_MS));
         return;

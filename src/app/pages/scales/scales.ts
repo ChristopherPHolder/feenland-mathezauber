@@ -31,7 +31,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { ScalesItem } from './scales-art';
 import { ScalesDemo, DemoKind } from './scales-demo';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
@@ -443,8 +443,9 @@ export class Scales {
       ...round.counters,
     };
   });
-  protected readonly loadWorld: WorldLoader<ScalesFrame> = () =>
-    import('./scales-world').then((m) => m.ScalesWorld);
+  protected readonly loadWorld = earlyWorld<ScalesFrame>(() =>
+    import('./scales-world').then((m) => m.ScalesWorld),
+  );
 
   /** What lies on one pan, worded for the world and the flat picture. */
   private pan(side: 'left' | 'right'): PanThing[] {

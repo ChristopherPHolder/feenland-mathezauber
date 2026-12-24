@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { form, FormRoot } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Avatar } from '@feenland/ui';
+import { Avatar, Loader } from '@feenland/ui';
 import { USERNAME_PATTERN, type Kid } from '../../core/accounts/accounts-api';
 import { GrownUpApi, type KidChange, type PairingCode } from '../../core/accounts/grown-up-api';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
@@ -46,6 +46,7 @@ function formOf(kid: Kid): KidForm {
     KidFields,
     PatternPicture,
     RouterLink,
+    Loader,
   ],
   template: `@if (kid(); as kid) {
       <div class="title">
@@ -209,7 +210,7 @@ function formOf(kid: Kid): KidForm {
     } @else if (group.hasValue()) {
       <p class="alert" role="alert">{{ t('errNotFound') }}</p>
     } @else {
-      <p class="loading" role="status">{{ t('loading') }}</p>
+      <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
     }`,
   styleUrl: './account.css',
   styles: `

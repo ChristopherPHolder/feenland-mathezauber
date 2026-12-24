@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { SceneLoading } from './scene-loading';
 import { StateWorld, ThreeStage, WorldLoader } from './three-stage';
 
 const made: FakeWorld[] = [];
@@ -49,6 +50,12 @@ class HoldHarness {
     });
 }
 
+/** The cover waits for painted frames around building the world. */
+const drawn = (root: HTMLElement) =>
+  vi.waitFor(() => {
+    if (root.querySelector('app-scene-cover:not(.is-leaving)')) throw new Error('still covered');
+  });
+
 function fakeWebGL() {
   vi.stubGlobal('WebGL2RenderingContext', class {});
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext);
@@ -75,7 +82,7 @@ describe('ThreeStage', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext);
     const fixture = TestBed.createComponent(Harness);
     fixture.detectChanges();
-    await fixture.whenStable();
+    await drawn(fixture.nativeElement);
     fixture.detectChanges();
     expect(made).toHaveLength(1);
     expect(fixture.nativeElement.querySelector('.flat')).toBeNull();
@@ -97,8 +104,12 @@ describe('ThreeStage', () => {
       fixture.detectChanges();
       expect(fallback(fixture)?.classList).toContain('is-held');
       await fixture.whenStable();
+      const cover = () => fixture.nativeElement.querySelector('app-scene-cover');
+      expect(cover()?.getAttribute('aria-hidden')).toBe('true');
+      expect(TestBed.inject(SceneLoading).active()).toBe(true);
       fixture.componentInstance.arrive(FakeWorld);
-      await fixture.whenStable();
+      await drawn(fixture.nativeElement);
+      expect(TestBed.inject(SceneLoading).active()).toBe(false);
       fixture.detectChanges();
       expect(fallback(fixture)).toBeNull();
       expect(made).toHaveLength(1);
@@ -134,6 +145,17 @@ describe('ThreeStage', () => {
       const fixture = TestBed.createComponent(HoldHarness);
       fixture.detectChanges();
       expect(fallback(fixture)?.classList).not.toContain('is-held');
+      expect(fixture.nativeElement.querySelector('app-scene-cover')).toBeNull();
+    });
+
+    it('stops holding the game when it goes away while loading', async () => {
+      fakeWebGL();
+      const fixture = TestBed.createComponent(HoldHarness);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(TestBed.inject(SceneLoading).active()).toBe(true);
+      fixture.destroy();
+      expect(TestBed.inject(SceneLoading).active()).toBe(false);
     });
   });
 });

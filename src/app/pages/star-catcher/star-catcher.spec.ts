@@ -12,6 +12,7 @@ import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
 import { StarScores } from './star-scores';
 import { StarSounds } from './star-sounds';
+import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { STARS_MUSIC } from './stars-music';
 
@@ -573,5 +574,32 @@ describe('showing the star catcher instead of telling', () => {
     vi.advanceTimersByTime(4000);
     fixture.detectChanges();
     expect(element(fixture).querySelector('.stardust strong')!.textContent).not.toBe('+15');
+  });
+
+  it('holds the star while the film is open over a loading sky, and until the sky shows', () => {
+    localStorage.setItem('feenland.star-pace.v1', 'fast');
+    const { made: fixture, show } = behindLoader(() => setup('star-catcher-4'));
+    start(fixture);
+    const dialog = element(fixture).querySelector<HTMLDialogElement>('dialog.how-to-dialog')!;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    const film = (open: boolean) => {
+      if (open) element(fixture).querySelector<HTMLButtonElement>('.how-to')!.click();
+      else dialog.dispatchEvent(new Event('close'));
+      fixture.detectChanges();
+    };
+    const later = () => {
+      vi.advanceTimersByTime(20_000);
+      fixture.detectChanges();
+      return element(fixture).querySelector('.stardust strong')!.textContent;
+    };
+    film(true);
+    film(false);
+    expect(later()).toBe('+15');
+    film(true);
+    show();
+    expect(later()).toBe('+15');
+    film(false);
+    TestBed.tick();
+    expect(later()).not.toBe('+15');
   });
 });

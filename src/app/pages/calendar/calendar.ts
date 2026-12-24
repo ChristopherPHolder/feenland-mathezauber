@@ -27,6 +27,7 @@ import type { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { saved } from '../../core/saved';
 import { countdown } from '../../shared/countdown';
+import { earlyWorld } from '../../shared/three/three-stage';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
@@ -34,7 +35,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { Sequence } from '../../shared/sequence';
 import { GAGS } from './calendar-art';
-import { CalendarBoard } from './calendar-board';
+import { CalendarBoard, loadCalendarWorld } from './calendar-board';
 import { exists, type Month, type Season } from './calendar-dates';
 import { CalendarDaysStore, nextOf, todayOf } from './calendar-days-store';
 import { CalendarDemo } from './calendar-demo';
@@ -404,6 +405,7 @@ export class Calendar {
   private bannerTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    earlyWorld(loadCalendarWorld);
     this.music.follow(this.sleepy, {
       hurry: (total) => Math.min(HURRY_SECONDS, total / 3),
       tick: (seconds) => this.sounds.play('tick', seconds),

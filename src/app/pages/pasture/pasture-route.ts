@@ -28,5 +28,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'pasture' },
 })
 export class PastureRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./pasture');
   protected readonly loaderScene = loaderScene;
 }

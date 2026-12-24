@@ -35,7 +35,8 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import { TheatreDemo } from './theatre-demo';
 import { CURTAIN_SECONDS, TheatreFrame } from './theatre-frame';
 import { GUIDE_KEY, GUIDED_STORIES, IDLE_GUIDE } from './theatre-guide';
@@ -259,8 +260,9 @@ export class Theatre {
       slips: round.slipCount,
     };
   });
-  protected readonly loadWorld: WorldLoader<TheatreFrame> = () =>
-    import('./theatre-world').then((m) => m.TheatreWorld);
+  protected readonly loadWorld = earlyWorld<TheatreFrame>(() =>
+    import('./theatre-world').then((m) => m.TheatreWorld),
+  );
   private readonly scene = viewChild<ThreeStage<TheatreFrame>>('scene');
 
   // ---- The choices ----------------------------------------------------------------------------
@@ -420,6 +422,8 @@ export class Theatre {
   private advanceTimer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     this.music.follow(this.patience, {
@@ -510,11 +514,13 @@ export class Theatre {
   private raise(wait: number) {
     clearTimeout(this.curtainTimer);
     this.acting.set(0);
-    this.curtainTimer = setTimeout(() => {
-      this.curtain.set(false);
-      this.sounds.play('curtain');
-      this.act(0, CURTAIN);
-    }, wait);
+    this.whenSceneShows(() => {
+      this.curtainTimer = setTimeout(() => {
+        this.curtain.set(false);
+        this.sounds.play('curtain');
+        this.act(0, CURTAIN);
+      }, wait);
+    });
   }
 
   /** Acts the story from one move on; `extra` ms are for the curtain. */
@@ -555,6 +561,7 @@ export class Theatre {
 
   protected skip() {
     if (this.acting() === null) return;
+    this.whenSceneShows.cancel();
     clearTimeout(this.curtainTimer);
     this.actedOut();
   }
@@ -857,6 +864,7 @@ export class Theatre {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     clearTimeout(this.beatTimer);
     clearTimeout(this.curtainTimer);
     clearTimeout(this.advanceTimer);

@@ -23,7 +23,8 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import {
   BLOOM,
   FADE_OUT,
@@ -251,8 +252,9 @@ export class Fireworks {
       shows: round.shows,
     };
   });
-  protected readonly loadWorld: WorldLoader<FireworkFrame> = () =>
-    import('./firework-world').then((m) => m.FireworkWorld);
+  protected readonly loadWorld = earlyWorld<FireworkFrame>(() =>
+    import('./firework-world').then((m) => m.FireworkWorld),
+  );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -260,6 +262,8 @@ export class Fireworks {
   private bannerTimer?: ReturnType<typeof setTimeout>;
   private typeTimer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     effect(() => {
@@ -322,7 +326,7 @@ export class Fireworks {
     this.started.set(true);
     this.music.play(FIREWORKS_MUSIC, 1);
     this.sounds.play('start');
-    this.launch();
+    this.whenSceneShows(() => this.launch());
   }
 
   /** Flick lights a rocket. Under calm motion it skips the rise and glows in place. */
@@ -645,7 +649,7 @@ export class Fireworks {
       this.glow();
     else if (phase === 'bloom' && this.finale()) this.later(() => this.show(), BLOOM * 1000);
     else if (phase === 'show') this.later(() => this.finish(), 1000);
-    else if (phase === 'idle' && !this.round().done) this.launch();
+    else if (phase === 'idle' && !this.round().done) this.whenSceneShows(() => this.launch());
     else if (phase === 'gone' || phase === 'bloom') this.armIdle();
   }
 
@@ -662,6 +666,7 @@ export class Fireworks {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     clearTimeout(this.timer);

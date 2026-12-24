@@ -21,4 +21,7 @@ import { Completion } from './completion';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class CompletionRoute {}
+export class CompletionRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./completion');
+}

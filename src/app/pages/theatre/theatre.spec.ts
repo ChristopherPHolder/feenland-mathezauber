@@ -4,6 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { FactMemory } from '../../core/facts/fact-memory';
+import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { Theatre } from './theatre';
 import type { TheatreFrame } from './theatre-frame';
@@ -357,5 +358,16 @@ describe('The Story Theatre', () => {
     rightPlan();
     const cards = [...page.querySelectorAll('.sum-card')].map((card) => card.textContent!.trim());
     expect(cards).toEqual(['12 : 3', '12 · 3']);
+  });
+
+  it('does not act a story out again that was skipped behind the loader', () => {
+    const { made, show } = behindLoader(() => setup('theatre-1'));
+    made.start();
+    made.click('.skip');
+    show();
+    for (let second = 0; second < 5; second++) {
+      step(made.fixture, 1000);
+      expect(made.page.querySelector('.skip')).toBeNull();
+    }
   });
 });

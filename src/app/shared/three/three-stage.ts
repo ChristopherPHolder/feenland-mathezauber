@@ -12,12 +12,20 @@ import {
   viewChild,
 } from '@angular/core';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
+import { SceneCover } from './scene-cover';
+import { SceneLoading } from './scene-loading';
+import { supportsWebGL } from './webgl';
+
+export { supportsWebGL };
 
 /** A 3D world a game drives with plain state: it draws, it never decides anything. */
 export interface StateWorld<S> {
   setState(state: S): void;
   dispose(): void;
 }
+
+/** How long a stage's cover waits for its world before the 2D scene steps in. */
+const HOLD_MS = 8000;
 
 export type WorldClass<S> = new (canvas: HTMLCanvasElement, host: HTMLElement) => StateWorld<S>;
 
@@ -29,9 +37,8 @@ export type WorldLoader<S> = () => Promise<WorldClass<S>>;
 
 /**
  * Hosts a game's Three.js world. The canvas is decorative (`aria-hidden`): the game keeps its
- * real controls and live text in the DOM. Until the world is up, and wherever WebGL is missing
- * or fails (old devices, tests), the projected content shows instead, so a game passes its
- * existing 2D scene as the fallback:
+ * real controls and live text in the DOM. Where WebGL is missing or fails (old devices, tests),
+ * the projected content shows instead, so a game passes its existing 2D scene as the fallback:
  *
  *     <app-three-stage [world]="loadWorld" [state]="frame()">
  *       <app-wall-scene ... />
@@ -39,16 +46,20 @@ export type WorldLoader<S> = () => Promise<WorldClass<S>>;
  *
  * The host fills whatever box the game gives it; size it from the game's layout.
  *
- * A game whose 2D scene looks unlike its 3D one can pass `[hold]` (milliseconds): the fallback
- * then stays hidden, keeping its space, while the world loads, so the child never sees the old
- * flat scene for a moment before the 3D one replaces it. It shows if the wait runs out or 3D
- * cannot draw.
+ * While the world downloads and is built, a cover with the app's loader lies over the stage, so
+ * a child never sees the flat scene for a moment before the 3D one replaces it, nor a frozen
+ * page. It fades once the world has drawn. `[hold]` is how long it may take (milliseconds):
+ * after that the fallback shows, and the world replaces it whenever it comes. 0 means no cover.
  */
 @Component({
   selector: 'app-three-stage',
+  imports: [SceneCover],
   template: `<canvas #canvas aria-hidden="true"></canvas>
     @if (!ready()) {
       <div class="fallback" [class.is-held]="holding()"><ng-content /></div>
+    }
+    @if (covered()) {
+      <app-scene-cover animate.leave="is-leaving" />
     }`,
   styles: `
     :host {
@@ -81,25 +92,33 @@ export class ThreeStage<S> {
   readonly state = input.required<S>();
   /** True once the 3D world is drawing; false while loading and wherever it fell back to 2D. */
   readonly ready = signal(false);
-  /** How long, in ms, to keep the 2D fallback hidden while the world loads; 0 shows it at once. */
-  readonly hold = input(0);
+  /** How long, in ms, the loading cover may keep the 2D fallback away; 0 shows it at once. */
+  readonly hold = input(HOLD_MS);
   /** True while the fallback waits hidden for the world (see `hold`). */
   readonly holding = computed(() => this.hold() > 0 && this.webgl && !this.settled());
+  /** True while the loading cover lies over the stage: until the world has drawn, or gave up. */
+  readonly covered = computed(() => this.hold() > 0 && this.webgl && !this.shown());
   /** The world is up, 3D failed, or the hold ran out: from then on `ready` alone decides. */
   private readonly settled = signal(false);
+  /** Something is on the stage to look at: the world's first picture, or the fallback. */
+  private readonly shown = signal(false);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
   private readonly analytics = inject(UsageAnalytics);
+  private readonly loading = inject(SceneLoading);
   private readonly webgl = supportsWebGL(this.document);
   private instance?: StateWorld<S>;
   private destroyed = false;
   private holdTimer?: ReturnType<typeof setTimeout>;
+  /** Tells `SceneLoading` that this stage no longer loads. */
+  private uncover?: () => void;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       clearTimeout(this.holdTimer);
+      this.uncover?.();
       this.instance?.dispose();
     });
     effect(() => {
@@ -107,14 +126,20 @@ export class ThreeStage<S> {
       if (this.ready()) this.instance?.setState(state);
     });
     afterNextRender(() => {
-      if (this.holding()) this.holdTimer = setTimeout(() => this.settle(), this.hold());
-      void this.mount().finally(() => this.settle());
+      if (this.covered()) {
+        this.uncover = this.loading.begin();
+        this.holdTimer = setTimeout(() => this.show(), this.hold());
+      }
+      void this.mount().finally(() => this.show());
     });
   }
 
-  private settle() {
+  /** Takes the cover away. */
+  private show() {
     clearTimeout(this.holdTimer);
     this.settled.set(true);
+    this.shown.set(true);
+    this.uncover?.();
   }
 
   private async mount() {
@@ -128,6 +153,8 @@ export class ThreeStage<S> {
     } catch {
       return;
     }
+    // Building a world can block the page for a moment: the cover has to be on screen by then.
+    if (this.covered()) await painted(this.document);
     if (this.destroyed) return;
     const canvas = this.canvas().nativeElement;
     try {
@@ -149,7 +176,33 @@ export class ThreeStage<S> {
       if (!this.destroyed) this.ready.set(true);
     });
     this.ready.set(true);
+    this.settled.set(true);
+    // The first picture compiles the shaders; the cover fades only once it is on screen.
+    if (this.covered()) await painted(this.document);
   }
+}
+
+/** Resolves once what changed just now has been painted; at once in a hidden tab. */
+export function painted(document: Document): Promise<void> {
+  const view = document.defaultView;
+  if (!view || document.hidden) return Promise.resolve();
+  return new Promise((resolve) =>
+    view.requestAnimationFrame(() => view.requestAnimationFrame(() => resolve())),
+  );
+}
+
+/**
+ * For a game's `loadWorld`, in an injection context: the same loader, which also starts
+ * downloading once the page shows, so the world is there when the child presses Start.
+ *
+ *     protected readonly loadWorld = earlyWorld<WallFrame>(() =>
+ *       import('./wall-world').then((m) => m.WallWorld),
+ *     );
+ */
+export function earlyWorld<S>(load: WorldLoader<S>): WorldLoader<S> {
+  const document = inject(DOCUMENT);
+  afterNextRender(() => preloadWorld(document, load));
+  return load;
 }
 
 /**
@@ -157,22 +210,11 @@ export class ThreeStage<S> {
  * game's intro is open, so the 3D scene is ready the moment play begins. Skipped where WebGL is
  * missing and when the device asks to save data; a failure is left for the stage to meet.
  */
-export function preloadWorld(document: Document, load: WorldLoader<unknown>) {
+export function preloadWorld(document: Document, load: () => Promise<unknown>) {
   const view = document.defaultView;
   if (!view || !supportsWebGL(document)) return;
   const connection = (view.navigator as Navigator & { connection?: { saveData?: boolean } })
     .connection;
   if (connection?.saveData) return;
   load().catch(() => undefined);
-}
-
-/** WebGL 2 is what Three.js needs; jsdom and very old browsers lack it. */
-export function supportsWebGL(document: Document): boolean {
-  const view = document.defaultView;
-  if (!view || typeof view.WebGL2RenderingContext === 'undefined') return false;
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
 }

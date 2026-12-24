@@ -2,7 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
-import { Emblem, Icon } from '@feenland/ui';
+import { Emblem, Icon, Loader } from '@feenland/ui';
 import { GrownUpApi, type KidPractice } from '../../core/accounts/grown-up-api';
 import { MAX_PICKS } from '../../core/accounts/practice-picks';
 import { pickSources } from '../../core/adventure/pickable-levels';
@@ -22,7 +22,7 @@ type Drafts = Readonly<Record<string, readonly string[]>>;
  */
 @Component({
   selector: 'app-practice-page',
-  imports: [Emblem, Icon],
+  imports: [Emblem, Icon, Loader],
   templateUrl: './practice-page.html',
   styleUrls: ['./account.css', './practice-page.css'],
 })
