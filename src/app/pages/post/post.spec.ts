@@ -10,7 +10,7 @@ import { fillings, type Letter, mendings } from './post-letters';
 import { postTranslations } from './post-messages';
 import { PostScores } from './post-scores';
 import { solve } from './post-solver';
-import { fly, houseOf, type Token, type Village } from './post-village';
+import { fieldName, fly, houseOf, onPlan, type Token, type Village } from './post-village';
 
 const en = postTranslations.en;
 const LEVELS = Array.from({ length: 14 }, (_, index) => index + 1);
@@ -371,6 +371,26 @@ describe('The Dragon Post', () => {
     pick();
     until('home');
     expect(game.round().results.at(-1)).toBe(false);
+  });
+
+  it('says the plan in words, with the star and never whose house is where', () => {
+    const { page, start, game, solve, goOn } = setup('post-10');
+    start();
+    while (game.letter().mode !== 'spot') {
+      solve();
+      goOn();
+    }
+    const { village } = game.round();
+    const { to, turn } = game.letter();
+    const words = page.querySelector('app-post-plan .sr-only')!.textContent;
+    const star = fieldName(onPlan(houseOf(village, to).at, turn));
+    expect(words).toContain(en.planStar.replace('{at}', star));
+    expect(words).toContain(
+      en.boardOffice.replace('{at}', fieldName(onPlan(village.office, turn))),
+    );
+    const squares = village.houses.map(({ at }) => fieldName(onPlan(at, turn))).sort();
+    expect(words).toContain(en.planHouses.replace('{at}', squares.join(', ')));
+    for (const { who } of village.houses) expect(words).not.toContain(en[who]);
   });
 
   it.each(LEVELS)('level %i can be played to the end', async (level) => {

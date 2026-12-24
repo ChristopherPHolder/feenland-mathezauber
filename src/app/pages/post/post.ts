@@ -90,6 +90,7 @@ import {
   houseAt,
   houseOf,
   LOOP_TIMES,
+  onPlan,
   type Pose,
   type Step,
   type Token,
@@ -455,6 +456,29 @@ export class Post {
         say('boardWind', { at: fieldName(at), way: this.t(WAYS[to]) }),
       ),
       ...pickups.map((at) => say('boardLoose', { at: fieldName(at) })),
+    ].join(' ');
+  });
+
+  /**
+   * The plan in words, in its own squares: a turned plan names the pond and the post office where
+   * they lie on the paper, which is what the drawing gives to go by.
+   */
+  protected readonly planWords = computed(() => {
+    const { village } = this.round();
+    const { turn } = this.letter();
+    const mark = this.planMark();
+    const names = (fields: readonly Field[]) =>
+      // By square, never in the village's order: that would say which house is whose.
+      fields
+        .map((at) => fieldName(onPlan(at, turn)))
+        .sort()
+        .join(', ');
+    return [
+      ...(turn ? [this.t('planTurned') + '.'] : []),
+      this.t('boardOffice', { at: names([village.office]) }),
+      this.t('boardPond', { at: names(village.ponds) }),
+      this.t('planHouses', { at: names(village.houses.map(({ at }) => at)) }),
+      ...(mark ? [this.t('planStar', { at: names([mark]) })] : []),
     ].join(' ');
   });
 

@@ -17,6 +17,7 @@ import { fieldName, onPlan, SIZE, type Field, type Villager } from './post-villa
     role="group"
     [attr.aria-label]="label()"
   >
+    <p class="sr-only">{{ words() }}</p>
     <app-post-map [frame]="frame()" [plan]="true" [turn]="turn()" [mark]="mark()" />
     @if (asks()) {
       @for (house of houses(); track house.who) {
@@ -103,6 +104,8 @@ export class PostPlan {
   readonly turn = input(0);
   readonly mark = input<Field | null>(null);
   readonly label = input.required<string>();
+  /** What the drawing shows, square by square, for whoever does not see it. */
+  readonly words = input('');
   /** "House {n} on the plan", with the field's name for {n}. */
   readonly houseLabel = input('{n}');
   /** The roofs can be tapped. */
