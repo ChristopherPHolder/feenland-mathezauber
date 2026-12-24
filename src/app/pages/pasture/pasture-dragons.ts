@@ -1,4 +1,4 @@
-import type { Dragon, DragonElement } from '../../core/dragons/dragons';
+import { dragonById, type Dragon, type DragonElement } from '../../core/dragons/dragons';
 import { shuffle, type Random } from '../../core/random';
 import type { PastureMessageKey } from './pasture-messages';
 
@@ -47,6 +47,8 @@ const WILD_NAMES: Readonly<Record<string, PastureMessageKey>> = {
 };
 export const wildName = (dragon: Dragon): PastureMessageKey | undefined => WILD_NAMES[dragon.id];
 export const wildById = (id: string): Dragon | undefined => WILD.find((dragon) => dragon.id === id);
+/** Who lives in a saved meadow. */
+export const dwellerOf = (id: string): Dragon => dragonById(id) ?? wildById(id) ?? WILD[0];
 
 /**
  * Who comes in a round, `count` dragons in all: the child's own first, each once, then hill

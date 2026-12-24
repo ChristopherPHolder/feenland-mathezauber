@@ -1,0 +1,142 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.bubble {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px calc(var(--s) * 0.35);
+  box-sizing: border-box;
+  width: max-content;
+  padding: 9px 12px;
+  border-radius: 20px;
+  background: var(--paper);
+  border: 3px solid #7a4b1e;
+  box-shadow: 0 5px 0 #7a4b1e33;
+  color: var(--ink);
+}
+/* The tail points at the dragon: to the left on an upright screen, down on a wide one. */
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  bottom: 16px;
+  width: 18px;
+  height: 18px;
+  background: inherit;
+  border: 3px solid #7a4b1e;
+  border-width: 0 0 3px 3px;
+  border-radius: 0 0 0 6px;
+  rotate: 45deg;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.bubble.wide::before {
+  left: 38%;
+  bottom: -12px;
+  rotate: -45deg;
+}
+.sign {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  column-gap: calc(var(--s) * 0.16);
+}
+app-pasture-icon,
+.not {
+  width: var(--s);
+  height: var(--s);
+}
+.not {
+  overflow: visible;
+}
+.not rect {
+  fill: #a8d99b;
+  stroke: #2f7a35;
+  stroke-width: 0.1;
+}
+.not path {
+  fill: none;
+  stroke: #b4235a;
+  stroke-width: 0.55;
+  stroke-linecap: round;
+}
+.number {
+  font-size: calc(var(--s) * 0.86);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mark {
+  display: block;
+  width: calc(var(--s) * 1);
+  height: calc(var(--s) * 0.86);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The running number lies under the wanted one, on a wooden tag. */
+.now {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-width: 1.7em;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: #f3e3c4;
+  color: #5a3512;
+  font-size: max(15px, calc(var(--s) * 0.42));
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.now ui-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  stroke-width: 3;
+}
+.met .now {
+  background: #1f7a3d;
+  color: #fff;
+}
+.tick {
+  position: absolute;
+  left: -9px;
+  top: -7px;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #1f7a3d;
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    animation: say 0.35s 0.25s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    transform-origin: 0 100%;
+  }
+  .tick {
+    animation: say 0.3s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+:host-context(.calm-motion) .bubble,
+:host-context(.calm-motion) .tick {
+  animation: none;
+}

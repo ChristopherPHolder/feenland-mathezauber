@@ -1,0 +1,402 @@
+<section
+  class="game"
+  [class.playing]="started() && !round().complete"
+  [attr.data-tool]="tool()"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started() && place() === 'hill') {
+    <app-pasture-hill [current]="levelId()" (back)="visit('level')" />
+  } @else if (!started() && place() === 'free') {
+    <app-pasture-free (back)="visit('level')" />
+  } @else if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.position, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.position }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-pasture-demo [kind]="stage().demo" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="pasture-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            @switch (option.id) {
+              @case ('off') {
+                <path class="pace-moon" d="M20 5a9 9 0 1 0 5 12.500A7.5 7.5 0 0 1 20 5z" />
+              }
+              @case ('relaxed') {
+                <circle class="pace-sun" cx="16" cy="9" r="5.5" />
+              }
+              @case ('normal') {
+                <circle class="pace-sun" cx="16" cy="15" r="5.5" />
+              }
+              @default {
+                <circle class="pace-sun low" cx="16" cy="21" r="5.5" />
+              }
+            }
+            <path class="pace-hill" d="M2 29V25Q9 19 16 23T30 21V29Z" />
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="hill-strip"
+        [heading]="t('hillRow')"
+        [count]="t('hillProgress', { n: scores.built(), total: total })"
+      >
+        <ul class="homes">
+          @for (home of homes(); track home.id) {
+            <li class="home" [class.built]="home.built">
+              @if (home.built; as built) {
+                <app-pasture-meadow
+                  [meadow]="built.meadow"
+                  [who]="built.who"
+                  [stage]="built.stage"
+                />
+              } @else {
+                <span class="waiting" aria-hidden="true">{{ home.position }}</span>
+              }
+              <span class="sr-only">{{ home.label }}</span>
+            </li>
+          }
+        </ul>
+      </ui-collection-row>
+      <div class="places">
+        <button type="button" class="button secondary" (click)="visit('hill')">
+          <app-pasture-icon class="place-icon" kind="fence" />
+          {{ t('hillOpen') }}
+        </button>
+        <button type="button" class="button secondary" (click)="visit('free')">
+          <app-pasture-icon class="place-icon" kind="tile" />
+          {{ t('freeOpen') }}
+        </button>
+      </div>
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="home-card">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        @if (lastHome(); as home) {
+          <app-pasture-meadow
+            class="home-picture"
+            [meadow]="home.meadow"
+            [who]="home.who"
+            [stage]="home.stage"
+          />
+        }
+        <p class="new-home">{{ t('newMeadow', { name: dragonName() }) }}</p>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ round().results.length }}</strong
+            ><span>{{ t('tileDragons') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          @if (round().sparks) {
+            <li [style.--i]="3">
+              <strong>{{ round().sparks }}</strong
+              ><span>{{ t('tileSparks') }}</span>
+            </li>
+          }
+        </ul>
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed() || scores.saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('again') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().solved"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="slots"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: turnSlots().length })"
+      >
+        @for (slot of turnSlots(); track slot.key) {
+          <li
+            class="slot"
+            [class.done]="slot.done"
+            [class.current]="slot.index === round().index"
+            [class.finale]="slot.finale"
+            [class.comeback]="slot.comeback"
+          >
+            @if (slot.done) {
+              <ui-dragon-face [colors]="slot.dragon" [form]="0" />
+              @if (slot.first) {
+                <ui-icon class="slot-star" kind="star" />
+              }
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (slot.finale) {
+                  <path
+                    class="wish-icon"
+                    d="M12 2.5l2.7 6 6.5.7-4.9 4.3 1.4 6.4-5.7-3.3-5.7 3.3 1.4-6.4L2.8 9.2l6.5-.7z"
+                  />
+                } @else if (slot.comeback) {
+                  <path class="back-icon" d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+                } @else {
+                  <path class="wait-icon" d="M3 12l9-5 9 5-9 5zM3 12v3l9 5 9-5v-3" />
+                }
+              </svg>
+            }
+          </li>
+        }
+      </ol>
+      @if (timed() && sunTotal() && !round().solved) {
+        <div
+          class="sun-chip"
+          [class.urgent]="!round().gone && secondsLeft() <= 5"
+          [class.gone]="round().gone"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().gone ? 0 : sunShare() * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('timer') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div class="play-area">
+      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+        <div
+          class="board"
+          [class.wide]="wide()"
+          [class.finale]="finale()"
+          [attr.data-guide]="nextTap()"
+        >
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+            <app-pasture-scene [frame]="frame()" [width]="size().width" [height]="size().height" />
+          </app-three-stage>
+          @for (turn of [round().index]; track turn) {
+            <app-pasture-labels
+              [task]="task()"
+              [solved]="round().solved"
+              [width]="size().width"
+              [height]="size().height"
+            />
+            @if (!round().solved) {
+              <app-pasture-order
+                [task]="task()"
+                [laid]="round().laid"
+                [asking]="round().asking"
+                [width]="size().width"
+                [height]="size().height"
+              />
+            }
+            @if (plot(); as plot) {
+              <app-pasture-grid
+                [mode]="plot.mode"
+                [grid]="task().grid"
+                [plot]="plot.cells"
+                [laid]="round().laid"
+                [fence]="round().fence"
+                [disabled]="round().busy"
+                [width]="size().width"
+                [height]="size().height"
+                (stroke)="stroke($event)"
+              />
+            }
+          }
+          <!-- The same two answers as the buttons below, for a finger on the meadows themselves. -->
+          @for (meadow of meadowTaps(); track meadow.side) {
+            <button
+              type="button"
+              class="spot"
+              tabindex="-1"
+              aria-hidden="true"
+              [disabled]="locked()"
+              [style.left.px]="meadow.x"
+              [style.top.px]="meadow.y"
+              [style.width.px]="meadow.width"
+              [style.height.px]="meadow.height"
+              (click)="choose(meadow.side)"
+            ></button>
+          }
+          @if (banner(); as banner) {
+            <p class="banner" [class.gold]="banner === 'finaleBanner'" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="reward.kind === 'finale' ? 'big' : 'plain'"
+              [cheer]="reward.cheer"
+              [badges]="reward.tags"
+              [points]="reward.points"
+              [wait]="rewardWait()"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls" [attr.data-guide]="nextTap()">
+        <div class="says">
+          <p class="turn-count">
+            {{
+              finale()
+                ? t('finaleLine')
+                : t('turnCount', { n: round().index + 1, total: round().tasks.length })
+            }}
+          </p>
+          <p class="status" role="status" aria-live="polite" aria-atomic="true">
+            {{ statusText() }}
+          </p>
+          <p class="sr-only">{{ sceneText() }}</p>
+        </div>
+        @if (round().solved) {
+          <div class="after tools">
+            <button type="button" class="button primary" (click)="next()">
+              {{ t(finale() ? 'seeHill' : 'nextTurn') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else if (tool() === 'answers') {
+          <app-pasture-answers
+            class="tools"
+            [task]="task()"
+            [disabled]="locked()"
+            (choose)="choose($event)"
+          />
+        } @else {
+          <div class="build tools">
+            <p class="tap-ground"><app-pasture-icon kind="touch" />{{ t(tapKey()) }}</p>
+            @if (tool() === 'grass' && !asks()) {
+              <button type="button" class="button primary go" [disabled]="locked()" (click)="go()">
+                {{ t('ready') }}
+                @if (cart() !== null) {
+                  <span class="cart" [attr.aria-label]="t('cart', { n: cart()! })">
+                    <app-pasture-icon kind="cart" />{{ cart() }}
+                  </span>
+                }
+              </button>
+            }
+          </div>
+        }
+        <!-- Under the buttons, so they stay put under the child's finger when a hint comes. -->
+        @if (hintText(); as hint) {
+          <p class="hint" role="alert">
+            @if (!round().solved && round().slips) {
+              <strong>{{ t('hintLead') }}</strong>
+            }
+            {{ hint }}
+          </p>
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-pasture-demo [kind]="stage().demo" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

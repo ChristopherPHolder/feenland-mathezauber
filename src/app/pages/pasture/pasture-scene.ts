@@ -1,0 +1,381 @@
+import { Component, computed, input } from '@angular/core';
+import { DragonFace } from '@feenland/ui';
+import type { PastureFrame } from './pasture-frame';
+import {
+  cellMiddle,
+  layoutFor,
+  pegsOf,
+  project,
+  stand,
+  worldX,
+  worldZ,
+  type Layout,
+  type Point,
+} from './pasture-layout';
+import { boxOf, colOf, fenceOf, placeOfEdge, rowOf, type Cells, type Grid } from './pasture-shapes';
+
+/** One shape of the flat scene, in pixels. */
+export interface Drawn {
+  readonly d: string;
+  readonly fill: string;
+  readonly line?: string;
+  readonly width?: number;
+  readonly opacity?: number;
+}
+/** The colours of the flat scene. The same as in 3D, without loading Three.js for them. */
+const PAINT = {
+  hill: '#bcd382',
+  hillDark: '#a3c06c',
+  soil: '#93623c',
+  soilDark: '#74482a',
+  sod: ['#55b24a', '#6cc458'],
+  edge: '#2f7a35',
+  blade: '#9fe08a',
+  lawn: '#62bd52',
+  wood: '#f6dcae',
+  woodEdge: '#7a4b1e',
+  water: '#5cc3ec',
+  sand: '#ecd9a6',
+} as const;
+
+const at2 = (value: number) => Math.round(value * 10) / 10;
+const path = (points: readonly Point[]) =>
+  `M${points.map(({ x, y }) => `${at2(x)} ${at2(y)}`).join('L')}Z`;
+const circle = (x: number, y: number, rx: number, ry = rx) =>
+  `M${at2(x - rx)} ${at2(y)}a${at2(rx)} ${at2(ry)} 0 1 0 ${at2(rx * 2)} 0a${at2(rx)} ${at2(ry)} 0 1 0 ${at2(-rx * 2)} 0Z`;
+
+/** A tile's square on the ground, `inset` from its sides. */
+function square(at: Layout, cell: number, inset: number, wide = 1, high = 1): string {
+  const { x, z } = cellMiddle(at.grid, cell);
+  const [l, r] = [x - 0.5 + inset, x - 0.5 + wide - inset];
+  const [b, f] = [z - 0.5 + inset, z - 0.5 + high - inset];
+  return path([
+    project(at, l, 0, b),
+    project(at, r, 0, b),
+    project(at, r, 0, f),
+    project(at, l, 0, f),
+  ]);
+}
+
+/** A meadow somewhere else on the hill, and smaller: where its middle lies, and how big a tile is. */
+interface Origin {
+  readonly x: number;
+  readonly z: number;
+  readonly size: number;
+}
+const HERE: Origin = { x: 0, z: 0, size: 1 };
+
+/** One piece of fence on its side: pickets and a rail, clear of the corners. */
+function panel(at: Layout, grid: Grid, edge: number, on: Origin = HERE): readonly Drawn[] {
+  const { x, z, across } = placeOfEdge(grid, edge);
+  const s = at.scale * on.size;
+  const [px, pz] = [on.x + worldX(grid, x) * on.size, on.z + worldZ(grid, z) * on.size];
+  const spot = (along: number, up: number) => {
+    const [a, u] = [along * on.size, up * on.size];
+    return across ? project(at, ...stand(px + a, pz, u)) : project(at, ...stand(px, pz + a, u));
+  };
+  const line = Math.max(0.8, s * 0.022);
+  const pickets = [-0.33, -0.11, 0.11, 0.33].map((along): Drawn => {
+    const foot = spot(along, 0);
+    const head = spot(along, 0.34);
+    const w = s * (across ? 0.062 : 0.05);
+    return {
+      d: `M${at2(foot.x - w)} ${at2(foot.y)}L${at2(head.x - w)} ${at2(head.y)}L${at2(head.x)} ${at2(head.y - w)}L${at2(head.x + w)} ${at2(head.y)}L${at2(foot.x + w)} ${at2(foot.y)}Z`,
+      fill: PAINT.wood,
+      line: PAINT.woodEdge,
+      width: line,
+    };
+  });
+  const [a, b] = [spot(-0.43, 0.16), spot(0.43, 0.16)];
+  const rail: Drawn = {
+    d: `M${at2(a.x)} ${at2(a.y)}L${at2(b.x)} ${at2(b.y)}`,
+    fill: 'none',
+    line: '#c98f4e',
+    width: s * 0.055,
+  };
+  return [rail, ...pickets];
+}
+
+/** A finished meadow with its fence, wherever it stands: on the hillside or on a card. */
+export function drawMeadow(
+  at: Layout,
+  grid: Grid,
+  cells: Cells,
+  on: Origin = HERE,
+): readonly Drawn[] {
+  const drawn: Drawn[] = [];
+  for (const cell of cells) {
+    const x = on.x + worldX(grid, colOf(grid, cell)) * on.size;
+    const z = on.z + worldZ(grid, rowOf(grid, cell)) * on.size;
+    drawn.push({
+      d: path([
+        project(at, x, 0, z),
+        project(at, x + on.size, 0, z),
+        project(at, x + on.size, 0, z + on.size),
+        project(at, x, 0, z + on.size),
+      ]),
+      fill: PAINT.sod[(colOf(grid, cell) + rowOf(grid, cell)) % 2],
+      line: PAINT.edge,
+      width: Math.max(0.6, at.scale * on.size * 0.03),
+    });
+  }
+  const fence = fenceOf(grid, cells)
+    .map((edge) => ({ z: placeOfEdge(grid, edge).z, drawn: panel(at, grid, edge, on) }))
+    .sort((a, b) => a.z - b.z);
+  return [...drawn, ...fence.flatMap((one) => one.drawn)];
+}
+
+/** Sky, sun or moon, far hills and the slope. */
+export function drawLand(
+  { width, height, crest, scale: s }: Layout,
+  share: number,
+  night: boolean,
+): readonly Drawn[] {
+  const drawn: Drawn[] = [
+    {
+      d: `M0 0H${width}V${height}H0Z`,
+      fill: night ? '#4a4a8c' : share < 0.35 ? '#ffd0a0' : '#c9ebfb',
+    },
+    night
+      ? { d: circle(width * 0.72, crest * 0.4, 13), fill: '#fff6d6' }
+      : {
+          d: circle(width * 0.84, crest * (0.35 + 0.8 * (1 - share)), Math.max(12, crest * 0.2)),
+          fill: '#ffd34d',
+        },
+    {
+      d: `M0 ${crest}Q${width * 0.2} ${crest * 0.55} ${width * 0.45} ${crest * 0.95}T${width} ${crest * 0.7}V${height}H0Z`,
+      fill: night ? '#6d8f93' : '#9fc9a6',
+    },
+    {
+      d: `M0 ${crest * 1.05}Q${width * 0.3} ${crest * 0.86} ${width * 0.6} ${crest}T${width} ${crest * 0.96}V${height}H0Z`,
+      fill: night ? '#87a57c' : PAINT.hill,
+    },
+  ];
+  for (let n = 0; n < 9; n++)
+    drawn.push({
+      d: circle(
+        ((n * 97) % 100) * 0.01 * width,
+        crest + ((n * 53) % 100) * 0.01 * (height - crest),
+        s * 0.34,
+        s * 0.12,
+      ),
+      fill: night ? '#77966b' : PAINT.hillDark,
+      opacity: 0.5,
+    });
+  return drawn;
+}
+
+/** Everything on the flat hillside, back to front. */
+export function drawHill(frame: PastureFrame, at: Layout): readonly Drawn[] {
+  const { grid } = frame;
+  const s = at.scale;
+  const night = frame.sun !== null && frame.sun <= 0;
+  const drawn: Drawn[] = [...drawLand(at, frame.sun ?? 1, night)];
+
+  for (const cell of frame.plot)
+    drawn.push(
+      { d: square(at, cell, 0.02), fill: PAINT.soilDark },
+      { d: square(at, cell, 0.07), fill: PAINT.soil },
+    );
+  for (const cell of frame.cells) {
+    if (frame.mown) {
+      drawn.push({ d: square(at, cell, -0.005), fill: PAINT.lawn });
+      continue;
+    }
+    const { x, z } = cellMiddle(grid, cell);
+    const odd = (colOf(grid, cell) + rowOf(grid, cell)) % 2;
+    drawn.push({
+      d: square(at, cell, 0.025),
+      fill: PAINT.sod[odd],
+      line: PAINT.edge,
+      width: Math.max(1, s * 0.025),
+    });
+    for (const [dx, dz] of [
+      [-0.22, -0.1],
+      [0.2, 0.05],
+      [-0.05, 0.27],
+    ]) {
+      const p = project(at, x + dx, 0, z + dz);
+      drawn.push({
+        d: `M${at2(p.x - s * 0.05)} ${at2(p.y - s * 0.08)}L${at2(p.x)} ${at2(p.y)}L${at2(p.x + s * 0.05)} ${at2(p.y - s * 0.08)}`,
+        fill: 'none',
+        line: PAINT.blade,
+        width: Math.max(1, s * 0.025),
+      });
+    }
+  }
+
+  const wet = frame.things.filter(({ what }) => what === 'pond').map(({ cell }) => cell);
+  if (wet.length) {
+    const { wide, high } = boxOf(grid, wet);
+    const first = Math.min(...wet);
+    drawn.push(
+      { d: square(at, first, 0.04, wide, high), fill: PAINT.sand },
+      {
+        d: square(at, first, 0.13, wide, high),
+        fill: PAINT.water,
+        line: '#2b7fb0',
+        width: Math.max(1, s * 0.03),
+      },
+    );
+  }
+
+  // What stands up: things and fences, further back first.
+  const standing: { z: number; drawn: readonly Drawn[] }[] = [];
+  for (const { what, cell } of frame.things) {
+    if (what === 'pond') continue;
+    const { x, z } = cellMiddle(grid, cell);
+    const p = project(at, x, 0, z);
+    standing.push({
+      z,
+      drawn:
+        what === 'rock'
+          ? [
+              {
+                d: circle(p.x, p.y - s * 0.12, s * 0.34, s * 0.27),
+                fill: '#a6afba',
+                line: '#5f6875',
+                width: 1.5,
+              },
+              { d: circle(p.x - s * 0.05, p.y - s * 0.3, s * 0.18, s * 0.08), fill: '#7cb65a' },
+            ]
+          : [
+              {
+                d: `M${at2(p.x)} ${at2(p.y + s * 0.15)}V${at2(p.y - s * 0.4)}`,
+                fill: 'none',
+                line: '#8a5e3b',
+                width: s * 0.14,
+              },
+              {
+                d: circle(p.x, p.y - s * 0.62, s * 0.42, s * 0.36),
+                fill: '#4fa95a',
+                line: '#2f7a35',
+                width: 1.5,
+              },
+            ],
+    });
+  }
+  for (const edge of frame.fence)
+    standing.push({ z: worldZ(grid, placeOfEdge(grid, edge).z), drawn: panel(at, grid, edge) });
+  if (frame.pegs)
+    for (const { x, z } of pegsOf(grid, frame.cells)) {
+      const p = project(at, x, 0, z);
+      standing.push({
+        z: z - 0.01,
+        drawn: [
+          { d: circle(p.x, p.y, s * 0.07), fill: '#fff4d8', line: PAINT.woodEdge, width: 1.5 },
+        ],
+      });
+    }
+  standing.sort((a, b) => a.z - b.z);
+  drawn.push(...standing.flatMap((one) => one.drawn));
+
+  for (const cell of frame.cloud) {
+    const { x, z } = cellMiddle(grid, cell);
+    const p = project(at, x, 0, z);
+    drawn.push(
+      { d: circle(p.x - s * 0.24, p.y, s * 0.34), fill: '#ffffff' },
+      { d: circle(p.x + s * 0.24, p.y - s * 0.06, s * 0.38), fill: '#ffffff' },
+      { d: circle(p.x, p.y + s * 0.18, s * 0.36, s * 0.28), fill: '#f1f7ff' },
+    );
+  }
+  return drawn;
+}
+
+/** Where the flat dragon is: beside the plot, or in its new home. */
+export function dragonBox(frame: PastureFrame, at: Layout): { x: number; y: number; size: number } {
+  const { fun } = frame;
+  if (!fun) return { x: at.dragon.x, y: at.dragon.y - at.dragon.size * 0.5, size: at.dragon.size };
+  const cells = fun.play === 'nap' ? fun.cells : fun.cells.slice(0, 1);
+  const spots = cells.map((cell) => cellMiddle(frame.grid, cell));
+  const mid = (key: 'x' | 'z') => spots.reduce((sum, spot) => sum + spot[key], 0) / spots.length;
+  const p = project(at, mid('x'), 0, mid('z'));
+  const size = at.scale * (fun.play === 'nap' ? 1.35 : 0.95);
+  return { x: p.x, y: p.y - size * 0.16, size };
+}
+
+/**
+ * The flat hillside: what the "how to play" films show, and the whole game on a device without
+ * WebGL. It draws the same frame with the same projection as the 3D world.
+ */
+@Component({
+  selector: 'app-pasture-scene',
+  imports: [DragonFace],
+  template: `<svg
+      [attr.viewBox]="'0 0 ' + at().width + ' ' + at().height"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      @for (shape of shapes(); track $index) {
+        <path
+          [attr.d]="shape.d"
+          [attr.fill]="shape.fill"
+          [attr.stroke]="shape.line"
+          [attr.stroke-width]="shape.width"
+          [attr.opacity]="shape.opacity"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      }
+    </svg>
+    @if (frame().dragon; as dragon) {
+      <ui-dragon-face
+        [attr.data-mood]="frame().mood"
+        [colors]="dragon.who"
+        [form]="dragon.stage"
+        [style.width.px]="box().size"
+        [style.height.px]="box().size"
+        [style.left.px]="box().x"
+        [style.top.px]="box().y"
+      />
+    }`,
+  styles: `
+    :host {
+      position: relative;
+      display: block;
+      height: 100%;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    ui-dragon-face {
+      position: absolute;
+      translate: -50% -50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      ui-dragon-face {
+        transition:
+          left 0.6s ease-in-out,
+          top 0.6s cubic-bezier(0.4, -0.7, 0.6, 1);
+      }
+      ui-dragon-face[data-mood='oops'] {
+        animation: no 0.7s ease-in-out;
+      }
+    }
+    @keyframes no {
+      20%,
+      60% {
+        rotate: -9deg;
+      }
+      40%,
+      80% {
+        rotate: 9deg;
+      }
+    }
+    :host-context(.calm-motion) ui-dragon-face {
+      transition: none;
+      animation: none;
+    }
+  `,
+})
+export class PastureScene {
+  readonly frame = input.required<PastureFrame>();
+  readonly width = input(0);
+  readonly height = input(0);
+  protected readonly at = computed(() => layoutFor(this.width(), this.height(), this.frame().grid));
+  protected readonly shapes = computed(() => drawHill(this.frame(), this.at()));
+  protected readonly box = computed(() => dragonBox(this.frame(), this.at()));
+}

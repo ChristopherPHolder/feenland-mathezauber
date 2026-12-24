@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+.hill {
+  display: grid;
+  gap: 10px;
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 32px);
+}
+.bedtime {
+  margin-inline-start: auto;
+}
+.view {
+  position: relative;
+  block-size: clamp(300px, calc(100dvh - 250px), 150vw);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: #c9ebfb;
+  box-shadow: var(--shadow-panel);
+}
+.scene,
+.flat {
+  position: absolute;
+  inset: 0;
+}
+.flat {
+  width: 100%;
+  height: 100%;
+}
+.face {
+  position: absolute;
+  translate: -50% -70%;
+}
+.plots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plot {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* A wooden sign on a plot that is still free. */
+.sign {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  border: 2px solid #7a4b1e;
+  background: #fff4d8;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.plot:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -4px;
+  box-shadow: 0 0 0 4px var(--focus);
+}
+@media (hover: hover) {
+  .plot:hover {
+    background: #ffffff33;
+  }
+}
+.note {
+  margin: 0;
+  min-block-size: 1.4em;
+  font-weight: 600;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .head {
+    gap: 6px 10px;
+  }
+  .head .button {
+    min-height: 46px;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  h2 {
+    order: 1;
+    width: 100%;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .hill {
+    gap: 6px;
+  }
+  .view {
+    block-size: calc(100dvh - 150px);
+    min-block-size: 200px;
+  }
+  h2 {
+    order: 0;
+    width: auto;
+  }
+  .head .button {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+}

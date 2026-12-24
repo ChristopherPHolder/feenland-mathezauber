@@ -142,6 +142,8 @@ export type Answer = number | Side;
 export const MOST_TILES = 30;
 const BIG: Grid = { cols: 6, rows: 5 };
 const SMALL: Grid = { cols: 5, rows: 4 };
+/** Few big tiles: every side is a place for a finger. */
+const TINY: Grid = { cols: 4, rows: 3 };
 const PAIR: Grid = { cols: 11, rows: 5 };
 
 export const blockedBy = (things: readonly Thing[]): Cells => things.map(({ cell }) => cell);
@@ -560,11 +562,15 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
   switch (recipe.kind) {
     case 'cover': {
       const tiles = randomInt(random, ...recipe.tiles);
-      const plot = must(
-        findShape(
-          { grid: SMALL, tiles, fits: (cells) => !isRectangle(SMALL, cells) || tiles < 5 },
-          random,
+      const plot = centred(
+        SMALL,
+        must(
+          findShape(
+            { grid: SMALL, tiles, fits: (cells) => !isRectangle(SMALL, cells) || tiles < 5 },
+            random,
+          ),
         ),
+        SMALL,
       );
       const slips: [number, Help][] = [
         [tiles - 1, 'helpCountTiles'],
@@ -677,32 +683,32 @@ export function makeTask(recipe: Recipe, random: Random = Math.random): Task {
     case 'steps': {
       const [low, high] = recipe.tiles;
       const cells = recipe.rect
-        ? middle(SMALL, ...anyRect({ cols: 4, rows: 3 }, recipe.tiles, random))
+        ? middle(TINY, ...anyRect(TINY, recipe.tiles, random))
         : centred(
-            SMALL,
+            TINY,
             must(
               findShape(
                 {
-                  grid: { cols: 4, rows: 3 },
+                  grid: TINY,
                   tiles: randomInt(random, low, high),
-                  fits: (shape) => !isRectangle({ cols: 4, rows: 3 }, shape),
+                  fits: (shape) => !isRectangle(TINY, shape),
                 },
                 random,
               ),
             ),
-            { cols: 4, rows: 3 },
+            TINY,
           );
       return {
         kind: 'fence',
         from: 'steps',
-        grid: SMALL,
+        grid: TINY,
         things: [],
         cells,
         ask: {
           what: 'fence',
           options: options(
-            fenceLength(SMALL, cells),
-            fenceSlips(SMALL, cells),
+            fenceLength(TINY, cells),
+            fenceSlips(TINY, cells),
             'helpWalk',
             3,
             random,
