@@ -51,7 +51,7 @@ What makes it pleasant for hours, and for the grown-up in the same room:
 
 `scripts/instruments/catalogue.ts` lists every instrument with its sources: recordings from the [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [FreePats](https://freepats.zenvoid.org), all dedicated to the public domain (CC0). To add or change one, edit the list and run `vpx scripts/instruments/build.ts <download folder> <instrument>`; it needs ffmpeg. The files have their content in the name, so they are cached for good.
 
-A game loads only its own players, less than a megabyte, after the first tap; the game never waits for them. Fanfares and effects have their own small set, loaded next. Until a recording is there, effects are synthesised and the music stays quiet.
+A game loads only its own players, about a megabyte, after the first tap; the game never waits for them. Fanfares and effects have their own small set, loaded next. Until a recording is there, effects are synthesised and the music stays quiet.
 
 ## Wiring a game
 

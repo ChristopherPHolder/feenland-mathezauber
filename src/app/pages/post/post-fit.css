@@ -1,0 +1,123 @@
+/* Every card and the Fly button are in view while a letter is in play, whatever the browser's bars
+   leave. Loaded last: it settles who gives way. */
+
+/* Upright: the desk takes what it needs, the village gets the rest up to its best size. */
+@media (orientation: portrait) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+  }
+  .board-wrap {
+    --best: min(42dvh, 80vw);
+    display: grid;
+    flex: 0 1 var(--best);
+    min-height: 26dvh;
+  }
+  .play-area .board {
+    aspect-ratio: auto;
+    max-block-size: none;
+    min-height: 0;
+  }
+  .controls {
+    flex: none;
+  }
+  [data-mode='plan'] .board-wrap,
+  [data-mode='spot'] .board-wrap {
+    --best: 32dvh;
+  }
+}
+@media (orientation: portrait) and (min-width: 600px) {
+  .board-wrap {
+    --best: 45dvh;
+  }
+  [data-mode='spot'] .board-wrap {
+    --best: 41dvh;
+  }
+  [data-mode='plan'] .board-wrap {
+    --best: 45dvh;
+  }
+}
+/* The smallest phones: with a hint and two rows of cards the village gives up a little more. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .board-wrap {
+    min-height: 18dvh;
+  }
+}
+/* A small upright tablet, or one with the tab bar open. */
+@media (orientation: portrait) and (min-width: 600px) and (max-height: 1000px) {
+  .controls {
+    padding: 12px;
+    gap: 10px;
+  }
+  .way {
+    --tile: 56px;
+    min-block-size: 136px;
+  }
+  .tool {
+    height: 46px;
+  }
+  .pile-card,
+  .pile:has(> :nth-child(4)) .pile-card {
+    width: 80px;
+    height: 76px;
+  }
+}
+
+/* A tablet on its side: the desk scrolls inside its card only if it must, and then the cards and
+   Fly stay at its lower edge. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .controls:has(.launch) {
+    padding-bottom: 0;
+  }
+  .launch {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: 14px;
+    background: var(--cream);
+  }
+}
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 780px) {
+  .controls,
+  .work,
+  .launch {
+    gap: 10px;
+  }
+  .way {
+    --tile: 50px;
+    min-block-size: 128px;
+    padding: 9px 8px;
+  }
+  [data-mode='mend'] .way {
+    min-block-size: 128px;
+  }
+  .tool {
+    height: 44px;
+  }
+  .pile-card,
+  .pile:has(> :nth-child(4)) .pile-card {
+    height: 78px;
+  }
+  .pile-card app-post-card {
+    max-width: 64px;
+  }
+  .fly {
+    min-height: 56px;
+  }
+  /* The hint takes the place of the address, beside the picture. */
+  .ask:has(.hint, .status:not(:empty)):has(.address) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .ask:has(.hint, .status:not(:empty)) .address-lines {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
