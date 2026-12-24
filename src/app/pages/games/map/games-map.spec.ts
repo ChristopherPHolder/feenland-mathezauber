@@ -95,6 +95,23 @@ describe('Games map', () => {
     expect([...hrefs].every((href) => href.startsWith('/adventure/number-wall?level='))).toBe(true);
   }, 20_000);
 
+  it('stays on the archipelago when the dive into a game is cut short', async () => {
+    localStorage.removeItem('feenland.calm-motion');
+    const h = await openRoute('/games');
+    const router = TestBed.inject(Router);
+    const host = page(h).querySelector('app-games-map') ?? page(h);
+    await router.navigateByUrl('/games?game=compare-crocodile');
+    await h.fixture.whenStable();
+    expect(host.classList.contains('is-veiled')).toBe(true);
+    await router.navigateByUrl('/games#compare-crocodile');
+    await h.fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await h.fixture.whenStable();
+    expect(host.classList.contains('is-veiled')).toBe(false);
+    expect(page(h).querySelector('.stone')).toBeNull();
+    expect(page(h).querySelector('.island')).toBeTruthy();
+  }, 20_000);
+
   it('changes to the list and back', async () => {
     const h = await openRoute('/games');
     page(h).querySelector<HTMLButtonElement>('.list-button')!.click();

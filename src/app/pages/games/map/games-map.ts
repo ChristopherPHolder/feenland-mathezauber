@@ -229,8 +229,16 @@ export class GamesMap {
     effect(() => {
       const id = this.open()?.chapter.id ?? null;
       untracked(() => {
-        if (id === this.shownId()) return;
         clearTimeout(timer);
+        if (id === this.shownId()) {
+          // Back again before the dive was over: stay here and float up to where we were.
+          if (this.diving()) {
+            this.diving.set(false);
+            const spot = this.target();
+            if (spot) this.view.fly({ ...spot, zoom: 1 }, GLIDE);
+          }
+          return;
+        }
         if (this.calm()) {
           this.diving.set(false);
           this.shownId.set(id);
