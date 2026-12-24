@@ -169,13 +169,37 @@ describe('Pack My Suitcase', () => {
     const seen: string[] = [];
     for (let t = 0; t < 60 && round(page).phase === 'peek'; t++) {
       const { shown } = round(page);
-      if (shown && seen.at(-1) !== shown) seen.push(shown);
+      if (shown && seen.at(-1) !== shown) {
+        seen.push(shown);
+        // A screen reader hears every thing by its place and name.
+        const name = thingName('en', round(page).things.find((one) => one.id === shown) as never);
+        expect(text(page, '.status')).toBe(`${seen.length}. ${name}`);
+      }
       wait(page, 100);
     }
     expect(seen).toEqual(round(page).list);
     expect(round(page)).toMatchObject({ phase: 'pack', packed: 0 });
     pack(page);
     expect(round(page).turns).toEqual([true, false]);
+  });
+
+  it('waits with the first thing while the 3D scene is still hidden', () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {});
+    const context = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({} as unknown as ReturnType<HTMLCanvasElement['getContext']>);
+    try {
+      const page = open('suitcase-1');
+      start(page);
+      wait(page, 3900);
+      expect(round(page)).toMatchObject({ phase: 'add', shown: null, list: [] });
+      // The stage gives up waiting and shows the flat scene: now the trip begins.
+      wait(page, 1000);
+      expect(round(page).shown).not.toBeNull();
+    } finally {
+      context.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('packs the last thing first on the way home', () => {

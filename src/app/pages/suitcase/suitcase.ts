@@ -101,6 +101,8 @@ interface Round {
   readonly phase: Phase;
   /** How many of the list are back in the case, in pack order. */
   readonly packed: number;
+  /** Things shown so far while looking at the list again. */
+  readonly recalled: number;
   readonly shown: string | null;
   readonly by: 'dragon' | 'hero';
   /** This turn needed no second look and had no slip so far. */
@@ -302,6 +304,7 @@ export class Suitcase {
 
   // ---- The scene and what lies over it --------------------------------------------------------
 
+  private readonly stageView = viewChild(ThreeStage);
   private readonly sceneBox = viewChild<unknown, ElementRef<HTMLElement>>('scene', {
     read: ElementRef,
   });
@@ -418,6 +421,11 @@ export class Suitcase {
         if (level === 0) this.music.play('suitcase', 0);
         else if (level !== null) this.music.intensity(level);
       });
+    });
+    // The first thing must not go by unseen: the trip waits while the scene is still hidden.
+    effect(() => {
+      if (this.stageView()?.holding()) this.script.hold('scene');
+      else this.script.release('scene');
     });
     // The buttons over the things follow the scene's size, like the camera does.
     effect((onCleanup) => {
@@ -582,12 +590,12 @@ export class Suitcase {
     const round = this.round();
     if (round.phase !== 'pack') return;
     this.balloon.hold('peek');
-    this.patch({ phase: 'peek', packed: 0, byHeart: false, streak: 0 });
+    this.patch({ phase: 'peek', packed: 0, recalled: 0, byHeart: false, streak: 0 });
     this.script.play([
       ...round.list.map((id, index) => ({
         after: index === 0 ? pause + 350 : seconds(PEEK_SECONDS),
         run: () => {
-          this.patch({ shown: id, slip: null });
+          this.patch({ shown: id, recalled: index + 1, slip: null });
           this.sounds.play('peek', index);
           this.voice.say(thingName(this.i.locale(), this.byId().get(id)!));
         },
@@ -702,8 +710,13 @@ export class Suitcase {
         return this.t('statusChoose');
       case 'sneeze':
         return this.t('statusSneeze');
-      case 'peek':
-        return this.t('statusPeek');
+      case 'peek': {
+        // Each thing by name and place: a screen reader has no other way to learn the list again.
+        const id = round.list[round.recalled - 1];
+        return id
+          ? `${round.recalled}. ${thingName(this.i.locale(), this.byId().get(id)!)}`
+          : this.t('statusPeek');
+      }
       case 'pack':
         if (round.late && !round.slip) return this.t('statusLate');
         if (round.packed > 0) return this.t('statusMore');
@@ -786,6 +799,7 @@ export class Suitcase {
       target: stage.from,
       phase: 'add',
       packed: 0,
+      recalled: 0,
       shown: null,
       by: 'dragon',
       byHeart: true,
