@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 const en = {
   paceTitle: 'How fast does the heron fly?',
   paceHelp: 'No heron at all, or a greedy heron that swoops in for every snack? You choose!',
@@ -443,7 +444,7 @@ const fr: Messages = {
   coachEqual: 'Les deux pareils ? Touche Kiki au milieu.',
   coachGo: 'Compris !',
 };
-export const crocodileTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const crocodileTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 export function crocodileText(
   locale: Locale,
   key: CrocodileMessageKey,

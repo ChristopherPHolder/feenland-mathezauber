@@ -1,4 +1,5 @@
 import { Locale } from '../messages';
+import { french } from '../french';
 
 /** The grown-up pages (issue #514): sign-up, families and classrooms, kids, cards, progress. */
 const en = {
@@ -1040,7 +1041,12 @@ const fr: Record<AccountMessageKey, string> = {
     '{names} jouent ici sans compte. Garde leur progression dans une famille ou une classe : elle est en sécurité et marche sur tous les appareils.',
 };
 
-const translations: Record<Locale, Record<AccountMessageKey, string>> = { en, de, es, fr };
+const translations: Record<Locale, Record<AccountMessageKey, string>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 
 export function accountText(
   locale: Locale,

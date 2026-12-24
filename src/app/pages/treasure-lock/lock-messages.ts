@@ -1,5 +1,6 @@
 import { Locale } from '../../core/messages';
 import { LockTrick } from './lock-puzzles';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Treasure Lock',
@@ -491,7 +492,7 @@ const fr: Messages = {
     'Pip part de 3. Pose ×2, ×2 et +1 sur le parchemin et lance : Pip saute sur 6, 12 et 13, le nombre de la serrure, et le coffre s’ouvre.',
 };
 
-export const lockTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const lockTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 /** The trick each level teaches, as a message key. */
 export const trickKey = (trick: LockTrick): LockMessageKey => trick;

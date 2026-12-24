@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Potion Cauldron',
@@ -420,7 +421,7 @@ const fr: Messages = {
   help: 'Comment préparer une potion',
 };
 
-export const potionTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const potionTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function potionText(
   locale: Locale,

@@ -1,4 +1,5 @@
 import type { Locale } from '../../../core/messages';
+import { french } from '../../../core/french';
 
 const en = {
   levels: 'All {n} levels',
@@ -64,7 +65,7 @@ const MAP_MESSAGES: Record<Locale, Record<MapKey, string>> = {
     dragonsHelp: 'Incuba huevos y cuida de tus dragones.',
     topics: 'Temas',
   },
-  fr: {
+  fr: french({
     levels: 'Les {n} niveaux',
     oneLevel: 'Voir le niveau',
     back: 'Tous les jeux',
@@ -83,7 +84,7 @@ const MAP_MESSAGES: Record<Locale, Record<MapKey, string>> = {
     bookHelp: 'Le manuel scolaire, page par page, avec un jeu pour chaque leçon.',
     dragonsHelp: 'Fais éclore des œufs et occupe-toi de tes dragons.',
     topics: 'Thèmes',
-  },
+  }),
 };
 
 export function mapText(

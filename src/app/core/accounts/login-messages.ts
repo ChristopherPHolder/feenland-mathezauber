@@ -1,4 +1,5 @@
 import { Locale } from '../messages';
+import { french } from '../french';
 
 /** The words of a child's login, classroom devices and logging out (issue #514). */
 const en = {
@@ -394,7 +395,12 @@ const fr: Record<LoginMessageKey, string> = {
   familyFailed: 'Impossible de connecter {name} ici. Réessaie depuis la page pour les adultes.',
 };
 
-const translations: Record<Locale, Record<LoginMessageKey, string>> = { en, de, es, fr };
+const translations: Record<Locale, Record<LoginMessageKey, string>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 
 export function loginText(
   locale: Locale,

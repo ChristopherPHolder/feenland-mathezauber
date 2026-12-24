@@ -1,4 +1,5 @@
 import { Locale } from '../messages';
+import { french } from '../french';
 
 const en = {
   title: 'Dragon Hatchery',
@@ -412,7 +413,7 @@ const fr: Messages = {
     'Tes dragons n’ont pas pu être enregistrés sur cet appareil, mais tu peux continuer à les faire éclore.',
 };
 
-export const hatcheryTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const hatcheryTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function hatcheryText(
   locale: Locale,

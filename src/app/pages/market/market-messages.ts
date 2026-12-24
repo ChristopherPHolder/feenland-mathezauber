@@ -1,5 +1,6 @@
 import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
+import { french } from '../../core/french';
 
 const en = {
   treatShelf: 'Treats',
@@ -1066,7 +1067,7 @@ const fr: Messages = {
   theDragon: 'le dragon en peluche',
 };
 
-export const marketTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const marketTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 /** A market message for the hero `hero`, with `{placeholders}` filled from `values`. */
 export function marketText(

@@ -1,4 +1,5 @@
 import type { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 /**
  * The captions and button labels of the garden's "how to play" film. They are short on purpose:
@@ -79,7 +80,7 @@ const fr: Text = {
   demoPause: 'Mettre le film en pause',
 };
 
-export const gardenDemoTranslations: Record<Locale, Text> = { en, de, es, fr };
+export const gardenDemoTranslations: Record<Locale, Text> = { en, de, es, fr: french(fr) };
 
 export function gardenDemoText(locale: Locale, key: GardenDemoKey): string {
   return gardenDemoTranslations[locale][key];

@@ -1,6 +1,7 @@
 import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import { marketText, MarketMessageKey } from './market-messages';
+import { french } from '../../core/french';
 
 /**
  * Shop Day's own words. Everything shared with the market levels (coins, the till, the goods'
@@ -276,7 +277,7 @@ const fr: Messages = {
   stallGo: 'On ouvre !',
 };
 
-export const stallTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const stallTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 /** A Shop Day line, or a shared market line, with its `{placeholders}` filled in. */
 export function stallText(

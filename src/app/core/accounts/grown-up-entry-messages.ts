@@ -1,4 +1,5 @@
 import { Locale } from '../messages';
+import { french } from '../french';
 
 /**
  * The few grown-up words the eager parts of the app show (the header link and the welcome
@@ -33,14 +34,14 @@ const translations: Record<Locale, Record<GrownUpEntryKey, string>> = {
     createAccount: 'Crear una cuenta',
     createAccountHelp: 'Para madres, padres y docentes',
   },
-  fr: {
+  fr: french({
     grownUpsLink: 'Pour les adultes : familles et classes',
     myAccount: 'Mon compte',
     thisDevice: 'Cet appareil',
     signedInHelp: 'Connexion établie. Jouer ou gérer les joueurs.',
     createAccount: 'Créer un compte',
     createAccountHelp: 'Pour les parents et les enseignants',
-  },
+  }),
 };
 
 export function grownUpEntryText(locale: Locale, key: GrownUpEntryKey): string {

@@ -1,4 +1,5 @@
 import type { Locale } from '../messages';
+import { french } from '../french';
 
 const en = {
   title: "Today's adventure",
@@ -82,7 +83,7 @@ const MESSAGES: Record<Locale, Record<AdventureKey, string>> = {
     theEnd: 'Fin',
     toTrail: 'Volver a la aventura',
   },
-  fr: {
+  fr: french({
     title: 'L’aventure du jour',
     start: '3 étapes et une histoire',
     stopsDone: '{n} étapes sur {total} terminées',
@@ -107,7 +108,7 @@ const MESSAGES: Record<Locale, Record<AdventureKey, string>> = {
     nextWaits: 'La page suivante t’attend dans ta prochaine aventure.',
     theEnd: 'Fin',
     toTrail: 'Retour à l’aventure',
-  },
+  }),
 };
 
 export function adventureText(
