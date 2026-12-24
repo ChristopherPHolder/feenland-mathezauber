@@ -12,7 +12,7 @@ export const BUBBLE_MS = 4500;
 /**
  * The dragon egg in every game's header: it fills up and glows with new level stars, and
  * shines once it is ready to hatch, with a bubble saying so when that happens mid-game. Once every dragon has hatched, it shows the dragon growing
- * up inside a ring that fills instead. A tap opens the hatchery at any time.
+ * up inside a ring that fills instead, and at last the next treasure chest filling. A tap opens the hatchery at any time.
  */
 @Component({
   selector: 'app-egg-chip',
@@ -190,12 +190,14 @@ export const BUBBLE_MS = 4500;
   `,
   host: {
     '[class.is-warming]': 'warming()',
-    '[class.is-ready]': 'store.ready()',
+    '[class.is-ready]': 'waiting()',
   },
 })
 export class EggChip {
   protected readonly store = inject(HatcheryStore);
   private readonly i = inject(LocaleService);
+  /** Something to open in the hatchery: an egg, a dragon's next form or a treasure chest. */
+  protected readonly waiting = computed(() => this.store.ready() || this.store.chests() > 0);
   protected readonly fill = computed(() =>
     this.store.needed() ? this.store.progress() / this.store.needed() : 1,
   );
@@ -207,22 +209,29 @@ export class EggChip {
     const locale = this.i.locale();
     const raising = this.store.raising();
     const name = raising ? this.store.name(raising) : '';
-    const progress = !this.store.growing()
-      ? this.store.ready()
-        ? hatcheryText(locale, 'eggChipReady')
-        : hatcheryText(locale, 'eggChip', {
-            n: this.store.progress(),
-            total: this.store.needed(),
-          })
-      : !raising
-        ? hatcheryText(locale, 'allGrandChip')
-        : this.store.ready()
-          ? hatcheryText(locale, 'growChipReady', { name })
-          : hatcheryText(locale, 'growChip', {
-              name,
+    const progress = this.store.chests()
+      ? hatcheryText(locale, 'chestWaiting')
+      : !this.store.growing()
+        ? this.store.ready()
+          ? hatcheryText(locale, 'eggChipReady')
+          : hatcheryText(locale, 'eggChip', {
               n: this.store.progress(),
               total: this.store.needed(),
-            });
+            })
+        : !raising
+          ? this.store.needed()
+            ? hatcheryText(locale, 'chestPoints', {
+                n: this.store.progress(),
+                total: this.store.needed(),
+              })
+            : hatcheryText(locale, 'allGrandChip')
+          : this.store.ready()
+            ? hatcheryText(locale, 'growChipReady', { name })
+            : hatcheryText(locale, 'growChip', {
+                name,
+                n: this.store.progress(),
+                total: this.store.needed(),
+              });
     return `${hatcheryText(locale, 'title')}. ${progress}`;
   });
   protected readonly warming = signal(0);
@@ -234,7 +243,7 @@ export class EggChip {
 
   constructor() {
     let seen = this.store.totalPoints();
-    const wasReady = this.store.ready();
+    const wasReady = this.waiting();
     effect(() => {
       const total = this.store.totalPoints();
       const gained = total - seen;
@@ -248,17 +257,22 @@ export class EggChip {
     });
     effect(() => {
       // Say it once, when the egg becomes ready during this game.
-      if (this.store.ready() && !wasReady)
+      if (this.waiting() && !wasReady)
         untracked(() => {
           const raising = this.store.raising();
           const locale = this.i.locale();
           const evolving = this.store.growing() && !!raising;
+          const chest = this.store.chests() > 0;
           this.announcement.set(
-            evolving
-              ? hatcheryText(locale, 'growReadyAnnounce', { name: this.store.name(raising) })
-              : hatcheryText(locale, 'eggReadyAnnounce'),
+            chest
+              ? hatcheryText(locale, 'chestWaiting')
+              : evolving
+                ? hatcheryText(locale, 'growReadyAnnounce', { name: this.store.name(raising) })
+                : hatcheryText(locale, 'eggReadyAnnounce'),
           );
-          this.bubble.set(hatcheryText(locale, evolving ? 'growBubble' : 'homeReady'));
+          this.bubble.set(
+            hatcheryText(locale, chest ? 'chestWaiting' : evolving ? 'growBubble' : 'homeReady'),
+          );
           clearTimeout(this.bubbleTimer);
           this.bubbleTimer = setTimeout(() => this.bubble.set(''), BUBBLE_MS);
         });

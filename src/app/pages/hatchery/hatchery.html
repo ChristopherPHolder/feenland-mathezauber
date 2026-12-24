@@ -1,19 +1,18 @@
 <section class="hatchery" aria-labelledby="hatchery-title">
   <header class="intro">
     <h1 id="hatchery-title">{{ t('title') }}</h1>
-    <p>{{ t(store.growing() ? 'growIntro' : 'intro') }}</p>
+    <p>{{ t(!store.growing() ? 'intro' : store.raising() ? 'growIntro' : 'allGrandHelp') }}</p>
   </header>
 
   <div class="stage-row">
-    <div
-      #stage
-      class="stage"
-      [class.is-ready]="view() === 'home' && store.ready()"
-      [class.is-dragon]="!!frame().dragon"
-    >
+    <div #stage class="stage" [class.is-ready]="tappable()" [class.is-dragon]="!!frame().dragon">
       <app-three-stage class="nest" [world]="loadWorld" [state]="frame()">
         <div class="flat-nest" aria-hidden="true">
-          @if (frame().dragon; as dragon) {
+          @if (frame().view === 'chest') {
+            <app-chest-icon class="flat-chest" />
+          } @else if (frame().view === 'treasure') {
+            <span class="flat-chest">{{ treasureEmoji() }}</span>
+          } @else if (frame().dragon; as dragon) {
             @if (portraits.pictures()[dragon.id]; as picture) {
               <img [src]="picture" width="256" height="256" alt="" />
             } @else {
@@ -24,7 +23,7 @@
           }
         </div>
       </app-three-stage>
-      @if (view() === 'home' && store.ready()) {
+      @if (tappable()) {
         <button class="egg-tap" type="button" [attr.aria-label]="tapLabel()" (click)="tap()">
           <span class="tap-hint" aria-hidden="true">{{ tapHint() }}</span>
         </button>
@@ -49,8 +48,32 @@
       }
     </div>
 
-    <div class="panel">
-      @if (view() === 'home') {
+    <div #panel class="panel">
+      @if (chestHome()) {
+        <h2>{{ w('chestTitle') }}</h2>
+        <p>{{ tapHint() }}</p>
+        <ng-container *ngTemplateOutlet="pips" />
+        @if (store.chests() > 1) {
+          <p class="note">
+            <span aria-hidden="true">✨</span>{{ w('chestsMore', { n: n(store.chests()) }) }}
+          </p>
+        }
+      } @else if (view() === 'treasure') {
+        @if (treasure(); as found) {
+          <p class="badge">{{ w('found') }}</p>
+          <h2 #dragonHeading tabindex="-1">{{ w(found) }}</h2>
+          @if (store.favorite(); as dragon) {
+            <button class="button primary" type="button" (click)="putOn()">
+              <ui-dragon-face [colors]="dragon" [form]="store.stage(dragon)" />{{
+                w('putOn', { name: name(dragon) })
+              }}
+            </button>
+          }
+          <button class="button secondary" type="button" (click)="backHome()">
+            {{ store.chests() ? w('openNext') : t(store.growing() ? 'backToNest' : 'backToEgg') }}
+          </button>
+        }
+      } @else if (view() === 'home') {
         @if (store.growing()) {
           @if (homeDragon(); as dragon) {
             @if (store.ready()) {
@@ -90,9 +113,32 @@
               /></a>
             } @else {
               <h2>{{ t('allGrand') }}</h2>
-              <p>{{ t('allGrandHelp') }}</p>
+              @if (store.needed(); as needed) {
+                <p>{{ w('nextPoints') }}</p>
+                <div
+                  class="meter"
+                  role="progressbar"
+                  [attr.aria-valuenow]="store.progress()"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="needed"
+                  [attr.aria-valuetext]="
+                    t('chestPoints', { n: n(store.progress()), total: n(needed) })
+                  "
+                  [attr.aria-label]="w('shelf')"
+                >
+                  <app-chest-icon class="meter-egg" />
+                  <div class="meter-track">
+                    <span class="meter-fill" [style.inline-size.%]="fill() * 100"></span>
+                  </div>
+                  <strong class="meter-text">{{
+                    t('chestPoints', { n: n(store.progress()), total: n(needed) })
+                  }}</strong>
+                </div>
+              } @else {
+                <p>{{ w('allFound') }}</p>
+              }
               <a class="button primary" routerLink="/games"
-                >{{ t('warmGo') }}<ui-icon kind="arrow"
+                >{{ store.needed() ? w('fillGo') : t('growGo') }}<ui-icon kind="arrow"
               /></a>
             }
           }
@@ -183,7 +229,9 @@
             </button>
           }
           <button class="button primary" type="button" (click)="backHome()">
-            @if (store.growing()) {
+            @if (store.chests()) {
+              <app-chest-icon />{{ w('openChest') }}
+            } @else if (store.growing()) {
               @if (store.raising(); as next) {
                 <ui-dragon-face [colors]="next" [form]="store.stage(next)" />
                 {{
@@ -202,6 +250,10 @@
       }
     </div>
   </div>
+
+  @if (dressing(); as dragon) {
+    <app-treasure-shelf [dragon]="dragon" (wear)="wear($event)" />
+  }
 
   <section class="book" aria-labelledby="book-title">
     <div class="book-head">
@@ -256,7 +308,10 @@
         <span class="card-name">{{ name(dragon) }}</span>
         <span class="card-element">{{ t(dragon.element) }}</span>
         @if (store.hatchery().favorite === dragon.id) {
-          <span class="card-favorite"><span aria-hidden="true">💖</span>{{ t('favorite') }}</span>
+          <span class="card-favorite"
+            ><span aria-hidden="true">💖</span
+            ><span class="sr-only">{{ t('favorite') }}</span></span
+          >
         }
         @if (store.growing()) {
           <ng-container *ngTemplateOutlet="stageDotsTpl; context: { $implicit: dragon }" />

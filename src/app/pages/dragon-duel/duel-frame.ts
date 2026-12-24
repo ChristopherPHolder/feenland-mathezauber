@@ -1,4 +1,5 @@
 import type { Dragon } from '../../core/dragons/dragons';
+import type { Outfit } from '../../core/dragons/treasures';
 import type { Hit, SpriteId } from './duel';
 
 /** Day for the meadow sprites, a sunset for the sky sprites, a starry night for the last two. */
@@ -9,6 +10,8 @@ export interface ArenaFrame {
   readonly dragon: Dragon;
   /** The dragon's form: 0 the hatchling, 1 young, 2 final. */
   readonly form: number;
+  /** The treasures it wears. */
+  readonly outfit?: Outfit;
   readonly sprite: SpriteId;
   readonly sky: DuelSky;
   readonly phase: 'intro' | 'fighting' | 'won' | 'napping';

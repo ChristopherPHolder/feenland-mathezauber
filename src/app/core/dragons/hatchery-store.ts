@@ -4,6 +4,8 @@ import { LocaleService } from '../locale';
 import {
   bookComplete,
   canEvolve,
+  ChestResult,
+  chestsWaiting,
   chooseFavorite,
   chooseRaising,
   Dragon,
@@ -14,11 +16,15 @@ import {
   hatch,
   HatchResult,
   isReady,
+  openChest,
+  outfitOf,
   parseHatchery,
   stageOf,
   warm,
   warmthNeeded,
+  wear,
 } from './dragons';
+import type { Outfit, TreasureId } from './treasures';
 import { HatcheryMessageKey, hatcheryText } from './hatchery-messages';
 
 const KEY = 'feenland.hatchery';
@@ -36,9 +42,9 @@ export class HatcheryStore {
   readonly totalPoints = computed(() => this.state().answers);
   /** Every dragon has hatched: points now evolve dragons instead of warming eggs. */
   readonly growing = computed(() => bookComplete(this.state()));
-  /** Dragon points earned towards the egg, or towards the next stage of the dragon being raised. */
+  /** Dragon points earned towards the egg, or towards the next stage of the dragon being raised, or the next chest. */
   readonly progress = computed(() => (this.growing() ? this.state().growth : this.state().warmth));
-  /** What `progress` counts up to; 0 once every dragon is grand. */
+  /** What `progress` counts up to; 0 once every dragon is grand and every treasure chest filled. */
   readonly needed = computed(() =>
     this.growing() ? growthTarget(this.state()) : warmthNeeded(this.state().hatches),
   );
@@ -51,6 +57,9 @@ export class HatcheryStore {
   readonly egg = computed(() => dragonById(this.state().egg)!);
   readonly favorite = computed(() => dragonById(this.state().favorite));
   readonly raising = computed(() => dragonById(this.state().raising));
+
+  /** Treasure chests waiting to be opened. */
+  readonly chests = computed(() => chestsWaiting(this.state()));
 
   /** Apply the points earned from new level stars. */
   warm(amount = 1) {
@@ -70,6 +79,23 @@ export class HatcheryStore {
     if (!result) return undefined;
     this.state.set(result.state);
     return result;
+  }
+
+  /** Opens a waiting treasure chest. */
+  openChest(): ChestResult | undefined {
+    const result = openChest(this.state(), Math.random);
+    if (!result) return undefined;
+    this.state.set(result.state);
+    return result;
+  }
+
+  /** Puts a treasure on a dragon, or takes it off again. */
+  wear(id: string, treasure: TreasureId) {
+    this.state.update((state) => wear(state, id, treasure));
+  }
+
+  outfit(dragon: Dragon): Outfit {
+    return outfitOf(this.state(), dragon.id);
   }
 
   choose(id: string) {

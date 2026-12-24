@@ -348,6 +348,7 @@ export const curriculumEs: CurriculumMessages = {
   scalesBoth: 'Los dos lados',
   scalesPour: 'A verter',
   scalesFeast: 'El banquete',
+  scalesDeka: 'Decagramos',
   scales1: '¿Qué pesa más?',
   scales1Help: 'El lado más pesado de la balanza baja. ¡Lo grande no siempre pesa mucho!',
   scales2: 'Equilibra con bloques',
@@ -372,6 +373,12 @@ export const curriculumEs: CurriculumMessages = {
   scales11Help: '1 l son 1000 ml: vierte jarras de 1 l, 500 ml y 250 ml hasta la raya.',
   scales12: 'El banquete del gigante',
   scales12Help: 'Pesar, leer y verter, todo mezclado. Tres estrellas para dominarlo.',
+  scales13: 'Pesa los decagramos',
+  scales13Help: 'Equilibra hasta 1 kg con pesas de 50 a 1 dag. 1 kg son 100 dag.',
+  scales14: 'Hasta un kilogramo',
+  scales14Help: '¿Cuánto falta para 1 kg? Como 72 dag + □ = 1 kg.',
+  scales15: 'La receta de Bramble',
+  scales15Help: 'Cajas iguales, el doble y lo que queda de 1 kg.',
   // Mercado de las hadas
   marketChapter: 'El mercado de las hadas',
   marketChapterHelp: heroLine(
