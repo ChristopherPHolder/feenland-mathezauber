@@ -14,6 +14,7 @@
 - [Layers](architecture/layers.md): the design system, core, shared and pages, which way imports may point, and the crossings still to remove.
 - [An expanding world, with durable progress](architecture/expanding-world.md): content IDs, saved progress, locale preferences, results and storage recovery.
 - [3D worlds: quality and tools](architecture/three.md): what makes a Three.js world look good and stay fast, the dev inspector (`?three`) and other tools.
+- [Loading](architecture/loading.md): what a child sees during every wait, the cover over a 3D scene, clocks that wait, and what is fetched ahead of the tap.
 - [Accounts API](architecture/accounts.md): grown-up accounts with Better Auth, families and classrooms, children's usernames and pattern locks, player tokens, save sync, play history and overviews on D1.
 - [People admin](architecture/admin.md): the owner's private pages to find accounts, take people out of families and classes, and delete them.
 - [Anonymous usage statistics](analytics.md): what the app counts without a consent banner, the Worker that stores it, the privacy rules and `vp run stats`.

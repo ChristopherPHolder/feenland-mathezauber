@@ -16,7 +16,7 @@ import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { DragToZone } from '../../shared/drag-to-zone';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { MarketDemo, Film } from './market-demo';
 import { MarketFrame } from './market-frame';
 import { capitalise, MarketMessageKey } from './market-messages';
@@ -298,8 +298,9 @@ export class MarketStall {
       hero: this.heroLook(),
     };
   });
-  protected readonly loadWorld: WorldLoader<MarketFrame> = () =>
-    import('./market-world').then((m) => m.MarketWorld);
+  protected readonly loadWorld = earlyWorld<MarketFrame>(() =>
+    import('./market-world').then((m) => m.MarketWorld),
+  );
 
   private readonly sceneStage = viewChild<ThreeStage<MarketFrame>>('scene');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');

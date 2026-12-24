@@ -1,4 +1,4 @@
-<app-three-stage class="stage" [world]="loadWorld" [state]="state()" [hold]="8000" />
+<app-three-stage class="stage" [world]="loadWorld" [state]="state()" />
 
 <ol class="layer spots" [attr.aria-label]="t('stops')">
   @for (stop of stops(); track stop.levelId) {
@@ -43,7 +43,11 @@
   </li>
 </ol>
 
-<div class="veil" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true">
+  @if (waiting()) {
+    <ui-loader [label]="i.t('loading')" />
+  }
+</div>
 <div class="mist"></div>
 <div class="clear" #clear></div>
 

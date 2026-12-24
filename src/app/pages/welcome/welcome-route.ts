@@ -21,4 +21,7 @@ import { Welcome } from './welcome';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class WelcomeRoute {}
+export class WelcomeRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./welcome');
+}

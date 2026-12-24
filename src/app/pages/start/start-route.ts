@@ -26,7 +26,10 @@ import { Start } from './start';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class StartRoute {}
+export class StartRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./start');
+}
 
 @Component({
   selector: 'app-new-player-route',
@@ -41,7 +44,10 @@ export class StartRoute {}
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class NewPlayerRoute {}
+export class NewPlayerRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./new-player');
+}
 
 @Component({
   selector: 'app-my-player-route',
@@ -56,7 +62,10 @@ export class NewPlayerRoute {}
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class MyPlayerRoute {}
+export class MyPlayerRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./my-player');
+}
 
 @Component({
   selector: 'app-kid-login-route',
@@ -71,7 +80,10 @@ export class MyPlayerRoute {}
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class KidLoginRoute {}
+export class KidLoginRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./kid-login');
+}
 
 @Component({
   selector: 'app-class-device-route',
@@ -86,4 +98,7 @@ export class KidLoginRoute {}
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class ClassDeviceRoute {}
+export class ClassDeviceRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./class-device');
+}

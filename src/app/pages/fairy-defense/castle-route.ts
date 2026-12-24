@@ -28,6 +28,8 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'castle' },
 })
 export class CastleRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./fairy-defense.component');
   protected readonly loaderScene = loaderScene;
 }
 
@@ -50,5 +52,7 @@ export class CastleRoute {
   host: { class: 'is-route-tone', 'data-tone': 'castle' },
 })
 export class PracticeCastleRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./practice-defense');
   protected readonly loaderScene = loaderScene;
 }

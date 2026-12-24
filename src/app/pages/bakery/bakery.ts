@@ -26,7 +26,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BakeryCard } from './bakery-card';
@@ -501,8 +501,9 @@ export class Bakery {
       lit: this.lit(),
     };
   });
-  protected readonly loadWorld: WorldLoader<BakeryFrame> = () =>
-    import('./bakery-world').then((m) => m.BakeryWorld);
+  protected readonly loadWorld = earlyWorld<BakeryFrame>(() =>
+    import('./bakery-world').then((m) => m.BakeryWorld),
+  );
 
   protected readonly reward = computed(() => {
     const round = this.round();

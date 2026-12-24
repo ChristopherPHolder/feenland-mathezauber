@@ -33,7 +33,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { FairAnswers } from './fair-answers';
 import { balloonArt, LAMP_ART, PARK_ART } from './fair-art';
 import { FairArt } from './fair-art-view';
@@ -347,8 +347,9 @@ export class Fair {
       misses: round.misses,
     };
   });
-  protected readonly loadWorld: WorldLoader<FairFrame> = () =>
-    import('./fair-world').then((m) => m.FairWorld);
+  protected readonly loadWorld = earlyWorld<FairFrame>(() =>
+    import('./fair-world').then((m) => m.FairWorld),
+  );
 
   /** Buttons over the wheel's fields, in pixels. */
   protected readonly fields = computed(() => {

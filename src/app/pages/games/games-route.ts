@@ -36,6 +36,8 @@ import { GamesMap } from './map/games-map';
   host: { class: 'is-route-tone' },
 })
 export class GamesRoute {
+  /** Fetches the page ahead of the tap (core/page-preload): the map, which most children see. */
+  static readonly load = () => import('./map/games-map');
   private readonly choice = inject(GamesViewChoice);
   private readonly book = inject(ActivatedRoute).snapshot.data['shelf'] === 'book';
   protected readonly map = computed(() => !this.book && this.choice.view() === 'map');

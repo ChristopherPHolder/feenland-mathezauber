@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Avatar, Icon } from '@feenland/ui';
+import { Avatar, Icon, Loader } from '@feenland/ui';
 import { GrownUpApi, type Invite } from '../../core/accounts/grown-up-api';
 import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
@@ -23,7 +23,7 @@ type Failure = ReturnType<typeof errorMessage>;
  */
 @Component({
   selector: 'app-group-page',
-  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, Icon, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, Icon, RouterLink, Loader],
   template: `@if (group.value(); as group) {
       <p class="kind">{{ t(group.kind) }}</p>
       <h1>{{ group.name }}</h1>
@@ -195,7 +195,7 @@ type Failure = ReturnType<typeof errorMessage>;
     } @else if (group.error(); as error) {
       <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
     } @else {
-      <p class="loading" role="status">{{ t('loading') }}</p>
+      <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
     }`,
   styleUrl: './account.css',
   styles: `

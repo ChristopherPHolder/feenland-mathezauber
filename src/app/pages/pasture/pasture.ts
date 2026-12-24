@@ -35,7 +35,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { PastureAnswers } from './pasture-answers';
 import { PastureDemo } from './pasture-demo';
 import { castFor, dwellerOf } from './pasture-dragons';
@@ -362,8 +362,9 @@ export class Pasture {
       misses: round.misses,
     };
   });
-  protected readonly loadWorld: WorldLoader<PastureFrame> = () =>
-    import('./pasture-world').then((m) => m.PastureWorld);
+  protected readonly loadWorld = earlyWorld<PastureFrame>(() =>
+    import('./pasture-world').then((m) => m.PastureWorld),
+  );
 
   /** The two meadows can be tapped themselves; the buttons under them say the same. */
   protected readonly meadowTaps = computed(() => {

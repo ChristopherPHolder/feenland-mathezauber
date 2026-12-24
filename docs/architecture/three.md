@@ -11,7 +11,8 @@ is, and `scripts/avatar-kit/README.md` for where its model comes from.
 - **`Kit`** (`shared/three/toy-kit.ts`) makes and shares materials and shapes: `mat`, `blob`,
   `shape(key, build)`, and `bake(key, build)`, which merges a group into one mesh.
 - **`ThreeStage`** (`shared/three/three-stage.ts`) is the component that hosts a world and
-  falls back to a flat picture without WebGL.
+  falls back to a flat picture without WebGL. It covers itself with the app's loader until the
+  world has drawn ([loading](loading.md)).
 
 ## What makes a world look good
 

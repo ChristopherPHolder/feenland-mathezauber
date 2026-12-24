@@ -28,5 +28,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'fair' },
 })
 export class FairRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./fair');
   protected readonly loaderScene = loaderScene;
 }

@@ -33,7 +33,8 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import { ChartChange, MeadowChart } from './meadow-chart';
 import {
   advance,
@@ -317,8 +318,9 @@ export class Meadow {
       moth: round.counters.moth,
     };
   });
-  protected readonly loadWorld: WorldLoader<MeadowFrame> = () =>
-    import('./meadow-world').then((m) => m.MeadowWorld);
+  protected readonly loadWorld = earlyWorld<MeadowFrame>(() =>
+    import('./meadow-world').then((m) => m.MeadowWorld),
+  );
   protected readonly reward = computed(() => {
     const round = this.round();
     if (!round.reward || round.complete) return null;
@@ -357,6 +359,8 @@ export class Meadow {
   private bannerTimer?: ReturnType<typeof setTimeout>;
   private clockBase = 0;
   private clockAt = 0;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     effect(() => {
@@ -493,15 +497,19 @@ export class Meadow {
     return this.ticking() ? this.clockBase + (Date.now() - this.clockAt) / 1000 : this.clockBase;
   }
 
+  /** The creatures set off once the meadow is in view, not behind its loader. */
   private startClock() {
     if (this.ticking()) return;
-    this.clockAt = Date.now();
-    this.ticking.set(true);
-    clearInterval(this.ticker);
-    this.ticker = setInterval(() => this.tick(), TICK);
+    this.whenSceneShows(() => {
+      this.clockAt = Date.now();
+      this.ticking.set(true);
+      clearInterval(this.ticker);
+      this.ticker = setInterval(() => this.tick(), TICK);
+    });
   }
 
   private stopClock() {
+    this.whenSceneShows.cancel();
     if (!this.ticking()) return;
     this.clockBase = this.clock();
     this.ticking.set(false);
@@ -1001,6 +1009,7 @@ export class Meadow {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     clearTimeout(this.timer);
     clearTimeout(this.idleTimer);
     clearTimeout(this.bannerTimer);

@@ -28,5 +28,7 @@ const loaderScene: WorldLoader<null> = () =>
   host: { class: 'is-route-tone', 'data-tone': 'suitcase' },
 })
 export class SuitcaseRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./suitcase');
   protected readonly loaderScene = loaderScene;
 }

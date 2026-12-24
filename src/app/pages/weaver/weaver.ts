@@ -32,7 +32,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { WeaverBasket } from './weaver-basket';
 import { CLOTHS } from './weaver-beads';
 import { WeaverBlanket } from './weaver-blanket';
@@ -349,8 +349,9 @@ export class Weaver {
       songs: round.songs,
     };
   });
-  protected readonly loadWorld: WorldLoader<WeaverFrame> = () =>
-    import('./weaver-world').then((m) => m.WeaverWorld);
+  protected readonly loadWorld = earlyWorld<WeaverFrame>(() =>
+    import('./weaver-world').then((m) => m.WeaverWorld),
+  );
 
   /** Buttons over the beads, and the numbers that belong to pegs and steps, in pixels. */
   protected readonly overlay = computed(() => {

@@ -3,6 +3,8 @@
 .world {
   position: absolute;
   inset: 0;
+  /* The loading cover lies over the painted scene, under the start card and the hearts. */
+  --scene-cover-layer: 4;
 }
 /* Spelled out one by one: the style scoping turns ".is-3d :is(...)" into a grandchild match,
    which misses the fairy, the waiting monster and the forest that sit right inside. */
