@@ -40,7 +40,7 @@ const en: PrivacyText = {
     {
       heading: 'Playing as a guest',
       paragraphs: [
-        'Progress, stars, dragons, horses and settings are saved in this browser so the game can carry on where it stopped. The last finished rounds (level, time, right answers, mistakes and stars) are kept here too, so a grown-up can see what goes well and what is tricky. A guest’s data is never sent to us. Clearing the browser’s data for this site deletes it.',
+        'Progress, stars, dragons, horses and settings are saved in this browser so the game can carry on where it stopped. The last finished rounds (level, time, right answers, mistakes and stars) are kept here too, so a grown-up can see what goes well and what is tricky, and so is which sums your child already knows, so the games can bring the tricky ones back. A guest’s data is never sent to us. Clearing the browser’s data for this site deletes it.',
       ],
     },
     {
@@ -109,7 +109,7 @@ const de: PrivacyText = {
     {
       heading: 'Spielen als Gast',
       paragraphs: [
-        'Fortschritt, Sterne, Drachen, Pferde und Einstellungen werden in diesem Browser gespeichert, damit das Spiel dort weitergeht, wo es aufgehört hat. Auch die letzten gespielten Runden (Level, Zeit, richtige Antworten, Fehler und Sterne) bleiben hier, damit Erwachsene sehen, was gut klappt und was noch knifflig ist. Die Daten eines Gastes werden nie an uns gesendet. Wer die Browserdaten dieser Website löscht, löscht auch sie.',
+        'Fortschritt, Sterne, Drachen, Pferde und Einstellungen werden in diesem Browser gespeichert, damit das Spiel dort weitergeht, wo es aufgehört hat. Auch die letzten gespielten Runden (Level, Zeit, richtige Antworten, Fehler und Sterne) bleiben hier, damit Erwachsene sehen, was gut klappt und was noch knifflig ist, und welche Rechnungen das Kind schon kann, damit die Spiele die kniffligen wiederbringen. Die Daten eines Gastes werden nie an uns gesendet. Wer die Browserdaten dieser Website löscht, löscht auch sie.',
       ],
     },
     {
@@ -178,7 +178,7 @@ const es: PrivacyText = {
     {
       heading: 'Jugar como invitado',
       paragraphs: [
-        'El progreso, las estrellas, los dragones, los caballos y los ajustes se guardan en este navegador para que el juego continúe donde se quedó. También se guardan aquí las últimas rondas terminadas (nivel, tiempo, aciertos, errores y estrellas), para que un adulto vea qué sale bien y qué cuesta. Los datos de un invitado nunca se nos envían. Borrar los datos del navegador para este sitio los elimina.',
+        'El progreso, las estrellas, los dragones, los caballos y los ajustes se guardan en este navegador para que el juego continúe donde se quedó. También se guardan aquí las últimas rondas terminadas (nivel, tiempo, aciertos, errores y estrellas), para que un adulto vea qué sale bien y qué cuesta, y qué cuentas ya se sabe tu hijo o hija, para que los juegos repitan las difíciles. Los datos de un invitado nunca se nos envían. Borrar los datos del navegador para este sitio los elimina.',
       ],
     },
     {
@@ -247,7 +247,7 @@ const fr: PrivacyText = {
     {
       heading: 'Jouer en invité',
       paragraphs: [
-        'La progression, les étoiles, les dragons, les chevaux et les réglages sont enregistrés dans ce navigateur pour que le jeu reprenne là où il s’est arrêté. Les dernières manches terminées (niveau, temps, bonnes réponses, erreurs et étoiles) y restent aussi, pour qu’un adulte voie ce qui va bien et ce qui est difficile. Les données d’un invité ne nous sont jamais envoyées. Effacer les données du navigateur pour ce site les supprime.',
+        'La progression, les étoiles, les dragons, les chevaux et les réglages sont enregistrés dans ce navigateur pour que le jeu reprenne là où il s’est arrêté. Les dernières manches terminées (niveau, temps, bonnes réponses, erreurs et étoiles) y restent aussi, pour qu’un adulte voie ce qui va bien et ce qui est difficile, ainsi que les calculs que votre enfant connaît déjà, pour que les jeux lui reproposent les plus difficiles. Les données d’un invité ne nous sont jamais envoyées. Effacer les données du navigateur pour ce site les supprime.',
       ],
     },
     {

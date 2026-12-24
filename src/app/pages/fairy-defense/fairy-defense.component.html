@@ -121,7 +121,11 @@
             }
             <p class="outcome-line">
               {{
-                training() ? (trickyLeft() ? t('trickyBack') : i.t('roundDone')) : t('completeText')
+                training()
+                  ? trickyComing().length
+                    ? t('trickyBack')
+                    : i.t('roundDone')
+                  : t('completeText')
               }}
             </p>
             @if (!training()) {

@@ -10,6 +10,7 @@ import { WallRoute } from './pages/number-wall/wall-route';
 import { SettingsRoute } from './pages/settings/settings-route';
 import { PrivacyRoute } from './pages/privacy/privacy-route';
 import { MoveRoute } from './pages/move/move-route';
+import { SkyRoute } from './pages/sky/sky-route';
 import { TodayRoute } from './pages/today/today-route';
 import { LockRoute } from './pages/treasure-lock/lock-route';
 import { PotionRoute } from './pages/potions/potion-route';
@@ -78,6 +79,8 @@ const pages: Routes = [
   },
   // Today's adventure: three stops and a page of the story (`?page=<number>` reads it).
   { path: 'today', component: TodayRoute },
+  // The starry sky: one star per fact to know by heart, gold once it sits (docs/facts.md).
+  { path: 'sky', component: SkyRoute },
   // The school book: the hub's page showing only the book, so a child can stay in it all week.
   { path: 'book', component: GamesRoute, data: { shelf: 'book' } },
   // A school-book lesson and the games it can be played in.

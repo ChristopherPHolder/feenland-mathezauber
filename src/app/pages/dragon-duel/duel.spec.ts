@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { factKey } from '../../core/facts/fact-key';
 import {
   answer,
   charge,
@@ -254,6 +255,21 @@ describe('dragon duels', () => {
     expect(asked.filter((key) => key === missed.key)).toHaveLength(1);
     expect(asked.indexOf(missed.key)).toBe(COMEBACK_AFTER);
     expect(duel.comebacks).toHaveLength(0);
+  });
+
+  it('asks a tricky sum from another game once, if this sprite asks such sums', () => {
+    for (let seed = 1; seed <= 15; seed++) {
+      const random = seeded(seed * 7);
+      let duel = startDuel(SPRITES[5], 'fire', random, false, ['5×8', '13−6']);
+      const asked = [];
+      while (duel.phase === 'fighting') {
+        asked.push(factKey(duel.question.text));
+        duel = answer(duel, duel.question.answer, 1, 'off', random);
+      }
+      expect(asked).toContain('5×8');
+      expect(asked).not.toContain('13−6');
+      expect(asked.length).toBeGreaterThan(6);
+    }
   });
 
   it('puts the boss into a storm at half energy: harder sums and a faster charge', () => {

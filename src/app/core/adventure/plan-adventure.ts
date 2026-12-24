@@ -3,9 +3,10 @@ import type { AdventureLevel } from './level-years';
 
 /**
  * Why a stop was picked: something the child can already do, something new, another go at a
- * level that is not at three stars yet, or a surprise when there is none of those.
+ * level that is not at three stars yet, sums that are on their way to gold (the facts that are
+ * due, core/facts), or a surprise when there is none of those.
  */
-export type StopKind = 'warmup' | 'new' | 'again' | 'surprise';
+export type StopKind = 'warmup' | 'new' | 'again' | 'tricky' | 'surprise';
 
 export interface PlannedStop {
   readonly levelId: string;
@@ -22,6 +23,8 @@ export interface PlanInput {
   readonly start: number;
   /** Games of the last adventures, newest first: they rest for a while. */
   readonly recent: readonly string[];
+  /** A level that brings several due facts back; it takes the place of "again". */
+  readonly tricky?: string;
   readonly random: Random;
 }
 
@@ -89,7 +92,13 @@ export function planAdventure(input: PlanInput): readonly PlannedStop[] {
       best(levels, (level) => far(level, year)),
     );
 
-  // The new level is chosen first, since it has the fewest good places; it is played second.
+  // Not two days running in the same game, however many facts wait there.
+  const tricky = take(
+    'tricky',
+    levels.find((level) => level.id === input.tricky && !recent.slice(0, 3).includes(level.game)),
+  );
+  // The new level is chosen next, since it has the fewest good places; it is
+  // played second.
   const next =
     take(
       'new',
@@ -99,13 +108,15 @@ export function planAdventure(input: PlanInput): readonly PlannedStop[] {
       'new',
       best(fresh, (level) => far(level, year)),
     );
-  const again = take(
-    'again',
-    best(
-      levels.filter((level) => (stars[level.id] ?? 3) < 3),
-      (level) => (stars[level.id] ?? 0) * 0.3,
-    ),
-  );
+  const again =
+    tricky ??
+    take(
+      'again',
+      best(
+        levels.filter((level) => (stars[level.id] ?? 3) < 3),
+        (level) => (stars[level.id] ?? 0) * 0.3,
+      ),
+    );
   const warmup =
     take(
       'warmup',

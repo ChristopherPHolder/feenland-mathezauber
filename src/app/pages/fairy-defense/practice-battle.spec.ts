@@ -2,11 +2,13 @@ import { describe, expect, it, vi, afterEach, beforeEach } from 'vite-plus/test'
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { practiceConfig, practiceLevels, STAGE_QUESTIONS } from '../../core/practice';
+import { factKey } from '../../core/facts/fact-key';
+import { FactMemory } from '../../core/facts/fact-memory';
 import { ProgressService } from '../../core/progress';
 import { CampaignStore } from './campaign';
 import { FairyDefenseComponent } from './fairy-defense.component';
 import { GameAudio } from '../../shared/game-audio';
-import { practiceBattle, withCampaignMath } from './practice-battle';
+import { practiceBattle, trickyQuestions, withCampaignMath } from './practice-battle';
 import { advance, cast, resolveSpell, freshBattle } from './battle';
 
 describe('tower defense math progression', () => {
@@ -56,7 +58,8 @@ describe('tower defense math progression', () => {
   });
   it('brings back the facts missed last time on the same stage', () => {
     const config = practiceConfig('practice-30-38')!;
-    const tricky = ['8 × 7 = □', '9 × 8 = □', 'not a fact', '6 × 8 = □', '8 × 9 = □', '8 × 3 = □'];
+    const due = ['7×8', '8×9', '5+8', '6×8', '56÷8', '3×8', '4×8'];
+    const tricky = trickyQuestions(config, 'medium', due);
     for (let seed = 1; seed <= 20; seed++) {
       let n = seed;
       const random = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
@@ -65,15 +68,13 @@ describe('tower defense math progression', () => {
       );
       expect(texts).toHaveLength(STAGE_QUESTIONS);
       expect(new Set(texts).size).toBe(STAGE_QUESTIONS);
-      // At most four come back, in the order they were missed, and only real facts of the stage.
-      for (const fact of ['8 × 7 = □', '9 × 8 = □', '6 × 8 = □', '8 × 9 = □'])
-        expect(texts).toContain(fact);
-      expect(texts).not.toContain('not a fact');
+      // At most four come back, the longest waiting first, and only facts this stage asks.
+      const keys = texts.map(factKey);
+      for (const fact of ['7×8', '8×9', '6×8', '3×8']) expect(keys).toContain(fact);
+      expect(keys).not.toContain('5+8');
     }
     // A fact outside this difficulty's facts stays away: easy keeps to 1 × to 6 ×.
-    expect(
-      practiceBattle(config, 'easy', ['8 × 9 = □']).wave.encounters.map((e) => e.question!.text),
-    ).not.toContain('8 × 9 = □');
+    expect(trickyQuestions(config, 'easy', ['8×9'])).toEqual([]);
   });
   beforeEach(() => {
     HTMLDialogElement.prototype.showModal = function () {
@@ -201,7 +202,7 @@ describe('tower defense math progression', () => {
     const element = fixture.nativeElement as HTMLElement;
     // The start card lists the facts, never their answers.
     const facts = [...element.querySelectorAll('.tricky-facts li')].map((li) => li.textContent);
-    expect(facts).toEqual(['8 × 7 = □', '6 × 8 = □']);
+    expect(facts).toEqual(['8 × 7 = □', '8 × 6 = □']);
     expect(element.querySelector('.tricky-coming')!.textContent).not.toMatch(/56|48/);
     // A times stage has the short recall ring, and its speed cards say so.
     const pace = (value: string) =>
@@ -296,9 +297,10 @@ describe('tower defense math progression', () => {
     expect(progress.completed).toContain('practice-30-38');
     expect(progress.mastered).not.toContain('practice-30-38');
     expect(progress.stars?.['practice-30-38']).toBe(1);
-    // The missed facts came back as encores and were answered first time, so only the ones
-    // that never came back (past the three encores) are still remembered as tricky.
-    const saved = JSON.parse(localStorage.getItem('feenland.castle-tricky.v1')!)['practice-30-38'];
-    expect(saved.length).toBe(missed.length - 3);
+    // An encore answered right is still the same round: the missed facts all stay tricky.
+    const memory = TestBed.inject(FactMemory);
+    const keys = missed.map((text) => factKey(text.match(/\d+/g)!.slice(0, 2).join(' × ')));
+    expect(keys.every((key) => memory.facts()[key].tricky)).toBe(true);
+    expect(memory.due().length).toBeGreaterThanOrEqual(3);
   });
 });

@@ -17,6 +17,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { levelCompletion } from '../../shared/level-completion';
 import { LocaleService } from '../../core/locale';
+import { COMEBACK_EVERY, drawDue } from '../../core/facts/draw-due';
+import { factKey } from '../../core/facts/fact-key';
+import { FactMemory } from '../../core/facts/fact-memory';
 import { Hero } from '../../core/players/hero';
 import { MessageKey } from '../../core/messages';
 import { localQuestion, questionWords } from '../../core/practice';
@@ -239,6 +242,9 @@ export class UnicornRace {
   /** Missed sums waiting to come back, and how many questions have been shown. */
   private missed: readonly MissedSum[] = [];
   private asked = 0;
+  private readonly facts = inject(FactMemory);
+  /** Facts asked in this race: a tricky one comes back once, not every third sum. */
+  private readonly seen = new Set<string>();
   /** A lesson's sums, drawn round after round for as long as the race runs. */
   private lessonSums?: () => RaceQuestion | undefined;
   /** Auto: how this race's rivals were set from the child's form. */
@@ -572,6 +578,8 @@ export class UnicornRace {
     this.struck.set([]);
     this.missed = [];
     this.asked = 0;
+    this.seen.clear();
+    this.facts.startRound();
     this.comeback.set(null);
     this.mastered.set(0);
     this.feedback.set({ kind: 'idle' });
@@ -641,18 +649,18 @@ export class UnicornRace {
     const lessonSum = this.lessonSums && (sum ? lessonRaceQuestion(sum) : this.lessonSums());
     // Once the rivals cannot keep up, a share of the sums comes from the hard end of the skill.
     const stretch = !!this.plan?.stretch && Math.random() < STRETCH_SHARE;
-    this.question.set(
-      lessonSum ??
-        (sum
-          ? questionFor(sum, skill)
-          : raceQuestion(
-              skill,
-              Math.random,
-              [this.question().text, ...this.missed.map((missed) => missed.text)],
-              stretch,
-            )),
-    );
+    const avoid = [this.question().text, ...this.missed.map((missed) => missed.text)];
+    const draw = () => raceQuestion(skill, Math.random, avoid, stretch);
+    const question =
+      lessonSum ?? (sum ? questionFor(sum, skill) : (this.trickySum(draw) ?? draw()));
+    this.seen.add(factKey(question.text));
+    this.question.set(question);
     this.struck.set([]);
+  }
+  /** Now and then a sum that is tricky for this child, from any game, if this track asks it. */
+  private trickySum(draw: () => RaceQuestion) {
+    if (this.asked % COMEBACK_EVERY) return undefined;
+    return drawDue(draw, new Set(this.facts.due().filter((key) => !this.seen.has(key))));
   }
   protected choose(value: number) {
     if (
@@ -665,6 +673,11 @@ export class UnicornRace {
     const correct = value === this.question().answer;
     const next = answer(this.race(), correct, !!this.comeback());
     this.race.set(next);
+    if (!this.struck().length) {
+      const { text } = this.question();
+      if (!correct) this.facts.missed(text);
+      else if (!this.comeback()) this.facts.known(text);
+    }
     if (correct) {
       this.setBandLevel(next);
       const rainbow = isRainbow(next);

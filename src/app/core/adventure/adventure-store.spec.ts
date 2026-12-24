@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { FactMemory } from '../facts/fact-memory';
 import { AdventureStore, localDay, parseAdventure } from './adventure-store';
 import { STORY_PAGES } from './story-length';
 
@@ -38,6 +39,24 @@ describe('AdventureStore', () => {
     expect(store().pages()).toBe(1);
     expect(store().finish(third!)).toBe(false);
     expect(store().pages()).toBe(1);
+  });
+
+  it('makes a stop of three tricky facts of one table', () => {
+    const facts = TestBed.inject(FactMemory);
+    for (const fact of ['7 × 8', '4 × 7', '7 × 6']) facts.missed(fact, MONDAY);
+    store().open(TUESDAY);
+    expect(store().stops().at(-1)).toMatchObject({ levelId: 'practice-30-37', kind: 'tricky' });
+  });
+
+  it('makes no stop of only two tricky facts', () => {
+    const facts = TestBed.inject(FactMemory);
+    for (const fact of ['7 × 8', '4 × 7']) facts.missed(fact, MONDAY);
+    store().open(TUESDAY);
+    const kinds = store()
+      .stops()
+      .map((stop) => stop.kind);
+    expect(kinds).toHaveLength(3);
+    expect(kinds).not.toContain('tricky');
   });
 
   it('keeps the pages when days pass without playing', () => {

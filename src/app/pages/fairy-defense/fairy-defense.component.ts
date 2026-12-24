@@ -3,8 +3,13 @@ import { localQuestion, PracticeConfig, practiceLevels, questionWords } from '..
 import { lessonById } from '../../core/schoolbook/syllabus';
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import { practiceBattle, TRICKY_PER_ROUND, withCampaignMath } from './practice-battle';
-import { TrickyFacts } from './tricky-facts';
+import { FactMemory } from '../../core/facts/fact-memory';
+import {
+  practiceBattle,
+  TRICKY_PER_ROUND,
+  trickyQuestions,
+  withCampaignMath,
+} from './practice-battle';
 import { lightningSeconds, thinkingSeconds } from './thinking-time';
 import { WavePathComponent } from './wave-path/wave-path.component';
 import { CampaignStore, waveStars } from './campaign';
@@ -198,7 +203,7 @@ export class FairyDefenseComponent {
   protected readonly i = inject(LocaleService);
   protected readonly campaign = inject(CampaignStore);
   private readonly completion = inject(CompletionService);
-  private readonly tricky = inject(TrickyFacts);
+  private readonly facts = inject(FactMemory);
   private readonly router = inject(Router);
   protected readonly store = inject(PlaytestStore);
   protected readonly audio = inject(GameAudio);
@@ -244,22 +249,21 @@ export class FairyDefenseComponent {
     this.battle().phase === 'lost' ? 'retryTitle' : this.training() ? 'stageComplete' : 'complete',
   );
   /**
-   * The facts this stage's next round brings back, as the child will see them ("7 × 8 = □"):
-   * never their answers. A school-book lesson has its own questions, so none.
+   * The tricky facts this stage can bring back now, whichever game they slipped in. A
+   * school-book lesson has its own questions, so none.
    */
-  protected readonly trickyComing = computed(() => {
-    const stage = this.stageId();
-    if (!stage || this.training()?.lesson) return [];
-    return this.tricky
-      .facts(stage)
+  private readonly trickyDue = computed(() => {
+    const training = this.training();
+    return training
+      ? trickyQuestions(training, this.settingsModel().difficulty, this.facts.due())
+      : [];
+  });
+  /** The ones the next round brings back, as the child will see them ("7 × 8 = □"): no answers. */
+  protected readonly trickyComing = computed(() =>
+    this.trickyDue()
       .slice(0, TRICKY_PER_ROUND)
-      .map((fact) => this.question(fact));
-  });
-  /** Facts of this stage still to come back next time. */
-  protected readonly trickyLeft = computed(() => {
-    const stage = this.stageId();
-    return stage ? this.tricky.facts(stage).length : 0;
-  });
+      .map(({ text }) => this.question(text)),
+  );
   /** The level id of the practice stage being played, or undefined in the campaign. */
   private readonly stageId = computed(() => {
     const training = this.training();
@@ -400,8 +404,9 @@ export class FairyDefenseComponent {
     const training = this.training();
     // A school-book card plays the book's own round: no difficulty to pick (issue #584).
     const difficulty = this.book.stop() ? 'medium' : this.settingsModel().difficulty;
+    this.facts.startRound();
     let fresh = training
-      ? practiceBattle(training, difficulty, this.tricky.facts(this.stageId()!))
+      ? practiceBattle(training, difficulty, this.trickyDue())
       : freshBattle(number);
     if (!training && this.mathRange() !== '10')
       fresh = withCampaignMath(fresh, this.mathRange() === '100' ? 100 : 30, difficulty);
@@ -528,14 +533,19 @@ export class FairyDefenseComponent {
       resolved.phase === 'transforming' ? 2100 : this.timedOut() ? 1400 : 750,
     );
   }
-  /** A practice stage remembers the facts the child missed, and forgets them once known. */
+  /**
+   * Every game shares what the child finds tricky. Only a first try counts as known: not after a
+   * hint the child asked for, and not when this round had asked the fact before.
+   */
   private rememberFact(resolved: Battle) {
-    const stage = this.stageId();
-    const fact = resolved.wave.encounters[resolved.encounter]?.question?.text;
-    if (!stage || !fact || this.training()?.lesson) return;
-    if (resolved.phase === 'wrong' || resolved.phase === 'lost') this.tricky.missed(stage, fact);
-    else if (resolved.phase === 'transforming' && resolved.attempts === 1)
-      this.tricky.known(stage, fact);
+    const { wave, attempts, phase } = resolved;
+    const encounter = wave.encounters[resolved.encounter];
+    const fact = encounter?.question?.text;
+    if (!fact) return;
+    const helped = resolved.helpUsed && wave.assistance !== 'guided';
+    if (phase === 'wrong' || phase === 'lost') this.facts.missed(fact);
+    else if (phase === 'transforming' && attempts === 1 && !encounter.encore && !helped)
+      this.facts.known(fact);
   }
   private showSlip(kind: SlipKind | null) {
     clearTimeout(this.slipTimer);

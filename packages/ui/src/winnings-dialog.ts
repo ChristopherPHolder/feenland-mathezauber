@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { Icon, IconKind } from './icon';
 
-export type WinningsAwardKind = 'completed' | 'mastery' | 'chapter';
+/** `gold` is for facts that now sit: its label can name several. */
+export type WinningsAwardKind = 'completed' | 'mastery' | 'chapter' | 'gold';
 
 export interface WinningsAward {
   readonly kind: WinningsAwardKind;
@@ -20,6 +21,7 @@ const AWARD_ICON: Record<WinningsAwardKind, IconKind> = {
   completed: 'check',
   mastery: 'star',
   chapter: 'cup',
+  gold: 'star',
 };
 
 /**
@@ -206,6 +208,14 @@ const AWARD_ICON: Record<WinningsAwardKind, IconKind> = {
     }
     .win-awards .chapter {
       background: var(--pink-ground);
+    }
+    .win-awards .gold {
+      background: var(--night-sky);
+      color: var(--page-cream);
+    }
+    .win-awards .gold ui-icon {
+      color: var(--star-fill);
+      fill: var(--star-fill);
     }
     .button {
       width: 100%;

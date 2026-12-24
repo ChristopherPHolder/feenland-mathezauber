@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FactMemory } from '../../core/facts/fact-memory';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -40,8 +41,10 @@ import {
   bakeryStage,
   bakeryStages,
   createRound,
+  dueTrays,
   CutDir,
   factKey,
+  factText,
   GOLDEN_STREAK,
   isMastered,
   ORDERS,
@@ -189,6 +192,7 @@ export class Bakery {
   protected readonly sounds = inject(BakerySounds);
   private readonly music = inject(GameMusic);
   protected readonly scores = inject(BakeryScores);
+  private readonly facts = inject(FactMemory);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
 
   protected readonly total = TOTAL_STAGES;
@@ -898,9 +902,11 @@ export class Bakery {
     let rehearsed = round.rehearsed;
     // On the master baker's level a tray that needed the knife is not known yet: it comes back.
     const known = stage.recall ? memory : firstTry;
-    if (known) this.scores.learn(order.fact);
-    else {
-      this.scores.miss(order.fact);
+    const fact = factText(order.fact);
+    if (known) {
+      if (!rehearsed.includes(factKey(order.fact))) this.facts.known(fact);
+    } else {
+      this.facts.missed(fact);
       if (!rehearsed.includes(factKey(order.fact))) {
         orders = rehearse(orders, round.index, order.fact);
         rehearsed = [...rehearsed, factKey(order.fact)];
@@ -1322,7 +1328,8 @@ export class Bakery {
 
   private fresh(): Round {
     const stage = this.stage();
-    const orders = createRound(stage, this.scores.missed());
+    this.facts.startRound();
+    const orders = createRound(stage, dueTrays(this.facts.due()));
     return {
       orders,
       index: 0,
