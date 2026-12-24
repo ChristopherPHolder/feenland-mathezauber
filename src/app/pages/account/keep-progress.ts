@@ -19,9 +19,9 @@ import { avatarLook, defaultAvatar } from '../../core/players/player-colours';
 import type { PlayerProfile } from '../../core/players/player-storage';
 import { Players } from '../../core/players/players';
 import { accountTranslator, errorMessage } from './account-text';
-import { FreshPictures } from './fresh-pictures';
+import { FreshPatterns } from './fresh-patterns';
 import { loadable } from './loadable';
-import { PictureRow } from './picture-row';
+import { PatternPicture } from './pattern-picture';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /** Where the players go: a group's id, or `new:family` / `new:classroom` to make one. */
@@ -39,11 +39,11 @@ const MAX_GROUP_NAME = 40;
  * one of their families or classrooms, or a new one, with every save they have. Reached from
  * "My player", the start screen's hint, a new group, a group's "Add players from this device"
  * and the grown-ups' home. `?players=<id>,<id>` picks the guests, `?group=<id>` the group.
- * Afterwards each player's username and pictures are on screen, and their login cards print.
+ * Afterwards each player's username and pattern are on screen, and their login cards print.
  */
 @Component({
   selector: 'app-keep-progress',
-  imports: [AvatarPicturePipe, Avatar, Icon, PictureRow, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, Icon, PatternPicture, RouterLink],
   template: `@if (kept().length === 0) {
       <h1 id="keep-title">{{ title() }}</h1>
       <p class="lead">{{ t('keepLead') }}</p>
@@ -197,8 +197,8 @@ const MAX_GROUP_NAME = 40;
                   </p>
                 </div>
               </div>
-              <p class="label">{{ t('cardPictures') }}</p>
-              <app-picture-row [pictures]="run.outcome.kid.pictures" />
+              <p class="label">{{ t('cardPattern') }}</p>
+              <app-pattern-picture [pattern]="run.outcome.kid.pattern" />
               @if (!run.outcome.uploaded) {
                 <p class="help later">{{ t('keepDoneLater', { name: run.outcome.kid.name }) }}</p>
               }
@@ -358,7 +358,7 @@ export class KeepProgress {
   private readonly api = inject(GrownUpApi);
   private readonly upgrade = inject(GuestUpgrade);
   private readonly players = inject(Players);
-  private readonly fresh = inject(FreshPictures);
+  private readonly fresh = inject(FreshPatterns);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, {
     initialValue: inject(ActivatedRoute).snapshot.queryParamMap,
   });
@@ -515,7 +515,7 @@ export class KeepProgress {
     for (const guest of guests) {
       this.moving.set(guest.name);
       const outcome = await this.upgrade.upgrade(guest.id, groupId);
-      if (outcome.kind === 'ok') this.fresh.remember(outcome.kid.id, outcome.kid.pictures);
+      if (outcome.kind === 'ok') this.fresh.remember(outcome.kid.id, outcome.kid.pattern);
       runs.set(guest.id, { guest, outcome });
       this.runs.set([...runs.values()]);
     }

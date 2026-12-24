@@ -3,10 +3,11 @@ import { CanActivateChildFn, Router } from '@angular/router';
 import { Players } from './players';
 
 /**
- * Pages anyone may open before choosing who plays: the start screens, the privacy page and the
- * grown-up pages, which a parent or teacher reaches without a player of their own on the device.
+ * Pages anyone may open before choosing who plays: the start screens, the privacy page, the
+ * grown-up pages, which a parent or teacher reaches without a player of their own on the device,
+ * the owner's usage dashboard, and the page that brings progress over from the old address.
  */
-const OPEN = ['/start', '/privacy', '/account'];
+const OPEN = ['/start', '/privacy', '/account', '/admin', '/move'];
 
 /** A `next` query value that is a path inside the app, or `/`. */
 export function safeNext(next: unknown): string {
@@ -22,8 +23,11 @@ export function safeNext(next: unknown): string {
  */
 export const playerGuard: CanActivateChildFn = (_route, state) => {
   const url = state.url;
-  if (OPEN.some((path) => url === path || url.startsWith(path + '/') || url.startsWith(path + '?')))
-    return true;
+  const open = OPEN.some(
+    (path) =>
+      url.startsWith(path) && (url.length === path.length || '/?#'.includes(url[path.length])),
+  );
+  if (open) return true;
   const players = inject(Players);
   const router = inject(Router);
   const next = url === '/' ? {} : { next: url };

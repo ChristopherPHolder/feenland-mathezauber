@@ -49,7 +49,7 @@ function setUp(registry: Partial<PlayerRegistry>) {
     server,
     kid,
     accounts,
-    logIn: () => accounts.logIn(kid.username!, kid.pictures, '/games'),
+    logIn: () => accounts.logIn(kid.username!, kid.pattern, '/games'),
   };
 }
 
@@ -196,7 +196,7 @@ describe('a first login on a device with a guest', () => {
       ],
     });
     const accounts = TestBed.inject(PlayerAccounts);
-    expect(await accounts.logIn(kid.username!, kid.pictures)).toEqual({ kind: 'ok' });
+    expect(await accounts.logIn(kid.username!, kid.pattern)).toEqual({ kind: 'ok' });
   });
 
   it('changes nothing on the device when the connection drops before the stars are sent', async () => {

@@ -21,8 +21,16 @@ Workers Analytics Engine, dataset fun_math_usage (free tier, kept 3 months)
 - `src/app/core/analytics/usage-events.ts` is the schema. The app and the Worker share it, so
   the Worker stores only what is listed there.
 - `UsageAnalytics.start()` runs from `app.config.ts`. Nothing is sent in development, in tests
-  (`isDevMode()`), when the browser sends Global Privacy Control or Do Not Track, or after a
-  parent switches **Anonymous statistics** off in Settings.
+  (`isDevMode()`), when the browser sends Global Privacy Control or Do Not Track, from automated
+  browsers (`navigator.webdriver`, such as Playwright checks), or after a parent switches
+  **Anonymous statistics** off in Settings.
+- **Testing never counts** (the rule is in `AGENTS.md`). Opening the first page with `?test`
+  switches the statistics off in that browser, like the Settings switch, for checks on a real
+  phone or tablet. The Worker keeps events only from the live hosts (`USAGE_HOSTS` in
+  `src/worker/index.ts`): local servers and Cloudflare preview URLs are dropped, and a new domain
+  must be added there. It also drops Headless Chrome, Electron previews (T3 Code, Claude) and
+  requests that are not from a browser (curl, scripts), so preview checks and agents never show
+  up as visits.
 
 ## What is recorded
 
@@ -61,20 +69,57 @@ counted. It ends with a finish or a loss. Active time counts only while the page
   stored value is the parent's opt-out, `feenland.statistics-off`.
 - Only report setting **changes** made during a visit, never the stored choices.
 - A new event or field goes into `usage-events.ts`, this page, the privacy notice
-  (`pages/privacy/privacy-text.ts`, all four languages) and `scripts/usage-stats.mjs`.
+  (`pages/privacy/privacy-text.ts`, all four languages) and the report in
+  `src/worker/admin/usage-report.ts`, which feeds both the dashboard and `vp run stats`.
 
 ## Reading the numbers
 
+### The private dashboard
+
+`/admin/usage` (issue #591) shows the last 7, 30 or 90 days in Vienna time: highlights in plain
+sentences, visits per day, how far visits get, when they come, every game's outcomes, devices
+and languages, the grown-up accounts' counts, errors and versions. Only admins get a link to it:
+a **Usage statistics** button in the Account panel of `/account` (issue #608), shown when
+`GET /api/admin/access` answers `{ "admin": true }`. That check uses the same rule as the
+report; the button is a shortcut, and the report's own `404` stays the protection.
+
+- **Who can see it.** `GET /api/admin/usage` (`src/worker/admin/admin-usage.ts`) answers only a
+  grown-up signed in through Better Auth whose user id is in the `ADMIN_USER_IDS` Worker secret
+  (comma-separated). Everyone else, signed in or not, gets the same `404` as an unknown path.
+  The page carries `noindex`, and the answer is `Cache-Control: private, no-store`.
+- **The token.** The Worker reads Analytics Engine with the `CLOUDFLARE_ANALYTICS_TOKEN`
+  secret. The token stays in the Worker and never reaches the browser. Without it the page says
+  the statistics aren't connected.
+- **Accounts.** The report counts rows in D1 (grown-ups, kids, groups, synced rounds). No
+  names, emails or usernames leave the database.
+- **Your own visits.** The page's **Count visits from this device** switch is the same opt-out
+  as **Anonymous statistics** in Settings. Switch it off on your own devices.
+
+Set it up once:
+
+```sh
+wrangler secret put CLOUDFLARE_ANALYTICS_TOKEN   # the token below
+wrangler secret put ADMIN_USER_IDS               # your grown-up account's user id
+```
+
+The user id is `SELECT id FROM "user" WHERE email = '…'` in the `fun-math-accounts` database
+(`wrangler d1 execute fun-math-accounts --remote --command "…"`). For `vp dev`, put both
+secrets, with `BETTER_AUTH_SECRET`, in the gitignored `.dev.vars`.
+
+### In the terminal
+
 ```sh
 CLOUDFLARE_ANALYTICS_TOKEN=… vp run stats                  # last 7 days
-CLOUDFLARE_ANALYTICS_TOKEN=… node scripts/usage-stats.mjs --days 30
+CLOUDFLARE_ANALYTICS_TOKEN=… vpx scripts/usage-stats.ts --days 30
 ```
+
+It prints the same report as the dashboard, as tables.
 
 The token is a Cloudflare API token with **Account → Account Analytics → Read**, made at
 <https://dash.cloudflare.com/profile/api-tokens>. The wrangler login cannot read this API.
 
 In the dataset, blobs are: 1 event, 2 page, 3 game, 4 level, 5 detail, 6 visit, 7 app version,
-8 language, 9 device, 10 country, 11 browser. Doubles are: 1 seconds, 2 stars, 3 count. Weight
+8 language, 9 device, 10 country, 11 browser, 12 production hostname. Doubles are: 1 seconds, 2 stars, 3 count. Weight
 counts by `_sample_interval`, because Cloudflare samples at high volume.
 
 ## Limits
@@ -82,3 +127,30 @@ counts by `_sample_interval`, because Cloudflare samples at high volume.
 These statistics count visits, not people. A child who plays on Monday and Tuesday is two
 visits, and nobody can tell they are the same child. Returning players, retention and players
 across devices need accounts (planned for later, kept separate from the statistics) or consent.
+
+## Domain migration
+
+Compare visits on both production hosts. Before the hostname field was added, only the
+workers.dev host could record events. The www address redirects before the app loads.
+
+```sql
+SELECT blob12 AS hostname, SUM(_sample_interval) AS visits
+FROM fun_math_usage
+WHERE blob1 = 'visit' AND timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY hostname
+```
+
+## UTM campaigns
+
+Share a link such as
+`https://scoluna.com/?utm_source=facebook&utm_medium=social&utm_campaign=homeschool_quest&utm_content=gameplay_video`.
+Use a different campaign label for each group and content label for each creative.
+Use public campaign labels only, never personal details. Use up to 64 letters, digits,
+spaces, underscores or hyphens, beginning with a letter or digit. Use consistent casing.
+
+The opening visit stores source, medium, campaign, content and term in blobs 13–17
+respectively. Missing fields are blank. The app reads these five labels once before
+routing and never persists them on the device. Existing opt-outs apply.
+The owner dashboard groups by the full combination and counts visits that opened
+or finished at least one level in the selected period. These are visits, not unique
+people or raw link clicks. Untagged and historical visits remain in overall totals.

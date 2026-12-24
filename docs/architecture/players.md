@@ -37,11 +37,17 @@ still know nothing about accounts. Code: `core/accounts` (`player-accounts.ts`, 
 side is [accounts.md](accounts.md).
 
 - **Log in.** A username, typed or scanned from the login card's QR code (`BarcodeDetector` with
-  the camera where the browser has it; typing everywhere else), then three of the twelve
-  pictures in order (`ui-login-picture`). The third picture sends the login. A wrong try clears
-  the pictures with a shake and "Not quite! Try again."; a lockout (`429`) shows a short break
-  with the minutes and rests the pictures until it is over. No connection says so and keeps
-  the child where they are.
+  the camera where the browser has it; typing everywhere else), then their **pattern lock**
+  (`ui-pattern-lock`, issue #603): a line drawn through at least four of nine dots. Lifting the
+  finger sends the login; dots tapped one by one (a keyboard, a switch, a screen reader) go
+  with _Log in_, and a live region counts the dots. A wrong try leaves the line dotted and
+  shaking a moment, then clears it with "Not quite! Try again."; a lockout (`429`) shows a
+  short break with the minutes and rests the grid until it is over. No connection says so and
+  keeps the child where they are.
+- **Changing the pattern.** On My player a child with an account draws the pattern they have
+  now, a new one, and the new one again (`change-pattern.ts`, `OwnPattern`, `PATCH
+  /api/players/me` with `pattern: { current, next }`). A wrong current pattern counts towards
+  the lockout and starts the three steps over.
 - **Same id everywhere.** The logged-in player's id on the device is their id on the server.
   A guest upgraded later (`POST /api/groups/:id/kids` with `id`) keeps its background id, so
   nothing moves: `PlayerAccounts.signIn(token, player)` links the player in place and their
@@ -89,7 +95,7 @@ _Keep my stars everywhere_ link in "Who's playing?" (the playing guest only, nev
 - **Safe to fail.** Nothing on the device changes until the server has the kid and a token, so
   going offline midway leaves the guest as it was. Trying again after the server made the kid
   gets `409 id_taken`; when that id is in one of the grown-up's own groups the kid is picked up
-  again (with a fresh picture password, since the first was never shown) instead of made twice.
+  again (with a fresh pattern lock, since the first was never shown) instead of made twice.
   An id the grown-up cannot see is `taken`, and nothing changes.
 - **A child's first login on a device with guests** (`logIn` answers `bring`): only when this
   account is not on the device yet, the account has no saves (`GET /api/players/me/saves`), and
@@ -130,11 +136,22 @@ so they are 0). Linked players queue it in their device key (at most 300 waiting
 with the next push as `POST /api/players/me/events`; the server counts a resent round once. It
 is not the anonymous usage statistics and never shares an id with them.
 
+### A signed-in grown-up's family
+
+While a grown-up is signed in on the device (Better Auth cookie), `FamilyPlayers`
+(`core/accounts/family-players.ts`, #602) loads their groups and their own player. "Who's
+playing?" then also shows every child of their **families** (not classrooms) who is not a player
+on the device yet, marked "In your family", and it replaces the welcome screen when the device has
+no players. One tap asks for a token (`POST /api/kids/:id/token`, or `/api/me/player/token` for
+the grown-up) and signs that player in as above, with no login. A family child whose token on the
+device is gone is signed in the same way instead of being sent to the kid login. The account home
+lists the same players under "Who plays on this device?".
+
 ### Classroom devices
 
 A device a grown-up set up for a class (see accounts.md, "Classroom devices in the app") keeps
 `feenland.device.classroom`: the device token and the last class list. "Who's playing?" then
-shows the class: a child taps their face, then their pictures. Just try it and new guests are
+shows the class: a child taps their face, then draws their pattern. Just try it and new guests are
 not offered there. Each child who logs in becomes a player on the device as above.
 
 ## The hero

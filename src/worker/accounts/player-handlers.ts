@@ -7,9 +7,9 @@ import {
 } from './access-db';
 import type { Context, SignedInPlayer } from './context';
 import { ApiError, isObject, json, noContent, readObject } from './http';
-import { hashPictures, verifyPictures, type PictureSequence } from './pictures';
+import { hashPattern, verifyPattern, type Pattern } from './patterns';
 import { issuePlayerToken, playerView } from './players';
-import { childByUsername, playerById, setPictureHash, updatePlayer } from './players-db';
+import { childByUsername, playerById, setPatternHash, updatePlayer } from './players-db';
 import { iso, type PlayerRow } from './rows';
 import { addPlayEvents, currentRev, keyCounts, savesSince, writeSaves } from './sync-db';
 import { sha256Hex } from './tokens';
@@ -20,7 +20,7 @@ import {
   MAX_SAVE_KEYS_PER_PLAYER,
   parseKidFields,
   parseLabel,
-  parsePictures,
+  parsePattern,
   parsePlayEvents,
   parseSaveDocs,
   parseSince,
@@ -38,17 +38,17 @@ function locked(seconds: number): ApiError {
   return new ApiError(429, 'locked', { retryAfter: seconds });
 }
 
-/** Checks a picture password against a username's lockout; throws on failure. */
-async function checkPictures(
+/** Checks a pattern lock against a username's lockout; throws on failure. */
+async function checkPattern(
   context: Context,
   player: PlayerRow | null,
   username: string,
-  pictures: PictureSequence,
+  pattern: Pattern,
 ) {
   const key = `user:${username}`;
   const wait = await lockedFor(context.db, key, context.now);
   if (wait > 0) throw locked(wait);
-  if (await verifyPictures(pictures, player?.picture_hash ?? null)) {
+  if (await verifyPattern(pattern, player?.picture_hash ?? null)) {
     await clearFailures(context.db, key);
     return;
   }
@@ -62,7 +62,7 @@ async function codeKey(request: Request) {
   return `code:${await sha256Hex(request.headers.get('CF-Connecting-IP') ?? 'unknown')}`;
 }
 
-/** `{ username, pictures }` or `{ code }` → `{ token, player }`. */
+/** `{ username, pattern }` or `{ code }` → `{ token, player }`. */
 export async function login(context: Context) {
   const body = await readObject(context.request);
   const label = parseLabel(body);
@@ -87,9 +87,9 @@ export async function login(context: Context) {
   const username =
     typeof body['username'] === 'string' ? body['username'].trim().toLowerCase() : '';
   if (!isUsername(username)) throw new ApiError(400, 'invalid_username');
-  const pictures = parsePictures(body['pictures']);
+  const pattern = parsePattern(body['pattern']);
   const player = await childByUsername(context.db, username);
-  await checkPictures(context, player, username, pictures);
+  await checkPattern(context, player, username, pattern);
   if (!player) throw new ApiError(401, 'wrong_login');
   const token = await issuePlayerToken(context.db, player.id, 'player', label, context.now);
   return json({ token, player: await playerView(context.db, player) });
@@ -104,34 +104,32 @@ export async function me(context: Context, { player }: SignedInPlayer) {
   return json(await playerView(context.db, player));
 }
 
-/** A child changes how they look, the read-aloud switch, and their picture password. */
+/** A child changes how they look, the read-aloud switch, and their pattern lock. */
 export async function updateMe(context: Context, { player }: SignedInPlayer) {
   const body = await readObject(context.request);
   const forbidden = GROWN_UP_ONLY.find((key) => body[key] !== undefined);
   if (forbidden) throw new ApiError(403, 'grown_up_only', { field: forbidden });
   const fields = parseKidFields(body, CHILD_FIELDS);
-  let pictureHash: string | null = null;
-  if (body['pictures'] !== undefined) {
-    const change = body['pictures'];
-    if (!isObject(change)) throw new ApiError(400, 'invalid_pictures');
-    if (player.kind !== 'child' || !player.username) {
-      throw new ApiError(400, 'no_picture_password');
-    }
-    const next = parsePictures(change['next']);
-    const current = parsePictures(change['current']);
+  let patternHash: string | null = null;
+  if (body['pattern'] !== undefined) {
+    const change = body['pattern'];
+    if (!isObject(change)) throw new ApiError(400, 'invalid_pattern');
+    if (player.kind !== 'child' || !player.username) throw new ApiError(400, 'no_pattern');
+    const next = parsePattern(change['next']);
+    const current = parsePattern(change['current']);
     try {
-      await checkPictures(context, player, player.username, current);
+      await checkPattern(context, player, player.username, current);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'wrong_login') {
-        throw new ApiError(403, 'wrong_pictures');
+        throw new ApiError(403, 'wrong_pattern');
       }
       throw error;
     }
-    pictureHash = await hashPictures(next);
+    patternHash = await hashPattern(next);
   }
   if (Object.keys(fields).length > 0)
     await updatePlayer(context.db, player.id, fields, context.now);
-  if (pictureHash) await setPictureHash(context.db, player.id, pictureHash, context.now);
+  if (patternHash) await setPatternHash(context.db, player.id, patternHash, context.now);
   const updated = await playerById(context.db, player.id);
   if (!updated) throw new ApiError(401, 'invalid_token');
   return json(await playerView(context.db, updated));

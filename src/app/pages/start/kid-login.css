@@ -44,7 +44,7 @@ h1:focus {
 .who input[aria-invalid='true'] {
   border-color: var(--pink);
 }
-.help {
+.who .help {
   margin: var(--space-small) 0 0;
   color: var(--muted);
 }
@@ -97,122 +97,81 @@ h1:focus {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-.tray {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+/* The pattern step: the title, the grid, then what to do; side by side when the screen is wide
+   and short, so the grid stays big without scrolling. */
+.draw {
+  display: grid;
+  grid-template-areas:
+    'hello'
+    'lock'
+    'feedback'
+    'actions';
+  justify-items: center;
 }
-.slots {
-  display: flex;
-  gap: 14px;
+.draw .hello {
+  grid-area: hello;
+  justify-self: stretch;
+}
+.draw ui-pattern-lock {
+  grid-area: lock;
+  width: min(100%, 440px, max(260px, 100dvh - 420px));
+  max-width: none;
+}
+.draw .feedback {
+  grid-area: feedback;
+  text-align: center;
+}
+.draw .actions {
+  grid-area: actions;
+  justify-content: center;
+  margin-top: 0;
+}
+.hello .help {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.slots li {
-  display: grid;
-  place-items: center;
-  width: clamp(72px, 14vw, 104px);
-  aspect-ratio: 1;
-  border: 3px dashed #9fb6c8;
-  border-radius: var(--radius-surface);
-  background: var(--paper-veil, #ffffffb3);
-}
-.slots li.is-filled {
-  border-style: solid;
-  border-color: var(--pink);
-  background: var(--paper);
-}
-.slots ui-login-picture {
-  width: 78%;
-}
-.slots.is-shaking {
-  animation: shake 0.5s ease-in-out;
-}
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-10px);
-  }
-  40%,
-  80% {
-    transform: translateX(10px);
-  }
-}
-.pad {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.picture {
-  display: grid;
-  place-items: center;
-  min-height: 88px;
-  padding: 10px;
-  border: 3px solid transparent;
-  border-radius: var(--radius-panel);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-  transition: transform 0.12s;
-}
-.picture ui-login-picture {
-  width: min(84px, 100%);
-}
-.picture:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-.picture:active:not(:disabled) {
-  transform: scale(0.95);
-}
-.picture:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
-.picture:disabled {
-  opacity: 0.45;
-}
-.undo {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-  color: var(--ink);
+  color: var(--muted);
   font-size: 18px;
-}
-.undo:disabled {
-  opacity: 0.4;
-}
-.undo:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
 }
 .feedback {
   min-height: 1.5em;
-  margin: var(--space-small) 0 var(--space-medium);
+  margin: var(--space-small) 0;
   color: var(--pink-deep);
   font-size: 19px;
   font-weight: 600;
 }
-@media (min-width: 360px) {
-  .pad {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+@media (orientation: landscape) and (min-width: 700px) {
+  .draw {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'lock hello'
+      'lock feedback'
+      'lock actions';
+    column-gap: var(--space-large);
+    align-items: start;
+    justify-items: start;
   }
-}
-@media (min-width: 1000px) and (orientation: landscape) {
-  .pad {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .draw ui-pattern-lock {
+    width: min(460px, max(240px, 100dvh - 190px));
+  }
+  .draw .feedback {
+    text-align: start;
+  }
+  .draw .actions {
+    justify-content: flex-start;
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
-  .pad {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .login {
+    padding-top: var(--space-small);
   }
-  .picture {
-    min-height: 64px;
+  .top {
+    margin-bottom: var(--space-small);
+  }
+  .draw ui-pattern-lock {
+    width: max(220px, 100dvh - 120px);
+  }
+  .hello ui-avatar {
+    display: none;
   }
 }
 .grown-up {
@@ -222,4 +181,9 @@ h1:focus {
   margin-top: var(--space-medium);
   font-size: 18px;
   font-weight: 600;
+}
+.actions .button:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: default;
 }

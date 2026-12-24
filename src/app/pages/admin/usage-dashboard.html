@@ -1,0 +1,269 @@
+<div class="usage" lang="en">
+  <div class="top">
+    <a class="ui-pill" routerLink="/account"><ui-icon kind="back" /><span>Grown-up pages</span></a>
+    <p class="private"><ui-icon kind="lock" /> Private: only you can see this page</p>
+  </div>
+
+  <header class="head">
+    <div>
+      <h1>How Scoluna is used</h1>
+      <p class="sub">
+        Anonymous visits, counted in Vienna time. A visit is one open tab, not a person.
+      </p>
+    </div>
+    @if (report(); as r) {
+      <p class="live" [class.is-on]="r.live.visits > 0">
+        <span class="dot" aria-hidden="true"></span>
+        @if (r.live.visits > 0) {
+          <span
+            ><strong>{{ r.live.visits }}</strong> {{ r.live.visits === 1 ? 'visit' : 'visits' }} in
+            the last 30 minutes
+            @if (r.live.playing) {
+              · {{ r.live.playing }} in a level
+            }
+          </span>
+        } @else {
+          <span>Nobody in the last 30 minutes</span>
+        }
+      </p>
+    }
+  </header>
+
+  @switch (view()) {
+    @case ('checking') {
+      <p class="card note" role="status">Loading the numbers…</p>
+    }
+    @case ('signed-out') {
+      <section class="card note" aria-labelledby="sign-in-title">
+        <h2 id="sign-in-title">Sign in first</h2>
+        <p>This page is only for the owner's grown-up account.</p>
+        <a
+          class="button primary"
+          routerLink="/account/sign-in"
+          [queryParams]="{ next: '/admin/usage' }"
+          >Sign in</a
+        >
+      </section>
+    }
+    @case ('hidden') {
+      <section class="card note" aria-labelledby="hidden-title">
+        <h2 id="hidden-title">This page isn't available</h2>
+        <p>There is nothing here for this account.</p>
+        <a class="button" routerLink="/">Back to the adventure</a>
+      </section>
+    }
+    @case ('unavailable') {
+      <section class="card note" aria-labelledby="unavailable-title">
+        <h2 id="unavailable-title">The statistics aren't connected yet</h2>
+        <p>
+          The Worker has no <code>CLOUDFLARE_ANALYTICS_TOKEN</code> secret, so it cannot read the
+          numbers. docs/analytics.md says how to add it.
+        </p>
+      </section>
+    }
+    @case ('failed') {
+      <section class="card note" aria-labelledby="failed-title">
+        <h2 id="failed-title">The numbers didn't load</h2>
+        <p>Cloudflare didn't answer, or this device is offline.</p>
+        <button type="button" class="button primary" (click)="reload()">Try again</button>
+      </section>
+    }
+    @case ('ready') {
+      @let r = report()!;
+      <div class="controls">
+        <fieldset class="periods">
+          <legend class="sr-only">Period</legend>
+          @for (days of periods; track days) {
+            <label [class.is-on]="period() === days">
+              <input
+                type="radio"
+                name="usage-period"
+                [value]="days"
+                [checked]="period() === days"
+                (change)="choose(days)"
+              />
+              Last {{ days }} days
+            </label>
+          }
+        </fieldset>
+        <button type="button" class="ui-pill refresh" (click)="reload()" [disabled]="loading()">
+          {{ loading() ? 'Refreshing…' : 'Refresh' }}
+        </button>
+        <p class="updated" role="status">
+          {{ updated() }}
+          @if (refreshFailed()) {
+            <span class="warn"> · The last refresh failed; these are the earlier numbers.</span>
+          }
+        </p>
+      </div>
+
+      <div class="body" [class.is-reloading]="loading()" [attr.aria-busy]="loading()">
+        <section class="card highlights" aria-labelledby="highlights-title">
+          <h2 id="highlights-title">What's happening</h2>
+          <ul role="list">
+            @for (insight of insights(); track insight.kind) {
+              <li [class]="'is-' + insight.tone">
+                <span class="mark" aria-hidden="true">{{
+                  insight.tone === 'good' ? '▲' : insight.tone === 'watch' ? '!' : '•'
+                }}</span>
+                <span>{{ insight.text }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section aria-labelledby="numbers-title">
+          <h2 id="numbers-title" class="sr-only">Headline numbers</h2>
+          <app-stat-tiles [tiles]="tiles()" />
+        </section>
+
+        <section class="card" aria-labelledby="daily-title">
+          <h2 id="daily-title">Visits per day</h2>
+          <p class="hint">Point at, tap or arrow to a day to see its numbers.</p>
+          <app-daily-chart [days]="r.daily" />
+        </section>
+
+        <div class="pair">
+          <section class="card" aria-labelledby="funnel-title">
+            <h2 id="funnel-title">How far visits get</h2>
+            <p class="hint">Out of every visit in the period.</p>
+            <app-funnel-chart [steps]="r.funnel" />
+          </section>
+          <section class="card" aria-labelledby="heat-title">
+            <h2 id="heat-title">When visits come</h2>
+            <p class="hint">By weekday and hour.</p>
+            <app-heat-grid [heat]="r.heat" />
+          </section>
+        </div>
+
+        <section class="card" aria-labelledby="games-title">
+          <h2 id="games-title">Games</h2>
+          <p class="hint">
+            A round ends when it is finished, lost, or the child leaves the level in the middle.
+          </p>
+          <app-outcome-table [rows]="gameRows()" caption="Games, most opened first" />
+          <details>
+            <summary>Show single levels ({{ levelRows().length }})</summary>
+            <app-outcome-table
+              [rows]="levelRows()"
+              what="Level"
+              caption="Levels, most opened first"
+            />
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="campaign-title">
+          <h2 id="campaign-title">UTM campaigns</h2>
+          @if (r.campaigns.length) {
+            <p class="hint">
+              Each row groups visits with the same link tags. Played and finished count visits with
+              at least one level opened or completed.
+            </p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Campaign performance">
+              <table aria-labelledby="campaign-title">
+                <thead>
+                  <tr>
+                    @for (
+                      column of [
+                        'Campaign',
+                        'Visits',
+                        'Played',
+                        'Finished',
+                        'Source',
+                        'Medium',
+                        'Content',
+                        'Term',
+                      ];
+                      track column
+                    ) {
+                      <th scope="col">{{ column }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of r.campaigns; track row) {
+                    <tr>
+                      <th scope="row">{{ row.utm_campaign || 'Unnamed' }}</th>
+                      <td>{{ row.visits }}</td>
+                      <td>{{ row.played }}</td>
+                      <td>{{ row.finished }}</td>
+                      <td>{{ row.utm_source || '—' }}</td>
+                      <td>{{ row.utm_medium || '—' }}</td>
+                      <td>{{ row.utm_content || '—' }}</td>
+                      <td>{{ row.utm_term || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="hint">
+              No tagged visits in this period. Add utm_source, utm_medium and utm_campaign to a
+              shared link to see results here.
+            </p>
+          }
+        </section>
+
+        <section class="card" aria-labelledby="who-title">
+          <h2 id="who-title">Who visits, and how</h2>
+          <div class="lists">
+            @for (list of lists(); track list.title) {
+              <app-count-list [title]="list.title" [items]="list.items" />
+            }
+          </div>
+        </section>
+
+        @if (accountTiles().length) {
+          <section aria-labelledby="accounts-title">
+            <h2 id="accounts-title" class="section-title">Grown-up accounts</h2>
+            <app-stat-tiles [tiles]="accountTiles()" />
+          </section>
+        }
+
+        <section class="card" aria-labelledby="health-title">
+          <h2 id="health-title">Health</h2>
+          <app-health-panel
+            [errors]="r.errors"
+            [fallbacks]="r.fallbacks"
+            [versions]="r.versions"
+            [names]="names"
+            [timeZone]="r.timeZone"
+          />
+        </section>
+      </div>
+
+      <div class="pair">
+        <section class="card device" aria-labelledby="device-title">
+          <h2 id="device-title">This device</h2>
+          <p id="device-help">
+            Switch this off on your own phone, iPad and computer, so your own testing doesn't end up
+            in these numbers. It is the same switch as “Anonymous statistics” in Settings.
+          </p>
+          <label class="switch-row">
+            <span>Count visits from this device</span>
+            <input
+              #counting
+              type="checkbox"
+              switch
+              role="switch"
+              aria-describedby="device-help"
+              [checked]="usage.sharing()"
+              (change)="countThisDevice(counting.checked)"
+            />
+          </label>
+        </section>
+        <section class="card notes" aria-labelledby="notes-title">
+          <h2 id="notes-title">How to read these numbers</h2>
+          <ul>
+            <li>A visit is one open tab. A child who comes back tomorrow counts again.</li>
+            <li>Nothing here can recognise a child, a device or a family.</li>
+            <li>
+              Browsers that ask not to be tracked, and devices switched off above, send nothing.
+            </li>
+            <li>Cloudflare keeps the visits for three months.</li>
+          </ul>
+        </section>
+      </div>
+    }
+  }
+</div>

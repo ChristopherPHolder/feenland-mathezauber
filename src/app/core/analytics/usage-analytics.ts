@@ -15,6 +15,7 @@ import { MotionPreference } from '../motion';
 import { PlaytestStore } from '../playtest-store';
 import { saved } from '../saved';
 import {
+  campaignTags,
   USAGE_DEVICES,
   USAGE_ENDPOINT,
   type UsageBatch,
@@ -25,7 +26,11 @@ import {
 /** The commit the build came from, set in vite.config.ts. */
 declare const __FEENLAND_BUILD__: string | undefined;
 
-/** Sends one batch. `null` when nothing may be sent: in development, in tests, or on request. */
+/**
+ * Sends one batch. `null` when nothing may be sent: in development, in tests, on request, or in
+ * a browser driven by automation (Playwright, Puppeteer, Selenium set `navigator.webdriver`), so
+ * screenshot runs and checks against the live site never count as visits.
+ */
 export type UsageTransport = (batch: UsageBatch) => void;
 
 export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_TRANSPORT', {
@@ -36,6 +41,7 @@ export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_
     // Global Privacy Control and Do Not Track switch the statistics off, no questions asked.
     const signals = navigator as Navigator & { globalPrivacyControl?: boolean };
     if (signals.globalPrivacyControl === true || navigator.doNotTrack === '1') return null;
+    if (navigator.webdriver === true) return null;
     return (batch) => {
       const body = new Blob([JSON.stringify(batch)], { type: 'application/json' });
       navigator.sendBeacon(USAGE_ENDPOINT, body);
@@ -43,6 +49,8 @@ export const USAGE_TRANSPORT = new InjectionToken<UsageTransport | null>('USAGE_
   },
 });
 
+/** `?test` on the first page: a tester's browser, which never counts (AGENTS.md). */
+export const TEST_PARAMETER = 'test';
 const FLUSH_AFTER_MS = 4_000;
 const FLUSH_AT_EVENTS = 20;
 const MAX_ERRORS_PER_VISIT = 5;
@@ -145,13 +153,22 @@ export class UsageAnalytics {
     }
   }
 
-  /** Starts recording the visit. The app calls it once, at startup. */
+  /**
+   * Starts recording the visit. The app calls it once, at startup. A first page opened with
+   * `?test` is someone checking the app, not a player: it switches the statistics off in this
+   * browser, the same as the Settings switch, before anything is sent.
+   */
   start() {
     if (this.started) return;
     this.started = true;
+    const params = new URLSearchParams(this.document.location.search);
+    if (params.has(TEST_PARAMETER)) {
+      this.setSharing(false);
+    }
     const view = this.document.defaultView;
     const path = this.path(this.document.location.pathname);
     this.track('visit', {
+      ...campaignTags((field) => params.get(field)),
       page: path,
       detail: this.referrer(),
       count: view?.matchMedia?.('(display-mode: standalone)').matches ? 1 : 0,

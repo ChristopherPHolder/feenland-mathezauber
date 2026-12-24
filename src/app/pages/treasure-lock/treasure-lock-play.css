@@ -196,18 +196,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.hop-count {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin-top: 6px !important;
-  font-size: 17px;
-}
-.par {
-  color: var(--amber-ink);
-  font-weight: 600;
-}
 .trail {
   margin: 0;
   padding: 8px 12px;
@@ -295,6 +283,27 @@
   background: var(--gold);
   color: var(--ink);
 }
+/*
+ * The hop spells come right under the goal, then the status line and the trail, and only then
+ * "Back to the start": a tap meant for a spell can never land on the restart, which would send
+ * Pip home and cost keys (#590). Phones also keep the spells on screen this way.
+ */
+.goal {
+  order: 0;
+}
+.spells,
+.halve-note {
+  order: 1;
+}
+.status {
+  order: 2;
+}
+.trail {
+  order: 3;
+}
+.lock-actions {
+  order: 4;
+}
 /* A lock back for a second try: its chest slot glows again over the keys it won before. */
 .chest-slot.again {
   border-style: dashed;
@@ -309,23 +318,6 @@
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 12px;
-  }
-  /* Keep the hop spells right under the goal so they stay on screen. */
-  .goal {
-    order: 0;
-  }
-  .spells,
-  .halve-note {
-    order: 1;
-  }
-  .status {
-    order: 2;
-  }
-  .trail {
-    order: 3;
-  }
-  .lock-actions {
-    order: 4;
   }
 }
 @media (max-width: 520px) {
@@ -454,7 +446,7 @@
     font-size: 11px;
   }
   .hop-count {
-    margin-top: 2px !important;
+    margin-top: 2px;
     font-size: 14px;
   }
   .spells {

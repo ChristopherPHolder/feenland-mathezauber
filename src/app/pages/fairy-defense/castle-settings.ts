@@ -1,3 +1,4 @@
+import { OutsideBook } from '../../shared/outside-book';
 import { Component, computed, inject, input, model } from '@angular/core';
 import { PaceChooser } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
@@ -17,7 +18,7 @@ export interface CastleOptions {
  */
 @Component({
   selector: 'app-castle-settings',
-  imports: [PaceChooser],
+  imports: [OutsideBook, PaceChooser],
   templateUrl: './castle-settings.html',
   styleUrl: './castle-settings.css',
   host: { 'aria-labelledby': 'castle-settings-title', role: 'region' },

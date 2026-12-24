@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Feenland Mathezauber",
-  "short_name": "Feenland",
-  "description": "A happy place for children to explore numbers and learn math through play.",
+  "name": "Scoluna",
+  "short_name": "Scoluna",
+  "description": "A moonlit world of learning games for children, starting with maths.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",

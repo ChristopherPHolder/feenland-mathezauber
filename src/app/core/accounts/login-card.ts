@@ -6,7 +6,7 @@ export const LOGIN_PATH = '/start/login';
 /**
  * What a printed login card's QR code holds: the app's login page with the username, so a
  * phone's own camera opens the right page too. `origin` is the app's, such as
- * `https://feenland.example`.
+ * `https://scoluna.com`.
  */
 export function loginCardUrl(origin: string, username: string): string {
   return `${origin}${LOGIN_PATH}?username=${encodeURIComponent(username)}`;

@@ -7,29 +7,6 @@
  */
 
 /**
- * The picture-password pictures, by their stable id (the array index). A picture password is
- * three different ids in order, such as `[4, 0, 9]` for fish, sun, heart.
- */
-export const PICTURES = [
-  'sun',
-  'moon',
-  'star',
-  'apple',
-  'fish',
-  'cat',
-  'flower',
-  'tree',
-  'boat',
-  'heart',
-  'house',
-  'ball',
-] as const;
-
-export type PictureName = (typeof PICTURES)[number];
-/** How many pictures a picture password has. */
-export const PICTURE_PASSWORD_LENGTH = 3;
-
-/**
  * The avatar's parts, as `packages/ui/src/avatar/spec.ts` lists them (a spec test keeps the two
  * equal; the Worker cannot import the design system).
  */

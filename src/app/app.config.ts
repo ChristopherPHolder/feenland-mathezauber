@@ -15,6 +15,8 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { UsageAnalytics } from './core/analytics/usage-analytics';
+import { CanonicalLink } from './core/site/canonical-link';
+import { MoveNotice } from './core/site/move-notice';
 import { Players } from './core/players/players';
 import { WORLD_CATALOG } from './core/catalog';
 import { provideLevelBests, worlds } from './game-catalog';
@@ -30,6 +32,10 @@ export const appConfig: ApplicationConfig = {
     { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
     // Anonymous, banner-free usage statistics (docs/analytics.md).
     provideAppInitializer(() => inject(UsageAnalytics).start()),
+    // Every page names its scoluna.com address as canonical, whichever host served it.
+    provideAppInitializer(() => inject(CanonicalLink).start()),
+    // On the old address, the notice that Scoluna moved waits for a safe page (issue #597).
+    provideAppInitializer(() => inject(MoveNotice).start()),
     // A linked player's saves and play history follow them (docs/architecture/players.md); the
     // sync code loads only for them.
     provideAppInitializer(() => {

@@ -21,6 +21,7 @@ export interface PlayerRow {
   readonly birth_month: number | null;
   readonly class_year: number | null;
   readonly avatar: string | null;
+  /** The pattern lock's salted hash (named for the picture passwords before #603). */
   readonly picture_hash: string | null;
   readonly save_rev: number;
   readonly created_at: number;

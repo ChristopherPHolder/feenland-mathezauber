@@ -1,7 +1,6 @@
-import { LOGIN_PICTURES } from '@feenland/ui';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { accountKey, freshProfile, readRegistry, writeRegistry } from '../players/player-storage';
-import { PICTURES, type SaveDoc } from './accounts-api';
+import type { SaveDoc } from './accounts-api';
 import {
   applyInbox,
   bootAccounts,
@@ -39,10 +38,6 @@ const round = (startedAt: number) => ({
 
 describe('account storage', () => {
   beforeEach(() => localStorage.clear());
-
-  it('draws the same twelve pictures the API counts', () => {
-    expect([...LOGIN_PICTURES]).toEqual([...PICTURES]);
-  });
 
   it('keeps the token in the player’s own device key', () => {
     writeAccount(localStorage, newAccountRecord('kid-1', 'secret'));

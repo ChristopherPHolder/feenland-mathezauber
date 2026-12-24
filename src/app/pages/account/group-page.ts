@@ -9,6 +9,7 @@ import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { avatarLook } from '../../core/players/player-colours';
+import { publicOrigin } from '../../core/site/site';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
 import { ConfirmDialog } from './confirm-dialog';
@@ -346,7 +347,8 @@ export class GroupPage {
   }
 
   protected inviteLink(invite: Invite) {
-    return new URL(`/account/invite/${invite.code}`, this.document.location.origin).toString();
+    const origin = publicOrigin(this.document.location.origin);
+    return new URL(`/account/invite/${invite.code}`, origin).toString();
   }
 
   protected async makeInvite() {

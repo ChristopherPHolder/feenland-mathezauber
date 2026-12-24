@@ -434,7 +434,7 @@
             >
               {{ i.t('wallPlayAgain') }}
             </button>
-            <button type="button" class="button secondary" (click)="chooseLevel()">
+            <button *appOutsideBook type="button" class="button secondary" (click)="chooseLevel()">
               {{ i.t('wallChooseLevel') }}
             </button>
             <a class="button secondary" routerLink="/games" fragment="number-walls"

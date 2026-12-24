@@ -9,6 +9,7 @@ import { HatcheryRoute } from './pages/hatchery/hatchery-route';
 import { WallRoute } from './pages/number-wall/wall-route';
 import { SettingsRoute } from './pages/settings/settings-route';
 import { PrivacyRoute } from './pages/privacy/privacy-route';
+import { MoveRoute } from './pages/move/move-route';
 import { LockRoute } from './pages/treasure-lock/lock-route';
 import { PotionRoute } from './pages/potions/potion-route';
 import { BakeryRoute } from './pages/bakery/bakery-route';
@@ -37,6 +38,7 @@ import {
   StartRoute,
 } from './pages/start/start-route';
 import { accountRoutes } from './pages/account/account-routes';
+import { UsageRoute } from './pages/admin/usage-route';
 import { playerGuard } from './core/players/player-guard';
 import { LessonPage } from './pages/lesson/lesson-page';
 import { lessonGames } from './core/schoolbook/lesson-games';
@@ -95,8 +97,12 @@ const pages: Routes = [
   { path: 'start/device', component: ClassDeviceRoute },
   // The grown-up pages (issue #514): sign-up and sign-in, families and classrooms, kids.
   ...accountRoutes,
+  // The owner's private usage dashboard (issue #591); nothing links here.
+  { path: 'admin/usage', component: UsageRoute },
   { path: 'settings', component: SettingsRoute },
   { path: 'privacy', component: PrivacyRoute },
+  // Progress brought over from the old address (issue #597); open before anyone plays.
+  { path: 'move', component: MoveRoute },
   // Older bookmarks of the world map, a world or a chapter land on that game in the hub.
   { path: 'worlds', pathMatch: 'full', redirectTo: 'games' },
   {

@@ -47,6 +47,33 @@ const croc = findLevel(worlds, 'crocodile-1')!;
 describe('Anonymous usage statistics', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('takes campaign labels only from the landing URL and ignores identifiers', () => {
+    const { usage, events } = setup();
+    const previous = location.href;
+    try {
+      history.replaceState(
+        null,
+        '',
+        '/?utm_source=facebook&utm_medium=social&utm_campaign=homeschool_quest&utm_content=gameplay_video&utm_term=number+games&fbclid=secret',
+      );
+      usage.start();
+      history.replaceState(null, '', '/games?utm_campaign=other');
+      expect(events()[0]).toEqual({
+        name: 'visit',
+        page: '/',
+        detail: undefined,
+        count: 0,
+        utm_source: 'facebook',
+        utm_medium: 'social',
+        utm_campaign: 'homeschool_quest',
+        utm_content: 'gameplay_video',
+        utm_term: 'number games',
+      });
+    } finally {
+      history.replaceState(null, '', previous);
+    }
+  });
+
   it('finds the game and level a path plays', () => {
     expect(levelPage(worlds, '/adventure/crocodile-1')).toEqual({
       game: croc.chapter.id,
@@ -206,5 +233,19 @@ describe('Anonymous usage statistics', () => {
     expect(events()).toEqual([]);
     expect(localStorage.getItem('feenland.statistics-off')).toBe('true');
     expect(usage.sharing()).toBe(false);
+  });
+
+  it('switches itself off for good when the first page is opened with ?test', () => {
+    const { usage, events } = setup();
+    history.replaceState(null, '', '/games?test');
+    try {
+      usage.start();
+      usage.error(new Error('checking'));
+      expect(events()).toEqual([]);
+      expect(usage.sharing()).toBe(false);
+      expect(localStorage.getItem('feenland.statistics-off')).toBe('true');
+    } finally {
+      history.replaceState(null, '', '/');
+    }
   });
 });

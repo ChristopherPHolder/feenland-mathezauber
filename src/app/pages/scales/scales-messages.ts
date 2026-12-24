@@ -31,7 +31,7 @@ const en = {
   demoLine: 'Right up to the line!',
   demoBox: 'Level, so both sides weigh the same',
   story:
-    'Bramble the giant is cooking a feast for all of Feenland. Weigh and pour everything just right, so the recipe works.',
+    'Bramble the giant is cooking a feast for all of Scoluna. Weigh and pour everything just right, so the recipe works.',
   trickTitle: 'Today in the kitchen',
   tip1: 'The heavier side of the scale goes down. Big things are not always heavy!',
   tip2: 'Put blocks on the empty pan until the scale sits level. A 5-block saves taps.',
@@ -255,7 +255,7 @@ const de: Messages = {
   demoLine: 'Genau bis zum Strich!',
   demoBox: 'Gerade, also wiegen beide Seiten gleich viel',
   story:
-    'Der Riese Bramble kocht ein Festmahl für ganz Feenland. Wiege und gieße alles genau richtig ab, damit das Rezept gelingt.',
+    'Der Riese Bramble kocht ein Festmahl für ganz Scoluna. Wiege und gieße alles genau richtig ab, damit das Rezept gelingt.',
   trickTitle: 'Heute in der Küche',
   tip1: 'Die schwerere Seite der Waage geht nach unten. Große Dinge sind nicht immer schwer!',
   tip2: 'Lege Klötze auf die leere Schale, bis die Waage gerade steht. Ein 5er-Klotz spart Tippen.',
@@ -478,7 +478,7 @@ const es: Messages = {
   demoLine: '¡Justo hasta la raya!',
   demoBox: 'Recta: los dos lados pesan lo mismo',
   story:
-    'El gigante Bramble cocina un banquete para todo Feenland. Pesa y vierte todo justo como dice la receta.',
+    'El gigante Bramble cocina un banquete para todo Scoluna. Pesa y vierte todo justo como dice la receta.',
   trickTitle: 'Hoy en la cocina',
   tip1: 'El lado más pesado de la balanza baja. ¡Lo grande no siempre pesa mucho!',
   tip2: 'Pon bloques en el platillo vacío hasta que la balanza quede recta. Un bloque de 5 ahorra toques.',
@@ -700,7 +700,7 @@ const fr: Messages = {
   demoLine: 'Pile jusqu’au trait !',
   demoBox: 'Droite : les deux côtés pèsent pareil',
   story:
-    'Le géant Bramble prépare un festin pour tout Feenland. Pèse et verse tout exactement, pour que la recette réussisse.',
+    'Le géant Bramble prépare un festin pour tout Scoluna. Pèse et verse tout exactement, pour que la recette réussisse.',
   trickTitle: 'Aujourd’hui en cuisine',
   tip1: 'Le côté le plus lourd de la balance descend. Ce qui est gros n’est pas toujours lourd !',
   tip2: 'Pose des cubes sur le plateau vide jusqu’à ce que la balance soit droite. Un cube de 5 fait gagner du temps.',

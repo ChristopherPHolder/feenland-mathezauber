@@ -1,10 +1,17 @@
 import {
+  UTM_FIELDS,
   MAX_BATCH_BYTES,
   parseUsageBatch,
   USAGE_ENDPOINT,
   type UsageBatch,
 } from '../app/core/analytics/usage-events';
 import { AUTH_BASE_PATH, createAuth } from './accounts/auth';
+import {
+  ADMIN_ACCESS_PATH,
+  ADMIN_USAGE_PATH,
+  handleAdminAccess,
+  handleAdminUsage,
+} from './admin/admin-usage';
 import type { D1Database } from './accounts/db';
 import { ApiError, errorResponse } from './accounts/http';
 import { handleAccounts } from './accounts/router';
@@ -15,6 +22,10 @@ import { handleAccounts } from './accounts/router';
  *
  * `/api/auth/*` is Better Auth (grown-up sign-up, sign-in, sessions) and the rest of `/api/*` is
  * the accounts API in ./accounts (docs/architecture/accounts.md).
+ *
+ * `GET /api/admin/usage` is the owner's private usage dashboard (./admin, issue #591); to
+ * everyone else it is an unknown path. `GET /api/admin/access` tells the account page whether to
+ * offer it (issue #608).
  *
  * `POST /api/events` stores the app's anonymous usage events in Workers Analytics Engine
  * (docs/analytics.md). It keeps no IP address and no user agent: it adds only the country
@@ -36,6 +47,10 @@ export interface Env {
   readonly ACCOUNTS?: D1Database;
   /** Signs Better Auth's session cookies; set with `wrangler secret put BETTER_AUTH_SECRET`. */
   readonly BETTER_AUTH_SECRET?: string;
+  /** Who may open the usage dashboard: comma-separated grown-up user ids (a Worker secret). */
+  readonly ADMIN_USER_IDS?: string;
+  /** Reads Analytics Engine for the usage dashboard (Account Analytics: Read; a Worker secret). */
+  readonly CLOUDFLARE_ANALYTICS_TOKEN?: string;
 }
 
 type CloudflareRequest = Request & { readonly cf?: { readonly country?: unknown } };
@@ -51,10 +66,30 @@ export function browserFamily(userAgent: string | null): string {
 }
 
 /**
- * One row per event. Blobs, in order: event, page, game, level, detail, visit, app version,
- * language, device, country, browser. Doubles: seconds, stars, count.
+ * The hosts whose events count: the live site only. Local servers (`vp dev`, `vp preview`,
+ * `wrangler dev`) and Cloudflare's preview URLs are test runs. A new domain for the app must be
+ * added here, or its visits are dropped.
  */
-export function dataPoints(batch: UsageBatch, country: string, browser: string) {
+export const USAGE_HOSTS: ReadonlySet<string> = new Set([
+  'scoluna.com',
+  'fun-math.chris-holder.workers.dev',
+]);
+
+/**
+ * A request from a test run rather than a player: Headless Chrome (screenshot and check
+ * scripts), an Electron app's built-in browser (the T3 Code and Claude previews agents check
+ * with), or no browser at all (curl, Node). Every real browser's user agent starts `Mozilla/`.
+ */
+export function isTestRun(userAgent: string | null): boolean {
+  const agent = userAgent ?? '';
+  return !agent.startsWith('Mozilla/') || /HeadlessChrome\/|Electron\//.test(agent);
+}
+
+/**
+ * One row per event. Blobs, in order: event, page, game, level, detail, visit, app version,
+ * language, device, country, browser, hostname, then visit UTM fields in UTM_FIELDS order. Doubles: seconds, stars, count.
+ */
+export function dataPoints(batch: UsageBatch, country: string, browser: string, hostname: string) {
   return batch.events.map((event) => ({
     indexes: [event.name],
     blobs: [
@@ -69,6 +104,8 @@ export function dataPoints(batch: UsageBatch, country: string, browser: string) 
       batch.device,
       country,
       browser,
+      hostname,
+      ...(event.name === 'visit' ? UTM_FIELDS.map((field) => event[field] ?? '') : []),
     ],
     doubles: [event.seconds ?? 0, event.stars ?? 0, event.count ?? 0],
   }));
@@ -88,9 +125,14 @@ export async function handleEvents(request: CloudflareRequest, env: Env): Promis
     batch = null;
   }
   if (!batch) return new Response(null, { status: 400 });
+  // Test runs are not players: accept the batch and keep nothing (AGENTS.md, docs/analytics.md).
+  const hostname = new URL(request.url).hostname;
+  const testRun = !USAGE_HOSTS.has(hostname) || isTestRun(request.headers.get('User-Agent'));
+  if (testRun) return new Response(null, { status: 204 });
   const country = typeof request.cf?.country === 'string' ? request.cf.country : '';
   const browser = browserFamily(request.headers.get('User-Agent'));
-  for (const point of dataPoints(batch, country, browser)) env.USAGE?.writeDataPoint(point);
+  for (const point of dataPoints(batch, country, browser, hostname))
+    env.USAGE?.writeDataPoint(point);
   return new Response(null, { status: 204 });
 }
 
@@ -106,6 +148,8 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === USAGE_ENDPOINT) return handleEvents(request, env);
+    if (pathname === ADMIN_USAGE_PATH) return handleAdminUsage(request, env);
+    if (pathname === ADMIN_ACCESS_PATH) return handleAdminAccess(request, env);
     if (pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`)) {
       return handleAuth(request, env);
     }

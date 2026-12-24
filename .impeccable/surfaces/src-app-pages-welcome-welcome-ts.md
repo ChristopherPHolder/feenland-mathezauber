@@ -1,4 +1,4 @@
-# Feenland Home
+# Scoluna Home
 Mode: Experience. User-approved fairyland reference; keep illustration simple for this delivery.
 Primary target: src/app/pages/welcome/welcome.ts.
 Cream achievement panel, ink text, pink primary action, red-haired fairy with leaf dress and star wand. Phone stacks copy/art/actions; tablet actions span width; desktop splits hero.

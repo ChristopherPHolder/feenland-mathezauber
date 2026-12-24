@@ -131,10 +131,11 @@
   margin-inline-start: 6px;
 }
 
+.scroll {
+  order: 1;
+}
+
 @media (max-width: 860px) {
-  .scroll {
-    order: 1;
-  }
   /* A long message scrolls the page a little rather than slide the controls under the dial. */
   .play-area {
     grid-template-rows: minmax(200px, 1fr) auto;

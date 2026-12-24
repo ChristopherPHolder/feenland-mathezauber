@@ -1,6 +1,6 @@
 # Navigation and the games hub
 
-Feenland has one rule for getting around: **every game and every level is open, all the time**. Nothing is locked behind progress, no route guard checks mastery, and no screen asks a child to "unlock" anything. Progress only decorates what is already playable: stars, best scores and the "Your next step" badge.
+Scoluna has one rule for getting around: **every game and every level is open, all the time**. Nothing is locked behind progress, no route guard checks mastery, and no screen asks a child to "unlock" anything. Progress only decorates what is already playable: stars, best scores and the "Your next step" badge.
 
 ## Screens
 

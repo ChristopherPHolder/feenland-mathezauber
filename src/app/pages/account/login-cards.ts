@@ -8,22 +8,23 @@ import type { Kid } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { loginCardUrl } from '../../core/accounts/login-card';
 import { avatarLook } from '../../core/players/player-colours';
+import { publicOrigin } from '../../core/site/site';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage } from './account-text';
-import { FreshPictures } from './fresh-pictures';
-import { PictureRow } from './picture-row';
+import { FreshPatterns } from './fresh-patterns';
+import { PatternPicture } from './pattern-picture';
 import { QrCode } from './qr-code';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /**
- * Printable login cards (issue #514): per kid their avatar, name, username, a QR code that opens
- * the login with the username filled in, and their three pictures in order. The pictures are
- * known only right after a kid was added or got a new picture password; any other card offers to
- * make new ones.
+ * Printable login cards (issues #514, #603): per kid their avatar, name, username, a QR code that
+ * opens the login with the username filled in, and their pattern lock drawn with numbered dots.
+ * A pattern is known only right after a kid was added or got a new one; any other card offers to
+ * make a new one.
  */
 @Component({
   selector: 'app-login-cards',
-  imports: [AvatarPicturePipe, Avatar, PictureRow, QrCode, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, PatternPicture, QrCode, RouterLink],
   templateUrl: './login-cards.html',
   styleUrl: './login-cards.css',
 })
@@ -31,7 +32,7 @@ export class LoginCards {
   protected readonly t = accountTranslator();
   private readonly api = inject(GrownUpApi);
   private readonly document = inject(DOCUMENT);
-  private readonly fresh = inject(FreshPictures);
+  private readonly fresh = inject(FreshPatterns);
   protected readonly errorKey = errorMessage;
   private readonly route = inject(ActivatedRoute);
   protected readonly groupId = toSignal(
@@ -54,11 +55,12 @@ export class LoginCards {
     const kids = this.group.value()?.kids ?? [];
     const only = this.only();
     const shown = only.length ? kids.filter((kid) => only.includes(kid.id)) : kids;
-    const origin = this.document.location.origin;
+    // Printed cards outlive the old address, so they always point at scoluna.com from there.
+    const origin = publicOrigin(this.document.location.origin);
     return shown.map((kid) => ({
       kid,
       url: loginCardUrl(origin, kid.username ?? ''),
-      pictures: this.fresh.all().get(kid.id) ?? null,
+      pattern: this.fresh.all().get(kid.id) ?? null,
     }));
   });
 
@@ -70,10 +72,10 @@ export class LoginCards {
     this.document.defaultView?.print();
   }
 
-  protected async newPictures(kid: Kid) {
+  protected async newPattern(kid: Kid) {
     this.failure.set(null);
     try {
-      this.fresh.remember(kid.id, await this.api.resetPictures(kid.id));
+      this.fresh.remember(kid.id, await this.api.resetPattern(kid.id));
     } catch (error) {
       this.failure.set(errorMessage(error));
     }

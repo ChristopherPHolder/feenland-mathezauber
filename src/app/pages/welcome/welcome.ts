@@ -67,7 +67,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
           </p>
         }
         <p class="greeting">{{ i.t('welcome') }}</p>
-        <h1 id="welcome-title">Feenland <span>Mathezauber</span></h1>
+        <h1 id="welcome-title">Sco<span>luna</span></h1>
       </header>
       <div class="adventure-actions">
         <p class="intro">{{ i.t('intro') }}</p>

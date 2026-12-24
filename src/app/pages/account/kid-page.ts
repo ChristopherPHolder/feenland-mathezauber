@@ -13,9 +13,9 @@ import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage, shortDate, shortTime } from './account-text';
 import { ConfirmDialog } from './confirm-dialog';
-import { FreshPictures } from './fresh-pictures';
+import { FreshPatterns } from './fresh-patterns';
 import { emptyKidForm, KidFields, kidSchema, type KidForm, toKidFields } from './kid-fields';
-import { PictureRow } from './picture-row';
+import { PatternPicture } from './pattern-picture';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 type Failure = ReturnType<typeof errorMessage>;
@@ -34,11 +34,19 @@ function formOf(kid: Kid): KidForm {
 
 /**
  * One kid, for the grown-ups who run their family or classroom: change their details, make a
- * new picture password, connect or sign out devices, download their data, or remove them.
+ * new pattern lock, connect or sign out devices, download their data, or remove them.
  */
 @Component({
   selector: 'app-kid-page',
-  imports: [AvatarPicturePipe, Avatar, ConfirmDialog, FormRoot, KidFields, PictureRow, RouterLink],
+  imports: [
+    AvatarPicturePipe,
+    Avatar,
+    ConfirmDialog,
+    FormRoot,
+    KidFields,
+    PatternPicture,
+    RouterLink,
+  ],
   template: `@if (kid(); as kid) {
       <div class="title">
         <ui-avatar [spec]="look(kid)" [picture]="(look(kid) | avatarPicture)()" />
@@ -66,11 +74,11 @@ function formOf(kid: Kid): KidForm {
         </div>
       </form>
 
-      <section class="panel" aria-labelledby="pictures-title">
-        <h2 id="pictures-title">{{ t('picturesTitle') }}</h2>
-        @if (pictures(); as pictures) {
-          <p>{{ t('picturesHelp', { name: kid.name }) }}</p>
-          <div class="pictures"><app-picture-row [pictures]="pictures" /></div>
+      <section class="panel" aria-labelledby="pattern-title">
+        <h2 id="pattern-title">{{ t('patternTitle') }}</h2>
+        @if (pattern(); as pattern) {
+          <p>{{ t('patternHelp', { name: kid.name }) }}</p>
+          <div class="pattern"><app-pattern-picture [pattern]="pattern" /></div>
           <div class="row">
             <a
               class="button secondary small"
@@ -78,14 +86,14 @@ function formOf(kid: Kid): KidForm {
               [queryParams]="{ new: kid.id }"
               >{{ t('printCard') }}</a
             >
-            <button type="button" class="button secondary small" (click)="resetPictures()">
-              {{ t('resetPictures') }}
+            <button type="button" class="button secondary small" (click)="resetPattern()">
+              {{ t('resetPattern') }}
             </button>
           </div>
         } @else {
-          <p>{{ t('picturesUnknown', { name: kid.name }) }}</p>
-          <button type="button" class="button secondary small" (click)="resetPictures()">
-            {{ t('resetPictures') }}
+          <p>{{ t('patternUnknown', { name: kid.name }) }}</p>
+          <button type="button" class="button secondary small" (click)="resetPattern()">
+            {{ t('resetPattern') }}
           </button>
         }
       </section>
@@ -123,7 +131,7 @@ function formOf(kid: Kid): KidForm {
                 <li>
                   <span>
                     <strong>{{
-                      token.label || t(token.kind === 'player' ? 'tokenPictures' : 'tokenDevice')
+                      token.label || t(token.kind === 'player' ? 'tokenPattern' : 'tokenDevice')
                     }}</strong>
                     <span class="help">{{
                       token.lastUsedAt
@@ -138,7 +146,7 @@ function formOf(kid: Kid): KidForm {
                       t('signOutDevice', {
                         label:
                           token.label ||
-                          t(token.kind === 'player' ? 'tokenPictures' : 'tokenDevice'),
+                          t(token.kind === 'player' ? 'tokenPattern' : 'tokenDevice'),
                       })
                     "
                     (click)="revoke(token.id)"
@@ -159,6 +167,22 @@ function formOf(kid: Kid): KidForm {
           {{ t('exportButton', { name: kid.name }) }}
         </button>
       </section>
+
+      <section class="panel" aria-labelledby="detach-title">
+        <h2 id="detach-title">{{ t('detachKidTitle', { name: kid.name }) }}</h2>
+        <p>{{ t('detachKidHelp', { name: kid.name }) }}</p>
+        <button type="button" class="button secondary small" (click)="detachDialog.open()">
+          {{ t('detachKid', { name: kid.name }) }}
+        </button>
+      </section>
+      <app-confirm-dialog
+        #detachDialog
+        [heading]="t('detachKidConfirm', { name: kid.name })"
+        [text]="t('detachKidText', { name: kid.name })"
+        [confirmLabel]="t('detachKid', { name: kid.name })"
+        [cancelLabel]="t('cancel')"
+        (confirmed)="detach()"
+      />
 
       <button type="button" class="danger-link" (click)="confirm.open()">
         {{ t('removeKid', { name: kid.name }) }}
@@ -201,8 +225,7 @@ function formOf(kid: Kid): KidForm {
     form {
       max-width: 720px;
     }
-    .pictures {
-      max-width: 420px;
+    .pattern {
       margin-bottom: var(--space-medium);
     }
     .code {
@@ -237,7 +260,7 @@ export class KidPage {
   private readonly route = inject(ActivatedRoute);
   private readonly locale = inject(LocaleService);
   private readonly document = inject(DOCUMENT);
-  private readonly fresh = inject(FreshPictures);
+  private readonly fresh = inject(FreshPatterns);
   private readonly accounts = inject(PlayerAccounts);
   protected readonly errorKey = errorMessage;
   protected readonly ids = toSignal(
@@ -260,7 +283,7 @@ export class KidPage {
     params: () => this.ids().kid || undefined,
     loader: ({ params }) => this.api.kidTokens(params),
   });
-  protected readonly pictures = computed(() => this.fresh.all().get(this.ids().kid) ?? null);
+  protected readonly pattern = computed(() => this.fresh.all().get(this.ids().kid) ?? null);
   protected readonly pairing = signal<PairingCode | null>(null);
   protected readonly saved = signal(false);
   protected readonly failure = signal<Failure | null>(null);
@@ -316,10 +339,10 @@ export class KidPage {
     return shortTime(this.locale.locale(), iso);
   }
 
-  protected async resetPictures() {
+  protected async resetPattern() {
     await this.attempt(async () => {
       const kidId = this.ids().kid;
-      this.fresh.remember(kidId, await this.api.resetPictures(kidId));
+      this.fresh.remember(kidId, await this.api.resetPattern(kidId));
     });
   }
 
@@ -349,9 +372,20 @@ export class KidPage {
       const url = URL.createObjectURL(blob);
       const link = this.document.createElement('a');
       link.href = url;
-      link.download = `feenland-${kid.username ?? kid.id}.json`;
+      link.download = `scoluna-${kid.username ?? kid.id}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
+
+  /** Lets go of the kid without deleting them: off this grown-up's groups and this device. */
+  protected async detach() {
+    await this.attempt(async () => {
+      const { group, kid } = this.ids();
+      await this.api.detachKid(kid);
+      this.fresh.forget(kid);
+      await this.accounts.forgetHere(kid);
+      await this.router.navigate(['/account/groups', group]);
     });
   }
 

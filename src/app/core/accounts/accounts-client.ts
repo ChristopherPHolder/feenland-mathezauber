@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, InjectionToken, Service } from '@angular/core';
 import type { Avatar, Colour, Player, SaveDoc, StoredAvatar } from './accounts-api';
+import type { Pattern } from './pattern-lock';
 
 /** The `fetch` the accounts client calls; specs replace it. */
 export const ACCOUNTS_FETCH = new InjectionToken<typeof fetch>('ACCOUNTS_FETCH', {
@@ -61,7 +62,7 @@ export interface Roster {
 }
 
 export type LoginBody =
-  | { readonly username: string; readonly pictures: readonly number[] }
+  | { readonly username: string; readonly pattern: Pattern }
   | { readonly code: string };
 
 /**
@@ -91,6 +92,11 @@ export class AccountsClient {
     change: { readonly avatar?: Avatar | null; readonly colour?: Colour | null },
   ): Promise<ApiResult<Player>> {
     return this.call('PATCH', '/api/players/me', token, change);
+  }
+
+  /** A child changes their own pattern lock; the current one must be right (`403 wrong_pattern`). */
+  changePattern(token: string, current: Pattern, next: Pattern): Promise<ApiResult<Player>> {
+    return this.call('PATCH', '/api/players/me', token, { pattern: { current, next } });
   }
 
   pullSaves(token: string, since: number): Promise<ApiResult<SavesPull>> {
