@@ -20,6 +20,9 @@
   .slot.done .slot-picture {
     animation: land 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
+  .sign {
+    animation: sign 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
   .card-sticker.is-new {
     animation: slap 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 0.9s both;
   }
@@ -57,6 +60,12 @@
     transform: scale(0.2) translateY(20px);
   }
 }
+@keyframes sign {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6);
+  }
+}
 @keyframes slap {
   from {
     opacity: 0;
@@ -67,6 +76,7 @@
 :host-context(.calm-motion) .things.is-guided .name,
 :host-context(.calm-motion) .thing.is-slip .name,
 :host-context(.calm-motion) .slot.done .slot-picture,
+:host-context(.calm-motion) .sign,
 :host-context(.calm-motion) .card-sticker.is-new {
   animation: none;
 }

@@ -391,7 +391,7 @@ const pages: Routes = [
     matcher: (segments) =>
       segments.length === 2 &&
       segments[0].path === 'adventure' &&
-      /^suitcase-(?:[1-9]|10)$/.test(segments[1].path)
+      /^suitcase-(?:[1-9]|1[0-8])$/.test(segments[1].path)
         ? { consumed: segments, posParams: { id: segments[1] } }
         : null,
     data: { focusedGame: true },

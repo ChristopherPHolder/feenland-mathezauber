@@ -6,6 +6,8 @@ import type { Thing } from './suitcase-things';
 export const SHOW_SECONDS = 1.25;
 /** The very first one takes longer: the whole sentence is said. */
 export const FIRST_SHOW_SECONDS = 2.3;
+/** What stays at home is held up a little longer: the list changes in the middle. */
+export const HOME_SECONDS = 1.7;
 export const DROP_SECONDS = 0.5;
 /** The dragon breathes in, sneezes, and everything has landed on the shelf. */
 export const INHALE_SECONDS = 0.7;
@@ -43,8 +45,11 @@ export interface SuitcaseFrame {
   readonly shown: string | null;
   /** Who holds it up: whoever picked it. */
   readonly by: 'dragon' | 'hero';
+  /** What is held up comes off the list: it stays at home. */
+  readonly takenOut: boolean;
   /** The child is choosing what goes in next. */
   readonly choosing: boolean;
+  /** The list goes back in last thing first. */
   readonly backwards: boolean;
   readonly golden: boolean;
   readonly mood: CaseMood;

@@ -83,6 +83,7 @@ import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
 import { addSameSides, bringBack, feastAt, LineKind, startPlan } from './scales-round';
 import { saved } from '../../core/saved';
+import { SCALES_MUSIC } from './scales-music';
 
 type RewardKind = 'cooked' | 'first' | 'hearty' | 'feast';
 
@@ -633,7 +634,7 @@ export class Scales {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('scales', 0);
+        if (level === 0) this.music.play(SCALES_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -693,7 +694,7 @@ export class Scales {
     this.newBest.set(false);
     this.dishAdded.set(false);
     this.started.set(true);
-    this.music.play('scales', 1);
+    this.music.play(SCALES_MUSIC, 1);
     this.sounds.play('start');
     this.beginLine();
     this.armIdle();

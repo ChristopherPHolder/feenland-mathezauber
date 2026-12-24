@@ -9,6 +9,10 @@ export type SuitcaseSound =
   | 'start'
   /** A new thing is held up for everyone to see (`level` = its place in the list). */
   | 'show'
+  /** A thing comes off the list again: two soft notes going down, like a door bell. */
+  | 'home'
+  /** The arrow shows which way round (`level` 1 = backwards: the notes go down). */
+  | 'sign'
   /** It drops into the case. */
   | 'drop'
   /** The dragon breathes in and sneezes; things rattle down on to the shelf. */
@@ -75,6 +79,18 @@ const VOICES: Record<SuitcaseSound, Voice> = {
     synth.whoosh(out, at, 0.3, 600, 1900, 0.06);
     synth.note('celesta', out, at + 0.18, key + 12 + degree(s, level), 0.5, 0.8);
     synth.note('glock', out, at + 0.24, key + 12 + degree(s, level + 2), 0.5, 0.35);
+  },
+  home: (s, at, key) => {
+    const { synth, out } = s;
+    synth.whoosh(out, at, 0.3, 1700, 600, 0.05);
+    synth.note('celesta', out, at + 0.16, key + 12 + degree(s, 3), 0.4, 0.8);
+    synth.note('celesta', out, at + 0.4, key + 12 + degree(s, 1), 0.7, 0.7);
+  },
+  sign: (s, at, key, level) => {
+    const steps = level ? [4, 2, 0] : [0, 2, 4];
+    steps.forEach((step, index) =>
+      s.synth.note('marimba', s.out, at + index * 0.1, key + 12 + degree(s, step), 0.22, 0.8),
+    );
   },
   drop: (s, at) => {
     s.synth.slide(s.out, at, 0.16, 620, 260, 0.04);
