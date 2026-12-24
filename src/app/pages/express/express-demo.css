@@ -1,0 +1,137 @@
+/* The film: the flat train with the clue it follows under it, and a finger that taps.
+   `justify-self` keeps its width inside the help dialog's grid. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.film {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--cream);
+  box-shadow: inset 0 0 0 2px #cdb898;
+}
+.stage {
+  position: relative;
+}
+.plate,
+.tag,
+.note,
+.field {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  line-height: 1;
+}
+.plate {
+  color: #fff;
+  font-size: 6.4cqi;
+}
+.tag {
+  z-index: 1;
+  border-radius: 1.6cqi;
+  background: #fffaf0;
+  box-shadow: 0 0 0 2px #7d4b00;
+  font-size: 4.4cqi;
+}
+.tag.is-picked {
+  background: #ffe27a;
+}
+.note app-express-face {
+  width: 8cqi;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 45%, #c1121f 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, #c1121f 45% 55%, transparent 55%), #fff;
+}
+.field {
+  border-radius: 1.4cqi;
+  font-size: 8cqi;
+}
+.field:nth-of-type(n + 5) {
+  background: #fffaf0;
+  box-shadow: 0 0 0 2px #7d4b00;
+  font-size: 6.6cqi;
+}
+.field.is-active {
+  background: #ffe27a;
+}
+.desk {
+  display: flex;
+  align-items: center;
+  gap: 2.5cqi;
+  height: 19cqi;
+  padding: 0 3cqi;
+}
+.clue {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+  height: 15cqi;
+  padding: 0 2.4cqi;
+  border-radius: 2.6cqi;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px #cdb898;
+}
+.clue.is-struck::after {
+  content: '';
+  position: absolute;
+  inset: 48% 2% auto;
+  height: 1.4cqi;
+  border-radius: 1cqi;
+  background: #c1121f;
+  rotate: -3deg;
+}
+.speaker {
+  width: 11cqi;
+}
+.picture {
+  height: 11cqi;
+}
+.go {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 20cqi;
+  height: 12cqi;
+  border-radius: var(--radius-pill);
+  background: var(--violet);
+}
+.go > svg:first-child {
+  width: 7cqi;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tapped {
+  scale: 0.93;
+}
+.finger {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: 2;
+  width: 8.5cqi;
+  fill: #fff;
+  stroke: #2a1b14;
+  stroke-width: 1.8;
+}
+.film-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.film-caption {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
+}

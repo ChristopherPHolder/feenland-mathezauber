@@ -1,0 +1,245 @@
+/* The clues: who says it, what they say, and a small picture of it. A tap ticks one off. */
+.clues {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clues li {
+  display: grid;
+  min-width: 0;
+}
+.clue {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 3px 8px 3px 5px;
+  border: 2px solid #dcc7a4;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.clue[aria-disabled='true'] {
+  cursor: default;
+}
+.speaker {
+  width: 38px;
+}
+.speaker > * {
+  display: block;
+  width: 100%;
+}
+.words {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.18;
+  overflow-wrap: break-word;
+}
+.picture {
+  height: 38px;
+}
+.pin {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2b7a4b;
+}
+.pin svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.clue.is-ticked {
+  border-color: #2b7a4b;
+  background: #eef7e8;
+}
+.clue.is-looked {
+  border-color: #b06a00;
+  background: #fff3c9;
+  box-shadow: 0 0 0 3px #ffcb3d;
+}
+.clue.is-needed {
+  border-color: #2b7a4b;
+}
+.clue.is-struck {
+  border-color: #c1121f;
+  border-style: dashed;
+}
+.clue.is-struck::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 2px) 10px auto;
+  height: 4px;
+  border-radius: 2px;
+  background: #c1121f;
+  rotate: -2deg;
+}
+/* Five clues say enough on a small screen: the lines above them are only read out. */
+@media (max-width: 520px) and (max-height: 700px),
+  (orientation: landscape) and (max-height: 520px) {
+  .ask:has(+ .clues li:nth-child(5)) > * {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ask:has(+ .clues li:nth-child(5)) {
+    position: absolute;
+  }
+}
+/* The overtaking riddle is one short story: its card may be larger. */
+.clues.is-story .words {
+  font-size: 19px;
+}
+
+@media (min-width: 600px) and (orientation: portrait) {
+  .clues {
+    gap: 10px;
+  }
+  .clues:has(li:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .clue {
+    min-height: 74px;
+    gap: 6px 10px;
+    padding: 8px 12px 8px 8px;
+  }
+  /* In two columns the picture stands under its words, so both have room. */
+  .clues:has(li:nth-child(4)) .clue {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+  }
+  .clues:has(li:nth-child(4)) .speaker {
+    grid-row: span 2;
+  }
+  .clues:has(li:nth-child(4)) .picture {
+    justify-self: start;
+    height: 46px;
+  }
+  .speaker {
+    width: 54px;
+  }
+  .picture {
+    height: 52px;
+  }
+  .words {
+    font-size: 19px;
+  }
+  .clues.is-story .words {
+    font-size: 25px;
+  }
+}
+@media (orientation: landscape) and (min-height: 521px) {
+  .clue {
+    min-height: 60px;
+    padding: 5px 10px 5px 6px;
+  }
+  .speaker {
+    width: 46px;
+  }
+  .picture {
+    height: 46px;
+  }
+  .words {
+    font-size: 17px;
+  }
+  /* The cards are as high as the screen allows, and few clues may be larger. */
+  .clues {
+    flex: 1 0 auto;
+    align-content: start;
+  }
+  .clues:not(:has(li:nth-child(5))) .clue {
+    min-height: clamp(64px, 12.5dvh, 112px);
+  }
+  .clues:not(:has(li:nth-child(5))) .words {
+    font-size: 19px;
+  }
+  .clues:not(:has(li:nth-child(5))) .speaker {
+    width: 58px;
+  }
+  .clues:not(:has(li:nth-child(4))) .words {
+    font-size: 21px;
+  }
+  .clues:has(li:nth-child(5)) {
+    gap: 5px;
+  }
+  .clues:has(li:nth-child(5)) .clue {
+    min-height: clamp(52px, 9dvh, 84px);
+    padding-block: 3px;
+  }
+  .clues:has(li:nth-child(5)) .words {
+    font-size: 16px;
+  }
+  .clues:has(li:nth-child(5)) .picture {
+    height: 38px;
+  }
+}
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 740px) {
+  .clues:not(:has(li:nth-child(5))) .words {
+    font-size: 17px;
+  }
+  .clues:not(:has(li:nth-child(5))) .speaker {
+    width: 46px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .clues {
+    gap: 4px;
+  }
+  .clue {
+    min-height: 44px;
+    padding: 1px 8px 1px 5px;
+    border-radius: 11px;
+  }
+  .speaker {
+    width: 32px;
+  }
+  .picture {
+    height: 32px;
+  }
+  .words {
+    font-size: 14.5px;
+    line-height: 1.12;
+  }
+  .clues.is-story .words {
+    font-size: 17px;
+  }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .clues {
+    gap: 4px;
+  }
+  .clue {
+    min-height: 44px;
+    padding-block: 1px;
+  }
+  .speaker {
+    width: 32px;
+  }
+  .picture {
+    height: 32px;
+  }
+  .words {
+    font-size: 14.5px;
+    line-height: 1.12;
+  }
+}

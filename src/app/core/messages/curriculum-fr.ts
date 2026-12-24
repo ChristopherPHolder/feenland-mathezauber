@@ -870,6 +870,47 @@ export const curriculumFr: CurriculumMessages = {
   post13Help: 'Une carte répète ce qu’elle contient. Trouve ce qui revient toujours.',
   post14: 'La grande tournée',
   post14Help: 'Toutes les sortes de lettres, l’une après l’autre. Trois étoiles pour la maîtriser.',
+  // The Riddle Express: clue puzzles and puzzle squares.
+  expressChapter: 'L’Express des énigmes',
+  expressChapterHelp:
+    'Écoute les passagers, installe chacun dans le bon wagon et fais partir le petit train.',
+  expressPlay: 'En voiture',
+  expressAboard: 'En voiture !',
+  expressTricky: 'Indices malins',
+  expressCompare: 'Comparer avec astuce',
+  expressFreight: 'Train de marchandises',
+  expressMasters: 'Maîtres des énigmes',
+  express1: 'Premier, milieu, dernier',
+  express1Help: 'La locomotive est devant. Qui est dans quel wagon ?',
+  express2: 'Devant et derrière',
+  express2Help:
+    '« Juste derrière l’ours », ce n’est pas pareil que « quelque part derrière l’ours ».',
+  express3: 'Entre et à côté',
+  express3Help: 'Qui est entre les autres, et qui est à côté de qui ?',
+  express4: 'Pas là !',
+  express4Help: 'Certains passagers disent seulement où ils ne sont pas.',
+  express5: 'Cinq wagons',
+  express5Help: 'Un long train, et le premier indice n’aide pas à commencer.',
+  express6: 'Qui a quel bagage ?',
+  express6Help: 'Installe les animaux et trouve qui a apporté quel bagage.',
+  express7: 'Grand et petit, lourd et léger',
+  express7Help:
+    '« Je mesure 5 cm de moins que le renard. » Qui mesure combien, et qui pèse combien ?',
+  express8: 'Qui a eu quelle place ?',
+  express8Help:
+    'Les places d’une course et une question piège : tu doubles le deuxième. Où es-tu maintenant ?',
+  express9: 'Des sommes sur les côtés',
+  express9Help: 'Quatre caisses en carré. Additionne les deux caisses de chaque côté.',
+  express10: 'Il manque des caisses',
+  express10Help: 'Il y a quelques caisses et quelques sommes. Calcule les autres.',
+  express11: 'Seulement les sommes',
+  express11Help: 'Aucune caisse n’a encore de nombre. Toute solution qui va est juste.',
+  express12: 'Un indice de trop',
+  express12Help: 'Il y a un indice dont personne n’a besoin. Lequel peux-tu barrer ?',
+  express13: 'Le grand voyage',
+  express13Help:
+    'Des énigmes de toutes sortes sur un long voyage. Trois étoiles pour le maîtriser.',
+
   // The Calendar House: weekdays, months and dates.
   calChapter: 'La maison du calendrier',
   calChapterHelp:

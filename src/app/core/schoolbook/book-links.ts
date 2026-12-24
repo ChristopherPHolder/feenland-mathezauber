@@ -53,6 +53,10 @@ export const bookLinks: readonly BookLink[] = [
   link(1, '19', 'mine-1'),
   // Amounts laid with euro coins, to 12 € (the book uses 10-€ notes and 1-€ coins).
   link(1, '19', 'market-1'),
+  // "Kopfnüsse: Knobelvierecke": four crates and their four sums, forwards, mixed and backwards.
+  link(1, '20', 'express-9'),
+  link(1, '20', 'express-10'),
+  link(1, '20', 'express-11'),
 
   // Chapter 2, pages 22–41: missing numbers, comparing, ×2, whole tens.
   // Missing numbers to 20: 15 − ? = 9 is the book's Minusergänzung.
@@ -158,6 +162,10 @@ export const bookLinks: readonly BookLink[] = [
   link(5, '95–96', 'bakery-5'),
   // Equal-groups stories, like the ones on pages 43–44, with 2, 3, 4, 5 and 10.
   link(5, '43–44, 100', 'theatre-8'),
+  // "Kopfnüsse: Logicals": who sits in which carriage, and the first clue is not the first step.
+  link(5, '115', 'express-2'),
+  link(5, '115', 'express-3'),
+  link(5, '115', 'express-5'),
 
   // Chapter 6, pages 117–134: money, ×3, clock times.
   // The cent coins, then "45 c + □ c = 1 €".
@@ -222,6 +230,8 @@ export const bookLinks: readonly BookLink[] = [
   link(7, '147', 'scales-8'),
   // "Mit Gewichten rechnen": three sacks of 4 kg.
   link(7, '147', 'scales-9'),
+  // "Kopfnüsse: Logicals": heights (1 m 40 cm, 5 cm less) and weights matched to children.
+  link(7, '149', 'express-7'),
 
   // Chapter 8, pages 151–165: doubling and halving, ×6, ×8.
   // Doubling as ×2 to 40: 2 × 17 crosses a ten, which the book doubles from page 157 on
@@ -285,6 +295,8 @@ export const bookLinks: readonly BookLink[] = [
   link(10, '192–193', 'mine-2'),
   // Zeros in the tens or ones: 108, 830.
   link(10, '194–195', 'mine-3'),
+  // "Kopfnüsse: Logicals": the runners' places, second to last, and the overtaking question.
+  link(10, '196', 'express-8'),
 
   // Fit für die 3. Klasse, pages 198–203: the whole year mixed.
   link(11, '198–203', 'unicorn-race-19'),

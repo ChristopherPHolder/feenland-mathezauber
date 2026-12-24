@@ -187,7 +187,8 @@ export class SolidBoard {
   /** A tap anywhere on the solid: on a part's button, or near enough to a part. */
   protected tap(event: MouseEvent) {
     const task = this.light();
-    if (!task || this.done() || this.dragged) return;
+    // Letting go of a drag also clicks. Enter and Space click too, but with no pointer (detail 0).
+    if (!task || this.done() || (this.dragged && event.detail > 0)) return;
     const button = (event.target as Element).closest<HTMLElement>('[data-part]');
     if (button)
       return this.part.emit({ kind: this.asked(), index: Number(button.dataset['part']) });
