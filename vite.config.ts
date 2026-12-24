@@ -198,6 +198,9 @@ export default defineConfig(({ mode }) => ({
     globals: true,
     include: ['src/**/*.spec.ts', 'packages/*/src/**/*.spec.ts'],
     setupFiles: ['src/test-setup.ts'],
+    // The CI machine is several times slower than a laptop and runs the files side by side:
+    // specs that draw a whole page passed 5 s there now and then and stopped a deploy.
+    testTimeout: 20_000,
   },
   // The pre-commit hook in .vite-hooks runs `vp staged`, which formats and lints the staged files.
   staged: {

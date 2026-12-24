@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
@@ -14,6 +15,21 @@ const ELSEWHERE = [
   '/adventure/unicorn-race-22',
   '/adventure/crocodile-17',
 ];
+
+/**
+ * Stands in for the book's page between two cards. Drawing its 389 levels again before every
+ * card took most of these specs' time, and only the address matters here: the page itself has
+ * its own specs (`pages/games/games.spec.ts`).
+ */
+@Component({ selector: 'app-blank-book', template: '' })
+class BlankBook {}
+
+const quickRoutes = routes.map((parent) => ({
+  ...parent,
+  children: parent.children!.map((route) =>
+    route.path === 'book' ? { ...route, component: BlankBook } : route,
+  ),
+}));
 
 /**
  * Opens every card of the given school-book chapters from `/book`, as a child would. The game
@@ -41,7 +57,7 @@ export function describeBookCards(only: readonly number[]) {
         JSON.stringify({ version: 2, records: {}, sparkles: 0, pace: 'normal', stableSeen: true }),
       );
       TestBed.configureTestingModule({
-        providers: [provideRouter(routes), { provide: WORLD_CATALOG, useValue: worlds }],
+        providers: [provideRouter(quickRoutes), { provide: WORLD_CATALOG, useValue: worlds }],
       });
     });
 
