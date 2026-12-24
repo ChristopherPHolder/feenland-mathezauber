@@ -66,17 +66,15 @@ export class BakerySounds extends SoundEffects {
         synth.drum('tambourine', out, t + 0.67, 0.9);
         break;
       case 'knife':
-        // The blade glints as it moves to the next gap.
-        synth.partial(out, t, 3400, 0.03, 0.001, 0.05, 'triangle');
-        synth.hiss(out, t, 0.03, 7000, 0.04, 'highpass');
-        synth.drum('tock', out, t, 0.15);
+        // The blade taps as it moves to the next gap.
+        synth.hiss(out, t, 0.03, 4200, 0.04);
+        synth.drum('tock', out, t, 0.2);
         break;
       case 'chop':
-        // Through the dough and onto the board, with the blade ringing.
+        // Through the dough and onto the board.
         synth.hiss(out, t, 0.05, 3200, 0.22, 'bandpass', 1.2);
         synth.partial(out, t + 0.03, 150, 0.35, 0.002, 0.14, 'sine', 1.8);
         synth.drum('tock', out, t + 0.03, 0.55);
-        synth.partial(out, t + 0.03, 2900, 0.025, 0.001, 0.25);
         break;
       case 'slide':
         // A tray sliding across the counter and bumping to a stop.
@@ -134,8 +132,7 @@ export class BakerySounds extends SoundEffects {
         break;
       case 'timer':
         // The oven timer rings and a puff of smoke: crispy, "oh!", never an alarm.
-        for (let i = 0; i < 8; i++) synth.partial(out, t + i * 0.07, 2350, 0.08, 0.002, 0.09);
-        synth.note('bell', out, t, k + 31, 0.2, 0.4);
+        for (let i = 0; i < 6; i++) synth.note('bell', out, t + i * 0.09, k + 19, 0.08, 0.4);
         synth.whoosh(out, t + 0.5, 0.5, 900, 300, 0.07);
         synth.note('clarinet', out, t + 0.6, k + 4, 0.15, 0.5);
         synth.note('clarinet', out, t + 0.78, k, 0.3, 0.45);
@@ -166,7 +163,6 @@ export class BakerySounds extends SoundEffects {
         [0, 4, 7, 12, 16].forEach((step, i) =>
           synth.note('glock', out, t + i * 0.07, k + 12 + step, 0.25, 0.8, i / 5 - 0.4),
         );
-        synth.drum('triangle', out, t + 0.35, 0.8);
         sparkle(bus(s), t + 0.4, k, 8);
         break;
       case 'treat':
