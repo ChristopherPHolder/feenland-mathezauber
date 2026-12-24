@@ -81,6 +81,7 @@ import { MeadowScene } from './meadow-scene';
 import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
 import { saved } from '../../core/saved';
+import { MEADOW_MUSIC } from './meadow-music';
 
 type Note = { readonly key: MeadowMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'count' | 'chart' | 'ask' | 'page';
@@ -364,7 +365,7 @@ export class Meadow {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('meadow', 0);
+        if (level === 0) this.music.play(MEADOW_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -404,7 +405,7 @@ export class Meadow {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('meadow', 1);
+    this.music.play(MEADOW_MUSIC, 1);
     this.sounds.play('start');
     this.startSheet(0);
     this.armIdle();
