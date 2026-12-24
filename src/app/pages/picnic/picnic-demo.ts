@@ -5,7 +5,7 @@ import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
 import { equalSizes, frac, Fraction, pieceSizes, TICKS } from './fractions';
 import { PicnicDeal } from './picnic-deal';
-import { PicnicFace } from './picnic-face';
+import { AnimalFace } from '../../shared/animals/animal-face';
 import { PicnicFood } from './picnic-food';
 import { PicnicMeasure } from './picnic-measure';
 import { FRIENDS } from './picnic-friends';
@@ -101,14 +101,14 @@ export function demoSteps(card: DemoCard): readonly Step[] {
  */
 @Component({
   selector: 'app-picnic-demo',
-  imports: [FilmCaption, PicnicFood, PicnicFace, PicnicDeal, PicnicMeasure, StackedFraction],
+  imports: [FilmCaption, PicnicFood, AnimalFace, PicnicDeal, PicnicMeasure, StackedFraction],
   template: `
     <div class="film" [attr.data-kind]="card().kind" aria-hidden="true">
       @switch (card().kind) {
         @case ('cut') {
           <div class="faces">
             @for (friend of friends(); track $index) {
-              <app-picnic-face [kind]="friend" [class.munch]="yum()" />
+              <app-animal-face [kind]="friend" [class.munch]="yum()" />
             }
           </div>
           <app-picnic-food
@@ -124,7 +124,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
         }
         @case ('name') {
           <div class="row">
-            <app-picnic-face [kind]="friends()[0]" />
+            <app-animal-face [kind]="friends()[0]" />
             <app-picnic-food
               class="food small"
               [food]="food()"
@@ -143,7 +143,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
         @case ('parts') {
           <div class="row">
             @if (partsSecond().length) {
-              <app-picnic-face [kind]="friends()[0]" />
+              <app-animal-face [kind]="friends()[0]" />
             }
             <app-picnic-food
               class="food small"
@@ -154,7 +154,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
               [gone]="partsGone()"
             />
             @if (partsSecond().length) {
-              <app-picnic-face [kind]="friends()[1]" />
+              <app-animal-face [kind]="friends()[1]" />
             }
           </div>
           <div class="chips">
@@ -196,7 +196,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
               <div class="blanket" [class.lit]="tapped() && side.big">
                 <div class="faces mini">
                   @for (friend of side.friends; track $index) {
-                    <app-picnic-face [kind]="friend" />
+                    <app-animal-face [kind]="friend" />
                   }
                 </div>
                 <app-picnic-food

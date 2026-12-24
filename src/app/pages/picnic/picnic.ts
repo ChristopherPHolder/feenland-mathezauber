@@ -42,7 +42,7 @@ import { equalSizes, frac, Fraction, fractionOfSet } from './fractions';
 import { PicnicCutter } from './picnic-cutter';
 import { PicnicDeal } from './picnic-deal';
 import { DemoCard, PicnicDemo } from './picnic-demo';
-import { PicnicFace } from './picnic-face';
+import { AnimalFace } from '../../shared/animals/animal-face';
 import { PicnicFood } from './picnic-food';
 import { PicnicMeasure } from './picnic-measure';
 import { FoodOnBlanket, PicnicFrame } from './picnic-frame';
@@ -207,7 +207,7 @@ export function segments(
     PicnicCutter,
     PicnicDeal,
     PicnicDemo,
-    PicnicFace,
+    AnimalFace,
     PicnicFood,
     PicnicMeasure,
     PaceChooser,

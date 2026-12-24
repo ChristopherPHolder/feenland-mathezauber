@@ -63,34 +63,43 @@
   color: var(--violet);
 }
 
-/* The lodge's lanterns: one per level, glowing once the level is finished. */
-.lanterns {
-  gap: 8px;
+/* The friends at the lodge: one per level, each with a lantern once the level is finished. */
+.friends {
+  gap: 5px;
 }
-.lantern {
+.friend {
   position: relative;
+  display: grid;
   flex: none;
-  width: 26px;
-  height: 32px;
-  border-radius: 45% 45% 50% 50% / 38% 38% 62% 62%;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   background: #e9e4d8;
-  box-shadow: inset 0 0 0 3px #b9ae97;
 }
-.lantern::before {
-  content: '';
-  position: absolute;
-  left: 30%;
-  right: 30%;
-  top: -4px;
-  height: 6px;
-  border-radius: 2px;
-  background: #6d5a3c;
+.friend app-animal-face {
+  width: 32px;
+  height: 32px;
 }
-.lantern.lit {
-  background: radial-gradient(circle at 50% 55%, #fffbe6 0 22%, var(--glow) 70%);
-  box-shadow:
-    inset 0 0 0 3px #6d5a3c55,
-    0 0 12px var(--glow);
+/* Still on the other bank: only the shape. */
+.friend:not(.is-here) app-animal-face {
+  filter: brightness(0) opacity(0.28);
+}
+.friend.is-next {
+  box-shadow: inset 0 0 0 2px #b9ae97;
+}
+.friend.is-here {
+  background: radial-gradient(circle, #fffbe6 30%, var(--glow));
+  box-shadow: 0 0 10px var(--glow);
+}
+
+/* Where one line has no room for all fourteen: two even rows. */
+@media (max-width: 740px) {
+  .friends {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    justify-items: center;
+  }
 }
 
 .pace {
@@ -415,12 +424,19 @@
   .pace {
     margin-top: 4px;
   }
-  .lanterns {
-    gap: 5px;
+  .friends {
+    gap: 4px;
   }
-  .lanterns .lantern {
-    width: 22px;
-    height: 28px;
+  .intro ui-collection-row {
+    margin-bottom: 10px;
+  }
+  .friends .friend {
+    width: 34px;
+    height: 34px;
+  }
+  .friends app-animal-face {
+    width: 26px;
+    height: 26px;
   }
   .panel.intro {
     padding: 10px 12px 0;

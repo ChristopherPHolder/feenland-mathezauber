@@ -1,6 +1,6 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
-import { pick, randomInt, type Random } from '../../core/random';
+import { pick, randomInt, shuffle, type Random } from '../../core/random';
 
 // ---- Units and rulers ----------------------------------------------------------------------------
 
@@ -181,16 +181,41 @@ export function amountText(parts: readonly Amount[]): string {
  * - `sign`: a sign over the gap names the width, often in other units than the log's ruler.
  * - `rest`: a sign names the whole gap and a labelled piece already lies in it; the child cuts
  *   the rest.
+ * - `body`: hands and fingers (or big steps and hands) lie across it in a row.
  * - `eye`: nothing at all. The child judges by eye and a near miss still fits.
  */
 export type GapTell =
   | { readonly kind: 'ruler'; readonly from: number }
   | { readonly kind: 'sign'; readonly parts: readonly Amount[] }
   | { readonly kind: 'rest'; readonly whole: readonly Amount[]; readonly piece: readonly Amount[] }
+  | { readonly kind: 'body'; readonly parts: readonly BodyPart[] }
   | { readonly kind: 'eye' };
 
+/** What everybody carries along to measure with: a finger, a hand, a big step. */
+export type BodyMeasure = 'finger' | 'hand' | 'step';
+
+export interface BodyPart {
+  readonly measure: BodyMeasure;
+  readonly count: number;
+}
+
+/** About how long one of each is, in millimetres. Benno's are exactly this. */
+export const BODY_MM: Readonly<Record<BodyMeasure, number>> = { finger: 10, hand: 100, step: 1000 };
+
+/** Steps on a ruler for a row of hands and fingers. */
+export function bodySteps(ruler: Ruler, parts: readonly BodyPart[]): number {
+  return parts.reduce((sum, part) => sum + part.count * BODY_MM[part.measure], 0) / ruler.step;
+}
+
+/** One of the logs to pick from: what is written on it, and how long it is. */
+export interface LogChoice {
+  readonly parts: readonly Amount[];
+  /** In steps of the task's ruler; a wrong log may end between two marks. */
+  readonly steps: number;
+}
+
 /** The rule a hint names after a slip. Hints say the rule, never the length. */
-export type Rule = 'read' | 'marks' | 'zero' | 'dm' | 'm' | 'mm' | 'rest' | 'eye';
+export type Rule = 'read' | 'marks' | 'zero' | 'dm' | 'm' | 'mm' | 'rest' | 'hand' | 'step' | 'eye';
 
 export interface Task {
   readonly ruler: RulerId;
@@ -204,6 +229,8 @@ export interface Task {
   /** How many steps off still fits (only by-eye gaps allow any). */
   readonly tolerance: number;
   readonly rule: Rule;
+  /** Logs that are cut already: the child picks the one that fits instead of cutting. */
+  readonly logs?: readonly LogChoice[];
 }
 
 export type Verdict = 'fit' | 'short' | 'long';
@@ -232,6 +259,10 @@ export function slipOf(task: Task, cut: number): Slip {
     const joined = Number(task.tell.parts.map((part) => part.value).join(''));
     if (cut === plain || cut === joined) return 'unit';
   }
+  // Hands counted like fingers: "1 hand 4 fingers" cut at 5.
+  if (task.tell.kind === 'body') {
+    if (cut === task.tell.parts.reduce((sum, part) => sum + part.count, 0)) return 'unit';
+  }
   return null;
 }
 
@@ -244,8 +275,10 @@ export function taskKey(task: Task): string {
         ? `s${amountText(task.tell.parts)}`
         : task.tell.kind === 'rest'
           ? `p${task.placed}`
-          : 'e';
-  return `${task.ruler}:${task.length}:${tell}`;
+          : task.tell.kind === 'body'
+            ? 'b'
+            : 'e';
+  return `${task.ruler}:${task.length}:${tell}${task.logs ? ':pick' : ''}`;
 }
 
 // ---- Making gaps ---------------------------------------------------------------------------------
@@ -409,6 +442,148 @@ function otherUnits(random: Random, index: number): Task {
   }
 }
 
+/** Level 12: hands and fingers across the gap, then big steps and hands. */
+function handsAndFingers(random: Random, index: number): Task {
+  const big = index === 3 || index === 5 || index === GAPS;
+  const id: RulerId = big ? 'tape' : 'cm30';
+  const ruler = RULERS[id];
+  // Never a hand or a step alone: the hint's rule (a hand is about 10 cm) must not be the answer.
+  const small = index === GAPS ? randomInt(random, 7, 9) : randomInt(random, 1, big ? 6 : 8);
+  const parts: BodyPart[] = big
+    ? [
+        { measure: 'step', count: 1 },
+        { measure: 'hand', count: small },
+      ]
+    : [
+        { measure: 'hand', count: randomInt(random, 1, 2) },
+        { measure: 'finger', count: small },
+      ];
+  const length = bodySteps(ruler, parts);
+  return {
+    ruler: id,
+    length,
+    gapAt: placeGap(random, ruler, length),
+    placed: 0,
+    tell: { kind: 'body', parts },
+    tolerance: 0,
+    rule: big ? 'step' : 'hand',
+  };
+}
+
+/** Level 13: the sign speaks in one unit, the piece in the gap in another. Cut the rest. */
+function restInTwoUnits(random: Random, index: number): Task {
+  const long = index === GAPS;
+  const kinds = ['dm', 'mm', 'm'] as const;
+  const rule = kinds[index % kinds.length];
+  const id: RulerId = rule === 'dm' ? 'cm30' : rule === 'mm' ? 'mm50' : 'tape';
+  const ruler = RULERS[id];
+  const [whole, units, piece]: [number, LengthUnit[], LengthUnit[]] =
+    rule === 'dm'
+      ? // "2 dm 3 cm", and 8 cm of it are there.
+        [long ? randomInt(random, 26, 29) : randomInt(random, 14, 24), ['dm', 'cm'], ['cm']]
+      : rule === 'mm'
+        ? // "4 cm", and 13 mm of it are there.
+          [10 * randomInt(random, 3, 5), ['cm'], ['mm']]
+        : // "1 m 50 cm", and 8 dm of it are there.
+          [randomInt(random, 12, 18), ['m', 'cm'], ['dm']];
+  let placed: number;
+  do {
+    placed = randomInt(random, 3, whole - 3);
+    // A rest as long as one of the big unit would be the hint's own number. Whole centimetres
+    // of millimetres would need no thinking in millimetres.
+  } while (
+    whole - placed === 10 ||
+    placed === 10 ||
+    (rule === 'm' && placed > 9) ||
+    (rule === 'mm' && placed % 10 === 0)
+  );
+  return {
+    ruler: id,
+    length: whole - placed,
+    gapAt: placeGap(random, ruler, whole, 0),
+    placed,
+    tell: {
+      kind: 'rest',
+      whole: amountsFor(ruler, whole, units),
+      piece: amountsFor(ruler, placed, piece),
+    },
+    tolerance: 0,
+    rule,
+  };
+}
+
+/** Three logs on the bench. */
+export const LOGS = 3;
+
+const cm = (value: number): Amount => ({ value, unit: 'cm' });
+const mm = (value: number): Amount => ({ value, unit: 'mm' });
+const dm = (value: number): Amount => ({ value, unit: 'dm' });
+const m = (value: number): Amount => ({ value, unit: 'm' });
+
+/** Level 14: three logs, each marked in a unit of its own. Which one fits? */
+function whichLog(random: Random, index: number): Task {
+  const log = (ruler: Ruler, ...parts: Amount[]): LogChoice => ({
+    parts,
+    steps: parts.reduce((sum, part) => sum + part.value * UNIT_MM[part.unit], 0) / ruler.step,
+  });
+  let task: Task;
+  let right: LogChoice[];
+  let wrong: LogChoice[];
+  if (index % 3 === 0) {
+    // "1 dm 4 cm": 140 mm or 14 cm, not 104 mm, not 5 cm.
+    task = signTask(random, 'cm30', twoPart(random, index === GAPS ? 2 : 1), ['dm', 'cm'], 'dm');
+    const ruler = RULERS.cm30;
+    const [tens, ones] = [Math.floor(task.length / 10), task.length % 10];
+    right = [log(ruler, mm(task.length * 10)), log(ruler, cm(task.length))];
+    wrong = [
+      log(ruler, mm(tens * 100 + ones)),
+      log(ruler, cm(tens + ones)),
+      log(ruler, mm(task.length)),
+      log(ruler, dm(tens), mm(ones)),
+    ];
+  } else if (index % 3 === 1) {
+    // "80 mm": 8 cm, not 80 cm (as long as the river is wide), not 8 mm.
+    task = signTask(random, 'cm15', randomInt(random, 3, 13), ['mm'], 'mm');
+    const ruler = RULERS.cm15;
+    right = [log(ruler, cm(task.length))];
+    wrong = [
+      log(ruler, mm(task.length)),
+      log(ruler, cm(task.length + 1)),
+      log(ruler, cm(task.length - 1)),
+      log(ruler, dm(1), cm(task.length)),
+    ];
+  } else {
+    // "1 m 40 cm": 140 cm or 14 dm, not 104 cm, not 14 cm.
+    task = signTask(random, 'tapeM', twoPart(random, 1), ['m', 'cm'], 'm');
+    const ruler = RULERS.tapeM;
+    const tens = task.length % 10;
+    right = [log(ruler, cm(task.length * 10)), log(ruler, dm(task.length))];
+    wrong = [
+      log(ruler, cm(100 + tens)),
+      log(ruler, cm(task.length)),
+      log(ruler, dm(1 + tens)),
+      log(ruler, m(1), cm(tens)),
+    ];
+  }
+  const logs = [pick(random, right)];
+  const spare = wrong.filter(({ steps }) => steps > 0 && steps <= RULERS[task.ruler].span);
+  while (logs.length < LOGS && spare.length) {
+    const [next] = spare.splice(randomInt(random, 0, spare.length - 1), 1);
+    // Two logs of one length could not both be wrong for a reason of their own.
+    if (!logs.some(({ steps }) => steps === next.steps)) logs.push(next);
+  }
+  return { ...task, logs: shuffle(random, logs) };
+}
+
+/** A length whose two digits differ and are not 0, with `tens` in front: 14, never 11 or 20. */
+function twoPart(random: Random, tens: number): number {
+  const ones = pick(
+    random,
+    [2, 3, 4, 5, 6, 7, 8, 9].filter((digit) => digit !== tens),
+  );
+  return tens * 10 + ones;
+}
+
 /** Level 11: everything in turn. */
 function master(random: Random, index: number): Task {
   const makers = [offRuler, decimetres, millimetres, restOfGap, metres, countMarks, otherUnits];
@@ -419,7 +594,16 @@ function master(random: Random, index: number): Task {
 // ---- Levels --------------------------------------------------------------------------------------
 
 /** The film a level shows on its card and behind "?". */
-export type DemoKind = 'read' | 'marks' | 'zero' | 'sign' | 'fine' | 'rest' | 'eye';
+export type DemoKind =
+  | 'read'
+  | 'marks'
+  | 'zero'
+  | 'sign'
+  | 'fine'
+  | 'rest'
+  | 'eye'
+  | 'body'
+  | 'pick';
 
 export interface BridgeStage {
   readonly stage: number;
@@ -474,6 +658,14 @@ export const bridgeStages: readonly BridgeStage[] = [
     make: decimetres,
   },
   {
+    stage: 12,
+    group: 'bridgeUnits',
+    example: '10 + 4 = 14 cm',
+    masteryStars: 2,
+    demo: 'body',
+    make: handsAndFingers,
+  },
+  {
     stage: 6,
     group: 'bridgeUnits',
     example: '1 m 30 cm = 130 cm',
@@ -497,6 +689,14 @@ export const bridgeStages: readonly BridgeStage[] = [
     demo: 'rest',
     make: restOfGap,
   },
+  {
+    stage: 13,
+    group: 'bridgeBuild',
+    example: '2 dm = 8 cm + □',
+    masteryStars: 2,
+    demo: 'rest',
+    make: restInTwoUnits,
+  },
   { stage: 9, group: 'bridgeBuild', example: '≈ 8 cm', masteryStars: 2, demo: 'eye', make: byEye },
   {
     stage: 10,
@@ -505,6 +705,14 @@ export const bridgeStages: readonly BridgeStage[] = [
     masteryStars: 3,
     demo: 'sign',
     make: otherUnits,
+  },
+  {
+    stage: 14,
+    group: 'bridgeBuild',
+    example: '1 dm 4 cm = 140 mm',
+    masteryStars: 3,
+    demo: 'pick',
+    make: whichLog,
   },
   {
     stage: 11,
@@ -556,6 +764,8 @@ export function createRound(stage: BridgeStage, random: Random = Math.random): T
  * already fit (a by-eye gap takes a near miss too), so no gap is mended without moving the mark.
  */
 export function startCut(task: Task): number {
+  // Nothing to cut: Benno waits at the end of the bench.
+  if (task.logs) return 0;
   const span = RULERS[task.ruler].span;
   let cut = Math.round(span / 2);
   while (cut < span && judge(task, cut) === 'fit') cut++;
@@ -571,6 +781,7 @@ export const MAX_COMEBACKS = 2;
 /** Two gaps of one kind: the same ruler, the same rule and the same way of telling the width. */
 export function sameKind(a: Task, b: Task): boolean {
   if (a.ruler !== b.ruler || a.rule !== b.rule || a.tell.kind !== b.tell.kind) return false;
+  if (!a.logs !== !b.logs) return false;
   if (a.tell.kind === 'ruler' && b.tell.kind === 'ruler')
     return a.tell.from > 0 === b.tell.from > 0;
   return true;
@@ -655,6 +866,8 @@ const PACE_SHARE: Readonly<Record<Rule, number>> = {
   m: 1,
   mm: 1.25,
   rest: 1,
+  hand: 1,
+  step: 1,
   eye: 0.8,
 };
 
