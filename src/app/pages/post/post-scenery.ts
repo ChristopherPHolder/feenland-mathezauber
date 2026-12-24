@@ -413,7 +413,7 @@ export function buildChevron(kit: Kit, color = '#ffffff', key = 'chevron'): Mesh
 /** The field a letter goes to: the whole lawn lights up. */
 export function buildGoal(kit: Kit): Mesh {
   return kit.bake('goal', () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     const flat = [-Math.PI / 2, 0, 0] as const;
     p.slab('#f08a00', roundedSquare(TILE - 0.16, 0.34), 0.05, [0, 0, 0], flat, 0.02);
     p.slab('#ffd91f', roundedSquare(TILE - 0.36, 0.26), 0.05, [0, 0.022, 0], flat, 0.02);
@@ -423,7 +423,7 @@ export function buildGoal(kit: Kit): Mesh {
 /** A big red arrow pointing down at a roof, its tip at the origin. */
 export function buildPointer(kit: Kit): Mesh {
   const mesh = kit.bake('pointer', () => {
-    const p = new PostParts(kit);
+    const p = new SoftParts(kit);
     const outline = (grow: number): [number, number][] => [
       [0, -grow * 1.4],
       [0.4 + grow, 0.38],
