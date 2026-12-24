@@ -1,3 +1,4 @@
+import type { AnimalKind } from '../../shared/animals/animals';
 import type { Verdict } from './bridge-levels';
 
 /**
@@ -28,6 +29,8 @@ export interface BridgeFrame {
   readonly attempt: { readonly piece: number; readonly verdict: Verdict } | null;
   /** A sign names the gap's width: its signpost stands in the river under the open gap. */
   readonly signpost: boolean;
+  /** Who leads the friends over the bridge on this level. */
+  readonly friend: AnimalKind;
   /** The gap is mended: the friends walk over it. */
   readonly mended: boolean;
   /** Three first-try cuts in a row: Benno's teeth and the next log glow gold. */
@@ -80,4 +83,7 @@ export const LANTERN_COLORS: readonly string[] = [
   '#b5e48c',
   '#ffe66d',
   '#fff1c1',
+  '#f4a7d3',
+  '#9be7ff',
+  '#e2c290',
 ];

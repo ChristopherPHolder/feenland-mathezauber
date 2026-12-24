@@ -6,7 +6,17 @@ import { BridgeDemo, demoSet, demoSteps, STAGE } from './bridge-demo';
 import { type BridgeDemoKey, bridgeDemoText, bridgeDemoTranslations } from './bridge-demo-text';
 import type { DemoKind } from './bridge-levels';
 
-const KINDS: readonly DemoKind[] = ['read', 'marks', 'zero', 'sign', 'fine', 'rest', 'eye'];
+const KINDS: readonly DemoKind[] = [
+  'read',
+  'marks',
+  'zero',
+  'sign',
+  'fine',
+  'rest',
+  'eye',
+  'body',
+  'pick',
+];
 const LOCALES = ['en', 'de', 'es', 'fr'] as const;
 
 /** Words a child reads: every run of characters with a letter or a digit in it. */
@@ -26,12 +36,14 @@ describe('the pictures of the bridge films', () => {
     // Nobody walks over an open gap.
     for (const step of steps.slice(0, -1)) expect(step.cross).toBe(false);
     // The finger taps Chomp before the piece flies.
-    const tapped = steps.findIndex((step) => step.finger === 'chomp');
+    const tap = set.logs ? 'pick' : 'chomp';
+    const tapped = steps.findIndex((step) => step.finger === tap);
     expect(tapped).toBeGreaterThan(0);
     expect(tapped).toBeLessThanOrEqual(steps.findIndex((step) => step.piece !== 'log'));
     for (const step of steps) {
       expect(step.ms).toBeGreaterThanOrEqual(1200);
-      expect(step.cut).toBeGreaterThan(0);
+      // Where there are logs to pick from, nothing is cut before one is picked.
+      if (!set.logs) expect(step.cut).toBeGreaterThan(0);
       expect(step.cut).toBeLessThanOrEqual(set.ruler.span);
     }
   });

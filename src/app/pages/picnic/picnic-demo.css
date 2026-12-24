@@ -24,11 +24,11 @@
   display: flex;
   gap: 4px;
 }
-.faces app-picnic-face {
+.faces app-animal-face {
   width: 28px;
   height: 28px;
 }
-.faces.mini app-picnic-face {
+.faces.mini app-animal-face {
   width: 16px;
   height: 16px;
 }

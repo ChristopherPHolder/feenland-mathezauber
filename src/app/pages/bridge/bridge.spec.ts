@@ -109,6 +109,10 @@ function chompAt(fixture: ComponentFixture<Bridge>, steps: number) {
 }
 
 /** Mends whatever gap is up, right first time, and goes on to the next. */
+function press(fixture: ComponentFixture<Bridge>, key: string) {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  fixture.detectChanges();
+}
 function solve(fixture: ComponentFixture<Bridge>) {
   chompAt(fixture, task(fixture).length);
 }
@@ -166,6 +170,26 @@ const rest: Task = {
   tolerance: 0,
   rule: 'rest',
 };
+const whichLog: Task = {
+  ...fourteen,
+  logs: [
+    { parts: [{ value: 140, unit: 'mm' }], steps: 14 },
+    { parts: [{ value: 104, unit: 'mm' }], steps: 10.4 },
+    { parts: [{ value: 5, unit: 'cm' }], steps: 5 },
+  ],
+};
+const handAndFingers: Task = {
+  ...fourteen,
+  length: 13,
+  tell: {
+    kind: 'body',
+    parts: [
+      { measure: 'hand', count: 1 },
+      { measure: 'finger', count: 3 },
+    ],
+  },
+  rule: 'hand',
+};
 const byEye: Task = {
   ruler: 'cm15',
   length: 5,
@@ -187,14 +211,14 @@ describe('Beaver Bridge', () => {
     localStorage.clear();
   });
 
-  it('opens on the level card with the film, the lanterns and the timer choice, timer off', () => {
+  it('opens on the level card with the film, the friends and the timer choice, timer off', () => {
     const fixture = setup('bridge-3');
     const page = el(fixture);
-    expect(page.querySelectorAll('.ui-level')).toHaveLength(11);
+    expect(page.querySelectorAll('.ui-level')).toHaveLength(14);
     expect(page.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('3');
     expect(page.querySelector('app-bridge-demo')).not.toBeNull();
-    expect(page.querySelectorAll('.lantern')).toHaveLength(11);
-    expect(page.querySelectorAll('.lantern.lit')).toHaveLength(0);
+    expect(page.querySelectorAll('.friend')).toHaveLength(14);
+    expect(page.querySelectorAll('.friend.is-here')).toHaveLength(0);
     const paces = [...page.querySelectorAll<HTMLInputElement>('.ui-pace-card input')];
     expect(paces).toHaveLength(4);
     expect(paces.findIndex((input) => input.checked)).toBe(0);
@@ -232,6 +256,63 @@ describe('Beaver Bridge', () => {
     expect(round(fixture).score).toBe(20);
     // The gap's ruler waits while the hedgehogs cross.
     expect(el(fixture).querySelector('.gap-ruler')!.classList).toContain('is-away');
+  });
+
+  it('gives logs to pick from: a wrong one is struck out, the right one mends the gap', () => {
+    const fixture = setup('bridge-14');
+    const choices = () => [...el(fixture).querySelectorAll<HTMLButtonElement>('.pick-log')];
+    start(fixture);
+    useTask(fixture, whichLog);
+    expect(status(fixture)).toBe(en.askLogs);
+    expect(choices()).toHaveLength(3);
+    // Nothing to cut here: no mark, no Chomp, no − and +.
+    expect(el(fixture).querySelector('.chomp')).toBeNull();
+    expect(el(fixture).querySelector('.nudge')).toBeNull();
+    press(fixture, '2');
+    expect(internals(fixture).frame()).toMatchObject({ attempt: { piece: 10.4 }, cuts: 1 });
+    step(fixture, LAND);
+    step(fixture, DROP);
+    expect(internals(fixture).frame()).toMatchObject({ mended: false, misses: 1 });
+    expect(choices().map((button) => button.disabled)).toEqual([false, true, false]);
+    // The struck log cannot be picked again, by a tap or by its key.
+    press(fixture, '2');
+    expect(internals(fixture).frame().cuts).toBe(1);
+    choices()[0].click();
+    fixture.detectChanges();
+    step(fixture, LAND);
+    expect(internals(fixture).frame()).toMatchObject({ mended: true, fits: 1 });
+    expect(round(fixture).score).toBe(10);
+  });
+
+  it('lays hands and fingers across the gap and reads them out', () => {
+    const fixture = setup('bridge-12');
+    start(fixture);
+    useTask(fixture, handAndFingers);
+    expect(status(fixture)).toBe(en.askBody);
+    expect(el(fixture).querySelectorAll('app-bridge-body .unit')).toHaveLength(4);
+    const spoken = el(fixture).querySelector('.play')?.textContent ?? el(fixture).textContent!;
+    expect(spoken).toContain('1 hand');
+    expect(spoken).toContain('3 fingers');
+    // How long a hand is comes only as help, never the length of the gap.
+    expect(hint(fixture)).toBe('');
+    chompAt(fixture, 4);
+    expect(hint(fixture)).toContain(en.helpHand);
+    step(fixture, DROP);
+    chompAt(fixture, 13);
+    expect(internals(fixture).frame().mended).toBe(true);
+  });
+
+  it('brings the friend of the level, and keeps who came at the lodge', () => {
+    TestBed.inject(BridgeScores).finish('bridge-3', 50);
+    TestBed.inject(BridgeScores).finish('bridge-14', 50);
+    TestBed.resetTestingModule();
+    const fixture = setup('bridge-9');
+    const friends = [...el(fixture).querySelectorAll('.friend')];
+    expect(friends.filter((friend) => friend.matches('.is-here'))).toHaveLength(2);
+    expect(friends.filter((friend) => friend.matches('.is-next'))).toHaveLength(1);
+    expect(el(fixture).textContent).toContain('Frog');
+    start(fixture);
+    expect(internals(fixture).frame().friend).toBe('owl');
   });
 
   it('will not chomp a log of no length', () => {
@@ -468,7 +549,9 @@ describe('Beaver Bridge', () => {
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
     expect(TestBed.inject(BridgeScores).lit()[4]).toBe(true);
     expect(rounds()).toEqual([{ levelId: 'bridge-5', stars: 3, correct: 7, mistakes: 0 }]);
-    expect(page.querySelector('.lantern-line')!.textContent).toContain(en.lanternAdded);
+    expect(page.querySelector('.lantern-line')!.textContent).toContain(
+      en.friendCame.replace('{name}', 'Duck'),
+    );
     expect(page.querySelector('app-level-winnings')).not.toBeNull();
     expect(page.querySelector('.new-best')).not.toBeNull();
     expect(sounds).toHaveBeenCalledWith('finale');

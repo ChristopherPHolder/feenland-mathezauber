@@ -23,6 +23,9 @@ import {
 } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seeded, type Random } from '../../core/random';
+import type { AnimalKind } from '../../shared/animals/animals';
+import { Critter } from '../../shared/three/animals/critter';
+import { disposeTree } from '../../shared/three/stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { LANTERN_COLORS } from './bridge-frame';
 import { BENCH_TOP, DECK, LOG, PIECE } from './bridge-layout';
@@ -709,12 +712,51 @@ export class Benno {
 
 // ---- Hedgehogs -----------------------------------------------------------------------------------
 
+/** A big leaf for an umbrella. */
+function leafUmbrella(kit: Kit): Mesh {
+  return kit.bake('leaf-umbrella', () => {
+    const group = new Group();
+    const green = kit.mat('#6fbf5a');
+    group.add(kit.rod(kit.mat('#5c9a48'), new Vector3(0, 0, 0), new Vector3(0.02, 0.62, 0), 0.02));
+    const blade = new Mesh(
+      sculpt(
+        (p) => {
+          // A broad leaf with a point, drooping at its rim.
+          const rim = p.x * p.x + p.z * p.z;
+          p.y = 0.62 - rim * 0.16 + p.y * 0.02;
+          p.x *= 0.52 * (1 + 0.15 * Math.max(0, p.x));
+          p.z *= 0.42;
+        },
+        16,
+        10,
+      ),
+      green,
+    );
+    group.add(
+      blade,
+      kit.rod(kit.mat('#8fd37a'), new Vector3(-0.45, 0.5, 0), new Vector3(0.52, 0.49, 0), 0.012),
+    );
+    return group;
+  });
+}
+
+/** Somebody who walks over the bridge. */
+export interface Walker {
+  readonly root: Group;
+  readonly size: number;
+  readonly umbrella: Group;
+  /** Its walk cycle, in radians. */
+  phase: number;
+  /** Legs and body for this frame: `walk` 0 (standing) to 1, `hop` in its own units. */
+  pose(walk: number, hop: number, sway: number): void;
+}
+
 /**
  * A hedgehog walking to the right (+x), its feet at the root: a pointed snout with a black
  * nose, a soft pale face and belly, and a coat of spines swept back. The feet are their own
  * meshes so it can patter.
  */
-export class Hedgehog {
+export class Hedgehog implements Walker {
   readonly root = new Group();
   readonly body: Mesh;
   readonly feet: Mesh[] = [];
@@ -821,32 +863,7 @@ export class Hedgehog {
       this.feet.push(mesh);
     }
     // A leaf for an umbrella, held up when it rains.
-    const leaf = kit.bake('leaf-umbrella', () => {
-      const group = new Group();
-      const green = kit.mat('#6fbf5a');
-      group.add(
-        kit.rod(kit.mat('#5c9a48'), new Vector3(0, 0, 0), new Vector3(0.02, 0.62, 0), 0.02),
-      );
-      const blade = new Mesh(
-        sculpt(
-          (p) => {
-            // A broad leaf with a point, drooping at its rim.
-            const rim = p.x * p.x + p.z * p.z;
-            p.y = 0.62 - rim * 0.16 + p.y * 0.02;
-            p.x *= 0.52 * (1 + 0.15 * Math.max(0, p.x));
-            p.z *= 0.42;
-          },
-          16,
-          10,
-        ),
-        green,
-      );
-      group.add(
-        blade,
-        kit.rod(kit.mat('#8fd37a'), new Vector3(-0.45, 0.5, 0), new Vector3(0.52, 0.49, 0), 0.012),
-      );
-      return group;
-    });
+    const leaf = leafUmbrella(kit);
     this.umbrella.add(leaf);
     this.umbrella.position.set(0.12, 0.5, 0);
     this.umbrella.scale.setScalar(0.001);
@@ -875,6 +892,50 @@ export class Hedgehog {
           walk;
     });
     this.umbrella.position.y = 0.5 + hop;
+  }
+}
+
+/**
+ * The friend who leads the way on a level: one of the toy animals of the picnic, turned half to
+ * the far bank and half to the child. It waddles, blinks, and hops with the others.
+ */
+export class Guest implements Walker {
+  readonly root = new Group();
+  readonly size = 0.62;
+  readonly umbrella = new Group();
+  phase = 0;
+  private readonly body = new Group();
+  private readonly critter: Critter;
+
+  constructor(
+    kit: Kit,
+    readonly kind: AnimalKind,
+  ) {
+    this.critter = new Critter(kind);
+    this.critter.root.rotation.y = 0.85;
+    this.body.add(this.critter.root);
+    this.umbrella.add(leafUmbrella(kit));
+    this.umbrella.position.set(0.3, 0.95, 0);
+    this.umbrella.scale.setScalar(0.001);
+    this.umbrella.visible = false;
+    this.root.add(this.body, this.umbrella);
+  }
+
+  pose(walk: number, hop: number, sway: number) {
+    this.body.position.y = hop + Math.abs(Math.cos(this.phase * 0.5)) * 0.1 * walk;
+    this.body.rotation.z = Math.sin(this.phase * 0.5) * 0.11 * walk + sway;
+    this.umbrella.position.y = 0.95 + hop;
+  }
+
+  /** Frees what is its own; the leaf belongs to the kit. */
+  dispose() {
+    this.root.removeFromParent();
+    disposeTree(this.critter.root);
+  }
+
+  /** Blinks and looks about; with calm motion it only blinks. */
+  live(t: number, calm: boolean) {
+    this.critter.update(t, { calm, munchAt: -10, frownAt: -10, dancing: false });
   }
 }
 

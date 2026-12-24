@@ -318,6 +318,8 @@ export const bookLinks: readonly BookLink[] = [
   link(11, '200', 'bridge-8'),
   // Judging a length by eye before measuring it, like the body measures.
   link(11, '201–202', 'bridge-9'),
+  // The body measures themselves: a hand is about 10 cm, a finger 1 cm, a big step 1 m.
+  link(11, '201–202', 'bridge-12'),
   // How many corners and edges has a cuboid, a cube, a pyramid?
   link(11, '57, 202', 'glass-17'),
   // Riddles about solids: "Ich habe 6 Flächen …"

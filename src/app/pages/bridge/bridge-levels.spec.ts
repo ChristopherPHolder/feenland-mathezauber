@@ -3,6 +3,7 @@ import { seeded } from '../../core/random';
 import {
   amountsFor,
   amountText,
+  bodySteps,
   bridgeLevels,
   bridgePosition,
   bridgeStage,
@@ -13,6 +14,7 @@ import {
   GAPS,
   isMastered,
   judge,
+  LOGS,
   MAX_COMEBACKS,
   mendPoints,
   parseBridgePace,
@@ -168,16 +170,17 @@ describe('bridge verdicts', () => {
 });
 
 describe('bridge levels', () => {
-  it('lists eleven levels for the catalog', () => {
-    expect(TOTAL_STAGES).toBe(11);
+  it('lists fourteen levels for the catalog, the master builder last', () => {
+    expect(TOTAL_STAGES).toBe(14);
     expect(bridgeLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 11 }, (_, index) => `bridge-${index + 1}`),
+      [1, 2, 3, 4, 5, 12, 6, 7, 8, 13, 9, 10, 14, 11].map((stage) => `bridge-${stage}`),
     );
     expect(bridgeLevels.every((level) => level.format === 'bridge' && !!level.group)).toBe(true);
     expect(bridgeStage('bridge-4')?.stage).toBe(4);
-    expect(bridgeStage('bridge-12')).toBeUndefined();
+    expect(bridgeStage('bridge-15')).toBeUndefined();
     expect(bridgeStage('scales-1')).toBeUndefined();
-    expect(bridgePosition(bridgeStages[10])).toBe(11);
+    expect(bridgePosition(bridgeStage('bridge-11')!)).toBe(14);
+    expect(bridgePosition(bridgeStage('bridge-12')!)).toBe(6);
   });
 
   it.each(bridgeStages.map((stage) => [stage.stage, stage] as const))(
@@ -212,6 +215,8 @@ describe('bridge levels', () => {
             expect(stepsFor(ruler, task.tell.piece)).toBe(task.placed);
             expect(task.placed).toBeGreaterThan(0);
           } else expect(task.placed).toBe(0);
+          if (task.tell.kind === 'body')
+            expect(bodySteps(ruler, task.tell.parts)).toBe(task.length);
           expect(task.tolerance).toBe(task.tell.kind === 'eye' ? 1 : 0);
         }
       }
@@ -244,6 +249,77 @@ describe('bridge levels', () => {
         Math.max(...tasks.slice(0, GAPS).map((task) => task.length)),
       );
     }
+  });
+});
+
+describe('hands, two units and logs to pick from', () => {
+  const rounds = (id: string, count = 200) => {
+    const random = seeded(614);
+    return Array.from({ length: count }, () => createRound(bridgeStage(id)!, random)).flat();
+  };
+
+  it('lays hands and fingers across the gap, and never a hand or a step alone', () => {
+    const tasks = rounds('bridge-12');
+    expect(new Set(tasks.map(({ rule }) => rule))).toEqual(new Set(['hand', 'step']));
+    for (const task of tasks) {
+      const parts = task.tell.kind === 'body' ? task.tell.parts : [];
+      expect(parts).toHaveLength(2);
+      expect(parts.every(({ count }) => count > 0)).toBe(true);
+      expect(task.length % 10).not.toBe(0);
+    }
+  });
+
+  it('knows a hand counted like a finger', () => {
+    const task = ruled({
+      ruler: 'cm30',
+      length: 14,
+      tell: {
+        kind: 'body',
+        parts: [
+          { measure: 'hand', count: 1 },
+          { measure: 'finger', count: 4 },
+        ],
+      },
+      rule: 'hand',
+    });
+    expect(slipOf(task, 5)).toBe('unit');
+    expect(slipOf(task, 13)).toBeNull();
+  });
+
+  it('writes the gap and the piece in it in two units, and never asks for the hint’s number', () => {
+    const tasks = rounds('bridge-13');
+    expect(new Set(tasks.map(({ ruler }) => ruler))).toEqual(new Set(['cm30', 'mm50', 'tape']));
+    for (const task of tasks) {
+      if (task.tell.kind !== 'rest') throw new Error('not a rest');
+      const [piece] = task.tell.piece;
+      expect(task.tell.piece).toHaveLength(1);
+      expect(task.tell.whole[0].unit).not.toBe(piece.unit);
+      expect(task.length).not.toBe(10);
+      expect(slipOf(task, task.placed + task.length)).toBe('whole');
+    }
+  });
+
+  it('offers three logs of three lengths, one of which fits, in another unit than the sign', () => {
+    const tasks = rounds('bridge-14');
+    const places = [0, 0, 0];
+    for (const task of tasks) {
+      const logs = task.logs!;
+      expect(logs).toHaveLength(LOGS);
+      expect(new Set(logs.map(({ steps }) => steps)).size).toBe(LOGS);
+      const fits = logs.filter(({ steps }) => judge(task, steps) === 'fit');
+      expect(fits).toHaveLength(1);
+      places[logs.indexOf(fits[0])]++;
+      for (const { steps, parts } of logs) {
+        expect(steps).toBeGreaterThan(0);
+        expect(steps).toBeLessThanOrEqual(RULERS[task.ruler].span);
+        const mm = parts.reduce((sum, part) => sum + part.value * UNIT_MM[part.unit], 0);
+        expect(steps * RULERS[task.ruler].step).toBeCloseTo(mm);
+      }
+      if (task.tell.kind !== 'sign') throw new Error('not a sign');
+      expect(amountText(fits[0].parts)).not.toBe(amountText(task.tell.parts));
+    }
+    // The right log lies in no favourite place.
+    for (const place of places) expect(place).toBeGreaterThan(tasks.length / 4);
   });
 });
 
@@ -347,7 +423,7 @@ describe('bridge points and stars', () => {
     expect(roundStars(4)).toBe(2);
     expect(roundStars(3)).toBe(1);
     expect(isMastered(bridgeStages[0], 2)).toBe(true);
-    expect(isMastered(bridgeStages[10], 2)).toBe(false);
+    expect(isMastered(bridgeStage('bridge-11')!, 2)).toBe(false);
   });
 
   it('has no timer unless one is chosen, and gives fine marks more time', () => {

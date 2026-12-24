@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { PicnicFace } from './picnic-face';
+import { AnimalFace } from '../../shared/animals/animal-face';
 import type { FriendKind } from './picnic-friends';
 
 /** Berries on a plate sit in rows of five, so a plate is easy to count by fives. */
@@ -12,7 +12,7 @@ const ROW = 5;
  */
 @Component({
   selector: 'app-picnic-deal',
-  imports: [PicnicFace],
+  imports: [AnimalFace],
   host: { '[style.--plates]': 'plates().length' },
   template: `
     <div class="basket" role="img" [attr.aria-label]="basketLabel()">
@@ -37,7 +37,7 @@ const ROW = 5;
               <circle cx="16" cy="9" r="2.5" />
             </svg>
           } @else {
-            <app-picnic-face [kind]="guests()[$index]" />
+            <app-animal-face [kind]="guests()[$index]" />
           }
           <svg class="dish" viewBox="0 0 60 60" aria-hidden="true">
             <circle class="rim" cx="30" cy="30" r="28" />

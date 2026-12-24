@@ -292,6 +292,26 @@
   translate: 0 2px;
   box-shadow: 0 0 0 3px var(--sun);
 }
+.pick {
+  left: 304px;
+  width: 88px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #76491f;
+  border-radius: 12px;
+  background: #fbe9bd;
+  color: #2e1d05;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pick.pressed {
+  box-shadow: 0 0 0 3px var(--sun);
+}
+.body-row {
+  top: 14px;
+}
 .finger {
   left: 0;
   top: 0;

@@ -35,6 +35,14 @@ const en = {
   capNoRuler: 'No ruler on this gap.',
   capPicture: 'Picture it on the log.',
   capClose: 'Close enough still fits!',
+  capHands: 'How many hands wide?',
+  capHand: 'One hand: about 10 cm.',
+  capFingers: 'Then three fingers more.',
+  capPick: 'Tap the log that fits.',
+  summaryBody:
+    'A short film: one hand and three fingers lie across a gap in the bridge. A hand is about 10 cm wide and a finger about 1 cm. The cut mark on the log slides to 10 for the hand and three centimetres further for the fingers, and a finger taps Chomp. The piece fits and the hedgehogs walk across.',
+  summaryPick:
+    'A short film: a sign over the gap says 1 dm 3 cm, and three logs lie ready with their lengths: 4 cm, 103 mm and 130 mm. The first decimetre lights up on the ruler, then three centimetres more. A finger taps the log of 130 mm. It fits and the hedgehogs walk across.',
   summaryRead:
     'A short film: a ruler lies across a gap in the bridge from 0 and the gap ends at 6. A finger slides the cut mark on the log to 6 and taps Chomp. Benno the beaver gnaws the log through, the piece flies into the gap and fits, and the hedgehogs walk across.',
   summaryMarks:
@@ -83,6 +91,14 @@ const de: Text = {
   capNoRuler: 'Kein Lineal an der Lücke.',
   capPicture: 'Leg sie an den Stamm.',
   capClose: 'Fast genau passt auch!',
+  capHands: 'Wie viele Hände breit?',
+  capHand: 'Eine Hand: etwa 10 cm.',
+  capFingers: 'Dann noch drei Finger.',
+  capPick: 'Tippe den passenden Stamm an.',
+  summaryBody:
+    'Ein kurzer Film: Eine Hand und drei Finger liegen über einer Lücke in der Brücke. Eine Hand ist etwa 10 cm breit, ein Finger etwa 1 cm. Die Schnittmarke am Stamm gleitet für die Hand auf 10 und für die Finger drei Zentimeter weiter, und ein Finger tippt auf Nagen. Das Stück passt und die Igel laufen hinüber.',
+  summaryPick:
+    'Ein kurzer Film: Auf einem Schild über der Lücke steht 1 dm 3 cm, und drei Stämme liegen mit ihrer Länge bereit: 4 cm, 103 mm und 130 mm. Am Lineal leuchtet der erste Dezimeter, dann noch drei Zentimeter. Ein Finger tippt auf den Stamm mit 130 mm. Er passt und die Igel laufen hinüber.',
   summaryRead:
     'Ein kurzer Film: Ein Lineal liegt ab 0 über einer Lücke in der Brücke, die Lücke endet bei 6. Ein Finger schiebt die Schnittmarke am Stamm auf 6 und tippt auf Nagen. Biber Benno nagt den Stamm durch, das Stück fliegt in die Lücke und passt, und die Igel laufen hinüber.',
   summaryMarks:
@@ -128,6 +144,14 @@ const es: Text = {
   capNoRuler: 'Este hueco no tiene regla.',
   capPicture: 'Imagínalo sobre el tronco.',
   capClose: '¡Casi justo también encaja!',
+  capHands: '¿Cuántas manos de ancho?',
+  capHand: 'Una mano: unos 10 cm.',
+  capFingers: 'Y tres dedos más.',
+  capPick: 'Toca el tronco que encaja.',
+  summaryBody:
+    'Una película corta: una mano y tres dedos cubren un hueco del puente. Una mano mide unos 10 cm de ancho y un dedo, más o menos 1 cm. La marca de corte del tronco se desliza hasta 10 por la mano y tres centímetros más por los dedos, y un dedo toca «A roer». El trozo encaja y los erizos cruzan.',
+  summaryPick:
+    'Una película corta: un cartel sobre el hueco dice 1 dm 3 cm, y hay tres troncos listos con su medida: 4 cm, 103 mm y 130 mm. En la regla se ilumina el primer decímetro y luego tres centímetros más. Un dedo toca el tronco de 130 mm. Encaja y los erizos cruzan.',
   summaryRead:
     'Una película corta: una regla cruza un hueco del puente desde el 0 y el hueco acaba en 6. Un dedo desliza la marca de corte del tronco hasta 6 y toca «A roer». El castor Benno roe el tronco, el trozo vuela al hueco y encaja, y los erizos cruzan.',
   summaryMarks:
@@ -173,6 +197,14 @@ const fr: Text = {
   capNoRuler: 'Pas de règle ici.',
   capPicture: 'Imagine-le sur le tronc.',
   capClose: 'Presque juste, ça rentre !',
+  capHands: 'Combien de mains de large ?',
+  capHand: 'Une main : environ 10 cm.',
+  capFingers: 'Puis trois doigts de plus.',
+  capPick: 'Touche le bon tronc.',
+  summaryBody:
+    'Un petit film : une main et trois doigts couvrent un trou du pont. Une main mesure environ 10 cm de large et un doigt environ 1 cm. La marque de coupe du tronc glisse jusqu’à 10 pour la main, puis trois centimètres plus loin pour les doigts, et un doigt touche « Ronge ! ». Le morceau rentre et les hérissons traversent.',
+  summaryPick:
+    'Un petit film : un panneau au-dessus du trou dit 1 dm 3 cm, et trois troncs sont prêts avec leur longueur : 4 cm, 103 mm et 130 mm. Sur la règle, le premier décimètre s’allume, puis trois centimètres de plus. Un doigt touche le tronc de 130 mm. Il rentre et les hérissons traversent.',
   summaryRead:
     'Un petit film : une règle est posée sur un trou du pont à partir de 0 et le trou finit à 6. Un doigt glisse la marque de coupe du tronc jusqu’à 6 et touche « Ronge ! ». Benno le castor ronge le tronc, le morceau vole dans le trou et rentre, et les hérissons traversent.',
   summaryMarks:

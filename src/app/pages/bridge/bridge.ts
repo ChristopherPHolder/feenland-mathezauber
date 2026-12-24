@@ -27,12 +27,15 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { saved } from '../../core/saved';
+import { ANIMAL_NAMES } from '../../shared/animals/animal-names';
+import { AnimalFace } from '../../shared/animals/animal-face';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { BridgeBody } from './bridge-body';
 import { BridgeCut } from './bridge-cut';
 import { BridgeDemo } from './bridge-demo';
 import {
@@ -45,6 +48,7 @@ import {
   SCROLL_SECONDS,
   SHOW_MISS_SECONDS,
 } from './bridge-frame';
+import { BRIDGE_FRIENDS, bridgeFriend } from './bridge-friends';
 import { GUIDE_KEY, GUIDED_GAPS, IDLE_GUIDE } from './bridge-guide';
 import { overlayFor, rulerHeight, signHeight } from './bridge-layout';
 import {
@@ -54,6 +58,7 @@ import {
   bridgePosition,
   bridgeStage,
   bridgeStages,
+  BodyPart,
   BridgePace,
   cloudSeconds,
   createRound,
@@ -61,6 +66,7 @@ import {
   isMastered,
   judge,
   LengthUnit,
+  LogChoice,
   mendPoints,
   parseBridgePace,
   roundStars,
@@ -99,6 +105,8 @@ interface Round {
   readonly cut: number;
   /** The child moved the mark since the last log came, so Chomp may hop. */
   readonly moved: boolean;
+  /** Logs already tried on this gap, where the child picks one. */
+  readonly struck: readonly number[];
   /** Pieces that did not fit this gap. */
   readonly slips: number;
   /** The piece on its way, or lying where it landed. */
@@ -130,6 +138,8 @@ const ADVANCE_PAUSE = 1600;
 const BANNER_TIME = 2600;
 /** The band speeds up for the cloud's last seconds (at most its last third). */
 const HURRY_SECONDS = 5;
+/** What the child uses first on a fresh log. */
+const FIRST_CONTROL = 'app-bridge-cut input, .chomp, .pick-log';
 /** The sign stays this far inside the scene's edges, in pixels. */
 const SIGN_MARGIN = 62;
 const NO_COUNTERS: Counters = { cuts: 0, fits: 0, misses: 0 };
@@ -156,12 +166,14 @@ function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
     BridgeDemo,
     BridgeRuler,
     BridgeCut,
+    BridgeBody,
+    AnimalFace,
     PaceChooser,
     PlayBar,
   ],
   providers: [GameMusic, BridgeSounds],
   templateUrl: './bridge.html',
-  styleUrls: ['./bridge.css', './bridge-play.css', './bridge-play-motion.css'],
+  styleUrls: ['./bridge.css', './bridge-play.css', './bridge-play-motion.css', './bridge-logs.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -265,7 +277,18 @@ export class Bridge {
   /** Chomp is open: a log lies ready and the mark is not at its very start. */
   protected readonly canChomp = computed(() => {
     const round = this.round();
-    return !round.busy && !round.mended && round.cut > 0;
+    return !round.busy && !round.mended && round.cut > 0 && !this.logs();
+  });
+  /** The logs to pick from, where there is nothing to cut. */
+  protected readonly logs = computed(() => {
+    const { logs } = this.task();
+    if (!logs) return null;
+    const { struck } = this.round();
+    return logs.map((log) => ({
+      log,
+      text: amountText(log.parts),
+      struck: struck.includes(log.steps),
+    }));
   });
   protected readonly locked = computed(() => this.round().busy || this.round().mended);
 
@@ -276,6 +299,7 @@ export class Bridge {
     const round = this.round();
     if (round.mended) return 'next';
     if (round.busy) return null;
+    if (this.logs()) return 'logs';
     return round.moved ? 'chomp' : 'cut';
   });
 
@@ -377,6 +401,24 @@ export class Bridge {
       top: overlay.sign.y - this.signPx(),
     };
   });
+  /** Hands and fingers in a row across the gap. */
+  protected readonly bodyRow = computed(() => {
+    const task = this.task();
+    if (task.tell.kind !== 'body') return null;
+    const { gap, sign } = this.overlay();
+    // As tall as an open hand is wide, if there is so much room under the scene's top.
+    const hand = (100 / this.ruler().step) * gap.step;
+    return {
+      parts: task.tell.parts,
+      step: gap.step,
+      left: gap.post,
+      bottom: gap.deck,
+      height: Math.max(
+        this.rulerPx(),
+        Math.min(hand * 0.56, gap.deck - sign.y + this.signPx() * 0.7),
+      ),
+    };
+  });
   protected readonly pieceChip = computed(() => {
     const task = this.task();
     if (task.tell.kind !== 'rest') return null;
@@ -401,6 +443,7 @@ export class Bridge {
       cut: round.cut,
       attempt: round.attempt,
       signpost: task.tell.kind === 'sign' || task.tell.kind === 'rest',
+      friend: this.friend(),
       mended: round.mended,
       golden: this.golden(),
       finale: this.finale(),
@@ -412,6 +455,26 @@ export class Bridge {
       ...round.counters,
     };
   });
+  /** Who leads the way on this level, and lights the lantern once it is finished. */
+  protected readonly friend = computed(() => bridgeFriend(this.stage().stage));
+  protected animalName(kind = this.friend()) {
+    return ANIMAL_NAMES[this.i.locale()][kind];
+  }
+  /** The friends in the order of the levels: who has come over, and who still waits. */
+  protected readonly friends = computed(() => {
+    const lit = this.scores.lit();
+    return bridgeStages.map(({ stage }) => {
+      const kind = BRIDGE_FRIENDS[stage - 1];
+      const here = lit[stage - 1];
+      return {
+        stage,
+        kind,
+        here,
+        glow: LANTERN_COLORS[stage - 1],
+        text: this.t(here ? 'friendHere' : 'friendWaiting', { name: this.animalName(kind) }),
+      };
+    });
+  });
   protected readonly loadWorld = earlyWorld<BridgeFrame>(() =>
     import('./bridge-world').then((m) => m.BridgeWorld),
   );
@@ -422,6 +485,20 @@ export class Bridge {
     return steps === 0
       ? amountText([{ value: 0, unit: units[units.length - 1] }])
       : amountText(amountsFor(ruler, steps, units));
+  }
+
+  private bodyText(parts: readonly BodyPart[]): string {
+    const key = ({ measure, count }: BodyPart): BridgeMessageKey =>
+      measure === 'step'
+        ? 'oneStep'
+        : measure === 'hand'
+          ? count === 1
+            ? 'oneHand'
+            : 'hands'
+          : count === 1
+            ? 'oneFinger'
+            : 'fingers';
+    return parts.map((part) => this.t(key(part), { n: part.count })).join(' + ');
   }
 
   /** What a screen reader hears about the gap. */
@@ -444,12 +521,15 @@ export class Bridge {
         return (
           this.t('srRest', { whole: amountText(tell.whole), piece: amountText(tell.piece) }) + flags
         );
+      case 'body':
+        return this.t('srBody', { list: this.bodyText(tell.parts) }) + flags;
       case 'eye':
         return this.t('srEye', { at: this.lengthText(task.gapAt) });
     }
   });
 
   protected readonly question = computed(() => {
+    if (this.logs()) return this.t('askLogs');
     switch (this.task().tell.kind) {
       case 'ruler':
         return this.t('askRuler');
@@ -457,6 +537,8 @@ export class Bridge {
         return this.t('askSign');
       case 'rest':
         return this.t('askRest');
+      case 'body':
+        return this.t(this.task().rule === 'step' ? 'askStep' : 'askBody');
       case 'eye':
         return this.t('askEye');
     }
@@ -605,14 +687,26 @@ export class Bridge {
   }
 
   protected nudge(by: number) {
+    if (this.logs()) return;
     this.setCut(this.round().cut + by);
   }
 
   // ---- Chomp ----------------------------------------------------------------------------------
 
+  /** Benno cuts the length the child picked. */
+  protected pickLog(log: LogChoice) {
+    const round = this.round();
+    if (round.busy || round.mended || round.struck.includes(log.steps)) return;
+    this.patch({ cut: log.steps });
+    this.cut();
+  }
+
   /** Benno gnaws the log through at the mark and tosses the piece at the gap. */
   protected chomp() {
-    if (!this.canChomp()) return;
+    if (this.canChomp()) this.cut();
+  }
+
+  private cut() {
     const round = this.round();
     const verdict = judge(this.task(), round.cut);
     if (verdict === 'fit') {
@@ -693,6 +787,7 @@ export class Bridge {
       miss: verdict === 'long' ? 'long' : 'short',
       slip: slipOf(this.task(), piece),
       slips: round.slips + 1,
+      struck: this.logs() ? [...round.struck, piece] : [],
       streak: 0,
       moved: false,
       counters: { ...round.counters, misses: round.counters.misses + 1 },
@@ -708,9 +803,10 @@ export class Bridge {
   /** A fresh log lies on the bench; the cut mark stays where it was. */
   private retry() {
     if (!this.round().busy) return;
-    this.patch({ attempt: null, busy: false });
+    // Where there are logs to pick from, Benno goes back to the end of the bench.
+    this.patch({ attempt: null, busy: false, ...(this.logs() ? { cut: 0 } : {}) });
     this.cloud.release('cut');
-    this.focus('app-bridge-cut input, .chomp');
+    this.focus(FIRST_CONTROL);
   }
 
   protected next() {
@@ -723,6 +819,7 @@ export class Bridge {
         index,
         cut: startCut(round.tasks[index]),
         moved: false,
+        struck: [],
         slips: 0,
         attempt: null,
         busy: false,
@@ -744,7 +841,7 @@ export class Bridge {
         this.scrolling.set(false);
         this.beginGap();
       }, SCROLL_SECONDS * 1000);
-      this.focus('app-bridge-cut input, .chomp');
+      this.focus(FIRST_CONTROL);
       return;
     }
     this.patch({ complete: true, reward: null });
@@ -787,6 +884,9 @@ export class Bridge {
     } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !slider) {
       event.preventDefault();
       this.nudge(event.key === 'ArrowLeft' ? -1 : 1);
+    } else if (/^[1-9]$/.test(event.key)) {
+      const choice = this.logs()?.[Number(event.key) - 1];
+      if (choice) this.pickLog(choice.log);
     }
   }
 
@@ -812,15 +912,18 @@ export class Bridge {
 
   private ruleKey(): BridgeMessageKey {
     const task = this.task();
+    // First the units, and after a second slip that both pieces fill the gap.
+    if (task.tell.kind === 'rest' && this.round().slips > 1) return 'helpRest';
     const unitKey = (): BridgeMessageKey =>
       task.rule === 'dm' ? 'helpDm' : task.rule === 'm' ? 'helpM' : 'helpMm';
+    const bodyKey = task.rule === 'step' ? 'helpStep' : 'helpHand';
     switch (this.round().slip) {
       case 'endMark':
         return 'helpZero';
       case 'whole':
         return 'helpRest';
       case 'unit':
-        return unitKey();
+        return task.tell.kind === 'body' ? bodyKey : unitKey();
     }
     switch (task.rule) {
       case 'read':
@@ -836,6 +939,9 @@ export class Bridge {
         return task.tell.kind === 'ruler' ? 'helpFine' : 'helpMm';
       case 'rest':
         return 'helpRest';
+      case 'hand':
+      case 'step':
+        return bodyKey;
       case 'eye':
         return 'helpEye';
     }
@@ -921,6 +1027,7 @@ export class Bridge {
       index: 0,
       cut: startCut(tasks[0]),
       moved: false,
+      struck: [],
       slips: 0,
       attempt: null,
       busy: false,

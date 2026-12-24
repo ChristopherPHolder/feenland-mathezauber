@@ -209,6 +209,7 @@
 /* What lies over the scene: the rulers, the sign, the label on a piece, the cut mark. */
 .log-ruler,
 .gap-ruler,
+.body-row,
 .sign,
 .piece-chip,
 .cut-length {
@@ -218,6 +219,7 @@
   transition: opacity 0.25s ease;
 }
 .gap-ruler.is-away,
+.body-row.is-away,
 .sign.is-away,
 .piece-chip.is-away,
 .cut-length.is-away {
@@ -381,6 +383,7 @@
 /* "Use this next": a gold halo on the whole control, never on a place on the ruler. */
 [data-guide='cut'] .nudge:not([disabled]),
 [data-guide='chomp'] .chomp:not([disabled]),
+[data-guide='logs'] .pick-log:not([disabled]),
 [data-guide='next'] .after-mend .button {
   outline: 4px solid var(--sun);
   outline-offset: 2px;
@@ -423,6 +426,7 @@
     box-sizing: border-box;
   }
   .cut-row,
+  .log-row,
   .after-mend {
     grid-column: 2;
     grid-row: 1 / span 2;
