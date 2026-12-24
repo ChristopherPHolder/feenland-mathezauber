@@ -257,10 +257,10 @@
           />
         }
       </section>
-      <div class="controls">
+      <div class="controls" [class.is-paper]="paper()" [class.is-line]="kind() === 'line'">
         <div
           class="scroll"
-          [class.has-column]="!!written()"
+          [class.has-column]="!!written() && !paper()"
           [attr.aria-label]="t('scrollLabel')"
           role="group"
         >
@@ -275,7 +275,11 @@
                     : t('orderCount', { n: round().index + 1, total: turns() })
               }}
             </p>
-            @if (written(); as columns) {
+            @if (kind() === 'line') {
+              <p class="sum is-words">{{ lineText() }}</p>
+            } @else if (paper()) {
+              <p class="sum">{{ orderLine() }}</p>
+            } @else if (written(); as columns) {
               <p class="sr-only">
                 {{ orderLine() }} =
                 {{ round().phase === 'sent' ? answerText() : writtenAnswer() || '?' }}
@@ -306,7 +310,9 @@
           </div>
         </div>
         <div class="zone">
-          <p class="step">{{ stepText() }}</p>
+          @if (stepText(); as step) {
+            <p class="step">{{ step }}</p>
+          }
           <p
             class="status"
             [class.is-order]="statusRepeats()"
@@ -323,8 +329,61 @@
             }
           </p>
 
-          @if (round().phase === 'work') {
-            @switch (kind()) {
+          @if (showsWork()) {
+            @switch (paper() ? 'paper' : kind()) {
+              @case ('paper') {
+                <div class="work-zone">
+                  <app-mine-sheet
+                    [columns]="written() ?? []"
+                    [op]="kind() === 'add' ? '+' : '−'"
+                    [written]="round().written"
+                    [active]="paperPlace()"
+                    [label]="t('sheetLabel')"
+                    [keysLabel]="t('keypadLabel')"
+                    [peekLabel]="t('peek')"
+                    [words]="sheetWords()"
+                    [shimmer]="round().help.kind === 'shimmer' ? round().help.place : null"
+                    [peeking]="peeking()"
+                    [guided]="guide()"
+                    [done]="round().phase === 'sent'"
+                    (digitTap)="writeDigit($event)"
+                    (carry)="carryTo($event)"
+                    (crack)="crackPile($event)"
+                    (peek)="peek()"
+                  >
+                    <ng-container *ngTemplateOutlet="nextButton" />
+                  </app-mine-sheet>
+                </div>
+              }
+              @case ('line') {
+                <div
+                  class="work-zone shelves"
+                  [class.is-guided]="guide()"
+                  [style.--n]="shelves()?.length"
+                  role="group"
+                  [attr.aria-label]="lineText()"
+                >
+                  @for (n of shelves(); track n) {
+                    @let at = round().lined.indexOf(n) + 1;
+                    <button
+                      type="button"
+                      class="shelf-button"
+                      [class.is-lined]="at > 0"
+                      [disabled]="at > 0"
+                      [attr.aria-label]="at > 0 ? t('linePlace', { n, at }) : n"
+                      (click)="pickLine(n)"
+                    >
+                      {{ n }}
+                      @if (at > 0) {
+                        <span class="line-at">{{ at }}</span>
+                      }
+                    </button>
+                  }
+                </div>
+                @if (round().phase === 'sent') {
+                  <ng-container *ngTemplateOutlet="nextButton" />
+                }
+              }
               @case ('round') {
                 <div
                   class="work-zone shelves"
@@ -477,10 +536,13 @@
               }
             </div>
           } @else {
+            <ng-container *ngTemplateOutlet="nextButton" />
+          }
+          <ng-template #nextButton>
             <button class="button primary next" type="button" (click)="advance()">
               {{ t('next') }}<ui-icon kind="arrow" />
             </button>
-          }
+          </ng-template>
         </div>
       </div>
     </div>

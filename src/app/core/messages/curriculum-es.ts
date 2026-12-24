@@ -527,6 +527,7 @@ export const curriculumEs: CurriculumMessages = {
   mineCracking: 'Romper',
   mineThousand: 'Mil',
   mineRound: 'Más o menos',
+  mineWritten: 'En papel',
   mineMaster: 'Maestra de la mina',
   mine1: 'Barras y gemas',
   mine1Help: 'Forma números hasta 100 con barras (decenas) y gemas (unidades), como 47.',
@@ -555,6 +556,14 @@ export const curriculumEs: CurriculumMessages = {
   mine13: 'Mil',
   mine13Help:
     'Diez bloques se funden en un cristal gigante: hasta 1000 y de vuelta, como 999 + 1 y 1000 − 1.',
+  mine14: 'Sumar en papel',
+  mine14Help:
+    'Las gemas se esconden bajo una tela: suma columna a columna con el 1 pequeño, como 148 + 235.',
+  mine15: 'Restar en papel',
+  mine15Help:
+    'Columna a columna, tomando una decena de la izquierda cuando no llega, como 452 − 128.',
+  mine16: 'En fila',
+  mine16Help: 'Ordena cuatro números hasta 1000, como 406, 436 y 463.',
   // Hundred garden
   gardenChapter: 'El jardín del cien',
   gardenChapterHelp:

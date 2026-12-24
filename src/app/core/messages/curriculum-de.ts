@@ -529,6 +529,7 @@ export const curriculumDe: CurriculumMessages = {
   mineCracking: 'Aufbrechen',
   mineThousand: 'Tausend',
   mineRound: 'Ungefähr',
+  mineWritten: 'Auf Papier',
   mineMaster: 'Minenmeister',
   mine1: 'Stangen und Steine',
   mine1Help: 'Zahlen bis 100 aus Stangen (Zehnern) und Steinen (Einern) bauen, wie 47.',
@@ -557,6 +558,14 @@ export const curriculumDe: CurriculumMessages = {
   mine13: 'Tausend',
   mine13Help:
     'Zehn Blöcke verschmelzen zu einem Riesenkristall: bis 1000 und zurück, wie 999 + 1 und 1000 − 1.',
+  mine14: 'Plus auf Papier',
+  mine14Help:
+    'Die Steine liegen unter einem Tuch: Spalte für Spalte addieren, mit der kleinen 1, wie 148 + 235.',
+  mine15: 'Minus auf Papier',
+  mine15Help:
+    'Spalte für Spalte abziehen und links einen Zehner holen, wenn es nicht reicht, wie 452 − 128.',
+  mine16: 'In der Reihe',
+  mine16Help: 'Vier Zahlen bis 1000 ordnen, wie 406, 436 und 463.',
   // Hundred garden
   gardenChapter: 'Der Hundertergarten',
   gardenChapterHelp:

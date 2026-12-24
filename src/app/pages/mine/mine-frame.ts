@@ -28,9 +28,15 @@ export interface MineFrame {
   readonly column: Place | null;
   /** The gems fade to digits: each pile shows as a number. */
   readonly digits: boolean;
-  /** Rounding: the shelves in a row, and the one the cart rolled to once sent. */
+  /** On paper: a cloth lies over the carts. */
+  readonly covered: boolean;
+  /** The pile the child has lifted the cloth from for a moment, or null. */
+  readonly peek: Place | null;
+  /** Rounding: the shelves in a row (or the numbers to put in line), and the one the cart rolled to once sent. */
   readonly shelves: readonly number[] | null;
   readonly shelf: number | null;
+  /** Numbers in a line: those already taken from their shelves, in order. */
+  readonly lined: readonly number[];
   readonly phase: MinePhase;
   readonly treasure: TreasureKind;
   readonly royal: boolean;

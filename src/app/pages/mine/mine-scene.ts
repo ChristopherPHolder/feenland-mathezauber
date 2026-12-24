@@ -69,7 +69,11 @@ const CRYSTALS = [
 
     @if (shelves(); as shelves) {
       @for (shelf of shelves; track shelf.value) {
-        <g class="shelf" [class.is-picked]="frame().shelf === shelf.value">
+        <g
+          class="shelf"
+          [class.is-picked]="frame().shelf === shelf.value"
+          [class.is-lined]="frame().lined.includes(shelf.value)"
+        >
           <rect [attr.x]="shelf.x - 40" y="74" width="80" height="10" rx="3" />
           <path [attr.d]="'M' + (shelf.x - 32) + ' 84v18M' + (shelf.x + 32) + ' 84v18'" />
           <rect class="tag" [attr.x]="shelf.x - 34" y="44" width="68" height="28" rx="8" />
@@ -138,6 +142,17 @@ const CRYSTALS = [
           height="104"
           rx="10"
         />
+      }
+      @if (frame().covered) {
+        @for (box of boxes(); track box.place) {
+          @if (frame().peek !== box.place) {
+            <path
+              class="cloth"
+              [attr.transform]="'translate(' + box.x + ' ' + (cart.y - 100) + ')'"
+              [attr.d]="clothPath()"
+            />
+          }
+        }
       }
       @if (frame().digits) {
         @for (box of boxes(); track box.place) {
@@ -210,11 +225,17 @@ export class MineScene {
   ] as const;
   protected readonly cartPath = `M0 ${CART.y - CART.height}h${CART.width}l-14 ${CART.height}H14z`;
 
+  /** The pile items that can be seen: under the cloth, only those of the pile being looked at. */
+  private seen(piles: MineFrame['cart']) {
+    const { places, covered, peek } = this.frame();
+    const items = pileItems(piles, places, CART.width);
+    return covered ? items.filter((item) => item.place === peek) : items;
+  }
   protected readonly main = computed(() => {
     const frame = this.frame();
     return {
       piles: frame.cart,
-      items: pileItems(frame.cart, frame.places, CART.width),
+      items: this.seen(frame.cart),
     };
   });
   protected readonly other = computed(() => {
@@ -222,7 +243,7 @@ export class MineScene {
     if (!frame.other || frame.other.every((count) => count === 0)) return null;
     return {
       piles: frame.other,
-      items: pileItems(frame.other, frame.places, CART.width),
+      items: this.seen(frame.other),
     };
   });
   protected readonly column = computed<Place | null>(() =>
@@ -238,15 +259,22 @@ export class MineScene {
       width,
     }));
   });
+  /** A flap of cloth over one compartment, down over the cart's rim. */
+  protected readonly clothPath = computed(() => {
+    const w = CART.width / this.frame().places;
+    return `M0 78V22Q${w * 0.1} 0 ${w / 2} 4T${w} 22V78q${-w / 8} 9 ${-w / 4} 0t${-w / 4} 0t${-w / 4} 0t${-w / 4} 0z`;
+  });
   protected readonly walls = computed(() =>
     this.boxes()
       .slice(1)
       .map((box) => box.x),
   );
   protected readonly shelves = computed(() => {
-    const shelves = this.frame().shelves;
-    return shelves
-      ? shelves.map((value, index) => ({ value, x: shelfX(index, shelves.length) }))
+    const { shelves, kind, phase, lined } = this.frame();
+    // A finished line stands in the order the child gave it.
+    const row = kind === 'line' && phase !== 'work' ? lined : shelves;
+    return row && shelves
+      ? row.map((value, index) => ({ value, x: shelfX(index, shelves.length) }))
       : null;
   });
   protected readonly mainAt = computed(() => {

@@ -14,6 +14,7 @@ import {
   createRound,
   fuse,
   fusesFor,
+  inLine,
   isMastered,
   mineCatalog,
   mineLevel,
@@ -93,15 +94,15 @@ describe('regrouping', () => {
 });
 
 describe('level generators', () => {
-  it('has thirteen levels in six topics with stable ids, the thousand after cracking', () => {
+  it('has sixteen levels in seven topics with stable ids, paper after the thousand', () => {
     expect(mineLevels.map((level) => level.stage)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 11, 12,
+      1, 2, 3, 4, 16, 5, 6, 7, 8, 9, 10, 13, 14, 15, 11, 12,
     ]);
     expect(mineCatalog[0].id).toBe('mine-1');
-    expect(new Set(mineLevels.map((level) => level.group)).size).toBe(6);
+    expect(new Set(mineLevels.map((level) => level.group)).size).toBe(7);
     expect(mineLevel('mine-12')?.strict).toBe(true);
     expect(mineLevel('mine-13')?.places).toBe(4);
-    expect(mineLevel('mine-14')).toBeUndefined();
+    expect(mineLevel('mine-17')).toBeUndefined();
     expect(mineLevel('gondola-1')).toBeUndefined();
   });
 
@@ -135,6 +136,31 @@ describe('level generators', () => {
       expect(order.a).toBeLessThanOrEqual(990);
       expect(pilesOf(order.a).slice(0, 2)).toContain(0);
     }
+  });
+
+  it('adds and takes away three digits on paper, every kind of ten and answers of three digits', () => {
+    const fused = new Set(ordersOf(14).map((o) => fusesFor(o.a, o.b).join()));
+    expect(fused).toEqual(new Set(['0', '1', '0,1']));
+    for (const order of ordersOf(14)) expect(String(target(order))).toHaveLength(3);
+    const cracked = new Set(ordersOf(15).map((o) => cracksFor(o.a, o.b).join()));
+    expect(cracked).toEqual(new Set(['1', '2', '1,2', '2,1']));
+    for (const order of ordersOf(15)) expect(String(target(order))).toHaveLength(3);
+  });
+
+  it('puts four different numbers in line, never already sorted (level 16)', () => {
+    const ways = new Set<number>();
+    for (const order of ordersOf(16)) {
+      const numbers = order.numbers!;
+      ways.add(order.b);
+      expect(new Set(numbers).size).toBe(4);
+      expect(Math.max(...numbers)).toBeLessThan(1000);
+      const line = inLine(order);
+      expect(order.a).toBe(line[0]);
+      expect(line).toEqual([...numbers].sort((x, y) => (x - y) * order.b));
+      expect(numbers).not.toEqual(line);
+      expect(numbers).not.toEqual([...line].reverse());
+    }
+    expect(ways).toEqual(new Set([1, -1]));
   });
 
   it('steps by ten or a hundred inside one pile, never fusing or cracking (level 4)', () => {
