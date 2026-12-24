@@ -376,10 +376,7 @@
             {{
               finale()
                 ? t('finaleLine')
-                : t(comeback() ? 'comebackCount' : 'gapCount', {
-                    n: round().index + 1,
-                    total: round().tasks.length,
-                  })
+                : t('gapCount', { n: round().index + 1, total: round().tasks.length })
             }}
           </p>
           <p class="status" role="status" aria-live="polite" aria-atomic="true">

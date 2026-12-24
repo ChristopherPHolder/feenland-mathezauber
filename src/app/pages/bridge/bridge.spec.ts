@@ -509,7 +509,7 @@ describe('Beaver Bridge', () => {
     expect(task(fixture).rule).toBe(missed.rule);
     expect(task(fixture).length).not.toBe(missed.length);
     expect(status(fixture)).toContain(en.comebackLead);
-    expect(el(fixture).querySelector('.gap-count')!.textContent).toContain('Second chance');
+    expect(el(fixture).querySelector('.gap-count')!.textContent).toContain('Gap 7 of 8');
     expect(internals(fixture).frame().finale).toBe(false);
     solve(fixture);
     expect(status(fixture)).toBe(en.statusBackWon);

@@ -437,6 +437,13 @@
 }
 /* A phone on its side: the river on the left, the controls beside it, everything compact. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* Over the water: at the top of so low a picture it would cover the sign with the question. */
+  .banner {
+    top: 43%;
+    width: max-content;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 16px);
   }

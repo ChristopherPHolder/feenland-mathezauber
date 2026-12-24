@@ -634,22 +634,6 @@ export function withComeback(
   };
 }
 
-/**
- * How many of the round's own gaps count as cut right: at the first try, or won back by a
- * second chance that was cut right first time. `results` says for each gap mended so far
- * whether its first piece fitted.
- */
-export function cleanGaps(
-  results: readonly boolean[],
-  comebackOf: readonly (number | null)[],
-): number {
-  return comebackOf.reduce<number>((clean, of, index) => {
-    if (of !== null) return clean;
-    const back = comebackOf.indexOf(index);
-    return clean + (results[index] || (back >= 0 && results[back]) ? 1 : 0);
-  }, 0);
-}
-
 // ---- Timer, points and stars ---------------------------------------------------------------------
 
 /** Seconds before the rain cloud reaches the bridge, per gap. */
@@ -705,11 +689,12 @@ export function mendPoints(mend: Mend): number {
 }
 
 /**
- * Three stars when all but one of the seven gaps were cut right, two for four of them. `clean`
- * is `cleanGaps`: a gap won back at its second chance counts like a first try.
+ * Three stars when all but one of the seven gaps were cut right first time, two for four of
+ * them. A second chance won first time counts too: it stands in for the gap it came back for,
+ * which took more than one cut, so there are never more than seven.
  */
-export function roundStars(clean: number): 1 | 2 | 3 {
-  return clean >= ROUND_LENGTH - 1 ? 3 : clean >= 4 ? 2 : 1;
+export function roundStars(firstTries: number): 1 | 2 | 3 {
+  return firstTries >= ROUND_LENGTH - 1 ? 3 : firstTries >= 4 ? 2 : 1;
 }
 
 export function isMastered(stage: BridgeStage, stars: number): boolean {

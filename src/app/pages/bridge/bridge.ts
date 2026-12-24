@@ -54,7 +54,6 @@ import {
   bridgePosition,
   bridgeStage,
   bridgeStages,
-  cleanGaps,
   BridgePace,
   cloudSeconds,
   createRound,
@@ -228,9 +227,9 @@ export class Bridge {
   protected readonly comeback = computed(
     () => this.round().comebackOf[this.round().index] !== null,
   );
-  /** Gaps cut right: at the first try, or won back at their second chance. */
-  protected readonly firstTries = computed(() =>
-    cleanGaps(this.round().results, this.round().comebackOf),
+  /** Gaps cut right first time; a second chance won stands in for the gap it came back for. */
+  protected readonly firstTries = computed(
+    () => this.round().results.filter((first) => first).length,
   );
   protected readonly stars = computed(() => roundStars(this.firstTries()));
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({

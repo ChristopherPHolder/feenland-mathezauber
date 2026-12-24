@@ -7,7 +7,6 @@ import {
   bridgePosition,
   bridgeStage,
   bridgeStages,
-  cleanGaps,
   cloudSeconds,
   comebackTask,
   createRound,
@@ -316,23 +315,6 @@ describe('second chances at the bridge', () => {
     expect(withComeback(stage, third, 5, random)).toBe(third);
     expect(withComeback(stage, second, GAPS, random)).toBe(second);
     expect(withComeback(stage, first, GAPS, random)).toBe(first);
-  });
-
-  it('counts a gap as clean at the first try or when its second chance is won', () => {
-    const none = [null, null, null, null, null, null, null];
-    const all = [true, true, true, true, true, true, true];
-    expect(cleanGaps(all, none)).toBe(7);
-    expect(cleanGaps([true, false, true, true, false, true, true], none)).toBe(5);
-    const two = [null, null, null, null, null, null, 1, 4, null];
-    // Both won back: seven clean gaps, nine mended.
-    expect(cleanGaps([true, false, true, true, false, true, true, true, true], two)).toBe(7);
-    // The second chance at gap 5 needed two cuts again.
-    expect(cleanGaps([true, false, true, true, false, true, true, false, true], two)).toBe(6);
-    // Midway through a round, only what is mended counts.
-    expect(cleanGaps([true, false], two)).toBe(1);
-    expect(
-      roundStars(cleanGaps([true, false, true, true, false, true, true, true, true], two)),
-    ).toBe(3);
   });
 
   it('never starts the cut mark where it would fit', () => {
