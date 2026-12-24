@@ -28,6 +28,17 @@ const WIDTH = 86;
       }
     </svg>
     @for (arc of arcs(); track $index) {
+      <svg
+        class="tip"
+        viewBox="0 0 14 14"
+        [style.left.%]="arc.end"
+        [style.rotate.deg]="arc.lean"
+        aria-hidden="true"
+      >
+        <path d="M0 1 14 7 0 13z" />
+      </svg>
+    }
+    @for (arc of arcs(); track $index) {
       <span
         class="bubble"
         [class.active]="arc.active"
@@ -92,6 +103,30 @@ const WIDTH = 86;
     }
     .arc.active {
       stroke-dasharray: 5 4;
+    }
+    /* Which way the hop goes: on to the right, or back to the left. */
+    .tip {
+      position: absolute;
+      top: 42px;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -14px;
+      transform-origin: 100% 50%;
+      fill: var(--sky-deep);
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .arc.active {
+        animation: hop-flow 0.6s linear infinite;
+      }
+    }
+    @keyframes hop-flow {
+      from {
+        stroke-dashoffset: 9;
+      }
+    }
+    :host-context(.calm-motion) .arc.active {
+      animation: none;
     }
     .bubble {
       position: absolute;
@@ -237,7 +272,9 @@ export class ClockHopLine {
       from = hop.to;
       const mid = (a + b) / 2;
       const active = hop.size === null && index === this.hops().length - 1;
-      return { path: `M${a} 36 Q${mid} 2 ${b} 36`, mid, size: hop.size, active };
+      // The arrow leans the way the arc comes down, on a line about 340 pixels wide.
+      const lean = (Math.atan2(41, (b - mid) * 3.4) * 180) / Math.PI;
+      return { path: `M${a} 36 Q${mid} 2 ${b} 36`, mid, end: b, lean, size: hop.size, active };
     });
   });
 }

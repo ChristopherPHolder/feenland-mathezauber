@@ -174,6 +174,11 @@ export const curriculumDe: CurriculumMessages = {
   clock14Help: 'Wie lange von 11:40 bis 13:05? Über 12:00 springen, mit der 24-Stunden-Uhr.',
   clock11: 'Minuten bis dahin',
   clock11Help: 'Wie lange von 3:40 bis 4:15? Zur vollen Stunde springen, dann den Rest.',
+  clock15: 'Minuten und Stunden',
+  clock15Help:
+    '90 Minuten sind eineinhalb Stunden. Jede Stunde ist einmal herum für den großen Zeiger.',
+  clock16: 'Ein Tag am Turm',
+  clock16Help: 'Drei Gäste, drei Uhrzeiten: Wer kommt zuerst? 15:00 oder 7:30 abends?',
   clock12: 'Turmmeister',
   clock12Help: 'Alle Uhrentricks gemischt. Mit drei Sternen läutet die goldene Glocke.',
   race20: 'Halbmondhügel',

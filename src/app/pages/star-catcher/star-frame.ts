@@ -43,6 +43,10 @@ export interface StarFrame {
   readonly golden: boolean;
   /** Three first-try catches in a row: the lantern has a comet trail. */
   readonly comet: boolean;
+  /** Nova holds her small net: the hoop is smaller, so the aim must be closer. */
+  readonly small: boolean;
+  /** The stardust is nearly spent: the trail flickers. */
+  readonly low: boolean;
   /** One of the three shooting stars of the finale. */
   readonly finale: boolean;
   /** Shooting stars still waiting in the sky behind this one. */

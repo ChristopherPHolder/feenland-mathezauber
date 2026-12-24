@@ -8,6 +8,7 @@ export type StarSound =
   | 'golden'
   | 'bounce'
   | 'drain'
+  | 'low'
   | 'comet'
   | 'finale'
   | 'constellation'
@@ -121,6 +122,13 @@ export class StarSounds extends SoundEffects {
         [19, 16, 12].forEach((step, i) =>
           synth.note('celesta', out, t + 0.1 + i * 0.14, tonic + step + 12, 0.3, 0.4 - i * 0.08),
         );
+        break;
+      case 'low':
+        // The dust sputters: two dry glitters and a soft drop. A nudge, not an alarm.
+        synth.hiss(out, t, 0.07, 5200, 0.03, 'bandpass', 2);
+        synth.hiss(out, t + 0.13, 0.05, 4400, 0.02, 'bandpass', 2);
+        synth.note('celesta', out, t + 0.04, tonic + 28, 0.12, 0.3, 0.2);
+        synth.note('celesta', out, t + 0.17, tonic + 24, 0.18, 0.25, -0.2);
         break;
       case 'comet':
         // The comet lights up: a rising rush, a glockenspiel run and a soft cymbal.

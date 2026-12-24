@@ -175,6 +175,11 @@ export const curriculumFr: CurriculumMessages = {
     'Combien de temps de 11:40 à 13:05 ? Saute par-dessus 12:00 avec l’horloge de 24 heures.',
   clock11: 'Les minutes qui restent',
   clock11Help: 'Combien de temps de 3:40 à 4:15 ? Saute à l’heure pile, puis le reste.',
+  clock15: 'Des minutes aux heures',
+  clock15Help:
+    '90 minutes font une heure et demie. Chaque heure est un tour de la grande aiguille.',
+  clock16: 'Une journée à la tour',
+  clock16Help: 'Trois visiteurs, trois heures : qui vient en premier ? 15:00 ou 7:30 du soir ?',
   clock12: 'Maître de la tour',
   clock12Help:
     'Toutes les astuces de l’horloge mélangées. Trois étoiles font sonner la cloche dorée.',

@@ -1,0 +1,90 @@
+/* Short windows: a small phone upright, and any phone on its side. The number pad, the visitors
+   and the bell must be in reach without scrolling, so the tower and the card give up room. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .play-area,
+  .play-area.is-pad {
+    grid-template-rows: minmax(124px, 1fr) auto;
+    gap: 6px;
+  }
+  .play-area .board,
+  .play-area.is-pad .board {
+    min-height: 124px;
+  }
+  .play-area .controls,
+  .play-area.is-pad .controls {
+    gap: 5px;
+    padding: 8px 10px;
+  }
+  .turn-name {
+    display: none;
+  }
+  .event-card {
+    gap: 8px;
+    padding: 3px 8px;
+    border-width: 2px;
+  }
+  .event-face {
+    width: 30px;
+    height: 30px;
+    background-size: 100% 100%;
+  }
+  .event-name {
+    font-size: 14px;
+  }
+  .event-time,
+  .event-time.is-ask {
+    font-size: 18px;
+  }
+  .step {
+    font-size: 14px;
+  }
+  .play-area .status,
+  .play-area.is-pad .status {
+    min-height: 0;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .hand-button,
+  .ring-button,
+  .next {
+    min-height: 44px;
+  }
+  .choice {
+    min-height: 54px;
+  }
+  .play-area.is-pad .readout {
+    font-size: 20px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* The hint keeps its own row: with no smallest height, an automatic one shrinks to nothing. */
+  .controls:has(> .readout) {
+    grid-auto-rows: max-content;
+    row-gap: 4px;
+  }
+  .status {
+    font-size: 14px;
+  }
+  /* A hint needs the row of the answer: the answer moves up beside the card. */
+  .controls:has(> .status:not(.is-scene, :empty)):not(:has(.hop-label, .hop-sum)) {
+    > .event-card {
+      grid-column: 1;
+    }
+    > .readout {
+      grid-area: 1 / 2;
+    }
+  }
+  .controls:has(app-clock-visitors, .readout):has(> .status:not(.is-scene, :empty)) .event-name {
+    display: none;
+  }
+  .ring-button {
+    min-height: 44px;
+  }
+}
+/* With a hint to read, what to do on this turn has been read already. */
+@media (orientation: portrait) and (max-height: 700px),
+  (orientation: landscape) and (max-height: 520px) {
+  .step:has(+ .status:not(.is-scene, :empty)) {
+    display: none;
+  }
+}

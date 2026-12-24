@@ -130,6 +130,8 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private readonly halo: Mesh;
   private waxShare = 1;
   private lastCandle = -1;
+  /** Pixels the time line covers at the foot of the board. */
+  private foot = 0;
   private skyKey = '';
   private hourAngle = 0;
   private minuteAngle = 0;
@@ -267,6 +269,10 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
         life: 1.6,
       });
     this.lastCandle = frame.candle;
+    if (this.foot !== (frame.foot ?? 0)) {
+      this.foot = frame.foot ?? 0;
+      if (this.height) this.layout(this.width / this.height);
+    }
     this.candle.visible = frame.candle >= 0;
     if (first || frame.candle < 0) this.waxShare = candleShare(frame.candle);
     if (frame.dial !== this.lastDial) {
@@ -291,8 +297,8 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.camera.clearViewOffset();
     super.layout(aspect);
     const { width, height } = this;
-    // The face (radius 1) must come out exactly as big as `dialRadius` says.
-    const { radius: radiusPx, cy } = dialPlace(width, height);
+    // The face (radius 1) must come out exactly as big as `dialPlace` says.
+    const { radius: radiusPx, cy } = dialPlace(width, height, this.foot);
     const distance = 1 / (radiusPx / (height / 2)) / Math.tan((FOV / 2) * DEG);
     this.camera.position.set(0, 0, distance);
     this.camera.lookAt(0, 0, 0);

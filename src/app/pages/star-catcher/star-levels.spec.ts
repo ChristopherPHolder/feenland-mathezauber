@@ -15,6 +15,7 @@ import {
   roundLength,
   roundStars,
   share,
+  SMALL_NET,
   spread,
   stardust,
   StarItem,
@@ -253,6 +254,30 @@ describe('catching a star', () => {
     expect(tryCatch(four, line, 70, 0.81, 3).caught).toBe(true);
   });
 
+  it('catches with a small net only on the first try of a level the child knows', () => {
+    const four = starStage('star-catcher-4')!;
+    const line = lineFor(four, () => 0.5);
+    expect(catchWindow(four, 0, true)).toBeCloseTo(0.052);
+    // After a miss the big net is back, and it widens as before: nobody gets stuck.
+    for (const misses of [1, 2, 3, 4, 20])
+      expect(catchWindow(four, misses, true)).toBe(catchWindow(four, misses));
+    expect(tryCatch(four, line, 70, 0.76, 0).caught).toBe(true);
+    expect(tryCatch(four, line, 70, 0.76, 0, true)).toEqual({
+      caught: false,
+      direction: 'back',
+      far: false,
+    });
+    expect(tryCatch(four, line, 70, 0.76, 1, true).caught).toBe(true);
+  });
+
+  it('keeps the small net wide enough for the keyboard, gold included', () => {
+    // An arrow key moves Nova by a fiftieth of the bridge: some step is always close enough.
+    for (const stage of starStages) {
+      expect(stage.golden * SMALL_NET).toBeGreaterThanOrEqual(0.01);
+      expect(catchWindow(stage, 0, true)).toBeGreaterThan(stage.golden);
+    }
+  });
+
   it('pays more for a tighter catch, double for gold, comet and finale', () => {
     const base = { firstTry: true, golden: false, comet: false, finale: false, stardust: 0 };
     expect(catchPoints({ ...base, closeness: 0 })).toBe(10);
@@ -261,6 +286,7 @@ describe('catching a star', () => {
     expect(catchPoints({ ...base, closeness: 1, golden: true, comet: true })).toBe(80);
     expect(catchPoints({ ...base, closeness: 0, finale: true, stardust: 12 })).toBe(32);
     expect(catchPoints({ ...base, firstTry: false, closeness: 1 })).toBe(5);
+    expect(catchPoints({ ...base, closeness: 1, small: true })).toBe(25);
   });
 
   it('rates the round by first-try catches', () => {

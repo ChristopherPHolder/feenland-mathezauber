@@ -137,6 +137,12 @@
   fill: #ffffff2e;
   stroke: #fff4c2;
   stroke-width: 1.5;
+  transform-origin: 70px 16px;
+  transition: scale 0.3s ease-out;
+}
+.net.is-small {
+  scale: 0.65;
+  stroke-width: 2.2;
 }
 .lantern {
   fill: #ffe066;

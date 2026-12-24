@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
-import { clockText, handParts } from './clock-messages';
+import { type ClockMessageKey, clockText, clockTranslations, handParts } from './clock-messages';
 
 const say = (locale: Locale, dial: number) =>
   handParts(dial).map((part) => clockText(locale, part.key, part.values));
+
+describe('The clock tower in four languages', () => {
+  const locales = Object.keys(clockTranslations) as Locale[];
+  const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+
+  it('fills the same values into every translation', () => {
+    for (const locale of locales)
+      for (const [key, text] of Object.entries(clockTranslations.en))
+        expect(
+          holes(clockTranslations[locale][key as ClockMessageKey]),
+          `${locale} ${key}`,
+        ).toEqual(holes(text));
+  });
+});
 
 describe('What the hands show, in words', () => {
   it('counts the little marks after a number', () => {
