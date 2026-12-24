@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 385 selectable levels across twenty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 398 selectable levels across twenty-nine games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -46,6 +46,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again               | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)     |
 | The Calendar House   | 6 visitors and the big feast, plus up to 2 kinds again                     | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
 | Dragon Meadows       | 4–7 dragons and the big order, plus up to 2 kinds again                    | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)     |
+| The Riddle Express   | 4–6 riddles, the last one the big one, plus up to 2 kinds again            | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)    |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)       | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -428,6 +429,40 @@ The game about area and perimeter (issue #651). The child lays square tiles on a
 - An empty cart, bare earth that is left or grass still in the cart is "not finished yet" and no slip.
 
 An order that needed more than one try brings another of its kind back before the big order (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The evening sun (`PASTURE_PACES`: 60, 36 or 22 s for a middling order) only ends the bonus of 15 points. The meadow of the big order stays on the child's hillside, one plot per level, with the dragon that lives there; free building has no order, no points and no stars.
+
+### The Riddle Express: 13 levels (`pages/express/express-riddles.ts`)
+
+| Topic            | Levels, easiest first                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| All aboard       | first, last and in the middle · directly in front of or behind, and somewhere behind · between and next to                 |
+| Tricky clues     | clues that say "not" · five carriages, and the first clue is not the one to start with · who sits where with which luggage |
+| Clever comparing | heights (1 m 40 cm) and weights matched to children · places in a race, second to last, and "you overtake the second"      |
+| Freight train    | add up the crates on each side · some crates and some sums are there · only the sums, and every answer that fits is right  |
+| Riddle masters   | which clue is not needed? · the great journey, a riddle of every kind (needs three stars)                                  |
+
+The game about clue puzzles (Logicals) and puzzle squares (issue #663, with #466 and #465). Passengers on the platform say clues, the child seats them, and only sending the train off counts as a try. Seating, taking out and pencilling "not here" cost nothing.
+
+`express-clues.ts` holds the clues as data, `holds` for one clue and one seating, and `solve`, which lists every seating that keeps them all. The generator (`express-riddles.ts`) keeps a set of clues only if exactly one seating is left and leaving out any clue would allow another. In level 12 exactly one clue can go, and that is the question.
+
+**How hard a riddle is** is the number of looks at a clue it takes, not the number of carriages. `deduce` solves a riddle as a child does: it takes one clue at a time and never guesses. A look that seats somebody counts one, a look that only rules a carriage out counts two (`effort`). Every stop has its own range, and the spec holds 250 journeys per level to it:
+
+| Level | Looks | Level | Looks | Level | Looks |
+| ----- | ----- | ----- | ----- | ----- | ----- |
+| 1     | 2–4   | 5     | 5–10  | 12    | 2–9   |
+| 2     | 2–6   | 6     | 3–8   | 13    | 2–9   |
+| 3     | 2–7   | 7     | 2–7   |       |       |
+| 4     | 2–8   | 8     | 1–7   |       |       |
+
+The freight wagons are counted by the sums that take away: none in level 9, one to three in level 10, and in level 11 there is no first sum at all, only trying.
+
+- **The engine is the front.** A sign says so on every train, "in front of" means towards the engine, and from level 4 on the engine may stand on the right, so it never means "left".
+- **"Directly behind" is not "behind".** The words differ in every language ("somewhere behind the bear"), and the little picture beside each clue shows the gap as dots.
+- **Heights and weights** stay with page 149 of the school book: 1 m 15 cm to 1 m 55 cm in fives, 21 to 42 kg, and no step between two of them crosses a ten.
+- **Puzzle squares** have sums up to 13, as on page 20, and 0 is allowed. Any crates that give all four sums are right. Some wagons come twice in level 11, and then other crates are wanted.
+
+After a miss the passenger whose clue is not kept speaks up again. The lamp says which clue to look at next, or what "between" means. Neither names a carriage, and nobody is marked as right while the riddle is unsolved.
+
+A riddle that needed more than one try brings another of its kind back before the last stop (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The station clock gives a riddle time by its clues and looks, and when it runs out only the bonus of 15 points is gone. Every journey builds a piece of the child's railway line (two with three stars), 24 pieces from the first station to the terminus.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

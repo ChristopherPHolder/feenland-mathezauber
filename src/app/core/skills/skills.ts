@@ -40,6 +40,7 @@ export const SKILL_IDS = [
   'patterns',
   'shapes',
   'routes',
+  'logic',
   'memory',
 ] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
@@ -73,6 +74,8 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   geometry: 'shapes',
   memory: 'memory',
   directions: 'routes',
+  logic: 'logic',
+  'puzzle-squares': { sums: 'plus20', some: 'missing', signs: 'missing' },
   'word-problems': 'stories',
   // The castle's campaign: its numbers go to 10, 30 or 100, whatever the child chose.
   'make-ten': 'mixed',
