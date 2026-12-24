@@ -314,6 +314,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#c4587a',
     plants: ['mask', 'blossom', 'lamp', 'mask', 'tulip'],
   },
+  /** A fairground at night, under strings of lamps. */
+  'wishing-fair': {
+    grass: '#6a4a9e',
+    lip: '#f2699f',
+    earth: '#41306f',
+    sand: '#cdb2f2',
+    path: '#f7d592',
+    shallow: '#c79bf2',
+    deep: '#3f2a7c',
+    plants: ['balloons', 'lantern', 'iceCone', 'balloons', 'ticketTent'],
+  },
   /** A page from an exercise book. */
   book: {
     grass: '#fbfaf2',

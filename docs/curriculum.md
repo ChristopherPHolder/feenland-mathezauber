@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 314 selectable levels across twenty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 326 selectable levels across twenty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -17,32 +17,33 @@ The research on session length for young children is thin. This is what it suppo
 
 These estimates assume a seven-year-old answering steadily, animations included.
 
-| Game                 | One level is                                                     | Estimate                                                    |
-| -------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
-| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                     | 10 × (8–15 s + spell) ≈ 2–3 min                             |
-| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables) | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min             |
-| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls         | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                         |
-| Unicorn Rainbow Race | one heat (six per track)                                         | 60–90 s per heat; two or three heats in a sitting           |
-| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last      | 6–7 × 20–30 s ≈ 2–3.5 min                                   |
-| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                  | 6 × 20–40 s ≈ 2–4 min                                       |
-| The Firework Show    | 12 fireworks and the grand finale, then the show                 | 12 × 8–12 s + finale and show ≈ 2–3 min                     |
-| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                   | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min       |
-| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers      | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min             |
-| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)            | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min             |
-| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last   | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                 |
-| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)           | 7 × 15–30 s ≈ 2–3.5 min                                     |
-| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare) | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                |
-| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)    | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min          |
-| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read  | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min |
-| Dragon Duels         | one duel: 34–46 sprite energy, 2–5 a hit (15–19 sums), boss 50   | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min     |
-| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again       | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min        |
-| The Glass Workshop   | 5 windows or towers and a showpiece (fewer on the piece levels)  | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model) |
-| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
-| The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds or 9 mixed turns, up to 2 again   | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min            |
-| Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)     | 7–9 × 15–30 s ≈ 2–4.5 min                                   |
-| The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again      | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)      |
-| The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again         | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
-| Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)  | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
+| Game                 | One level is                                                         | Estimate                                                    |
+| -------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                         | 10 × (8–15 s + spell) ≈ 2–3 min                             |
+| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)     | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min             |
+| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls             | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                         |
+| Unicorn Rainbow Race | one heat (six per track)                                             | 60–90 s per heat; two or three heats in a sitting           |
+| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last          | 6–7 × 20–30 s ≈ 2–3.5 min                                   |
+| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                      | 6 × 20–40 s ≈ 2–4 min                                       |
+| The Firework Show    | 12 fireworks and the grand finale, then the show                     | 12 × 8–12 s + finale and show ≈ 2–3 min                     |
+| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                       | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min       |
+| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers          | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min             |
+| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)                | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min             |
+| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last       | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                 |
+| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare or deal)               | 7 × 15–30 s ≈ 2–3.5 min                                     |
+| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare)     | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                |
+| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)        | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min          |
+| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read      | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min |
+| Dragon Duels         | one duel: 34–46 sprite energy, 2–5 a hit (15–19 sums), boss 50       | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min     |
+| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again           | 9 × 12–20 s ≈ 2–3 min; typing and how long ≈ 3–4 min        |
+| The Glass Workshop   | 5 windows or towers and a showpiece (fewer on the piece levels)      | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model) |
+| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again       | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
+| The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds or 9 mixed turns, up to 2 again       | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min            |
+| Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)         | 7–9 × 15–30 s ≈ 2–4.5 min                                   |
+| The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again          | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)      |
+| The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again             | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
+| The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
+| Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)      | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -347,6 +348,22 @@ The wrong sums (`sumsFor`) are the slips children make: the other signs on the s
 What the puppets do is a script (`theatre-script.ts`): a list of tableaux with the place of every puppet, thing, board and cloth. The 3D stage, the flat stage, the film and the story cards all draw the same tableaux, and the spec counts what a child can see: every number needed hangs on a board, what nobody knows is under the cloth, and at the end the right amount stands there. More than 20 things in one place become a full basket with its number.
 
 A show is five stories in any order and the grand finale (`SCENES` 6), which pays double. A story that took more than one try brings another one of the same shape back before the finale (`withComeback`, `MAX_COMEBACKS` 2), and a second chance won counts for the story it stands for: three stars for five of six, two for three. The skill report leaves second chances out. A first try at a plain sum goes into the memory of facts, but the stories choose their own numbers and never draw due facts. The audience's patience (`THEATRE_PACES`: 70, 45 or 28 s, a quarter more for two steps, a spare number or numbers over 20) runs only once the story has been acted and only carries off the bonus of 15 points.
+
+### The Wishing Fair: 12 levels (`pages/fair/fair-levels.ts`)
+
+| Topic          | Levels, easiest first                                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The lucky bag  | certain or impossible · possible, certain or impossible · which is more likely, or the same · two bags (the share counts, not the number of balls)                          |
+| Fair play      | fill the bag to an order · mend the wheel for two or three friends · which sum of two dice comes more often                                                                 |
+| How many ways? | cones from 2 × 2 · cones from 3 × 2 and 3 × 3 · outfits of three parts · lanterns in a row, where the order counts · say how many without building them (needs three stars) |
+
+The first game about chance and about combinations (issue #639). A turn is a `Task` (`fair-tasks.ts`), made from a `Recipe` in the level's `turns`. The words are exact: "certain" only when nothing else can happen, "impossible" only at zero, "more likely" compares counts in one bag and shares between two bags (by cross multiplication, never by rounding). `fair-tasks.spec.ts` makes thousands of seeded tasks and checks that a question has one right answer, that every order can be met with the balls or paint at hand, and that a set of combinations is complete and holds none twice.
+
+An order such as "red more likely, but not certain" can be met in many ways, and every bag that fits counts. The wrong choices are the slips children make: a likely thing called certain, the bag with more red balls although its share is smaller, a combination made twice, the order of the lanterns ignored. After a slip the help shows how to look (the bag sorted by colour, the bars, the pairs of a sum), never the answer.
+
+Draws are random (`core/random.ts`) and know nothing of the child's answer. They come after it, pay no points and never change whether it was right. When ten draws turn out unlike the bag, the game says that this happens. That is also the line to gambling: nothing is bet, bought or lost, stars are for saying and building only, and a lucky draw is just a ball.
+
+A round is six guests and the big wish, which pays double. A guest who needed more than one try brings another one of the same kind back before the big wish (`withComeback`, `MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The lantern (`FAIR_PACES`: 50, 30 or 18 s for a middling turn, more for building many ways) only carries off the bonus of 15 points. Each finished level switches on one of the twelve parts of the child's own fair, and the try-out stall lets the child fill a bag freely and draw from it.
 
 ### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
 

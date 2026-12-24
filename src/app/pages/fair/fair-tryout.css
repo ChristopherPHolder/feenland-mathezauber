@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+.tryout {
+  display: grid;
+  gap: 10px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 32px);
+  color: var(--ink);
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.board {
+  position: relative;
+  block-size: clamp(240px, calc(100dvh - 500px), 108vw);
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: #2b2350;
+  box-shadow: var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.lead,
+.drawn {
+  margin: 0;
+  font-weight: 600;
+}
+.lead {
+  text-align: center;
+}
+.draw {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.button[disabled] {
+  opacity: 0.55;
+}
+@media (max-width: 760px) {
+  .head .button {
+    min-height: 46px;
+    padding: 4px 16px;
+    font-size: 16px;
+  }
+  .board {
+    block-size: clamp(240px, calc(100dvh - 546px), 108vw);
+  }
+  .desk {
+    gap: 9px;
+  }
+}
+@media (orientation: landscape) {
+  .work {
+    grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr);
+  }
+  .board {
+    block-size: calc(100dvh - 190px);
+    min-block-size: 220px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .board {
+    block-size: calc(100dvh - 128px);
+  }
+  .lead {
+    display: none;
+  }
+  .desk {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .desk .button {
+    min-height: 44px;
+    padding-block: 2px;
+    font-size: 16px;
+  }
+  .head .button {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+}

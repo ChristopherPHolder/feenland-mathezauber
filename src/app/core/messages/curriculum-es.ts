@@ -621,6 +621,42 @@ export const curriculumEs: CurriculumMessages = {
   weaver11Help: '¿Qué cuenta va en el lugar 10? Piénsalo sin enhebrarlas todas.',
   weaver12: 'Maestra tejedora',
   weaver12Help: 'Todas las clases de patrones por turnos. Tres estrellas para dominarlo.',
+
+  // The Wishing Fair
+  fairChapter: 'La feria de los deseos',
+  fairChapterHelp:
+    'Ayuda a la mapache Rosa en la feria de noche: di qué probable es un deseo, construye juegos justos y encuentra todos los helados que puede haber.',
+  fairPlay: 'Ir a la feria',
+  fairBagTopic: 'La bolsa de la suerte',
+  fairPlayTopic: 'Juego justo',
+  fairWaysTopic: '¿De cuántas maneras?',
+  fair1: '¿Seguro o imposible?',
+  fair1Help: 'Mira dentro de la bolsa de cristal. ¿Pasa siempre o nunca?',
+  fair2: 'Posible, seguro, imposible',
+  fair2Help: 'Probable no es lo mismo que seguro. Mira todas las bolas.',
+  fair3: '¿Qué es más probable?',
+  fair3Help: 'Dos colores en una bolsa: ¿cuál sale más fácilmente, o son iguales?',
+  fair4: 'Dos bolsas',
+  fair4Help:
+    '¿Qué bolsa es mejor para el rojo? La que tiene más bolas rojas no siempre es la mejor.',
+  fair5: 'Llena la bolsa',
+  fair5Help: 'Pon bolas hasta que la bolsa sea justo como la ha pedido el invitado.',
+  fair6: 'Arregla la rueda',
+  fair6Help: 'Pinta los campos para que todos tengan la misma probabilidad.',
+  fair7: 'Dos dados',
+  fair7Help: '¿Qué suma sale más veces, el 7 o el 12? Piensa en todas las maneras de sacarla.',
+  fair8: 'Los primeros helados',
+  fair8Help: '2 sabores y 2 adornos. Encuentra todos los helados que puede haber.',
+  fair9: 'El carrito lleno',
+  fair9Help: '3 sabores y 2 adornos. ¿Qué helado falta todavía?',
+  fair10: 'Rosa se disfraza',
+  fair10Help: 'Un sombrero, unas gafas y algo para el cuello: encuentra todos los disfraces.',
+  fair11: 'Farolillos en fila',
+  fair11Help:
+    'Rojo, azul, verde no es la misma fila que verde, azul, rojo. Encuentra todas las filas.',
+  fair12: '¿Cuántos hay?',
+  fair12Help:
+    'Di de cuántas maneras se puede sin construirlas todas. Tres estrellas para dominarlo.',
   suitcaseChapter: 'Hago mi maleta',
   suitcaseChapterHelp:
     'Haz la maleta con el pequeño dragón y recuérdalo todo en el orden correcto. ¡Achís! Cada vez se suma una cosa más.',

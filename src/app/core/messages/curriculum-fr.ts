@@ -635,6 +635,43 @@ export const curriculumFr: CurriculumMessages = {
   weaver11Help: 'Quelle perle vient à la place 10 ? Réfléchis sans toutes les enfiler.',
   weaver12: 'Maître tisserand',
   weaver12Help: 'Tous les motifs tour à tour. Trois étoiles pour le maîtriser.',
+
+  // The Wishing Fair
+  fairChapter: 'La fête des vœux',
+  fairChapterHelp:
+    'Aide Rosa, la ratonne laveuse, à la fête foraine de nuit : dis si un vœu est probable, construis des jeux justes et trouve toutes les glaces possibles.',
+  fairPlay: 'Aller à la fête',
+  fairBagTopic: 'Le sac surprise',
+  fairPlayTopic: 'Des jeux justes',
+  fairWaysTopic: 'Combien de façons ?',
+  fair1: 'Certain ou impossible ?',
+  fair1Help: 'Regarde dans le sac en verre. Est-ce que ça arrive toujours, ou jamais ?',
+  fair2: 'Possible, certain, impossible',
+  fair2Help: 'Probable ne veut pas dire certain. Regarde toutes les boules.',
+  fair3: 'Lequel est plus probable ?',
+  fair3Help: 'Deux couleurs dans un sac : laquelle sort plus facilement, ou est-ce pareil ?',
+  fair4: 'Deux sacs',
+  fair4Help:
+    'Quel sac est le meilleur pour le rouge ? Celui qui a le plus de boules rouges n’est pas toujours le bon.',
+  fair5: 'Remplis le sac',
+  fair5Help: 'Mets des boules jusqu’à ce que le sac soit comme le visiteur l’a demandé.',
+  fair6: 'Répare la roue',
+  fair6Help: 'Peins les cases pour que tout le monde ait la même chance.',
+  fair7: 'Deux dés',
+  fair7Help: 'Quelle somme sort le plus souvent, 7 ou 12 ? Pense à toutes les façons de la faire.',
+  fair8: 'Premières glaces',
+  fair8Help: '2 parfums et 2 décorations. Trouve toutes les glaces possibles.',
+  fair9: 'Le chariot plein',
+  fair9Help: '3 parfums et 2 décorations. Quelle glace manque encore ?',
+  fair10: 'Rosa se déguise',
+  fair10Help:
+    'Un chapeau, des lunettes et quelque chose autour du cou : trouve tous les déguisements.',
+  fair11: 'Lampions en rang',
+  fair11Help:
+    'Rouge, bleu, vert n’est pas le même rang que vert, bleu, rouge. Trouve tous les rangs.',
+  fair12: 'Combien y en a-t-il ?',
+  fair12Help:
+    'Dis combien il y a de façons sans toutes les construire. Trois étoiles pour le maîtriser.',
   suitcaseChapter: 'Dans ma valise',
   suitcaseChapterHelp:
     'Fais ta valise avec le petit dragon et retiens tout dans le bon ordre. Atchoum ! À chaque fois, une chose de plus.',
