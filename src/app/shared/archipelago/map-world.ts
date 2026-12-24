@@ -9,14 +9,15 @@ import {
   RingGeometry,
   Vector3,
 } from 'three';
-import { buildHero, type HeroModel } from '../../../shared/three/hero/hero';
-import { clamp01, easeOutBack, smooth } from '../../../shared/three/motion';
-import { ParticleBurst } from '../../../shared/three/particles';
-import { Stage } from '../../../shared/three/stage';
-import type { StateWorld } from '../../../shared/three/three-stage';
-import { Kit } from '../../../shared/three/toy-kit';
+import { seeded } from '../../core/random';
+import { buildHero, type HeroModel } from '../three/hero/hero';
+import { clamp01, easeOutBack, smooth } from '../three/motion';
+import { ParticleBurst } from '../three/particles';
+import { Stage } from '../three/stage';
+import type { StateWorld } from '../three/three-stage';
+import { Kit } from '../three/toy-kit';
 import { type Climate, climateOf } from './climates';
-import { type Island, reach, seeded } from './island';
+import { type Island, reach } from './island';
 import { TOP } from './heights';
 import { islandGeometry } from './island-mesh';
 import { animateLandmark, buildLandmark, buildTreasure, type Landmark } from './landmarks';
@@ -376,7 +377,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     count: number,
     clearings: readonly Clearing[],
   ): Mesh {
-    const random = seeded(island.seed + 11);
+    const random = seeded(island.seed * 7919 + 11);
     const mesh = kit.bake(key, () => {
       const p = new Parts(kit);
       const taken: Clearing[] = [];

@@ -27,14 +27,14 @@ import { CampaignStore } from '../../fairy-defense/campaign';
 import { TOTAL_WAVES } from '../../fairy-defense/waves';
 import { GameCards, type GameEntry, type LevelCard } from '../game-cards';
 import { GamesViewChoice } from '../games-view-choice';
-import { TOP } from './heights';
-import { type Island, reach } from './island';
-import { levelLayout } from './level-layout';
-import { MapGestures } from './map-gestures';
+import { TOP } from '../../../shared/archipelago/heights';
+import { type Island, reach } from '../../../shared/archipelago/island';
+import { levelLayout } from '../../../shared/archipelago/level-layout';
+import { MapGestures } from '../../../shared/archipelago/map-gestures';
 import { type MapKey, mapText } from './map-messages';
-import type { MapState } from './map-scene';
-import { MapView } from './map-view';
-import { boundsOf, worldIslands } from './world-layout';
+import type { MapState } from '../../../shared/archipelago/map-scene';
+import { MapView } from '../../../shared/archipelago/map-view';
+import { boundsOf, worldIslands } from '../../../shared/archipelago/world-layout';
 
 /** One island of the world map: a game, or one of the app's other places. */
 interface Place {
@@ -62,7 +62,8 @@ const GLIDE = 0.75;
 /** Below this many pixels per unit the islands lie too close together for their names. */
 const FAR = 10.5;
 
-const loadWorld: WorldLoader<MapState> = () => import('./map-world').then((m) => m.MapWorld);
+const loadWorld: WorldLoader<MapState> = () =>
+  import('../../../shared/archipelago/map-world').then((m) => m.MapWorld);
 
 /**
  * The games hub as a map: an archipelago with one island per game, and behind each island a map
