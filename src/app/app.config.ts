@@ -17,6 +17,7 @@ import { routes } from './app.routes';
 import { UsageAnalytics } from './core/analytics/usage-analytics';
 import { CanonicalLink } from './core/site/canonical-link';
 import { MoveNotice } from './core/site/move-notice';
+import { Offline } from './core/offline/offline';
 import { Players } from './core/players/players';
 import { WORLD_CATALOG } from './core/catalog';
 import { provideLevelBests, worlds } from './game-catalog';
@@ -36,6 +37,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => inject(CanonicalLink).start()),
     // On the old address, the notice that Scoluna moved waits for a safe page (issue #597).
     provideAppInitializer(() => inject(MoveNotice).start()),
+    // Games this device has opened also work without internet (docs/architecture/offline.md).
+    provideAppInitializer(() => inject(Offline).start()),
     // A linked player's saves and play history follow them (docs/architecture/players.md); the
     // sync code loads only for them.
     provideAppInitializer(() => {
@@ -50,7 +53,8 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
       withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: pageTransition }),
       withNavigationErrorHandler(({ error, url }) => {
-        if (isMissingChunk(error)) reloadFresh(inject(DOCUMENT), Date.now(), url);
+        if (isMissingChunk(error) && !reloadFresh(inject(DOCUMENT), Date.now(), url))
+          inject(Offline).missing.set(true);
       }),
     ),
   ],

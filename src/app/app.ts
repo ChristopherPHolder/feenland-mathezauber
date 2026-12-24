@@ -38,6 +38,7 @@ import { LanguagePicker } from './shared/language-picker';
 import { AvatarPicturePipe } from './shared/three/hero/avatar-picture.pipe';
 import { MoveNoticeCard } from './shared/move-notice';
 import { MoveNotice } from './core/site/move-notice';
+import { OfflineNotice } from './shared/offline-notice';
 import { moveText } from './core/site/move-messages';
 @Component({
   selector: 'app-root',
@@ -51,6 +52,7 @@ import { moveText } from './core/site/move-messages';
     RouterOutlet,
     Icon,
     MoveNoticeCard,
+    OfflineNotice,
   ],
   template: `@if (started()) {
     @if (!focusedGame()) {
@@ -119,6 +121,7 @@ import { moveText } from './core/site/move-messages';
         }
       </footer>
     }
+    <app-offline-notice [playing]="focusedGame()" />
   }`,
 })
 export class App {

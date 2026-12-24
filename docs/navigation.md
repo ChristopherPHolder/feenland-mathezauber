@@ -98,7 +98,7 @@ Switching levels never requires leaving the game:
 
 ### After a deploy
 
-A tab left open across a deploy still runs the old build, whose lazy chunks are gone from the server (Cloudflare answers every missing file with `index.html`). Without help, a tap on All games or any other page would change the URL and then show nothing. `core/stale-build.ts` catches that failure, both a route shell's `@defer` block (Angular's NG0750, through the app's `ErrorHandler`) and a lazy route (the router's navigation error handler), and loads the page afresh from the server. It does this once per URL within 30 seconds, never offline and never without session storage, so a page that truly cannot load does not reload forever.
+A tab left open across a deploy still runs the old build, whose lazy chunks are gone from the server (Cloudflare answers every missing file with `index.html`). Without help, a tap on All games or any other page would change the URL and then show nothing. `core/stale-build.ts` catches that failure, both a route shell's `@defer` block (Angular's NG0750, through the app's `ErrorHandler`) and a lazy route (the router's navigation error handler), and loads the page afresh from the server. It does this once per URL within 30 seconds, never offline and never without session storage, so a page that truly cannot load does not reload forever. When reloading is no way out (no internet, and the page is not on the device), a dialog says so and leads back to the games; see [playing without internet](architecture/offline.md).
 
 Games handle keys on `document`. A handler that cancels Enter or Space must let a focused link or a button outside the game's own controls keep its action, or All games stops working from the keyboard (see `NumberWallComponent.onKey`).
 

@@ -1,6 +1,7 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { ngp } from '@push-based/vite-plugin-ngp';
 import { defineConfig } from 'vite-plus';
+import { offline } from './scripts/offline-manifest.ts';
 
 /** The commit a build came from, reported with the anonymous usage statistics. */
 const build = (process.env['GITHUB_SHA'] ?? 'local').slice(0, 7);
@@ -16,6 +17,9 @@ export default defineConfig(({ mode }) => ({
         { type: 'anyComponentStyle', maximumWarning: '4kB', maximumError: '12kB' },
       ],
     }),
+    // The list of files offline play stores (docs/architecture/offline.md). `offline({ off: true })`
+    // switches it off on every device.
+    offline(),
     // Vitest runs the specs in jsdom, not in the Workers runtime.
     mode !== 'test' && cloudflare(),
   ],

@@ -45,7 +45,8 @@ describe('Route shells', () => {
     await fixture.whenStable();
     expect(shell.querySelector('app-route-loader')).toBeNull();
     expect(shell.querySelector('app-crocodile-game')).toBeTruthy();
-    expect(page.querySelectorAll('[role="status"]')).toHaveLength(
+    // The loader's status is gone. The app's own quiet note about the internet always stays.
+    expect(page.querySelectorAll('[role="status"]:not(app-offline-notice *)')).toHaveLength(
       shell.querySelectorAll('app-crocodile-game [role="status"]').length,
     );
   });
