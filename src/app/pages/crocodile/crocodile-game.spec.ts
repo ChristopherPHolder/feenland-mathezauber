@@ -16,10 +16,11 @@ import { crocodileTranslations } from './crocodile-messages';
 import { evaluate } from './comparison.fixture';
 import { SnackKind, snackPoints } from './crocodile-score';
 import { navigate, openRoute } from '../../testing/route-harness';
-import { LESSON_SNACKS, lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
-import { lessonKnowledge, playableLessons } from '../../core/schoolbook/schoolbook';
+import { lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
+import { lessonKnowledge } from '../../core/schoolbook/lesson-plans';
+import { LESSON_SNACKS } from '../../core/schoolbook/lesson-rounds';
 import { beyond } from '../../core/schoolbook/statement';
-import { lessonById } from '../../core/schoolbook/syllabus';
+import { lessonById, lessons } from '../../core/schoolbook/syllabus';
 import type { ComparisonQuestion } from './comparison';
 import { recordedRounds } from '../../testing/recorded-rounds';
 
@@ -703,7 +704,7 @@ describe('the hungry crocodile game', () => {
       const best = JSON.parse(localStorage.getItem('feenland.crocodile-scores.v1')!).best;
       expect(Object.keys(best)).toEqual([lesson.id]);
       // Next is the book's next lesson, in the game its card suggests.
-      const next = playableLessons[playableLessons.indexOf(lesson) + 1]!;
+      const next = lessons[lessons.indexOf(lesson) + 1]!;
       expect(element.querySelector('a.button.primary')!.getAttribute('href')).toBe(
         lessonGameLink(next.id, suggestedGame(next.id)).join('/'),
       );
@@ -790,7 +791,7 @@ describe('crocodile navigation', () => {
     expect(h.routeNativeElement?.textContent).toContain(crocodileTranslations.en.start);
   });
   it('plays a lesson at /lesson/<id>/crocodile, linked from its card in the book', async () => {
-    const id = playableLessons.find((lesson) => suggestedGame(lesson.id) === 'crocodile')!.id;
+    const id = lessons.find((lesson) => suggestedGame(lesson.id) === 'crocodile')!.id;
     const h = await openRoute('/book');
     const card = h.routeNativeElement?.querySelector(`a#${id}`);
     expect(card?.getAttribute('href')).toBe(`/lesson/${id}/crocodile`);

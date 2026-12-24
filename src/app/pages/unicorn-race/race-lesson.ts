@@ -1,7 +1,6 @@
 import type { Question } from '../../core/practice';
-import { lessonChoices, lessonQuestions } from '../../core/schoolbook/lesson-games';
-import { playableLessons } from '../../core/schoolbook/schoolbook';
-import type { Lesson } from '../../core/schoolbook/syllabus';
+import { lessonChoices, lessonQuestions } from '../../core/schoolbook/lesson-rounds';
+import { lessonById, type Lesson } from '../../core/schoolbook/syllabus';
 import { CUP_EASE, FixedPace, Pace } from './race';
 import { START_FORM } from './race-form';
 import { cupTracks, PAR_PER_UNIT, RaceCup, RaceQuestion, RaceStage } from './race-questions';
@@ -10,7 +9,7 @@ type Random = () => number;
 
 /** The school-book lesson behind a route id, when it is one the race can play. */
 export function raceLesson(id: string | null | undefined): Lesson | undefined {
-  return playableLessons.find((lesson) => lesson.id === id);
+  return lessonById(id);
 }
 
 /**

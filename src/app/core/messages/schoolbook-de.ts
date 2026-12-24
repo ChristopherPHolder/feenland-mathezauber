@@ -1,4 +1,4 @@
-import { stepTitles } from '../schoolbook/step-registry';
+import { stepsDe } from './steps-de';
 import type { SchoolbookMessages } from './schoolbook-en';
 
 export const schoolbookDe: SchoolbookMessages = {
@@ -97,5 +97,5 @@ export const schoolbookDe: SchoolbookMessages = {
   zr198: 'Fit für die 3. Klasse · Teil 1',
   zr200: 'Fit für die 3. Klasse · Teil 2',
   zr202: 'Fit für die 3. Klasse · Teil 3',
-  ...stepTitles('de'),
+  ...stepsDe,
 };

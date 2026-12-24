@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
       budgets: [
         // The player system (#514) runs on every page, and the catalog knows every level. The words
         // come one language at a time (#518) and do not count here.
-        { type: 'initial', maximumWarning: '500kB', maximumError: '1MB' },
+        { type: 'initial', maximumWarning: '500kB', maximumError: '880kB' },
         { type: 'anyComponentStyle', maximumWarning: '4kB', maximumError: '12kB' },
       ],
     }),

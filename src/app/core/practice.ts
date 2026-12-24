@@ -1,6 +1,5 @@
 import type { Level, Translate } from './catalog';
 import type { MessageKey } from './messages';
-import { lessonRound } from './schoolbook/schoolbook';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type Pace = 'relaxed' | 'steady' | 'quick';
 export type Skill =
@@ -419,17 +418,4 @@ function timesQuestion(skill: Skill, a: number, b: number, hideSecond: boolean):
   return hideSecond
     ? { text: `${a} × □ = ${a * b}`, answer: b }
     : { text: `□ × ${b} = ${a * b}`, answer: a };
-}
-export function createRound(
-  config: PracticeConfig,
-  difficulty: Difficulty,
-  random = Math.random,
-): readonly Question[] {
-  if (config.lesson) return lessonRound(config.lesson, difficulty, random);
-  const pool = [...questionPool(config, difficulty)];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-  }
-  return pool.slice(0, STAGE_QUESTIONS);
 }

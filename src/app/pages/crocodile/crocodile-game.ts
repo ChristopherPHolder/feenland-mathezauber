@@ -18,14 +18,9 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { localQuestion, questionWords } from '../../core/practice';
 import { ProgressService } from '../../core/progress';
-import {
-  LESSON_SNACKS,
-  lessonComparisons,
-  lessonGameLink,
-  suggestedGame,
-} from '../../core/schoolbook/lesson-games';
-import { playableLessons } from '../../core/schoolbook/schoolbook';
-import { lessonById } from '../../core/schoolbook/syllabus';
+import { lessonGameLink, suggestedGame } from '../../core/schoolbook/lesson-games';
+import { LESSON_SNACKS, lessonComparisons } from '../../core/schoolbook/lesson-rounds';
+import { lessonById, lessons } from '../../core/schoolbook/syllabus';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
@@ -314,8 +309,8 @@ export class CrocodileGame {
     const lesson = this.lesson();
     if (lesson) {
       // The next lesson in the book, in the game its card suggests.
-      const index = playableLessons.findIndex((entry) => entry.id === lesson.id);
-      const next = index >= 0 ? playableLessons[index + 1] : undefined;
+      const index = lessons.findIndex((entry) => entry.id === lesson.id);
+      const next = index >= 0 ? lessons[index + 1] : undefined;
       return next ? lessonGameLink(next.id, suggestedGame(next.id)) : null;
     }
     const stage = this.stage();

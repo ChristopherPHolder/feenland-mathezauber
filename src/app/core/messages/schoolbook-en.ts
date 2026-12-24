@@ -1,4 +1,4 @@
-import { stepTitles } from '../schoolbook/step-registry';
+import { stepsEn } from './steps-en';
 import type { StepId } from '../schoolbook/steps';
 
 /** Names for the Zahlenreise 2 lessons and chapters. German follows the book's own headings. */
@@ -98,7 +98,7 @@ export const schoolbookEn = {
   zr198: 'Ready for Year 3 · part 1',
   zr200: 'Ready for Year 3 · part 2',
   zr202: 'Ready for Year 3 · part 3',
-  ...stepTitles('en'),
+  ...stepsEn,
 };
 /** The messages' keys, and every practice level's id for its name (spreads drop the pattern). */
 export type SchoolbookKey = keyof typeof schoolbookEn | StepId;

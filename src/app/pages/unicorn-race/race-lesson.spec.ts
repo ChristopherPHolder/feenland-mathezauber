@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { lessonKnowledge, lessonRound } from '../../core/schoolbook/schoolbook';
+import { lessonKnowledge, lessonRound } from '../../core/schoolbook/lesson-plans';
 import { beyond } from '../../core/schoolbook/statement';
 import { lessonById } from '../../core/schoolbook/syllabus';
 import { CUP_EASE, paces } from './race';

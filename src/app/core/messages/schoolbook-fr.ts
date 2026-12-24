@@ -1,4 +1,4 @@
-import { stepTitles } from '../schoolbook/step-registry';
+import { stepsFr } from './steps-fr';
 import type { SchoolbookMessages } from './schoolbook-en';
 
 export const schoolbookFr: SchoolbookMessages = {
@@ -97,5 +97,5 @@ export const schoolbookFr: SchoolbookMessages = {
   zr198: 'Prêts pour la suite · partie 1',
   zr200: 'Prêts pour la suite · partie 2',
   zr202: 'Prêts pour la suite · partie 3',
-  ...stepTitles('fr'),
+  ...stepsFr,
 };

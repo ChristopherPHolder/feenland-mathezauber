@@ -1,5 +1,5 @@
 import type { SchoolbookKey } from '../messages/schoolbook-en';
-import { lessonSteps } from './step-registry';
+import { lessonSteps } from './step-list';
 import { LessonStep, stepLesson } from './steps';
 
 /**
