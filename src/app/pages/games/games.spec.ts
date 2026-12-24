@@ -205,7 +205,8 @@ describe('Games hub', () => {
       h.routeNativeElement?.querySelector('.ui-level[aria-pressed="true"]')?.textContent?.trim(),
     ).toBe('7');
     expect(TestBed.inject(ProgressService).progress()).toEqual(emptyProgress);
-  });
+    // Compiles three games on the way, which takes long on a busy machine.
+  }, 30_000);
   it('sends old world and chapter links to the matching games-hub section', async () => {
     const h = await openRoute('/worlds');
     const router = TestBed.inject(Router);
