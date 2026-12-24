@@ -4,7 +4,9 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { CrocodileGame } from '../crocodile/crocodile-game';
 import { evaluate } from '../crocodile/comparison.fixture';
-import { DRAGONS } from '../../core/dragons/dragons';
+import { dragonById, DRAGONS } from '../../core/dragons/dragons';
+import { TREASURES } from '../../core/dragons/treasures';
+import { treasureTranslations } from './treasure-messages';
 import { EggChip } from '../../shared/egg-chip';
 import { BUBBLE_MS } from '../../shared/egg-chip';
 import { TOTAL_DUELS } from '../dragon-duel/duel';
@@ -220,6 +222,8 @@ describe('the dragon hatchery', () => {
           favorite: 'fern',
           answers: 600,
           growth: 0,
+          // The chests that came out of the eggs are open already.
+          treasures: TREASURES.slice(0, 4).map((treasure) => treasure.id),
           ...extra,
         }),
       );
@@ -346,6 +350,109 @@ describe('the dragon hatchery', () => {
       expect(element.querySelector('.panel h2')!.textContent).toContain(
         'Fern is getting ready to evolve',
       );
+    });
+  });
+
+  describe('treasures', () => {
+    const save = (more: object = {}) =>
+      localStorage.setItem(
+        'feenland.hatchery',
+        JSON.stringify({
+          version: 1,
+          egg: 'twinkle',
+          warmth: 12,
+          hatched: ['fern', 'ember', 'puff'],
+          hatches: 3,
+          favorite: 'fern',
+          answers: 102,
+          ...more,
+        }),
+      );
+    const open = () => {
+      const fixture = TestBed.createComponent(Hatchery);
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      const press = (target: Element | null | undefined) => {
+        (target as HTMLButtonElement).click();
+        fixture.detectChanges();
+      };
+      return { element, press, store: TestBed.inject(HatcheryStore) };
+    };
+
+    it('opens a chest before the egg, and puts the treasure straight on the favourite', () => {
+      save();
+      const { element, press, store } = open();
+      expect(element.querySelector('.panel h2')!.textContent).toContain('A treasure chest!');
+      for (let i = 0; i < 3; i++) press(element.querySelector('.egg-tap'));
+      expect(store.hatchery().treasures).toHaveLength(1);
+      const id = store.hatchery().treasures[0]!;
+      const name = treasureTranslations.en[id];
+      expect(element.querySelector('.panel h2')!.textContent).toContain(name);
+      expect(element.querySelector('[role="status"]')!.textContent).toContain(name);
+      press(element.querySelector('.panel .button.primary'));
+      expect(store.outfit(dragonById('fern')!)).toEqual({ head: id });
+      expect(element.querySelector('.panel h2')!.textContent).toContain('Fern');
+      const worn = element.querySelector('app-treasure-shelf button')!;
+      expect(worn.getAttribute('aria-pressed')).toBe('true');
+      // Home again, the egg has its turn.
+      press([...element.querySelectorAll('.panel button')].at(-1));
+      expect(element.textContent).toContain('12 of 50 warm');
+    });
+
+    it('dresses the dragon in the nest from the shelf, and says what it wears', () => {
+      save({ treasures: ['crown', 'scarf'], hatches: 3 });
+      const { element, press, store } = open();
+      const items = () => [...element.querySelectorAll('app-treasure-shelf button')];
+      const status = () => element.querySelector('[role="status"]')!.textContent;
+      press(items()[0]);
+      // The nest held an egg, so the favourite comes to try it on.
+      expect(element.querySelector('.panel h2')!.textContent).toContain('Fern');
+      expect(status()).toContain('Fern is wearing: Crown.');
+      press(items()[1]);
+      expect(store.outfit(dragonById('fern')!)).toEqual({ head: 'crown', neck: 'scarf' });
+      press(items()[0]);
+      expect(status()).toContain('Taken off: Crown.');
+      expect(items().map((item) => item.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+      // Another dragon from the book has its own outfit.
+      press(element.querySelectorAll('button.dragon-card')[0]);
+      expect(items().map((item) => item.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+    });
+
+    it('shows the next chest filling once every dragon is in its final form', () => {
+      const all = DRAGONS.map((dragon) => dragon.id);
+      save({
+        hatched: all,
+        hatches: 12,
+        stages: Object.fromEntries(all.map((id) => [id, 2])),
+        chests: 1,
+        growth: 35,
+        treasures: TREASURES.slice(0, 11).map((treasure) => treasure.id),
+      });
+      const { element } = open();
+      const meter = element.querySelector('[role="progressbar"]')!;
+      expect(meter.getAttribute('aria-valuetext')).toBe('35 of 80 to the next treasure chest');
+      expect(element.querySelector('app-treasure-shelf')!.textContent).toContain(
+        '11 of 20 treasures found',
+      );
+    });
+
+    it('says in a game that a chest is waiting', () => {
+      save();
+      const fixture = TestBed.createComponent(EggChip);
+      fixture.detectChanges();
+      const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+      expect(link.getAttribute('aria-label')).toContain('A treasure chest is waiting!');
+    });
+
+    it('has the same texts and placeholders in every language', () => {
+      const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+      for (const texts of Object.values(treasureTranslations)) {
+        expect(Object.keys(texts).sort()).toEqual(Object.keys(treasureTranslations.en).sort());
+        for (const [key, text] of Object.entries(texts))
+          expect(holes(text), key).toEqual(
+            holes(treasureTranslations.en[key as keyof typeof texts]),
+          );
+      }
     });
   });
 

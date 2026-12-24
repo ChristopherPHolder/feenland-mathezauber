@@ -22,17 +22,15 @@ import {
 export type Spots = readonly [number, number, number][];
 
 /** Family proportions are presentation only; saved dragon identities never change. */
-const FORMS: Record<
-  DragonElement,
-  {
-    width: number;
-    height: number;
-    head: number;
-    headWidth: number;
-    headHeight: number;
-    wings: number;
-  }
-> = {
+interface Proportions {
+  readonly width: number;
+  readonly height: number;
+  readonly head: number;
+  readonly headWidth: number;
+  readonly headHeight: number;
+  readonly wings: number;
+}
+const FORMS: Record<DragonElement, Proportions> = {
   fire: { width: 1.12, height: 0.94, head: 1.17, headWidth: 1.12, headHeight: 0.88, wings: 1.15 },
   water: { width: 0.8, height: 1.12, head: 1.28, headWidth: 0.88, headHeight: 1.06, wings: 0.95 },
   leaf: { width: 0.91, height: 1, head: 1.19, headWidth: 0.95, headHeight: 0.94, wings: 1 },
@@ -142,6 +140,11 @@ export function buildBaby(rig: DragonRig, paints: DragonPaints): Spots {
   head.add(smile);
   buildCrest(rig, paints, head);
   buildFamilyFeatures(rig, paints, head);
+  // The unicorn horn stands in the middle, so a hat sits behind it, tipped back.
+  const horned = dragon.element === 'rainbow';
+  seat(head, rig.seats.head, [0, 0.4, horned ? -0.12 : 0], horned ? -0.3 : -0.06, 1.15);
+  const join = neckOf(form);
+  seat(body, rig.seats.neck, [0, join.y, 0.03], 0.06, (join.radius + 0.02) / 0.2);
   if (dragon.element === 'cloud')
     for (const side of [-1, 1]) body.add(ball(belly, 0.2, side * 0.43, 0.38, 0.12));
   return [
@@ -153,6 +156,39 @@ export function buildBaby(rig: DragonRig, paints: DragonPaints): Spots {
     [-0.3, 1.4, 0.22],
     [0.05, 0.25, -0.42],
   ];
+}
+
+/**
+ * A hatchling has no neck: its head sits right on its tummy. This finds the crease between the
+ * two, where a scarf goes, and how wide it is.
+ */
+function neckOf(form: Proportions): { y: number; radius: number } {
+  const across = (y: number, middle: number, tall: number, wide: number) =>
+    wide * Math.sqrt(Math.max(0, 1 - ((y - middle) / tall) ** 2));
+  let y = 0.55;
+  let radius = 0;
+  // Going up, the tummy gets narrower and the head wider; they cross at the crease.
+  for (; y < form.head; y += 0.005) {
+    const tummy = across(y, 0.55, 0.5 * form.height, 0.5 * form.width);
+    const chin = across(y, form.head, 0.44 * form.headHeight, 0.484 * form.headWidth);
+    radius = Math.max(tummy, chin);
+    if (chin >= tummy) break;
+  }
+  return { y, radius };
+}
+
+/** Places a seat for something to wear on the part it moves with. */
+function seat(
+  parent: Group,
+  place: Group,
+  position: readonly [number, number, number],
+  tilt: number,
+  size: number,
+) {
+  place.position.set(...position);
+  place.rotation.x = tilt;
+  place.scale.setScalar(size);
+  parent.add(place);
 }
 
 /**
@@ -195,6 +231,8 @@ function grownHead(rig: DragonRig, paints: DragonPaints, size: number, hornLengt
   head.add(kit);
   buildCrest(rig, paints, kit);
   buildFamilyFeatures(rig, paints, kit, 1.5);
+  const horned = dragon.element === 'rainbow';
+  seat(head, rig.seats.head, [0, 0.25, horned ? -0.08 : 0], horned ? -0.35 : -0.1, 0.9);
 }
 
 /** A mane running down a neck or back: flames, fins, leaves, star points, puffs or rainbow locks. */
@@ -284,6 +322,7 @@ export function buildYoung(rig: DragonRig, paints: DragonPaints): Spots {
   head.scale.setScalar(0.85 + form.headWidth * 0.15);
   body.add(head);
   grownHead(rig, paints, 0.72, 0.3);
+  seat(body, rig.seats.neck, [0, 1.14, 0.07], 0.25, 0.98);
   mane(
     rig,
     paints,
@@ -397,6 +436,7 @@ export function buildGrand(rig: DragonRig, paints: DragonPaints): Spots {
   head.scale.setScalar(0.92 + form.headWidth * 0.12);
   pose.add(head);
   grownHead(rig, paints, 0.62, 0.44);
+  seat(pose, rig.seats.neck, [0, 1.3, 0.64], 0.38, 1);
   for (const side of [-1, 1]) {
     // A second, smaller pair of horns.
     const horn = cone(accent, 0.04, 0.2);
@@ -459,7 +499,7 @@ export function buildGrand(rig: DragonRig, paints: DragonPaints): Spots {
   } else if (dragon.element === 'fire') {
     // Embers glow in the chest.
     pose.add(ball(glow('#ffb347', '#ff7a2f', 0.8), 0.1, 0, 0.9, 0.7, [1, 1, 0.4]));
-  } else if (dragon.element === 'star') {
+  } else if (dragon.element === 'star' && !rig.covered) {
     const moon = star(glow('#fff3b0', '#ffe27a', 0.6), 0.09);
     moon.position.set(0, 0.3, 0.26);
     head.add(moon);

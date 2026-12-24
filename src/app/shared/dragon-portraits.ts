@@ -1,30 +1,36 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Service, signal, untracked } from '@angular/core';
 import { Dragon, DRAGONS } from '../core/dragons/dragons';
+import { TREASURES } from '../core/dragons/treasures';
 import { HatcheryStore } from '../core/dragons/hatchery-store';
 
 /**
- * Pictures of every dragon at its current stage, rendered once in 3D and kept as images, so
+ * Pictures of every dragon at its current stage and in what it wears, rendered once in 3D and kept as images, so
  * the dragon book and the home screen can show them without a live WebGL scene each. A dragon
- * that grows gets a new picture. Empty where WebGL is missing.
+ * that grows or dresses up gets a new picture. Empty where WebGL is missing.
  */
 @Service()
 export class DragonPortraits {
   private readonly document = inject(DOCUMENT);
   private readonly store = inject(HatcheryStore);
   readonly pictures = signal<Readonly<Record<string, string>>>({});
+  /** Pictures of the treasures, once a page asked for them. */
+  readonly treasures = signal<Readonly<Record<string, string>>>({});
   private readonly loaded = signal(false);
-  /** The stage each picture shows. */
-  private readonly drawn = new Map<string, number>();
+  /** The form and outfit each picture shows. */
+  private readonly drawn = new Map<string, string>();
+  private pending?: ReturnType<typeof setTimeout>;
+  private treasuresStarted = false;
   private started = false;
 
   constructor() {
     effect(() => {
       if (!this.loaded()) return;
-      const grown = DRAGONS.filter(
-        (dragon) => this.store.stage(dragon) !== (this.drawn.get(dragon.id) ?? 0),
-      );
-      if (grown.length) untracked(() => void this.render(grown));
+      const changed = DRAGONS.filter((dragon) => this.look(dragon) !== this.drawn.get(dragon.id));
+      clearTimeout(this.pending);
+      // Trying on one hat after another only needs a picture of the last one.
+      if (changed.length)
+        this.pending = setTimeout(() => untracked(() => void this.render(changed)), 400);
     });
   }
 
@@ -39,12 +45,35 @@ export class DragonPortraits {
     }, 300);
   }
 
+  /** Draws the treasures for the dressing-up box. */
+  loadTreasures() {
+    const view = this.document.defaultView;
+    if (this.treasuresStarted || typeof view?.WebGL2RenderingContext === 'undefined') return;
+    this.treasuresStarted = true;
+    view.setTimeout(async () => {
+      try {
+        const { renderTreasures } = await import('./three/dragons/dragon-portrait-render');
+        this.treasures.set(renderTreasures(TREASURES));
+      } catch {
+        /* Without pictures the shelf shows emoji. */
+      }
+    }, 300);
+  }
+
+  private look(dragon: Dragon): string {
+    const { head, neck } = this.store.outfit(dragon);
+    return `${this.store.stage(dragon)} ${head ?? ''} ${neck ?? ''}`;
+  }
+
   private async render(dragons: readonly Dragon[]) {
     try {
       const { renderPortraits } = await import('./three/dragons/dragon-portrait-render');
-      const stages = new Map(dragons.map((dragon) => [dragon.id, this.store.stage(dragon)]));
-      const pictures = renderPortraits(dragons, (dragon) => stages.get(dragon.id) ?? 0);
-      for (const [id, stage] of stages) this.drawn.set(id, stage);
+      for (const dragon of dragons) this.drawn.set(dragon.id, this.look(dragon));
+      const pictures = renderPortraits(
+        dragons,
+        (dragon) => this.store.stage(dragon),
+        (dragon) => this.store.outfit(dragon),
+      );
       this.pictures.update((current) => ({ ...current, ...pictures }));
     } catch {
       /* Without pictures the book falls back to coloured eggs. */

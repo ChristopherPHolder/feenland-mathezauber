@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Box3, BufferGeometry, Mesh, Object3D, Vector3 } from 'three';
 import { DragonModel } from './dragon-model';
 import { dragonById, DRAGONS, GRAND } from '../../../core/dragons/dragons';
+import { TREASURES } from '../../../core/dragons/treasures';
 
 const meshes = (model: DragonModel) => {
   let count = 0;
@@ -36,6 +37,51 @@ const named = (model: DragonModel, test: (object: Object3D) => boolean) => {
   });
   return found;
 };
+
+describe('dragon treasures', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('fits every treasure on every form without lifting the dragon off the ground', () => {
+    // Every dragon starts its wing beat somewhere else; here they beat together.
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    for (const treasure of TREASURES)
+      for (let stage = 0; stage <= GRAND; stage++) {
+        const dragon = dragonById('ember')!;
+        const plain = new DragonModel(dragon, stage);
+        const dressed = new DragonModel(dragon, stage, { [treasure.slot]: treasure.id });
+        for (const model of [plain, dressed]) model.update(0.3, false, true);
+        const name = `${treasure.id} on form ${stage}`;
+        expect(triangles(dressed), name).toBeGreaterThan(triangles(plain));
+        // Exact boxes: the quick ones grow with how a merged mesh happens to be turned.
+        const box = (model: DragonModel) => new Box3().setFromObject(model.root, true);
+        const bottom = (model: DragonModel) => box(model).min.y;
+        expect(bottom(dressed), name).toBeGreaterThan(bottom(plain) - 0.05);
+        if (treasure.slot === 'head')
+          expect(box(dressed).max.y, name).toBeGreaterThan(box(plain).max.y - 0.05);
+      }
+  });
+
+  it('lets the tail keep its flame, fin or leaf under a hat', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const hat = TREASURES.find(({ slot }) => slot === 'head')!;
+    for (const id of ['ember', 'splash', 'fern', 'puff', 'prism'])
+      for (let stage = 0; stage <= GRAND; stage++) {
+        const back = (head?: typeof hat.id) => {
+          const model = new DragonModel(dragonById(id)!, stage, head ? { head } : {});
+          model.update(0.3, false, true);
+          return new Box3().setFromObject(model.root, true).min.z;
+        };
+        // A flame flickers by a hair at another moment; a missing one is ten times that.
+        expect(back(hat.id), `${id}, form ${stage}`).toBeLessThan(back() + 0.03);
+      }
+  });
+
+  it('merges what a dragon wears into its body, so a hat costs few draw calls', () => {
+    const dragon = dragonById('fern')!;
+    const dressed = new DragonModel(dragon, 0, { head: 'pirate', neck: 'garland' });
+    expect(meshes(dressed) - meshes(new DragonModel(dragon, 0))).toBeLessThan(14);
+  });
+});
 
 describe('dragon forms', () => {
   it('builds and animates every form of every dragon', () => {

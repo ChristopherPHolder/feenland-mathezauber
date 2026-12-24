@@ -228,7 +228,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     if (!this.dragon || key !== this.dragonKey) {
       if (this.dragon) this.drop(this.dragon.root);
       this.dragonKey = key;
-      this.dragon = new DragonModel(frame.dragon, frame.form);
+      this.dragon = new DragonModel(frame.dragon, frame.form, frame.outfit);
       this.dragon.root.position.copy(DRAGON_AT);
       this.dragon.root.rotation.y = DRAGON_TURN;
       this.dragon.root.scale.setScalar(FORM_SCALE[frame.form] ?? FORM_SCALE[0]);

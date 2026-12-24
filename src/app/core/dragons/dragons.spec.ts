@@ -20,6 +20,7 @@ import {
   warm,
   warmthNeeded,
 } from './dragons';
+import { CHEST_POINTS } from './treasures';
 
 const first = () => 0;
 
@@ -131,7 +132,16 @@ describe('dragon hatchery', () => {
       const restored = parseHatchery(JSON.parse(JSON.stringify(saved)), first);
       // Everything is kept; the complete book starts raising the favourite with the egg's warmth.
       // Warmth beyond the first form's need is saved for the next one.
-      expect(restored).toEqual({ ...saved, stages: {}, raising: favorite, growth: 30, spare: 7 });
+      expect(restored).toEqual({
+        ...saved,
+        stages: {},
+        raising: favorite,
+        growth: 30,
+        spare: 7,
+        chests: 0,
+        treasures: [],
+        outfits: {},
+      });
       expect(canEvolve(restored)).toBe(true);
       const next = evolve(warm(restored, 13))!.state;
       expect(next.growth).toBe(20);
@@ -232,14 +242,16 @@ describe('dragon hatchery', () => {
       expect(chooseRaising(state, 'prism').growth).toBe(15);
     });
 
-    it('lets every dragon reach its final form, then just counts answers', () => {
+    it('lets every dragon reach its final form, then fills treasure chests', () => {
       let state = complete();
       for (let i = 0; i < DRAGONS.length * GRAND; i++)
         state = evolve(warm(state, growthTarget(state)))!.state;
       expect(DRAGONS.every((dragon) => stageOf(state, dragon.id) === GRAND)).toBe(true);
       expect(state.raising).toBeNull();
       const after = warm(state, 7);
-      expect(after.growth).toBe(0);
+      expect(after.growth).toBe(7);
+      expect(growthTarget(after)).toBe(CHEST_POINTS);
+      expect(canEvolve(warm(state, 500))).toBe(false);
       expect(after.answers).toBe(state.answers + 7);
       expect(evolve(after)).toBeUndefined();
     });

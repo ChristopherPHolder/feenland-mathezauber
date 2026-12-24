@@ -21,6 +21,7 @@
 .stage {
   position: relative;
   min-height: 440px;
+  scroll-margin-top: 8px;
   border-radius: var(--radius-panel);
   overflow: hidden;
   background:
@@ -46,6 +47,10 @@
 }
 .flat-egg {
   font-size: 110px;
+}
+.flat-chest {
+  font-size: 130px;
+  line-height: 1;
 }
 .flat-nest img {
   width: min(70%, 320px);
@@ -147,6 +152,9 @@
 }
 .panel .button app-egg-icon {
   font-size: 18px;
+}
+.panel .button app-chest-icon {
+  font-size: 24px;
 }
 .badge {
   align-self: flex-start;
@@ -348,13 +356,11 @@ button.dragon-card:hover {
   top: 8px;
   right: 8px;
   display: inline-flex;
-  gap: 4px;
-  padding: 2px 8px;
+  padding: 4px;
   border-radius: var(--radius-pill);
   background: var(--pink-ground);
-  color: var(--pink-deep);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
 }
 .is-mystery {
   justify-content: center;
