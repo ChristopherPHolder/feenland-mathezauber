@@ -203,6 +203,19 @@ import { RuleHint } from './rule-hints';
         font-size: 15px;
       }
     }
+    @media (max-width: 420px) and (max-height: 700px) {
+      :host {
+        gap: 2px 10px;
+        font-size: 14px;
+        line-height: 1.3;
+      }
+      .picture {
+        height: 36px;
+      }
+      .croc {
+        max-width: 32px;
+      }
+    }
     @media (min-width: 700px) and (min-height: 700px) {
       :host {
         gap: 16px;

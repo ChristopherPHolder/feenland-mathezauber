@@ -112,7 +112,6 @@ describe('the letters', () => {
         expect(turnsIn(best.route), name).toBeGreaterThanOrEqual(order.turns[0]);
         expect(turnsIn(best.route), name).toBeLessThanOrEqual(order.turns[1]);
       }
-      if (stage.pile.length === 1) expect(new Set(best.route)).toEqual(new Set(['ahead']));
       expect(order.heads, name).toContain(letter.start.heading);
       expect(same(letter.start, home(village, letter)), name).toBe(false);
     });

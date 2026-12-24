@@ -180,7 +180,7 @@ const NO_COUNTERS: Counters = {
   ],
   providers: [GameMusic, BakerySounds],
   templateUrl: './bakery.html',
-  styleUrls: ['./bakery.css', './bakery-play.css', './bakery-guide.css'],
+  styleUrls: ['./bakery.css', './bakery-play.css', './bakery-short.css', './bakery-guide.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },

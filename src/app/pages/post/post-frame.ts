@@ -1,4 +1,4 @@
-import type { Field, Landing, Pose, StepKind, Village, Villager } from './post-village';
+import type { Field, Landing, Pose, StepKind, Village, Villager, WaySoFar } from './post-village';
 
 /**
  * What the dragon does: it waits, flies one card (`StepKind`), glides to a house by itself once
@@ -25,6 +25,8 @@ export interface PostFrame {
   readonly to: Villager | null;
   /** Fields the last flight went over: the dots stay for the child to look at. */
   readonly trail: readonly Field[];
+  /** Where the cards laid so far lead, while the child may see it: a see-through dragon. */
+  readonly ghost: WaySoFar | null;
   /** How the flight ended, while the village makes something of it. */
   readonly landing: Landing | null;
   /** The door that stands open: whose letter came, or who was surprised by the dragon. */
