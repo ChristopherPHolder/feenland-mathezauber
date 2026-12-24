@@ -157,6 +157,16 @@ describe('the band on the log', () => {
     expect((await listen(2.4)).length).toBeGreaterThan(6);
   });
 
+  it('swells the waiting chord again at once after a pause', async () => {
+    const sounds = await start();
+    sounds.hold(true);
+    expect(await listen(1)).toHaveLength(6);
+    sounds.pause();
+    await listen(1);
+    sounds.resume();
+    expect(await listen(0.5)).toHaveLength(6);
+  });
+
   it('is silent while paused, after the song and with the sound off', async () => {
     const sounds = await start();
     sounds.pause();
