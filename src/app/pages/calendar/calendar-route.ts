@@ -28,5 +28,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'calendar' },
 })
 export class CalendarRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./calendar');
   protected readonly loaderScene = loaderScene;
 }

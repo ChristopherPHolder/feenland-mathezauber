@@ -31,7 +31,8 @@ interface Place {
   readonly open: boolean;
 }
 
-const LOAD_WORLD: WorldLoader<CalendarFrame> = () =>
+/** The game fetches it early, while the level card shows. */
+export const loadCalendarWorld: WorldLoader<CalendarFrame> = () =>
   import('./calendar-world').then((m) => m.CalendarWorld);
 
 /**
@@ -41,13 +42,7 @@ const LOAD_WORLD: WorldLoader<CalendarFrame> = () =>
 @Component({
   selector: 'app-calendar-board',
   imports: [CalendarScene, ThreeStage],
-  template: `<app-three-stage
-      #stage
-      class="stage"
-      [world]="loadWorld"
-      [state]="frame()"
-      [hold]="2500"
-    >
+  template: `<app-three-stage #stage class="stage" [world]="loadWorld" [state]="frame()">
       <app-calendar-scene [frame]="frame()" [layout]="layout()" />
     </app-three-stage>
     @if (spoken(); as spoken) {
@@ -100,7 +95,7 @@ export class CalendarBoard {
   readonly busy = input(false);
   readonly pick = output<Answer>();
 
-  protected readonly loadWorld = LOAD_WORLD;
+  protected readonly loadWorld = loadCalendarWorld;
   private readonly stage = viewChild.required<ThreeStage<CalendarFrame>>('stage');
   readonly in3d = computed(() => this.stage().ready());
 
