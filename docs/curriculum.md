@@ -43,6 +43,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again          | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)      |
 | The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again             | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
 | The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
+| The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again         | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)     |
 | Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)      | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -365,6 +366,23 @@ An order such as "red more likely, but not certain" can be met in many ways, and
 Draws are random (`core/random.ts`) and know nothing of the child's answer. They come after it, pay no points and never change whether it was right. When ten draws turn out unlike the bag, the game says that this happens. That is also the line to gambling: nothing is bet, bought or lost, stars are for saying and building only, and a lucky draw is just a ball.
 
 A round is six guests and the big wish, which pays double. A guest who needed more than one try brings another one of the same kind back before the big wish (`withComeback`, `MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The lantern (`FAIR_PACES`: 50, 30 or 18 s for a middling turn, more for building many ways) only carries off the bonus of 15 points. Each finished level switches on one of the twelve parts of the child's own fair, and the try-out stall lets the child fill a bag freely and draw from it.
+
+### The Dragon Post: 14 levels (`pages/post/post-letters.ts`)
+
+| Topic           | Levels, easiest first                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Learning to fly | straight ahead, only "ahead" cards · one turn · two or three turns around a cat · pick up a letter on the way                           |
+| Left and right  | the dragon looks at the child, so its left is on the other side · the turns are missing · one card is wrong · say where a laid way ends |
+| Reading a plan  | the village plan · the turned plan · squares with names (B3)                                                                            |
+| Clever routes   | the shortest way, where the wind carries the dragon a field for free · "do this 3 times" · a round of every kind (needs three stars)    |
+
+The game about directions, plans and first programs (issue #645). The child lays a way with picture cards and the dragon flies exactly that, one card at a time, with the card being flown lit. Nothing is corrected in flight, so a wrong way ends somewhere, and the child mends it there. The cards stay on the desk after a miss.
+
+`post-village.ts` holds the 5 × 5 village and the one function that flies a way (`fly`); the game, the film, the hints and the specs all use it. `post-solver.ts` finds the shortest way. `post-letters.ts` makes the letters of a level from its orders, and the specs check thousands of seeded letters: each can be delivered, a way with one wrong card has a mend, "where does it end?" has one right house, and a level's numbers of cards and turns are kept. Any way that arrives counts, also a longer one. Only level 12 says how short the shortest way is.
+
+The usual slips are counting the square the dragon starts on, forgetting that a turn does not move it, and mixing up left and right when it flies towards the child. `flightHint` knows them by trying them on the way that was laid, and says where to look, never which card is wrong. After a wrong house the hint does not point at the right one either.
+
+A letter that needed more than one try brings another one of its kind back before the express letter (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The rain (`POST_PACES`: 80, 50 or 32 s for a middling letter) only ends the bonus of 15 points. Each letter delivered brings a stamp for the album, five from each of the eight villagers.
 
 ### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
 

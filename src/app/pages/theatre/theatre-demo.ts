@@ -217,7 +217,9 @@ export class TheatreDemo {
   );
 
   /** One dot per caption, not per picture: watch, choose, answer. */
-  protected readonly chapter = computed(() => this.captions().indexOf(this.t(this.step().caption)));
+  protected readonly chapter = computed(
+    () => this.captions().indexOf(this.t(this.step().caption)) + 1,
+  );
 
   private readonly reduced = signal(false);
   protected readonly calm = computed(() => this.motion.calm() || this.reduced());

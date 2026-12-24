@@ -325,6 +325,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3f2a7c',
     plants: ['balloons', 'lantern', 'iceCone', 'balloons', 'ticketTent'],
   },
+  /** A village high up in the clouds. */
+  'dragon-post': {
+    grass: '#a5df7c',
+    lip: '#f0dca8',
+    earth: '#c08a55',
+    sand: '#ffffff',
+    path: '#f4e2b4',
+    shallow: '#eaf7ff',
+    deep: '#7cc4ee',
+    plants: ['mailbox', 'roundTree', 'envelope', 'cottage', 'flowers'],
+  },
   /** A page from an exercise book. */
   book: {
     grass: '#fbfaf2',

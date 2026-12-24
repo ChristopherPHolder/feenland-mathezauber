@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import {
   provideRouter,
+  RouteReuseStrategy,
   withInMemoryScrolling,
   withNavigationErrorHandler,
   withViewTransitions,
@@ -16,6 +17,7 @@ import {
 import { routes } from './app.routes';
 import { UsageAnalytics } from './core/analytics/usage-analytics';
 import { CanonicalLink } from './core/site/canonical-link';
+import { LevelReuse } from './core/level-reuse';
 import { MoveNotice } from './core/site/move-notice';
 import { Offline } from './core/offline/offline';
 import { Players } from './core/players/players';
@@ -48,6 +50,8 @@ export const appConfig: ApplicationConfig = {
         injector.get(SavesSync).start(),
       );
     }),
+    // Back or Forward to another level starts that game afresh, whatever was still going on.
+    { provide: RouteReuseStrategy, useExisting: LevelReuse },
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),

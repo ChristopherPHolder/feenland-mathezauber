@@ -1,0 +1,525 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-post-demo [kind]="info().demo" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="post-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            @if (option.id === 'off') {
+              <circle class="pace-sun" cx="16" cy="16" r="6.5" />
+              <path
+                class="pace-ray"
+                d="M16 3v3M16 26v3M3 16h3M26 16h3M6.8 6.8l2.2 2.2M23 23l2.2 2.2M25.2 6.8L23 9M9 23l-2.2 2.2"
+              />
+            } @else {
+              @if (option.id === 'relaxed') {
+                <circle class="pace-sun" cx="21" cy="10" r="6" />
+              }
+              <path
+                class="pace-cloud"
+                [class.dark]="option.id === 'fast'"
+                d="M9 22a5.5 5.5 0 0 1 .5-11a7 7 0 0 1 13.3 1.5A4.8 4.8 0 0 1 23 22z"
+              />
+              @if (option.id !== 'relaxed') {
+                <path class="pace-drop" d="M11 25l-1 3M17 25l-1 3" />
+              }
+              @if (option.id === 'fast') {
+                <path class="pace-drop" d="M22.5 25l-1 3M8 25l-1 3" />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        [heading]="t('albumRow')"
+        [count]="t('albumProgress', { n: scores.stamps(), total: allStamps })"
+        [note]="t('albumHelp')"
+      >
+        <ul class="album">
+          @for (page of albumPages(); track page.who) {
+            <li class="page">
+              @for (slot of page.slots; track $index) {
+                <app-post-stamp [stamp]="slot.stamp" [empty]="slot.empty" />
+              }
+              <span class="sr-only">{{ page.label }}</span>
+            </li>
+          }
+        </ul>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="bag">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <h3 class="sr-only">{{ t('roundLetters') }}</h3>
+        <ol class="letters">
+          @for (row of delivered(); track $index) {
+            <li [style.--i]="$index">
+              <app-post-house class="mini" [who]="row.who" />
+              <span class="who">{{ row.name }}</span>
+              <span class="tick" [class.first]="row.first || row.back" aria-hidden="true">{{
+                row.first || row.back ? '★' : '✓'
+              }}</span>
+              @if (row.first || row.back) {
+                <span class="sr-only">{{ t(row.first ? 'firstMark' : 'wonBack') }}</span>
+              }
+            </li>
+          }
+        </ol>
+        @if (round().stamps.length) {
+          <h3 class="stamps-title">{{ t('stampsWon') }}</h3>
+          <ul class="stamps">
+            @for (stamp of round().stamps; track $index) {
+              <li [style.--i]="$index">
+                <app-post-stamp [stamp]="stamp" /><span class="sr-only">{{ t(stamp.who) }}</span>
+              </li>
+            }
+          </ul>
+        } @else if (scores.stamps() === allStamps) {
+          <p class="best-line">{{ t('albumFull') }}</p>
+        }
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ round().results.length }}</strong
+            ><span>{{ t('tileLetters') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li [style.--i]="3">
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+        </ul>
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('playAgain') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="ended()"
+      [boosted]="tailwind()"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="slots"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: slots().length })"
+      >
+        @for (slot of slots(); track slot.key) {
+          <li
+            class="slot"
+            [class.done]="slot.index < round().results.length"
+            [class.current]="slot.index === round().index"
+            [class.express]="slot.express"
+            [class.comeback]="slot.comeback"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (slot.comeback) {
+                <path class="back-icon" d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+              } @else {
+                <path class="envelope" d="M3 5h18v14H3z" />
+                <path class="envelope-line" d="M3 5l9 8l9-8" />
+                @if (slot.express) {
+                  <path class="bolt" d="M13.5 8l-4 6h3l-1.5 5l5-7h-3.2z" />
+                }
+              }
+            </svg>
+          </li>
+        }
+      </ol>
+      @if (tailwind()) {
+        <p class="golden-chip">
+          <span class="chip-long">{{ t('tailwind') }}</span
+          ><span class="chip-short" aria-hidden="true">×2</span>
+        </p>
+      }
+      @if (timed() && skyTotal() && !ended()) {
+        <div
+          class="sky-chip"
+          [class.urgent]="!round().rain && secondsLeft() <= 6"
+          [class.over]="round().rain"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().rain ? 0 : skyShare() * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('sky') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            round().rain ? '0' : t('secondsLeft', { n: secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div class="play-area" [class.ended]="ended()" [attr.data-mode]="mode()">
+      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+        <div class="board" [class.golden]="tailwind()">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()" [hold]="2500">
+            <app-post-map [frame]="frame()" />
+          </app-three-stage>
+          <p class="sr-only">{{ boardWords() }}</p>
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [class.low]="home().at.y < 3"
+              [kind]="
+                reward.kind === 'express' ? 'big' : reward.kind === 'tailwind' ? 'golden' : 'plain'
+              "
+              [cheer]="reward.cheer"
+              [badges]="reward.tags"
+              [points]="reward.points"
+              [wait]="sceneReady() ? 0.7 : 0.4"
+            />
+          } @else if (banner(); as banner) {
+            <p class="banner" [class.gold]="banner === 'tailwindBanner'" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+        </div>
+      </section>
+      <div class="controls" [attr.data-guide]="nextTap()">
+        <div class="ask">
+          @if (address(); as address) {
+            <div class="address">
+              <span class="picture">
+                @if (letter().named && !ended()) {
+                  <span class="field" aria-hidden="true">{{ homeField() }}</span>
+                } @else {
+                  <app-post-house [who]="letter().to" />
+                }
+              </span>
+              <span class="address-lines">
+                <span class="for">{{ address }}</span>
+                @if (!ended()) {
+                  <span class="question">{{ t(question()) }}</span>
+                }
+              </span>
+              @if (ended() && round().stamp; as stamp) {
+                <span class="stamp-won">
+                  <app-post-stamp [stamp]="stamp" />
+                  <span class="sr-only">{{ t('stampNew') }}</span>
+                </span>
+              }
+            </div>
+          } @else {
+            <p class="question alone">{{ t(question()) }}</p>
+          }
+          <p class="status" role="status" aria-live="polite">{{ statusText() }}</p>
+          <p class="sr-only" role="status" aria-live="polite">{{ said() }}</p>
+          @if (hintText(); as hint) {
+            <div class="hint" role="alert">
+              <p>
+                <strong>{{ t('hintLead') }}</strong> {{ hint }}
+              </p>
+            </div>
+          }
+        </div>
+        <div class="work">
+          @if (mode() !== 'plan' && mode() !== 'spot') {
+            <div
+              class="way"
+              [class.nudge-a]="nudged() % 2 === 1"
+              [class.nudge-b]="nudged() > 0 && nudged() % 2 === 0"
+            >
+              <app-post-strip
+                #strip
+                [tokens]="tokens()"
+                [names]="tokenNames()"
+                [label]="t('routeLabel')"
+                [endLabel]="t('endPlace')"
+                [mark]="mark()"
+                [lit]="lit()"
+                [round]="loopRound()"
+                [edits]="laying()"
+                [moves]="mode() === 'lay'"
+                [busy]="busy()"
+                [full]="cards() >= letter().most"
+                (tap)="tapCard($event)"
+                (drop)="dropCard($event)"
+              />
+              @if (letter().shows || tight()) {
+                <p class="counts">
+                  @if (tight()) {
+                    <span class="count" [class.full]="cards() >= letter().most"
+                      ><span aria-hidden="true">{{ cards() }} / {{ letter().most }}</span
+                      ><span class="sr-only">{{
+                        t('roomLeft', { n: cards(), total: letter().most })
+                      }}</span></span
+                    >
+                  }
+                  @if (letter().shows) {
+                    <span class="count gold" [class.reached]="ended() && cards() <= letter().best"
+                      ><span aria-hidden="true">★ {{ letter().best }}</span
+                      ><span class="sr-only">{{
+                        t('shortestIs', { n: letter().best })
+                      }}</span></span
+                    >
+                  }
+                </p>
+              }
+            </div>
+            @if (laying() && !ended()) {
+              @if (mode() === 'lay') {
+                <div class="tools">
+                  <button
+                    type="button"
+                    class="tool"
+                    [attr.aria-label]="t('toolBack')"
+                    [attr.aria-disabled]="busy() || !tools().back"
+                    (click)="move(-1)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M15 5l-8 7l8 7M7 12h13" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="tool"
+                    [attr.aria-label]="t('toolOn')"
+                    [attr.aria-disabled]="busy() || !tools().on"
+                    (click)="move(1)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 5l8 7l-8 7M17 12H4" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="tool"
+                    [attr.aria-label]="t('toolOut')"
+                    [attr.aria-disabled]="busy() || !tools().out"
+                    (click)="remove()"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8 5h12v14H8l-6-7zM11 9l6 6M17 9l-6 6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="tool"
+                    [attr.aria-label]="t('toolClear')"
+                    [attr.aria-disabled]="busy() || !tools().clear"
+                    (click)="clear()"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+                    </svg>
+                  </button>
+                </div>
+              }
+              <div class="launch">
+                <div class="pile" role="group" [attr.aria-label]="t('pileLabel')">
+                  @for (one of pile(); track one.card) {
+                    <button
+                      type="button"
+                      class="pile-card"
+                      [attr.data-card]="one.token"
+                      [attr.aria-label]="one.name"
+                      [attr.aria-disabled]="
+                        busy() ||
+                        (mode() === 'lay' && cards() >= letter().most) ||
+                        (one.card === 'loop' && round().desk.route.includes('open'))
+                      "
+                      [appDragToZone]="busy() ? undefined : strip.zone"
+                      (hover)="mode() === 'lay' && strip.over($event)"
+                      (dropped)="dropNew(one.card, $event, strip)"
+                      (click)="put(one.card)"
+                    >
+                      <app-post-card [card]="one.token" />
+                    </button>
+                  }
+                </div>
+                @if (mode() === 'mend') {
+                  <button
+                    type="button"
+                    class="tool reset"
+                    [attr.aria-label]="t('toolReset')"
+                    [attr.aria-disabled]="busy()"
+                    (click)="clear()"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12a7 7 0 1 0 2.6-5.4M7 2.5v4.6h4.6" />
+                    </svg>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="button primary fly"
+                  [disabled]="!canFly()"
+                  (click)="send()"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 11L21 3L15 21L11.5 13.5z" /></svg
+                  >{{ t('fly') }}
+                </button>
+              </div>
+            }
+          } @else {
+            <app-post-plan
+              class="plan-sheet"
+              [frame]="frame()"
+              [turn]="letter().turn"
+              [mark]="planMark()"
+              [label]="t('planLabel')"
+              [words]="planWords()"
+              [houseLabel]="t('planHouse')"
+              [asks]="mode() === 'plan'"
+              [tried]="round().tried"
+              [found]="ended() ? letter().to : null"
+              (pick)="choose($event)"
+            />
+          }
+          @if (options().length) {
+            <ul class="choices" [attr.aria-label]="t('choicesLabel')">
+              @for (option of options(); track option.who) {
+                <li>
+                  <button
+                    type="button"
+                    class="choice"
+                    [class.tried]="option.tried"
+                    [class.found]="option.found"
+                    [attr.aria-label]="option.name + (option.tried ? ' (' + t('tried') + ')' : '')"
+                    [attr.aria-disabled]="option.tried || busy()"
+                    (click)="choose(option.who)"
+                  >
+                    <app-post-house [who]="option.who" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (ended()) {
+            <div class="onwards">
+              @if (shortenable()) {
+                <button type="button" class="button secondary shorter" (click)="shorten()">
+                  {{ t('shorter') }}
+                </button>
+              }
+              <button type="button" class="button primary next" (click)="next()">
+                {{ t(express() ? 'lastLetter' : 'nextLetter') }}<ui-icon kind="arrow" />
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-post-demo [kind]="info().demo" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

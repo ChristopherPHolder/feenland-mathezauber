@@ -1,0 +1,151 @@
+:host {
+  display: block;
+  min-width: 0;
+  border-radius: var(--radius-tile);
+}
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  position: relative;
+  padding-inline: 2px;
+}
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tile, 48px);
+  height: var(--tile, 48px);
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #cdb898,
+    0 3px 0 #b59c78;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: none;
+}
+.tile app-post-card {
+  width: 100%;
+  pointer-events: none;
+}
+.tile[data-card='ahead'] {
+  background: #e9f8e4;
+}
+.tile[data-card='left'] {
+  background: #e4effc;
+}
+.tile[data-card='right'] {
+  background: #fdeedd;
+}
+.tile[data-card='open'],
+.tile[data-card='close'] {
+  background: #f1e6ff;
+}
+.tile[data-card='gap'] {
+  background: #fffbe6;
+  box-shadow: inset 0 0 0 2px #a77d26;
+}
+.tile:disabled {
+  cursor: default;
+  opacity: 1;
+}
+/* The loop: a violet band under everything it does three times. */
+.in-loop::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0 -6px;
+  z-index: 0;
+  background: #d9c2f5;
+}
+.in-loop.opens::before {
+  border-radius: 16px 0 0 16px;
+}
+.in-loop.closes::before {
+  border-radius: 0 16px 16px 0;
+}
+.closes .tile {
+  width: 44px;
+}
+.end {
+  color: #4c2585;
+  font: 700 17px/1 var(--font-sans);
+  white-space: nowrap;
+}
+.marked {
+  outline: 3px solid var(--violet);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.end-place {
+  background: #ffffff80;
+  box-shadow: inset 0 0 0 2px #b59c78;
+}
+.end-place::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px dashed #a58a63;
+}
+.end-place.marked {
+  outline-width: 2px;
+}
+.end-place:disabled {
+  visibility: hidden;
+}
+/* The card that is being flown right now. */
+.tile.lit.lit {
+  background: #ffe27a;
+  outline: 4px solid #e08a00;
+  outline-offset: 1px;
+  z-index: 2;
+}
+.flown app-post-card {
+  opacity: 0.55;
+}
+.drop-before::after,
+.drop-after::after {
+  content: '';
+  position: absolute;
+  inset: -4px auto -4px -3px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--violet);
+  z-index: 3;
+}
+.drop-after::after {
+  inset: -4px -3px -4px auto;
+}
+.is-drag-source {
+  opacity: 0.35;
+}
+.tile:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lit {
+    animation: lit 0.3s ease-out;
+  }
+  .tile {
+    transition: opacity 0.2s ease;
+  }
+}
+@keyframes lit {
+  from {
+    transform: translateY(-7px) scale(1.12);
+  }
+}
+:host-context(.calm-motion) .tile {
+  animation: none;
+  transition: none;
+}

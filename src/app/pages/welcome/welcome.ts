@@ -47,6 +47,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'wishing-fair': 'fairPlay',
   suitcase: 'suitcasePlay',
   theatre: 'theatrePlay',
+  post: 'postPlay',
 };
 /** Games that share a level format with another game get their verb by chapter. */
 const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {

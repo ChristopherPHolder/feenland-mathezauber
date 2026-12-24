@@ -21,6 +21,7 @@ import { BridgeScores } from './pages/bridge/bridge-scores';
 import { WeaverScores } from './pages/weaver/weaver-scores';
 import { FairScores } from './pages/fair/fair-scores';
 import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
+import { PostScores } from './pages/post/post-scores';
 import { TheatreScores } from './pages/theatre/theatre-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison';
@@ -44,6 +45,7 @@ import { bridgeLevels } from './pages/bridge/bridge-levels';
 import { weaverLevels } from './pages/weaver/weaver-levels';
 import { fairLevels } from './pages/fair/fair-levels';
 import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
+import { postLevels } from './pages/post/post-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-levels';
@@ -270,6 +272,13 @@ export const worlds: readonly World[] = [
         emblem: '🧶',
         levels: weaverLevels,
       },
+      {
+        id: 'dragon-post',
+        title: 'postChapter',
+        description: 'postChapterHelp',
+        emblem: '✉️',
+        levels: postLevels,
+      },
     ],
   },
   {
@@ -337,6 +346,7 @@ export function provideLevelBests(): Provider {
       inject(FairScores).best,
       inject(SuitcaseScores).best,
       inject(TheatreScores).best,
+      inject(PostScores).best,
       inject(DuelScores).best,
     ],
   };

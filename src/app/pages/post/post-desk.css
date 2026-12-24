@@ -1,0 +1,452 @@
+/* The desk: the laid way, the tools, the pile of cards and the Fly button. */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.way {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  /* Two rows of cards have their room from the start, so nothing jumps while laying. */
+  min-block-size: 118px;
+  box-sizing: border-box;
+  padding: 8px 6px;
+  border-radius: var(--radius-tile);
+  background: #e7d6b4;
+  box-shadow: inset 0 2px 6px #8a6a3a4d;
+}
+[data-mode='gaps'] .way,
+[data-mode='where'] .way {
+  min-block-size: 66px;
+}
+.way app-post-strip {
+  flex: 1;
+}
+.way:has(.is-drop-over) {
+  background: #f3e4a8;
+}
+.counts {
+  display: grid;
+  gap: 6px;
+  flex: none;
+  margin: 0;
+}
+.count {
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.count.full {
+  background: #4c2585;
+  color: #fff;
+}
+.count.gold {
+  background: #fff0bf;
+  color: #6b4300;
+  box-shadow: inset 0 0 0 2px #b07d14;
+}
+.count.gold.reached {
+  background: linear-gradient(#ffe680, #ffc21a);
+}
+.tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tool {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px #cdb898;
+  color: #4a3a2a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tool svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tool[aria-disabled='true'] {
+  color: #a3947f;
+  box-shadow: inset 0 0 0 2px #e3d7c2;
+  background: #fbf6ea;
+  cursor: default;
+}
+.tool.reset {
+  flex: none;
+  width: 48px;
+  height: auto;
+}
+.launch {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.pile {
+  display: flex;
+  gap: 7px;
+  flex: none;
+  border-radius: 16px;
+}
+.pile-card {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 5px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #cdb898,
+    0 4px 0 #b59c78;
+  cursor: pointer;
+  touch-action: none;
+}
+.pile-card app-post-card {
+  width: 100%;
+  pointer-events: none;
+}
+.pile-card[data-card='ahead'] {
+  background: #e9f8e4;
+}
+.pile-card[data-card='left'] {
+  background: #e4effc;
+}
+.pile-card[data-card='right'] {
+  background: #fdeedd;
+}
+.pile-card[data-card='open'] {
+  background: #f1e6ff;
+}
+.pile-card:active:not([aria-disabled='true']) {
+  translate: 0 3px;
+}
+.pile-card[aria-disabled='true'] {
+  background: #f1ece2;
+  cursor: default;
+}
+.pile-card[aria-disabled='true'] app-post-card {
+  opacity: 0.4;
+}
+.fly {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 0 10px;
+  font-size: 21px;
+}
+.fly svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  fill: currentColor;
+}
+.pile:has(> :nth-child(4)) .pile-card {
+  width: 54px;
+  height: 58px;
+}
+.pile:has(> :nth-child(4)) + .fly svg {
+  display: none;
+}
+
+/* The plan on its sheet, and the houses to choose from */
+.plan-sheet {
+  width: min(100%, 38dvh);
+  justify-self: center;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-tile);
+}
+.choice {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #cdb898,
+    0 4px 0 #b59c78;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.choice app-post-house {
+  max-width: 96px;
+  margin: auto;
+}
+.choice.tried {
+  background: #efe9e2;
+  box-shadow: inset 0 0 0 2px #cfc3b8;
+  cursor: default;
+}
+.choice.tried app-post-house {
+  opacity: 0.4;
+}
+.choice.found {
+  background: #e6f7e0;
+  box-shadow: inset 0 0 0 4px var(--success-strong);
+}
+.onwards {
+  display: flex;
+  gap: 8px;
+}
+.onwards .button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  font-size: 20px;
+}
+.pile-card:focus-visible,
+.tool:focus-visible,
+.choice:focus-visible,
+.timer-off:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* "Here": a gold ring around the whole pile, the whole plan or the button, never one choice. */
+[data-guide='pile'] .pile,
+[data-guide='choices'] .choices,
+[data-guide='plan'] .plan-sheet {
+  outline: 4px solid var(--sun);
+  outline-offset: 4px;
+}
+[data-guide='plan'] .plan-sheet {
+  border-radius: 14px;
+}
+[data-guide='fly'] .fly,
+[data-guide='next'] .next {
+  outline: 4px solid var(--sun);
+  outline-offset: 2px;
+}
+
+@media (min-width: 600px) and (orientation: portrait) {
+  .way {
+    --tile: 64px;
+    min-block-size: 152px;
+    padding: 12px 10px;
+  }
+  [data-mode='gaps'] .way,
+  [data-mode='where'] .way {
+    min-block-size: 90px;
+  }
+  .tools {
+    justify-content: flex-start;
+  }
+  .tool {
+    flex: 0 0 76px;
+    height: 52px;
+  }
+  .pile {
+    gap: 12px;
+  }
+  .pile-card {
+    width: 92px;
+    height: 92px;
+  }
+  .pile:has(> :nth-child(4)) .pile-card {
+    width: 84px;
+    height: 88px;
+  }
+  .fly {
+    font-size: 28px;
+  }
+  .plan-sheet {
+    width: min(100%, 31dvh);
+  }
+  [data-mode='spot'] .work {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+  [data-mode='spot'] .plan-sheet {
+    width: 27dvh;
+  }
+  [data-mode='spot'] .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  [data-mode='spot'] .onwards {
+    grid-column: 1 / -1;
+  }
+  .ended .plan-sheet.plan-sheet {
+    width: 23dvh;
+  }
+  .choice app-post-house {
+    max-width: 130px;
+  }
+  .ended .choice app-post-house {
+    max-width: 88px;
+  }
+}
+@media (orientation: landscape) and (min-height: 521px) {
+  .work {
+    gap: 14px;
+  }
+  .way {
+    --tile: 58px;
+    min-block-size: 184px;
+    padding: 12px 10px;
+  }
+  [data-mode='mend'] .way {
+    min-block-size: 146px;
+  }
+  [data-mode='gaps'] .way,
+  [data-mode='where'] .way {
+    min-block-size: 92px;
+  }
+  [data-mode='where'] .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  [data-mode='where'] .choice app-post-house {
+    max-width: 124px;
+  }
+  .tool {
+    height: 50px;
+  }
+  .launch {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .pile {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .pile-card,
+  .pile:has(> :nth-child(4)) .pile-card {
+    flex: 1;
+    max-width: 124px;
+    height: 104px;
+  }
+  .pile-card app-post-card {
+    max-width: 84px;
+  }
+  .plan-sheet {
+    width: min(100%, 46dvh);
+  }
+  [data-mode='spot'] .plan-sheet {
+    width: min(100%, 38dvh);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .work {
+    gap: 6px;
+  }
+  /* The tools stand beside the cards. */
+  [data-mode='lay'] .work {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-mode='lay'] .work > :not(.way, .tools) {
+    grid-column: 1 / -1;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: 46px 46px;
+    align-content: center;
+  }
+  .ended .way {
+    grid-column: 1 / -1;
+  }
+  .way {
+    --tile: 44px;
+    min-block-size: 108px;
+    padding: 6px 4px;
+  }
+  [data-mode='gaps'] .way,
+  [data-mode='where'] .way {
+    min-block-size: 60px;
+  }
+  .pile-card,
+  .pile:has(> :nth-child(4)) .pile-card {
+    width: 52px;
+    height: 50px;
+    padding: 3px;
+  }
+  .fly {
+    min-height: 50px;
+    font-size: 18px;
+  }
+  .choice app-post-house {
+    max-width: 62px;
+  }
+  .choice {
+    min-height: 48px;
+    padding: 4px;
+  }
+  .onwards .button {
+    min-height: 46px;
+    font-size: 17px;
+  }
+  .plan-sheet {
+    width: 250px;
+  }
+  .ended .plan-sheet {
+    width: 170px;
+  }
+  [data-mode='spot'] .work {
+    grid-template-columns: 176px minmax(0, 1fr);
+    align-items: center;
+  }
+  [data-mode='spot'] .plan-sheet {
+    width: 100%;
+  }
+  .ended[data-mode='spot'] .plan-sheet {
+    width: 130px;
+  }
+  [data-mode='spot'] .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-mode='spot'] .onwards {
+    grid-column: 1 / -1;
+  }
+}
+/* A phone held upright: the plan has to fit under the village, with roofs big enough to tap. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .plan-sheet {
+    width: min(100%, 252px);
+  }
+  [data-mode='spot'] .plan-sheet {
+    width: min(100%, 200px);
+  }
+  .ended .plan-sheet {
+    width: 160px;
+  }
+  .fly {
+    padding: 0 6px;
+  }
+  .reset + .fly svg {
+    display: none;
+  }
+}
