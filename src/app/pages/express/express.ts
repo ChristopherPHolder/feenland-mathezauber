@@ -98,6 +98,7 @@ import {
   STEAM_STREAK,
 } from './express-rounds';
 import { type Arrival, ExpressScores, LINE_PIECES } from './express-scores';
+import { EXPRESS_MUSIC } from './express-music';
 import { ExpressSounds } from './express-sounds';
 import { CRATES, FIELDS, isFull, type Square, wrongSides } from './express-squares';
 import { isAnimal, isLuggage } from './express-things';
@@ -578,7 +579,7 @@ export class Express {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('express', 0);
+        if (level === 0) this.music.play(EXPRESS_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -661,7 +662,7 @@ export class Express {
     this.round.set(this.freshRound());
     this.levelCompletion.reset();
     this.started.set(true);
-    this.music.play('express', 1);
+    this.music.play(EXPRESS_MUSIC, 1);
     this.sounds.play('start');
     this.begin();
   }
