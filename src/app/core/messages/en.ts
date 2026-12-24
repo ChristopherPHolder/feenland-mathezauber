@@ -307,7 +307,7 @@ export const en = {
   wallBrickEmpty: 'Empty brick, row {r}, brick {c}',
   wallBrickValue: 'Brick with {n}',
   wallEntry: 'Your number: {n}',
-  wallEntryEmpty: 'Tap the numbers to fill the glowing brick.',
+  wallEntryEmpty: 'Two side by side make the brick above. Which number is missing?',
   wallPad: 'Number pad',
   wallDelete: 'Delete',
   wallCheck: 'Check',

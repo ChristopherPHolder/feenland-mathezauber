@@ -546,6 +546,11 @@ export class Glass {
     };
   });
 
+  private readonly glazed = computed(() => {
+    const task = this.task();
+    const panes = (cells: readonly number[]) => cells.filter((colour) => colour > 0).length;
+    return task.kind === 'mirror' && panes(this.work().painted) >= panes(task.window.cells);
+  });
   /** Which controls hop to say "use one of these": always while learning, else after a wait. */
   protected readonly nextTap = computed(() => {
     if (!this.started() || this.round().complete || this.coachOpen()) return null;
@@ -558,7 +563,8 @@ export class Glass {
     if (this.phase() === 'name') return guideMayRingChoices(tried) ? 'choices' : null;
     switch (this.task().kind) {
       case 'mirror':
-        return 'paint';
+        // The kiln's button only once as many panes have glass as the window needs.
+        return this.glazed() ? 'fire' : 'paint';
       case 'pieces':
         return this.work().held === null ? 'tray' : 'move';
       case 'build':
