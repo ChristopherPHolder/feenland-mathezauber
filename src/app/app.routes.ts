@@ -10,6 +10,7 @@ import { WallRoute } from './pages/number-wall/wall-route';
 import { SettingsRoute } from './pages/settings/settings-route';
 import { PrivacyRoute } from './pages/privacy/privacy-route';
 import { MoveRoute } from './pages/move/move-route';
+import { TodayRoute } from './pages/today/today-route';
 import { LockRoute } from './pages/treasure-lock/lock-route';
 import { PotionRoute } from './pages/potions/potion-route';
 import { BakeryRoute } from './pages/bakery/bakery-route';
@@ -74,6 +75,8 @@ const pages: Routes = [
     ],
     component: GamesRoute,
   },
+  // Today's adventure: three stops and a page of the story (`?page=<number>` reads it).
+  { path: 'today', component: TodayRoute },
   // The school book: the hub's page showing only the book, so a child can stay in it all week.
   { path: 'book', component: GamesRoute, data: { shelf: 'book' } },
   // A school-book lesson and the games it can be played in.

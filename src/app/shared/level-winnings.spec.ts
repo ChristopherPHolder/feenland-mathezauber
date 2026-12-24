@@ -3,6 +3,7 @@ import { vi } from 'vite-plus/test';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
+import { AdventureStore } from '../core/adventure/adventure-store';
 import { CompletionService } from '../core/completion';
 import { en } from '../core/messages';
 import { bookChapters } from '../core/schoolbook/book-stops';
@@ -91,6 +92,38 @@ describe('LevelWinnings', () => {
         router.createUrlTree([...second!.link], { queryParams: second!.query ?? {} }),
       ),
     );
+  });
+
+  it("goes on with today's adventure, and from the last stop to the page it found", async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    const router = TestBed.inject(Router);
+    const adventure = TestBed.inject(AdventureStore);
+    adventure.open();
+    const [first, second, third] = adventure.stops().map((stop) => stop.levelId);
+    adventure.finish(second!);
+    const finish = async (levelId: string) => {
+      TestBed.inject(CompletionService).finish({
+        levelId,
+        completed: true,
+        mastered: false,
+        stars: 2,
+      });
+      const { fixture, element } = render();
+      fixture.componentInstance.levelId.set(levelId);
+      fixture.detectChanges();
+      const buttons = [...element.querySelectorAll<HTMLButtonElement>('.button')];
+      const labels = buttons.map((button) => button.textContent?.trim());
+      buttons[0]!.click();
+      await fixture.whenStable();
+      return [labels, router.url];
+    };
+    expect(await finish(first!)).toEqual([['On with the adventure', en.bookStay], '/today']);
+    expect(await finish(third!)).toEqual([
+      ['Open the new story page', en.bookStay],
+      '/today?page=1',
+    ]);
+    // Once more on the same day: no second page, but still the way back.
+    expect(await finish(third!)).toEqual([['On with the adventure', en.bookStay], '/today']);
   });
 
   it('leaves mastery out when the round did not master the level', () => {

@@ -2,9 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
-import { LocaleService } from './core/locale';
 import { ProgressService } from './core/progress';
-import { WORLD_CATALOG } from './core/catalog';
 import { worlds } from './game-catalog';
 import { translations, Locale } from './core/messages';
 import { freshProfile, writeRegistry } from './core/players/player-storage';
@@ -103,7 +101,8 @@ describe('Scoluna navigation', () => {
       }),
     );
     const h = await openRoute('/');
-    expect(h.routeNativeElement?.textContent).toContain(TestBed.inject(LocaleService).t('caught'));
+    // Someone who has mastered everything still gets an adventure.
+    expect(h.routeNativeElement?.querySelector('a[href="/today"]')).toBeTruthy();
     expect([...h.routeNativeElement!.querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
       String(mastered.length),
       '1',
@@ -140,17 +139,6 @@ describe('Scoluna navigation', () => {
     localStorage.setItem('feenland.progress', 'broken');
     const h = await openRoute('/');
     expect(h.routeNativeElement?.querySelector('h1')).toBeTruthy();
-  });
-  it('derives the Home recommendation label from the configured world', async () => {
-    TestBed.overrideProvider(WORLD_CATALOG, {
-      useValue: [
-        { ...worlds.find((world) => world.id === 'numbers')!, id: 'new-world', title: 'tens' },
-      ],
-    });
-    const h = await openRoute('/');
-    expect(h.routeNativeElement?.querySelector('.adventure-actions small')?.textContent).toBe(
-      TestBed.inject(LocaleService).t('tens'),
-    );
   });
   it('has identical message keys for every language', () => {
     for (const locale of Object.keys(translations) as Locale[])

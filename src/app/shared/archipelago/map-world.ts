@@ -9,18 +9,19 @@ import {
   RingGeometry,
   Vector3,
 } from 'three';
-import { buildHero, type HeroModel } from '../../../shared/three/hero/hero';
-import { clamp01, easeOutBack, smooth } from '../../../shared/three/motion';
-import { ParticleBurst } from '../../../shared/three/particles';
-import { Stage } from '../../../shared/three/stage';
-import type { StateWorld } from '../../../shared/three/three-stage';
-import { Kit } from '../../../shared/three/toy-kit';
+import { seeded } from '../../core/random';
+import { buildHero, type HeroModel } from '../three/hero/hero';
+import { clamp01, easeOutBack, smooth } from '../three/motion';
+import { ParticleBurst } from '../three/particles';
+import { Stage } from '../three/stage';
+import type { StateWorld } from '../three/three-stage';
+import { Kit } from '../three/toy-kit';
 import { type Climate, climateOf } from './climates';
-import { type Island, reach, seeded } from './island';
+import { type Island, reach } from './island';
 import { TOP } from './heights';
 import { islandGeometry } from './island-mesh';
 import { animateLandmark, buildLandmark, buildTreasure, type Landmark } from './landmarks';
-import type { LevelScene, MapState, WorldScene } from './map-scene';
+import type { LevelScene, MapState, TrailScene, WorldScene } from './map-scene';
 import { FOV, type MapView, PITCH } from './map-view';
 import { Parts } from './parts';
 import { addPlant, PLANT_HEIGHT } from './plants';
@@ -164,7 +165,12 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
   private rebuild(state: MapState) {
     this.clear();
     const { scene } = state;
-    this.built = scene.kind === 'world' ? this.buildWorld(scene) : this.buildLevels(scene);
+    this.built =
+      scene.kind === 'world'
+        ? this.buildWorld(scene)
+        : scene.kind === 'levels'
+          ? this.buildLevels(scene)
+          : this.buildTrail(scene);
     this.scene.add(this.built.root);
   }
 
@@ -359,6 +365,49 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     };
   }
 
+  private buildTrail({ ids, layout }: TrailScene): Built {
+    const kit = new Kit();
+    const root = new Group();
+    const owned: { dispose(): void }[] = [];
+    const { islands, path } = layout;
+    const landmarks = ids.map((id, index) => {
+      const island = islands[index]!;
+      root.add(this.ground(kit, island, climateOf(id), owned));
+      const landmark = buildLandmark(kit, id);
+      landmark.root.position.set(island.x, TOP, island.z + LANDMARK_Z);
+      root.add(landmark.root);
+      return landmark;
+    });
+    const { ribbon, bridges, line } = this.trail(kit, path, islands, climateOf('friends-of-ten'));
+    owned.push(ribbon.geometry);
+    root.add(ribbon, bridges);
+    const paved = line.filter((_, index) => index % 6 === 0).map(({ x, z }) => ({ x, z, r: 0.95 }));
+    ids.forEach((id, index) => {
+      const island = islands[index]!;
+      root.add(
+        this.plants(kit, `t-${index}`, island, climateOf(id), 11, [
+          { x: island.x, z: island.z + LANDMARK_Z, r: 2.35 },
+          { x: island.x, z: island.z + 1.4, r: 2.2 },
+          ...paved,
+        ]),
+      );
+    });
+    const water = new Water(islands, boundsOf(islands), '#a9f2e8', '#2cb1d6');
+    root.add(water);
+    this.scene.background = new Color('#2cb1d6');
+    this.light(islands);
+    return {
+      root,
+      kit,
+      water,
+      landmarks,
+      places: landmarks,
+      stands: islands.map(({ x, z }) => new Vector3(x + HERO_X + 0.35, TOP, z + HERO_Z)),
+      drift: () => undefined,
+      owned,
+    };
+  }
+
   private ground(kit: Kit, island: Island, climate: Climate, owned: { dispose(): void }[]) {
     const geometry = islandGeometry(island, climate);
     owned.push(geometry);
@@ -376,7 +425,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     count: number,
     clearings: readonly Clearing[],
   ): Mesh {
-    const random = seeded(island.seed + 11);
+    const random = seeded(island.seed * 7919 + 11);
     const mesh = kit.bake(key, () => {
       const p = new Parts(kit);
       const taken: Clearing[] = [];

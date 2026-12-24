@@ -1,5 +1,5 @@
 import { Group, type Mesh, type Object3D } from 'three';
-import type { Kit } from '../../../shared/three/toy-kit';
+import type { Kit } from '../three/toy-kit';
 import { Parts } from './parts';
 
 /** A part of a landmark that keeps moving. */
