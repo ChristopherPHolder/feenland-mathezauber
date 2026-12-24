@@ -20,6 +20,7 @@ import { BridgeRuler } from './bridge-ruler';
 import { BridgeScores } from './bridge-scores';
 import { BridgeSounds } from './bridge-sounds';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { BRIDGE_MUSIC } from './bridge-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -446,10 +447,10 @@ describe('Beaver Bridge', () => {
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('bridge-5');
-    expect(play).toHaveBeenLastCalledWith('bridge', 0);
+    expect(play).toHaveBeenLastCalledWith(BRIDGE_MUSIC, 0);
     const sounds = vi.spyOn(fixture.debugElement.injector.get(BridgeSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('bridge', 1);
+    expect(play).toHaveBeenLastCalledWith(BRIDGE_MUSIC, 1);
     expect(sounds).toHaveBeenCalledWith('start');
     for (let gap = 0; gap < 7; gap++) {
       if (gap === 6) {
