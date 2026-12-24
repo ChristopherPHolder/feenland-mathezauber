@@ -78,7 +78,8 @@ import { SuitcaseScores } from './suitcase-scores';
 import { sequence } from './suitcase-sequence';
 import { SuitcaseSounds } from './suitcase-sounds';
 import { SuitcaseSticker } from './suitcase-sticker';
-import { type Thing, thingName, thingPhrase } from './suitcase-things';
+import { thingName, thingPhrase } from './suitcase-names';
+import { type Thing } from './suitcase-things';
 import { ThingPicture } from './suitcase-thing-picture';
 import { SuitcaseVoice } from './suitcase-voice';
 

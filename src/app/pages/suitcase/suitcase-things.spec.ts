@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
 import { Kit, middleOf, thingMesh } from './suitcase-models';
-import {
-  KINDS,
-  SHEET,
-  SHEET_COLUMNS,
-  SHEET_ROWS,
-  thing,
-  thingName,
-  thingPhrase,
-  thingPicture,
-} from './suitcase-things';
+import { thingName, thingPhrase } from './suitcase-names';
+import { KINDS, SHEET, SHEET_COLUMNS, SHEET_ROWS, thing, thingPicture } from './suitcase-things';
 
 const LOCALES: readonly Locale[] = ['en', 'de', 'es', 'fr'];
 

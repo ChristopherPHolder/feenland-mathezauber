@@ -8,7 +8,7 @@ import type { SuitcaseFrame } from './suitcase-frame';
 import { suitcaseTranslations } from './suitcase-messages';
 import { recordedRounds } from '../../testing/recorded-rounds';
 import { SuitcaseScores } from './suitcase-scores';
-import { thingName } from './suitcase-things';
+import { thingName } from './suitcase-names';
 
 const en = suitcaseTranslations.en;
 
