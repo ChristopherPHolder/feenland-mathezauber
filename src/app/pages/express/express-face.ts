@@ -121,12 +121,12 @@ import type { Thing } from './express-things';
       />
     }
     @case ('ball') {
-      <svg:circle r="14" fill="#fff" stroke="#7d2230" stroke-width="1.6" />
-      <svg:path
-        d="M0 0L-4-13.4A14 14 0 0 1 8-11.5z M0 0L13.6 3A14 14 0 0 1 5 13z M0 0L-11 8.6A14 14 0 0 1-13.6-3z"
-        fill="#e0394a"
-      />
-      <svg:circle r="2.6" fill="#ffd84a" stroke="#7d2230" />
+      <svg:circle r="14" fill="#fff" />
+      <svg:path d="M-3-4Q-4-12 2-13.8A14 14 0 0 1 12-7Q4-8-3-4z" fill="#e0394a" />
+      <svg:path d="M-3-4Q5-2 9 10.6A14 14 0 0 1-3 13.6Q1 5-3-4z" fill="#2f7fc0" />
+      <svg:path d="M-3-4Q-7 3-6 12.6A14 14 0 0 1-14-1Q-10-5-3-4z" fill="#ffd84a" />
+      <svg:circle r="14" fill="none" stroke="#7d2230" stroke-width="1.6" />
+      <svg:circle cx="-3" cy="-4" r="2.4" fill="#fff" stroke="#7d2230" />
     }
     @case ('umbrella') {
       <svg:path class="handle" d="M0-13V11Q0 16 5 16Q9 16 9 12" />

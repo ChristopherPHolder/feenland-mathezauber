@@ -1,4 +1,5 @@
-import { Group, type Mesh, Shape } from 'three';
+import { Group, type Mesh } from 'three';
+import { seeded } from '../../core/random';
 import { bunting } from '../../shared/archipelago/figures';
 import type { Xyz } from '../../shared/archipelago/parts';
 import { arch, SoftParts } from '../../shared/archipelago/soft-parts';
@@ -568,36 +569,32 @@ export function buildStation(kit: Kit, grand: boolean, roof: string, wide: numbe
   return { root, hand, arm, red, green };
 }
 
-/** Rock with grass on top: for a moment the train is behind it, and comes out somewhere else. */
-export function buildCutting(kit: Kit): Mesh {
-  return kit.bake('cutting', () => {
+/** A great bank of steam: for a moment it hides the train, which comes out somewhere else. */
+export function buildSteamBank(kit: Kit): Mesh {
+  const bank = kit.bake('steam-bank', () => {
     const p = new SoftParts(kit);
-    const edge = new Shape();
-    edge.moveTo(-5.4, -3);
-    edge.lineTo(-4.9, -1);
-    edge.lineTo(-5.1, 0.6);
-    edge.lineTo(-4.5, 2);
-    edge.lineTo(-3.6, 2.7);
-    edge.lineTo(3.4, 2.8);
-    edge.lineTo(4.4, 2.1);
-    edge.lineTo(5, 0.8);
-    edge.lineTo(4.8, -1);
-    edge.lineTo(5.4, -3);
-    edge.closePath();
-    p.slab('#a98a6c', edge, 0.6, [0, 0, 0], undefined, 0.12);
-    for (let rock = 0; rock < 44; rock++) {
-      const x = ((rock * 2.39) % 9.6) - 4.8;
-      const y = ((rock * 1.31) % 5) - 2.6;
-      p.ball(
-        ['#b9987a', '#9a7c60', '#c4a688'][rock % 3]!,
-        [x, y, 0.3],
-        [0.62 + (rock % 4) * 0.12, 0.4 + (rock % 3) * 0.1, 0.16],
-      );
-    }
-    for (let tuft = 0; tuft < 14; tuft++)
-      p.ball(tuft % 2 ? '#7cc25a' : '#93d36c', [tuft * 0.66 - 4.3, 2.65, 0.1], [0.62, 0.42, 0.6]);
-    for (let fern = 0; fern < 9; fern++)
-      p.ball('#6bb04e', [fern * 1.1 - 4.4, -0.6 + ((fern * 1.7) % 2.4), 0.45], [0.34, 0.2, 0.1]);
+    p.block('#f1f6fb', [0, 0, -0.4], [9.2, 5.6, 0.2]);
+    const random = seeded(663);
+    for (let row = 0; row < 7; row++)
+      for (let puff = 0; puff < 11; puff++) {
+        const edge = puff === 0 || puff === 10;
+        const x = (puff - 5) * 0.98 + (row % 2) * 0.46 + (random() - 0.5) * 0.4;
+        const y = (row - 3) * 0.86 + (random() - 0.5) * 0.3;
+        const r = 0.62 + random() * 0.26 + (edge ? 0.12 : 0);
+        p.ball(
+          random() < 0.3 ? '#e4edf7' : '#ffffff',
+          [x, y, random() * 0.34],
+          [r, r * 0.92, 0.42],
+        );
+      }
     return p.group;
   });
+  // Steam shines through: hardly any shade between the puffs.
+  bank.material = kit.mat('#dfe6ee', {
+    emissive: '#ffffff',
+    emissiveIntensity: 0.55,
+    roughness: 1,
+    envMapIntensity: 0.4,
+  });
+  return bank;
 }

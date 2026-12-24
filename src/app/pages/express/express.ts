@@ -11,6 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -176,6 +177,7 @@ const MOST = 19;
     Icon,
     LevelRow,
     LevelWinnings,
+    NgTemplateOutlet,
     NumberPad,
     OutsideBook,
     PaceChooser,
@@ -445,6 +447,9 @@ export class Express {
     const { picked, board } = this.round();
     return picked !== null && board.seats[picked] !== undefined && !this.riding();
   });
+
+  /** Everybody sits: what the station says may lie over the empty platform. */
+  protected readonly roomBelow = computed(() => !this.waiting().length && !this.canLeave());
 
   protected readonly fields = computed(() => {
     const freight = this.freight();

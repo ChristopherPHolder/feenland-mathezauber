@@ -399,6 +399,14 @@
               }
             </div>
           }
+          @if (seating() && round().note; as note) {
+            <div class="bubble" [class.low]="roomBelow()">
+              <ng-container
+                [ngTemplateOutlet]="spoken"
+                [ngTemplateOutletContext]="{ $implicit: note }"
+              />
+            </div>
+          }
           @if (reward(); as reward) {
             <ui-reward-burst
               class="burst"
@@ -417,17 +425,11 @@
       </section>
       <div class="controls">
         <div class="ask">
-          @if (round().note; as note) {
-            <p class="hint" [class.is-slip]="note.kind === 'slip'" role="alert">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                @if (note.kind === 'slip') {
-                  <path d="M4 5h16v11H11l-5 4v-4H4z" />
-                } @else {
-                  <path d="M12 3a6 6 0 0 1 3.5 10.8V17h-7v-3.2A6 6 0 0 1 12 3zM9.5 20h5" />
-                }
-              </svg>
-              <span>{{ note.text }}</span>
-            </p>
+          @if (freight() && round().note; as note) {
+            <ng-container
+              [ngTemplateOutlet]="spoken"
+              [ngTemplateOutletContext]="{ $implicit: note }"
+            />
           } @else if (!riding()) {
             <p class="question">{{ t(question()) }}</p>
           }
@@ -595,3 +597,17 @@
     }
   }
 </section>
+
+<!-- What the station says: over the train, or over the number pad at a freight train. -->
+<ng-template #spoken let-note>
+  <p class="hint" [class.is-slip]="note.kind === 'slip'" role="alert">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      @if (note.kind === 'slip') {
+        <path d="M4 5h16v11H11l-5 4v-4H4z" />
+      } @else {
+        <path d="M12 3a6 6 0 0 1 3.5 10.8V17h-7v-3.2A6 6 0 0 1 12 3zM9.5 20h5" />
+      }
+    </svg>
+    <span>{{ note.text }}</span>
+  </p>
+</ng-template>

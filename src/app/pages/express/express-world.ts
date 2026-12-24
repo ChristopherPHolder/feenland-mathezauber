@@ -36,7 +36,7 @@ import { CAR_COLORS } from './express-map';
 import { buildLuggage, buildPassenger } from './express-passengers';
 import {
   buildCloud,
-  buildCutting,
+  buildSteamBank,
   buildExtra,
   buildLandmark,
   buildPole,
@@ -56,7 +56,7 @@ const CONFETTI = ['#ff6f91', '#ffd35c', '#6fc3e8', '#8fd46b', '#b98be0', '#ff9f4
 /** From the whistle to the first turn of a wheel. */
 const WHISTLE = 0.55;
 const SPEED = 5.4;
-/** The rock slides over the picture, the train changes behind it, and it slides on. */
+/** The steam drifts over the picture, the train changes behind it, and it drifts on. */
 const COVER = 0.42;
 const COVERED = 0.95;
 /** How long the train rolls into the next station once it can be seen again. */
@@ -87,7 +87,7 @@ interface Actor {
  * The Riddle Express in 3D: a steam train at the platform of a little station, seen from the
  * side, so the engine is always the front. The game's frame says who sits where; the world lets
  * them hop in, and once every clue is kept the whistle blows, the signal turns green and the
- * land rolls past. Between two stops the train goes through a cutting and comes out elsewhere.
+ * land rolls past. Between two stops a bank of steam hides everything, and the next one appears.
  */
 export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private readonly kit = new Kit();
@@ -103,7 +103,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private readonly meadow: Mesh;
   private readonly lawn: Mesh;
   private readonly sleepers: InstancedMesh;
-  private readonly cutting: Mesh;
+  private readonly steam: Mesh;
   private readonly fx = new ParticleSystem({ capacity: 900 });
   private hero?: HeroModel;
 
@@ -113,7 +113,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private shownLand = -1;
   private shownStation = '';
 
-  /** What the picture shows now, and what waits behind the rock. */
+  /** What the picture shows now, and what waits behind the steam. */
   private frame?: ExpressFrame;
   private coming?: ExpressFrame;
   private view: View = viewFor(0, 0, { mode: 'seat', size: 3, side: 'left' });
@@ -166,7 +166,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
 
     // The meadow behind the line, the lawn before it, the ballast, rails and sleepers.
     this.meadow = this.floor(FIELD * 2, 6.4, 0, -0.1, -3.9);
-    this.lawn = this.floor(FIELD * 2, 12, 0, -0.56, 6.6);
+    this.lawn = this.floor(FIELD * 2, 12, 0, -0.8, 6.6);
     const bed = kit.bake('line', () => {
       const g = new Group();
       const stone = kit.mat('#b9a184');
@@ -205,8 +205,8 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     this.cars = CAR_COLORS.map((color, index) => buildCar(kit, color, CAR_SHADES[index]!));
     this.train.add(this.engine.root, this.wagon.root, ...this.cars.map((car) => car.root));
     this.clouds = [0, 1, 2].map(() => buildCloud(kit));
-    this.cutting = buildCutting(kit);
-    this.cutting.visible = false;
+    this.steam = buildSteamBank(kit);
+    this.steam.visible = false;
     scene.add(
       this.hills,
       this.landmark,
@@ -216,7 +216,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
       this.sleepers,
       this.train,
       this.people,
-      this.cutting,
+      this.steam,
       this.fx,
     );
   }
@@ -243,7 +243,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     }
     const known = this.coming ?? this.frame;
     if (frame.riddle !== known.riddle) {
-      // The next stop: behind the rock everything changes at once.
+      // The next stop: behind the steam everything changes at once.
       if (this.calm) this.show(frame);
       else {
         this.coming = frame;
@@ -418,7 +418,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
       plant(
         buildTuft(kit, n % 4),
         spread(n, 44),
-        front ? -0.56 : -0.1,
+        front ? -0.8 : -0.1,
         front ? 1.5 + ((n * 7) % 9) * 0.28 : -1.1 - ((n * 5) % 7) * 0.3,
         1 + (n % 3) * 0.2,
         n,
@@ -495,7 +495,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   protected update(dt: number, t: number) {
     const { frame, calm, view } = this;
     if (!frame) return;
-    this.passCutting(t);
+    this.passSteam(t);
     const shown = this.frame!;
     const sign = view.side === 'left' ? 1 : -1;
 
@@ -541,25 +541,25 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     this.fx.update(dt);
   }
 
-  /** The rock slides past; when it hides everything, the next stop is built behind it. */
-  private passCutting(t: number) {
+  /** The steam drifts past; when it hides everything, the next stop is built behind it. */
+  private passSteam(t: number) {
     const age = t - this.coverAt;
-    const { cutting } = this;
-    cutting.visible = age < COVERED;
+    const { steam } = this;
+    steam.visible = age < COVERED;
     if (!this.swapped && age >= COVER) {
       this.swapped = true;
       if (this.coming) this.show(this.coming);
       this.rollAt = t;
     }
-    if (!cutting.visible) return;
+    if (!steam.visible) return;
     const z = PLATFORM.front + 0.5;
     const low = unproject(this.view, 0, this.view.height, z);
     const high = unproject(this.view, this.view.width, 0, z);
     const wide = high.x - low.x;
-    cutting.scale.set((wide * 1.3) / 9, (high.y - low.y) / 4.4, 1);
+    steam.scale.set((wide * 1.3) / 9, (high.y - low.y) / 4.4, 1);
     const sign = this.view.side === 'left' ? 1 : -1;
     const share = age < COVER ? age / COVER - 1 : (age - COVER) / (COVERED - COVER);
-    cutting.position.set(share * wide * 1.28 * sign, (low.y + high.y) / 2 + 0.05, z);
+    steam.position.set(share * wide * 1.28 * sign, (low.y + high.y) / 2 + 0.05, z);
   }
 
   private moveLand(sign: number) {

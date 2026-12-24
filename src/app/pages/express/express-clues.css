@@ -92,6 +92,20 @@
   background: #c1121f;
   rotate: -2deg;
 }
+/* Five clues say enough on a small screen: the question above them is only read out. */
+@media (max-width: 520px) and (max-height: 700px),
+  (orientation: landscape) and (max-height: 520px) {
+  .ask:has(+ .clues li:nth-child(5)) .question {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ask:has(+ .clues li:nth-child(5)):not(:has(.status:not(:empty))) {
+    position: absolute;
+  }
+}
 /* The overtaking riddle is one short story: its card may be larger. */
 .clues.is-story .words {
   font-size: 19px;
@@ -106,8 +120,20 @@
   }
   .clue {
     min-height: 74px;
-    gap: 10px;
-    padding: 6px 12px 6px 8px;
+    gap: 6px 10px;
+    padding: 8px 12px 8px 8px;
+  }
+  /* In two columns the picture stands under its words, so both have room. */
+  .clues:has(li:nth-child(4)) .clue {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+  }
+  .clues:has(li:nth-child(4)) .speaker {
+    grid-row: span 2;
+  }
+  .clues:has(li:nth-child(4)) .picture {
+    justify-self: start;
+    height: 46px;
   }
   .speaker {
     width: 54px;
@@ -135,6 +161,34 @@
   }
   .words {
     font-size: 17px;
+  }
+  /* Few clues may be larger: their cards take some of the room that is left. */
+  .clues {
+    flex: 1 0 auto;
+    grid-auto-rows: minmax(auto, 112px);
+    align-content: start;
+  }
+  .clues:not(:has(li:nth-child(5))) .clue {
+    min-height: 76px;
+  }
+  .clues:not(:has(li:nth-child(5))) .words {
+    font-size: 19px;
+  }
+  .clues:not(:has(li:nth-child(5))) .speaker {
+    width: 58px;
+  }
+  .clues:not(:has(li:nth-child(4))) .words {
+    font-size: 21px;
+  }
+  .clues:has(li:nth-child(5)) {
+    gap: 5px;
+  }
+  .clues:has(li:nth-child(5)) .clue {
+    min-height: 56px;
+    padding-block: 3px;
+  }
+  .clues:has(li:nth-child(5)) .words {
+    font-size: 16px;
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {

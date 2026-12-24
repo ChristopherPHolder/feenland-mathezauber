@@ -87,7 +87,7 @@ export function viewFor(width: number, height: number, scenario: Scenario): View
   const { mode, size, side, bags = false } = scenario;
   const seat = mode === 'seat';
   const length = seat ? ENGINE + size * PITCH : ENGINE + WAGON.width;
-  const high = seat ? (bags ? 2.55 : 2.12) : WAGON.bed + 2 * WAGON.crate + WAGON.sign + 0.12;
+  const high = seat ? (bags ? 2.55 : 2.32) : WAGON.bed + 2 * WAGON.crate + WAGON.sign + 0.12;
   const low = seat ? { y: PLATFORM.y - 0.08, z: PLATFORM.z + 0.3 } : { y: -0.2, z: 1.2 };
   const measure = (distance: number) => {
     const top = see(distance, h, length / 2, high, seat ? 0.4 : 0.5);
@@ -194,9 +194,12 @@ const FINGER = 44;
 function box(view: View, middle: Point, width: number, height: number, least = FINGER): Box {
   const w = Math.max(least, width);
   const h = Math.max(least, height);
+  // A finger's width near the edge of a small picture stays inside it.
+  const inside = (from: number, size: number, all: number) =>
+    Math.max(0, Math.min(from, all - size));
   return {
-    left: ((middle.x - w / 2) / view.width) * 100,
-    top: ((middle.y - h / 2) / view.height) * 100,
+    left: (inside(middle.x - w / 2, w, view.width) / view.width) * 100,
+    top: (inside(middle.y - h / 2, h, view.height) / view.height) * 100,
     width: (w / view.width) * 100,
     height: (h / view.height) * 100,
   };
@@ -235,9 +238,9 @@ export function fieldBox(view: View, field: number): Box {
   const size = field < 4 ? WAGON.crate * 0.94 : WAGON.sign;
   return box(view, at, (field < 4 ? size : size * 1.16) * at.scale, size * at.scale, FINGER);
 }
-/** The sign that says where the front is, over the engine's buffers. */
+/** The sign that says where the front is, over the roof of the engine. */
 export function frontSpot(view: View): Point {
-  const at = project(view, engineX(view), -0.1, CAR_FRONT);
+  const at = project(view, engineX(view), 2.08, 0);
   return { x: (at.x / view.width) * 100, y: (at.y / view.height) * 100 };
 }
 

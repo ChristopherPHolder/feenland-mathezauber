@@ -1,4 +1,4 @@
-import type { Mesh } from 'three';
+import { Mesh, SphereGeometry } from 'three';
 import { animal, type Coat, eye, INK } from '../../shared/archipelago/figures';
 import type { Xyz } from '../../shared/archipelago/parts';
 import { SoftParts } from '../../shared/archipelago/soft-parts';
@@ -137,27 +137,26 @@ export function buildLuggage(kit: Kit, what: Luggage): Mesh {
   return shaded(
     kit.bake(`luggage-${what}`, () => {
       const p = new SoftParts(kit);
-      BAGS[what](p);
+      BAGS[what](p, kit);
       return p.group;
     }),
   );
 }
 
-const BAGS: Readonly<Record<Luggage, (p: SoftParts) => void>> = {
-  ball(p) {
-    p.ball('#ffffff', [0, 0.32, 0], 0.32);
-    // Red panels stand a hair out of the white ball.
-    for (let panel = 0; panel < 3; panel++)
-      p.ball(
-        '#e0394a',
-        [
-          Math.cos((panel / 3) * 6.283 + 0.5) * 0.13,
-          0.32 + Math.sin((panel / 3) * 6.283 + 0.5) * 0.13,
-          0.2,
-        ],
-        [0.12, 0.12, 0.1],
+const BAGS: Readonly<Record<Luggage, (p: SoftParts, kit: Kit) => void>> = {
+  ball(p, kit) {
+    // A beach ball in six sectors, leaning so the child sees them all.
+    ['#e0394a', '#ffffff', '#ffd84a', '#e0394a', '#ffffff', '#2f7fc0'].forEach((color, sector) => {
+      const wide = (Math.PI * 2) / 6;
+      const slice = new Mesh(
+        new SphereGeometry(0.33, 5, 14, sector * wide, wide),
+        kit.mat(color, { roughness: 0.5 }),
       );
-    p.ball('#ffd84a', [0, 0.32, 0.31], [0.06, 0.06, 0.02]);
+      slice.position.y = 0.33;
+      slice.rotation.set(0.75, 0.3, -0.35, 'ZXY');
+      p.group.add(slice);
+    });
+    p.ball('#ffffff', [0.09, 0.56, 0.21], [0.06, 0.05, 0.05]);
   },
   umbrella(p) {
     p.rod('#6b3d1e', [0, 0.1, 0], [0, 0.6, 0], 0.024);

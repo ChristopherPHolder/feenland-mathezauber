@@ -145,15 +145,22 @@
   stroke-linecap: round;
 }
 
+/* Upright, the page is as high as the screen and the train gives way when there is much to read. */
+.game.playing {
+  height: calc(100dvh - var(--safe-y) - 32px);
+}
 .play-area {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   gap: 10px;
   min-height: 0;
 }
 .board-wrap {
+  display: grid;
+  flex: 0 1 80vw;
   min-width: 0;
-  min-height: 0;
+  min-height: 150px;
 }
 .board {
   --burst-edge: var(--gold-deep);
@@ -162,8 +169,7 @@
   --burst-cheer: var(--amber-ink);
   position: relative;
   width: 100%;
-  aspect-ratio: 10 / 7;
-  max-block-size: calc(36dvh - var(--safe-y) / 2);
+  min-height: 0;
   border-radius: var(--radius-panel);
   background: #bfe4f7;
   box-shadow: var(--shadow-panel);
@@ -206,6 +212,7 @@
 .controls {
   display: flex;
   flex-direction: column;
+  flex: none;
   gap: 8px;
   min-width: 0;
   padding: 10px;
@@ -258,6 +265,23 @@
 }
 .hint.is-slip svg {
   fill: var(--paper);
+}
+/* Over the train it is a speech bubble: on the empty platform, or in the sky while somebody waits. */
+.bubble {
+  position: absolute;
+  inset: 8px 8px auto;
+  z-index: 3;
+  display: grid;
+  justify-content: center;
+  pointer-events: none;
+}
+.bubble.low {
+  inset: auto 8px 8px;
+}
+.bubble .hint {
+  max-width: 560px;
+  border: 2px solid #b06a00;
+  box-shadow: 0 5px 14px #0003;
 }
 /* The crates of the wagon before, which are not wanted again. */
 .before {
@@ -340,8 +364,8 @@
 }
 
 @media (min-width: 600px) and (orientation: portrait) {
-  .board {
-    max-block-size: calc(41dvh - var(--safe-y) / 2);
+  .board-wrap {
+    flex-basis: 70vw;
   }
   .controls {
     padding: 18px;
@@ -367,21 +391,10 @@
 }
 /* Wide screens: the clues beside the train, both as tall as the screen allows. */
 @media (orientation: landscape) {
-  .game.playing {
-    height: calc(100dvh - var(--safe-y) - 32px);
-  }
   .play-area {
-    flex: 1 1 auto;
+    display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(350px, 1fr);
     grid-template-rows: minmax(0, 1fr);
-  }
-  .board-wrap {
-    display: grid;
-  }
-  .board {
-    aspect-ratio: auto;
-    max-block-size: none;
-    min-height: 0;
   }
   .controls {
     padding: 14px;
@@ -399,6 +412,30 @@
     font-size: 17px;
   }
 }
+/* A tall desk beside the train: the tools stand in one row over the big button. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .desk {
+    flex-wrap: wrap;
+  }
+  .tool {
+    flex: 1;
+  }
+  .desk .button {
+    flex: 1 0 100%;
+    min-height: 58px;
+  }
+  /* Five clues need that second row themselves. */
+  .clues:has(li:nth-child(5)) ~ .desk .tool-word {
+    display: none;
+  }
+  .clues:has(li:nth-child(5)) ~ .desk .tool {
+    flex: none;
+  }
+  .clues:has(li:nth-child(5)) ~ .desk .button {
+    flex: 1 1 0;
+    min-height: 50px;
+  }
+}
 /* A phone on its side: everything compact, so the clues fit beside the train. */
 @media (orientation: landscape) and (max-height: 520px) {
   .game.playing {
@@ -407,6 +444,30 @@
   .play-area {
     grid-template-columns: minmax(0, 1.08fr) minmax(376px, 1fr);
     gap: 8px;
+  }
+  /* The clues need the height, so the tools and the big button stand beside them. */
+  [data-mode='seat'].play-area {
+    grid-template-columns: minmax(0, 1fr) minmax(376px, 1.36fr);
+  }
+  [data-mode='seat'] .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 54px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  [data-mode='seat'] .desk {
+    grid-area: 1 / 2 / span 2;
+    flex-direction: column;
+    margin: 0;
+  }
+  [data-mode='seat'] .desk .button {
+    flex: 1 1 48px;
+    padding: 0;
+    border-radius: 18px;
+    font-size: 0;
+  }
+  [data-mode='seat'] .desk .button :is(svg, ui-icon) {
+    width: 32px;
+    height: 32px;
   }
   .controls {
     gap: 6px;
