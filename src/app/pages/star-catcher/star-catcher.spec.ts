@@ -171,6 +171,64 @@ describe('the star catcher', () => {
     expect(hurry).toHaveBeenLastCalledWith(false);
   });
 
+  it('warns when the stardust runs low: the meter flickers and the trail sputters twice', () => {
+    localStorage.setItem('feenland.star-pace.v1', 'fast');
+    const fixture = setup('star-catcher-4');
+    start(fixture);
+    const plays = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
+    const low = () => plays.mock.calls.filter(([kind]) => kind === 'low').length;
+    const meter = () => element(fixture).querySelector('.stardust')!;
+    const wait = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      fixture.detectChanges();
+    };
+    // Seven seconds of stardust: low from 5.25 s, nearly gone from 6.3 s, spent at 7 s.
+    wait(5000);
+    expect(meter().classList).not.toContain('is-low');
+    expect(low()).toBe(0);
+    wait(500);
+    expect(meter().classList).toContain('is-low');
+    expect(low()).toBe(1);
+    wait(1000);
+    expect(low()).toBe(2);
+    wait(1000);
+    expect(meter().classList).not.toContain('is-low');
+    expect(meter().classList).toContain('is-empty');
+    expect(low()).toBe(2);
+  });
+
+  it('takes the small net on a level with three stars, and the big one after a miss', () => {
+    const progress = { version: 1, completed: ['star-catcher-4'], mastered: ['star-catcher-4'] };
+    const stars = { 'star-catcher-4': 3, 'star-catcher-5': 2 };
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({ ...progress, stars, chapters: [], explored: [] }),
+    );
+    const fixture = setup('star-catcher-4');
+    start(fixture);
+    expect(status(fixture)).toBe(en.smallNetStart);
+    const chip = () => element(fixture).querySelector('.net-chip')!;
+    expect(chip().classList).not.toContain('is-off');
+    useStar(fixture, 70);
+    moveTo(fixture, 0.76);
+    catchButton(fixture).click();
+    fixture.detectChanges();
+    expect(status(fixture)).toBe(en.back);
+    expect(chip().classList).toContain('is-off');
+    vi.advanceTimersByTime(1000);
+    fixture.detectChanges();
+    catchButton(fixture).click();
+    fixture.detectChanges();
+    expect(status(fixture)).toContain('Caught');
+  });
+
+  it('keeps the big net until a level has three stars', () => {
+    const fixture = setup('star-catcher-4');
+    start(fixture);
+    expect(element(fixture).querySelector('.net-chip')).toBeNull();
+    expect(status(fixture)).toBe('');
+  });
+
   it('announces the shooting-star finale', () => {
     const fixture = setup('star-catcher-1');
     start(fixture);

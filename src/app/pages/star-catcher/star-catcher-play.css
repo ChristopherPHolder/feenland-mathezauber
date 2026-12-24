@@ -86,6 +86,10 @@
   stroke: var(--gold-deep);
   stroke-width: 2;
 }
+.net-chip .mesh {
+  fill: none;
+  stroke-width: 1;
+}
 .net-chip strong {
   color: var(--amber-ink);
 }
@@ -469,7 +473,8 @@
   }
   /* The words stay for screen readers; a star and a net stand in for them on screen. */
   .points span,
-  .net-name {
+  .net-name,
+  .hud:has(.comet-chip) .stardust-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -493,6 +498,10 @@
   }
   .stardust {
     flex: 1 1 200px;
+  }
+  /* Beside the comet the meter goes without its word, so the two share a row. */
+  .hud:has(.comet-chip) .stardust {
+    flex-basis: 110px;
   }
   .stardust-bar {
     flex: 1;
