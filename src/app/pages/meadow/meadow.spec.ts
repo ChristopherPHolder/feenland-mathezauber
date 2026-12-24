@@ -12,6 +12,7 @@ import { Question, Sheet } from './meadow-levels';
 import { meadowTranslations } from './meadow-messages';
 import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
+import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = meadowTranslations.en;
@@ -451,5 +452,27 @@ describe('The Meadow Count', () => {
     fixture.detectChanges();
     expect(element(fixture).querySelector('ui-coach-dialog')).toBeNull();
     expect(resume).toHaveBeenCalledOnce();
+  });
+
+  it('sends no creature while the ? film is open over a loading meadow, or before it shows', () => {
+    localStorage.setItem('feenland.meadow-pace.v1', 'fast');
+    const { made: fixture, show } = behindLoader(() => setup('meadow-1'));
+    start(fixture);
+    const coach = (selector: string) => {
+      element(fixture).querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+    };
+    coach('.help');
+    coach('ui-coach-dialog .button');
+    advance(fixture, 20_000);
+    expect(internals(fixture).round().count!.sent).toBe(0);
+    coach('.help');
+    show();
+    advance(fixture, 20_000);
+    expect(internals(fixture).round().count!.sent).toBe(0);
+    coach('ui-coach-dialog .button');
+    TestBed.tick();
+    advance(fixture, 20_000);
+    expect(internals(fixture).round().count!.sent).toBeGreaterThan(0);
   });
 });

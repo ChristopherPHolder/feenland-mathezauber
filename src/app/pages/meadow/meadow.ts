@@ -439,9 +439,7 @@ export class Meadow {
         reward: null,
         note: null,
       });
-      this.whenSceneShows(() => {
-        if (this.round().phase === 'count') this.startClock();
-      });
+      this.startClock();
       this.focus('.tally-button');
     } else if (sheet.plan.fix) {
       this.patch({
@@ -498,15 +496,19 @@ export class Meadow {
     return this.ticking() ? this.clockBase + (Date.now() - this.clockAt) / 1000 : this.clockBase;
   }
 
+  /** The creatures set off once the meadow is in view, not behind its loader. */
   private startClock() {
     if (this.ticking()) return;
-    this.clockAt = Date.now();
-    this.ticking.set(true);
-    clearInterval(this.ticker);
-    this.ticker = setInterval(() => this.tick(), TICK);
+    this.whenSceneShows(() => {
+      this.clockAt = Date.now();
+      this.ticking.set(true);
+      clearInterval(this.ticker);
+      this.ticker = setInterval(() => this.tick(), TICK);
+    });
   }
 
   private stopClock() {
+    this.whenSceneShows.cancel();
     if (!this.ticking()) return;
     this.clockBase = this.clock();
     this.ticking.set(false);
@@ -1006,6 +1008,7 @@ export class Meadow {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     clearTimeout(this.timer);
     clearTimeout(this.idleTimer);
     clearTimeout(this.bannerTimer);

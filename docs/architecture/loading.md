@@ -31,7 +31,9 @@ differently sets `--scene-cover-layer`.
 
 **No time passes behind a cover.** `countdown()` holds by itself. A game with a clock of its own
 asks `SceneLoading.active()` in its tick. A round that starts by showing something for a moment
-(a rocket, the 3-2-1 of a race, the first beat) starts it with `whenSceneShows()`.
+(a rocket, the 3-2-1 of a race, the first beat) starts it with `whenSceneShows()`. Help, pause and skip cancel a start that
+still waits (`whenSceneShows.cancel()`), and playing on goes through the gate again. Test it with
+`behindLoader()` from `src/app/testing/loading-scene.ts`.
 
 ## Loading ahead
 

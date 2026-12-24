@@ -490,6 +490,7 @@ export class Gondola {
     if (round.head) this.status.set({ key: 'headAsk' });
     else this.announceScene();
     this.startCloud();
+    this.whenSceneShows.cancel();
     clearTimeout(this.tarpTimer);
     if (round.tarpDue) {
       this.whenSceneShows(() => {
@@ -894,6 +895,7 @@ export class Gondola {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     this.stopIdle();
     clearTimeout(this.timer);
     clearTimeout(this.tarpTimer);

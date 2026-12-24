@@ -439,7 +439,7 @@ export class StarCatcher {
     this.started.set(true);
     this.music.play('stars', 1);
     this.sounds.play('start');
-    this.whenSceneShows(() => this.startFall(true));
+    this.startFall(true);
     this.restartIdle();
     this.focusControl();
   }
@@ -694,8 +694,13 @@ export class StarCatcher {
   /* The fall                                                                                   */
   /* ---------------------------------------------------------------------------------------- */
 
+  /** The star falls once the sky is in view, not behind its loader. */
   private startFall(fresh: boolean) {
     this.stopFall();
+    this.whenSceneShows(() => this.fall(fresh));
+  }
+
+  private fall(fresh: boolean) {
     const seconds = fallSeconds(this.pace(), this.stage().sums);
     if (fresh) this.fallen = 0;
     if (!seconds) return;
@@ -721,6 +726,7 @@ export class StarCatcher {
   }
 
   private stopFall() {
+    this.whenSceneShows.cancel();
     if (this.tick) this.fallen += Date.now() - this.fallFrom;
     clearInterval(this.tick);
     this.tick = undefined;

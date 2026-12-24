@@ -366,6 +366,8 @@ export class Drums {
   private frameHandle = 0;
   private guideTimer?: ReturnType<typeof setTimeout>;
   private pausedAt = 0;
+  /** Lays out the round from its first beat. */
+  private lay?: () => ReturnType<typeof startPlay>;
   /** The round's first moment waits until the 3D scene is out from behind its loader. */
   private readonly whenSceneShows = whenSceneShows();
 
@@ -415,13 +417,17 @@ export class Drums {
     this.paused.set(false);
     this.started.set(true);
     const round = buildRound(stage);
-    const begin = () => startPlay(round, { timed, beat, grace: this.grace() }, this.sounds.now());
+    this.lay = () => startPlay(round, { timed, beat, grace: this.grace() }, this.sounds.now());
     // The round lies ready at once, so nothing moves when the first beat falls.
-    this.play.set(begin().play);
-    // The first beat waits for the forest to be in view: the song runs on the sound's clock.
+    this.play.set(this.lay().play);
+    this.strikeUp();
+  }
+
+  /** The first beat waits for the forest to be in view: the song runs on the sound's clock. */
+  private strikeUp() {
     this.whenSceneShows(() => {
-      if (!this.started() || this.stage() !== stage) return;
-      const step = begin();
+      const step = this.lay?.();
+      if (!step) return;
       this.play.set(step.play);
       this.sounds.play('start');
       this.sounds.setLayers(1);
@@ -599,6 +605,7 @@ export class Drums {
     if (!this.play() || this.paused() || this.result() || this.finale()) return;
     this.paused.set(true);
     this.pausedAt = this.sounds.now();
+    this.whenSceneShows.cancel();
     this.sounds.pause();
     this.showDialog(true);
   }
@@ -607,6 +614,11 @@ export class Drums {
     if (!this.paused()) return;
     this.showDialog(false);
     this.sounds.resume();
+    if (this.ticker === undefined) {
+      // Paused before the first beat, while the forest still loaded.
+      this.paused.set(false);
+      return this.strikeUp();
+    }
     const delta = this.sounds.now() - this.pausedAt;
     const play = this.play();
     this.paused.set(false);
@@ -743,6 +755,8 @@ export class Drums {
   }
 
   private stop() {
+    this.whenSceneShows.cancel();
+    this.lay = undefined;
     clearTimeout(this.guideTimer);
     this.guide.set(false);
     clearInterval(this.ticker);

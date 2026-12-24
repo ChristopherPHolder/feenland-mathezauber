@@ -32,23 +32,37 @@ export class SceneLoading {
   }
 }
 
+/** Runs a start once the scene shows; `cancel` drops one that still waits. */
+export interface SceneGate {
+  (run: () => void): void;
+  cancel(): void;
+}
+
 /**
  * For a game that shows something for a moment, or counts time, from the very start of a round:
  * runs that start once the 3D scene is on screen instead of behind its loading cover. Without
  * WebGL there is no scene to wait for, and it runs at once. A new call replaces one that still
  * waits. Call it in an injection context.
  *
+ * Whatever stops the round's timers (help, pause, a skip, leaving) also calls `cancel()`, or the
+ * round would start behind the dialog. Playing on goes through the gate again, as the scene may
+ * still load.
+ *
  *     private readonly whenSceneShows = whenSceneShows();
  *     protected play() { ...; this.whenSceneShows(() => this.launch()); }
+ *     private stopTimers() { ...; this.whenSceneShows.cancel(); }
  */
-export function whenSceneShows(): (run: () => void) => void {
+export function whenSceneShows(): SceneGate {
   const scenes = inject(SceneLoading);
   const injector = inject(Injector);
   const webgl = supportsWebGL(inject(DOCUMENT));
   let waiting: { destroy(): void } | undefined;
-  return (run) => {
+  const cancel = () => {
     waiting?.destroy();
     waiting = undefined;
+  };
+  const start = (run: () => void) => {
+    cancel();
     if (!webgl) return run();
     // The scene mounts with the next render, and only then says that it is loading.
     waiting = afterNextRender(
@@ -56,7 +70,7 @@ export function whenSceneShows(): (run: () => void) => void {
         const watch = effect(
           () => {
             if (scenes.active()) return;
-            watch.destroy();
+            cancel();
             untracked(run);
           },
           { injector },
@@ -66,4 +80,5 @@ export function whenSceneShows(): (run: () => void) => void {
       { injector },
     );
   };
+  return Object.assign(start, { cancel });
 }

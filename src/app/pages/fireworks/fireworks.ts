@@ -647,7 +647,7 @@ export class Fireworks {
       this.glow();
     else if (phase === 'bloom' && this.finale()) this.later(() => this.show(), BLOOM * 1000);
     else if (phase === 'show') this.later(() => this.finish(), 1000);
-    else if (phase === 'idle' && !this.round().done) this.launch();
+    else if (phase === 'idle' && !this.round().done) this.whenSceneShows(() => this.launch());
     else if (phase === 'gone' || phase === 'bloom') this.armIdle();
   }
 
@@ -664,6 +664,7 @@ export class Fireworks {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     clearTimeout(this.idleTimer);
     this.idle.set(false);
     clearTimeout(this.timer);

@@ -897,6 +897,7 @@ export class UnicornRace {
     this.timers.push(setTimeout(() => flag.set(false), ms));
   }
   private stopTimers() {
+    this.whenSceneShows.cancel();
     this.stopTicker();
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];

@@ -14,6 +14,7 @@ import { fireworkTranslations } from './firework-messages';
 import { FireworkScores } from './firework-scores';
 import { FireworkSounds } from './firework-sounds';
 import { Fireworks } from './fireworks';
+import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = fireworkTranslations.en;
@@ -338,6 +339,36 @@ describe('the firework show', () => {
     expect(internals(fixture).frame().bursts).toBe(bursts + 1);
     tap(fixture, internals(fixture).pattern().answer);
     expect(internals(fixture).round().score).toBe(20);
+  });
+
+  it('keeps the first firework back while the film is open over a loading scene', () => {
+    const { made: fixture, show } = behindLoader(() => setup('fireworks-1'));
+    start(fixture);
+    element(fixture).querySelector<HTMLButtonElement>('.hud .help')!.click();
+    fixture.detectChanges();
+    show();
+    tick(fixture, 20);
+    expect(internals(fixture).round().phase).toBe('idle');
+    element(fixture)
+      .querySelector<HTMLButtonElement>('app-firework-coach .button.primary')!
+      .click();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(internals(fixture).round().phase).toBe('launch');
+  });
+
+  it('launches only once the scene shows, also when the film closes before that', () => {
+    const { made: fixture, show } = behindLoader(() => setup('fireworks-1'));
+    start(fixture);
+    element(fixture).querySelector<HTMLButtonElement>('.hud .help')!.click();
+    fixture.detectChanges();
+    element(fixture)
+      .querySelector<HTMLButtonElement>('app-firework-coach .button.primary')!
+      .click();
+    tick(fixture, 5);
+    expect(internals(fixture).round().phase).toBe('idle');
+    show();
+    expect(internals(fixture).round().phase).toBe('launch');
   });
 
   it('shows what to tap next on the first fireworks, never one key', () => {

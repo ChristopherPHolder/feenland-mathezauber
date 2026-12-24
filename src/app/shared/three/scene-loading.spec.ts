@@ -71,4 +71,21 @@ describe('SceneLoading', () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(old).not.toHaveBeenCalled();
   });
+
+  it('drops a waiting start when it is cancelled', async () => {
+    vi.stubGlobal('WebGL2RenderingContext', class {});
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as RenderingContext);
+    const { fixture, game: host } = game();
+    const shows = host.scenes.begin();
+    const run = vi.fn();
+    host.whenSceneShows(run);
+    await fixture.whenStable();
+    host.whenSceneShows.cancel();
+    shows();
+    await fixture.whenStable();
+    expect(run).not.toHaveBeenCalled();
+    host.whenSceneShows(run);
+    await fixture.whenStable();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });

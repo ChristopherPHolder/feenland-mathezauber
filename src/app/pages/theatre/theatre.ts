@@ -555,6 +555,7 @@ export class Theatre {
 
   protected skip() {
     if (this.acting() === null) return;
+    this.whenSceneShows.cancel();
     clearTimeout(this.curtainTimer);
     this.actedOut();
   }
@@ -857,6 +858,7 @@ export class Theatre {
   }
 
   private stopTimers() {
+    this.whenSceneShows.cancel();
     clearTimeout(this.beatTimer);
     clearTimeout(this.curtainTimer);
     clearTimeout(this.advanceTimer);

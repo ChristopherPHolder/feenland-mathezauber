@@ -10,7 +10,9 @@ import { drumTranslations } from './drum-messages';
 import { verseQuestions } from './drum-patterns';
 import { DrumPlay } from './drum-round';
 import { DrumScores } from './drum-scores';
+import { DrumSounds } from './drum-sounds';
 import { Drums } from './drums';
+import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = drumTranslations.en;
@@ -205,6 +207,28 @@ describe('the mushroom drums', () => {
     press(fixture, right);
     expect(status(fixture)).toContain(`Yes, ${right}!`);
     expect(status(fixture)).not.toContain('On the beat');
+  });
+
+  it('keeps the song back while paused over a loading forest, then starts it', () => {
+    const sound = vi.spyOn(DrumSounds.prototype, 'play');
+    const { made: fixture, show } = behindLoader(() => setup('drums-2'));
+    start(fixture);
+    const space = () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+      fixture.detectChanges();
+    };
+    const dialog = element(fixture).querySelector<HTMLDialogElement>('.pause-dialog')!;
+    space();
+    expect(dialog.open).toBe(true);
+    show();
+    wait(fixture, 20_000);
+    expect(sound).not.toHaveBeenCalledWith('start');
+    expect(dialog.open).toBe(true);
+    space();
+    TestBed.tick();
+    expect(sound).toHaveBeenCalledWith('start');
+    expect(dialog.open).toBe(false);
+    untilAsked(fixture);
   });
 
   it('writes German traps into the buttons', () => {
