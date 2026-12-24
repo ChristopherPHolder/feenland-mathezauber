@@ -114,7 +114,7 @@ export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid): Layo
     ? low
       ? pad
       : height * 0.07
-    : Math.min(300, Math.max(128, height * (height < 380 ? 0.36 : 0.33)));
+    : Math.min(300, Math.max(100, height * (height < 380 ? 0.3 : 0.33)));
   const room = { x: side, y: band, width: width - side - pad, height: height - band - pad };
   const scale = Math.min(room.width / (2 * half), room.height / (bottom - top), BIGGEST_TILE);
   const cx = room.x + room.width / 2;

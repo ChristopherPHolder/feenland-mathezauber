@@ -361,6 +361,7 @@ interface Tool {
         />
         @if (!step().work.solved) {
           <app-pasture-order
+            [tight]="true"
             [task]="task()"
             [laid]="step().work.laid"
             [asking]="step().work.asking"
