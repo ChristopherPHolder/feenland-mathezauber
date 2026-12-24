@@ -1,0 +1,447 @@
+:host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  display: block;
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--safe-y));
+  background: linear-gradient(#fbe3e6, #fff6e2 45%, #f7e3c8);
+  padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left));
+  color: var(--ink);
+}
+.game {
+  max-width: 1200px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel {
+  background: var(--cream);
+  border-radius: var(--radius-panel);
+  padding: 24px;
+  box-shadow: var(--shadow-panel);
+}
+.best-line {
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.intro-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 380px) 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.intro-demo {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+}
+.intro h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 0 8px;
+}
+.intro p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.trick-card {
+  margin: 14px 0 6px;
+  padding: 14px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+}
+.trick-card h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--amber-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.trick-card .example {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--violet);
+}
+.pace {
+  margin-top: 18px;
+}
+.pace-icon {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pace-face {
+  fill: #ffd9a3;
+  stroke: #8a4b1d;
+}
+.pace-line {
+  stroke: #5a2f12;
+}
+.start-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 8px;
+  padding: 16px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#fffdf500, var(--cream) 24px);
+}
+.start-dock .button {
+  margin: 0 auto;
+  max-width: 360px;
+}
+
+/* The foyer: a poster for every level finished. */
+.posters {
+  gap: 8px;
+}
+
+/* The end of the show: the programme beside the stars */
+.outcome {
+  display: grid;
+  grid-template-columns: minmax(240px, 380px) 1fr;
+  align-items: start;
+  gap: 24px;
+}
+.outcome:focus {
+  outline: none;
+}
+.programme {
+  padding: 16px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--parchment);
+  box-shadow:
+    inset 0 0 0 3px var(--parchment-deep),
+    var(--shadow-rest);
+  rotate: -1deg;
+}
+.programme h2 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.acts {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.acts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--parchment-deep);
+  font-size: 17px;
+  font-weight: 600;
+}
+.act-sum {
+  flex: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 2px dashed var(--violet);
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.back.won {
+  border-style: solid;
+  background: var(--paper);
+}
+.back svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+.tick {
+  color: var(--success-strong);
+  font-size: 18px;
+}
+.tick.first {
+  color: var(--amber-ink);
+}
+.stars {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.star {
+  width: 52px;
+  height: 52px;
+  color: var(--star-empty);
+}
+.star ui-icon {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.star.earned {
+  color: var(--star-earned-big);
+}
+.score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 24px;
+}
+.new-best {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+}
+.outcome-help {
+  color: var(--muted);
+}
+.save-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-chip);
+  background: #fff2d2;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.tiles li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+  text-align: center;
+}
+.tiles strong {
+  font-size: 26px;
+  color: var(--amber-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tiles span {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.poster-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  color: var(--pink-deep);
+}
+.outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  :host {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  .game {
+    gap: 8px;
+  }
+  /* A phone on its side: the film and the tip fit over the Start button, which stays in reach. */
+  .panel.intro {
+    padding: 10px 16px 0;
+  }
+  .intro-grid {
+    grid-template-columns: minmax(200px, 250px) 1fr;
+    gap: 16px;
+  }
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro .trick-card h3,
+  .intro .best-line {
+    display: none;
+  }
+  .intro .trick-card {
+    margin: 0;
+    padding: 6px 14px;
+  }
+  .intro .trick-card p {
+    margin: 4px 0;
+  }
+  .intro .start-dock {
+    margin-top: 0;
+    padding-top: 10px;
+  }
+  .panel.outcome {
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px;
+  }
+  .programme {
+    padding: 6px 14px;
+  }
+  .programme h2 {
+    margin-bottom: 2px;
+    font-size: 20px;
+  }
+  .acts {
+    gap: 1px;
+  }
+  .acts li {
+    font-size: 14px;
+    padding-bottom: 1px;
+  }
+  .star {
+    width: 32px;
+    height: 32px;
+  }
+  .stars {
+    margin-bottom: 2px;
+  }
+  .score-line {
+    font-size: 20px;
+  }
+  .outcome-copy p {
+    margin: 4px 0;
+  }
+  .tiles {
+    margin: 4px 0;
+  }
+  .tiles li {
+    padding: 2px 4px;
+  }
+  .tiles strong {
+    font-size: 20px;
+  }
+  .outcome-actions {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .intro-grid,
+  .outcome {
+    /* minmax(0, …) lets the column shrink to the screen instead of to its widest child. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    padding: 18px;
+  }
+}
+/* The phone intro fits one screen: the film, the timer choice, Start and the posters. */
+@media (max-width: 520px) {
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro .trick-card,
+  .intro .best-line {
+    display: none;
+  }
+  .intro-grid {
+    gap: 6px;
+  }
+  .intro-demo {
+    max-width: 330px;
+  }
+  .pace {
+    margin-top: 4px;
+  }
+  .posters app-theatre-poster {
+    width: 34px;
+  }
+  .panel.intro {
+    padding: 10px 12px 0;
+  }
+  .intro .start-dock {
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+  :host {
+    padding-bottom: 6px;
+  }
+  .outcome {
+    gap: 10px;
+  }
+  .programme {
+    padding: 10px 14px;
+  }
+  .acts {
+    gap: 2px;
+  }
+  .acts li {
+    font-size: 15px;
+    padding-bottom: 2px;
+  }
+  .star {
+    width: 42px;
+    height: 42px;
+  }
+  .stars {
+    margin-bottom: 4px;
+  }
+  .tiles {
+    margin: 6px 0;
+  }
+  .tiles li {
+    padding: 5px 4px;
+  }
+  .tiles strong {
+    font-size: 22px;
+  }
+  .outcome-actions {
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tiles li,
+  .acts li {
+    animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(0.4s + var(--i) * 120ms);
+  }
+  .star.earned {
+    animation: star-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(var(--i) * 160ms);
+  }
+}
+@keyframes star-pop {
+  from {
+    transform: scale(0);
+  }
+}
+:host-context(.calm-motion) .tiles li,
+:host-context(.calm-motion) .acts li,
+:host-context(.calm-motion) .star.earned {
+  animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
+}

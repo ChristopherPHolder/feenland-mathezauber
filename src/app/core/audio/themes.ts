@@ -27,7 +27,8 @@ export type ThemeName =
   | 'garden'
   | 'bridge'
   | 'weaver'
-  | 'suitcase';
+  | 'suitcase'
+  | 'theatre';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -746,6 +747,46 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
     comp: { instrument: 'accordion', pattern: '..x...x.', register: 62, volume: 0.35, pan: 0.25 },
     arp: { instrument: 'harp', pattern: '0.1.2.1.', register: 74, volume: 0.35, pan: -0.25 },
     drums: { kick: 'x...x...', brush: '..x...x.', shaker: 'xgxgxgxg' },
+    fill: { kick: 'x...x.x.', brush: '..x.xxxx' },
+  },
+
+  // A little overture in C for the puppets: a cheeky clarinet over plucked strings and a tuba, as
+  // a small theatre band plays it. Brushes and a tambourine come in once the curtain is up, and an
+  // accordion takes the tune the second time round.
+  theatre: {
+    bpm: 126,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    swing: 0.15,
+    tonic: 60,
+    sections: [
+      {
+        chords: 'C | C | Dm | G7 | C | A7 | Dm G7 | C',
+        melody:
+          'E5 G5 E5 C5 E5:2 G5:2 | C6:3 B5 G5:4 | F5 A5 F5 D5 F5:2 A5:2 | B5:3 A5 G5:4 | ' +
+          'E5 G5 E5 C5 E5:2 G5:2 | C#6:3 B5 A5:4 | D6:2 C6:2 B5:2 G5:2 | C6:4 r:4',
+        counter:
+          'r:8 | r:4 E4 G4 C5 G4 | r:8 | r:4 D4 F4 B4 F4 | ' +
+          'r:8 | r:4 E4 G4 C#5 A4 | r:8 | r:2 G4 E4 C4:2 r:2',
+      },
+      {
+        chords: 'F | C | D7 | G7 | F | C | D7 G7 | C',
+        melody:
+          'A5:2 C6:2 A5:2 F5:2 | G5:2 E5 G5 C6:4 | F#5 A5 F#5 D5 F#5:2 A5:2 | G5:4 r:4 | ' +
+          'A5:2 C6 A5 F5:2 C5:2 | E5:2 G5 E5 C5:4 | D5:2 F#5:2 G5:2 B5:2 | C6:6 r:2',
+        counter:
+          'C4:4 F4:4 | r:8 | D4:4 F#4:4 | r:2 B4 D5 B4 G4 F4 D4 | ' +
+          'C4:4 F4:4 | r:8 | F#4:4 F4:4 | r:4 G4 E4 C4:2',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'clarinet', volume: 1.05 },
+    leadAlt: { instrument: 'accordion', volume: 0.85 },
+    counter: { instrument: 'marimba', volume: 0.7, pan: -0.3 },
+    bass: { instrument: 'tuba', pattern: 'R...5...', register: 40, volume: 0.85 },
+    comp: { instrument: 'pizz', pattern: '..x...x.', register: 62, volume: 0.45, pan: 0.25 },
+    arp: { instrument: 'glock', pattern: '0...2...', register: 76, volume: 0.3, pan: 0.3 },
+    drums: { kick: 'x...x...', brush: '..x...x.', tambourine: '..x...xx' },
     fill: { kick: 'x...x.x.', brush: '..x.xxxx' },
   },
 };

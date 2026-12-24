@@ -418,6 +418,31 @@ import { Component, input } from '@angular/core';
         <path d="M25.5 51q6.5-4 13 0-2 5-6.5 5t-6.5-5z" fill="#ffe0a0" stroke-width="1.4" />
       </svg>
     }
+    @case ('story-theatre') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="6" y="12" width="52" height="42" rx="3" fill="#cdeaf8" />
+        <path d="M6 46h52v8H6z" fill="#c98a4b" />
+        <path d="M23 54c-1-10 1-17 9-17s10 7 9 17z" fill="#5b83d6" />
+        <circle cx="25.5" cy="21" r="4" fill="#f79a2e" />
+        <circle cx="38.5" cy="21" r="4" fill="#f79a2e" />
+        <circle cx="32" cy="28.5" r="10" fill="#f79a2e" />
+        <ellipse cx="32" cy="32.5" rx="5" ry="3.8" fill="#fff1d8" stroke="none" />
+        <circle cx="28" cy="27.5" r="1.7" class="dot" />
+        <circle cx="36" cy="27.5" r="1.7" class="dot" />
+        <path d="M30 32.5q2 2.4 4 0" stroke-width="1.6" />
+        <path d="M6 12h15c0 14-4 24-15 30z" fill="#e2506b" />
+        <path d="M58 12H43c0 14 4 24 15 30z" fill="#e2506b" />
+        <path d="M11 13c0 10-1 18-4 25M53 13c0 10 1 18 4 25" stroke-width="1.4" />
+        <path
+          d="M4 5h56v8q-4.7 6-9.3 0-4.7 6-9.4 0-4.6 6-9.3 0-4.7 6-9.3 0-4.7 6-9.4 0-4.6 6-9.3 0z"
+          fill="#e2506b"
+        />
+        <path d="M4 5h56" stroke-width="4" />
+        <circle cx="13" cy="58" r="2.4" class="gold" stroke-width="1.4" />
+        <circle cx="32" cy="58" r="2.4" class="gold" stroke-width="1.4" />
+        <circle cx="51" cy="58" r="2.4" class="gold" stroke-width="1.4" />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />

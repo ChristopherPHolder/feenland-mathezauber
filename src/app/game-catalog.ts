@@ -20,6 +20,7 @@ import { GardenScores } from './pages/garden/garden-scores';
 import { BridgeScores } from './pages/bridge/bridge-scores';
 import { WeaverScores } from './pages/weaver/weaver-scores';
 import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
+import { TheatreScores } from './pages/theatre/theatre-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison';
 import { raceLevelEntries } from './pages/unicorn-race/race-questions';
@@ -41,6 +42,7 @@ import { gardenLevels } from './pages/garden/garden-math';
 import { bridgeLevels } from './pages/bridge/bridge-levels';
 import { weaverLevels } from './pages/weaver/weaver-levels';
 import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
+import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-levels';
 import { schoolbookLevels } from './core/schoolbook/schoolbook';
@@ -194,6 +196,13 @@ export const worlds: readonly World[] = [
         levels: bridgeLevels,
       },
       {
+        id: 'story-theatre',
+        title: 'theatreChapter',
+        description: 'theatreChapterHelp',
+        emblem: '🎭',
+        levels: theatreLevels,
+      },
+      {
         id: 'market',
         title: 'marketChapter',
         description: 'marketChapterHelp',
@@ -317,6 +326,7 @@ export function provideLevelBests(): Provider {
       inject(BridgeScores).best,
       inject(WeaverScores).best,
       inject(SuitcaseScores).best,
+      inject(TheatreScores).best,
       inject(DuelScores).best,
     ],
   };

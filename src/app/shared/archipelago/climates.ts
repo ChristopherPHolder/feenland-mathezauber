@@ -144,6 +144,7 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
   scales: stone,
   'beaver-bridge': autumn,
   'pattern-weaver': autumn,
+  'story-theatre': blossom,
   market: beach,
   'clock-tower': snow,
   'dragon-duel': volcano,
