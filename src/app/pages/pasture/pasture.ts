@@ -291,7 +291,10 @@ export class Pasture {
   });
   protected readonly tapKey = computed<PastureMessageKey>(() => {
     const mode = this.plot()?.mode;
-    return mode === 'edge' ? 'tapFence' : mode === 'row' ? 'tapRows' : 'tapGrass';
+    if (mode === 'edge') return 'tapFence';
+    if (mode === 'row') return 'tapRows';
+    // With nothing in the cart, a tile has to come up before it can go anywhere.
+    return this.cart() === 0 ? 'tapMove' : 'tapGrass';
   });
   /** Tiles left in the cart, where there are only so many. */
   protected readonly cart = computed(() => {

@@ -304,6 +304,15 @@ describe('Dragon Meadows', () => {
     expect(round(fixture)).toMatchObject({ slips: 0, misses: 0, solved: false });
   });
 
+  it('says to pick a tile up first while the cart is empty, then where to lay it', () => {
+    const fixture = setup('pasture-8');
+    start(fixture);
+    useTask(fixture, DEMO_TASKS.sameTiles);
+    expect(text(fixture, '.tap-ground')).toContain(en.tapMove);
+    tapGround(fixture, 1);
+    expect(text(fixture, '.tap-ground')).toContain(en.tapGrass);
+  });
+
   it('says kindly that tiles touching at a corner are not one meadow', () => {
     const fixture = setup('pasture-1');
     start(fixture);
