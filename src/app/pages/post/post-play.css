@@ -1,0 +1,522 @@
+/* A round in play. Upright screens stack the village over the desk; wide ones put the desk
+   beside it, so the village stays as big as it can. */
+
+/* The bar: one envelope per letter, points, the tailwind and the clouds */
+.hud {
+  --play-bar-accent: #1c6e8c;
+}
+.slots {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slot {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  max-width: 52px;
+  height: 34px;
+  border-radius: var(--radius-chip);
+  background: #ffffffb3;
+  border: 2px solid #a9cbb8;
+}
+.slot svg {
+  width: min(24px, 100%);
+  height: 22px;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.envelope {
+  fill: #f2f5ee;
+  stroke: #66776a;
+}
+.envelope-line {
+  fill: none;
+  stroke: #66776a;
+}
+.bolt {
+  fill: var(--pink);
+}
+.back-icon {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2.6;
+}
+.slot.express {
+  max-width: 62px;
+  border-color: var(--pink);
+}
+.slot.comeback {
+  border-style: dashed;
+  border-color: var(--violet);
+}
+.slot.current {
+  border-color: #1c6e8c;
+  background: var(--paper);
+  box-shadow: 0 0 0 3px #2a8fb533;
+}
+.slot.done {
+  background: var(--warm-ground);
+  border-color: var(--sun);
+}
+.slot.done .envelope {
+  fill: var(--gold);
+  stroke: #7d4b00;
+}
+.slot.done .envelope-line {
+  stroke: #7d4b00;
+}
+.slot.comeback.done {
+  border-style: solid;
+}
+@container (max-width: 168px) {
+  .slot {
+    border-radius: 6px;
+  }
+  .slot svg {
+    display: none;
+  }
+  .slot.done {
+    background: var(--gold);
+    border-color: #7d4b00;
+  }
+}
+.chip-short {
+  display: none;
+}
+.golden-chip {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(#ffe680, #ffc21a);
+  border: 2px solid var(--gold-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sky-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 4px 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.ring {
+  width: 30px;
+  height: 30px;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: #e6f1f7;
+  stroke: #c2d8e4;
+  stroke-width: 5;
+}
+.ring-fill {
+  fill: none;
+  stroke: #2a7fae;
+  stroke-width: 5;
+  transition: stroke-dasharray 0.3s linear;
+}
+.sky-chip.urgent .ring-fill {
+  stroke: var(--pink);
+}
+.seconds {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.timer-off {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -4px -2px -4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.timer-off svg {
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 2px solid #c2d8e4;
+  border-radius: 50%;
+  background: var(--paper);
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 8.4;
+  max-block-size: calc(42dvh - var(--safe-y) / 2);
+  border-radius: var(--radius-panel);
+  background: #a8d8ee;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.board.golden {
+  box-shadow:
+    0 0 0 4px var(--gold),
+    0 0 28px #ffc21a99;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: #1c5f7c;
+  color: var(--paper);
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+}
+.banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+
+/* The thank-you card keeps off the door that has just been opened. */
+.low {
+  align-items: end;
+  padding: 0 6% 4%;
+}
+/* What is asked: the letter with its address, and what to look at after a miss */
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 5px 10px 5px 6px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  /* The striped edge of an airmail letter. */
+  border-bottom: 5px solid;
+  border-image: repeating-linear-gradient(
+      115deg,
+      #d8433b 0 12px,
+      #fff 12px 20px,
+      #2f6fc4 20px 32px,
+      #fff 32px 40px
+    )
+    5;
+}
+.picture {
+  flex: none;
+  width: 54px;
+}
+.field {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  border-radius: 10px;
+  background: #22586f;
+  color: #fff;
+  font: 700 28px/1 var(--font-sans);
+}
+.address-lines {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.for {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.25;
+}
+.question {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.question.alone {
+  padding: 4px 6px;
+}
+.stamp-won {
+  flex: none;
+  rotate: 7deg;
+}
+.status {
+  margin: 0;
+  padding: 0 6px;
+  font-weight: 600;
+}
+.status:empty {
+  display: none;
+}
+.hint {
+  padding: 7px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  line-height: 1.35;
+}
+.hint p {
+  margin: 0;
+}
+
+@media (min-width: 600px) and (orientation: portrait) {
+  .board {
+    max-block-size: calc(45dvh - var(--safe-y) / 2);
+  }
+  [data-mode='spot'] .board {
+    max-block-size: calc(41dvh - var(--safe-y) / 2);
+  }
+  /* The hint stands beside the address, and the plan beside the question. */
+  .ask:has(.hint):has(.address) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+  [data-mode='plan'] .controls {
+    flex-direction: row;
+  }
+  [data-mode='plan'] .work {
+    flex: none;
+    width: min(58%, 38dvh);
+  }
+  [data-mode='plan'] .ask {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+  .controls {
+    padding: 18px;
+    gap: 14px;
+  }
+  .picture {
+    width: 84px;
+  }
+  .field {
+    height: 76px;
+    font-size: 40px;
+  }
+  .for {
+    font-size: 19px;
+  }
+  .question {
+    font-size: 27px;
+  }
+  .hint {
+    font-size: 19px;
+  }
+}
+/* Wide screens: the desk beside the village, both as tall as the screen allows. */
+@media (orientation: landscape) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    aspect-ratio: auto;
+    max-block-size: none;
+    min-height: 0;
+  }
+  .controls {
+    padding: 14px;
+    gap: 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .controls > * {
+    flex-shrink: 0;
+  }
+  .picture {
+    width: 76px;
+  }
+  .field {
+    height: 68px;
+    font-size: 36px;
+  }
+  .question {
+    font-size: 23px;
+  }
+  .hint {
+    font-size: 17px;
+  }
+}
+/* A phone on its side: everything compact, so the desk fits beside the village. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 14px);
+  }
+  .play-area {
+    grid-template-columns: minmax(0, 1fr) minmax(376px, 1.32fr);
+    gap: 8px;
+  }
+  .controls {
+    gap: 6px;
+    padding: 7px 9px;
+  }
+  .ask {
+    gap: 4px;
+  }
+  .address {
+    padding: 2px 8px 2px 4px;
+    border-bottom-width: 4px;
+  }
+  .picture {
+    width: 40px;
+  }
+  .field {
+    height: 38px;
+    font-size: 22px;
+  }
+  .for {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  .question {
+    font-size: 16px;
+  }
+  .hint {
+    padding: 4px 10px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .status {
+    font-size: 14px;
+  }
+  .stamp-won app-post-stamp {
+    width: 34px;
+  }
+  .slot {
+    height: 30px;
+  }
+  /* The plan lies beside the question. */
+  [data-mode='plan'] .controls {
+    flex-direction: row;
+  }
+  [data-mode='plan'] .ask {
+    flex: 1;
+    align-content: start;
+  }
+}
+@media (max-width: 520px) {
+  [data-mode='plan'] .board,
+  [data-mode='spot'] .board {
+    max-block-size: calc(32dvh - var(--safe-y) / 2);
+  }
+  .hint {
+    padding: 5px 10px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .slots {
+    gap: 3px;
+  }
+  .golden-chip {
+    padding: 4px 9px;
+    font-size: 15px;
+  }
+  .chip-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .chip-short {
+    display: inline;
+  }
+  .hud:has(.golden-chip) .seconds,
+  .hud:has(.slot.comeback) .seconds {
+    display: none;
+  }
+}
+/* On a phone the hint and the thank-you stand beside the picture, so the cards stay in reach. */
+@media (max-width: 520px), (orientation: landscape) and (max-height: 520px) {
+  .ask:has(.hint, .status:not(:empty)):has(.address) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .ask:has(.hint, .status:not(:empty)) .address-lines {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ended .choices {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-mode='plan'] .ask:has(.hint, .status:not(:empty)):has(.address) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  [data-mode='spot'] .ask:has(.hint) .question {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

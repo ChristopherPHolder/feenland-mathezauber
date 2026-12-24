@@ -1,0 +1,185 @@
+:host {
+  display: block;
+  height: 100%;
+  background: #8fcb6a;
+}
+:host(.is-plan) {
+  background: none;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ground {
+  fill: #7fbf5b;
+}
+.tile {
+  fill: #a9dd80;
+}
+.tile.odd {
+  fill: #9ad471;
+}
+.tuft {
+  fill: none;
+  stroke: #6cab49;
+  stroke-width: 3;
+}
+.name {
+  fill: #2d3a1c;
+  font: 700 34px var(--font-sans);
+  text-anchor: middle;
+}
+.water {
+  fill: #6cc3ea;
+  stroke: #e9d9a8;
+  stroke-width: 6;
+}
+.ripple {
+  fill: none;
+  stroke: #d9f3fd;
+  stroke-width: 4;
+}
+.lily {
+  fill: #58b05a;
+}
+.wind {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 7;
+}
+.dot {
+  fill: #fff7d6;
+  stroke: #5a4632;
+  stroke-width: 2.5;
+}
+.wanted {
+  fill: #fff3b8;
+  stroke: #f0b429;
+  stroke-width: 5;
+}
+.hut {
+  fill: #b98a5a;
+  stroke: #43302b;
+  stroke-width: 2.5;
+}
+.cat,
+.tail {
+  fill: #4d4453;
+  stroke: #2a2330;
+  stroke-width: 2.5;
+}
+.tail {
+  fill: none;
+  stroke: #4d4453;
+  stroke-width: 8;
+}
+.whisker {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.letter {
+  fill: #fffdf4;
+  stroke: #43302b;
+  stroke-width: 3;
+}
+.taken {
+  opacity: 0;
+}
+.star {
+  fill: var(--gold);
+  stroke: #7a4b00;
+  stroke-width: 5;
+}
+.nose {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7;
+}
+.heart {
+  fill: #ef476f;
+  stroke: #fff;
+  stroke-width: 2;
+}
+.drops {
+  fill: #dff5ff;
+  stroke: #2f8fc4;
+  stroke-width: 2.5;
+}
+.bang {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7;
+}
+/* The plan is drawn on paper. */
+:host(.is-plan) .ground {
+  fill: #f4e4bd;
+}
+:host(.is-plan) .tile {
+  fill: #fbf2d8;
+  stroke: #dcc48f;
+  stroke-width: 2;
+}
+:host(.is-plan) .tuft {
+  display: none;
+}
+:host(.is-plan) .wind {
+  stroke: #6b93a8;
+}
+.roof {
+  fill: #c9a27a;
+  stroke: #5b3f28;
+  stroke-width: 4;
+}
+.office-roof {
+  fill: #c8202f;
+  stroke: #5b1018;
+  stroke-width: 4;
+}
+.ridge {
+  fill: none;
+  stroke: #5b3f28;
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dragon {
+    transition: transform 0.6s cubic-bezier(0.45, 0.05, 0.4, 1);
+  }
+  .loose {
+    transition: opacity 0.3s ease 0.2s;
+  }
+  .wings {
+    animation: flap 0.7s ease-in-out infinite alternate;
+  }
+  .opened,
+  .puff {
+    animation: pop 0.35s ease-out both;
+  }
+}
+@keyframes flap {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.72);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+  }
+}
+:host(.is-still) *,
+:host-context(.calm-motion) .dragon,
+:host-context(.calm-motion) .loose {
+  transition: none;
+}
+:host(.is-still) .wings,
+:host-context(.calm-motion) .wings,
+:host-context(.calm-motion) .opened,
+:host-context(.calm-motion) .puff {
+  animation: none;
+}

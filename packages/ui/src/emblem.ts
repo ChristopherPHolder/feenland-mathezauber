@@ -464,6 +464,23 @@ import { Component, input } from '@angular/core';
         <circle cx="51" cy="58" r="2.4" class="gold" stroke-width="1.4" />
       </svg>
     }
+    @case ('dragon-post') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M24 27Q14 8 3 13q5 4 4 11 6-1 8 6 5-3 10 1z" fill="#ffb23e" />
+        <path d="M40 27Q50 8 61 13q-5 4-4 11-6-1-8 6-5-3-10 1z" fill="#ffb23e" />
+        <path d="M21 26q0-15 11-15t11 15-11 15-11-15z" fill="#2cc0b3" />
+        <path d="M20 17q0-9 12-9t12 9z" fill="#2b4aa0" />
+        <path d="M18 17h28" stroke-width="4" />
+        <circle cx="32" cy="12.5" r="2.3" class="gold" stroke-width="1.4" />
+        <circle cx="27" cy="24" r="2" class="dot" />
+        <circle cx="37" cy="24" r="2" class="dot" />
+        <path d="M28 31q4 4 8 0" stroke-width="2" />
+        <rect x="11" y="35" width="42" height="25" rx="3" fill="#fffdf6" />
+        <path d="m12 37 20 14 20-14" stroke-width="2.4" />
+        <circle cx="32" cy="50" r="4.4" fill="#d3283a" stroke-width="1.6" />
+        <path d="M16 38v-4M20 38v-4M44 38v-4M48 38v-4" stroke="#1d9a90" stroke-width="3" />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />

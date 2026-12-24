@@ -7,6 +7,13 @@ const DRAG_THRESHOLD = 6;
 // Allow fingertip drift before suppressing the button's native click.
 const TOUCH_DRAG_THRESHOLD = 12;
 
+/** Where a drag was let go, in the page's client coordinates, and whether that is in the zone. */
+export interface DropPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly inside: boolean;
+}
+
 interface Drag {
   readonly pointer: number;
   readonly x: number;
@@ -18,8 +25,9 @@ interface Drag {
  * Drags a button to a drop zone with any pointer (mouse, pen or finger), as a second way to
  * do what tapping it does. A copy of the button follows the pointer on the page's top layer,
  * so scrolling panels never clip it, while the zone wears `is-drop-ready` and, under the
- * pointer, `is-drop-over`. Dropping inside the zone (`in`) or outside it (`out`) emits
- * `dropped`; anywhere else the copy glides home. The click that follows a drag is swallowed,
+ * pointer, `is-drop-over`. Dropping inside the zone (`in`), outside it (`out`) or wherever it is
+ * (`any`) emits `dropped` with the place; anywhere else the copy glides home. `hover` tells where
+ * the pointer is on its way, for a zone that shows between which two cards the drop will go. The click that follows a drag is swallowed,
  * so the tap action never runs twice. Keyboard use is untouched.
  */
 @Directive({
@@ -40,9 +48,11 @@ export class DragToZone {
 
   /** Where the drag goes; nothing is draggable without it. */
   readonly zone = input.required<HTMLElement | undefined>({ alias: 'appDragToZone' });
-  /** `in`: dropping inside the zone counts. `out`: dropping outside it counts. */
-  readonly dragMode = input<'in' | 'out'>('in');
-  readonly dropped = output<void>();
+  /** `in`: dropping inside the zone counts. `out`: dropping outside it counts. `any`: both do. */
+  readonly dragMode = input<'in' | 'out' | 'any'>('in');
+  readonly dropped = output<DropPoint>();
+  /** The pointer while it drags, and null when the drag is over. */
+  readonly hover = output<DropPoint | null>();
 
   protected readonly dragging = signal(false);
   private drag?: Drag;
@@ -90,7 +100,9 @@ export class DragToZone {
     }
     event.preventDefault();
     if (drag.ghost) drag.ghost.style.translate = `${dx}px ${dy}px`;
-    this.zone()?.classList.toggle('is-drop-over', this.inside(event));
+    const inside = this.inside(event);
+    this.zone()?.classList.toggle('is-drop-over', inside);
+    this.hover.emit({ x: event.clientX, y: event.clientY, inside });
   }
 
   protected up(event: PointerEvent) {
@@ -100,10 +112,11 @@ export class DragToZone {
       return;
     }
     const inside = this.inside(event);
-    const counts = this.dragMode() === 'in' ? inside : !inside;
+    const mode = this.dragMode();
+    const counts = mode === 'any' || inside === (mode === 'in');
     this.swallowUntil = Date.now() + 500;
     this.finish(counts);
-    if (counts) this.dropped.emit();
+    if (counts) this.dropped.emit({ x: event.clientX, y: event.clientY, inside });
   }
 
   protected cancel() {
@@ -148,6 +161,7 @@ export class DragToZone {
   private finish(counts: boolean) {
     const drag = this.drag;
     this.drag = undefined;
+    if (this.dragging()) this.hover.emit(null);
     this.dragging.set(false);
     this.zone()?.classList.remove('is-drop-ready', 'is-drop-over');
     try {

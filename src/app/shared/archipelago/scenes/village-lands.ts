@@ -1,4 +1,4 @@
-import { animal, bunting, eye, fairy, flag, GOLD, INK } from '../figures';
+import { animal, bunting, dragon, eye, fairy, flag, GOLD, INK } from '../figures';
 import type { Parts } from '../parts';
 import { CREAM, DARK_WOOD, type Scene, WOOD } from './scene';
 
@@ -460,6 +460,69 @@ const theatre: Scene = (p, move, put) => {
   put('mask', 2.75, 0.55, 1.2);
 };
 
+const post: Scene = (p, move, put) => {
+  // Lanes between gardens, and the red post office with its landing pad.
+  p.patch('#92d168', [0, 0.05, 0.4], 3.5, 2.2);
+  for (const x of [-1.35, 1.35]) p.box('#f4e2b4', [x, 0.055, 0.5], [0.24, 0.02, 3.9]);
+  p.box('#f4e2b4', [0, 0.06, 0.62], [6.6, 0.02, 0.24]);
+  p.box('#fff4dc', [0, 0.55, -0.75], [2.1, 1.1, 1.2]);
+  p.box('#d3283a', [0, 0.1, -0.75], [2.2, 0.2, 1.3]);
+  for (const side of [-1, 1])
+    p.box('#d3283a', [side * 0.62, 1.5, -0.75], [1.62, 0.16, 1.7], [0, 0, -side * 0.66]);
+  p.rod('#951a28', [0, 2.02, -1.6], [0, 2.02, 0.1], 0.1);
+  p.box('#fff4dc', [0, 1.3, -0.17], [1.1, 0.5, 0.06]);
+  p.dome('#951a28', [-0.6, 0.1, -0.13], [0.27, 0.72, 0.06]);
+  p.box('#7a4b2a', [0.45, 0.68, -0.13], [0.86, 0.52, 0.08]).box(
+    '#ffe9a0',
+    [0.45, 0.68, -0.08],
+    [0.74, 0.4, 0.05],
+  );
+  p.box('#c98a4b', [0.45, 0.42, 0], [1, 0.08, 0.3]);
+  // A great envelope is its sign.
+  p.box('#ffffff', [0, 1.52, 0.02], [0.92, 0.6, 0.1]);
+  p.cone('#e4d9c3', [0, 1.62, 0.07], 0.42, 0.36, [Math.PI, 0, 0]).ball(
+    '#d3283a',
+    [0, 1.48, 0.12],
+    0.1,
+  );
+  // Houses of the neighbours: a blue tent of a house, a tower, a mushroom.
+  p.box('#fbe6cf', [-2.45, 0.42, -1.1], [0.8, 0.84, 0.8]);
+  for (const side of [-1, 1])
+    p.box('#3f7fd0', [-2.45 + side * 0.32, 1.12, -1.1], [1.3, 0.13, 1.1], [0, 0, -side * 1.05]);
+  p.ball('#ffe9a0', [-2.45, 0.92, -0.66], [0.13, 0.13, 0.05]);
+  p.can('#e9def7', [2.35, 0.75, -1.25], 0.46, 1.5).cone('#8a5fc4', [2.35, 2.1, -1.25], 0.72, 1.3);
+  for (const x of [2.17, 2.53]) p.ball('#ffe9a0', [x, 1.12, -0.82], [0.12, 0.13, 0.06]);
+  p.can('#fff3e2', [-2.55, 0.32, 1.35], 0.32, 0.64).dome(
+    '#f08a2c',
+    [-2.55, 0.55, 1.35],
+    [0.66, 0.56, 0.62],
+  );
+  for (const [x, y, z] of [
+    [-2.55, 0.98, 1.72],
+    [-2.9, 0.82, 1.72],
+    [-2.18, 0.84, 1.7],
+  ] as const)
+    p.ball('#ffffff', [x, y, z], [0.12, 0.12, 0.06]);
+  // The pad, and the dragon about to land on it with a letter.
+  p.can('#fdf3dc', [1.05, 0.08, 1.25], 0.86, 0.12).can('#d3283a', [1.05, 0.11, 1.25], 0.72, 0.12);
+  p.can('#fdf3dc', [1.05, 0.14, 1.25], 0.5, 0.1);
+  const flyer = move('bob', 1.7, 0.16);
+  dragon(flyer, 1.05, 0.75, 1.15, 0.84, '#2cc0b3', '#ffb23e');
+  flyer
+    .can('#2b4aa0', [1.05, 2.18, 1.2], 0.3, 0.2)
+    .ball('#2b4aa0', [1.05, 2.3, 1.2], [0.36, 0.1, 0.34]);
+  flyer.ball(GOLD, [1.05, 2.2, 1.5], 0.07).box('#ffffff', [1.05, 1.02, 1.72], [0.66, 0.42, 0.07]);
+  flyer.ball('#d3283a', [1.05, 1, 1.78], 0.08);
+  // A letter sails in by itself.
+  const mail = move('sway', 2.1, 0.12);
+  mail.box('#ffe27a', [-1.5, 2.65, 0.3], [0.6, 0.4, 0.06], [-0.2, 0.3, 0.25]);
+  mail.ball('#d3283a', [-1.5, 2.65, 0.36], 0.07);
+  flag(p, -0.85, 1.95, -0.75, GOLD);
+  put('mailbox', -0.5, 1.2, 1.05);
+  put('flowers', 2.75, 0.35, 1);
+  put('flowers', -1.75, -0.2, 0.9);
+};
+
 const book: Scene = (p, move, put) => {
   // The island is a page of squared paper, with crayons, blocks and the open book.
   for (let line = 0; line < 9; line++)
@@ -512,5 +575,6 @@ export const VILLAGE_LANDS: Readonly<Record<string, Scene>> = {
   'glass-workshop': glass,
   'pattern-weaver': weaver,
   'story-theatre': theatre,
+  'dragon-post': post,
   book,
 };

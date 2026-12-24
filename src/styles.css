@@ -535,6 +535,11 @@ main.focused-game {
   --loader-ink: var(--cream);
   --loader-pill: #2b1026cc;
 }
+.is-route-tone[data-tone='post'] {
+  --loader-ground: linear-gradient(#bfe6fb, #eaf6e6 48%, #bfe3a0);
+  --loader-star: #c8202f;
+  --loader-dot: var(--gold);
+}
 .is-route-tone[data-tone='potion'] {
   --loader-ground: linear-gradient(#e6e0ff, #f4eefc 40%, #e9f6ee);
   --loader-star: var(--violet);

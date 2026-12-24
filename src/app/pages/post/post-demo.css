@@ -1,0 +1,163 @@
+/* The film: the flat village, the pile beside it and the way under both, with a finger that
+   taps. `justify-self` keeps its width inside the help dialog's grid. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+}
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #e7d6b4;
+}
+.film-map {
+  aspect-ratio: 1;
+  min-height: 0;
+}
+.side {
+  display: grid;
+  align-content: space-evenly;
+  justify-items: center;
+  padding: 2cqi;
+  background: var(--cream);
+}
+[data-side='plan'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-side='plan'] .side {
+  align-content: center;
+  gap: 2cqi;
+}
+.letter {
+  position: relative;
+  width: 17cqi;
+  padding: 1cqi;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px #cdb898;
+}
+.letter.field {
+  background: #22586f;
+  color: #fff;
+  font: 700 10cqi/1.2 var(--font-sans);
+  text-align: center;
+}
+.letter.chosen {
+  box-shadow: 0 0 0 4px var(--success-strong);
+  background: #e6f7e0;
+}
+.pile {
+  display: flex;
+  gap: 1.2cqi;
+}
+.card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 9.8cqi;
+  height: 9.8cqi;
+  border-radius: 2cqi;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px #cdb898;
+}
+/* Four cards, with "3 times" among them, take the room of three. */
+.pile:has(:nth-child(4)) .card {
+  width: 7.2cqi;
+  height: 7.2cqi;
+}
+.card app-post-card {
+  width: 88%;
+}
+.card[data-card='ahead'] {
+  background: #e9f8e4;
+}
+.card[data-card='left'] {
+  background: #e4effc;
+}
+.card[data-card='right'] {
+  background: #fdeedd;
+}
+.card[data-card='open'] {
+  background: #e6d6fb;
+}
+.card.in-loop {
+  background: #e6d6fb;
+}
+.card b {
+  color: #4c2585;
+  font-size: 5cqi;
+}
+.go {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24cqi;
+  height: 9cqi;
+  border-radius: var(--radius-pill);
+  background: var(--violet);
+}
+.go > svg:first-child {
+  width: 6cqi;
+  fill: #fff;
+}
+.tapped {
+  scale: 0.93;
+}
+.way {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 1cqi;
+  align-items: center;
+  height: 13.5cqi;
+  padding: 0 2cqi;
+}
+.way .card {
+  width: 10.4cqi;
+  height: 10.4cqi;
+}
+.way .card.lit {
+  background: #ffe27a;
+  outline: 3px solid #e08a00;
+}
+.way .card.marked {
+  outline: 3px solid var(--violet);
+}
+.paper {
+  position: relative;
+  width: 44cqi;
+  aspect-ratio: 1;
+}
+.spot {
+  position: absolute;
+  width: 18%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px var(--success-strong);
+}
+.finger {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: 2;
+  width: 7.5cqi;
+  fill: #fff;
+  stroke: #2a1b14;
+  stroke-width: 1.8;
+}
+.film-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.film-caption {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
+}

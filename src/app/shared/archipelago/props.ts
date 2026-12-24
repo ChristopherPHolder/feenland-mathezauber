@@ -366,6 +366,31 @@ const PROPS = {
     ] as const)
       p.ball('#c93a55', at(x, y, 0.13), 0.045 * s);
   }),
+  /** A yellow letterbox on its post, with a letter sticking out. */
+  mailbox: prop(1.2, (p, at, s) => {
+    p.rod(DARK_WOOD, at(0, 0, 0), at(0, 0.5, 0), 0.07 * s);
+    p.box('#ffcb3d', at(0, 0.76, 0), [0.5 * s, 0.52 * s, 0.38 * s]);
+    p.box('#d3283a', at(0, 1.05, 0), [0.6 * s, 0.1 * s, 0.48 * s]);
+    p.box('#ffffff', at(0.05, 0.92, 0.2), [0.3 * s, 0.17 * s, 0.05 * s], [0, 0, 0.12]);
+    p.box('#7a4b00', at(0, 0.82, 0.2), [0.34 * s, 0.05 * s, 0.03 * s]);
+  }),
+  /** An envelope with a red seal, stuck in the grass like a signpost. */
+  envelope: prop(0.9, (p, at, s, pick) => {
+    const paper = pick(['#ffffff', '#ffe9a8', '#ffd9e4']);
+    p.rod(WOOD, at(0, 0, 0), at(0, 0.35, 0), 0.04 * s);
+    p.box(paper, at(0, 0.6, 0), [0.78 * s, 0.5 * s, 0.08 * s], [-0.2, 0, 0.06]);
+    p.cone('#d9ccb4', at(0, 0.67, 0.05), 0.3 * s, 0.26 * s, [Math.PI - 0.2, 0, 0.06]);
+    p.ball('#d3283a', at(0, 0.58, 0.1), 0.09 * s);
+  }),
+  /** A tiny house with a bright roof, far off. */
+  cottage: prop(1.1, (p, at, s, pick) => {
+    const roof = pick(['#d8433b', '#3f7fd0', '#8a5fc4', '#f08a2c']);
+    p.box('#fff4dc', at(0, 0.3, 0), [0.66 * s, 0.6 * s, 0.56 * s]);
+    for (const side of [-1, 1])
+      p.box(roof, at(side * 0.22, 0.76, 0), [0.64 * s, 0.1 * s, 0.76 * s], [0, 0, -side * 0.72]);
+    p.dome('#7a4a26', at(0, 0, 0.28), [0.12 * s, 0.34 * s, 0.04 * s]);
+    p.ball('#ffe9a0', at(0.2, 0.42, 0.28), 0.07 * s);
+  }),
   beads: prop(1.3, (p, at, s) => {
     p.rod(WOOD, at(0, 0, 0), at(0, 1.25, 0), 0.05 * s);
     for (let bead = 0; bead < 5; bead++)
