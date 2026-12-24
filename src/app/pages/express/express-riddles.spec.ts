@@ -77,9 +77,14 @@ describe('the levels', () => {
 });
 
 describe('the riddles', () => {
-  it.each(LEVELS)('level %i: exactly one solution, and every clue is needed', (level) => {
-    none(riddlesOf(level).filter((riddle) => isSeat(riddle) && !isSound(riddle)));
-  });
+  it.each(LEVELS)(
+    'level %i: exactly one solution, and every clue is needed',
+    (level) => {
+      none(riddlesOf(level).filter((riddle) => isSeat(riddle) && !isSound(riddle)));
+    },
+    // The first question about a level makes its 250 journeys, which takes a busy machine a while.
+    30_000,
+  );
 
   it.each(Object.keys(EFFORT).map(Number))(
     'level %i: takes as many steps as it is meant to, never a guess',

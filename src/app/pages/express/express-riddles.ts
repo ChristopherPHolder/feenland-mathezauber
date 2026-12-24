@@ -452,6 +452,9 @@ function makeSeats(random: Random, order: SeatOrder, slot: number): SeatRiddle {
     const setting = makeSetting(random, order);
     const seatings = allSeatings(setting);
     const menu = menuOf(order, setting);
+    // Some numbers have no easy step between them, and then there is no clue of that kind.
+    const missing = order.must?.some((group) => !menu.some((clue) => group.includes(tagOf(clue))));
+    if (missing) continue;
     // Which seatings keep which clue; asked over and over while clues are chosen.
     const keeps = new Map(
       menu.map((clue) => [clue, seatings.map((one) => holds(clue, one, setting))]),
