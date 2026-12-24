@@ -1,0 +1,118 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+}
+.places {
+  position: absolute;
+  inset: 0;
+}
+.place {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.place[aria-disabled] {
+  cursor: default;
+}
+@media (hover: hover) {
+  .place:not([aria-disabled]):hover {
+    background: #ffffff40;
+    box-shadow: 0 0 0 3px #ffffffb3;
+  }
+}
+.place:focus-visible {
+  outline: 4px solid var(--violet);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 7px #fff;
+  z-index: 1;
+}
+.hop {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border-radius: 13px;
+  border: 2px solid #fff;
+  background: #1c5f7c;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 2px 5px #0005;
+}
+.hop.last {
+  background: #a3293d;
+}
+.slip {
+  position: absolute;
+  z-index: 3;
+  translate: -50% -30%;
+  width: max-content;
+  max-width: 170px;
+  padding: 3px 11px;
+  border-radius: 14px;
+  background: #fffdf5;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px #26315c,
+    0 4px 10px #0004;
+}
+@media (min-width: 760px) and (min-height: 600px) {
+  .hop {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    font-size: 19px;
+  }
+  .slip {
+    max-width: 240px;
+    font-size: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hop {
+    animation: hop-in 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(0.35s + var(--i) * 0.26s);
+  }
+  .slip {
+    animation: slip-in 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both;
+  }
+}
+@keyframes hop-in {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+@keyframes slip-in {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+:host-context(.calm-motion) .hop,
+:host-context(.calm-motion) .slip {
+  animation: none;
+}
