@@ -71,6 +71,14 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
+    /* On a small screen the circle shrinks; the finger still gets 44px, through the gap. */
+    .ui-level::after {
+      content: '';
+      position: absolute;
+      inset-block: calc((var(--ui-level-size) - 44px) / 2 - 2px);
+      inset-inline: calc(var(--ui-level-gap, 8px) / -2 - 2px);
+      border-radius: inherit;
+    }
     .ui-level:hover {
       background: var(--ui-level-hover, var(--lagoon-ground));
     }
@@ -102,12 +110,13 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
     @media (max-height: 500px) {
       .ui-level {
         --ui-level-size: 36px;
-        margin: 3px;
+        --ui-level-gap: 8px;
+        margin: calc(var(--ui-level-gap) / 2);
         font-size: 16px;
       }
     }
     /*
-     * A phone gets smaller levels, still well over the 24 px target size. A game whose card must
+     * A phone gets smaller levels; their hit area reaches into the gap to 44 px. A game whose card must
      * fit one phone screen may shrink them further with --ui-level-small and --ui-level-small-gap.
      */
     @container (max-width: 459px) {
@@ -116,7 +125,8 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
       }
       .ui-level {
         --ui-level-size: var(--ui-level-small, 38px);
-        margin: calc(var(--ui-level-small-gap, 6px) / 2);
+        --ui-level-gap: var(--ui-level-small-gap, 6px);
+        margin: calc(var(--ui-level-gap) / 2);
         font-size: max(14px, calc(var(--ui-level-size) * 0.42));
       }
       .ui-level-badge {

@@ -1,0 +1,171 @@
+import type { Level } from '../catalog';
+import type { PracticeConfig } from '../practice';
+import { lessonSkill } from './lesson-skills';
+
+/** The maths skills a grown-up reads about in the skill report, in the order schools teach them. */
+export const SKILL_IDS = [
+  'amounts',
+  'compare',
+  'ten',
+  'plus20',
+  'minus20',
+  'sums20',
+  'steps',
+  'order',
+  'place',
+  'plus100',
+  'minus100',
+  'sums100',
+  'missing',
+  'doubles',
+  'times',
+  'share',
+  'mixed',
+  'money',
+  'time',
+  'length',
+  'weight',
+  'fractions',
+  'data',
+  'shapes',
+] as const;
+export type SkillId = (typeof SKILL_IDS)[number];
+
+/**
+ * The skill behind a level's `skills` tags in the catalog. The first tag says what the game
+ * practises; where its levels practise different things, the second one decides.
+ */
+const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>>>> = {
+  'compare-numbers': 'compare',
+  'skip-counting': 'steps',
+  subitizing: 'amounts',
+  data: 'data',
+  'times-tables': 'times',
+  'number-line': 'order',
+  'hundred-square': 'order',
+  fractions: 'fractions',
+  money: 'money',
+  'telling-time': 'time',
+  'place-value': 'place',
+  'geometry-mirror': 'shapes',
+  'geometry-pieces': 'shapes',
+  'geometry-towers': 'shapes',
+  geometry: 'shapes',
+  // The castle's campaign: its numbers go to 10, 30 or 100, whatever the child chose.
+  'make-ten': 'mixed',
+  measurement: { length: 'length', weight: 'weight', equality: 'weight' },
+  // Magic Walls: the brick above is the sum of the two below, and any of the three is missing.
+  addition: { 'missing-addend': 'missing' },
+  'bridging-ten': {
+    fill9: 'plus20',
+    fill8: 'plus20',
+    fill76: 'plus20',
+    fillAny: 'plus20',
+    down: 'minus20',
+    downTake: 'minus20',
+    bigUp: 'plus100',
+    bigDown: 'minus100',
+    bigBig: 'plus100',
+    express: 'plus100',
+    expressBig: 'minus100',
+    master: 'sums100',
+  },
+  'mental-strategies': {
+    fives: 'plus20',
+    partitions: 'plus20',
+    tens: 'sums100',
+    nines: 'plus100',
+    back: 'minus100',
+    doubles: 'doubles',
+    halving: 'doubles',
+    doubleHalve: 'doubles',
+    addTake: 'sums20',
+    threeMix: 'sums20',
+    mixed: 'mixed',
+    times: 'mixed',
+    four: 'mixed',
+    share: 'mixed',
+    master: 'mixed',
+    backwards: 'mixed',
+  },
+  fluency: {
+    bonds10: 'ten',
+    plus10: 'plus20',
+    minus10: 'minus20',
+    plusMinus20: 'sums20',
+    crossTen: 'sums20',
+    doubles: 'doubles',
+    halves: 'doubles',
+    plusMinus100: 'sums100',
+    twoDigit: 'sums100',
+    twoDigitCarry: 'sums100',
+    easyTimes: 'times',
+    times34: 'times',
+    times6789: 'times',
+    hardTimes: 'times',
+    bigTimes: 'times',
+    missingFactor: 'times',
+    shareEasy: 'share',
+    shareHard: 'share',
+    missingAddend: 'missing',
+    mixed: 'mixed',
+    bigMix: 'mixed',
+    grandMix: 'mixed',
+  },
+  'dragon-duel': {
+    add10: 'plus20',
+    take10: 'minus20',
+    plusMinus20: 'sums20',
+    doubles: 'doubles',
+    tens100: 'sums100',
+    times: 'times',
+    missing: 'missing',
+    mixed: 'mixed',
+  },
+};
+
+/** A castle stage's skill, from what it practises and how far its numbers go. */
+function practiceSkill({ skill, max }: PracticeConfig): SkillId {
+  switch (skill) {
+    case 'placeValue':
+      return 'place';
+    case 'makeTen':
+      return 'ten';
+    case 'addition':
+    case 'crossing':
+      return max > 20 ? 'plus100' : 'plus20';
+    case 'subtractionSkill':
+    case 'subCrossing':
+      return max > 20 ? 'minus100' : 'minus20';
+    case 'startingNumber':
+      return 'missing';
+    case 'times':
+    case 'missingFactor':
+      return 'times';
+    case 'halves':
+      return 'doubles';
+    case 'division':
+    case 'timesSharing':
+      return 'share';
+    case 'mixed':
+      return 'mixed';
+  }
+}
+
+/** The skill a level practises most, or null for a level the report does not know. */
+export function skillOf(level: Level): SkillId | null {
+  const lesson = lessonSkill(level.id);
+  if (lesson) return lesson;
+  if (level.practice) return practiceSkill(level.practice);
+  const [tag, detail] = level.skills;
+  const entry = tag === undefined ? undefined : BY_TAG[tag];
+  return typeof entry === 'object' ? (entry[detail ?? ''] ?? null) : (entry ?? null);
+}
+
+/** Race stars are for the place, castle and wall stars for how many waves and levels are won. */
+const STARS_ARE_NO_ANSWERS: readonly string[] = ['unicorn-race', 'fairy-defense', 'number-wall'];
+
+/** Whether a level's best stars say how well its tasks went. */
+export function starsShowSkill(level: Level): boolean {
+  return !STARS_ARE_NO_ANSWERS.includes(level.format);
+}

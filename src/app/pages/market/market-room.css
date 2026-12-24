@@ -42,7 +42,7 @@
 }
 .spot {
   position: absolute;
-  width: clamp(40px, 11%, 88px);
+  width: clamp(44px, 11%, 88px);
   aspect-ratio: 1;
   padding: 0;
   translate: -50% -78%;

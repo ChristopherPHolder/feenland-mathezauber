@@ -17,9 +17,16 @@ import {
 import { ApiError, json, noContent, notFound, readObject } from './http';
 import { createChildren } from './players';
 import { iso, isoOrNull, toKid, type GroupRole, type GroupRow, type PlayerRow } from './rows';
-import { deleteExpiredCodes, levelStats } from './sync-db';
+import { deleteExpiredCodes, levelStats, savedStars } from './sync-db';
 import { newId, newToken, randomCode, sha256Hex } from './tokens';
-import { parseDays, parseGroupKind, parseGroupName, parseLabel, parseNewKids } from './validation';
+import {
+  parseDays,
+  parseGroupKind,
+  parseGroupName,
+  parseLabel,
+  parseNewKids,
+  parseSavedStars,
+} from './validation';
 
 /** Grown-up endpoints for families and classrooms. A group a grown-up does not run is a 404. */
 
@@ -143,15 +150,20 @@ export async function removeDevice(context: Context, user: GrownUp) {
   return noContent();
 }
 
-/** Per child and level, what was played in the last `days` days. Grown-ups' play never shows. */
+/**
+ * Per child and level, what was played in the last `days` days. Grown-ups' play never shows.
+ * `stars=1` adds each child's saved best stars, whenever they won them (the skill report).
+ */
 export async function overview(context: Context, user: GrownUp) {
   const group = await requireGroup(context, user);
   const days = parseDays(context.url.searchParams.get('days'));
   const to = context.now;
   const from = to - days * 24 * 3600_000;
-  const [kids, stats] = await Promise.all([
+  const withStars = context.url.searchParams.get('stars') === '1';
+  const [kids, stats, saved] = await Promise.all([
     kidsOfGroups(context.db, [group.id]),
     levelStats(context.db, group.id, from, to),
+    withStars ? savedStars(context.db, group.id) : [],
   ]);
   return json({
     from: iso(from),
@@ -176,6 +188,9 @@ export async function overview(context: Context, user: GrownUp) {
           bestStars: l.best_stars,
           lastPlayedAt: iso(l.last_played_at),
         })),
+        ...(withStars
+          ? { savedStars: parseSavedStars(saved.find((s) => s.player_id === kid.id)?.stars) }
+          : {}),
       };
     }),
   });

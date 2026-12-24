@@ -101,6 +101,12 @@ export interface BookPage {
       color: var(--ink);
       text-decoration: none;
     }
+    /* A phone's faces are small: the finger gets 44px, through the gap between them. */
+    .card::after {
+      content: '';
+      position: absolute;
+      inset: -4px -3px;
+    }
     .card:hover {
       background: none;
     }

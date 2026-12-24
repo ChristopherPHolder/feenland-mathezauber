@@ -227,7 +227,7 @@ const de: Messages = {
   twoStars: 'Gut gesehen! Such Fünfer und Doppelte, dann siehst du noch mehr auf den ersten Blick.',
   oneStar: 'Die Show ist fertig! Nächstes Mal: Such Gruppen, statt zu zählen.',
   nextLevel: 'Nächstes Level',
-  again: 'Nochmal spielen',
+  again: 'Noch einmal spielen',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   allLevels: 'Alle Level',
   demoTitle: 'So geht’s',

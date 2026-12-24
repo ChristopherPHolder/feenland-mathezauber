@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { LockDial } from './lock-dial';
@@ -86,7 +87,7 @@ const PLAN_FILM: Film = {
  */
 @Component({
   selector: 'app-lock-demo',
-  imports: [LockDial],
+  imports: [FilmCaption, LockDial],
   styleUrl: './lock-demo.css',
   template: `
     <div class="film" [class.opened]="shot().opened" aria-hidden="true">
@@ -131,7 +132,9 @@ const PLAN_FILM: Film = {
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(shot().caption) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(shot().caption)" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t(film().summary) }}</p>
   `,
 })
@@ -148,6 +151,10 @@ export class LockDemo {
     const shots = this.film().shots;
     return shots[Math.min(this.step(), shots.length - 1)];
   });
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() =>
+    this.film().shots.map((shot) => this.t(shot.caption)),
+  );
   protected readonly planned = computed(() => this.shot().planned ?? 0);
   protected readonly numbers = computed(() =>
     this.film()

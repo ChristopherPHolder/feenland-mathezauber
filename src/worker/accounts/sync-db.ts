@@ -159,6 +159,22 @@ export function levelStats(db: D1Database, groupId: string, from: number, to: nu
   );
 }
 
+/**
+ * Each child's best stars per level, from their synced progress: what they reached before the
+ * play history counted answers, or outside the asked days. The JSON text of `stars`, or null.
+ */
+export function savedStars(db: D1Database, groupId: string) {
+  return rows<{ readonly player_id: string; readonly stars: string | null }>(
+    db,
+    `SELECT s.player_id, json_extract(s.value, '$.stars') AS stars
+     FROM save_doc s
+     JOIN group_member m ON m.player_id = s.player_id AND m.group_id = ?
+     JOIN player p ON p.id = s.player_id AND p.kind = 'child'
+     WHERE s.key = 'feenland.progress' AND json_valid(s.value)`,
+    groupId,
+  );
+}
+
 export async function deleteExpiredCodes(db: D1Database, now: number) {
   await run(db, 'DELETE FROM group_invite WHERE expires_at <= ? OR used_at IS NOT NULL', now);
 }

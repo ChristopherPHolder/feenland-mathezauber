@@ -19,13 +19,13 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { StarBridge } from './star-bridge';
-import { CONSTELLATIONS } from './star-constellations';
+import { type ConstellationId, CONSTELLATIONS } from './star-constellations';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
 import {
   catchPoints,
@@ -51,7 +51,7 @@ import {
   whereabouts,
   withEncore,
 } from './star-levels';
-import { starText, StarMessageKey } from './star-messages';
+import { pictureName, starText, StarMessageKey } from './star-messages';
 import { StarDemo } from './star-demo';
 import { GUIDE_KEY, GUIDED_CATCHES, IDLE_GUIDE } from './star-guide';
 import { StarPicture } from './star-picture';
@@ -227,6 +227,7 @@ export class StarCatcher {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stars()),
+    ...roundCounts(this.round().firstTries, this.round().items.length),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
@@ -393,6 +394,9 @@ export class StarCatcher {
 
   protected t(key: StarMessageKey, values: Record<string, string | number> = {}) {
     return starText(this.i.locale(), key, values);
+  }
+  protected pictureName(id: ConstellationId) {
+    return pictureName(this.i.locale(), id);
   }
   protected levelKey(stage: number) {
     return `starCatcher${stage}` as MessageKey;

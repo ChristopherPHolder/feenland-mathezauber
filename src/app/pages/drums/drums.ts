@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -102,7 +102,6 @@ interface Answered {
 export class Drums {
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
-  private readonly completion = inject(CompletionService);
   private readonly document = inject(DOCUMENT);
   protected readonly sounds = inject(DrumSounds);
   private readonly music = inject(GameMusic);
@@ -127,6 +126,17 @@ export class Drums {
 
   protected readonly tempo = signal<DrumTempo>(this.readTempo());
   protected readonly timed = computed(() => this.tempo() !== 'free');
+  private readonly levelCompletion = levelCompletion(this.levelId, () => {
+    const play = this.play();
+    const firstTry = play?.stats.firstTry ?? 0;
+    const questions = verseQuestions(play?.mushrooms ?? []);
+    const stars = drumStars(firstTry, questions);
+    return {
+      stars,
+      mastered: isMastered(this.stage(), stars),
+      ...roundCounts(firstTry, questions),
+    };
+  });
   protected readonly started = linkedSignal<boolean>(() => {
     this.stage();
     return false;
@@ -394,6 +404,7 @@ export class Drums {
     const beat = timed ? beatSeconds(this.tempo()) : 60 / FREE_BPM;
     const now = this.sounds.now();
     const step = startPlay(buildRound(stage), { timed, beat, grace: this.grace() }, now);
+    this.levelCompletion.reset();
     this.round.update((n) => n + 1);
     this.answered.set([]);
     this.tapped.set(null);
@@ -550,12 +561,7 @@ export class Drums {
       start: first.value,
     };
     const before = this.finishedCount();
-    const saved = this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(this.stage(), stars),
-      stars,
-    });
+    const saved = this.levelCompletion.record();
     const newBest = this.scores.record(this.levelId(), this.tempo(), play.stats.points, picture);
     this.result.set({
       stars,

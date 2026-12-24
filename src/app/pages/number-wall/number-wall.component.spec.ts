@@ -8,6 +8,7 @@ import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { NumberWallStore } from './number-wall-store';
 import { slipFor } from './number-wall';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 describe('Number wall game', () => {
   const sound = {
@@ -254,6 +255,7 @@ describe('Number wall game', () => {
   );
 
   it('builds eight fast walls, collects gems, earns three stars and offers the next level', () => {
+    const rounds = recordedRounds();
     const { element, click, status, solveSelected, gems, play } = setup();
     play(2);
     expect(element.querySelector('.level-tag')?.textContent).toContain('The top brick');
@@ -280,6 +282,7 @@ describe('Number wall game', () => {
     const store = TestBed.inject(NumberWallStore);
     expect(store.rating(1)).toBe(3);
     expect(store.save()).toMatchObject({ gems: 24, bestStreak: 8 });
+    expect(rounds()).toEqual([{ levelId: 'number-wall', stars: 3, correct: 8, mistakes: 0 }]);
     expect(TestBed.inject(ProgressService).progress().completed).toContain('number-wall');
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
     click('Next level');
@@ -287,6 +290,7 @@ describe('Number wall game', () => {
   });
 
   it('lets the troll bonk the wall, break hearts and knock it down after three hits', () => {
+    const rounds = recordedRounds();
     const { element, click, wait, status, solveSelected, gems, openBricks, play } = setup();
     const hearts = () => element.querySelectorAll('.heart:not(.lost)').length;
     play(2);
@@ -333,6 +337,10 @@ describe('Number wall game', () => {
     }
     click('You earned a star!');
     expect(element.querySelector('.reward.troll strong')?.textContent).toBe('1');
+    // The troll is no wrong answer, and the rebuilt wall's brick counts once.
+    expect(rounds()).toEqual([
+      { levelId: 'number-wall', stars: expect.any(Number), correct: 8, mistakes: 0 },
+    ]);
     expect(element.querySelector('.reward.troll app-wall-troll')?.classList).toContain(
       'is-cheering',
     );
@@ -591,6 +599,7 @@ describe('Number wall game', () => {
   });
 
   it('brings one missed wall back at the end of the run, with new numbers, for bonus gems', () => {
+    const rounds = recordedRounds();
     localStorage.setItem(
       'feenland.number-wall.v1',
       JSON.stringify({ version: 1, ratings: {}, bestStreak: 0, gems: 0, pace: 'relaxed' }),
@@ -633,6 +642,7 @@ describe('Number wall game', () => {
     // It comes back once: the next tap ends the level, and the stars still count eight walls.
     click('You earned a star!');
     expect(element.querySelector('.summary-lead')?.textContent?.trim()).toBe('You built 9 walls.');
+    expect(rounds()).toEqual([{ levelId: 'number-wall', stars: 3, correct: 7, mistakes: 1 }]);
     expect(element.querySelectorAll('.star-row ui-icon.earned')).toHaveLength(3);
   });
 

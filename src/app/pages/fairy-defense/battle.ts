@@ -12,6 +12,8 @@ export interface Battle {
   readonly hintVisible: boolean;
   readonly helpUsed: boolean;
   readonly independent: readonly boolean[];
+  /** Per creature freed so far: freed on the first try. Encores are in it too. */
+  readonly clean: readonly boolean[];
   readonly phase: Phase;
   readonly spell: number | null;
   readonly damaged: boolean;
@@ -38,6 +40,7 @@ export const freshBattle = (number = 1): Battle => ({
   hintVisible: number <= 4,
   helpUsed: number <= 4,
   independent: [],
+  clean: [],
   phase: 'ready',
   spell: null,
   damaged: false,
@@ -82,6 +85,7 @@ export function resolveSpell(state: Battle): Battle {
       ...state,
       phase: 'transforming',
       independent: [...state.independent, state.attempts === 1 && !state.helpUsed],
+      clean: [...state.clean, state.attempts === 1],
       gems: state.gems + gemsFor(state.attempts),
       streak: state.attempts === 1 ? state.streak + 1 : 0,
       lightning: state.lightning + Number(state.attempts === 1 && !!state.quick),
@@ -115,6 +119,21 @@ function slip(state: Battle): Battle {
     helpUsed: true,
     phase: hearts === 0 ? 'lost' : 'wrong',
   };
+}
+/**
+ * The creatures freed on the first try and the ones that needed another, for the play history.
+ * An encore is the same fact again, so it counts for neither; the creature that took the last
+ * heart counts as missed.
+ */
+export function battleCounts(state: Battle): {
+  readonly correct: number;
+  readonly mistakes: number;
+} {
+  const { encounters } = state.wave;
+  const asked = state.clean.filter((_, index) => !encounters[index]?.encore);
+  const correct = asked.filter(Boolean).length;
+  const lost = state.phase === 'lost' && !encounters[state.encounter]?.encore ? 1 : 0;
+  return { correct, mistakes: asked.length - correct + lost };
 }
 /** Facts that can come back in one round, so a shaky round stays a few minutes long. */
 export const MAX_ENCORES = 3;

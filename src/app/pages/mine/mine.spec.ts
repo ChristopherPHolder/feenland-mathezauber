@@ -11,6 +11,7 @@ import { Mine } from './mine';
 import { Order, Piles, RoundOrder } from './mine-math';
 import { mineTranslations } from './mine-messages';
 import { MineScores } from './mine-scores';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -338,6 +339,7 @@ describe('The Gem Mine', () => {
   });
 
   it('plays a whole shift to the order book, the stars and new treasures', () => {
+    const rounds = recordedRounds();
     const fixture = setup('mine-1');
     const hatchery = TestBed.inject(HatcheryStore);
     const warm = vi.spyOn(hatchery, 'warm');
@@ -360,6 +362,7 @@ describe('The Gem Mine', () => {
     expect(host.querySelector('.treasure-line')!.textContent).toContain('Crown');
     expect(TestBed.inject(MineScores).made()).toBe(7);
     expect(win).toHaveBeenCalledWith(3);
+    expect(rounds()).toEqual([{ levelId: 'mine-1', stars: 3, correct: 7, mistakes: 0 }]);
   });
 
   it('starts the mother lode after three first tries', () => {

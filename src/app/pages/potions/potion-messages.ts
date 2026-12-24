@@ -187,7 +187,7 @@ const de: Messages = {
   twoStars: 'Toll gebraut! Plan die letzte Mischung im Kopf, dann gibt es drei Sterne.',
   oneStar: 'Alle Tränke sind gebraut! Probier nächstes Mal den Trick, bevor du gießt.',
   nextLevel: 'Nächstes Level',
-  again: 'Noch mal',
+  again: 'Noch einmal',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   allLevels: 'Alle Level',
   rewardBrewed: 'Gebraut!',

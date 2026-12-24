@@ -210,7 +210,7 @@ const de: Messages = {
   twoStars: 'Toll gehüpft! Öffne jede Truhe mit weniger Hüpfern, dann gibt es drei Sterne.',
   oneStar: 'Alle Truhen sind offen! Mit dem Trick von heute sparst du nächstes Mal Hüpfer.',
   nextLevel: 'Nächstes Level',
-  again: 'Noch mal spielen',
+  again: 'Noch einmal spielen',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   allLevels: 'Alle Level',
   planRule:

@@ -376,8 +376,4 @@
     left: calc(50% - min(50%, 170px) + 6px);
     top: 6px;
   }
-  .replay {
-    width: 40px;
-    height: 40px;
-  }
 }

@@ -32,7 +32,7 @@ import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { ClockDemo } from './clock-demo';
@@ -68,7 +68,7 @@ import {
   untilMinutes,
   withRepeat,
 } from './clock-levels';
-import { clockText, ClockMessageKey } from './clock-messages';
+import { clockText, ClockMessageKey, handParts } from './clock-messages';
 import { ClockScene } from './clock-scene';
 import { ClockScores, TOTAL_FRIENDS } from './clock-scores';
 import { ClockSounds } from './clock-sounds';
@@ -247,6 +247,7 @@ export class Clock {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
+    ...roundCounts(this.round().firstTries, this.round().base),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];
@@ -512,26 +513,12 @@ export class Clock {
         item.task === 'until'
           ? { start: this.write(item.start!, item), end: this.write(item.time, item) }
           : {},
-      extras: this.handParts(wrapDial(shownTime(item))),
+      extras: handParts(wrapDial(shownTime(item))),
     });
   }
 
-  private handParts(dial: number): { key: ClockMessageKey; values: Record<string, number> }[] {
-    const minute = dial % 60;
-    const hour = Math.floor(dial / 60) % 12 || 12;
-    const next = (hour % 12) + 1;
-    const n = Math.floor(minute / 5) || 12;
-    const k = minute % 5;
-    return [
-      minute === 0
-        ? { key: 'handsOn', values: { h: hour } }
-        : { key: 'handsBetween', values: { h: hour, next } },
-      k === 0 ? { key: 'longAt', values: { n } } : { key: 'longAfter', values: { n, k } },
-    ];
-  }
-
   private describeHands(dial: number) {
-    return this.handParts(dial)
+    return handParts(dial)
       .map((part) => this.t(part.key, part.values))
       .join(' ');
   }

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { pileItems } from './mine-frame';
@@ -96,6 +97,7 @@ const CART_WIDTH = 210;
  */
 @Component({
   selector: 'app-mine-demo',
+  imports: [FilmCaption],
   template: `
     <svg class="film" viewBox="0 0 320 200" [attr.data-kind]="kind()" aria-hidden="true">
       <rect class="cave" width="320" height="200" rx="16" />
@@ -187,7 +189,9 @@ const CART_WIDTH = 210;
       </g>
     </svg>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(shot().caption, values()) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(shot().caption, values())" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -243,6 +247,10 @@ export class MineDemo {
     const [gems, bars, blocks] = pilesOf(a);
     return { a, b, n, gems, bars, blocks };
   });
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() =>
+    this.film().map((shot) => this.t(shot.caption, this.values())),
+  );
   protected readonly order = computed(() => {
     const [a, b] = this.numbers();
     switch (this.kind()) {

@@ -18,7 +18,7 @@ import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
@@ -33,6 +33,7 @@ import {
   cast,
   chestCoins,
   encoreSlot,
+  openedCleanly,
   createRound,
   FEVER_STREAK,
   hourglassSeconds,
@@ -76,6 +77,8 @@ interface Round {
   readonly trail: readonly Spell[];
   /** Golden keys won per chest, in chest order; a second try keeps the better count. */
   readonly keys: readonly number[];
+  /** Whether each chest opened cleanly the first time it came up (see `openedCleanly`). */
+  readonly clean: readonly boolean[];
   /** Keys the last opened lock won, for the reward card. */
   readonly won: number;
   /** Keys the chest had before this second try, when the try won some back; else null. */
@@ -198,7 +201,12 @@ export class TreasureLock {
   protected readonly status = signal<Status>('ready');
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const keys = this.round().keys;
-    return { stars: roundStars(keys), mastered: isMastered(keys) };
+    const clean = this.round().clean;
+    return {
+      stars: roundStars(keys),
+      mastered: isMastered(keys),
+      ...roundCounts(clean.filter(Boolean).length, clean.length),
+    };
   });
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly newBest = signal(false);
@@ -639,6 +647,9 @@ export class TreasureLock {
     this.round.set({
       ...round,
       keys,
+      clean: round.encore
+        ? round.clean
+        : [...round.clean, openedCleanly(round.hops.length, lock.par, round.misses)],
       won: stars,
       wonBack: before !== null && stars > before ? before : null,
       phase: 'opened',
@@ -811,6 +822,7 @@ export class TreasureLock {
       hops: [],
       trail: [],
       keys: [],
+      clean: [],
       won: 0,
       wonBack: null,
       plan: [],

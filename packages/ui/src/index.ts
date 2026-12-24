@@ -9,6 +9,7 @@ export { CoachDialog } from './coach-dialog';
 export { CollectionRow } from './collection-row';
 export { DragonFace, type DragonFaceColors } from './dragon-face';
 export { Emblem } from './emblem';
+export { FilmCaption } from './film-caption';
 export { FilmControls } from './film-controls';
 export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';

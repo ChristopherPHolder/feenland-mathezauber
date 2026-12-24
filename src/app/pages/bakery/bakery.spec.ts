@@ -12,6 +12,7 @@ import { Fact } from './bakery-levels';
 import { bakeryTranslations } from './bakery-messages';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -359,6 +360,7 @@ describe('the fairy bakery', () => {
   });
 
   it('finishes seven trays, records the stars, celebrates and shows the winnings', async () => {
+    const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('bakery-1');
@@ -385,6 +387,7 @@ describe('the fairy bakery', () => {
     expect(progress.stars?.['bakery-1']).toBe(3);
     expect(progress.mastered).toContain('bakery-1');
     expect(TestBed.inject(BakeryScores).best()['bakery-1']).toBeGreaterThan(0);
+    expect(rounds()).toEqual([{ levelId: 'bakery-1', stars: 3, correct: 7, mistakes: 0 }]);
     const winnings = el(fixture).querySelector('.outcome ui-winnings-dialog')!;
     expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
     expect(winnings.textContent).toContain(app.masteryEarned);

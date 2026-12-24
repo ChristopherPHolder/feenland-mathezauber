@@ -123,6 +123,7 @@
   box-shadow: var(--shadow-rest);
 }
 .tab {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -137,6 +138,12 @@
   font-weight: 600;
   line-height: 1.1;
   cursor: pointer;
+}
+/* Nine tabs share a narrow column on a phone held sideways: the gaps count for the finger. */
+.tab::after {
+  content: '';
+  position: absolute;
+  inset: 0 -2px;
 }
 .tab:hover {
   background: var(--paper);

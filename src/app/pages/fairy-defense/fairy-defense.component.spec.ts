@@ -8,6 +8,7 @@ import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { gameMessages } from './game-messages';
 import { Locale } from '../../core/messages';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 describe('Wave 1 playable integration', () => {
   const sound = {
@@ -63,6 +64,7 @@ describe('Wave 1 playable integration', () => {
     return { fixture, element, click };
   }
   it('completes both encounters without writing learning achievements', () => {
+    const rounds = recordedRounds();
     const { fixture, element, click } = setup();
     const progress = TestBed.inject(ProgressService).progress();
     click('Play');
@@ -89,6 +91,10 @@ describe('Wave 1 playable integration', () => {
     expect(element.querySelector('app-wave-path button')?.getAttribute('aria-label')).toContain(
       '3 of 3 stars',
     );
+    // A wave is no level of its own, but it is practice: the history gets both spells.
+    expect(rounds()).toEqual([
+      { levelId: 'defend-fairy-castle', stars: 3, correct: 2, mistakes: 0 },
+    ]);
   });
   it('burns the ring down, steps the monster closer when it runs out and refills it', () => {
     localStorage.setItem(
@@ -224,6 +230,7 @@ describe('Wave 1 playable integration', () => {
     expect(element.querySelector('.number-badge')?.textContent?.trim()).toBe('8');
   });
   it('loses after nine wrong spells and lets the child choose a full-wave retry', () => {
+    const rounds = recordedRounds();
     const { fixture, element, click } = setup();
     click('Play');
     for (let wrong = 0; wrong < 9; wrong++) {
@@ -236,8 +243,12 @@ describe('Wave 1 playable integration', () => {
     expect(element.querySelector('app-lost-progress')?.textContent?.trim()).toBe(
       'Every try makes your magic stronger.',
     );
+    // Nine wrong spells at one monster are one missed task, and a lost wave has no stars.
+    const lost = { levelId: 'defend-fairy-castle', stars: 0, correct: 0, mistakes: 1 };
+    expect(rounds()).toEqual([lost]);
     vi.advanceTimersByTime(60000);
     fixture.detectChanges();
+    expect(rounds()).toEqual([lost]);
     expect(element.textContent).toContain('Try this wave again');
     click('Try this wave again');
     expect(element.querySelector('.number-badge')?.textContent?.trim()).toBe('9');

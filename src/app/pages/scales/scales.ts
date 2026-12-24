@@ -29,7 +29,7 @@ import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { ScalesItem } from './scales-art';
@@ -45,6 +45,7 @@ import {
   Side,
   MAX_PIECES,
   parseScalesPace,
+  ROUND_LENGTH,
   roundStars,
   SCALES_PACES,
   ScalesPace,
@@ -245,6 +246,7 @@ export class Scales {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
+    ...roundCounts(this.firstTries(), ROUND_LENGTH),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   /** Recipe lines cooked right first time. Lines that came back are practice, not stars. */
