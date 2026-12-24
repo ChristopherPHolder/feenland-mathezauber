@@ -44,7 +44,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again             | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
 | The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
 | The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again         | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)     |
-| Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)      | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
+| Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips) | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -384,18 +384,22 @@ The usual slips are counting the square the dragon starts on, forgetting that a 
 
 A letter that needed more than one try brings another one of its kind back before the express letter (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The rain (`POST_PACES`: 80, 50 or 32 s for a middling letter) only ends the bonus of 15 points. Each letter delivered brings a stamp for the album, five from each of the eight villagers.
 
-### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
+### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 
-| Topic       | Levels, easiest first                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| First trips | cottage 1 → 4 things · beach 2 → 5, the child picks every other thing · forest 2 → 6, the sneeze blows everything to a new place                  |
-| Look-alikes | snow 2 → 5 in red and blue · castle 3 → 6 in four colours                                                                                         |
-| Backwards   | island 2 → 4 · city 2 → 5: the last thing goes in first                                                                                           |
-| Long trips  | round the world 3 → 7 · moon 4 → 8 with look-alikes (needs three stars) · rainbow 3 → 12, until three turns were not by heart (needs three stars) |
+| Topic          | Levels, easiest first                                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| First trips    | cottage 1 → 4 things · beach 2 → 5, the child picks every other thing · forest 2 → 6, the sneeze blows everything to a new place                                                                                                                                                           |
+| Look-alikes    | snow 2 → 5 in red and blue · castle 3 → 6 in four colours                                                                                                                                                                                                                                  |
+| Backwards      | island 2 → 4 · city 2 → 5: the last thing goes in first                                                                                                                                                                                                                                    |
+| Long trips     | round the world 3 → 7 · moon 4 → 8 with look-alikes (needs three stars) · rainbow 3 → 12, until three turns were not by heart (needs three stars)                                                                                                                                          |
+| Tricky trips   | night train 2 → 8, two new things a turn · harbour 3 → 7, an arrow shows only after the sneeze which way round to pack · jungle 4 → 7, one thing stays at home every turn · volcano 3 → 7 backwards in four colours                                                                        |
+| Memory masters | desert 3 → 6, a whole new list every turn · under the sea 3 → 9, two a turn, look-alikes and the arrow · castle in the clouds 4 → 7, a new list every turn with four colours · to the stars from 3, a new list and the arrow every turn, until three were not by heart (needs three stars) |
 
 The one game that is not maths (issue #616). It trains remembering things in order. The list is built up one thing at a time and said again from the start on every turn, so a child packs the beginning of the list many times before it gets long. Backwards lists are harder than forward ones, so those trips end at four and five things. The game does not promise more than practice at remembering: training studies find that people get better at tasks like the one they train, with no convincing evidence that it carries over to reading or arithmetic ([Melby-Lervåg, Redick and Hulme 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4968033)).
 
-`suitcase-sequence.ts` holds the rules as pure functions. A slip on a place asks what comes after the last thing; the second slip on it, or "Look again", shows the whole list once more. A turn with a slip or a look still counts and still grows the list, but it is not "by heart". Stars: three when all but one turn were by heart, two for half of them, always at least one; on the endless trip the longest list by heart counts (eight and six). On the look-alike trips the shelf holds the same thing in several colours, so the colour has to be remembered too.
+Levels 11–18 (issue #699) are harder in what the child does with the list, not only in its length. A list that grows by one is said again every turn, so its beginning is practised many times. Two new things a turn halve that practice, and a new list every turn (`fresh`) takes it away: three to six new things then ask for more than eight things in a growing list. The arrow (`way: 'either'`) comes only after the sneeze, so the list has to be held in a way that works in both directions; it never points the same way three times running. When a thing stays at home (`staysHome`) the list has to be put together again without it. Each rule comes in on a trip of its own before two are mixed. On the way to the stars a miss keeps the length, and five and six things earn two and three stars.
+
+`suitcase-levels.ts` holds the rules as pure functions. A slip on a place asks what comes after the last thing; the second slip on it, or "Look again", shows the whole list once more. A turn with a slip or a look still counts and still grows the list, but it is not "by heart". Stars: three when all but one turn were by heart, two for half of them, always at least one; on the endless trip the longest list by heart counts (eight and six). On the look-alike trips the shelf holds the same thing in several colours, so the colour has to be remembered too.
 
 ## Adding a level
 

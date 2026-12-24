@@ -23,6 +23,10 @@ interface Internals {
     score: number;
     streak: number;
     shown: string | null;
+    target: number;
+    left: readonly string[];
+    backwards: boolean;
+    ways: readonly boolean[];
   }>;
   order: Signal<readonly string[]>;
   frame: Signal<SuitcaseFrame>;
@@ -245,6 +249,121 @@ describe('Pack My Suitcase', () => {
     expect(round(page).phase).toBe('leave');
     until(page, 'done');
     expect(inner(page).stars()).toBe(1);
+  });
+
+  /** Packs this turn's list and waits for the next turn, or for the end of the trip. */
+  const nextTurn = (page: Page) => {
+    until(page, 'pack');
+    pack(page);
+    wait(page, 200);
+    until(page, 'add', 'home', 'leave');
+  };
+
+  it('adds two things a turn on the night train', () => {
+    const page = open('suitcase-11');
+    start(page);
+    for (const length of [2, 4, 6, 8]) {
+      until(page, 'pack');
+      expect(round(page).list).toHaveLength(length);
+      nextTurn(page);
+    }
+    expect(round(page).phase).toBe('leave');
+  });
+
+  it('shows only after the sneeze which way round to pack', () => {
+    const page = open('suitcase-12');
+    start(page);
+    for (let turn = 0; turn < 5; turn++) {
+      until(page, 'sneeze');
+      expect(el(page).querySelector('.sign')).toBeNull();
+      until(page, 'pack');
+      const { list, backwards } = round(page);
+      expect(inner(page).order()).toEqual(backwards ? [...list].reverse() : list);
+      expect(text(page, '.sign')).toBe(`1${list.length}`);
+      // The packing starts at the marked number, and the arrow leads away from it.
+      expect(text(page, '.sign .is-start')).toBe(backwards ? `${list.length}` : '1');
+      expect(text(page, '.status')).toBe(backwards ? en.statusBack : en.statusPack);
+      // Looking again does not turn the list round.
+      if (turn === 1) {
+        el(page).querySelector<HTMLButtonElement>('.peek')!.click();
+        page.detectChanges();
+        until(page, 'pack');
+        expect(round(page).backwards).toBe(backwards);
+      }
+      nextTurn(page);
+    }
+    expect(new Set(round(page).ways).size).toBe(2);
+    expect(round(page).phase).toBe('leave');
+  });
+
+  it('takes a thing off the list when it stays at home, and says so after a slip on it', () => {
+    const page = open('suitcase-13');
+    start(page);
+    until(page, 'pack');
+    const before = round(page).list;
+    nextTurn(page);
+    until(page, 'home');
+    const [gone] = round(page).left;
+    expect(before).toContain(gone);
+    expect(round(page).shown).toBe(gone);
+    expect(inner(page).frame().takenOut).toBe(true);
+    expect(text(page, '.sign')).toBe(en.signHome);
+    const name = thingName('en', round(page).things.find((one) => one.id === gone) as never);
+    expect(text(page, '.status')).toBe(en.sayHome.replace('{thing}', name));
+    // The child picks new things only, so what stayed at home stays there.
+    for (let t = 0; t < 200 && round(page).phase !== 'pack'; t++) {
+      const { phase, things, list } = round(page);
+      if (phase === 'choose')
+        tap(page, things.find((one) => !list.includes(one.id) && one.id !== gone)!.id);
+      wait(page, 100);
+    }
+    const { list } = round(page);
+    expect(list).toHaveLength(5);
+    expect(list).not.toContain(gone);
+    // The rest keeps its order, with the new things behind it.
+    expect(list.slice(0, 3)).toEqual(before.filter((id) => id !== gone));
+    tap(page, gone);
+    expect(text(page, '.status')).toBe(en.hintHome);
+    nextTurn(page);
+    expect(round(page).turns).toEqual([true, false]);
+  });
+
+  it('starts a whole new list every turn in the desert', () => {
+    const page = open('suitcase-15');
+    start(page);
+    for (const length of [3, 4, 5, 6]) {
+      until(page, 'pack');
+      expect(round(page).list).toHaveLength(length);
+      nextTurn(page);
+      if (length < 6) {
+        expect(round(page).list).toEqual([]);
+        expect(
+          inner(page)
+            .frame()
+            .things.every((one) => !one.packed),
+        ).toBe(true);
+        expect(text(page, '.sign')).toBe(en.signFresh);
+        expect(text(page, '.status')).toBe(en.statusFresh);
+      }
+    }
+    until(page, 'done');
+    expect(inner(page).stars()).toBe(3);
+  });
+
+  it('keeps the length on the way to the stars until it is packed by heart', () => {
+    const page = open('suitcase-18');
+    start(page);
+    nextTurn(page);
+    expect(round(page).target).toBe(4);
+    for (const used of [1, 2, 3]) {
+      until(page, 'pack');
+      expect(round(page).list).toHaveLength(4);
+      el(page).querySelector<HTMLButtonElement>('.peek')!.click();
+      page.detectChanges();
+      nextTurn(page);
+      expect(el(page).querySelectorAll('.ticket.used')).toHaveLength(used);
+    }
+    expect(round(page).phase).toBe('leave');
   });
 
   it('turns golden after three by heart and loses it with a slip', () => {
