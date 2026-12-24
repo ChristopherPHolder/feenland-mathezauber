@@ -24,6 +24,7 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { CAP_COLORS, capColor, DrumFrame, HitGrade, MAX_LAYERS, stepLabel } from './drum-frame';
+import { bandStage } from './drum-band';
 import { BandExtras, buildExtras } from './drum-extras';
 import { DrumForest } from './drum-forest';
 import {
@@ -67,6 +68,8 @@ const PARTY_SECONDS = 3.4;
 const HIT_STRENGTH: Record<HitGrade | 'land', number> = { perfect: 0.34, good: 0.2, land: 0.12 };
 /** How far the band stands up off the bottom edge, in band units, to show the front row. */
 const EXTRAS_LIFT = 0.28;
+/** How far the view drops for a wide band, as a share of the camera's distance. */
+const BAND_ROOM = 0.34;
 /** Rings of light spreading over a drum skin, reused in turn. */
 const RINGS = 5;
 const NOTE_COLORS = ['#ffe27a', '#ff9ad0', '#8ff5e4', '#c9b2ff'];
@@ -180,6 +183,7 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
   private readonly extras: BandExtras;
   private readonly bandHome = new Vector3();
   private bandScale = 1;
+  private bandStage = 0;
   private readonly dizzy = new Group();
   private readonly pomLight = new PointLight('#ffd9a0', 7, 9);
   private readonly ringTrack: Mesh<RingGeometry, MeshBasicMaterial>;
@@ -332,18 +336,22 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
     this.camera.fov = 44 + Math.min(12, (narrow - 1) * 10);
     this.distance = 8.6 * narrow ** 0.7;
     super.layout(aspect);
-    // Fit the band into the lower left corner at a set depth in front of the camera. Narrow
-    // boards give it more of the width, so the musicians stay big enough to see them play.
+    // Fit the band into the lower left corner at a set depth in front of the camera. On upright
+    // boards it is a stage along the whole foot, so the musicians are big enough to see them play.
     const depth = 5;
     const viewHeight = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * depth;
     const viewWidth = viewHeight * aspect;
-    const share = aspect < 0.8 ? 0.56 : aspect < 1.1 ? 0.46 : 0.4;
-    const scale = Math.min((share * viewWidth) / BAND_WIDTH, (0.24 * viewHeight) / BAND_HEIGHT);
+    const stage = bandStage(aspect);
+    this.bandStage = stage;
+    const scale = Math.min(
+      ((0.4 + 0.46 * stage) * viewWidth) / BAND_WIDTH,
+      ((0.24 + 0.08 * stage) * viewHeight) / BAND_HEIGHT,
+    );
     this.bandScale = scale;
     this.band.group.scale.setScalar(scale);
     // Lifted a little, so the extras on the moss in front of the log stay inside the board.
     this.bandHome.set(
-      -viewWidth / 2 + (BAND_WIDTH * scale) / 2 + viewWidth * 0.03,
+      (-viewWidth / 2 + (BAND_WIDTH * scale) / 2 + viewWidth * 0.03) * (1 - stage),
       -viewHeight / 2 + viewHeight * 0.03 + EXTRAS_LIFT * scale,
       -depth,
     );
@@ -566,7 +574,9 @@ export class DrumWorld extends Stage implements StateWorld<DrumFrame> {
       this.focus.y + this.distance * 0.86,
       this.focus.z + this.distance * 0.6,
     );
-    this.camera.lookAt(this.focus.x, this.focus.y - 0.3, this.focus.z - 1.3);
+    // Over a wide band the camera looks a little lower, so Pom stands above the musicians.
+    const lower = Math.min(1, this.bandStage * 1.6) * BAND_ROOM * this.distance;
+    this.camera.lookAt(this.focus.x, this.focus.y - 0.3, this.focus.z - 1.3 + lower);
     this.ground.position.set(this.focus.x, 0, this.focus.z);
     this.moon.position.set(this.focus.x - 14, 26, this.focus.z - 70);
 

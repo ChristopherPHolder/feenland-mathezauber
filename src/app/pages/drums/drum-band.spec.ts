@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { BAND_EXTRAS, extrasJoined, finishedLevels, newlyJoined, nextExtra } from './drum-band';
+import {
+  bandStage,
+  BAND_EXTRAS,
+  extrasJoined,
+  finishedLevels,
+  newlyJoined,
+  nextExtra,
+} from './drum-band';
 
 describe('the forest band extras', () => {
   it('counts each finished drums level once and ignores other games', () => {
@@ -27,5 +34,14 @@ describe('the forest band extras', () => {
     expect(newlyJoined(1, 2)).toEqual([]);
     expect(newlyJoined(2, 3)).toEqual(['snail']);
     expect(newlyJoined(3, 3)).toEqual([]);
+  });
+
+  it('has the whole foot of an upright picture and only a corner of a wide one', () => {
+    expect(bandStage(0.8)).toBe(1);
+    expect(bandStage(1.15)).toBeCloseTo(1);
+    expect(bandStage(2)).toBe(0);
+    // Help makes the picture lower: the band gives way little by little, never at a jump.
+    expect(bandStage(1.3)).toBeGreaterThan(0.4);
+    expect(bandStage(1.3)).toBeLessThan(0.7);
   });
 });
