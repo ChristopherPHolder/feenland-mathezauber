@@ -64,6 +64,32 @@ describe('Unique visitors of a day', () => {
     expect(stored(db).keys).toHaveLength(1);
   });
 
+  it('never brings a day back that is over, for a request that began before midnight', async () => {
+    const db = migratedD1();
+    await firstToday(db, events('203.0.113.9'), NOON + DAY);
+    expect(await firstToday(db, events('203.0.113.10'), NOON)).toBe(false);
+    expect(stored(db).keys.map((row) => row.day)).toEqual(['2026-12-26']);
+    expect(stored(db).seen.map((row) => row.day)).toEqual(['2026-12-26']);
+  });
+
+  it('keeps no hash when the day ends between reading its key and counting', async () => {
+    const db = migratedD1();
+    await firstToday(db, events('203.0.113.9'), NOON);
+    const turning = {
+      batch: db.batch.bind(db),
+      exec: db.exec.bind(db),
+      prepare(sql: string) {
+        if (sql.startsWith('INSERT INTO visitor_seen')) {
+          db.sqlite.exec(`DELETE FROM visitor_key; DELETE FROM visitor_seen;
+            INSERT INTO visitor_key (day, key) VALUES ('2026-12-26', 'next')`);
+        }
+        return db.prepare(sql);
+      },
+    };
+    expect(await firstToday(turning, events('203.0.113.10'), NOON)).toBe(false);
+    expect(stored(db).seen).toEqual([]);
+  });
+
   it('takes an IPv6 device for the same one when only its own half changes', () => {
     expect(networkOf('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2');
     expect(networkOf('2001:0DB8:1:2::1')).toBe('2001:db8:1:2');

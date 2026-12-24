@@ -25,7 +25,8 @@ export function networkOf(ip: string): string {
     .join(':');
 }
 
-async function keyOf(db: D1Database, day: string): Promise<string> {
+/** The day's key; null when a later day has begun, so that a day that is over stays forgotten. */
+async function keyOf(db: D1Database, day: string): Promise<string | null> {
   const read = () => row<{ key: string }>(db, 'SELECT key FROM visitor_key WHERE day = ?', day);
   const known = await read();
   if (known) return known.key;
@@ -33,16 +34,15 @@ async function keyOf(db: D1Database, day: string): Promise<string> {
     // Two first visitors at once: the primary key decides whose key it is.
     statement(
       db,
-      'INSERT INTO visitor_key (day, key) VALUES (?, ?) ON CONFLICT DO NOTHING',
+      `INSERT INTO visitor_key (day, key) SELECT ?1, ?2
+       WHERE NOT EXISTS (SELECT 1 FROM visitor_key WHERE day > ?1) ON CONFLICT DO NOTHING`,
       day,
       newToken(),
     ),
     statement(db, 'DELETE FROM visitor_key WHERE day < ?', day),
     statement(db, 'DELETE FROM visitor_seen WHERE day < ?', day),
   ]);
-  const made = await read();
-  if (!made) throw new Error('visitor key missing after insert');
-  return made.key;
+  return (await read())?.key ?? null;
 }
 
 /** Whether this request is the first today from its device. */
@@ -55,11 +55,14 @@ export async function firstToday(
   if (!ip) return false;
   const day = wallClock(now).date;
   const key = await keyOf(db, day);
+  if (key === null) return false;
   const agent = request.headers.get('User-Agent') ?? '';
   const hash = await sha256Hex(`${key}\n${networkOf(ip)}\n${agent}`);
+  // Only while the day's key is there: at midnight the clean-up may have come in between.
   const added = await run(
     db,
-    'INSERT INTO visitor_seen (day, hash) VALUES (?, ?) ON CONFLICT DO NOTHING',
+    `INSERT INTO visitor_seen (day, hash) SELECT ?1, ?2
+     WHERE EXISTS (SELECT 1 FROM visitor_key WHERE day = ?1) ON CONFLICT DO NOTHING`,
     day,
     hash,
   );
