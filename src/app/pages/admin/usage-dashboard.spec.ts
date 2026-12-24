@@ -89,10 +89,19 @@ describe('usage dashboard', () => {
       '76 visits, up 52% on the 7 days before (50).',
     );
     const tiles = [...root.querySelectorAll('app-stat-tiles')[0].querySelectorAll('li')];
-    expect(tiles).toHaveLength(4);
-    expect(text(tiles[0])).toContain('Visits');
-    expect(text(tiles[0])).toContain('76');
-    expect(text(tiles[3])).toContain('2 h 32 min');
+    expect(tiles).toHaveLength(5);
+    expect(text(tiles[0].querySelector('.label'))).toBe('Unique visitors today');
+    expect(text(tiles[0].querySelector('.value'))).toBe('14');
+    expect(text(tiles[1])).toContain('Visits');
+    expect(text(tiles[1])).toContain('76');
+    const days = [...root.querySelectorAll('app-daily-chart tbody tr')].map((row) =>
+      [...row.children].slice(0, 4).map(text),
+    );
+    // Before counting began there is a dash, never a zero.
+    expect(days[0]).toEqual(['Mon 14 Dec', '–', '5', '0']);
+    expect(days[6]).toEqual(['Sun 20 Dec', '14', '20', '1']);
+    expect(text(root.querySelector('.readout'))).toContain('14 unique visitors');
+    expect(text(tiles[4])).toContain('2 h 32 min');
     expect(text(root.querySelector('app-outcome-table tbody tr'))).toContain('19');
     expect(text(root.querySelector('[aria-labelledby="accounts-title"]'))).toContain(
       'Grown-up accounts',

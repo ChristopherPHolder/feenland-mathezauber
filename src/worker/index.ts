@@ -9,9 +9,11 @@ import { AUTH_BASE_PATH, createAuth } from './accounts/auth';
 import { ADMIN_ACCESS_PATH, handleAdminAccess } from './admin/admin-access';
 import { handleAdminPeople, isAdminPeoplePath } from './admin/admin-people';
 import { ADMIN_USAGE_PATH, handleAdminUsage } from './admin/admin-usage';
+import { VISITOR_ROW } from './admin/usage-report';
 import type { D1Database } from './accounts/db';
 import { ApiError, errorResponse } from './accounts/http';
 import { handleAccounts } from './accounts/router';
+import { firstToday } from './daily-visitors';
 
 /**
  * The app's Worker. Static files never reach it: `run_worker_first` in wrangler.jsonc sends only
@@ -26,8 +28,9 @@ import { handleAccounts } from './accounts/router';
  * the account page whether to offer them (issue #608).
  *
  * `POST /api/events` stores the app's anonymous usage events in Workers Analytics Engine
- * (docs/analytics.md). It keeps no IP address and no user agent: it adds only the country
- * Cloudflare already knows and the browser's family name.
+ * (docs/analytics.md). It stores no IP address and no user agent: it adds only the country
+ * Cloudflare already knows and the browser's family name, and counts each device once a day
+ * (./daily-visitors).
  */
 
 /** The part of Workers Analytics Engine this Worker uses. */
@@ -109,6 +112,23 @@ export function dataPoints(batch: UsageBatch, country: string, browser: string, 
   }));
 }
 
+/**
+ * One more visitor today: a row of its own with nothing but the host, so it can't be joined to a
+ * visit. Counting never gets in the way of the events themselves.
+ */
+async function countVisitor(request: Request, env: Env, hostname: string): Promise<void> {
+  if (!env.ACCOUNTS || !env.USAGE) return;
+  try {
+    if (!(await firstToday(env.ACCOUNTS, request))) return;
+    const blobs = Array.from({ length: 12 }, () => '');
+    blobs[0] = VISITOR_ROW;
+    blobs[11] = hostname;
+    env.USAGE.writeDataPoint({ indexes: [VISITOR_ROW], blobs, doubles: [0, 0, 0] });
+  } catch (error) {
+    console.error('daily visitors', error instanceof Error ? error.name : 'unknown');
+  }
+}
+
 export async function handleEvents(request: CloudflareRequest, env: Env): Promise<Response> {
   if (request.method !== 'POST') return new Response(null, { status: 405 });
   // Only the app itself posts here; another site's page cannot fill the dataset.
@@ -131,6 +151,7 @@ export async function handleEvents(request: CloudflareRequest, env: Env): Promis
   const browser = browserFamily(request.headers.get('User-Agent'));
   for (const point of dataPoints(batch, country, browser, hostname))
     env.USAGE?.writeDataPoint(point);
+  await countVisitor(request, env, hostname);
   return new Response(null, { status: 204 });
 }
 

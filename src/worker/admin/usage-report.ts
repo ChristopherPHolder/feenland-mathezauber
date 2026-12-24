@@ -10,6 +10,7 @@ import {
   type UsageLevel,
   type UsageReport,
   type UsageTotals,
+  VISITORS_SINCE,
 } from '../../app/core/analytics/usage-report';
 
 /**
@@ -36,6 +37,11 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const LEVEL_EVENTS = ['level_open', 'level_finish', 'level_lost', 'level_quit'] as const;
 const ROUND_ENDS = new Set(['level_finish', 'level_lost', 'level_quit']);
+/**
+ * The Worker's own row for a device's first request of the day (../daily-visitors.ts). It isn't
+ * in the app's list of events, so no batch can claim one, and it carries no visit id.
+ */
+export const VISITOR_ROW = 'visitor';
 /** The one test row written when the dataset was switched on (12 Dec 2026). */
 const TEST_APP = 'verify-check';
 const ROW_LIMIT = 50_000;
@@ -125,7 +131,8 @@ function add(map: Map<string, number>, key: string, amount: number) {
 
 /** The queries, each scoped to the period and without the test row. */
 function queries(from: number, previousFrom: number, now: number) {
-  const base = `FROM ${USAGE_DATASET} WHERE blob7 != '${TEST_APP}'`;
+  const all = `FROM ${USAGE_DATASET} WHERE blob7 != '${TEST_APP}'`;
+  const base = `${all} AND blob1 != '${VISITOR_ROW}'`;
   const current = `${base} AND timestamp >= toDateTime(${sec(from)})`;
   const both = `${base} AND timestamp >= toDateTime(${sec(previousFrom)})`;
   const levelList = LEVEL_EVENTS.map((event) => `'${event}'`).join(', ');
@@ -136,6 +143,10 @@ function queries(from: number, previousFrom: number, now: number) {
         SUM(_sample_interval) AS count, SUM(double1 * _sample_interval) AS seconds
       ${both} AND blob1 IN ('visit', ${levelList})
       GROUP BY visit, event, hour, utm_source, utm_medium, utm_campaign, utm_content, utm_term LIMIT ${ROW_LIMIT}`,
+    visitors: `SELECT toUnixTimestamp(toStartOfHour(timestamp)) AS visitor_hour,
+        SUM(_sample_interval) AS count
+      ${all} AND timestamp >= toDateTime(${sec(from)}) AND blob1 = '${VISITOR_ROW}'
+      GROUP BY visitor_hour LIMIT ${ROW_LIMIT}`,
     pages: `SELECT blob6 AS visit, blob2 AS page, SUM(_sample_interval) AS views
       ${current} AND blob1 = 'page' GROUP BY visit, page LIMIT ${ROW_LIMIT}`,
     visits: `SELECT blob9 AS device, blob10 AS country, blob11 AS browser, blob8 AS language,
@@ -184,6 +195,7 @@ export async function buildUsageReport(options: {
   const q = queries(from, previousFrom, now);
   const [
     events,
+    visitors,
     pages,
     visits,
     levels,
@@ -196,6 +208,7 @@ export async function buildUsageReport(options: {
     accounts,
   ] = await Promise.all([
     sql(q.events),
+    sql(q.visitors),
     sql(q.pages),
     sql(q.visits),
     sql(q.levels),
@@ -215,6 +228,7 @@ export async function buildUsageReport(options: {
     date,
     weekday: wallClock(startOfDay(date)).weekday,
     ...EMPTY_TOTALS,
+    visitors: date < VISITORS_SINCE ? null : 0,
   }));
   const mutableDaily = daily as { -readonly [K in keyof UsageDay]: UsageDay[K] }[];
   const totals = { current: { ...EMPTY_TOTALS }, previous: { ...EMPTY_TOTALS } };
@@ -246,6 +260,12 @@ export async function buildUsageReport(options: {
       mutableDaily[day][key] += count;
       mutableDaily[day].playMinutes += num(row['seconds']) / 60;
     }
+  }
+
+  for (const row of visitors) {
+    const day = dayIndex.get(wallClock(num(row['visitor_hour']) * 1000).date);
+    const counted = day === undefined ? undefined : mutableDaily[day];
+    if (counted && counted.visitors !== null) counted.visitors += num(row['count']);
   }
 
   const pagesPerVisit = new Map<string, number>();
@@ -382,7 +402,11 @@ export async function buildUsageReport(options: {
     to: new Date(now).toISOString(),
     totals: finish(totals.current),
     previous: finish(totals.previous),
-    daily: daily.map((day) => ({ ...day, ...finish(day) })),
+    daily: daily.map((day) => ({
+      ...day,
+      ...finish(day),
+      visitors: day.visitors === null ? null : Math.round(day.visitors),
+    })),
     heat,
     funnel: [
       { step: 'opened', visits: funnel.opened },

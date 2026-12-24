@@ -93,6 +93,39 @@ describe('The private usage report', () => {
     expect(JSON.stringify(report)).not.toContain('Christopher');
   });
 
+  it('counts each signed-in player once per Vienna day', async () => {
+    const { h, cookie, id } = await owner();
+    const group = await h.call('POST', '/api/groups', {
+      cookie,
+      body: { kind: 'family', name: 'Us' },
+    });
+    const { body } = await h.call('POST', `/api/groups/${group.body.id}/kids`, {
+      cookie,
+      body: { kids: [{ name: 'Mia' }, { name: 'Leo' }] },
+    });
+    const play = async (kid: string, at: string) =>
+      h.db
+        .prepare(
+          `INSERT INTO play_event (player_id, game, level, started_at, seconds, correct, mistakes, stars)
+           VALUES (?, 'bakery', 'bakery-1', ?, 60, 5, 0, 3)`,
+        )
+        .bind(kid, Date.parse(at))
+        .run();
+    const [mia, leo] = body.kids as { id: string }[];
+    await play(mia.id, '2026-12-19T09:00:00Z');
+    await play(mia.id, '2026-12-19T15:00:00Z');
+    await play(leo.id, '2026-12-19T15:00:00Z');
+    // Past midnight in Vienna.
+    await play(mia.id, '2026-12-19T23:30:00Z');
+
+    const response = await handleAdminUsage(
+      ask(cookie),
+      { ...h.env, ADMIN_USER_IDS: id },
+      { sql: emptySql, now: NOW },
+    );
+    expect((await response.json()).accounts.playersDaily).toEqual([0, 0, 0, 0, 0, 2, 1]);
+  });
+
   it('turns a failing Analytics Engine into a 502', async () => {
     const sql = analyticsSql('token', () => Promise.resolve(new Response('nope', { status: 500 })));
     await expect(sql('SELECT 1')).rejects.toMatchObject({ status: 502 });
