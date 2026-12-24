@@ -40,6 +40,8 @@ import {
   starStage,
   sumValue,
 } from '../../pages/star-catcher/star-levels';
+import { createRound as theatreRound, theatreStage } from '../../pages/theatre/theatre-rounds';
+import { sumKey } from '../../pages/theatre/theatre-sums';
 import { cast, lockStage } from '../../pages/treasure-lock/lock-puzzles';
 import { raceQuestion, raceStage } from '../../pages/unicorn-race/race-questions';
 import { BookLink, bookLinks, linkPage, wallLevelOf } from './book-links';
@@ -429,6 +431,15 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
     }
     return { asks, problems };
   }
+  const theatre = theatreStage(levelId);
+  if (theatre)
+    // Every number a story tells is shown on a sign, and its one right sum is worked out.
+    return sums(
+      theatreRound(theatre, random).flatMap((story) => [
+        ...Object.values(story.numbers).map((n: number) => shown(n)),
+        ask(`${sumKey(story.sum)} = □`, story.answer),
+      ]),
+    );
   const glass = glassStage(levelId);
   if (glass) {
     // The book mirrors across and down (pages 17, 51, 181), lays rectangles, squares and
@@ -580,6 +591,13 @@ describe('the knowledge checks', () => {
     expect(problemsAt('bakery-3', 119).some((problem) => problem.includes('× 7'))).toBe(true);
     expect(problemsAt('unicorn-race-8', 95).length).toBeGreaterThan(0);
     expect(problemsAt('dragon-duel-6', 59).length).toBeGreaterThan(0);
+  });
+
+  it('catch word problems beyond their page', () => {
+    expect(problemsAt('theatre-3', 13).length).toBeGreaterThan(0);
+    expect(problemsAt('theatre-7', 165).length).toBeGreaterThan(0);
+    expect(problemsAt('theatre-9', 119).length).toBeGreaterThan(0);
+    expect(problemsAt('theatre-8', 94).length).toBeGreaterThan(0);
   });
 
   it('catch clock times before their page', () => {
