@@ -92,17 +92,17 @@
   background: #c1121f;
   rotate: -2deg;
 }
-/* Five clues say enough on a small screen: the question above them is only read out. */
+/* Five clues say enough on a small screen: the lines above them are only read out. */
 @media (max-width: 520px) and (max-height: 700px),
   (orientation: landscape) and (max-height: 520px) {
-  .ask:has(+ .clues li:nth-child(5)) .question {
+  .ask:has(+ .clues li:nth-child(5)) > * {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .ask:has(+ .clues li:nth-child(5)):not(:has(.status:not(:empty))) {
+  .ask:has(+ .clues li:nth-child(5)) {
     position: absolute;
   }
 }
@@ -162,14 +162,13 @@
   .words {
     font-size: 17px;
   }
-  /* Few clues may be larger: their cards take some of the room that is left. */
+  /* The cards are as high as the screen allows, and few clues may be larger. */
   .clues {
     flex: 1 0 auto;
-    grid-auto-rows: minmax(auto, 112px);
     align-content: start;
   }
   .clues:not(:has(li:nth-child(5))) .clue {
-    min-height: 76px;
+    min-height: clamp(64px, 12.5dvh, 112px);
   }
   .clues:not(:has(li:nth-child(5))) .words {
     font-size: 19px;
@@ -184,7 +183,7 @@
     gap: 5px;
   }
   .clues:has(li:nth-child(5)) .clue {
-    min-height: 56px;
+    min-height: clamp(52px, 9dvh, 84px);
     padding-block: 3px;
   }
   .clues:has(li:nth-child(5)) .words {
@@ -192,6 +191,14 @@
   }
   .clues:has(li:nth-child(5)) .picture {
     height: 38px;
+  }
+}
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 740px) {
+  .clues:not(:has(li:nth-child(5))) .words {
+    font-size: 17px;
+  }
+  .clues:not(:has(li:nth-child(5))) .speaker {
+    width: 46px;
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {

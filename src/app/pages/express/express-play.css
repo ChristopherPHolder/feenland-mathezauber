@@ -444,6 +444,29 @@
     min-height: 50px;
   }
 }
+/* A low window beside the train: the tools and the big button share one row. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 740px) {
+  [data-mode='seat'].play-area {
+    grid-template-columns: minmax(0, 1.15fr) minmax(400px, 1fr);
+  }
+  [data-mode='seat'] .controls {
+    padding: 12px;
+    gap: 8px;
+  }
+  [data-mode='seat'] .desk {
+    flex-wrap: nowrap;
+  }
+  [data-mode='seat'] .tool-word {
+    display: none;
+  }
+  [data-mode='seat'] .tool {
+    flex: none;
+  }
+  [data-mode='seat'] .desk .button {
+    flex: 1 1 0;
+    min-height: 50px;
+  }
+}
 /* A phone on its side: everything compact, so the clues fit beside the train. */
 @media (orientation: landscape) and (max-height: 520px) {
   .game.playing {
