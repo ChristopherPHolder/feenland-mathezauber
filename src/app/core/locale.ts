@@ -68,6 +68,7 @@ export class LocaleService {
         if (this.wanted === locale) this.use(locale);
       },
       (error: unknown) => {
+        if (this.wanted !== locale) return;
         // Offline: the app stays as it is. After a deploy: the new build opens in that language.
         if (!isMissingChunk(error) || this.document.defaultView?.navigator.onLine === false) return;
         this.remember(locale);
