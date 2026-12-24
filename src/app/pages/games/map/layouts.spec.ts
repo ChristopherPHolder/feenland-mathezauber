@@ -1,3 +1,4 @@
+import { Mesh } from 'three';
 import { describe, expect, it } from 'vite-plus/test';
 import { worlds } from '../../../game-catalog';
 import { Kit } from '../../../shared/three/toy-kit';
@@ -41,6 +42,30 @@ describe('the archipelago', () => {
     }
     // A game without one gets the signpost, never an empty island.
     expect(buildLandmark(kit, 'brand-new').root.children.length).toBeGreaterThan(0);
+    kit.dispose();
+  });
+
+  it('gives every place a ground and a scenery no other place has', () => {
+    const grounds = places.map((id) => climateOf(id).grass);
+    expect(new Set(grounds).size).toBe(places.length);
+    const sceneries = places.map((id) => [...new Set(climateOf(id).plants)].sort().join());
+    expect(new Set(sceneries).size).toBe(places.length);
+  });
+
+  it('keeps every scene on its island and light enough for a tablet', () => {
+    const kit = new Kit();
+    for (const id of places) {
+      const { root, footprint } = buildLandmark(kit, id);
+      let corners = 0;
+      root.traverse((part) => {
+        if (part instanceof Mesh) corners += part.geometry.getIndex().count;
+      });
+      expect(corners / 3, id).toBeLessThan(10000);
+      for (const { x, z, r } of footprint) {
+        expect(Math.abs(x) + r, `${id} at ${x}, ${z}`).toBeLessThan(4.3);
+        expect(Math.abs(z), `${id} at ${x}, ${z}`).toBeLessThan(3.3);
+      }
+    }
     kit.dispose();
   });
 
