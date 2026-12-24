@@ -204,6 +204,27 @@ describe('The Riddle Express', () => {
     expect(game.round().slips).toBe(0);
   });
 
+  it('names every height and weight as it is written on its sign', async () => {
+    const { start, all, solve, goOn, game } = setup('express-7');
+    start();
+    const kinds = new Set<string>();
+    while (!game.round().complete) {
+      const signs = all('.wait');
+      expect(signs.length).toBeGreaterThan(2);
+      for (const sign of signs) {
+        // The names keep a number and its unit on one line with no-break spaces.
+        const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+        const written = plain(sign.textContent!);
+        expect(plain(sign.getAttribute('aria-label')!)).toContain(written);
+        kinds.add(/\d kg$/.test(written) ? 'kg' : /^1 m \d\d cm$/.test(written) ? 'cm' : written);
+      }
+      solve();
+      goOn();
+      await browserTurn();
+    }
+    expect(kinds).toEqual(new Set(['kg', 'cm']));
+  });
+
   it('writes "not here" with the pencil, and leaves everybody where they are', () => {
     const { page, start, click, game, all } = setup('express-4');
     start();

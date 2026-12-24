@@ -276,7 +276,7 @@
                   }
                   @if (car.tag; as tag) {
                     <span class="tag hung" aria-hidden="true" [style]="at(car.plate)"
-                      ><span>{{ tag[0] }}</span
+                      ><span>{{ tag[0] + ' ' }}</span
                       ><span>{{ tag[1] }}</span></span
                     >
                   }
@@ -332,7 +332,7 @@
                   >
                     @if (car.tag; as tag) {
                       <span class="ghost tag"
-                        ><span>{{ tag[0] }}</span
+                        ><span>{{ tag[0] + ' ' }}</span
                         ><span>{{ tag[1] }}</span></span
                       >
                     } @else if (car.rider) {
@@ -366,7 +366,7 @@
                     >
                       @if (one.tag; as tag) {
                         <span class="tag" aria-hidden="true"
-                          ><span>{{ tag[0] }}</span
+                          ><span>{{ tag[0] + ' ' }}</span
                           ><span>{{ tag[1] }}</span></span
                         >
                       } @else if (one.face; as face) {
