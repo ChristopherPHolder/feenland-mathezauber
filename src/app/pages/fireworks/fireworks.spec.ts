@@ -15,6 +15,7 @@ import { FireworkScores } from './firework-scores';
 import { FireworkSounds } from './firework-sounds';
 import { Fireworks } from './fireworks';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { FIREWORKS_MUSIC } from './fireworks-music';
 
 const en = fireworkTranslations.en;
 
@@ -371,7 +372,7 @@ describe('the firework show', () => {
     const win = vi.spyOn(music, 'win');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(FireworkSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('fireworks', 1);
+    expect(play).toHaveBeenLastCalledWith(FIREWORKS_MUSIC, 1);
     expect(sounds).toHaveBeenCalledWith('whoosh');
     for (let index = 0; index < ROUND_LENGTH; index++) {
       watch(fixture);
