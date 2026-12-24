@@ -348,6 +348,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     plants: ['seasonTree', 'tinyDoor', 'seasonTree', 'leafPage', 'flowers'],
     drip: 0.3,
   },
+  /** Hills of late-summer hay, so the green squares of the pastures stand out. */
+  'dragon-meadows': {
+    grass: '#cfd673',
+    lip: '#8fb03f',
+    earth: '#8d5b33',
+    sand: '#f3e2a4',
+    path: '#ecd9a0',
+    shallow: '#c2f0d0',
+    deep: '#3d9fb0',
+    plants: ['sodStack', 'picket', 'oak', 'haystack', 'picket'],
+  },
   /** A page from an exercise book. */
   book: {
     grass: '#fbfaf2',

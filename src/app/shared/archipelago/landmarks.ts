@@ -6,6 +6,7 @@ import { addPlant } from './plants';
 import { CALENDAR_LANDS } from './scenes/calendar-lands';
 import { CASTLE_LANDS } from './scenes/castle-lands';
 import { NIGHT_LANDS } from './scenes/night-lands';
+import { PASTURE_LANDS } from './scenes/pasture-lands';
 import { DARK_WOOD, type MoverKind, type Scene, WOOD } from './scenes/scene';
 import { VILLAGE_LANDS } from './scenes/village-lands';
 import { WATER_LANDS } from './scenes/water-lands';
@@ -39,6 +40,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...CALENDAR_LANDS,
   ...CASTLE_LANDS,
   ...NIGHT_LANDS,
+  ...PASTURE_LANDS,
   ...VILLAGE_LANDS,
   ...WATER_LANDS,
 };

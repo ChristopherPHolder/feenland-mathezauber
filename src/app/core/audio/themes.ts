@@ -31,7 +31,8 @@ export type ThemeName =
   | 'theatre'
   | 'fair'
   | 'post'
-  | 'calendar';
+  | 'calendar'
+  | 'pasture';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -901,6 +902,45 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
     arp: { instrument: 'harp', pattern: '012321', register: 69, volume: 0.4, pan: -0.3 },
     drums: { woodblock: 'x.g.g.', triangle: 'x.....' },
     fill: { woodblock: 'x.xxx.', triangle: 'x.....' },
+  },
+
+  // A morning on the hill, F major: a wooden flute skips along over a plucked guitar, and a
+  // whistle calls from the next meadow. The big order brings the tambourine in.
+  pasture: {
+    bpm: 104,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    tonic: 65,
+    volume: 0.95,
+    sections: [
+      {
+        chords: 'F | Bb | F | C7 | F | Bb | Gm C7 | F',
+        melody:
+          'C5 F5:2 A5 G5 F5 C5:2 | D5 F5:2 Bb5 A5 F5 D5:2 | C5 F5 A5:2 C6:2 A5:2 | G5:3 E5 C5:4 | ' +
+          'C5 F5:2 A5 G5 F5 C5:2 | D5 F5:2 Bb5 D6 Bb5 F5:2 | G5 Bb5 A5 G5 E5:2 G5:2 | F5:6 r:2',
+        counter:
+          'r:8 | r:4 F4:2 D4:2 | r:8 | r:4 E4 G4 Bb4:2 | ' +
+          'r:8 | r:4 F4:2 Bb4:2 | Bb4:4 E4:4 | r:2 A4 C5 F4:4',
+      },
+      {
+        chords: 'Dm | Bb | F | C | Dm | Bb | C7 | F',
+        melody:
+          'A5:2 F5 D5 A5:2 F5:2 | Bb5:2 A5 G5 F5:4 | C6:2 A5 F5 C5:2 F5:2 | E5 G5:2 E5 C5:4 | ' +
+          'D5 E5 F5 A5 D6:2 A5:2 | Bb5 A5 G5 F5 D5:4 | E5 G5 Bb5:2 A5 G5 E5:2 | F5:4 r:4',
+        counter:
+          'F4:4 A4:4 | r:8 | A4:4 C5:4 | r:4 G4 E4 C4:2 | ' +
+          'F4:4 A4:4 | r:8 | G4:4 Bb4:4 | r:2 A4 C5 F4:4',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'flute', volume: 1 },
+    leadAlt: { instrument: 'whistle', volume: 0.7 },
+    counter: { instrument: 'clarinet', volume: 0.55, pan: -0.3 },
+    bass: { instrument: 'pluckbass', pattern: 'R...5...', register: 41, volume: 0.9 },
+    comp: { instrument: 'pluck', pattern: '..x.x.x.', register: 60, volume: 0.42, pan: 0.3 },
+    arp: { instrument: 'kalimba', pattern: '0.2.1.3.', register: 72, volume: 0.35, pan: -0.25 },
+    drums: { kick: 'x...x...', brush: '..x...x.', tambourine: '...x...x' },
+    fill: { kick: 'x...x.x.', brush: '..x.xxx.' },
   },
 };
 

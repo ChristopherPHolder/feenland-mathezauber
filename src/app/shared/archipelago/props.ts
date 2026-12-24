@@ -350,6 +350,40 @@ const PROPS = {
     }
     p.cone(c, at(0, 0.96, 0), 0.58 * s, 0.66 * s).ball('#fff3b0', at(0, 1.32, 0), 0.08 * s);
   }),
+  /** Grass tiles in a pile, ready to be laid. */
+  sodStack: prop(0.7, (p, at, s, pick) => {
+    const lean = pick([-0.06, 0.05, 0.08]);
+    for (let n = 0; n < 3; n++) {
+      p.box('#7a4f2c', at(lean * n, 0.08 + n * 0.21, 0), [0.62 * s, 0.13 * s, 0.6 * s]);
+      p.box(n % 2 ? '#74cc5a' : '#4fae45', at(lean * n, 0.17 + n * 0.21, 0), [
+        0.64 * s,
+        0.08 * s,
+        0.62 * s,
+      ]);
+    }
+    p.ball('#ffffff', at(0.14 + lean, 0.65, 0.12), 0.06 * s);
+    p.ball('#ff9cc0', at(-0.14 + lean, 0.65, -0.06), 0.06 * s);
+  }),
+  /** A length of picket fence. */
+  picket: prop(0.75, (p, at, s) => {
+    for (const y of [0.24, 0.46]) p.box('#d9a765', at(0, y, -0.03), [1.05 * s, 0.07 * s, 0.05 * s]);
+    for (const x of [-0.42, -0.14, 0.14, 0.42]) {
+      p.box('#fbe3b4', at(x, 0.32, 0), [0.15 * s, 0.6 * s, 0.07 * s]);
+      p.gem('#fbe3b4', at(x, 0.63, 0), [0.1 * s, 0.12 * s, 0.05 * s]);
+    }
+  }),
+  /** Hay for the nests, heaped round a pole. */
+  haystack: prop(1.2, (p, at, s) => {
+    p.rod(DARK_WOOD, at(0, 0, 0), at(0, 1.2, 0), 0.05 * s);
+    p.dome('#e0b04a', at(0, 0, 0), [0.62 * s, 0.7 * s, 0.56 * s]);
+    p.cone('#f0c863', at(0, 0.72, 0), 0.46 * s, 0.75 * s);
+    for (const [x, y, z] of [
+      [-0.3, 0.42, 0.42],
+      [0.16, 0.3, 0.52],
+      [0.36, 0.52, 0.28],
+    ] as const)
+      p.rod('#fbe08a', at(x - 0.12, y, z), at(x + 0.12, y + 0.14, z), 0.025 * s);
+  }),
   /** A string of festival beads on a pole. */
   /** A smiling theatre mask on a gilded stand. */
   mask: prop(1.2, (p, at, s, pick) => {
