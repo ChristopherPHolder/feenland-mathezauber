@@ -1,0 +1,217 @@
+<app-three-stage class="stage" [world]="loadWorld" [state]="state()" [hold]="8000" />
+
+<div class="spots" [appMapGestures]="view" (ground)="tapGround($event)">
+  @if (shown(); as game) {
+    @for (topic of game.topics; track topic.id) {
+      <!-- Only a picture of the topic's name: the row of topics above says the same. -->
+      <p class="sign" #sign aria-hidden="true">
+        <span>{{ i.t(topic.key) }}</span>
+      </p>
+    }
+    <ol class="layer" [attr.aria-label]="m('stones')">
+      @for (stone of stones(); track stone.card.id) {
+        <li>
+          <button
+            #spot
+            type="button"
+            class="stone"
+            [class.is-picked]="$index === this.stone()"
+            [class.is-gold]="stone.card.stars === 3"
+            [attr.aria-current]="$index === this.stone() ? 'true' : null"
+            (click)="pickStone($index)"
+            (focus)="show($index, $event)"
+          >
+            <span class="stone-number">
+              @if (stone.card.hero) {
+                <ui-icon kind="cup" />
+              } @else {
+                <span class="sr-only">{{ i.t('levelLabel', { n: stone.card.number }) }}, </span
+                ><span aria-hidden="true">{{ stone.card.number }}</span>
+              }
+            </span>
+            <span class="sr-only">{{ i.t(stone.card.title) }}</span>
+            <ui-star-rating
+              [stars]="stone.card.stars"
+              [label]="i.t('starsOf', { n: stone.card.stars })"
+            />
+          </button>
+        </li>
+      }
+    </ol>
+  } @else {
+    <ul class="layer" [attr.aria-label]="m('places')">
+      @for (place of places(); track place.id) {
+        <li>
+          <button
+            #spot
+            type="button"
+            class="island"
+            [class.is-picked]="$index === this.place()"
+            [attr.aria-current]="$index === this.place() ? 'true' : null"
+            (click)="pickPlace($index)"
+            (focus)="show($index, $event)"
+          >
+            <span class="island-name">{{ place.title }}</span>
+            @if (place.stars) {
+              <span class="island-stars"
+                ><ui-icon kind="star" /><span class="sr-only">{{
+                  i.t('chapterStars', { n: place.stars, total: place.maxStars })
+                }}</span
+                ><span aria-hidden="true">{{ place.stars }}</span></span
+              >
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<div class="veil" aria-hidden="true"></div>
+<div class="mist"></div>
+<div class="clear" #clear></div>
+
+<div class="top">
+  @if (shown(); as game) {
+    <button type="button" class="ui-pill" [attr.aria-label]="m('back')" (click)="back()">
+      <ui-icon kind="back" /><span class="ui-pill-label">{{ m('back') }}</span>
+    </button>
+    <h1 class="title" #title tabindex="-1">
+      <ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem" />{{
+        i.t(game.chapter.title)
+      }}
+    </h1>
+  } @else {
+    <h1 class="title" #title tabindex="-1">{{ i.t('gamesTitle') }}</h1>
+    <button
+      type="button"
+      class="ui-pill list-button"
+      [attr.aria-label]="m('list')"
+      (click)="showList()"
+    >
+      <ui-icon kind="list" /><span class="ui-pill-label">{{ m('list') }}</span>
+    </button>
+  }
+  @if (topics().length > 1) {
+    <ul class="topics" [attr.aria-label]="m('topics')">
+      @for (topic of topics(); track topic.id) {
+        @let here = pickedStone()?.topic === topic.key;
+        <li>
+          <button
+            type="button"
+            [class.is-here]="here"
+            [attr.aria-current]="here ? 'true' : null"
+            (click)="pickTopic(topic.key)"
+          >
+            {{ i.t(topic.key) }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+<div class="zoom">
+  <button type="button" class="ui-pill" [attr.aria-label]="m('closer')" (click)="zoom(1.35)">
+    <ui-icon kind="plus" />
+  </button>
+  <button type="button" class="ui-pill" [attr.aria-label]="m('farther')" (click)="zoom(1 / 1.35)">
+    <ui-icon kind="minus" />
+  </button>
+</div>
+
+<section class="panel" aria-labelledby="map-picked">
+  @if (shown()) {
+    @if (pickedStone(); as stone) {
+      @let card = stone.card;
+      <div class="picked" aria-live="polite">
+        <p class="kicker">
+          @if (card.hero) {
+            {{ i.t('castleWaves', { n: campaign.completed().length, total: waves }) }}
+          } @else {
+            {{ i.t('levelLabel', { n: card.number }) }} · {{ i.t(stone.topic) }}
+          }
+        </p>
+        <h2 id="map-picked">
+          @if (card.hero) {
+            {{
+              campaign.finished()
+                ? i.t('playAgain')
+                : i.t('continueWave', { n: campaign.nextWave() })
+            }}
+          } @else {
+            {{ i.t(card.title) }}
+          }
+        </h2>
+        <p class="help">
+          @if (card.upTo) {
+            {{ i.t('upTo') }} {{ i.format(card.upTo) }}
+          } @else {
+            {{ i.t(card.help) }}
+          }
+        </p>
+        <p class="won">
+          <ui-star-rating [stars]="card.stars" [label]="i.t('starsOf', { n: card.stars })" />
+          @if (card.best > 0) {
+            <span>{{ i.t('bestPoints', { n: card.best }) }}</span>
+          } @else if (card.recommended) {
+            <span class="next">{{ i.t('recommended') }}</span>
+          }
+        </p>
+      </div>
+      @if (card.example) {
+        <p class="example">{{ card.example }}</p>
+      }
+      <div class="go">
+        <button
+          type="button"
+          class="step"
+          [attr.aria-label]="m('previousLevel')"
+          (click)="step(-1)"
+        >
+          <ui-icon kind="arrow" class="is-back" />
+        </button>
+        <a class="button primary" [routerLink]="card.link" [queryParams]="card.query"
+          ><ui-icon kind="play" />{{ i.t('play') }}</a
+        >
+        <button type="button" class="step" [attr.aria-label]="m('nextLevel')" (click)="step(1)">
+          <ui-icon kind="arrow" />
+        </button>
+      </div>
+    }
+  } @else {
+    @let place = pickedPlace();
+    <div class="picked" aria-live="polite">
+      <h2 id="map-picked">
+        <ui-emblem [id]="place.id" [fallback]="place.game?.chapter?.emblem ?? ''" />{{
+          place.title
+        }}
+      </h2>
+      <p class="help">{{ place.help }}</p>
+      @if (place.game) {
+        <p class="won">
+          <ui-icon kind="star" class="star" />
+          <span>{{ i.t('chapterStars', { n: place.stars, total: place.maxStars }) }}</span>
+        </p>
+      }
+    </div>
+    <div class="go">
+      <button type="button" class="step" [attr.aria-label]="m('previousIsland')" (click)="step(-1)">
+        <ui-icon kind="arrow" class="is-back" />
+      </button>
+      @if (place.game) {
+        <a class="button secondary levels" routerLink="/games" [queryParams]="{ game: place.id }">{{
+          place.levels === 1 ? m('oneLevel') : m('levels', { n: place.levels })
+        }}</a>
+        <a class="button primary" [routerLink]="place.link"
+          ><ui-icon kind="play" />{{ i.t('play') }}</a
+        >
+      } @else {
+        <a class="button primary" [routerLink]="place.link">{{ m('open') }}</a>
+      }
+      <button type="button" class="step" [attr.aria-label]="m('nextIsland')" (click)="step(1)">
+        <ui-icon kind="arrow" />
+      </button>
+    </div>
+  }
+</section>
