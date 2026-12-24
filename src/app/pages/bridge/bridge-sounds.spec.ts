@@ -1,7 +1,7 @@
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
+import { fakeAudio, SPEC_TUNE, type FakeAudio } from '../../core/audio/fake-audio';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { BridgeSounds, type BridgeSound } from './bridge-sounds';
@@ -54,7 +54,7 @@ describe('the river sounds', () => {
 
   it('plays in a minor key too, and at the ends of every level', async () => {
     const music = TestBed.inject(GameMusic);
-    music.play('wall', 0);
+    music.play(SPEC_TUNE, 0);
     const sounds = TestBed.inject(BridgeSounds);
     for (const kind of KINDS) {
       for (const level of [0, 1, 20]) {

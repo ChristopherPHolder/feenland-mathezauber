@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
+import { fakeAudio, SPEC_TUNE, type FakeAudio } from '../../core/audio/fake-audio';
 import { GameMusic } from '../../shared/game-music';
 import { BEAD_IDS, beadLook } from './weaver-beads';
 import { WeaverSounds, type WeaverSound } from './weaver-sounds';
+import { WEAVER_MUSIC } from './weaver-music';
 
 const KINDS: readonly WeaverSound[] = [
   'start',
@@ -36,21 +37,21 @@ describe('the sounds of the loom', () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(['weaver', 'wall'] as const)(
-    'plays every sound in the key of the %s tune',
-    async (tune) => {
-      TestBed.inject(GameMusic).play(tune, 0);
-      const sounds = TestBed.inject(WeaverSounds);
-      for (const kind of KINDS)
-        for (const level of [0, 1, 12]) {
-          const before = audio.started().length;
-          expect(() => sounds.play(kind, level), kind).not.toThrow();
-          await settle();
-          expect(audio.started().length, kind).toBeGreaterThan(before);
-        }
-      expect(audio.contexts).toHaveLength(1);
-    },
-  );
+  it.each([
+    ['game', WEAVER_MUSIC],
+    ['spec', SPEC_TUNE],
+  ] as const)('plays every sound in the key of the %s tune', async (_, tune) => {
+    TestBed.inject(GameMusic).play(tune, 0);
+    const sounds = TestBed.inject(WeaverSounds);
+    for (const kind of KINDS)
+      for (const level of [0, 1, 12]) {
+        const before = audio.started().length;
+        expect(() => sounds.play(kind, level), kind).not.toThrow();
+        await settle();
+        expect(audio.started().length, kind).toBeGreaterThan(before);
+      }
+    expect(audio.contexts).toHaveLength(1);
+  });
 
   it('gives every kind of bead a note of its own', () => {
     expect(new Set(BEAD_IDS.map((bead) => beadLook(bead).note)).size).toBe(BEAD_IDS.length);

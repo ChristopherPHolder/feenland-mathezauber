@@ -1,4 +1,4 @@
-/** Pitch and chord helpers for the synthesised music. Pure, so the specs can check every theme. */
+/** Pitch and chord helpers for scores and effects. Pure, so the specs can check every tune. */
 
 const LETTERS: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 

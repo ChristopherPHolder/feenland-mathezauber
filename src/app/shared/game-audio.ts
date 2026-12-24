@@ -1,8 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import type { Score } from '../core/audio/score';
 import { Locale } from '../core/messages';
 import { PlaytestStore } from '../core/playtest-store';
-import { GameMusic, type Tune } from './game-music';
+import { GameMusic } from './game-music';
 
 export type GameEffect = 'cast' | 'correct' | 'wrong' | 'damage' | 'complete' | 'lost';
 
@@ -17,7 +18,6 @@ export class GameAudio {
   private readonly music = inject(GameMusic);
   private started = false;
   private paused = false;
-  private tune: Tune = 'castle';
   private locale: Locale = 'en';
   readonly canSpeak = signal(false);
   private readonly voicesChanged = () => this.updateVoice(this.locale);
@@ -38,8 +38,7 @@ export class GameAudio {
       .find((voice) => voice.lang.toLowerCase().split('-')[0] === this.locale);
   }
   /** Starts (or resumes) the game's tune; call it from the Play tap. */
-  start(tune: Tune = this.tune) {
-    this.tune = tune;
+  start(tune: Score) {
     this.started = true;
     this.paused = false;
     this.music.play(tune, 1);

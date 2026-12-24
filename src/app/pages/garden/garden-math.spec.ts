@@ -99,17 +99,18 @@ describe('the hundred garden board', () => {
 });
 
 describe('garden levels', () => {
-  it('lists thirteen levels with stable ids and a topic each', () => {
+  it('lists fifteen levels with stable ids and a topic each', () => {
     expect(gardenLevels.map((level) => level.id)).toEqual(
       gardenStages.map((stage) => `garden-${stage.stage}`),
     );
-    expect(gardenLevels).toHaveLength(13);
+    expect(gardenLevels).toHaveLength(15);
     expect(gardenLevels.map((level) => level.group)).toEqual([
       ...Array(3).fill('gardenNeighbours'),
       ...Array(3).fill('gardenCutOuts'),
       ...Array(2).fill('gardenBigPieces'),
       ...Array(2).fill('gardenWays'),
       ...Array(3).fill('gardenWhole'),
+      ...Array(2).fill('gardenFamilies'),
     ]);
     expect(gardenLevels.every((level) => level.format === 'garden' && level.group)).toBe(true);
     expect(gardenStage('garden-4')?.trick).toBe('cross');
@@ -533,7 +534,8 @@ describe('finding a stone', () => {
 });
 
 describe('levels 9 to 13', () => {
-  const late = gardenStages.filter((stage) => stage.tasks);
+  // Families light the same stones again and again: they have a spec of their own.
+  const late = gardenStages.filter((stage) => stage.tasks && !stage.family);
   const rounds = late.flatMap((stage) =>
     SEEDS.map((seed) => ({ stage, items: createRound(stage, seeded(seed)) })),
   );

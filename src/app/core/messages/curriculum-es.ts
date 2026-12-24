@@ -555,6 +555,13 @@ export const curriculumEs: CurriculumMessages = {
   garden8: 'Recortes grandes',
   garden8Help: 'De cinco a ocho piedras y un solo número. Tres estrellas para dominarlo.',
   gardenWays: 'Los caminos de Momo',
+  gardenFamilies: 'Familias de números',
+  garden14: 'Todos con 7 unidades',
+  garden14Help:
+    'Ilumina una familia entera en la tabla del cien: todos los números con 7 unidades o con 3 decenas.',
+  garden15: 'Familias secretas',
+  garden15Help:
+    'Cifras iguales, decenas y unidades que suman 7, todos los números entre 37 y 43: ¿qué piedras encajan?',
   gardenWhole: 'Todo el jardín',
   garden9: 'Los caminos de Momo',
   garden9Help: 'Sigue las flechas desde un número: → es 1 más, ↓ es 10 más. ¿Adónde llega Momo?',

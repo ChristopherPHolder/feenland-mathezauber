@@ -1,3 +1,5 @@
+import type { Score } from './score';
+
 /**
  * A stand-in AudioContext for specs (jsdom has no Web Audio). Every `create*` call returns a
  * node that accepts the calls the synth makes and records what was started, so a spec can check
@@ -149,3 +151,15 @@ export function fakeAudio({ recordings = false } = {}): FakeAudio {
         .map((start) => start.frequency!),
   };
 }
+
+/** A tune for specs: one harp, in D minor. */
+export const SPEC_TUNE: Score = {
+  bpm: 120,
+  stepsPerBar: 4,
+  stepsPerBeat: 2,
+  tonic: 62,
+  minor: true,
+  parts: { harp: { instrument: 'harp', as: 'arp', pattern: '0123' } },
+  sections: { A: { chords: 'Dm | Gm' } },
+  form: ['A'],
+};

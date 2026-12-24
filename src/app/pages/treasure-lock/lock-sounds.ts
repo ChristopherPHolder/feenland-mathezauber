@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import type { Buses } from '../../core/audio/audio-engine';
 import { midiToHz } from '../../core/audio/notes';
 import { sparkle } from '../../core/audio/stingers';
-import { theme } from '../../core/audio/themes';
 import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 import { coinsAt, KEY_START, KEY_STEP } from './lock-reward';
+import { TREASURE_MUSIC } from './treasure-music';
 
 export type LockSound = 'start' | 'hop' | 'thorn' | 'gem' | 'sand' | 'win' | 'best';
 export type LockFanfare = 'open' | 'perfect' | 'fever';
@@ -24,8 +24,8 @@ export interface Note {
   readonly shine?: boolean;
 }
 
-/** The treasure tune's key (G), so the chest sings along with the jungle music. */
-const tonic = () => 60 + ((((theme('treasure').theme.tonic - 60) % 12) + 12) % 12);
+/** The treasure tune's key (G), so the chest sings along with the tune. */
+const tonic = () => 60 + ((((TREASURE_MUSIC.tonic - 60) % 12) + 12) % 12);
 
 const run = (
   role: NoteRole,

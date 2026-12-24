@@ -37,12 +37,14 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { GardenDemo } from './garden-demo';
+import { familySign } from './garden-families';
 import { GardenFrame, RUN_HOP } from './garden-frame';
 import { GUIDE_KEY, GUIDED_TIMES } from './garden-guide';
 import { ALL_STONES } from './garden-layout';
 import {
   colOf,
   createRound,
+  familyLeft,
   findSlip,
   FIREFLIES,
   firefliesLeft,
@@ -52,12 +54,15 @@ import {
   gardenPosition,
   gardenStage,
   gardenStages,
+  GardenTask,
   goal,
+  isClean,
   GOLDEN_STREAK,
   isMastered,
   litBy,
   nextBlank,
   onBoard,
+  onWholeGarden,
   paceRange,
   parseGardenPace,
   roundStars,
@@ -71,6 +76,7 @@ import {
   turnWork,
   Way,
   wayTo,
+  wholeRule,
   withRepeat,
 } from './garden-math';
 import { gardenText, GardenMessageKey } from './garden-messages';
@@ -88,7 +94,7 @@ interface Round {
   readonly base: number;
   readonly index: number;
   readonly phase: Phase;
-  /** Stones of this cut-out written right, in the order they were written. */
+  /** Stones of this cut-out written right, or of a family tapped, in the order they were. */
   readonly filled: readonly number[];
   /** The stone being written. */
   readonly selected: number | null;
@@ -99,9 +105,9 @@ interface Round {
   readonly stoneSlips: number;
   /** The child picked a stone on this cut-out, so the halo moves on to the pad. */
   readonly touched: boolean;
-  /** A find turn: the stones tapped by mistake, which show their number until it ends. */
+  /** On the whole garden: the stones tapped by mistake, which show their number until it ends. */
   readonly tapped: readonly number[];
-  /** A find turn: the stone tapped last by mistake. */
+  /** On the whole garden: the stone tapped last by mistake. */
   readonly poked: number | null;
   /** This turn is a missed shape coming back. */
   readonly repeat: boolean;
@@ -145,6 +151,24 @@ const SOLVE_DELAY = 2600;
 const IDLE_MS = 6000;
 
 const WAY_SIGN: Record<Way, string> = { right: '→', left: '←', down: '↓', up: '↑' };
+const TURN_NAME = {
+  fill: 'turnCount',
+  way: 'turnCountWay',
+  find: 'turnCountFind',
+  family: 'turnCountFamily',
+} as const satisfies Record<GardenTask, GardenMessageKey>;
+const REPEAT_NAME = {
+  fill: 'repeatTurn',
+  way: 'repeatWay',
+  find: 'repeatFind',
+  family: 'repeatFamily',
+} as const satisfies Record<GardenTask, GardenMessageKey>;
+const SOLVED = {
+  fill: 'solved',
+  way: 'solvedWay',
+  find: 'solvedFind',
+  family: 'solvedFamily',
+} as const satisfies Record<GardenTask, GardenMessageKey>;
 const ARROWS: Record<string, readonly [row: number, col: number]> = {
   ArrowRight: [0, 1],
   ArrowLeft: [0, -1],
@@ -236,16 +260,18 @@ export class Garden {
     () => this.guide() && this.task() === 'fill' && !this.round().touched && !this.round().typed,
   );
   protected readonly guidePad = computed(
-    () => this.guide() && !this.guideStones() && this.task() !== 'find',
+    () => this.guide() && !this.guideStones() && !this.whole(),
   );
   /** On the whole garden the hint to tap a stone wears the halo, never a stone. */
-  protected readonly guideTap = computed(() => this.guide() && this.task() === 'find');
+  protected readonly guideTap = computed(() => this.guide() && this.whole());
 
   protected readonly item = computed(() => this.round().items[this.round().index]);
   protected readonly task = computed(() => this.item().task);
-  /** A level of find turns only never types: the garden takes the pad's room. */
+  /** A turn on the whole garden is tapped, never typed. */
+  protected readonly whole = computed(() => onWholeGarden(this.task()));
+  /** A level of such turns only never types: the garden takes the pad's room. */
   protected readonly tapOnly = computed(() =>
-    (this.stage().tasks ?? ['fill']).every((task) => task === 'find'),
+    (this.stage().tasks ?? ['fill']).every(onWholeGarden),
   );
   /** A level that mixes its kinds of turn keeps the controls one size all round. */
   protected readonly mixed = computed(() => new Set(this.stage().tasks ?? ['fill']).size > 1);
@@ -256,21 +282,29 @@ export class Garden {
   /** The stones lit by the turns already finished this round. */
   private readonly lit = computed(() => {
     const round = this.round();
+    const family = this.item().family;
+    // Every family starts on a dark garden, so the picture its stones make is its own.
+    if (family) return round.phase === 'play' ? [...family.start, ...round.filled] : family.members;
     return [...new Set(round.items.slice(0, round.index).flatMap((past) => [...litBy(past)]))];
   });
   /**
    * The numbers on show this turn. A cut-out: the given ones and those written right. A way:
    * its start, and every stone once Momo has run it. A find: the rulers, the number the clue
-   * leans on and the stones tapped by mistake, then the stone itself.
+   * leans on and the stones tapped by mistake, then the stone itself. A family: the
+   * rulers, its two ends and the stones tapped by mistake; its own stones are in `lit`.
    */
   protected readonly shown = computed(() => {
     const round = this.round();
     const item = this.item();
     const play = round.phase === 'play';
     if (item.task === 'find') {
-      const rulers = rulerStones(this.stage().find!);
+      const rulers = rulerStones(wholeRule(this.stage())!);
       const found = play ? [] : [item.clue!.target];
       return [...new Set([...rulers, ...item.given, ...round.tapped, ...found])];
+    }
+    if (item.family) {
+      const rulers = rulerStones(wholeRule(this.stage())!);
+      return [...new Set([...rulers, ...(item.family.ends ?? []), ...round.tapped])];
     }
     if (item.task === 'way') return play ? item.given : item.route!;
     return play ? [...item.given, ...round.filled] : item.cells;
@@ -279,14 +313,14 @@ export class Garden {
   /** The stones the tap layer lays out: a cut-out, a way's start and landing, or all hundred. */
   protected readonly targetCells = computed(() => {
     const item = this.item();
-    if (item.task === 'find') return ALL_STONES;
+    if (onWholeGarden(item.task)) return ALL_STONES;
     if (item.task !== 'way') return item.cells;
     if (this.round().phase !== 'play') return item.route!;
     return item.ground ? [item.route![0], goal(item)!] : [item.route![0]];
   });
-  /** The stones the tap layer names by their number: on a find turn the lit ones too. */
+  /** The stones the tap layer names by their number: on the whole garden the lit ones too. */
   protected readonly targetShown = computed(() =>
-    this.task() === 'find' ? [...this.shown(), ...this.lit()] : this.shown(),
+    this.whole() ? [...this.shown(), ...this.lit()] : this.shown(),
   );
   /** Seconds Momo needs to run this turn's way once it is answered. */
   protected readonly runSeconds = computed(() =>
@@ -324,15 +358,16 @@ export class Garden {
     const play = round.phase === 'play';
     const before = this.lit();
     const way = !complete && item.task === 'way';
-    const find = !complete && item.task === 'find';
+    const find = !complete && onWholeGarden(item.task);
     return {
       turn: round.index,
       phase: round.phase,
-      task: item.task,
+      task: item.task === 'family' ? 'find' : item.task,
       focus: complete || find ? ALL_STONES : way ? item.route! : item.cells,
       cells: complete ? [] : item.cells,
       shown: complete ? [] : this.shown(),
-      lit: complete ? [...new Set([...before, ...litBy(item)])] : before,
+      lit: complete ? [...new Set(round.items.flatMap((past) => [...litBy(past)]))] : before,
+      ribbon: round.phase === 'solved' ? (item.family?.members ?? []) : [],
       // A way told in chips only keeps its landing stone unmarked: the readout shows the digits.
       selected: play && !find && (!way || item.ground) ? round.selected : null,
       typed: round.typed,
@@ -360,12 +395,8 @@ export class Garden {
     const round = this.round();
     const task = this.task();
     if (this.finale()) return this.t('finaleTurn');
-    if (round.repeat)
-      return this.t(task === 'way' ? 'repeatWay' : task === 'find' ? 'repeatFind' : 'repeatTurn');
-    return this.t(
-      task === 'way' ? 'turnCountWay' : task === 'find' ? 'turnCountFind' : 'turnCount',
-      { n: round.index + 1, total: round.base },
-    );
+    if (round.repeat) return this.t(REPEAT_NAME[task]);
+    return this.t(TURN_NAME[task], { n: round.index + 1, total: round.base });
   });
   /** A way's arrows as words: "Right, right, down". */
   private readonly stepWords = computed(() => {
@@ -389,14 +420,8 @@ export class Garden {
     if (!clue) return '';
     const n = clue.anchor ?? clue.target;
     switch (clue.kind) {
-      case 'tensOnes': {
-        const tens = Math.floor(clue.target / 10);
-        const ones = clue.target % 10;
-        return this.t('clue_tensOnes', {
-          tens: this.t(tens === 1 ? 'tens_one' : 'tens_many', { n: tens }),
-          ones: this.t(ones === 1 ? 'ones_one' : 'ones_many', { n: ones }),
-        });
-      }
+      case 'tensOnes':
+        return this.placeValue(clue.target);
       case 'rowsAbove':
         return this.t(clue.count === 1 ? 'clue_rowAbove' : 'clue_rowsAbove', {
           n,
@@ -414,8 +439,41 @@ export class Garden {
         return this.t(`clue_${clue.kind}`, { n });
     }
   });
+  /** A number as its tens and ones: "3 tens and 7 ones". */
+  private placeValue(stone: number) {
+    const tens = Math.floor(stone / 10);
+    const ones = stone % 10;
+    return this.t('clue_tensOnes', {
+      tens: this.t(tens === 1 ? 'tens_one' : 'tens_many', { n: tens }),
+      ones: this.t(ones === 1 ? 'ones_one' : 'ones_many', { n: ones }),
+    });
+  }
+  /** A family turn's rule in words: "All numbers with 7 ones". */
+  protected readonly familyText = computed(() => {
+    const family = this.item().family;
+    if (!family) return '';
+    const [a, b] = family.ends ?? [0, 0];
+    return this.t(`family_${family.kind}`, { n: family.value, a, b });
+  });
+  /** The same as a pattern for a child who does not read yet: "▢7". */
+  protected readonly familyPattern = computed(() => {
+    const family = this.item().family;
+    return family ? familySign(family) : '';
+  });
+  /** How many stones of the family are still dark: 0 stays, so the card keeps its height. */
+  protected readonly familyToGo = computed(() => {
+    const family = this.item().family;
+    if (!family) return 0;
+    return familyLeft(family).length - this.round().filled.length;
+  });
+  /** The film would show the family being asked for: it takes another one. */
+  protected readonly filmClash = computed(() => {
+    const family = this.item().family;
+    return family?.kind === 'ones' && family.value === 4;
+  });
   protected readonly askText = computed(() => {
     const task = this.task();
+    if (task === 'family') return this.familyText();
     if (task === 'way') return this.t('askWay');
     if (task === 'find') return this.clueText();
     return this.t(this.blanksLeft() === 1 ? 'askOne' : 'ask');
@@ -430,7 +488,7 @@ export class Garden {
     const task = this.task();
     return (stone: number, blank: boolean) => {
       if (!blank) return this.t('stoneShown', { n: stone });
-      if (task === 'find')
+      if (onWholeGarden(task))
         return this.t('stonePlace', { row: rowOf(stone) + 1, col: colOf(stone) + 1 });
       if (task === 'way') return this.t('landLabel');
       const way = wayTo(stone, known);
@@ -465,11 +523,13 @@ export class Garden {
         ? 'rewardGolden'
         : clean
           ? 'rewardClean'
-          : task === 'way'
-            ? 'rewardWay'
-            : task === 'find'
-              ? 'rewardFind'
-              : 'rewardDone';
+          : task === 'family'
+            ? 'rewardFamily'
+            : task === 'way'
+              ? 'rewardWay'
+              : task === 'find'
+                ? 'rewardFind'
+                : 'rewardDone';
     return {
       kind,
       cheer: this.t(cheer),
@@ -562,13 +622,15 @@ export class Garden {
             key: 'sceneWay',
             values: { n: item.given[0], count: item.steps!.length, steps: this.stepWords() },
           }
-        : item.task === 'find'
-          ? { quiet: true, key: 'sceneFind', values: { clue: this.clueText() } }
-          : {
-              quiet: true,
-              key: 'sceneStart',
-              values: { count: item.cells.length, n: item.given[0] },
-            },
+        : item.task === 'family'
+          ? { quiet: true, key: 'sceneFamily', values: { clue: this.familyText() } }
+          : item.task === 'find'
+            ? { quiet: true, key: 'sceneFind', values: { clue: this.clueText() } }
+            : {
+                quiet: true,
+                key: 'sceneStart',
+                values: { count: item.cells.length, n: item.given[0] },
+              },
     );
     this.startFlies();
     if (this.round().golden && this.round().index > 0) this.sounds.play('golden');
@@ -583,8 +645,9 @@ export class Garden {
   protected select(stone: number) {
     if (!this.playing()) return;
     const round = this.round();
-    if (this.task() === 'find') {
-      this.tap(stone);
+    if (this.whole()) {
+      if (this.item().family) this.tapFamily(stone);
+      else this.tap(stone);
       return;
     }
     // A way has one stone to write, the landing, and it is selected from the start.
@@ -684,9 +747,70 @@ export class Garden {
     this.focusNear(stone);
   }
 
-  /** The first slip of a turn brings its kind back later, unless it is itself one come back. */
+  /** A tap on a family turn: one more of the family lights up, or the stone says what it is. */
+  private tapFamily(stone: number) {
+    const round = this.round();
+    const item = this.item();
+    const family = item.family!;
+    if (this.shown().includes(stone) || this.lit().includes(stone)) return;
+    if (family.members.includes(stone)) {
+      const filled = [...round.filled, stone];
+      this.round.set({ ...round, filled, poked: null, touched: true });
+      const left = this.familyToGo();
+      this.sounds.play('hop', filled.length);
+      if (!left) {
+        // Only now does Momo leap to the last one, so quick fingers never wait for her.
+        this.round.update((now) => ({ ...now, momo: stone, hops: now.hops + 1 }));
+        this.sounds.play('found');
+        this.solve();
+        return;
+      }
+      this.status.set({
+        key: left === 1 ? 'familyYesOne' : 'familyYes',
+        values: { n: stone, left },
+      });
+      this.armIdle();
+      this.focusNear(stone);
+      return;
+    }
+    const slips = round.slips + 1;
+    const missed = !isClean(item, slips);
+    const queued = missed ? this.queueRepeat(round) : null;
+    this.round.set({
+      ...round,
+      items: queued ?? round.items,
+      repeats: round.repeats + (queued ? 1 : 0),
+      slips,
+      tapped: [...round.tapped, stone],
+      poked: stone,
+      touched: true,
+      ...(missed && { streak: 0, golden: false }),
+      wobbles: round.wobbles + 1,
+    });
+    const [from, to] = family.ends ?? [0, 0];
+    this.status.set({
+      ...(family.ends
+        ? stone < from
+          ? { key: 'familyBefore', values: { n: stone, a: from } }
+          : { key: 'familyAfter', values: { n: stone, b: to } }
+        : { key: 'familyWas', values: { n: stone, parts: this.placeValue(stone) } }),
+      // From the second slip on, where such numbers live; never which stone.
+      extras: missed
+        ? [
+            { key: `familyHint_${family.kind}` as const },
+            ...(queued ? [{ key: 'comeBackFamily' as const }] : []),
+          ]
+        : [],
+    });
+    this.sounds.play('poke');
+    this.mood();
+    this.armIdle();
+    this.focusNear(stone);
+  }
+
+  /** A missed turn brings its kind back later, unless it is itself one come back. */
   private queueRepeat(round: Round) {
-    return round.slips === 0 && !round.repeat
+    return isClean(this.item(), round.slips) && !round.repeat
       ? withRepeat(this.stage(), round.items, round.index, round.repeats, this.random)
       : null;
   }
@@ -775,9 +899,10 @@ export class Garden {
     this.flies.stop();
     this.stopIdle();
     this.guided.set(this.guidedTimes.add() < GUIDED_TIMES);
-    const clean = round.slips === 0;
+    const clean = isClean(item, round.slips);
+    const flawless = round.slips === 0;
     const gain = turnPoints({
-      clean,
+      clean: flawless,
       fireflies: caught,
       golden: round.golden,
       finale: item.finale,
@@ -785,7 +910,7 @@ export class Garden {
     });
     const streak = round.repeat ? round.streak : clean ? round.streak + 1 : 0;
     const badges = [
-      ...(clean && !round.repeat ? [this.t('badgeClean')] : []),
+      ...(flawless && !round.repeat ? [this.t('badgeClean')] : []),
       ...(caught ? [this.t('badgeFireflies', { n: caught })] : []),
     ];
     this.round.set({
@@ -807,10 +932,10 @@ export class Garden {
       solves: round.solves + 1,
     });
     this.status.set({
-      key: item.task === 'way' ? 'solvedWay' : item.task === 'find' ? 'solvedFind' : 'solved',
-      values: { n: goal(item) ?? 0 },
+      key: SOLVED[item.task],
+      values: { n: item.family?.members.length ?? goal(item) ?? 0 },
       extras: [
-        ...(clean && !round.repeat ? [{ key: 'cleanBonus' as const }] : []),
+        ...(flawless && !round.repeat ? [{ key: 'cleanBonus' as const }] : []),
         ...(caught ? [{ key: 'fireflyBonus' as const, values: { n: caught } }] : []),
         ...(streak === GOLDEN_STREAK && !round.golden ? [{ key: 'goldenStart' as const }] : []),
       ],
@@ -880,7 +1005,7 @@ export class Garden {
       return;
     }
     if (!this.playing()) return;
-    if (this.task() === 'find') {
+    if (this.whole()) {
       // The stones are buttons: Enter and Space tap the focused one by themselves.
       if (event.key in ARROWS) {
         event.preventDefault();
@@ -1027,7 +1152,7 @@ export class Garden {
       repeat: index >= round.base - 1 && index < round.items.length - 1,
       help: null,
       // On the whole garden Momo waits beside it until a stone is found.
-      momo: item.task === 'find' ? null : item.given[0],
+      momo: onWholeGarden(item.task) ? null : item.given[0],
       fireflies: 'none',
       caught: 0,
       golden: round.streak >= GOLDEN_STREAK,

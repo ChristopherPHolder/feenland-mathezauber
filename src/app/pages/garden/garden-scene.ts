@@ -51,6 +51,8 @@ interface Stone {
   readonly poked: boolean;
   /** Its place on the way Momo is running (1 for the first stone she lands on), or null. */
   readonly step: number | null;
+  /** Its place in a family that is complete, so its stones flash one after another. */
+  readonly wave: number | null;
   /** Every few blank stones are a shade greener, so the garden does not look tiled. */
   readonly mossy: boolean;
   readonly asking: boolean;
@@ -128,6 +130,8 @@ const centre = (quad: readonly Point[]): Point => ({
         [class.poked]="stone.poked"
         [class.run]="stone.step !== null"
         [style.--step]="stone.step"
+        [class.wave]="stone.wave !== null"
+        [style.--wave]="stone.wave"
         [class.wobble-a]="wobble()?.stone === stone.n && wobble()?.odd === true"
         [class.wobble-b]="wobble()?.stone === stone.n && wobble()?.odd === false"
       >
@@ -394,6 +398,7 @@ export class GardenScene {
         selected,
         poked,
         step: step > 0 ? step : null,
+        wave: frame.ribbon.includes(n) ? frame.ribbon.indexOf(n) : null,
         mossy: (n * 7 + rowOf(n) * 3) % 4 === 0,
         asking: selected && !frame.typed,
         ring: selected ? points(stoneQuad(pose, n, w, h, STONE_HALF + 0.05)) : '',

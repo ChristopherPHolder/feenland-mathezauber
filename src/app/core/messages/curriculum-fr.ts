@@ -566,6 +566,13 @@ export const curriculumFr: CurriculumMessages = {
   garden8: 'Grandes découpes',
   garden8Help: 'Cinq à huit pierres et un seul nombre. Trois étoiles pour le maîtriser.',
   gardenWays: 'Les chemins de Momo',
+  gardenFamilies: 'Familles de nombres',
+  garden14: 'Tous avec 7 unités',
+  garden14Help:
+    'Allume une famille entière dans le tableau des cent : tous les nombres avec 7 unités ou avec 3 dizaines.',
+  garden15: 'Familles secrètes',
+  garden15Help:
+    'Chiffres pareils, dizaines et unités qui font 7 ensemble, tous les nombres entre 37 et 43 : quelles pierres conviennent ?',
   gardenWhole: 'Tout le jardin',
   garden9: 'Les chemins de Momo',
   garden9Help:
