@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Mountain Gondola',
@@ -791,7 +792,7 @@ const fr: Messages = {
   village12: 'le drapeau du sommet',
 };
 
-export const gondolaTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const gondolaTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function gondolaText(
   locale: Locale,

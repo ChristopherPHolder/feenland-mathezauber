@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Glass Workshop',
@@ -956,7 +957,7 @@ const fr: Messages = {
   demoLook: 'Tourne-la pour voir',
 };
 
-export const glassTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const glassTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function glassText(
   locale: Locale,

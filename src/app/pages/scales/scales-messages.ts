@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Giant’s Scales',
@@ -891,7 +892,7 @@ const fr: Messages = {
   theJuice: 'le jus de baies',
 };
 
-export const scalesTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const scalesTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function scalesText(
   locale: Locale,

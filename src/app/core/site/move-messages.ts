@@ -1,4 +1,5 @@
 import { Locale } from '../messages';
+import { french } from '../french';
 
 /** The words of the move from the old address to scoluna.com (issue #597). */
 const en = {
@@ -116,7 +117,7 @@ const fr: Record<MoveMessageKey, string> = {
   moveSafe: 'Rien n’est effacé à l’ancienne adresse.',
 };
 
-const translations: Record<Locale, Record<MoveMessageKey, string>> = { en, de, es, fr };
+const translations: Record<Locale, Record<MoveMessageKey, string>> = { en, de, es, fr: french(fr) };
 
 export function moveText(
   locale: Locale,

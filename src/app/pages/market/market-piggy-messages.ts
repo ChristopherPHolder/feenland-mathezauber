@@ -1,6 +1,7 @@
 import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { WishId } from './piggy-store';
+import { french } from '../../core/french';
 
 /** Words for the hero's piggy bank, kept apart from the market's own messages. */
 const en = {
@@ -295,7 +296,7 @@ const fr: Messages = {
   wishTheBike: 'le vélo',
 };
 
-export const piggyTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const piggyTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function piggyText(
   locale: Locale,

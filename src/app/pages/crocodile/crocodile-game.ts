@@ -48,6 +48,7 @@ import {
 } from './comparison';
 import { BUBBLE_PACES, BubblePace, readBubblePace, saveBubblePace } from './bubble-pace';
 import { CrocodileArt } from './crocodile-art';
+import { CrocodileDemo } from './crocodile-demo';
 import { crocodileText, CrocodileMessageKey } from './crocodile-messages';
 import {
   comboFor,
@@ -145,6 +146,7 @@ const OPERATORS = new Set(['+', '−', '×', '·', '÷', ':']);
     PaceChooser,
     GameHeader,
     CrocodileArt,
+    CrocodileDemo,
     PondScene,
     HatWardrobe,
     Heron,
@@ -444,6 +446,11 @@ export class CrocodileGame {
   protected helpKey(stage: number) {
     return `crocodile${stage}Help` as MessageKey;
   }
+  /** What this level is about; a school-book lesson has no level line, so the rule itself. */
+  protected readonly trick = computed(() => {
+    const stage = this.stage();
+    return stage ? this.i.t(this.helpKey(stage.stage)) : this.t('trickExample');
+  });
   /** Number tiles, round signs between them, and the small word in "½ of 16". */
   protected tokens(side: Side): readonly SideToken[] {
     return side.text.split(' ').map((text) => ({

@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 const en = {
   title: 'Unicorn Rainbow Race',
   intro: '{name} and friends gallop to the rainbow castle without stopping. Right answer = faster!',
@@ -488,7 +489,7 @@ const fr: Messages = {
   saveFailed:
     'Cette course n’a pas pu être enregistrée sur cet appareil, mais tu peux continuer à courir.',
 };
-export const raceTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const raceTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 export function raceText(
   locale: Locale,
   key: RaceMessageKey,

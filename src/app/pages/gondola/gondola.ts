@@ -266,6 +266,8 @@ export class Gondola {
   protected readonly tapCounts = computed(() =>
     Array.from({ length: this.shape().group }, (_, index) => index + 1),
   );
+  /** On a phone six or more tap buttons share two even rows, so each stays finger-sized. */
+  protected readonly tapRow = computed(() => Math.ceil(this.tapCounts().length / 2));
   protected readonly vipIndex = computed(() =>
     // The 3D queue crowns its last bunny; the row matches it.
     this.round().vipTurn === this.round().index ? this.shape().group - 1 : -1,

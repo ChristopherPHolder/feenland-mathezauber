@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 const en = {
   paceTitle: 'How fast does the heron fly?',
   paceHelp: 'No heron at all, or a greedy heron that swoops in for every snack? You choose!',
@@ -21,6 +22,9 @@ const en = {
   trick: 'The crocodile is always hungry. It opens its mouth toward the bigger number!',
   trickEqual: 'When both sides are the same, it is full and keeps its mouth closed.',
   trickExample: 'Here 8 is bigger than 3, so the crocodile eats the 8.',
+  trickTitle: 'Today’s trick',
+  demoReplay: 'Play the film again',
+  demoPause: 'Pause the film',
   start: 'Feed the crocodile',
   question: 'Which side does the crocodile eat?',
   computeFirst: 'Work out both sides first. Then feed the crocodile.',
@@ -134,6 +138,9 @@ const de: Messages = {
   trick: 'Das Krokodil hat immer Hunger. Es öffnet sein Maul zur größeren Zahl!',
   trickEqual: 'Sind beide Seiten gleich, ist es satt und hält das Maul geschlossen.',
   trickExample: 'Hier ist 8 größer als 3, also frisst das Krokodil die 8.',
+  trickTitle: 'Der Trick von heute',
+  demoReplay: 'Film noch einmal abspielen',
+  demoPause: 'Film anhalten',
   start: 'Krokodil füttern',
   question: 'Welche Seite frisst das Krokodil?',
   computeFirst: 'Rechne zuerst beide Seiten aus. Dann füttere das Krokodil.',
@@ -241,9 +248,12 @@ const es: Messages = {
 
   title: 'El cocodrilo hambriento',
   level: 'Nivel {n} de {total}',
-  trick: '¡El cocodrilo siempre tiene hambre. Abre la boca hacia el número más grande!',
+  trick: 'El cocodrilo siempre tiene hambre. ¡Abre la boca hacia el número más grande!',
   trickEqual: 'Si los dos lados son iguales, está lleno y mantiene la boca cerrada.',
   trickExample: 'Aquí 8 es más grande que 3, así que el cocodrilo se come el 8.',
+  trickTitle: 'El truco de hoy',
+  demoReplay: 'Ver la película otra vez',
+  demoPause: 'Pausar la película',
   start: 'Alimentar al cocodrilo',
   question: '¿Qué lado se come el cocodrilo?',
   computeFirst: 'Calcula primero los dos lados. Luego alimenta al cocodrilo.',
@@ -355,6 +365,9 @@ const fr: Messages = {
   trick: 'Le crocodile a toujours faim. Il ouvre la gueule vers le plus grand nombre !',
   trickEqual: 'Quand les deux côtés sont égaux, il est rassasié et garde la gueule fermée.',
   trickExample: 'Ici 8 est plus grand que 3, alors le crocodile mange le 8.',
+  trickTitle: 'L’astuce du jour',
+  demoReplay: 'Revoir le film',
+  demoPause: 'Mettre le film en pause',
   start: 'Nourrir le crocodile',
   question: 'Quel côté le crocodile mange-t-il ?',
   computeFirst: 'Calcule d’abord les deux côtés. Puis nourris le crocodile.',
@@ -443,7 +456,7 @@ const fr: Messages = {
   coachEqual: 'Les deux pareils ? Touche Kiki au milieu.',
   coachGo: 'Compris !',
 };
-export const crocodileTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const crocodileTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 export function crocodileText(
   locale: Locale,
   key: CrocodileMessageKey,

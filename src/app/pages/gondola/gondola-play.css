@@ -460,10 +460,10 @@ ui-number-pad.is-guided {
     padding-block: 6px;
   }
   .taps {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(30px, 1fr);
-    grid-template-columns: none;
-    gap: 4px;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+  .taps.is-many {
+    grid-template-columns: repeat(var(--half), minmax(44px, 1fr));
   }
   .tap-button,
   .trick {
@@ -489,10 +489,32 @@ ui-number-pad.is-guided {
   .cloud-meter {
     width: 44px;
   }
-  /* Up to nine tap buttons stay on one row. */
   .taps {
-    grid-template-columns: repeat(auto-fit, minmax(28px, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+  .taps.is-many {
+    grid-template-columns: repeat(var(--half), minmax(44px, 1fr));
+  }
+  .tap-button {
+    min-height: 44px;
+  }
+  /* The numbers say it alone; the words make room for their second row. */
+  .tap-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .question {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .turn-name {
+    flex-basis: 100%;
   }
   .cocoa-chip > span:not(.cloud-meter) {
     display: none;

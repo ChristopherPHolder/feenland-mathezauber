@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Mushroom Drums',
@@ -596,7 +597,7 @@ const fr: Messages = {
   tempoShort: '≈ {n} s',
 };
 
-export const drumTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const drumTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function drumText(
   locale: Locale,

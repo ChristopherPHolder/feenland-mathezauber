@@ -1,5 +1,6 @@
 import type { Locale } from '../messages';
 import type { SkillId } from './skills';
+import { french } from '../french';
 
 /** The skill report for grown-ups (issue #620): what a child can do, in plain words. */
 const en = {
@@ -236,7 +237,12 @@ const fr: Record<SkillMessageKey, string> = {
   skill_memory: 'Se souvenir des choses dans l’ordre',
 };
 
-const translations: Record<Locale, Record<SkillMessageKey, string>> = { en, de, es, fr };
+const translations: Record<Locale, Record<SkillMessageKey, string>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 
 export function skillText(
   locale: Locale,

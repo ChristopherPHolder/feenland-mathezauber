@@ -183,7 +183,7 @@ describe('the dragon hatchery', () => {
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('.intro button')!.click();
+    element.querySelector<HTMLButtonElement>('.intro .primary')!.click();
     fixture.detectChanges();
     expect(
       element.querySelector('app-egg-chip a[href="/hatchery"]')!.getAttribute('aria-label'),

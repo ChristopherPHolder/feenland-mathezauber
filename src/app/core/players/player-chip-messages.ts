@@ -1,4 +1,5 @@
 import { Locale } from '../messages';
+import { french } from '../french';
 
 /**
  * The header's player chip strings. They live apart from player-messages.ts because the app shell
@@ -20,11 +21,11 @@ export const PLAYER_CHIP_MESSAGES = {
     chipLabel: 'Juegas como {name}. Cambiar de personaje',
     chipTrial: 'Solo probando. Cambiar de personaje',
   },
-  fr: {
+  fr: french({
     trialBadge: 'Juste pour essayer',
     chipLabel: 'Tu joues avec {name}. Changer de personnage',
     chipTrial: 'Juste pour essayer. Changer de personnage',
-  },
+  }),
 } as const satisfies Record<Locale, Record<string, string>>;
 
 export type PlayerChipKey = keyof (typeof PLAYER_CHIP_MESSAGES)['en'];

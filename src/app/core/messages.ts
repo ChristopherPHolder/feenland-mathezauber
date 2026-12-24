@@ -6,6 +6,7 @@ import {
   schoolbookFr,
 } from './schoolbook/schoolbook-messages';
 import type { StepId } from './schoolbook/steps';
+import { french } from './french';
 export const en = {
   ...curriculumEn,
   ...schoolbookEn,
@@ -1211,7 +1212,7 @@ export const translations: Record<Locale, Messages> = {
     wallThreeStars: '¡Tres estrellas! ¡Un muro mágico perfecto!',
     loading: 'Cargando…',
   },
-  fr: {
+  fr: french({
     ...curriculumFr,
     ...schoolbookFr,
     crocodileChapter: 'Le crocodile affamé',
@@ -1612,5 +1613,5 @@ export const translations: Record<Locale, Messages> = {
     wallStarsHelp: 'Plus de gemmes, plus d’étoiles. Réessaie pour en avoir trois !',
     wallThreeStars: 'Trois étoiles ! Un mur magique parfait !',
     loading: 'Chargement…',
-  },
+  }),
 };
