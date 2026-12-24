@@ -20,7 +20,8 @@ import { rowOf, type BeadId } from './weaver-beads';
 import { weaverDemoText, type WeaverDemoKey } from './weaver-demo-text';
 import { slotsOf, stairsOf, type Progress, type WeaverFrame } from './weaver-frame';
 import { loomFor, placeRibbon, project } from './weaver-layout';
-import { clothRow, trayOf, type DemoKind, type Task } from './weaver-levels';
+import { type DemoKind } from './weaver-levels';
+import { clothRow, trayOf, type Task } from './weaver-tasks';
 import { WeaverScene } from './weaver-scene';
 
 /** One picture of a film: how far the ribbon is, and where the finger points. */

@@ -4,14 +4,8 @@ import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
 import { DEMO_TASKS, demoFrame, demoSteps, WeaverDemo } from './weaver-demo';
 import { weaverDemoText, weaverDemoTranslations, type WeaverDemoKey } from './weaver-demo-text';
-import {
-  answersOf,
-  judgePiece,
-  smallestPiece,
-  tilesAt,
-  trayOf,
-  type DemoKind,
-} from './weaver-levels';
+import { type DemoKind } from './weaver-levels';
+import { answersOf, judgePiece, smallestPiece, tilesAt, trayOf } from './weaver-tasks';
 
 const KINDS: readonly DemoKind[] = ['next', 'mend', 'piece', 'mirror', 'build', 'rule', 'place'];
 const LOCALES = ['en', 'de', 'es', 'fr'] as const;

@@ -5,18 +5,12 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
+import { recordedRounds } from '../../testing/recorded-rounds';
 import { Weaver } from './weaver';
 import { DEMO_TASKS } from './weaver-demo';
 import { CLASH_SECONDS, type WeaverFrame } from './weaver-frame';
-import {
-  answersOf,
-  ROUND_LENGTH,
-  tilesAt,
-  trayOf,
-  weaverStages,
-  windSeconds,
-  type Task,
-} from './weaver-levels';
+import { ROUND_LENGTH, weaverStages } from './weaver-levels';
+import { answersOf, tilesAt, trayOf, windSeconds, type Task } from './weaver-tasks';
 import { weaverTranslations } from './weaver-messages';
 import { WeaverScores } from './weaver-scores';
 import { WeaverSounds } from './weaver-sounds';
@@ -170,6 +164,7 @@ describe('the Pattern Weaver', () => {
   );
 
   it('brings a missed kind of turn back before the festival ribbon, and it wins the star back', () => {
+    const rounds = recordedRounds();
     const fixture = setup('weaver-1');
     start(fixture);
     slip(fixture);
@@ -185,6 +180,10 @@ describe('the Pattern Weaver', () => {
     goOn(fixture);
     expect(round(fixture).complete).toBe(true);
     expect(round(fixture).results.filter((first) => first)).toHaveLength(ROUND_LENGTH);
+    // The stars let the second chance count; the history keeps the seven turns of the round.
+    expect(rounds()).toEqual([
+      { levelId: 'weaver-1', stars: 3, correct: ROUND_LENGTH - 1, mistakes: 1 },
+    ]);
     expect(el(fixture).querySelectorAll('.star.earned')).toHaveLength(3);
   });
 

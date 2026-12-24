@@ -29,7 +29,7 @@ import { saved } from '../../core/saved';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
@@ -51,6 +51,7 @@ import {
 import { GUIDE_KEY, GUIDED_RIBBONS, IDLE_GUIDE } from './weaver-guide';
 import { WeaverHall } from './weaver-hall';
 import { loomFor, placeRibbon, placeStairs, project, tallestStep } from './weaver-layout';
+import { TOTAL_STAGES, weaverPosition, weaverStage, weaverStages } from './weaver-levels';
 import {
   Answer,
   answersOf,
@@ -66,17 +67,13 @@ import {
   slipOf,
   Task,
   tilesAt,
-  TOTAL_STAGES,
   trayOf,
   weavePoints,
   WEAVER_PACES,
   WeaverPace,
-  weaverPosition,
-  weaverStage,
-  weaverStages,
   windSeconds,
   withComeback,
-} from './weaver-levels';
+} from './weaver-tasks';
 import { WeaverMessageKey, weaverText } from './weaver-messages';
 import { WeaverScene } from './weaver-scene';
 import { WeaverScores } from './weaver-scores';
@@ -124,7 +121,7 @@ interface Round {
   /** Bonus threads kept. */
   readonly threads: number;
   readonly complete: boolean;
-  /** Counters for the scene and the skill record. */
+  /** Counters for the scene. */
   readonly misses: number;
   readonly songs: number;
 }
@@ -259,11 +256,16 @@ export class Weaver {
     () => this.round().results.filter((first) => first).length,
   );
   protected readonly stars = computed(() => roundStars(this.firstTries()));
+  /** For the play history: the round's own turns; a second chance does not count again. */
+  private readonly counts = computed(() => {
+    const { results, comebackOf } = this.round();
+    const own = results.filter((_, index) => comebackOf[index] === null);
+    return roundCounts(own.filter(Boolean).length, own.length);
+  });
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
-    correct: this.round().results.length,
-    mistakes: this.round().misses,
+    ...this.counts(),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);

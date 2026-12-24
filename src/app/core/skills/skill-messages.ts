@@ -56,6 +56,7 @@ const en = {
   skill_weight: 'Weighing and pouring',
   skill_fractions: 'Fractions',
   skill_data: 'Tallies and charts',
+  skill_patterns: 'Seeing the rule of a pattern',
   skill_shapes: 'Shapes and mirrors',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
@@ -115,6 +116,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_weight: 'Wiegen und abmessen',
   skill_fractions: 'Brüche',
   skill_data: 'Strichlisten und Diagramme',
+  skill_patterns: 'Regeln in Mustern erkennen',
   skill_shapes: 'Formen und Spiegeln',
 };
 
@@ -172,6 +174,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_weight: 'Pesar y medir líquidos',
   skill_fractions: 'Fracciones',
   skill_data: 'Recuentos y gráficos',
+  skill_patterns: 'Reconocer la regla de un patrón',
   skill_shapes: 'Figuras y simetría',
 };
 
@@ -229,6 +232,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_weight: 'Peser et verser',
   skill_fractions: 'Fractions',
   skill_data: 'Bâtons et diagrammes',
+  skill_patterns: 'Trouver la règle d’un motif',
   skill_shapes: 'Formes et symétrie',
 };
 

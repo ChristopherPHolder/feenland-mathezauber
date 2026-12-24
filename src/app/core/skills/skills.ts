@@ -27,6 +27,7 @@ export const SKILL_IDS = [
   'weight',
   'fractions',
   'data',
+  'patterns',
   'shapes',
 ] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
@@ -40,6 +41,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'skip-counting': 'steps',
   subitizing: 'amounts',
   data: 'data',
+  patterns: 'patterns',
   'times-tables': 'times',
   'number-line': 'order',
   'hundred-square': 'order',

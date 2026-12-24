@@ -9,7 +9,7 @@ import {
   type Answer,
   type Task,
   type TaskKind,
-} from './weaver-levels';
+} from './weaver-tasks';
 
 /** One peg of the ribbon: a bead, a number bead, or nothing yet. */
 export interface SlotView {

@@ -3,7 +3,7 @@ import { LocaleService } from '../../core/locale';
 import { DragToZone } from '../../shared/drag-to-zone';
 import { WeaverBead } from './weaver-bead';
 import type { BeadId } from './weaver-beads';
-import type { Answer } from './weaver-levels';
+import type { Answer } from './weaver-tasks';
 import { weaverText, type WeaverMessageKey } from './weaver-messages';
 
 /**

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { DEMO_TASKS, demoFrame, demoSteps } from './weaver-demo';
 import { allThreaded, clothOf, slotsOf, stairsOf, type Progress } from './weaver-frame';
 import { frameRects, loomFor, placeRibbon, placeStairs, tallestStep } from './weaver-layout';
-import { answersOf, type Task } from './weaver-levels';
+import { answersOf, type Task } from './weaver-tasks';
 import { drawing, WeaverScene } from './weaver-scene';
 
 const progress = (more: Partial<Progress> = {}): Progress => ({

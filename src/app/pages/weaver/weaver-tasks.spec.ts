@@ -1,28 +1,27 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { seeded } from '../../core/random';
 import { BEADS, isRow, type BeadId } from './weaver-beads';
+import { ROUND_LENGTH, weaverStage, weaverStages } from './weaver-levels';
 import {
   answersOf,
   clashes,
   clothRow,
   createRound,
   judgePiece,
+  makeTask,
   MAX_COMEBACKS,
   MAX_PIECE,
   RIBBON,
-  ROUND_LENGTH,
   roundStars,
   slipOf,
   taskKey,
   trayOf,
   weavePoints,
-  weaverStage,
-  weaverStages,
   windSeconds,
   withComeback,
   type RoundPlan,
   type Task,
-} from './weaver-levels';
+} from './weaver-tasks';
 
 const SEEDS = 250;
 
@@ -184,6 +183,15 @@ describe('weaver tasks', () => {
         return wrongCopies >= 2 && copies >= 1 ? null : 'a copy is right too';
       }),
     ).toEqual([]);
+  });
+
+  it('miss beads on both sides when the level says so', () => {
+    const recipe = { kind: 'mirror', half: 3, sides: 'both' } as const;
+    for (let seed = 1; seed <= 500; seed++) {
+      const task = makeTask(recipe, seeded(seed));
+      if (task.kind !== 'mirror') throw new Error('not a border');
+      expect(new Set(task.blanks.map((slot) => slot < 3)).size, `seed ${seed}`).toBe(2);
+    }
   });
 
   it('have number ribbons with one rule, within 100, and no other rule on offer', () => {

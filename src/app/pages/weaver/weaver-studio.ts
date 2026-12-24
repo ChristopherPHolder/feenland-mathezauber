@@ -16,7 +16,7 @@ import { WeaverBead } from './weaver-bead';
 import { BEAD_IDS, CLOTHS, type BeadId } from './weaver-beads';
 import { STAMP_SECONDS, type WeaverFrame } from './weaver-frame';
 import { designBeads } from './weaver-hall';
-import { RIBBON } from './weaver-levels';
+import { RIBBON } from './weaver-tasks';
 import { weaverText, type WeaverMessageKey } from './weaver-messages';
 import { WeaverScene } from './weaver-scene';
 import { MAX_DESIGN, WeaverScores } from './weaver-scores';

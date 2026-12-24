@@ -8,7 +8,7 @@
  * phone, a tablet upright) weaves its ribbon in two bands, a wide one in one.
  */
 
-import type { TaskKind } from './weaver-levels';
+import type { TaskKind } from './weaver-tasks';
 
 export const CAMERA = { fov: 20, tilt: 6 } as const;
 /** The size the scene is laid out for before it has been measured (and in tests). */
