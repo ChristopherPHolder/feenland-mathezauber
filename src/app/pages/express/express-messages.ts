@@ -213,7 +213,7 @@ const de: Messages = {
   trickTitle: 'Die Reise von heute',
   tip1: 'Die Lok ist vorne. Der erste Wagen hängt gleich dahinter.',
   tip2: '„Direkt hinter“ heißt: Niemand ist dazwischen. „Irgendwo hinter“ kann auch weiter hinten sein.',
-  tip3: '„Zwischen“ heißt: auf jeder Seite einer. Sie müssen nicht direkt nebeneinander sitzen.',
+  tip3: '„Zwischen“ heißt: auf jeder Seite einer. Direkt daneben müssen die beiden nicht sitzen.',
   tip4: 'Ein Hinweis mit „nicht“ streicht einen Platz. Merk ihn dir mit dem Stift!',
   tip5: 'Such einen Hinweis, bei dem nur ein Platz passt. Fang dort an.',
   tip6: 'Die Tiere sitzen im Wagen, das Gepäck kommt aufs Dach.',
