@@ -13,6 +13,7 @@ import { fewestWeights } from './scales-math';
 import { scalesTranslations } from './scales-messages';
 import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -327,6 +328,7 @@ describe('The Giant’s Scales', () => {
   });
 
   it('cooks a whole round, puts the dish on the feast table and warms the egg', () => {
+    const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
@@ -346,6 +348,7 @@ describe('The Giant’s Scales', () => {
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
     expect(warm).toHaveBeenCalledExactlyOnceWith(15);
     expect(TestBed.inject(ScalesScores).table()[4]).toBe(true);
+    expect(rounds()).toEqual([{ levelId: 'scales-5', stars: 3, correct: 7, mistakes: 0 }]);
     expect(page.querySelector('.dish-line')!.textContent).toContain(en.dish5);
     // A hearty streak and the feast turn the band up; the end is the three-star fanfare.
     expect(intensity).toHaveBeenCalledWith(2);
@@ -357,6 +360,7 @@ describe('The Giant’s Scales', () => {
   });
 
   it('brings a missed line back with new numbers before the feast, without costing a star', () => {
+    const rounds = recordedRounds();
     const fixture = setup('scales-3');
     start(fixture);
     useTask(fixture, pumpkin);
@@ -385,6 +389,7 @@ describe('The Giant’s Scales', () => {
     expect(page.querySelectorAll('.recipe-lines .again-mark')).toHaveLength(1);
     // Six of the seven recipe lines right first time: the comeback line is practice, not a star.
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
+    expect(rounds()).toEqual([{ levelId: 'scales-3', stars: 3, correct: 6, mistakes: 1 }]);
   });
 
   it('adds a "same on both sides" line after two "=" slips', () => {

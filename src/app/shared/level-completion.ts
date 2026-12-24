@@ -2,13 +2,25 @@ import { inject, Signal, signal } from '@angular/core';
 import { PlayHistory } from '../core/accounts/play-history';
 import { CompletionService } from '../core/completion';
 
-/** How a finished round went: the stars it earned and whether that masters the level. */
+/** How a finished round went: the stars it earned, its answers and whether it masters the level. */
 export interface RoundOutcome {
   readonly stars: number;
   readonly mastered: boolean;
-  /** Answers right and wrong this round, for a linked player's play history, when the game counts them. */
-  readonly correct?: number;
-  readonly mistakes?: number;
+  /** Tasks right on the first try. */
+  readonly correct: number;
+  /** Tasks that needed another try: each counts once, however many wrong taps it took. */
+  readonly mistakes: number;
+}
+
+/**
+ * The right and wrong tasks of a round from its first tries. `total` leaves out the tasks that
+ * came back for another go where the round's stars leave them out too.
+ */
+export function roundCounts(
+  firstTries: number,
+  total: number,
+): Pick<RoundOutcome, 'correct' | 'mistakes'> {
+  return { correct: firstTries, mistakes: Math.max(0, total - firstTries) };
 }
 
 /**
@@ -20,6 +32,11 @@ export interface LevelCompletion {
   readonly saveFailed: Signal<boolean>;
   /** Records the finished round. Returns false, and sets `saveFailed`, when it was not saved. */
   record(): boolean;
+  /**
+   * Adds the round to the play history only: a round that finishes no level, such as a castle
+   * wave or a lost duel, is practice too.
+   */
+  recordPlay(): void;
   /** A new round starts: forget the last save failure and start the round's clock. */
   reset(): void;
 }
@@ -32,6 +49,7 @@ export interface LevelCompletion {
  * private readonly levelCompletion = levelCompletion(this.levelId, () => ({
  *   stars: this.stars(),
  *   mastered: isMastered(this.stage(), this.stars()),
+ *   ...roundCounts(this.round().firstTries, ROUND_LENGTH),
  * }));
  * ```
  */
@@ -44,21 +62,24 @@ export function levelCompletion(
   const saveFailed = signal(false);
   let startedAt = Date.now();
 
-  const record = () => {
-    const { stars, mastered, correct, mistakes } = outcome();
-    const id = levelId();
-    const saved = completion.finish({ levelId: id, completed: true, mastered, stars });
-    saveFailed.set(!saved);
-    // A linked player's play history (docs/architecture/accounts.md); guests keep none.
+  const recordPlay = () => {
+    const { stars, correct, mistakes } = outcome();
     const endedAt = Date.now();
-    history.record({ levelId: id, stars, startedAt, endedAt, correct, mistakes });
+    history.record({ levelId: levelId(), stars, startedAt, endedAt, correct, mistakes });
     startedAt = endedAt;
+  };
+  const record = () => {
+    const { stars, mastered } = outcome();
+    const saved = completion.finish({ levelId: levelId(), completed: true, mastered, stars });
+    saveFailed.set(!saved);
+    recordPlay();
     return saved;
   };
 
   return {
     saveFailed: saveFailed.asReadonly(),
     record,
+    recordPlay,
     reset: () => {
       saveFailed.set(false);
       startedAt = Date.now();

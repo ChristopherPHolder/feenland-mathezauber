@@ -19,6 +19,7 @@ import { bridgeTranslations } from './bridge-messages';
 import { BridgeRuler } from './bridge-ruler';
 import { BridgeScores } from './bridge-scores';
 import { BridgeSounds } from './bridge-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -441,6 +442,7 @@ describe('Beaver Bridge', () => {
   });
 
   it('mends a whole bridge, lights the lantern and shows the winnings', () => {
+    const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('bridge-5');
@@ -464,6 +466,7 @@ describe('Beaver Bridge', () => {
     expect(page.querySelectorAll('.gap-lines .tick.first')).toHaveLength(7);
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
     expect(TestBed.inject(BridgeScores).lit()[4]).toBe(true);
+    expect(rounds()).toEqual([{ levelId: 'bridge-5', stars: 3, correct: 7, mistakes: 0 }]);
     expect(page.querySelector('.lantern-line')!.textContent).toContain(en.lanternAdded);
     expect(page.querySelector('app-level-winnings')).not.toBeNull();
     expect(page.querySelector('.new-best')).not.toBeNull();

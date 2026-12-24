@@ -456,6 +456,15 @@ export function duelStars(state: Duel): number {
   return 1;
 }
 
+/**
+ * Sums right on the first try and sums that were missed. A missed sum still open when the duel
+ * ends counts as missed; one nobody answered counts as nothing.
+ */
+export function duelCounts(state: Duel): { readonly correct: number; readonly mistakes: number } {
+  const open = state.struck.length ? 1 : 0;
+  return { correct: state.answered + open - state.mistakes, mistakes: state.mistakes };
+}
+
 /** Points a won duel scores: a win, every critical hit and, when the sprite zaps, each heart kept. */
 export const POINTS = { win: 100, critical: 10, heart: 25, rematch: 50 } as const;
 

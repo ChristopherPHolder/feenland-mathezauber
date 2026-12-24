@@ -28,7 +28,7 @@ import { playableLessons } from '../../core/schoolbook/schoolbook';
 import { lessonById } from '../../core/schoolbook/syllabus';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, LevelRow, PaceChooser } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
@@ -214,7 +214,12 @@ export class CrocodileGame {
   protected readonly secondsLeft = signal(0);
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const mistakes = this.round().mistakes;
-    return { stars: roundStars(mistakes), mastered: isMastered(mistakes) };
+    const snacks = this.round().questions.length;
+    return {
+      stars: roundStars(mistakes),
+      mastered: isMastered(mistakes),
+      ...roundCounts(snacks - mistakes, snacks),
+    };
   });
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly wrongPick = signal<Comparison | null>(null);

@@ -1,6 +1,7 @@
 import {
   advance,
   Battle,
+  battleCounts,
   cast,
   freshBattle,
   resolveSpell,
@@ -192,5 +193,16 @@ describe('missed facts come back', () => {
       state = answer(state, question!.answer);
     }
     expect(state.wave.encounters.filter((e) => e.encore)).toHaveLength(3);
+    // Five facts were asked; the three encores are facts already counted.
+    expect(state.clean.length).toBe(8);
+    expect(battleCounts(state)).toEqual({ correct: 0, mistakes: 5 });
+  });
+  it('counts a fact missed several times once, and the one that lost the battle', () => {
+    let state = answer(practice(), 24);
+    expect(battleCounts(state)).toEqual({ correct: 1, mistakes: 0 });
+    state = answer(answer(answer(state, 31), 33), 32);
+    expect(battleCounts(state)).toEqual({ correct: 1, mistakes: 1 });
+    while (state.phase !== 'lost') state = timeOut(advance(state));
+    expect(battleCounts(state)).toEqual({ correct: 1, mistakes: 2 });
   });
 });

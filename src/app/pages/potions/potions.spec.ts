@@ -11,6 +11,7 @@ import { hourglassSeconds, PotionOp, PotionPuzzle, potionStages, solve } from '.
 import { PotionScores } from './potion-scores';
 import { PotionSounds } from './potion-sounds';
 import { Potions } from './potions';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -132,6 +133,7 @@ describe('the potion cauldron', () => {
   it.each(potionStages)(
     'brews six solvable potions and records three stars in level $stage',
     (stage) => {
+      const rounds = recordedRounds();
       const fixture = setup(`potion-${stage.stage}`);
       expect(element(fixture).textContent).toContain(en[stage.trick]);
       expect(element(fixture).textContent).toContain(`Level ${stage.stage} of 8`);
@@ -155,6 +157,9 @@ describe('the potion cauldron', () => {
       const progress = TestBed.inject(ProgressService).progress();
       expect(progress.stars?.[`potion-${stage.stage}`]).toBe(3);
       expect(progress.mastered).toContain(`potion-${stage.stage}`);
+      expect(rounds()).toEqual([
+        { levelId: `potion-${stage.stage}`, stars: 3, correct: 6, mistakes: 0 },
+      ]);
       expect(TestBed.inject(PotionScores).best()[`potion-${stage.stage}`]).toBeGreaterThan(0);
     },
   );
@@ -240,6 +245,7 @@ describe('the potion cauldron', () => {
   });
 
   it('brings a fizzled potion back before the big cauldron, and a clean brew wins a star back', () => {
+    const rounds = recordedRounds();
     const fixture = setup('potion-1');
     start(fixture);
     usePotion(fixture, [9, 4], 5);
@@ -279,6 +285,8 @@ describe('the potion cauldron', () => {
     next();
     expect(element(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
     expect(element(fixture).textContent).toContain('18 potion stars');
+    // The star came back, but the history keeps the potion that fizzled.
+    expect(rounds()).toEqual([{ levelId: 'potion-1', stars: 3, correct: 5, mistakes: 1 }]);
   });
 
   it('fizzes a wrong potion, pours it back, and whispers the trick after two fizzes', () => {

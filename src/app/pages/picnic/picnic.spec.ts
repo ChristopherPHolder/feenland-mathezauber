@@ -11,6 +11,7 @@ import { fractionWords, picnicTranslations } from './picnic-messages';
 import { PicnicSounds } from './picnic-sounds';
 import { segments } from './picnic';
 import { startTask, TaskState } from './picnic-task';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -248,6 +249,7 @@ describe('Picnic', () => {
   });
 
   it('turns the music up for a golden streak and ends with the fanfare for the stars', async () => {
+    const rounds = recordedRounds();
     vi.useFakeTimers();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
@@ -275,6 +277,7 @@ describe('Picnic', () => {
     expect(sounds).toHaveBeenCalledWith('cake');
     expect(win).toHaveBeenCalledOnce();
     expect(win).toHaveBeenCalledWith(3);
+    expect(rounds()).toEqual([{ levelId: 'picnic-1', stars: 3, correct: 7, mistakes: 0 }]);
   });
 
   it('opens the film from ? and holds the ants while it is open', async () => {

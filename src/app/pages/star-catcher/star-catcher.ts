@@ -19,7 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
@@ -227,6 +227,7 @@ export class StarCatcher {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stars()),
+    ...roundCounts(this.round().firstTries, this.round().items.length),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];

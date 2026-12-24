@@ -12,6 +12,7 @@ import { Task } from './glass-levels';
 import { glassTranslations } from './glass-messages';
 import { GlassScores } from './glass-scores';
 import { cubeCount, parseTower, turnPose } from './glass-shapes';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -365,6 +366,7 @@ describe('the glass workshop', () => {
   });
 
   it('finishes the commission with stars, a note and a showpiece for the gallery', () => {
+    const rounds = recordedRounds();
     const fixture = setup('glass-9');
     const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
@@ -380,6 +382,7 @@ describe('the glass workshop', () => {
     expect(el(fixture).querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
     expect(win).toHaveBeenCalledWith(3);
     expect(TestBed.inject(ProgressService).progress().mastered).toContain('glass-9');
+    expect(rounds()).toEqual([{ levelId: 'glass-9', stars: 3, correct: 2, mistakes: 0 }]);
     expect(
       TestBed.inject(GlassScores)
         .gallery()

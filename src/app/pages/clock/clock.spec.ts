@@ -10,6 +10,7 @@ import { ClockItem, startDial, timeChoices, turnCandleSeconds } from './clock-le
 import { clockTranslations } from './clock-messages';
 import { ClockScores } from './clock-scores';
 import { at, digital, minuteOf, wrapDial } from './clock-time';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = clockTranslations.en;
 
@@ -345,6 +346,7 @@ describe('the clock tower', () => {
   });
 
   it('turns on Golden Hour after three first tries and doubles the midnight bell', () => {
+    const rounds = recordedRounds();
     const fixture = setup('clock-1');
     const intensity = vi.spyOn(music(fixture), 'intensity');
     const win = vi.spyOn(music(fixture), 'win');
@@ -378,6 +380,7 @@ describe('the clock tower', () => {
     expect(text).toContain(en.perfectRound);
     expect(text).toContain(en.plannerTitle);
     expect(element(fixture).querySelectorAll('.planner li')).toHaveLength(9);
+    expect(rounds()).toEqual([{ levelId: 'clock-1', stars: 3, correct: 9, mistakes: 0 }]);
     expect(TestBed.inject(ClockScores).best()['clock-1']).toBeGreaterThan(0);
     expect(win).toHaveBeenCalledWith(3);
   });

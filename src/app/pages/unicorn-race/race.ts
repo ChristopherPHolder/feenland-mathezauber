@@ -81,6 +81,8 @@ export interface RaceState {
   readonly streak: number;
   readonly correct: number;
   readonly mistakes: number;
+  /** Sums that needed another try, each once however many wrong taps it took. */
+  readonly slips: number;
   /** The sum on screen has already been missed once; it is answered until it is right. */
   readonly slipped: boolean;
   readonly sparkles: number;
@@ -202,6 +204,7 @@ export function createRace(
     streak: 0,
     correct: 0,
     mistakes: 0,
+    slips: 0,
     slipped: false,
     sparkles: 0,
     done: false,
@@ -321,10 +324,15 @@ export function answer(state: RaceState, correct: boolean): RaceState {
     sinceAnswerMs: 0,
     correct: state.correct + (correct ? 1 : 0),
     mistakes: state.mistakes + (correct ? 0 : 1),
+    slips: state.slips + (correct || state.slipped ? 0 : 1),
     slipped: !correct,
     sparkles: state.sparkles + (correct ? (rainbow ? SPARKLES_RAINBOW : SPARKLES_PER_ANSWER) : 0),
     stumbleMs: correct ? state.stumbleMs : STUMBLE_MS,
   };
+}
+/** Sums right on the first try, for the play history; a missed sum still open is no right one. */
+export function firstTries(state: RaceState): number {
+  return state.correct - (state.slips - (state.slipped ? 1 : 0));
 }
 export function isRainbow(state: RaceState): boolean {
   return state.streak >= RAINBOW_STREAK;

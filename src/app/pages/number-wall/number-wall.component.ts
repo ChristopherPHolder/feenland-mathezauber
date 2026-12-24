@@ -15,6 +15,7 @@ import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { BookTrail } from '../../core/schoolbook/book-trail';
 import { GameHeader } from '../../shared/game-header';
 import {
@@ -136,6 +137,23 @@ export class NumberWallComponent {
   private readonly audio = inject(GameAudio);
   private readonly progress = inject(ProgressService);
   private readonly analytics = inject(UsageAnalytics);
+  /** The walls keep their own progress (`finishWorld`), so a world only goes into the history. */
+  private readonly levelCompletion = levelCompletion(
+    () => 'number-wall',
+    () => {
+      const tries = [...this.brickTries.values()];
+      return {
+        stars: this.rating(),
+        mastered: false,
+        ...roundCounts(tries.filter(Boolean).length, tries.length),
+      };
+    },
+  );
+  /**
+   * Whether each brick of the run was right on the first try, by wall and place. A wall the troll
+   * knocked down keeps its first answers when it is rebuilt, and the fix-up wall is left out.
+   */
+  private readonly brickTries = new Map<string, boolean>();
   private readonly document = inject(DOCUMENT);
   protected readonly levels = levels;
   protected readonly paces = paces;
@@ -433,6 +451,8 @@ export class NumberWallComponent {
     this.hearts.set(MAX_HEARTS);
     this.knockedDown.set(0);
     this.wallMissCounts.set([]);
+    this.brickTries.clear();
+    this.levelCompletion.reset();
     this.phase.set('playing');
     // The first wall of a find-where-to-start level opens with the film, once per device.
     this.coaching.set(this.findsStart() && !this.startDemoSeen());
@@ -580,6 +600,7 @@ export class NumberWallComponent {
       return;
     }
     this.audio.effect('wrong');
+    this.rememberTry(brick, false);
     this.missCount.update((count) => count + 1);
     this.misses.update((count) => count + 1);
     this.brickMissed = true;
@@ -614,8 +635,14 @@ export class NumberWallComponent {
     });
     this.audio.effect('cast');
   }
+  /** The first answer to a brick stands, whatever comes after it. */
+  private rememberTry(brick: BrickId, right: boolean) {
+    const key = `${this.wallIndex()}:${brick.row}:${brick.col}`;
+    if (!this.fixingUp() && !this.brickTries.has(key)) this.brickTries.set(key, right);
+  }
   private place(brick: BrickId, value: number, firstTry: boolean) {
     const wall = this.wall()!;
+    this.rememberTry(brick, firstTry);
     this.filled.update((filled) => [...filled, brick]);
     this.justFilled.set(brick);
     this.placedCount.update((count) => count + 1);
@@ -682,6 +709,7 @@ export class NumberWallComponent {
     // The walls record progress themselves, not through CompletionService: tell the statistics
     // the round ended, with this world's own rating.
     this.analytics.roundFinished('number-wall', rating, starred === levels.length);
+    this.levelCompletion.recordPlay();
     this.trollProgress.set(undefined);
     this.phase.set('summary');
     this.audio.finish(rating);

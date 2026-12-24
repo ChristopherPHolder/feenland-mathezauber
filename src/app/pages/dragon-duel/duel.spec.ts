@@ -6,6 +6,7 @@ import {
   COMEBACK_AFTER,
   damageFor,
   Duel,
+  duelCounts,
   duelLevels,
   duelPoints,
   duelSprite,
@@ -294,8 +295,12 @@ describe('dragon duels', () => {
     expect(answer(missed, wrong(duel), 1, 'off')).toBe(missed);
     const again = answer(missed, wrong(duel, 1), 1, 'off');
     expect(again.mistakes).toBe(1);
+    expect(duelCounts(again)).toEqual({ correct: 0, mistakes: 1 });
     const right = answer(again, duel.question.answer, 1, 'off');
     expect(right.lastHit).toMatchObject({ damage: 1, critical: false, weakSpot: false });
+    expect(duelCounts(right)).toEqual({ correct: 0, mistakes: 1 });
+    const next = answer(right, right.question.answer, 1, 'off');
+    expect(duelCounts(next)).toEqual({ correct: 1, mistakes: 1 });
   });
 
   it('charges while the child thinks and zaps a heart at full charge', () => {
