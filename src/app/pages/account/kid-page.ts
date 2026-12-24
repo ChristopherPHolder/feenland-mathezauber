@@ -10,9 +10,9 @@ import { GrownUpApi, type KidChange, type PairingCode } from '../../core/account
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { avatarLook } from '../../core/players/player-colours';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage, shortDate, shortTime } from './account-text';
-import { ConfirmDialog } from './confirm-dialog';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { FreshPatterns } from './fresh-patterns';
 import { emptyKidForm, KidFields, kidSchema, type KidForm, toKidFields } from './kid-fields';
 import { PatternPicture } from './pattern-picture';

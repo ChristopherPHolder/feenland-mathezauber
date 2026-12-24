@@ -538,6 +538,9 @@ app-wall-reward {
   .play-area {
     grid-template-rows: minmax(0, 1fr);
   }
+  .scene {
+    min-height: 0;
+  }
   .hud {
     padding-block: 4px;
   }
@@ -545,5 +548,15 @@ app-wall-reward {
   .pad {
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: minmax(48px, 1fr);
+  }
+}
+/* A small phone, or one with the browser's bars open: the castle gives way to the keypad. */
+@media (max-height: 700px) and (max-width: 480px) {
+  .play-area {
+    grid-template-rows: minmax(150px, 1fr) auto;
+    gap: 8px;
+  }
+  .scene {
+    min-height: 150px;
   }
 }

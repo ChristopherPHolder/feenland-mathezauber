@@ -145,6 +145,18 @@ export interface Flight {
   readonly landing: Landing;
 }
 
+/** Where the cards laid so far lead: the fields on the way, and how the dragon would stand. */
+export interface WaySoFar {
+  readonly fields: readonly Field[];
+  readonly pose: Pose;
+}
+export function waySoFar(village: Village, start: Pose, route: readonly Token[]): WaySoFar | null {
+  if (!route.length) return null;
+  const { steps, end } = fly(village, start, route, start);
+  const moves = steps.filter(({ kind }) => kind === 'ahead' || kind === 'blown');
+  return { fields: [start, ...moves.map(({ pose }) => pose)], pose: end };
+}
+
 /** Flies exactly what was laid. */
 export function fly(
   village: Village,

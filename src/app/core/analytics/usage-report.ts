@@ -11,7 +11,8 @@ export interface CampaignStats extends CampaignTags {
  * Worker builds it from the anonymous usage events (docs/analytics.md) and the accounts
  * database's counts; the dashboard at `/admin/usage` and `vp run stats` both read it.
  *
- * Every number counts visits (one open tab), never people: nothing recognises a returning child.
+ * Almost every number counts visits (one open tab), not people. Only `UsageDay.visitors` counts
+ * devices, each once a day; nothing recognises a child who comes back on another day.
  * Days are calendar days in {@link USAGE_TIME_ZONE}.
  */
 
@@ -45,11 +46,16 @@ export interface UsageTotals {
   readonly playMinutes: number;
 }
 
+/** The first whole day whose unique visitors were counted. */
+export const VISITORS_SINCE = '2026-12-25';
+
 export interface UsageDay extends UsageTotals {
   /** `YYYY-MM-DD` in the report's time zone. */
   readonly date: string;
   /** 0 Monday … 6 Sunday. */
   readonly weekday: number;
+  /** Different devices that day, estimated; null before {@link VISITORS_SINCE}. */
+  readonly visitors: number | null;
 }
 
 export interface UsageGame {
@@ -122,6 +128,8 @@ export interface UsageAccounts {
   /** Rounds that signed-in kids' devices synced in the period. */
   readonly syncedRounds: number;
   readonly syncedPlayers: number;
+  /** Signed-in players who finished a round, per day of the period: exact, each once a day. */
+  readonly playersDaily: readonly number[];
   /** Grown-up sign-ups per day of the period, same order as `UsageReport.daily`. */
   readonly signUpsDaily: readonly number[];
 }

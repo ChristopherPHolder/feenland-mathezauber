@@ -413,7 +413,7 @@ ui-number-pad.is-guided {
   }
   .controls {
     gap: 6px;
-    padding: 10px 12px;
+    padding: 7px 12px;
   }
   .turn-name,
   .split-help,
@@ -422,8 +422,7 @@ ui-number-pad.is-guided {
   }
   .question {
     display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 0 10px;
   }
   .sum {
@@ -432,6 +431,7 @@ ui-number-pad.is-guided {
   .status {
     min-height: 0;
     font-size: 15px;
+    line-height: 1.25;
   }
   /* The long "what stands where" sentence is for screen readers here; the scene shows it. */
   .status.is-scene {
@@ -468,6 +468,62 @@ ui-number-pad.is-guided {
   .tap-button,
   .trick {
     min-height: 44px;
+  }
+  /* The step stands beside the sum, and the express button beside the big one, so every number
+     to tap is in view without scrolling. */
+  .step {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .split-zone:has(> .hop):has(> .tricks) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > * {
+      grid-column: 1 / -1;
+    }
+    > .hop {
+      grid-area: 2 / 1;
+    }
+    > .tricks {
+      grid-area: 2 / 2;
+    }
+  }
+  .hop,
+  .trick {
+    padding-inline: 8px;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  /* Three extra buttons: "show the bunnies" stands beside the cherry, for its sentence. */
+  .split-zone:has(.trick:nth-child(3)) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    > .taps {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    > .tricks {
+      display: contents;
+    }
+    .show {
+      grid-area: 1 / 2;
+      align-self: center;
+    }
+    .cherry-row p {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+  .cherry-row app-gondola-cherry {
+    flex-basis: 72px;
+  }
+  .cherry-row p {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .answer-zone .use-cabins {
+    min-height: 40px;
   }
   .sum {
     font-size: 26px;

@@ -15,6 +15,7 @@ import { MotionPreference } from '../motion';
 import { PlaytestStore } from '../playtest-store';
 import { saved } from '../saved';
 import {
+  anonymousPage,
   campaignTags,
   USAGE_DEVICES,
   USAGE_ENDPOINT,
@@ -363,7 +364,7 @@ export class UsageAnalytics {
   }
 
   private path(url: string): string {
-    return (url.split(/[?#]/)[0] || '/').toLowerCase();
+    return anonymousPage((url.split(/[?#]/)[0] || '/').toLowerCase());
   }
 
   /** The site a visit came from, by domain only, when it is another site. */

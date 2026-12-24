@@ -131,6 +131,9 @@ describe('the glass workshop', () => {
     const fixture = setup('glass-1');
     start(fixture);
     useTasks(fixture, [butterfly, butterfly]);
+    const guide = () => el(fixture).querySelector('.play-area')!.getAttribute('data-guide');
+    // First the panes glow; the button only once there is glass to fire.
+    expect(guide()).toBe('paint');
     const { w, cells } = FIRST_WINDOWS[0];
     for (const button of el(fixture).querySelectorAll<HTMLButtonElement>('button.cell')) {
       const index = Number(button.dataset['index']);
@@ -138,6 +141,7 @@ describe('the glass workshop', () => {
       if (cells[twin]) button.click();
     }
     fixture.detectChanges();
+    expect(guide()).toBe('fire');
     click(fixture, '.fire-button');
     expect(status(fixture)).toBe(en.firedFirst);
     expect(el(fixture).querySelector('.points strong')!.textContent).toBe('20');

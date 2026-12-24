@@ -8,6 +8,8 @@ function day(index: number): UsageDay {
   return {
     date: `2026-12-${String(14 + index).padStart(2, '0')}`,
     weekday: index,
+    // Counting began in the middle of the week.
+    visitors: index < 2 ? null : Math.round(visits * 0.7),
     visits,
     playingVisits: Math.round(visits / 2),
     finished: Math.round(visits / 3),
@@ -94,6 +96,7 @@ export function sampleReport(change: Partial<UsageReport> = {}): UsageReport {
       newGroups: 0,
       syncedRounds: 12,
       syncedPlayers: 2,
+      playersDaily: [0, 1, 0, 2, 1, 2, 1],
       signUpsDaily: [0, 0, 0, 0, 0, 1, 0],
     },
     ...change,

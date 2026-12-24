@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // Prints the anonymous usage statistics (docs/analytics.md) in the terminal: the same report the
 // private dashboard at /admin/usage shows, built by the same queries in src/worker/admin.
 //
@@ -96,6 +97,7 @@ table(
   'Visits per day',
   report.daily.map((day) => ({
     day: day.date,
+    'unique visitors': day.visitors ?? '–',
     visits: day.visits,
     'played a level': day.playingVisits,
     finished: day.finished,

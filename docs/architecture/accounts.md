@@ -24,7 +24,8 @@ play_group ──► device_token (classroom device: reads the roster only)
   `Authorization: Bearer <token>`. The database keeps only their SHA-256 hash. They do not
   expire; they are revoked on logout, by a grown-up (per device), or with the profile.
 - **Grown-ups reach a child only through a group they own or co-own.** Anything else is a 404,
-  so an id from another family reveals nothing.
+  so an id from another family reveals nothing. The one exception is the site's owner, whose
+  people admin is kept apart from this API ([admin.md](admin.md)).
 - **Collect as little as possible.** Sessions keep no IP address or user agent (a Better Auth
   database hook drops them). Pairing-code lockouts key on a SHA-256 of the client IP, never the
   IP itself. Better Auth's own sign-in rate limits use the IP as a short-lived key.
@@ -222,17 +223,17 @@ they were won. The skill report uses them where the history has no counted answe
 
 ### Kids
 
-| Method and path                        | Body                                                                       | Response                                                                                  |
-| -------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `PATCH /api/kids/:id`                  | `{ name?, username?, age?, gender?, classYear?, birthMonth?, readAloud? }` | Kid; 409 `username_taken`                                                                 |
-| `DELETE /api/kids/:id`                 |                                                                            | 204: leaves all of this grown-up's groups; deleted with all data if in no group           |
-| `POST /api/kids/:id/detach`            |                                                                            | 204: leaves this grown-up's groups; never deleted, saves and login card stay (#610)       |
-| `POST /api/kids/:id/pattern`           |                                                                            | `{ pattern: [a, b, c, d] }`: a new random pattern lock, lifts a lockout                   |
-| `GET /api/kids/:id/export`             |                                                                            | `{ format: "feenland-player", version: 1, exportedAt, player, saves: SaveDoc[], events }` |
-| `POST /api/kids/:id/token`             | `{ label? }`                                                               | `{ token, player }`: signs the kid in on this device                                      |
-| `GET /api/kids/:id/tokens`             |                                                                            | `{ tokens: [{ id, kind, label, createdAt, lastUsedAt }] }`                                |
-| `DELETE /api/kids/:id/tokens/:tokenId` |                                                                            | 204: signs that device out                                                                |
-| `POST /api/kids/:id/pairing`           |                                                                            | `{ code: "123456", expiresAt }` (10 minutes, single use)                                  |
+| Method and path                        | Body                                                                       | Response                                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `PATCH /api/kids/:id`                  | `{ name?, username?, age?, gender?, classYear?, birthMonth?, readAloud? }` | Kid; 409 `username_taken`                                                                   |
+| `DELETE /api/kids/:id`                 |                                                                            | 204: leaves all of this grown-up's groups; deleted with all data if in no group             |
+| `POST /api/kids/:id/detach`            |                                                                            | 204: leaves this grown-up's groups; never deleted, saves and login card stay (#610)         |
+| `POST /api/kids/:id/pattern`           |                                                                            | `{ pattern: [a, b, c, d] }`: a new random pattern lock, lifts a lockout                     |
+| `GET /api/kids/:id/export`             |                                                                            | `{ format: "feenland-player", version: 1, exportedAt, player, saves: SaveDoc[], events }`   |
+| `POST /api/kids/:id/token`             | `{ label? }`                                                               | `{ token, player }`: signs the kid in on this device                                        |
+| `GET /api/kids/:id/tokens`             |                                                                            | `{ tokens: [{ id, kind, label, createdAt, lastUsedAt }] }`                                  |
+| `DELETE /api/kids/:id/tokens/:tokenId` |                                                                            | 204: signs that device out                                                                  |
+| `POST /api/kids/:id/pairing`           |                                                                            | `{ code: "123456", expiresAt }` (10 minutes, single use, while the maker still has the kid) |
 
 ### The grown-up's own player and the account
 

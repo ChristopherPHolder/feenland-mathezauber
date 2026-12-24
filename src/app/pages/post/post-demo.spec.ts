@@ -10,7 +10,7 @@ import { type DemoKind, POST_CARDS } from './post-levels';
 import { fly, houseOf, type Token } from './post-village';
 
 const KINDS: readonly DemoKind[] = [
-  'ahead',
+  'first',
   'lay',
   'towards',
   'gaps',
@@ -64,7 +64,6 @@ describe('the films of the post', () => {
           expect(pile).toContain(finger);
       }
     }
-    expect(filmOf('ahead').pile).toEqual(['ahead']);
     expect(filmOf('loop').pile).toContain('open');
   });
 

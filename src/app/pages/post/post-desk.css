@@ -450,3 +450,42 @@
     display: none;
   }
 }
+/*
+ * A small phone, or one with the browser's bars open: the cards have to be in view together with
+ * the village, or the child never sees what a card does. A second row of cards makes its own room.
+ */
+@media (max-width: 520px) and (orientation: portrait) and (max-height: 720px) {
+  .controls {
+    padding-block: 8px;
+  }
+  .board {
+    max-block-size: calc(34dvh - var(--safe-y) / 2);
+  }
+  .question {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .way {
+    --tile: 42px;
+    min-block-size: 58px;
+    padding: 6px;
+  }
+  .tool {
+    height: 40px;
+  }
+  .work {
+    gap: 6px;
+  }
+  .pile-card {
+    height: 56px;
+  }
+  .fly {
+    min-height: 56px;
+  }
+  .plan-sheet {
+    width: min(100%, 192px);
+  }
+  [data-mode='spot'] .plan-sheet {
+    width: 146px;
+  }
+}

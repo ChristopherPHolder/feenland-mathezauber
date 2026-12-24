@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Group, Mesh, Shape } from 'three';
+import { ExtrudeGeometry, Group, type Material, Mesh, Shape } from 'three';
 import { INK } from '../../shared/archipelago/figures';
 import { approach, FollowChain, Spring } from '../../shared/three/motion';
 import type { Kit } from '../../shared/three/toy-kit';
@@ -263,6 +263,30 @@ export class PostDragon {
     letter.position.set(0, -0.36, 0.3);
     letter.rotation.x = -1.1;
     body.add(letter);
+  }
+
+  /** Turns this dragon into a see-through one: where the cards laid so far would take it. */
+  haunt(opacity: number) {
+    const clear = new Map<Material, Material>();
+    this.root.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const solid = part.material as Material;
+      let glass = clear.get(solid);
+      if (!glass) {
+        glass = solid.clone();
+        glass.transparent = true;
+        glass.opacity = opacity;
+        clear.set(solid, glass);
+        this.own.push(glass);
+      }
+      part.material = glass;
+      part.castShadow = false;
+    });
+    this.letter.visible = false;
+  }
+  private readonly own: Material[] = [];
+  dispose() {
+    for (const material of this.own) material.dispose();
   }
 
   /** Snaps the soft parts to where they rest, for a dragon that appears anew. */

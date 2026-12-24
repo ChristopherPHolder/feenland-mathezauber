@@ -90,6 +90,19 @@ export function sparkPoints(values: readonly number[]): { x: number; y: number }
       padding: 0;
       list-style: none;
     }
+    /* Five tiles fill their rows (3 + 2 on an iPad) instead of leaving one alone. */
+    .tiles:has(> :nth-child(5)) {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .tiles:has(> :nth-child(5)) .tile {
+      flex: 1 1 150px;
+    }
+    @media (min-width: 700px) {
+      .tiles:has(> :nth-child(5)) .tile {
+        flex-basis: 200px;
+      }
+    }
     .tile {
       display: grid;
       align-content: start;

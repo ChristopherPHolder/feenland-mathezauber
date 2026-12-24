@@ -287,7 +287,7 @@ button.cell:focus-visible {
   [data-guide='paint'] .mirror-board {
     animation: board-pulse 1.6s ease-in-out infinite;
   }
-  [data-guide='paint'] .fire-button,
+  [data-guide='fire'] .fire-button,
   [data-guide='tray'] .tray-piece:not(.set),
   [data-guide='move'] :is(.piece-actions .tool, .place-button),
   [data-guide='pad'] .pad-add,
@@ -299,7 +299,8 @@ button.cell:focus-visible {
     animation: tap-me 1.6s ease-in-out infinite;
   }
 }
-[data-guide='paint'] .fire-button,
+[data-guide='paint'] .mirror-board,
+[data-guide='fire'] .fire-button,
 [data-guide='tray'] .tray-piece:not(.set),
 [data-guide='move'] .place-button,
 [data-guide='pad'] .pad-add,

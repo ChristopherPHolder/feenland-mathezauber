@@ -44,13 +44,6 @@
     overflow-y: auto;
   }
 }
-/* Sideways phones are too short for both: the page scrolls, as before. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .game.playing {
-    height: auto;
-    min-height: 0;
-  }
-}
 .know-it {
   border: 2px solid var(--sun);
   background: var(--page-cream);

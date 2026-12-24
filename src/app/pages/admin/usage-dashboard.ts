@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { Icon } from '@feenland/ui';
 import { AccountsError, accountsFetch } from '../../core/accounts/accounts-http';
 import { GrownUps } from '../../core/accounts/grown-ups';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
@@ -21,8 +20,10 @@ import {
   USAGE_REPORT_PATH,
   type UsagePeriod,
   type UsageReport,
+  VISITORS_SINCE,
 } from '../../core/analytics/usage-report';
 import { WORLD_CATALOG } from '../../core/catalog';
+import { AdminBar } from './admin-bar';
 import { CountList, type CountItem } from './count-list';
 import { DailyChart } from './daily-chart';
 import { FunnelChart } from './funnel-chart';
@@ -59,12 +60,12 @@ const REFRESH_MS = 5 * 60_000;
 @Component({
   selector: 'app-usage-dashboard',
   imports: [
+    AdminBar,
     CountList,
     DailyChart,
     FunnelChart,
     HealthPanel,
     HeatGrid,
-    Icon,
     OutcomeTable,
     RouterLink,
     StatTiles,
@@ -110,7 +111,19 @@ export class UsageDashboard {
     const against = `vs ${r.days} days before`;
     const trend = (pick: (day: UsageReport['daily'][number]) => number) => r.daily.map(pick);
     const ended = rounds(r.totals);
+    const counted = r.daily.flatMap((day) => (day.visitors === null ? [] : [day.visitors]));
+    const today = counted.at(-1);
+    // Today isn't over, so the average leaves it out.
+    const whole = counted.slice(0, -1);
     return [
+      {
+        label: 'Unique visitors today',
+        value: today === undefined ? '–' : count(today),
+        detail: whole.length
+          ? `${count(whole.reduce((sum, n) => sum + n, 0) / whole.length)} a day on average before`
+          : `Counted from ${dayLabel(VISITORS_SINCE, 4)}`,
+        trend: counted,
+      },
       {
         label: 'Visits',
         value: count(r.totals.visits),

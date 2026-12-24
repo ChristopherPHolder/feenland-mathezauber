@@ -21,6 +21,7 @@ function setup() {
         { path: '', component: Blank },
         { path: 'games', component: Blank },
         { path: 'adventure/:id', component: Blank },
+        { path: 'account/groups/:group/kids/:kid', component: Blank },
       ]),
       { provide: USAGE_TRANSPORT, useValue: (batch: UsageBatch) => sent.push(batch) },
     ],
@@ -72,6 +73,14 @@ describe('Anonymous usage statistics', () => {
     } finally {
       history.replaceState(null, '', previous);
     }
+  });
+
+  it('sends a child page without the ids in its address', async () => {
+    const { usage, router, events } = setup();
+    usage.start();
+    await router.navigateByUrl('/account/groups/0b6f4f3e-5d1a/kids/6a7d8c9e-0f12?from=home');
+    expect(events().at(-1)).toMatchObject({ name: 'page', page: '/account/groups/id/kids/id' });
+    expect(JSON.stringify(events())).not.toMatch(/0b6f4f3e|6a7d8c9e/);
   });
 
   it('finds the game and level a path plays', () => {

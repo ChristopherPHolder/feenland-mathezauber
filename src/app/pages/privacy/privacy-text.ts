@@ -56,6 +56,7 @@ const en: PrivacyText = {
         'This lets a child carry on from any device and lets the grown-up see how the child is getting on. Children never need an email address. Legal basis: providing the account the grown-up asked for (Art. 6(1)(b) GDPR).',
         'Signing in as a grown-up sets one cookie that only keeps the session open; it is needed for the account to work and is used for nothing else. We do not keep the IP address or browser of a session.',
         'The accounts are stored in Cloudflare D1 (see Hosting) for as long as the account exists. A grown-up can remove a child, delete a family or classroom, or delete the whole account at any time in the grown-ups’ area; the data on our server is then deleted straight away.',
+        'To help when something goes wrong and to keep things tidy, the operator of Scoluna can see the names, email addresses and usernames, who is in which family or classroom, and how much and when a child last played. The operator can take someone out of a family or classroom, put them back, or delete an account, a child or a group.',
       ],
     },
     {
@@ -71,7 +72,8 @@ const en: PrivacyText = {
         'the game’s language and version, the kind of device (phone, tablet or computer), the browser family and the country',
       ],
       after: [
-        'The events of one visit share a random number that exists only while the page is open. It is never stored on the device, so a later visit cannot be linked to an earlier one. We never collect names or anything a child types, individual answers, saved progress, IP addresses or any other identifier, and the statistics use no cookies or similar techniques.',
+        'The events of one visit share a random number that exists only while the page is open. It is never stored on the device, and it is not linked to any other visit. We never store names or anything a child types, individual answers, saved progress or IP addresses in the statistics, and they use no cookies or similar techniques.',
+        'To count how many different devices visit in a day, our server turns the network address and the browser’s identification into a scrambled value (a hash), using a random key that changes every day. It keeps only that value, only to avoid counting the same device twice that day, and stores it apart from the events. When the next day’s count begins, the key and all these values are deleted, so nobody can be recognised on another day.',
         'Legal basis: our legitimate interest in making the games better (Art. 6(1)(f) GDPR). Nothing is stored on or read from the device for the statistics.',
         'The events are kept in Cloudflare Workers Analytics Engine for three months and then deleted automatically.',
         'You can switch the statistics off in Settings; the game then remembers that choice on this device and sends nothing. Nothing is sent either when the browser asks for it with Global Privacy Control or Do Not Track.',
@@ -125,6 +127,7 @@ const de: PrivacyText = {
         'So kann ein Kind auf jedem Gerät weiterspielen, und der Erwachsene sieht, wie es dem Kind geht. Kinder brauchen nie eine E-Mail-Adresse. Rechtsgrundlage: die Bereitstellung des Kontos, das der Erwachsene angelegt hat (Art. 6 Abs. 1 lit. b DSGVO).',
         'Die Anmeldung als Erwachsener setzt ein Cookie, das nur die Sitzung offen hält; es ist für das Konto nötig und wird für nichts anderes verwendet. IP-Adresse und Browser einer Sitzung speichern wir nicht.',
         'Die Konten werden in Cloudflare D1 gespeichert (siehe Hosting), solange das Konto besteht. Ein Erwachsener kann jederzeit im Bereich für Erwachsene ein Kind entfernen, eine Familie oder Klasse löschen oder das ganze Konto löschen; die Daten auf unserem Server werden dann sofort gelöscht.',
+        'Um bei Problemen zu helfen und Ordnung zu halten, kann der Betreiber von Scoluna die Namen, E-Mail-Adressen und Benutzernamen sehen, wer in welcher Familie oder Klasse ist und wie viel und wann ein Kind zuletzt gespielt hat. Der Betreiber kann jemanden aus einer Familie oder Klasse herausnehmen, wieder hinzufügen oder ein Konto, ein Kind oder eine Gruppe löschen.',
       ],
     },
     {
@@ -140,7 +143,8 @@ const de: PrivacyText = {
         'Sprache und Version des Spiels, die Art des Geräts (Handy, Tablet oder Computer), die Browserfamilie und das Land',
       ],
       after: [
-        'Die Ereignisse eines Besuchs teilen eine Zufallszahl, die nur existiert, solange die Seite offen ist. Sie wird nie auf dem Gerät gespeichert, daher lässt sich ein späterer Besuch nicht mit einem früheren verbinden. Wir erfassen nie Namen oder etwas, das ein Kind eintippt, keine einzelnen Antworten, keinen gespeicherten Fortschritt, keine IP-Adressen und keine anderen Kennungen; die Statistik verwendet keine Cookies oder ähnlichen Techniken.',
+        'Die Ereignisse eines Besuchs teilen eine Zufallszahl, die nur existiert, solange die Seite offen ist. Sie wird nie auf dem Gerät gespeichert, und sie wird mit keinem anderen Besuch verbunden. In der Statistik speichern wir nie Namen oder etwas, das ein Kind eintippt, keine einzelnen Antworten, keinen gespeicherten Fortschritt und keine IP-Adressen; sie verwendet keine Cookies oder ähnlichen Techniken.',
+        'Um zu zählen, wie viele verschiedene Geräte an einem Tag zu Besuch sind, macht unser Server aus der Netzwerkadresse und der Browserkennung mit einem zufälligen, täglich neuen Schlüssel einen Prüfwert (Hash). Nur dieser Wert wird gespeichert, getrennt von den Ereignissen und nur, damit dasselbe Gerät an diesem Tag nicht doppelt zählt. Sobald die Zählung des nächsten Tages beginnt, werden der Schlüssel und alle diese Werte gelöscht, sodass niemand an einem anderen Tag wiedererkannt werden kann.',
         'Rechtsgrundlage: unser berechtigtes Interesse, die Spiele zu verbessern (Art. 6 Abs. 1 lit. f DSGVO). Für die Statistik wird nichts auf dem Gerät gespeichert oder von dort ausgelesen.',
         'Die Ereignisse werden drei Monate in Cloudflare Workers Analytics Engine aufbewahrt und danach automatisch gelöscht.',
         'In den Einstellungen lässt sich die Statistik ausschalten; das Spiel merkt sich diese Wahl dann auf diesem Gerät und sendet nichts. Ebenso wird nichts gesendet, wenn der Browser das mit Global Privacy Control oder Do Not Track verlangt.',
@@ -194,6 +198,7 @@ const es: PrivacyText = {
         'Así un niño puede seguir jugando en cualquier dispositivo y el adulto puede ver cómo le va. Los niños nunca necesitan una dirección de correo. Base jurídica: prestar la cuenta que el adulto ha pedido (art. 6.1.b del RGPD).',
         'Iniciar sesión como adulto crea una cookie que solo mantiene la sesión abierta; es necesaria para la cuenta y no se usa para nada más. No guardamos la dirección IP ni el navegador de una sesión.',
         'Las cuentas se guardan en Cloudflare D1 (ver Alojamiento) mientras exista la cuenta. Un adulto puede quitar a un niño, borrar una familia o clase, o borrar toda la cuenta en cualquier momento en el área para adultos; los datos de nuestro servidor se borran entonces de inmediato.',
+        'Para ayudar cuando algo falla y mantener el orden, el responsable de Scoluna puede ver los nombres, los correos electrónicos y los nombres de usuario, quién está en cada familia o clase, y cuánto y cuándo jugó un niño por última vez. Puede sacar a alguien de una familia o clase, volver a añadirlo, o borrar una cuenta, un niño o un grupo.',
       ],
     },
     {
@@ -209,7 +214,8 @@ const es: PrivacyText = {
         'el idioma y la versión del juego, el tipo de dispositivo (móvil, tableta u ordenador), la familia del navegador y el país',
       ],
       after: [
-        'Los eventos de una visita comparten un número aleatorio que solo existe mientras la página está abierta. Nunca se guarda en el dispositivo, así que una visita posterior no puede relacionarse con una anterior. Nunca recogemos nombres ni nada que escriba un niño, respuestas individuales, progreso guardado, direcciones IP ni otros identificadores, y las estadísticas no usan cookies ni técnicas parecidas.',
+        'Los eventos de una visita comparten un número aleatorio que solo existe mientras la página está abierta. Nunca se guarda en el dispositivo, y no se relaciona con ninguna otra visita. En las estadísticas nunca guardamos nombres ni nada que escriba un niño, respuestas individuales, progreso guardado ni direcciones IP, y no usan cookies ni técnicas parecidas.',
+        'Para contar cuántos dispositivos distintos nos visitan en un día, nuestro servidor convierte la dirección de red y la identificación del navegador en un valor codificado (hash), con una clave aleatoria que cambia cada día. Solo guarda ese valor, separado de los eventos y solo para no contar dos veces el mismo dispositivo ese día. Cuando empieza el recuento del día siguiente, se borran la clave y todos esos valores, de modo que nadie puede ser reconocido otro día.',
         'Base jurídica: nuestro interés legítimo en mejorar los juegos (art. 6.1.f RGPD). Para las estadísticas no se guarda ni se lee nada del dispositivo.',
         'Los eventos se guardan tres meses en Cloudflare Workers Analytics Engine y después se borran automáticamente.',
         'Puedes desactivar las estadísticas en Ajustes; el juego recuerda esa elección en este dispositivo y no envía nada. Tampoco se envía nada cuando el navegador lo pide con Global Privacy Control o Do Not Track.',
@@ -263,6 +269,7 @@ const fr: PrivacyText = {
         'Ainsi, un enfant peut continuer sur n’importe quel appareil et l’adulte voit comment il avance. Les enfants n’ont jamais besoin d’adresse e-mail. Base juridique : la fourniture du compte demandé par l’adulte (art. 6, par. 1, point b du RGPD).',
         'La connexion en tant qu’adulte dépose un cookie qui sert uniquement à garder la session ouverte ; il est nécessaire au compte et ne sert à rien d’autre. Nous ne conservons ni l’adresse IP ni le navigateur d’une session.',
         'Les comptes sont stockés dans Cloudflare D1 (voir Hébergement) tant que le compte existe. Un adulte peut à tout moment retirer un enfant, supprimer une famille ou une classe, ou supprimer tout le compte dans l’espace des adultes ; les données sur notre serveur sont alors supprimées immédiatement.',
+        'Pour aider en cas de problème et garder de l’ordre, l’exploitant de Scoluna peut voir les noms, les adresses e-mail et les noms d’utilisateur, qui est dans quelle famille ou classe, ainsi que combien et quand un enfant a joué pour la dernière fois. Il peut retirer quelqu’un d’une famille ou d’une classe, l’y remettre, ou supprimer un compte, un enfant ou un groupe.',
       ],
     },
     {
@@ -278,7 +285,8 @@ const fr: PrivacyText = {
         'la langue et la version du jeu, le type d’appareil (téléphone, tablette ou ordinateur), la famille du navigateur et le pays',
       ],
       after: [
-        'Les événements d’une visite partagent un nombre aléatoire qui n’existe que tant que la page est ouverte. Il n’est jamais enregistré sur l’appareil : une visite ultérieure ne peut donc pas être reliée à une précédente. Nous ne collectons jamais de noms ni rien de ce qu’un enfant tape, aucune réponse individuelle, aucune progression enregistrée, aucune adresse IP ni aucun autre identifiant, et les statistiques n’utilisent ni cookies ni techniques similaires.',
+        'Les événements d’une visite partagent un nombre aléatoire qui n’existe que tant que la page est ouverte. Il n’est jamais enregistré sur l’appareil : il n’est relié à aucune autre visite. Dans les statistiques, nous n’enregistrons jamais de noms ni rien de ce qu’un enfant tape, aucune réponse individuelle, aucune progression ni aucune adresse IP, et elles n’utilisent ni cookies ni techniques similaires.',
+        'Pour compter combien d’appareils différents viennent en une journée, notre serveur transforme l’adresse réseau et l’identification du navigateur en une empreinte (hash), avec une clé aléatoire qui change chaque jour. Il ne garde que cette empreinte, à part des événements et seulement pour ne pas compter deux fois le même appareil ce jour-là. Quand le comptage du jour suivant commence, la clé et toutes ces empreintes sont supprimées : personne ne peut être reconnu un autre jour.',
         'Base juridique : notre intérêt légitime à améliorer les jeux (art. 6, par. 1, point f du RGPD). Rien n’est enregistré sur l’appareil ni lu depuis celui-ci pour les statistiques.',
         'Les événements sont conservés trois mois dans Cloudflare Workers Analytics Engine, puis supprimés automatiquement.',
         'Tu peux désactiver les statistiques dans les Réglages ; le jeu retient alors ce choix sur cet appareil et n’envoie rien. Rien n’est envoyé non plus quand le navigateur le demande avec Global Privacy Control ou Do Not Track.',

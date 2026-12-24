@@ -6,7 +6,7 @@
  *
  * - The page: network first, the stored page when that fails.
  * - `/assets/*`: the stored copy first. These names change with their content, so a stored file is
- *   never out of date.
+ *   never out of date. The same goes for the instruments in `/sounds/*`.
  * - Pictures, fonts and models: network first, like the page, because their names stay.
  * - `/api/*` is never touched.
  *
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (event) => {
   if (UNTOUCHED.some((path) => url.pathname.startsWith(path)) || request.headers.has('range'))
     return;
   if (request.mode === 'navigate') event.respondWith(page(event));
-  else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(event, url.pathname));
+  else if (named(url.pathname)) event.respondWith(asset(event, url.pathname));
   else event.respondWith(picture(event, url.pathname));
 });
 
@@ -93,6 +93,11 @@ async function asset(event, path) {
   const response = await fetch(event.request);
   if (keepable(response)) event.waitUntil(put(path, response.clone()).catch(() => undefined));
   return response;
+}
+
+/** A path whose name changes with its content. */
+function named(path) {
+  return path.startsWith('/assets/') || path.startsWith('/sounds/');
 }
 
 /** The network's answer, or the stored copy when it fails, has a server error or stays silent. */
@@ -172,8 +177,13 @@ async function refresh({ files = [], saveData = false }) {
   await cache.put(PAGE, newPage);
   await storeList({ ...list, all });
   // The build before this one stays, for a tab that is still open on it.
-  const known = new Set([...Object.keys(list.files), ...Object.keys(old?.files ?? {})]);
-  const stale = [...here].filter((path) => path.startsWith('/assets/') && !known.has(path));
+  const known = new Set(
+    [list, old].flatMap((build) => [
+      ...Object.keys(build?.files ?? {}),
+      ...Object.keys(build?.public ?? {}),
+    ]),
+  );
+  const stale = [...here].filter((path) => named(path) && !known.has(path));
   await Promise.all(stale.map((path) => cache.delete(path)));
 }
 
