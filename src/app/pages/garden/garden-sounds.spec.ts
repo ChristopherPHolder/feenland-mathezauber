@@ -4,6 +4,7 @@ import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { GardenSounds, type GardenSound } from './garden-sounds';
+import { GARDEN_MUSIC } from './garden-music';
 
 const KINDS: readonly GardenSound[] = [
   'start',
@@ -32,7 +33,7 @@ describe("the hundred garden's sounds", () => {
     vi.stubGlobal('AudioContext', audio.AudioContext);
     TestBed.configureTestingModule({ providers: [GameMusic, GardenSounds] });
     // The game's tune sets the key its sounds play in.
-    TestBed.inject(GameMusic).play('garden', 0);
+    TestBed.inject(GameMusic).play(GARDEN_MUSIC, 0);
     TestBed.inject(GameMusic).stop(0);
   });
   afterEach(() => {
