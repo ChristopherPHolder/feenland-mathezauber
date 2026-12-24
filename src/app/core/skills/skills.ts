@@ -2,7 +2,10 @@ import type { Level } from '../catalog';
 import type { PracticeConfig } from '../practice';
 import { lessonSkill } from './lesson-skills';
 
-/** The maths skills a grown-up reads about in the skill report, in the order schools teach them. */
+/**
+ * The skills a grown-up reads about in the skill report: maths in the order schools teach it,
+ * then what is not maths.
+ */
 export const SKILL_IDS = [
   'amounts',
   'compare',
@@ -28,6 +31,7 @@ export const SKILL_IDS = [
   'fractions',
   'data',
   'shapes',
+  'memory',
 ] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
@@ -51,6 +55,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'geometry-pieces': 'shapes',
   'geometry-towers': 'shapes',
   geometry: 'shapes',
+  memory: 'memory',
   // The castle's campaign: its numbers go to 10, 30 or 100, whatever the child chose.
   'make-ten': 'mixed',
   measurement: { length: 'length', weight: 'weight', equality: 'weight' },

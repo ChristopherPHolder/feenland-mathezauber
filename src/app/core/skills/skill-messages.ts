@@ -58,6 +58,7 @@ const en = {
   skill_fractions: 'Fractions',
   skill_data: 'Tallies and charts',
   skill_shapes: 'Shapes and mirrors',
+  skill_memory: 'Remembering things in order',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -117,6 +118,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_fractions: 'Brüche',
   skill_data: 'Strichlisten und Diagramme',
   skill_shapes: 'Formen und Spiegeln',
+  skill_memory: 'Sich eine Reihenfolge merken',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -174,6 +176,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_fractions: 'Fracciones',
   skill_data: 'Recuentos y gráficos',
   skill_shapes: 'Figuras y simetría',
+  skill_memory: 'Recordar cosas en orden',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -231,6 +234,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_fractions: 'Fractions',
   skill_data: 'Bâtons et diagrammes',
   skill_shapes: 'Formes et symétrie',
+  skill_memory: 'Se souvenir des choses dans l’ordre',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {

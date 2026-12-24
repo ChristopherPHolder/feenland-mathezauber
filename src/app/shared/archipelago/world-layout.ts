@@ -12,7 +12,7 @@ const ROWS: readonly (readonly (string | null)[])[] = [
   ['potions', 'treasure-lock', 'friends-of-ten', 'number-walls', 'gem-mine'],
   ['mushroom-drums', 'hundred-garden', 'unicorn-race', 'glass-workshop', 'scales'],
   ['beaver-bridge', 'compare-crocodile', 'market', 'bakery', 'picnic'],
-  [null, 'meadow', 'book', 'dragons', null],
+  [null, 'meadow', 'book', 'dragons', 'pack-my-suitcase'],
 ];
 const COLUMN = 11.9;
 const ROW = 11.4;

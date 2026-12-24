@@ -18,6 +18,7 @@ import { ClockScores } from './pages/clock/clock-scores';
 import { MineScores } from './pages/mine/mine-scores';
 import { GardenScores } from './pages/garden/garden-scores';
 import { BridgeScores } from './pages/bridge/bridge-scores';
+import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison';
 import { raceLevelEntries } from './pages/unicorn-race/race-questions';
@@ -37,6 +38,7 @@ import { DuelScores } from './pages/dragon-duel/duel-scores';
 import { mineCatalog } from './pages/mine/mine-math';
 import { gardenLevels } from './pages/garden/garden-math';
 import { bridgeLevels } from './pages/bridge/bridge-levels';
+import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-levels';
 import { schoolbookLevels } from './core/schoolbook/schoolbook';
@@ -244,6 +246,24 @@ export const worlds: readonly World[] = [
     ],
   },
   {
+    // The first games that are not maths: remembering, in order.
+    id: 'memory',
+    title: 'memoryWorld',
+    description: 'memoryWorldPreview',
+    emblem: '🧳',
+    color: '#8a4a2a',
+    ground: '#fbe9d6',
+    chapters: [
+      {
+        id: 'pack-my-suitcase',
+        title: 'suitcaseChapter',
+        description: 'suitcaseChapterHelp',
+        emblem: '🧳',
+        levels: suitcaseLevels,
+      },
+    ],
+  },
+  {
     // The class's maths book, lesson by lesson. Last in the catalog so recommendations keep
     // following the games; the hub shows it first.
     id: 'school',
@@ -286,6 +306,7 @@ export function provideLevelBests(): Provider {
       inject(MineScores).best,
       inject(GardenScores).best,
       inject(BridgeScores).best,
+      inject(SuitcaseScores).best,
       inject(DuelScores).best,
     ],
   };
