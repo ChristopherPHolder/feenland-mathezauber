@@ -126,7 +126,7 @@ const VOICES: Record<PastureSound, Voice> = {
     s.synth.note('flute', s.out, at, key + 7, 0.4, 0.3);
     s.synth.note('flute', s.out, at + 0.35, key, 0.7, 0.28);
     for (let n = 0; n < 6; n++)
-      s.synth.partial(s.out, at + 0.9 + n * 0.05, 4100, 0.012, 0.002, 0.03, 'sine', 1);
+      s.synth.partial(s.out, at + 0.9 + n * 0.05, 2050, 0.012, 0.002, 0.03, 'sine', 1);
   },
   best: (s, at, key) => {
     const third = s.minor ? 3 : 4;
