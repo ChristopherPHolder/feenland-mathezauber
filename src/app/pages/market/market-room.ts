@@ -16,7 +16,7 @@ import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { GameHeader } from '../../shared/game-header';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
-import type { GoodId } from './market-levels';
+import { marketLevels, type GoodId } from './market-levels';
 import { capitalise, marketText } from './market-messages';
 import { ItemKey, itemGood, spotOf } from './market-room-arrange';
 import { RoomFrame } from './market-room-frame';
@@ -31,7 +31,8 @@ const loadWorld: WorldLoader<RoomFrame> = () =>
 
 /** How far a press may wander before it counts as a drag, in CSS pixels. */
 const DRAG_START = 8;
-const LEVEL = /^market-(?:[1-9]|1[0-2])$/;
+/** The levels the market has: a new one is a way back too. */
+const isLevel = (id: string) => marketLevels.some((level) => level.id === id);
 
 /** A spot button's place on the stage, its name parts and what stands on it. */
 interface SpotView {
@@ -113,7 +114,7 @@ export class MarketRoom {
     this.route.queryParamMap.pipe(
       map((params) => {
         const level = params.get('from') ?? '';
-        return LEVEL.test(level) ? level : 'market-1';
+        return isLevel(level) ? level : 'market-1';
       }),
     ),
     { initialValue: 'market-1' },

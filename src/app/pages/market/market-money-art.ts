@@ -2,11 +2,14 @@ import { Component, computed, input } from '@angular/core';
 import { MONEY_LOOK } from './market-frame';
 import { Denomination, faceUnit, faceValue, isNote } from './market-money';
 
-/** Coin diameters in px: bigger values are bigger coins, as in a real purse. */
+/** Coin diameters in px, in the order of real coins: 5 c is bigger than 10 c, 50 c than 1 €. */
 const COIN_SIZE: Partial<Record<Denomination, number>> = {
-  10: 30,
-  20: 33,
-  50: 37,
+  1: 33,
+  2: 35,
+  5: 38,
+  10: 36,
+  20: 39,
+  50: 42,
   100: 40,
   200: 46,
 };
@@ -75,7 +78,14 @@ const NOTE_WIDTH: Partial<Record<Denomination, number>> = { 500: 64, 1000: 70, 2
           stroke-width="1.2"
         />
         <path d="M34 11c-5 0-8 3-8 7 4 0 8-3 8-7z" fill="#ffffff" opacity="0.5" />
-        <text x="25" y="28" text-anchor="middle" [attr.fill]="look().ink" class="face">
+        <text
+          x="25"
+          y="29"
+          text-anchor="middle"
+          [attr.fill]="look().ink"
+          class="face"
+          [class.cents]="value() < 100"
+        >
           {{ face() }}
         </text>
         <text x="25" y="40" text-anchor="middle" [attr.fill]="look().ink" class="unit small">
@@ -100,6 +110,9 @@ const NOTE_WIDTH: Partial<Record<Denomination, number>> = { 500: 64, 1000: 70, 2
     }
     .face {
       font: 600 17px var(--font-sans);
+    }
+    .face.cents {
+      font-size: 20px;
     }
     .unit {
       font: 600 13px var(--font-sans);

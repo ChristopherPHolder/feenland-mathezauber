@@ -25,6 +25,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   gondola: [1.6, 3],
   'gem-mine': [1.6, 3.4],
   scales: [1.6, 3.6],
+  'wishing-fair': [1.6, 3.6],
   potions: [1.8, 3.4],
   'treasure-lock': [2, 3.4],
   'beaver-bridge': [2, 3.6],

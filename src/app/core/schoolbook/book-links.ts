@@ -154,7 +154,14 @@ export const bookLinks: readonly BookLink[] = [
   link(5, '43–44, 100', 'theatre-8'),
 
   // Chapter 6, pages 117–134: money, ×3, clock times.
-  // "Kann David … kaufen?": is the money enough? (whole euros; cents are a gap)
+  // The cent coins, then "45 c + □ c = 1 €".
+  link(6, '117', 'market-13'),
+  link(6, '117', 'market-14'),
+  // Two ways to write money: 1,40 € is 1 € 40 c, and 1,04 € is not.
+  link(6, '118', 'market-15'),
+  // Bakery prices from 1,10 € to 7,95 €.
+  link(6, '119', 'market-16'),
+  // "Kann David … kaufen?": is the money enough?
   link(6, '119', 'market-3'),
   // Enough? and what is left, from 20 € pocket money.
   link(6, '119', 'market-5'),

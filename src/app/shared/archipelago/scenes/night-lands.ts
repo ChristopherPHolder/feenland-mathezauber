@@ -1,5 +1,6 @@
-import { animal, eye, fairy, GOLD, INK } from '../figures';
-import { DARK_WOOD, type Scene, WOOD } from './scene';
+import { animal, bunting, eye, fairy, GOLD, INK } from '../figures';
+import type { Parts } from '../parts';
+import { CREAM, DARK_WOOD, loop, PINK, type Scene, WOOD } from './scene';
 
 const starCatcher: Scene = (p, move, put) => {
   // Nova on the glowing number line, the moon behind her, stars on their way down.
@@ -246,10 +247,86 @@ const drums: Scene = (p, move, put) => {
   put('glowMushroom', 1.05, 1.15, 0.85);
 };
 
+const fair: Scene = (p, move, put) => {
+  // Rosa's stall with the glass bag, the big wheel behind it and the ice-cream cart beside it.
+  p.patch('#8a63bd', [0, 0.05, 0.35], 3.4, 2.1);
+  p.band('#f7d592', loop(2.75, 1.5, 0.5), 0.34, 0.062, true);
+  // The big wheel, its cars like glowing lamps.
+  const hub = [-0.95, 2.5, -1.35] as const;
+  for (const side of [-1, 1])
+    p.rod('#8f6be8', [hub[0] + side * 1, 0, -1.4], [hub[0], hub[1], -1.4], 0.12, 0.09);
+  p.ring('#ffd76a', hub, 1.55, 0.085).ring('#ff8fbf', hub, 1.05, 0.05);
+  for (let n = 0; n < 8; n++) {
+    const a = (n / 8) * Math.PI * 2 + 0.2;
+    const x = hub[0] + Math.sin(a) * 1.55;
+    const y = hub[1] + Math.cos(a) * 1.55;
+    p.rod('#d8c8ff', [...hub], [x, y, hub[2]], 0.03);
+    const car = ['#ff6d7a', '#4fb3ff', '#ffc62e', '#5fd08a'][n % 4]!;
+    p.can(car, [x, y - 0.2, -1.15], 0.26, 0.32).ball('#fff3b0', [x, y - 0.1, -0.94], 0.1);
+  }
+  p.ball('#fff3b0', [hub[0], hub[1], -1.2], 0.24);
+  // The stall: a striped awning over a counter.
+  p.box('#8a3f9e', [1.05, 0.48, 0.35], [2.5, 0.96, 0.8]);
+  for (let n = 0; n < 5; n++) p.gem(GOLD, [0.15 + n * 0.45, 0.5, 0.79], [0.13, 0.16, 0.08]);
+  p.box(GOLD, [1.05, 1.01, 0.4], [2.7, 0.12, 1]);
+  for (const x of [-0.12, 2.22]) p.rod(CREAM, [x, 0.9, 0.2], [x, 2.85, 0.1], 0.065);
+  for (let stripe = 0; stripe < 7; stripe++) {
+    const x = -0.12 + stripe * 0.39;
+    const color = stripe % 2 ? '#fff6e6' : PINK;
+    p.box(color, [x, 2.95, -0.02], [0.39, 0.1, 0.95], [0.35, 0, 0]);
+    p.can(color, [x, 2.76, 0.42], 0.195, 0.08, [Math.PI / 2, 0, 0]);
+  }
+  // The bag of balls, as clear as glass in the game: here the balls lie in a bowl.
+  p.dome('#e8f4ff', [1.62, 1.42, 0.62], [0.46, 0.36, 0.36], [Math.PI, 0, 0]);
+  p.ring('#ffffff', [1.62, 1.42, 0.62], 0.42, 0.05, [Math.PI / 2, 0, 0]);
+  for (const [dx, dy, dz, color] of [
+    [-0.24, 0.02, 0.1, '#e2404e'],
+    [0.04, 0, 0.2, '#2f7ce6'],
+    [0.27, 0.03, 0.06, '#e2404e'],
+    [-0.1, 0.22, 0, '#ffca2e'],
+    [0.15, 0.23, 0.02, '#e2404e'],
+  ] as const)
+    p.ball(color, [1.62 + dx, 1.46 + dy, 0.62 + dz], 0.17);
+  const rosa = move('bob', 2.4, 0.07);
+  raccoon(rosa, 0.62, 1.68, 0.62);
+  // The ice-cream cart under its umbrella.
+  p.box('#7fd6c9', [-2.35, 0.62, 0.45], [1.15, 0.7, 0.75]);
+  p.box(CREAM, [-2.35, 1, 0.45], [1.28, 0.1, 0.88]);
+  for (const x of [-2.72, -1.98])
+    p.ring(GOLD, [x, 0.3, 0.88], 0.24, 0.06).ball(GOLD, [x, 0.3, 0.88], 0.08);
+  p.rod(CREAM, [-2.35, 1, 0.3], [-2.35, 2.2, 0.3], 0.05);
+  p.cone(PINK, [-2.35, 2.3, 0.3], 0.85, 0.5).ball(GOLD, [-2.35, 2.58, 0.3], 0.1);
+  for (const [x, color] of [
+    [-2.7, '#ff9cc4'],
+    [-2.35, '#fff3d6'],
+    [-2, '#7a4a34'],
+  ] as const)
+    p.ball(color, [x, 1.14, 0.62], [0.17, 0.16, 0.17]);
+  const lamps = ['#ffe58a', '#ff9cc4', '#8fd8ff'];
+  bunting(p, [-0.95, 4, -1.2], [2.22, 3.15, -0.3], 6, lamps);
+  put('balloons', 2.95, -0.45, 1.5);
+  put('iceCone', -3.1, -0.65, 1.2);
+};
+
+/** Rosa behind her counter: a raccoon with her mask and round ears. */
+function raccoon(p: Parts, x: number, y: number, z: number) {
+  p.ball('#8f8aa3', [x, y - 0.42, z - 0.06], [0.34, 0.36, 0.28]);
+  p.ball('#8f8aa3', [x, y, z], [0.42, 0.36, 0.34]);
+  p.ball('#f4eff8', [x, y - 0.1, z + 0.2], [0.3, 0.2, 0.2]);
+  for (const side of [-1, 1]) {
+    p.ball('#4a4462', [x + side * 0.17, y + 0.05, z + 0.25], [0.17, 0.12, 0.1], [0, 0, side * 0.3]);
+    p.ball('#8f8aa3', [x + side * 0.3, y + 0.32, z - 0.04], [0.14, 0.16, 0.08]);
+    p.ball('#f4eff8', [x + side * 0.3, y + 0.31, z + 0.03], [0.08, 0.1, 0.05]);
+    eye(p, x + side * 0.15, y + 0.06, z + 0.31, 0.08);
+  }
+  p.ball(INK, [x, y - 0.06, z + 0.42], 0.06);
+}
+
 export const NIGHT_LANDS: Readonly<Record<string, Scene>> = {
   'star-catcher': starCatcher,
   fireworks,
   'hundred-garden': garden,
   potions,
   'mushroom-drums': drums,
+  'wishing-fair': fair,
 };

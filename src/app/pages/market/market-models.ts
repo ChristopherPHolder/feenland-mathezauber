@@ -373,8 +373,11 @@ export function buildGood(kit: Kit, id: GoodId): Group {
 
 /** Coin radius or note half-size, in world units; real money differs in size, so does ours. */
 export const COIN_RADIUS: Record<number, number> = {
-  10: 0.13,
-  20: 0.145,
+  1: 0.12,
+  2: 0.13,
+  5: 0.142,
+  10: 0.135,
+  20: 0.147,
   50: 0.16,
   100: 0.155,
   200: 0.172,

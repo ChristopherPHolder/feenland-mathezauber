@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Market } from './market';
+import { marketLevels } from './market-levels';
 import { MarketRoom } from './market-room';
 import { roomTranslations } from './market-room-messages';
 import { RoomStore } from './market-room-store';
@@ -13,7 +14,7 @@ const en = heroTable(roomTranslations.en, { name: 'Mia', gender: null });
 const SCORES = 'feenland.market-scores.v1';
 const ROOM = 'feenland.market-room.v1';
 
-function setup(shelf: readonly string[], room?: object) {
+function setup(shelf: readonly string[], room?: object, from = 'market-3') {
   localStorage.setItem(SCORES, JSON.stringify({ version: 1, best: {}, shelf }));
   if (room) localStorage.setItem(ROOM, JSON.stringify({ version: 1, ...room }));
   TestBed.configureTestingModule({
@@ -22,7 +23,7 @@ function setup(shelf: readonly string[], room?: object) {
       provideRouter([]),
       {
         provide: ActivatedRoute,
-        useValue: { queryParamMap: of(convertToParamMap({ from: 'market-3' })) },
+        useValue: { queryParamMap: of(convertToParamMap({ from })) },
       },
     ],
   });
@@ -65,6 +66,18 @@ describe('The hero’s room', () => {
     expect(shop.getAttribute('href')).toBe('/adventure/market-3');
     expect(element(fixture).querySelectorAll('.spot')).toHaveLength(14);
     expect(spot(fixture, 'sill-1').getAttribute('aria-label')).toBe('Window sill, left: free');
+  });
+
+  it('leads back to the level the child came from, the newest one too', () => {
+    const back = (from: string) => {
+      const fixture = setup([], undefined, from);
+      const link = element(fixture).querySelector('.toy-box a.button')!.getAttribute('href');
+      TestBed.resetTestingModule();
+      return link;
+    };
+    for (const { id } of marketLevels) expect(back(id)).toBe(`/adventure/${id}`);
+    expect(back('market-99')).toBe('/adventure/market-1');
+    expect(back('potion-2')).toBe('/adventure/market-1');
   });
 
   it('places a treat with a tap on it and a tap on a spot, and keeps it', () => {

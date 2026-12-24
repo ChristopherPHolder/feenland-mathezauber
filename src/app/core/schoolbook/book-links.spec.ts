@@ -118,7 +118,13 @@ function marketRound(turns: readonly MarketTurn[], page: number): Round {
     // Cents come on page 117: before it, every price and purse is whole euros.
     if (page < 117 && amounts.some((amount) => amount % 100 !== 0))
       problems.push(`cents before page 117: ${amounts.join(', ')}`);
-    if (amounts.every((amount) => amount % 100 === 0)) {
+    if (turn.write) {
+      // Every amount is read as euros and cents; making up the euro is a sum: 45 + □ = 100.
+      for (const amount of amounts)
+        asks.push(shown(Math.floor(euros(amount))), shown(amount % 100));
+      if (turn.unit === 'cent')
+        asks.push(ask(`${turn.price} + □ = ${turn.paid![0]}`, turn.paid![0]! - turn.price));
+    } else if (amounts.every((amount) => amount % 100 === 0)) {
       if (turn.items && turn.items.length > 1)
         asks.push(
           chain(

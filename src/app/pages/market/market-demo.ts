@@ -6,10 +6,13 @@ import { demoFilm } from '../../shared/demo-film';
 import { MONEY_LOOK } from './market-frame';
 import type { MarketSkill } from './market-levels';
 import { marketText, MarketMessageKey } from './market-messages';
-import { Denomination, EURO, formatMoney } from './market-money';
+import { Denomination, EURO, formatMoney, writeMoney } from './market-money';
 
-/** The four films: paying coin by coin, enough?, counting up to what's left, adding a list. */
-export type Film = 'pay' | 'enough' | 'left' | 'total';
+/**
+ * The films: paying coin by coin, enough?, counting up to what's left, adding a list; and with
+ * cents: small coins, counting up to a whole euro, and reading the digits of a price tag.
+ */
+export type Film = 'pay' | 'enough' | 'left' | 'total' | 'small' | 'full' | 'comma';
 
 export function filmFor(skill: MarketSkill): Film {
   switch (skill) {
@@ -25,6 +28,13 @@ export function filmFor(skill: MarketSkill): Film {
     case 'till':
     case 'jar':
       return 'left';
+    case 'cents':
+    case 'bakery':
+      return 'small';
+    case 'fullEuro':
+      return 'full';
+    case 'comma':
+      return 'comma';
     default:
       return 'total';
   }
@@ -51,6 +61,18 @@ export const FILM_NUMBERS = {
     { a: 3, b: 4 },
     { a: 2, b: 5 },
   ],
+  small: [
+    { price: 0.75, coins: [50, 20, 5] as Denomination[] },
+    { price: 0.8, coins: [50, 20, 10] as Denomination[] },
+  ],
+  full: [
+    { price: 0.7, purse: 1 },
+    { price: 0.8, purse: 1 },
+  ],
+  comma: [
+    { whole: 1, digit: 4 },
+    { whole: 2, digit: 5 },
+  ],
 } as const;
 
 /** Whether the turn on screen (prices in cents) would be answered by the usual film. */
@@ -66,6 +88,14 @@ export function filmClash(film: Film, prices: readonly number[]): boolean {
       return used.has(usual.left[0].price);
     case 'total':
       return used.has(usual.total[0].a + usual.total[0].b);
+    case 'small':
+      return used.has(usual.small[0].price);
+    case 'full':
+      return used.has(usual.full[0].price);
+    case 'comma': {
+      const { whole, digit } = usual.comma[0];
+      return used.has(whole + digit / 10) || used.has(whole + digit / 100);
+    }
   }
 }
 
@@ -74,14 +104,20 @@ const STEPS: Record<Film, readonly number[]> = {
   enough: [1200, 1400, 1800, 1400, 2600],
   left: [1300, 900, 900, 900, 2600],
   total: [1300, 900, 900, 900, 2600],
+  small: [1100, 1000, 1000, 1000, 2600],
+  full: [1300, 900, 900, 900, 2600],
+  comma: [1500, 1700, 1900, 1900, 3000],
 };
 const CAPTIONS: Record<Film, readonly MarketMessageKey[]> = {
   pay: ['demoPay1', 'demoPay1', 'demoPay1', 'demoPay1', 'demoPay2'],
   enough: ['demoEnough1', 'demoEnough1', 'demoEnough2', 'demoEnough1', 'demoEnough2'],
   left: ['demoLeft1', 'demoLeft2', 'demoLeft2', 'demoLeft2', 'demoLeft3'],
   total: ['demoTotal1', 'demoTotal2', 'demoTotal2', 'demoTotal2', 'demoTotal3'],
+  small: ['demoPay1', 'demoPay1', 'demoPay1', 'demoPay1', 'demoPay2'],
+  full: ['demoFull1', 'demoFull2', 'demoFull2', 'demoFull2', 'demoFull3'],
+  comma: ['demoComma1', 'demoComma2', 'demoComma3', 'demoComma4', 'demoComma5'],
 };
-/** The little number track of the counting films: 0 to 10 across the picture. */
+/** The little number track of the counting films: 0 to 10 (or 0 to 100 c) across the picture. */
 const trackX = (n: number) => 30 + n * 26;
 
 /**
@@ -99,7 +135,7 @@ const trackX = (n: number) => 30 + n * 26;
     <svg class="film" viewBox="0 0 320 200" aria-hidden="true" [attr.data-step]="step()">
       <rect class="wall" width="320" height="200" rx="16" />
       <rect class="counter" x="0" y="150" width="320" height="50" />
-      @switch (film()) {
+      @switch (scene()) {
         @case ('pay') {
           <g class="tag" transform="translate(222 22)">
             <rect width="78" height="40" rx="10" />
@@ -119,7 +155,7 @@ const trackX = (n: number) => 30 + n * 26;
             >
               <circle r="17" [attr.fill]="look(coin).rim" />
               <circle r="12" [attr.fill]="look(coin).fill" />
-              <text y="5">{{ coin / 100 }}</text>
+              <text y="5" [class.cents]="coin < 100">{{ face(coin) }}</text>
             </g>
           }
           @if (step() >= 1 && step() <= 3) {
@@ -178,11 +214,40 @@ const trackX = (n: number) => 30 + n * 26;
             <text class="mark no" x="248" y="132">✗</text>
           }
         }
+        @case ('comma') {
+          @for (tag of tags(); track $index) {
+            <g [attr.transform]="'translate(' + (12 + $index * 154) + ' 0)'">
+              <g class="tag" transform="translate(16 18)">
+                <rect width="110" height="44" rx="10" />
+                @if (step() === 4 && !$index) {
+                  <rect class="winner" x="-4" y="-4" width="118" height="52" rx="13" />
+                }
+                <text x="55" y="30" class="price">
+                  @for (mark of tag.marks; track $index) {
+                    <tspan [class.lit]="mark.part === step()">{{ mark.text }}</tspan>
+                  }
+                </text>
+              </g>
+              @for (coin of tag.coins; track $index) {
+                @if (step() >= coin.part) {
+                  <g class="coin" [attr.transform]="'translate(' + coin.x + ' ' + coin.y + ')'">
+                    <circle [attr.r]="coin.r" [attr.fill]="look(coin.value).rim" />
+                    <circle [attr.r]="coin.r * 0.72" [attr.fill]="look(coin.value).fill" />
+                    <text y="4" class="cents">{{ face(coin.value) }}</text>
+                  </g>
+                }
+              }
+            </g>
+          }
+          @if (step() === 4) {
+            <text class="mark yes more" x="160" y="58">&gt;</text>
+          }
+        }
         @default {
           <path class="track" [attr.d]="'M' + trackX(0) + ' 118H' + trackX(10)" />
           @for (n of ticks; track n) {
             <path class="tick" [attr.d]="'M' + trackX(n) + ' 110v16'" />
-            <text class="small" [attr.x]="trackX(n)" y="142">{{ n }}</text>
+            <text class="small" [attr.x]="trackX(n)" y="142">{{ n * unit() }}</text>
           }
           <g class="flag start" [attr.transform]="'translate(' + trackX(start()) + ' 108)'">
             <rect x="-28" y="-62" width="56" height="28" rx="8" />
@@ -192,13 +257,15 @@ const trackX = (n: number) => 30 + n * 26;
             @if (step() > $index) {
               <path class="hop" [attr.d]="'M' + trackX(hop - 1) + ' 110q13 -26 26 0'" />
               <circle class="hop-dot" [attr.cx]="trackX(hop) - 13" cy="92" r="9" />
-              <text class="small hop-n" [attr.x]="trackX(hop) - 13" y="96">{{ $index + 1 }}</text>
+              <text class="small hop-n" [attr.x]="trackX(hop) - 13" y="96">
+                {{ ($index + 1) * unit() }}
+              </text>
             }
           }
-          @if (film() === 'left') {
-            <g class="flag end" [attr.transform]="'translate(' + trackX(left().purse) + ' 108)'">
+          @if (scene() === 'left') {
+            <g class="flag end" [attr.transform]="'translate(' + trackX(goal()) + ' 108)'">
               <rect x="-28" y="-62" width="56" height="28" rx="8" />
-              <text y="-42">👛</text>
+              <text y="-42">{{ film() === 'full' ? money(1) : '👛' }}</text>
             </g>
           }
           @if (step() === 4) {
@@ -260,6 +327,24 @@ const trackX = (n: number) => 30 + n * 26;
     }
     .coin text {
       font-size: 13px;
+    }
+    .coin text.cents {
+      font-size: 11px;
+    }
+    .price {
+      font-size: 24px;
+    }
+    .price .lit {
+      fill: var(--pink-deep);
+      text-decoration: underline;
+    }
+    .tag .winner {
+      fill: none;
+      stroke: var(--success-strong);
+      stroke-width: 4;
+    }
+    .mark.more {
+      font-size: 34px;
     }
     .bubble rect {
       fill: var(--gold);
@@ -340,30 +425,83 @@ export class MarketDemo {
   protected readonly steps = computed(() => STEPS[this.film()].length - 1);
   protected readonly ticks = Array.from({ length: 11 }, (_, n) => n);
   private readonly set = computed(() => (this.alternate() ? 1 : 0));
-  protected readonly pay = computed(() => FILM_NUMBERS.pay[this.set()]);
+  /** Which set the film plays on: the films with cents reuse the tray and the number track. */
+  protected readonly scene = computed(() => {
+    const film = this.film();
+    return film === 'small' ? 'pay' : film === 'full' ? 'left' : film;
+  });
+  /** What one mark of the number track is worth: 1 €, or 10 c. */
+  protected readonly unit = computed(() => (this.film() === 'full' ? 10 : 1));
+  protected readonly pay = computed(
+    () => FILM_NUMBERS[this.film() === 'small' ? 'small' : 'pay'][this.set()],
+  );
   protected readonly enough = computed(() => FILM_NUMBERS.enough[this.set()]);
-  protected readonly left = computed(() => FILM_NUMBERS.left[this.set()]);
+  protected readonly left = computed(
+    () => FILM_NUMBERS[this.film() === 'full' ? 'full' : 'left'][this.set()],
+  );
+  /** Where the counting ends on the track. */
+  protected readonly goal = computed(() => this.left().purse * (this.film() === 'full' ? 10 : 1));
+  /**
+   * Two price tags with the same digits, "1,40 €" and "1,04 €". Each digit lights up with the
+   * coins it stands for: part 1 the euros, 2 the tens of cents, 3 the single cents.
+   */
+  protected readonly tags = computed(() => {
+    const { whole, digit } = FILM_NUMBERS.comma[this.set()];
+    return [10, 1].map((worth) => {
+      let part = 0;
+      const text = formatMoney(whole * EURO + digit * worth, this.i.locale());
+      const marks = [...text].map((char) => ({
+        text: char,
+        part: /\d/.test(char) ? ++part : /[.,]/.test(char) ? 0 : -1,
+      }));
+      const euros = Array.from({ length: whole }, (_, n) => ({
+        value: 100 as Denomination,
+        part: 1,
+        r: 17,
+        x: 71 + (n - (whole - 1) / 2) * 38,
+        y: 88,
+      }));
+      const cents = Array.from({ length: digit }, (_, n) => ({
+        value: worth as Denomination,
+        part: worth === 10 ? 2 : 3,
+        r: 14,
+        x: 71 + (n - (digit - 1) / 2) * 28,
+        y: 126,
+      }));
+      return { marks, coins: [...euros, ...cents] };
+    });
+  });
   protected readonly total = computed(() => FILM_NUMBERS.total[this.set()]);
   protected readonly enoughTotal = computed(() =>
     this.enough().purse.reduce((sum: number, coin) => sum + coin / EURO, 0),
   );
   /** Where the counting starts: the price, or the bigger of the two prices. */
   protected readonly start = computed(() =>
-    this.film() === 'left' ? this.left().price : Math.max(this.total().a, this.total().b),
+    this.film() === 'full'
+      ? Math.round(this.left().price * 10)
+      : this.film() === 'left'
+        ? this.left().price
+        : Math.max(this.total().a, this.total().b),
   );
   protected readonly hops = computed(() => {
     const steps =
-      this.film() === 'left'
-        ? this.left().purse - this.left().price
+      this.scene() === 'left'
+        ? this.goal() - this.start()
         : Math.min(this.total().a, this.total().b);
     return Array.from({ length: steps }, (_, n) => this.start() + n + 1);
   });
   protected readonly startLabel = computed(() =>
-    this.film() === 'left' ? `🧁 ${this.money(this.left().price)}` : this.money(this.start()),
+    this.film() === 'full'
+      ? this.money(this.left().price)
+      : this.film() === 'left'
+        ? `🧁 ${this.money(this.left().price)}`
+        : this.money(this.start()),
   );
   protected readonly resultLabel = computed(() =>
-    this.film() === 'left'
-      ? this.t('demoLeftResult', { amount: this.money(this.left().purse - this.left().price) })
+    this.scene() === 'left'
+      ? this.t(this.film() === 'full' ? 'demoFullResult' : 'demoLeftResult', {
+          amount: this.money(this.left().purse - this.left().price),
+        })
       : this.t('demoTotalResult', { amount: this.money(this.total().a + this.total().b) }),
   );
   /** Every caption, so the box can hold the tallest one and the page never moves. */
@@ -379,7 +517,10 @@ export class MarketDemo {
     return marketText(this.i.locale(), this.hero(), key, values);
   }
   protected money(euros: number) {
-    return formatMoney(euros * EURO, this.i.locale());
+    return writeMoney(Math.round(euros * EURO), this.i.locale(), 'apart');
+  }
+  protected face(value: Denomination) {
+    return value >= EURO ? `${value / EURO}` : `${value} c`;
   }
   protected look(value: Denomination) {
     return MONEY_LOOK[value];
