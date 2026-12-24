@@ -20,9 +20,14 @@
   max-width: 42ch;
   margin: 0;
 }
-.map-button {
-  width: max-content;
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 18px;
+}
+.ways .button {
+  width: max-content;
 }
 .games-intro > img,
 .book-picture {

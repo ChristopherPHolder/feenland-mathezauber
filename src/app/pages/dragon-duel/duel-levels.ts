@@ -1,7 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import type { DragonElement } from '../../core/dragons/dragons';
-import { DuelSkill, Tier } from './duel-questions';
+import type { SpriteId } from '../../shared/three/sprites/sprite-looks';
+import type { SumKind, Tier } from '../../core/facts/quick-sums';
 
 // The levels as the menu knows them. This file is part of the start download, so nothing that
 // makes puzzles belongs here.
@@ -10,21 +11,13 @@ import { DuelSkill, Tier } from './duel-questions';
  * Dragon Duels: a turn-based battle where every right answer is the dragon's attack. Pure rules
  * only: the page owns time, the scene only draws.
  */
-export type SpriteId =
-  | 'pebble'
-  | 'puddle'
-  | 'bramble'
-  | 'gusty'
-  | 'cinder'
-  | 'moth'
-  | 'frost'
-  | 'grumble';
+export type { SpriteId };
 
 export interface Sprite {
   readonly id: SpriteId;
   /** The level number, part of the level id; never renumber. */
   readonly stage: number;
-  readonly skill: DuelSkill;
+  readonly skill: SumKind;
   /** A sum of the kind this sprite asks, for the games hub. */
   readonly example: string;
   /** Energy to knock out of it. */

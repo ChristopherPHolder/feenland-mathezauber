@@ -14,7 +14,7 @@ import { calendarStage, createGuests, type TaskKind } from '../../pages/calendar
 import { clockStage, createRound as clockRound } from '../../pages/clock/clock-levels';
 import { comparisonStage, createComparisonRound } from '../../pages/crocodile/comparison';
 import { duelSprite } from '../../pages/dragon-duel/duel';
-import { duelQuestion } from '../../pages/dragon-duel/duel-questions';
+import { quickSum } from '../facts/quick-sums';
 import { buildRound, drumStage } from '../../pages/drums/drum-patterns';
 import { createJourney, expressStage } from '../../pages/express/express-riddles';
 import { SIDES, SIGNS, squareSteps } from '../../pages/express/express-squares';
@@ -277,7 +277,7 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
     return sums(
       // A duel climbs through all three steps of its topic as the child gets them right.
       ([0, 1, 2] as const).flatMap((tier) =>
-        Array.from({ length: 20 }, () => duelQuestion(duel.skill, tier, random)).map((q) =>
+        Array.from({ length: 20 }, () => quickSum(duel.skill, tier, random)).map((q) =>
           castleForm(q.text, q.answer),
         ),
       ),

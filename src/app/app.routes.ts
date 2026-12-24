@@ -24,6 +24,7 @@ import { PicnicRoute } from './pages/picnic/picnic-route';
 import { GlassRoute } from './pages/glass/glass-route';
 import { ScalesRoute } from './pages/scales/scales-route';
 import { DragonDuelRoute } from './pages/dragon-duel/dragon-duel-route';
+import { TogetherRoute } from './pages/together/together-route';
 import { MarketRoute } from './pages/market/market-route';
 import { MarketRoomRoute } from './pages/market/market-room-route';
 import { ClockRoute } from './pages/clock/clock-route';
@@ -112,6 +113,8 @@ const pages: Routes = [
     data: { focusedGame: true },
     component: CrocodileRoute,
   },
+  // A rope pull for two children on one device (issue #756): no levels, stars or records.
+  { path: 'together', data: { focusedGame: true }, component: TogetherRoute },
   { path: 'hatchery', component: HatcheryRoute },
   { path: 'start', component: StartRoute },
   { path: 'start/new', component: NewPlayerRoute },

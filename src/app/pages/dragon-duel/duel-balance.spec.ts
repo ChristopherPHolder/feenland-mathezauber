@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { DragonElement } from '../../core/dragons/dragons';
 import { answer, charge, Duel, DuelPace, Sprite, SPRITES, startDuel } from './duel';
-import type { Random } from './duel-questions';
+import type { Random } from '../../core/facts/quick-sums';
 
 /**
  * A rough model of a seven-year-old in a duel, to tune energy and paces: how often the first

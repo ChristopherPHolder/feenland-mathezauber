@@ -123,8 +123,16 @@
   translate: -50% -60%;
 }
 
-.list-button {
+.together {
   margin-left: auto;
+}
+/* Its picture is wider than an icon: it stays a pill where the others become round. */
+.ui-pill.together {
+  padding: 6px 12px;
+  border-radius: var(--radius-button);
+}
+.together app-together-picture {
+  font-size: 15px;
 }
 .topics {
   flex: 1 0 100%;
@@ -211,5 +219,11 @@
   .example {
     padding: 4px 12px;
     font-size: 20px;
+  }
+}
+/* Beside the panel there is room for one name only. */
+@media (orientation: landscape) and (max-width: 1200px) {
+  .list-button .ui-pill-label {
+    display: none;
   }
 }

@@ -1,7 +1,14 @@
 import type { DragonElement } from '../../core/dragons/dragons';
 import { COMEBACK_EVERY, drawDue } from '../../core/facts/draw-due';
 import { factKey } from '../../core/facts/fact-key';
-import { duelQuestion, DuelQuestion, Random, reshuffled, Tier, TOP_TIER } from './duel-questions';
+import {
+  quickSum,
+  QuickSum,
+  Random,
+  reshuffled,
+  Tier,
+  TOP_TIER,
+} from '../../core/facts/quick-sums';
 import { type Sprite, SPRITES } from './duel-levels';
 
 // The levels are a file of their own: the menu knows them, the puzzles come with the game.
@@ -96,7 +103,7 @@ export interface Hit {
 
 /** A missed sum waiting to come back. */
 interface Comeback {
-  readonly question: DuelQuestion;
+  readonly question: QuickSum;
   /** Fresh sums still to go before it is asked again. */
   readonly wait: number;
 }
@@ -108,7 +115,7 @@ export interface Duel {
   readonly rematch: boolean;
   /** Energy the sprite started with. */
   readonly full: number;
-  readonly question: DuelQuestion;
+  readonly question: QuickSum;
   /** Choices already tried and wrong on this sum. */
   readonly struck: readonly number[];
   /** Energy the sprite has left. */
@@ -154,7 +161,7 @@ export function startDuel(
   tricky: readonly string[] = [],
 ): Duel {
   const tier = rematch ? step(sprite.tier, 1) : sprite.tier;
-  const question = duelQuestion(sprite.skill, tier, random);
+  const question = quickSum(sprite.skill, tier, random);
   const full = fullEnergy(sprite, rematch);
   return {
     sprite,
@@ -216,7 +223,7 @@ function nextQuestion(
 ): Pick<Duel, 'question' | 'recent' | 'comebacks' | 'isBack' | 'tricky'> {
   const waiting = state.comebacks.map((comeback) => ({ ...comeback, wait: comeback.wait - 1 }));
   const due = waiting.findIndex((comeback) => comeback.wait < 0);
-  const fresh = () => duelQuestion(state.sprite.skill, state.tier, random, state.recent);
+  const fresh = () => quickSum(state.sprite.skill, state.tier, random, state.recent);
   const question =
     due >= 0
       ? reshuffled(waiting[due].question, random)
