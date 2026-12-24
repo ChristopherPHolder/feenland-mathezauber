@@ -18,8 +18,11 @@ interface Step {
   readonly press: number;
 }
 
-/** The film's steps for each kind of line. Numbers are made up and fixed. */
-export function demoSteps(kind: DemoKind): readonly Step[] {
+/**
+ * The film's steps for each kind of line. Numbers are made up and fixed; `tens` types a second
+ * digit, because a box of 4 kg is one of 40 dag in the dekagram films.
+ */
+export function demoSteps(kind: DemoKind, tens = false): readonly Step[] {
   const recipe = { caption: 'demoRecipe', ms: 1300, press: -1 } as const;
   switch (kind) {
     case 'balance':
@@ -58,6 +61,7 @@ export function demoSteps(kind: DemoKind): readonly Step[] {
         recipe,
         { caption: 'demoBox', ms: 2400, press: -1 },
         { caption: 'demoType', ms: 1300, press: 0 },
+        ...(tens ? [{ caption: 'demoType', ms: 1300, press: 1 } as const] : []),
         { caption: 'demoType', ms: 1300, press: 3 },
         { caption: 'demoLevel', ms: 2200, press: -1 },
       ];
@@ -153,7 +157,7 @@ export class ScalesDemo {
   /** In dekagrams: laying an amount, or filling up to 1 kg beside a weight that lies there. */
   readonly deka = input<'lay' | 'fill' | null>(null);
 
-  protected readonly steps = computed(() => demoSteps(this.kind()));
+  protected readonly steps = computed(() => demoSteps(this.kind(), !!this.deka()));
   private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
   /** Every caption, so the box can hold the tallest one and the page never moves. */
   protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
@@ -211,7 +215,7 @@ export class ScalesDemo {
       default:
         return [
           { text: this.kind() === 'dial' ? '3' : '4', go: false },
-          { text: '5', go: false },
+          { text: this.deka() ? '0' : '5', go: false },
           { text: '6', go: false },
           { text: this.t('check'), go: true },
         ];
