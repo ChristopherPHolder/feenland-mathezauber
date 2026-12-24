@@ -46,6 +46,30 @@
 .ask-card.is-find .ask {
   font-size: clamp(21px, 7cqi, 30px);
 }
+/* A family: its pattern as a stone would show it, the rule in words, and how many are to go. */
+.ask-card.is-family .ask {
+  font-size: clamp(18px, 5.4cqi, 24px);
+  line-height: 1.2;
+}
+.is-family .ask-copy {
+  flex: 1;
+}
+.family-sign {
+  flex: none;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--garden-mist);
+  color: var(--garden-ink);
+  font-size: clamp(22px, 7cqi, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.to-go {
+  flex-direction: column;
+  gap: 2px;
+}
 .tap-hint {
   position: absolute;
   inset: 0;

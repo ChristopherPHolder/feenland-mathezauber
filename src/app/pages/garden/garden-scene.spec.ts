@@ -16,6 +16,7 @@ const frame: GardenFrame = {
   focus: [42, 43, 52, 53],
   cells: [42, 43, 52, 53],
   shown: [42],
+  ribbon: [],
   lit: [24, 25],
   selected: 43,
   typed: '',

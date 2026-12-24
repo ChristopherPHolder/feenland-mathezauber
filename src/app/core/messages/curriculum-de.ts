@@ -550,6 +550,13 @@ export const curriculumDe: CurriculumMessages = {
   garden8: 'Große Ausschnitte',
   garden8Help: 'Fünf bis acht Steine und nur eine Zahl. Drei Sterne zum Meistern.',
   gardenWays: 'Momos Wege',
+  gardenFamilies: 'Zahlenfamilien',
+  garden14: 'Alle mit 7 Einern',
+  garden14Help:
+    'Bring eine ganze Familie im Hunderterfeld zum Leuchten: alle Zahlen mit 7 Einern oder mit 3 Zehnern.',
+  garden15: 'Geheime Familien',
+  garden15Help:
+    'Gleiche Ziffern, Zehner und Einer zusammen 7, alle Zahlen zwischen 37 und 43: Welche Steine passen?',
   gardenWhole: 'Der ganze Garten',
   garden9: 'Momos Wege',
   garden9Help: 'Folge den Pfeilen von einer Zahl aus: → ist 1 mehr, ↓ ist 10 mehr. Wo landet Momo?',

@@ -549,6 +549,13 @@ export const curriculumEn = {
   garden8: 'Big cut-outs',
   garden8Help: 'Five to eight stones and only one number. Three stars to master it.',
   gardenWays: 'Momo’s ways',
+  gardenFamilies: 'Number families',
+  garden14: 'All with 7 ones',
+  garden14Help:
+    'Light a whole family on the hundred square: all numbers with 7 ones, or with 3 tens.',
+  garden15: 'Secret families',
+  garden15Help:
+    'Same digits, tens and ones that make 7 together, all numbers between 37 and 43: which stones fit?',
   gardenWhole: 'The whole garden',
   garden9: 'Momo’s ways',
   garden9Help: 'Follow the arrows from a number: → is 1 more, ↓ is 10 more. Where does Momo land?',

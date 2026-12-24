@@ -12,6 +12,7 @@ import { GardenFrame } from './garden-frame';
 import { ALL_STONES } from './garden-layout';
 import {
   blanks,
+  familyLeft,
   GardenItem,
   gardenStage,
   litBy,
@@ -94,7 +95,7 @@ function useItem(fixture: ComponentFixture<Garden>, patch: Partial<GardenItem>) 
             ? next.route!.at(-1)!
             : null,
       typed: '',
-      momo: next.task === 'find' ? null : next.given[0],
+      momo: next.task === 'find' || next.task === 'family' ? null : next.given[0],
     };
   });
   fixture.detectChanges();
@@ -147,10 +148,10 @@ describe('the hundred garden', () => {
   it('shows the rule, the firefly choice and the empty garden on the intro', () => {
     const fixture = setup('garden-2');
     const text = element(fixture).textContent!;
-    expect(text).toContain('Level 2 of 13');
+    expect(text).toContain('Level 2 of 15');
     expect(text).toContain(en.columns);
     expect(text).toContain(en.jarEmpty);
-    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(13);
+    expect(element(fixture).querySelectorAll('.ui-level').length).toBe(15);
     expect(element(fixture).querySelector('.ui-level[aria-current="page"]')!.textContent).toBe('2');
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
     expect(element(fixture).querySelectorAll('.lantern').length).toBe(13);
@@ -160,7 +161,7 @@ describe('the hundred garden', () => {
 
   it('falls back to the first level for an unknown id', () => {
     const fixture = setup('garden-77');
-    expect(element(fixture).textContent).toContain('Level 1 of 13');
+    expect(element(fixture).textContent).toContain('Level 1 of 15');
   });
 
   it('lays a tap target over every blank stone and names the stones without their number', () => {
@@ -531,7 +532,7 @@ describe('the hundred garden', () => {
     expect(element(fixture).querySelectorAll('.lantern.is-lit')).toHaveLength(2);
     expect(element(fixture).querySelectorAll('.lantern.is-gold')).toHaveLength(1);
     expect(element(fixture).querySelector('.lantern-row')!.getAttribute('aria-label')).toBe(
-      'Lanterns: 2 of 13 lit',
+      'Lanterns: 2 of 15 lit',
     );
     expect(text).toContain('Level 1: golden lantern');
     expect(text).toContain('Level 3: lantern not lit yet');
@@ -628,6 +629,7 @@ describe('the hundred garden', () => {
       'garden-9': 'way',
       'garden-11': 'find',
       'garden-13': 'find',
+      'garden-14': 'family',
     };
     const rule = {
       'garden-9': en.ways,
@@ -635,6 +637,8 @@ describe('the hundred garden', () => {
       'garden-11': en.find,
       'garden-12': en.riddles,
       'garden-13': en.master,
+      'garden-14': en.families,
+      'garden-15': en.secrets,
     };
     for (const [id, kind] of Object.entries(film)) {
       expect(demoKind(setup(id)), id).toBe(kind);
@@ -958,6 +962,101 @@ describe('the hundred garden', () => {
       lit.sort((a, b) => a - b),
     );
     expect(TestBed.inject(GardenScores).best()['garden-12']).toBeGreaterThan(0);
+  });
+
+  // ---- Number families -----------------------------------------------------------------------
+
+  const ones = (value: number): Partial<GardenItem> => {
+    const members = Array.from({ length: 10 }, (_, row) => row * 10 + value);
+    const family = { kind: 'ones' as const, value, members, start: [value] };
+    return { task: 'family', shape: 'family', cells: [], given: [value], family };
+  };
+  const press = (fixture: ComponentFixture<Garden>, stone: number) => {
+    target(fixture, stone).click();
+    fixture.detectChanges();
+  };
+  const sign = (fixture: ComponentFixture<Garden>) =>
+    element(fixture).querySelector('.family-sign')!.textContent;
+  const toGo = (fixture: ComponentFixture<Garden>) =>
+    element(fixture).querySelector('.to-go .field')!.textContent;
+
+  it('lights a family stone by stone and lets Momo leap to the last one', () => {
+    const fixture = setup('garden-14');
+    start(fixture);
+    useItem(fixture, ones(7));
+    expect(ask(fixture)).toBe('All numbers with 7 ones');
+    expect(sign(fixture)).toBe('▢7');
+    expect(toGo(fixture)).toBe('9');
+    // The 7 of the ruler row glows already: it shows what belongs.
+    expect(internals(fixture).frame().lit).toEqual([7]);
+    press(fixture, 17);
+    expect(internals(fixture).frame().lit).toEqual([7, 17]);
+    expect(status(fixture)).toBe('17 fits! 8 to go.');
+    expect(internals(fixture).frame().momo).toBeNull();
+    for (const stone of [97, 27, 87, 37, 77, 47, 67]) press(fixture, stone);
+    expect(status(fixture)).toBe('67 fits! One to go.');
+    expect(internals(fixture).frame().ribbon).toEqual([]);
+    press(fixture, 57);
+    const frame = internals(fixture).frame();
+    expect(round(fixture).phase).toBe('solved');
+    expect(frame.momo).toBe(57);
+    expect(frame.ribbon).toEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97]);
+    expect(status(fixture)).toContain('All 10 found!');
+    // The next family starts on a dark garden.
+    moveOn(fixture);
+    expect(internals(fixture).frame().lit).toEqual(item(fixture).family!.start);
+  });
+
+  it('forgives one stone next door, then says the rule and brings a family back', () => {
+    const fixture = setup('garden-14');
+    start(fixture);
+    useItem(fixture, ones(7));
+    const { length } = round(fixture).items;
+    press(fixture, 18);
+    expect(status(fixture)).toBe('That is 18: 1 ten and 8 ones.');
+    expect(round(fixture).items).toHaveLength(length);
+    expect(target(fixture, 18)).toBeNull();
+    press(fixture, 46);
+    expect(status(fixture)).toBe(
+      `That is 46: 4 tens and 6 ones. ${en.familyHint_ones} ${en.comeBackFamily}`,
+    );
+    expect(round(fixture).items).toHaveLength(length + 1);
+    // Nothing on the page points at a stone that is still to find.
+    expect(internals(fixture).frame().help).toBeNull();
+    expect(element(fixture).querySelectorAll('.stone-target.is-guided')).toHaveLength(0);
+    press(fixture, 45);
+    expect(round(fixture).items).toHaveLength(length + 1);
+  });
+
+  it('says on which side of the two ends a stone lies', () => {
+    const fixture = setup('garden-15');
+    start(fixture);
+    const members = [38, 39, 40, 41, 42];
+    useItem(fixture, {
+      ...ones(7),
+      given: [37, 43],
+      family: { kind: 'between', value: 0, ends: [37, 43], members, start: [] },
+    });
+    expect(ask(fixture)).toBe('All numbers between 37 and 43');
+    expect(internals(fixture).frame().shown).toEqual([1, 10, 91, 100, 37, 43]);
+    press(fixture, 36);
+    expect(status(fixture)).toBe('That is 36. It comes before 37.');
+    press(fixture, 44);
+    expect(status(fixture)).toContain('That is 44. It comes after 43.');
+    for (const stone of members) press(fixture, stone);
+    expect(round(fixture).phase).toBe('solved');
+  });
+
+  it.each(['garden-14', 'garden-15'])('plays %s through', (id) => {
+    const rounds = recordedRounds();
+    const fixture = setup(id);
+    start(fixture);
+    for (let guard = 0; guard < 20 && round(fixture).phase !== 'complete'; guard++) {
+      if (round(fixture).phase === 'solved') moveOn(fixture);
+      else for (const stone of familyLeft(item(fixture).family!)) press(fixture, stone);
+    }
+    expect(round(fixture).phase).toBe('complete');
+    expect(rounds()).toEqual([{ levelId: id, stars: 3, correct: 6, mistakes: 0 }]);
   });
 
   // ---- The master level ----------------------------------------------------------------------

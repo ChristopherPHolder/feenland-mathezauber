@@ -451,8 +451,13 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     this.hovering = hovering;
     this.ambient = Math.min(AMBIENT, Math.max(0, frame.jar));
 
+    // A family's stones bob up as they are found, and all in a row once it is complete.
+    if (find && before && !newTurn && !solved)
+      for (const stone of frame.lit) if (!before.lit.includes(stone)) this.pulseAt[stone] = t;
+
     if (solved) {
       this.caught = true;
+      frame.ribbon.forEach((stone, index) => (this.pulseAt[stone] = t + 0.35 + index * 0.08));
       // After a run the stones have bobbed already, one by one.
       if (!ran)
         frame.cells.forEach((stone, index) => (this.pulseAt[stone] = t + 0.25 + index * 0.09));

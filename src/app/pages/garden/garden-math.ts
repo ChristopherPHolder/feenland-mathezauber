@@ -1,6 +1,13 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
+import {
+  dealFamily,
+  type Family,
+  familyKey,
+  type FamilyKind,
+  type FamilyRule,
+} from './garden-families';
 
 /**
  * The Hundred Garden: a hundred stepping stones in ten rows of ten, numbered like the
@@ -262,15 +269,21 @@ export type GardenTrick =
   | 'longWays'
   | 'find'
   | 'riddles'
+  | 'families'
+  | 'secrets'
   | 'master';
 
 /**
  * What a turn asks for:
  * - `fill`: write the missing numbers on a cut-out;
  * - `way`: Momo starts on a numbered stone and follows arrows; type the number she lands on;
- * - `find`: the whole garden lies blank; tap the stone a clue names.
+ * - `find`: the whole garden lies blank; tap the stone a clue names;
+ * - `family`: tap every stone of a family, such as all numbers with 7 ones.
  */
-export type GardenTask = 'fill' | 'way' | 'find';
+export type GardenTask = 'fill' | 'way' | 'find' | 'family';
+
+/** The kinds of turn played by tapping on the whole garden, without the number pad. */
+export const onWholeGarden = (task: GardenTask) => task === 'find' || task === 'family';
 
 /** How a level lays Momo's ways. */
 export interface WayRule {
@@ -337,6 +350,7 @@ export interface GardenStage {
   readonly tasks?: readonly GardenTask[];
   readonly way?: WayRule;
   readonly find?: FindRule;
+  readonly family?: FamilyRule;
 }
 
 export const gardenStages: readonly GardenStage[] = [
@@ -500,6 +514,32 @@ export const gardenStages: readonly GardenStage[] = [
     way: { steps: [3, 5], ways: ['right', 'left', 'down', 'up'], ground: false },
     find: { clues: ['rowsAbove', 'rowsBelow', 'after', 'before', 'tensOnes'], rulers: 'corners' },
   },
+  {
+    stage: 14,
+    group: 'gardenFamilies',
+    trick: 'families',
+    example: '7 · 17 · 27 · □',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 6,
+    tasks: ['family'],
+    family: { kinds: ['ones', 'tens'], rulers: 'frame', example: false },
+  },
+  {
+    stage: 15,
+    group: 'gardenFamilies',
+    trick: 'secrets',
+    example: '16 · 25 · 34 · □',
+    shapes: [],
+    finale: [],
+    given: ['first'],
+    zone: 'any',
+    turns: 6,
+    tasks: ['family'],
+    family: { kinds: ['twins', 'between', 'sum', 'ones'], rulers: 'corners', example: true },
+  },
 ];
 
 export const TOTAL_STAGES = gardenStages.length;
@@ -544,8 +584,8 @@ export interface FindClue {
  */
 export interface GardenItem {
   readonly task: GardenTask;
-  /** The cut-out's shape; `way` and `find` for the other kinds of turn. */
-  readonly shape: ShapeId | 'way' | 'find';
+  /** The cut-out's shape; the name of the task for the other kinds of turn. */
+  readonly shape: ShapeId | 'way' | 'find' | 'family';
   /**
    * The stones that rise from the grass, in counting order: the cut-out, the stones of a way
    * walked on the ground (or only its start), nothing on a find turn.
@@ -563,6 +603,8 @@ export interface GardenItem {
   readonly ground?: boolean;
   /** A find: the clue. */
   readonly clue?: FindClue;
+  /** A family: its rule and every stone of it. */
+  readonly family?: Family;
 }
 
 /** The stones of a cut-out without a number at the start, in counting order. */
@@ -572,11 +614,11 @@ export function blanks(item: GardenItem): number[] {
 
 /**
  * The stones whose number the child types this turn: a cut-out's blanks, the last stone of a
- * way, none on a find turn (there the child taps).
+ * way, none on the whole garden (there the child taps).
  */
 export function asks(item: GardenItem): number[] {
   if (item.task === 'way') return [item.route!.at(-1)!];
-  return item.task === 'find' ? [] : blanks(item);
+  return onWholeGarden(item.task) ? [] : blanks(item);
 }
 
 /** The stone a turn ends on: where Momo lands, or the stone to find. */
@@ -585,8 +627,15 @@ export function goal(item: GardenItem): number | null {
   return item.task === 'find' ? item.clue!.target : null;
 }
 
+/** What a level asks for on the whole garden, if it does. */
+export const wholeRule = (stage: GardenStage) => stage.find ?? stage.family;
+
+/** The stones of a family the child has to light. */
+export const familyLeft = ({ members, start }: Family) =>
+  members.filter((stone) => !start.includes(stone));
+
 /** The numbers on show over a whole find level, from the first turn on. */
-export function rulerStones(rule: FindRule): number[] {
+export function rulerStones(rule: Pick<FindRule, 'rulers'>): number[] {
   if (rule.rulers === 'corners') return [1, SIDE, STONES - SIDE + 1, STONES];
   const top = Array.from({ length: SIDE }, (_, col) => stoneAt(0, col));
   const side = Array.from({ length: SIDE - 1 }, (_, row) => stoneAt(row + 1, 0));
@@ -775,6 +824,27 @@ export function placeFind(
   }
 }
 
+/** Deals a family the round has not had yet. */
+export function placeFamily(
+  rule: FamilyRule,
+  dealt: readonly GardenItem[],
+  finale: boolean,
+  random: Random = Math.random,
+  kind: FamilyKind = pick(random, rule.kinds),
+): GardenItem {
+  const taken = new Set(dealt.flatMap(({ family }) => (family ? [familyKey(family)] : [])));
+  const family = dealFamily(rule, rulerStones(rule), taken, kind, random);
+  // The two ends of "between 37 and 43" show their number, though they do not belong.
+  return {
+    task: 'family',
+    shape: 'family',
+    cells: [],
+    given: family.ends ?? family.start,
+    finale,
+    family,
+  };
+}
+
 /** The kind of turn a level asks for on a given turn of the round. */
 export function taskOf(stage: GardenStage, turn: number): GardenTask {
   const tasks = stage.tasks ?? ['fill'];
@@ -784,6 +854,7 @@ export function taskOf(stage: GardenStage, turn: number): GardenTask {
 /** The stones a turn puts on show for the rest of the round once it is finished. */
 export function litBy(item: GardenItem): readonly number[] {
   if (item.task === 'way') return item.route!;
+  if (item.task === 'family') return item.family!.members;
   return item.task === 'find' ? [item.clue!.target, ...item.given] : item.cells;
 }
 
@@ -795,6 +866,7 @@ function layRound(stage: GardenStage, random: Random) {
   // Every shape of the level, and every kind of clue, turns up before one repeats.
   let bag: ShapeId[] = [];
   let clues: ClueKind[] = [];
+  let families: FamilyKind[] = [];
   for (let turn = 0; turn < stage.turns; turn++) {
     const finale = turn === stage.turns - 1;
     const task = taskOf(stage, turn);
@@ -805,6 +877,9 @@ function layRound(stage: GardenStage, random: Random) {
     } else if (task === 'find') {
       if (!clues.length) clues = shuffle(random, stage.find!.clues);
       item = placeFind(stage.find!, used, finale, random, clues.pop());
+    } else if (task === 'family') {
+      if (!families.length) families = shuffle(random, stage.family!.kinds);
+      item = placeFamily(stage.family!, items, finale, random, families.pop());
     } else {
       if (!bag.length) bag = shuffle(random, stage.shapes);
       const shape = finale ? pick(random, stage.finale) : bag.pop()!;
@@ -858,7 +933,9 @@ export function withRepeat(
       : missed.task === 'find'
         ? // The same kind of clue again, so the riddle that went wrong is the one practised.
           placeFind(stage.find!, used, false, random, missed.clue!.kind)
-        : placePiece(stage, missed.shape as ShapeId, used, false, random);
+        : missed.task === 'family'
+          ? placeFamily(stage.family!, items, false, random, missed.family!.kind)
+          : placePiece(stage, missed.shape as ShapeId, used, false, random);
   const next = [...items];
   next.splice(items.length - 1, 0, again);
   return next;
@@ -932,6 +1009,13 @@ export function slipRule(stone: number, typed: number, known: readonly number[])
   return wayTo(stone, known)?.link ?? 'apart';
 }
 
+/**
+ * A turn is a clean one without a slip. A family has eight or more stones to tap, small ones on
+ * a phone, so one finger that lands on the stone next door is forgiven there.
+ */
+export const isClean = (item: GardenItem, slips: number) =>
+  slips <= (item.task === 'family' ? 1 : 0);
+
 // ---- Scoring -----------------------------------------------------------------------------------
 
 /** Three clean cut-outs in a row bring moonlight: the stones glow and points double. */
@@ -997,6 +1081,8 @@ export function turnSeconds(pace: GardenPace, blankStones: number): number {
  */
 export function turnWork(item: GardenItem): number {
   if (item.task === 'way') return Math.max(1, Math.ceil(item.steps!.length / 2));
+  // The stones of a family come quickly once its picture is seen.
+  if (item.task === 'family') return Math.ceil(familyLeft(item.family!).length / 3);
   return item.task === 'find' ? 1 : blanks(item).length;
 }
 
@@ -1014,6 +1100,8 @@ export function paceRange(pace: GardenPace, stage: GardenStage): readonly [numbe
     );
   if (tasks.includes('way')) work.push(...stage.way!.steps.map((n) => Math.ceil(n / 2)));
   if (tasks.includes('find')) work.push(1);
+  // Four to nine stones to light, see `turnWork`.
+  if (tasks.includes('family')) work.push(...(stage.family!.example ? [2, 3] : [3]));
   return [turnSeconds(pace, Math.min(...work)), turnSeconds(pace, Math.max(...work))];
 }
 

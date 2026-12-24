@@ -19,6 +19,9 @@ const en = {
   findLook: 'Momo names a number. Where is its stone?',
   findPoke: 'A wrong stone shows its number.',
   findRule: 'Tens are the row, ones the stone in the row.',
+  familyLook: 'Momo wants every number with {n} ones.',
+  familyTap: 'Tap each stone that fits.',
+  familyRule: 'Now the whole family glows!',
   demoReplay: 'Play the film again',
   demoPause: 'Pause the film',
 };
@@ -40,6 +43,9 @@ const de: Text = {
   findLook: 'Momo nennt eine Zahl. Wo ist ihr Stein?',
   findPoke: 'Ein falscher Stein zeigt seine Zahl.',
   findRule: 'Die Zehner zeigen die Zeile, die Einer den Stein in der Zeile.',
+  familyLook: 'Momo möchte alle Zahlen mit {n} Einern.',
+  familyTap: 'Tippe auf jeden Stein, der passt.',
+  familyRule: 'Jetzt leuchtet die ganze Familie!',
   demoReplay: 'Film noch einmal ansehen',
   demoPause: 'Film anhalten',
 };
@@ -58,6 +64,9 @@ const es: Text = {
   findLook: 'Momo dice un número. ¿Dónde está su piedra?',
   findPoke: 'Una piedra equivocada muestra su número.',
   findRule: 'Las decenas dan la fila; las unidades, la piedra en la fila.',
+  familyLook: 'Momo quiere todos los números con {n} unidades.',
+  familyTap: 'Toca cada piedra que encaja.',
+  familyRule: '¡Ahora brilla toda la familia!',
   demoReplay: 'Ver la película otra vez',
   demoPause: 'Pausar la película',
 };
@@ -76,12 +85,15 @@ const fr: Text = {
   findLook: 'Momo dit un nombre. Où est sa pierre ?',
   findPoke: 'Une mauvaise pierre montre son nombre.',
   findRule: 'Les dizaines donnent la ligne, les unités la pierre dans la ligne.',
+  familyLook: 'Momo veut tous les nombres avec {n} unités.',
+  familyTap: 'Touche chaque pierre qui convient.',
+  familyRule: 'Maintenant toute la famille brille !',
   demoReplay: 'Revoir le film',
   demoPause: 'Mettre le film en pause',
 };
 
 export const gardenDemoTranslations: Record<Locale, Text> = { en, de, es, fr: french(fr) };
 
-export function gardenDemoText(locale: Locale, key: GardenDemoKey): string {
-  return gardenDemoTranslations[locale][key];
+export function gardenDemoText(locale: Locale, key: GardenDemoKey, n = 0): string {
+  return gardenDemoTranslations[locale][key].replace('{n}', String(n));
 }
