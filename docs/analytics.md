@@ -37,7 +37,7 @@ Workers Analytics Engine, dataset fun_math_usage (free tier, kept 3 months)
 Every batch carries a random **visit id** that lives in memory for one open tab, plus the app
 version (commit), the UI language and a device class (phone, tablet or desktop, from the
 pointer type and the window size). The Worker adds the country Cloudflare reports and the
-browser family (chrome, safari, firefox, edge, other). It never keeps the IP address or the
+browser family (chrome, safari, firefox, edge, other). It never stores the IP address or the
 user agent.
 
 | Event          | Sent by                                                           | Fields                                       |
@@ -61,10 +61,30 @@ so each round has exactly one outcome.
 intensity 1 (`GameMusic.play(…, 1)` or `intensity(1)`), so time spent in a level's menu is not
 counted. It ends with a finish or a loss. Active time counts only while the page is visible.
 
+### Unique visitors
+
+The dashboard shows how many different devices came on a day (`src/worker/daily-visitors.ts`),
+without an id on the device:
+
+1. The first request of a Vienna day makes a random key and deletes yesterday's key and hashes.
+2. Each batch of events is hashed: SHA-256 of the key, the IP address (IPv6: its /64 network) and
+   the user agent. Only the hash is kept, in D1 (`visitor_key`, `visitor_seen`,
+   `migrations/0002_daily_visitors.sql`).
+3. A hash that is new today adds one `visitor` row to Analytics Engine: no visit id, no hash, only
+   the host. An app left open overnight counts again the next day with its first event.
+
+It is an estimate. Devices of the same model on one network count as one, so **a class on the
+school's Wi-Fi with identical iPads is one visitor**; a child on two devices is two. Unique visitors
+of several days can't be added up into a week, because nothing connects the days. Next to it the
+dashboard shows **signed-in players** per day, counted exactly from the synced rounds in D1.
+
+Counting began on `VISITORS_SINCE` (`usage-report.ts`); earlier days show a dash.
+
 ## Rules for new code
 
 - Never send anything a child typed (horse, dragon or room names), individual answers, saved
-  progress, or anything else that could recognise a child or a returning device.
+  progress, or anything else that could recognise a child or a device on another day. The daily
+  hash above stays in D1, for its one day; never write it to Analytics Engine or join it to a visit.
 - Never keep an analytics id in cookies, localStorage, sessionStorage or IndexedDB. The one
   stored value is the parent's opt-out, `feenland.statistics-off`.
 - A page's path never carries an id of a person or a group: `anonymousPage` in `usage-events.ts`

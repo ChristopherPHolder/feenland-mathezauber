@@ -115,9 +115,9 @@
         </section>
 
         <section class="card" aria-labelledby="daily-title">
-          <h2 id="daily-title">Visits per day</h2>
+          <h2 id="daily-title">Visitors and visits per day</h2>
           <p class="hint">Point at, tap or arrow to a day to see its numbers.</p>
-          <app-daily-chart [days]="r.daily" />
+          <app-daily-chart [days]="r.daily" [players]="r.accounts?.playersDaily ?? []" />
         </section>
 
         <div class="pair">
@@ -252,8 +252,14 @@
         <section class="card notes" aria-labelledby="notes-title">
           <h2 id="notes-title">How to read these numbers</h2>
           <ul>
-            <li>A visit is one open tab. A child who comes back tomorrow counts again.</li>
-            <li>Nothing here can recognise a child, a device or a family.</li>
+            <li>A visit is one open tab. Opening the app again counts again.</li>
+            <li>
+              Unique visitors count each device once a day, by its network and browser. It is an
+              estimate: a class on the same Wi-Fi with the same iPads counts as one, and one child
+              on a phone and an iPad counts as two. Days can't be added up into a week.
+            </li>
+            <li>Signed-in players are exact: everyone logged in who finished a round that day.</li>
+            <li>Nothing here can recognise a child, or a device on another day.</li>
             <li>
               Browsers that ask not to be tracked, and devices switched off above, send nothing.
             </li>
