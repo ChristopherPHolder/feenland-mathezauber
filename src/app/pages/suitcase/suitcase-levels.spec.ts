@@ -94,8 +94,9 @@ describe('the trips', () => {
       let length = stage.from;
       for (let turn = 1; turn < turnCount(stage); turn++) length = nextLength(stage, length, true);
       expect(length, `level ${stage.stage}`).toBe(stage.to);
-      // One thing more is off the list when one stays at home.
-      if (stage.staysHome) expect(stage.shelf).toBeGreaterThan(stage.to + 1);
+      // What stayed at home never comes back, so every turn after the first uses up one more.
+      if (stage.staysHome)
+        expect(stage.shelf).toBeGreaterThanOrEqual(stage.to + turnCount(stage) - 1);
     }
     expect(turnCount(suitcaseStage('suitcase-11')!)).toBe(4);
   });

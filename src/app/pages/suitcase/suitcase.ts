@@ -534,10 +534,7 @@ export class Suitcase {
       this.focusShelf();
       return;
     }
-    const unused = round.things.filter((one) => !round.list.includes(one.id));
-    // What just stayed at home does not come along after all, as long as there is something else.
-    const others = unused.filter((one) => !round.left.includes(one.id));
-    const free = others.length ? others : unused;
+    const free = round.things.filter((one) => this.isFree(one.id));
     const next = free[Math.floor(Math.random() * free.length)];
     this.showNew(next.id, 'dragon');
   }
@@ -565,7 +562,7 @@ export class Suitcase {
   private showNew(id: string, by: 'dragon' | 'hero') {
     const { list } = this.round();
     const first = list.length === 0;
-    this.patch({ phase: 'add', shown: id, by });
+    this.patch({ phase: 'add', shown: id, by, slip: null });
     this.sounds.play('show', list.length);
     this.voice.say(this.sentence(id, first));
     this.script.play([
@@ -618,11 +615,22 @@ export class Suitcase {
     this.focusShelf();
   }
 
+  /** May still join the list: not on it, and not told to stay at home on this trip. */
+  private isFree(id: string) {
+    const { list, left } = this.round();
+    return !list.includes(id) && !left.includes(id);
+  }
+
   /** A tap on a thing: choose it for the trip, or pack it as the next one on the list. */
   protected tap(id: string) {
     const round = this.round();
     if (round.phase === 'choose') {
-      if (!round.list.includes(id)) this.showNew(id, 'hero');
+      if (this.isFree(id)) this.showNew(id, 'hero');
+      else if (round.left.includes(id)) {
+        // A reminder, not a slip in the list: it costs nothing.
+        this.patch({ slip: id, slips: round.slips + 1 });
+        this.sounds.play('oops');
+      }
       return;
     }
     if (round.phase !== 'pack' || this.inCase().has(id)) return;
@@ -820,9 +828,10 @@ export class Suitcase {
   /** After a slip: a question that brings the list back to mind, never the thing itself. */
   protected readonly hintText = computed(() => {
     const round = this.round();
-    if (!round.slip || round.phase !== 'pack') return '';
+    if (!round.slip) return '';
     // It was on the list once: say why it is not the answer.
     if (this.leftBehind()) return this.t('hintHome');
+    if (round.phase !== 'pack') return '';
     const { backwards } = round;
     if (round.packed === 0) return this.t(backwards ? 'hintLast' : 'hintFirst');
     const previous = this.byId().get(this.order()[round.packed - 1])!;

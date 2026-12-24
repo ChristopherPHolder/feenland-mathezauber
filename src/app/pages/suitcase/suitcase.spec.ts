@@ -25,6 +25,7 @@ interface Internals {
     shown: string | null;
     target: number;
     left: readonly string[];
+    byHeart: boolean;
     backwards: boolean;
     ways: readonly boolean[];
   }>;
@@ -77,7 +78,11 @@ function until(page: Page, ...phases: string[]) {
   for (let t = 0; t < 400; t++) {
     const now = round(page);
     if (phases.includes(now.phase)) return;
-    if (now.phase === 'choose') tap(page, now.things.find((one) => !now.list.includes(one.id))!.id);
+    if (now.phase === 'choose')
+      tap(
+        page,
+        now.things.find((one) => !now.list.includes(one.id) && !now.left.includes(one.id))!.id,
+      );
     wait(page, 100);
   }
   throw new Error(`Never got to ${phases.join()}; still in ${round(page).phase}`);
@@ -310,13 +315,13 @@ describe('Pack My Suitcase', () => {
     expect(text(page, '.sign')).toBe(en.signHome);
     const name = thingName('en', round(page).things.find((one) => one.id === gone) as never);
     expect(text(page, '.status')).toBe(en.sayHome.replace('{thing}', name));
-    // The child picks new things only, so what stayed at home stays there.
-    for (let t = 0; t < 200 && round(page).phase !== 'pack'; t++) {
-      const { phase, things, list } = round(page);
-      if (phase === 'choose')
-        tap(page, things.find((one) => !list.includes(one.id) && one.id !== gone)!.id);
-      wait(page, 100);
-    }
+    // The child cannot bring it back either, and asking for it costs nothing.
+    until(page, 'choose', 'pack');
+    expect(round(page).phase).toBe('choose');
+    tap(page, gone);
+    expect(round(page)).toMatchObject({ phase: 'choose', byHeart: true });
+    expect(text(page, '.status')).toBe(en.hintHome);
+    until(page, 'pack');
     const { list } = round(page);
     expect(list).toHaveLength(5);
     expect(list).not.toContain(gone);
