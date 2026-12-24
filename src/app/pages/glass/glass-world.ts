@@ -657,8 +657,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     );
     this.iris.root.position.copy(this.irisHome);
     this.iris.root.scale.setScalar(tall * px);
-    // On a phone the glass to light needs the whole table: she would stand in front of its corners.
-    this.iris.root.visible = !!picture.board || picture.width >= 420;
+    // On a phone, and in a squarish window like a sideways tablet's, the glass to light needs the
+    // whole table: she would hover right behind its corners.
+    const roomy = picture.width >= 420 && picture.width >= picture.height * 1.12;
+    this.iris.root.visible = !!picture.board || roomy;
     const scale = this.height / picture.height;
     camera.setViewOffset(
       this.width,

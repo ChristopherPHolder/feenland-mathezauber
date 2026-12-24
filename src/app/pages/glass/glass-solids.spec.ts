@@ -287,6 +287,31 @@ describe('the glass solids in the workshop', () => {
     expect(play.text('.hint')).not.toMatch(/\d/);
   });
 
+  it('lights a part with the keyboard right after a drag, whose own click counts for nothing', () => {
+    const play = setup('glass-15');
+    play.start();
+    const surface = play.el.querySelector<HTMLElement>('.solid-surface')!;
+    const pointer = (target: EventTarget, type: string, clientX: number) => {
+      target.dispatchEvent(
+        Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY: 100 }), {
+          pointerId: 1,
+        }),
+      );
+      play.fixture.detectChanges();
+    };
+    pointer(surface, 'pointerdown', 100);
+    pointer(document, 'pointermove', 180);
+    pointer(document, 'pointerup', 180);
+    const click = (detail: number) => {
+      play.all('.part')[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+      play.fixture.detectChanges();
+    };
+    click(1);
+    expect(play.work().lit).toHaveLength(0);
+    click(0);
+    expect(play.work().lit).toHaveLength(1);
+  });
+
   it('names the face a wrong solid holds up, for a child who does not see it', () => {
     const play = setup('glass-16');
     play.start();

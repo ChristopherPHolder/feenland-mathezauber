@@ -131,7 +131,8 @@ text {
     opacity 0.7s ease;
 }
 .cloth.off {
-  transform: translate(120%, -60%) rotate(30deg);
+  /* Off to the side, inside the film: above it are the level buttons. */
+  transform: translate(115%, 5%) rotate(30deg);
   opacity: 0;
 }
 .found {
