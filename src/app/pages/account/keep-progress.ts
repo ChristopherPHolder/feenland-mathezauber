@@ -20,7 +20,7 @@ import type { PlayerProfile } from '../../core/players/player-storage';
 import { Players } from '../../core/players/players';
 import { accountTranslator, errorMessage } from './account-text';
 import { FreshPatterns } from './fresh-patterns';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { PatternPicture } from './pattern-picture';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 

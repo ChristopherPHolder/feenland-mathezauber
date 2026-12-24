@@ -67,6 +67,9 @@ counted. It ends with a finish or a loss. Active time counts only while the page
   progress, or anything else that could recognise a child or a returning device.
 - Never keep an analytics id in cookies, localStorage, sessionStorage or IndexedDB. The one
   stored value is the parent's opt-out, `feenland.statistics-off`.
+- A page's path never carries an id of a person or a group: `anonymousPage` in `usage-events.ts`
+  turns `/account/groups/<id>/kids/<id>` into `/account/groups/id/kids/id`, in the app and again
+  in the Worker. A new route with such an id must be covered there.
 - Only report setting **changes** made during a visit, never the stored choices.
 - A new event or field goes into `usage-events.ts`, this page, the privacy notice
   (`pages/privacy/privacy-text.ts`, all four languages) and the report in
@@ -79,9 +82,10 @@ counted. It ends with a finish or a loss. Active time counts only while the page
 `/admin/usage` (issue #591) shows the last 7, 30 or 90 days in Vienna time: highlights in plain
 sentences, visits per day, how far visits get, when they come, every game's outcomes, devices
 and languages, the grown-up accounts' counts, errors and versions. Only admins get a link to it:
-a **Usage statistics** button in the Account panel of `/account` (issue #608), shown when
-`GET /api/admin/access` answers `{ "admin": true }`. That check uses the same rule as the
-report; the button is a shortcut, and the report's own `404` stays the protection.
+the **Admin** panel of `/account` (issue #608), shown when `GET /api/admin/access` answers
+`{ "admin": true }`. That check uses the same rule as the report; the button is a shortcut, and
+the report's own `404` stays the protection. The other admin page, `/admin/people`, manages
+accounts and shares nothing with the statistics ([admin.md](architecture/admin.md)).
 
 - **Who can see it.** `GET /api/admin/usage` (`src/worker/admin/admin-usage.ts`) answers only a
   grown-up signed in through Better Auth whose user id is in the `ADMIN_USER_IDS` Worker secret

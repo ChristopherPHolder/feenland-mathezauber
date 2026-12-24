@@ -87,6 +87,16 @@ export const MAX_BATCH_BYTES = 16_384;
 const ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const VISIT = /^[a-z0-9]{8,24}$/;
 const APP = /^[a-z0-9.-]{1,24}$/;
+/**
+ * A page's path without the ids of people in it: `/account/groups/<id>/kids/<id>` counts as
+ * `/account/groups/id/kids/id`, and an invite's code goes the same way. The app sends this and
+ * the Worker applies it again, so an older open tab can't store an id either.
+ */
+export function anonymousPage(path: string): string {
+  if (!/^\/(account|admin)(\/|$)/.test(path)) return path;
+  return path.replace(/\/(groups|kids|grown-ups|invite)\/[^/]+/g, '/$1/id');
+}
+
 const PAGE = /^\/[a-z0-9/-]{0,95}$/;
 /** Details are short labels or an error message: printable text, no line breaks. */
 const DETAIL = /^[\p{L}\p{N} .,:;'"()[\]{}<>=!?_/#@&+*%$-]{1,120}$/u;
@@ -110,10 +120,11 @@ function parseEvent(value: unknown): UsageEvent | undefined {
   const event = value as Record<string, unknown>;
   const name = pick(event['name'], USAGE_EVENTS);
   if (!name) return undefined;
+  const page = text(event['page'], PAGE);
   return {
     name,
     ...(name === 'visit' ? campaignTags((field) => event[field]) : {}),
-    page: text(event['page'], PAGE),
+    page: page && anonymousPage(page),
     game: text(event['game'], ID),
     level: text(event['level'], ID),
     detail: text(event['detail'], DETAIL),
