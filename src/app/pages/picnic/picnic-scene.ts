@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { PicnicFace } from './picnic-face';
 import { PicnicFood } from './picnic-food';
+import { PicnicMeasure } from './picnic-measure';
 import type { PicnicFrame } from './picnic-frame';
 
 /**
@@ -10,7 +11,7 @@ import type { PicnicFrame } from './picnic-frame';
  */
 @Component({
   selector: 'app-picnic-scene',
-  imports: [PicnicFace, PicnicFood],
+  imports: [PicnicFace, PicnicFood, PicnicMeasure],
   host: {
     'aria-hidden': 'true',
     '[class.golden]': 'frame().golden',
@@ -44,9 +45,14 @@ import type { PicnicFrame } from './picnic-frame';
               [food]="food.food"
               [sizes]="food.sizes"
               [shaded]="food.shaded"
+              [second]="food.second ?? []"
+              [gone]="food.gone ?? []"
               [apart]="frame().served"
             />
           }
+        }
+        @if (frame().measure; as measure) {
+          <app-picnic-measure class="food" [unit]="measure.unit" [share]="measure.share" />
         }
         @if (frame().berries; as berries) {
           <svg class="basket" viewBox="0 0 60 40">

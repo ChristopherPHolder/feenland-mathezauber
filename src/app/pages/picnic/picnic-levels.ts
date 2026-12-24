@@ -1,5 +1,3 @@
-import type { Level, Translate } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
 import {
   compareFractions,
   equalSizes,
@@ -10,9 +8,29 @@ import {
   TICKS,
   unevenSizes,
 } from './fractions';
+import {
+  joinTask,
+  measureTask,
+  echoMeasure,
+  restTask,
+  type MeasureTask,
+  type PartsTask,
+} from './picnic-parts';
+import type { PicnicStage } from './picnic-stages';
 import { pick, randomInt, shuffle, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { shuffle, type Random } from '../../core/random';
+export {
+  isMastered,
+  picnicExample,
+  picnicLevels,
+  picnicPosition,
+  picnicStage,
+  picnicStages,
+  TOTAL_STAGES,
+  type PicnicStage,
+} from './picnic-stages';
+export { MEASURES, type Measure, type MeasureTask, type PartsTask } from './picnic-parts';
 
 /** What is shared: round foods are cut from the middle, strips from end to end. */
 export type Food = 'pie' | 'bar' | 'ribbon' | 'cake';
@@ -33,6 +51,8 @@ export interface CutTask {
   readonly parts: number;
   /** Cuts already made ("halve the halves"); they stay. */
   readonly preset: readonly number[];
+  /** Cut marks on the food: twelve, or sixteen when there are eighths to cut. */
+  readonly ticks?: number;
 }
 /** Is this cut fair? */
 export interface FairTask {
@@ -76,22 +96,16 @@ export interface DealTask {
   readonly choices: readonly number[];
 }
 
-export type Task = CutTask | FairTask | NameTask | PickTask | CompareTask | DealTask;
+export type Task =
+  | CutTask
+  | FairTask
+  | NameTask
+  | PickTask
+  | CompareTask
+  | DealTask
+  | PartsTask
+  | MeasureTask;
 export type TaskKind = Task['kind'];
-
-export interface PicnicStage {
-  readonly stage: number;
-  /** The topic on the games hub. */
-  readonly group: MessageKey;
-  /** What the level is about, for the hub's skill list. */
-  readonly skill: string;
-  /** Stars the round needs to count as mastered. */
-  readonly masteryStars: 2 | 3;
-  /** A worked example for the hub card; "{of}" becomes the local word for "of". */
-  readonly example: string;
-  /** Six shares, then the big cake. */
-  readonly make: (random: Random) => Task[];
-}
 
 /** Six shares, then the big cake. */
 export const SHARES = 6;
@@ -108,6 +122,19 @@ const cutTask = (food: Food, parts: number, halved = false): CutTask => ({
   // "Halve the halves": a round food comes cut top to bottom, a strip across the middle.
   preset: halved ? (roundFood(food) ? [0, TICKS / 2] : [TICKS / 2]) : [],
 });
+
+/** Cut marks on a round food with eighths to cut: a mark between any two eighths as well. */
+const EIGHTH_TICKS = 16;
+/** Only round foods: sixteen marks along a bar would be too close together for a finger. */
+const eighthsTask = (food: 'pie' | 'cake', parts: number, given: 1 | 2 | 4): CutTask => ({
+  kind: 'cut',
+  food,
+  parts,
+  preset: given === 1 ? [] : Array.from({ length: given }, (_, at) => (at * EIGHTH_TICKS) / given),
+  ticks: EIGHTH_TICKS,
+});
+
+export const cutTicks = (task: Pick<CutTask, 'ticks'>) => task.ticks ?? TICKS;
 
 function fairTask(random: Random, food: Food, parts: number, fair: boolean): FairTask {
   return {
@@ -277,260 +304,237 @@ function samePair(random: Random, same: boolean): [Fraction, Fraction] {
   return random() < 0.5 ? [pair[0], pair[1]] : [pair[1], pair[0]];
 }
 
+/** The same pieces, more or fewer of them: ⅜ or ⅝. */
+function samePieces(random: Random): [Fraction, Fraction] {
+  const d = pick(random, [4, 5, 6, 8, 10]);
+  const [a, b] = shuffle(
+    random,
+    Array.from({ length: d - 1 }, (_, index) => index + 1),
+  );
+  return [frac(a, d), frac(b, d)];
+}
+/** The same number of pieces, cut bigger or smaller: ¾ or ⅜. */
+const SAME_COUNT: readonly (readonly [number, number, number])[] = [
+  [3, 4, 8],
+  [2, 3, 6],
+  [2, 3, 5],
+  [3, 4, 6],
+  [2, 4, 8],
+  [3, 5, 10],
+  [5, 6, 8],
+];
+function sameCount(random: Random): [Fraction, Fraction] {
+  const [n, a, b] = pick(random, SAME_COUNT);
+  return random() < 0.5 ? [frac(n, a), frac(n, b)] : [frac(n, b), frac(n, a)];
+}
+
 const foods: Food[] = ['pie', 'bar'];
 
-export const picnicStages: readonly PicnicStage[] = [
-  {
-    stage: 1,
-    group: 'picnicHalves',
-    skill: 'halves',
-    masteryStars: 2,
-    example: '½ + ½ = 1',
-    make: (r) => {
-      const fair = shuffle(r, [true, false, r() < 0.5]);
-      return [
-        cutTask('pie', 2),
-        fairTask(r, 'bar', 2, fair[0]),
-        cutTask('bar', 2),
-        fairTask(r, 'pie', 2, fair[1]),
-        cutTask('ribbon', 2),
-        fairTask(r, pick(r, foods), 2, fair[2]),
-        cutTask('cake', 2),
-      ];
-    },
+/** What each level asks: six shares, then the big cake. */
+const MAKERS: Readonly<Record<number, (random: Random) => Task[]>> = {
+  1: (r) => {
+    const fair = shuffle(r, [true, false, r() < 0.5]);
+    return [
+      cutTask('pie', 2),
+      fairTask(r, 'bar', 2, fair[0]),
+      cutTask('bar', 2),
+      fairTask(r, 'pie', 2, fair[1]),
+      cutTask('ribbon', 2),
+      fairTask(r, pick(r, foods), 2, fair[2]),
+      cutTask('cake', 2),
+    ];
   },
-  {
-    stage: 2,
-    group: 'picnicHalves',
-    skill: 'quarters',
-    masteryStars: 2,
-    example: '¼ + ¼ + ¼ + ¼ = 1',
-    make: (r) => [
-      cutTask('pie', 4, true),
-      cutTask('bar', 4, true),
-      fairTask(r, pick(r, foods), 4, r() < 0.5),
-      cutTask('pie', 4),
-      cutTask('ribbon', 4),
-      cutTask('bar', 4),
-      cutTask('cake', 4),
-    ],
+  2: (r) => [
+    cutTask('pie', 4, true),
+    cutTask('bar', 4, true),
+    fairTask(r, pick(r, foods), 4, r() < 0.5),
+    cutTask('pie', 4),
+    cutTask('ribbon', 4),
+    cutTask('bar', 4),
+    cutTask('cake', 4),
+  ],
+  3: (r) => [
+    cutTask('pie', 3),
+    cutTask('bar', 3),
+    fairTask(r, pick(r, foods), 3, r() < 0.5),
+    cutTask('pie', 6),
+    cutTask('ribbon', 3),
+    cutTask('bar', 6),
+    cutTask('cake', 6),
+  ],
+  4: (r) => {
+    const shares = shuffle(r, UNITS);
+    return [
+      nameTask(r, 'pie', shares[0]),
+      pickTask(r, 'bar', shares[1]),
+      nameTask(r, 'bar', shares[2]),
+      pickTask(r, 'pie', shares[3]),
+      nameTask(r, pick(r, foods), shares[4]),
+      pickTask(r, pick(r, foods), shares[0]),
+      nameTask(r, 'cake', pick(r, [frac(1, 6), frac(1, 8)])),
+    ];
   },
-  {
-    stage: 3,
-    group: 'picnicHalves',
-    skill: 'thirds-sixths',
-    masteryStars: 2,
-    example: '⅓ + ⅓ + ⅓ = 1',
-    make: (r) => [
-      cutTask('pie', 3),
-      cutTask('bar', 3),
-      fairTask(r, pick(r, foods), 3, r() < 0.5),
-      cutTask('pie', 6),
-      cutTask('ribbon', 3),
-      cutTask('bar', 6),
-      cutTask('cake', 6),
-    ],
+  5: (r) => {
+    const shares = shuffle(r, NON_UNITS);
+    return [
+      nameTask(r, 'pie', shares[0]),
+      pickTask(r, 'bar', shares[1]),
+      nameTask(r, 'bar', shares[2]),
+      pickTask(r, 'pie', shares[3]),
+      nameTask(r, pick(r, foods), shares[4]),
+      pickTask(r, pick(r, foods), shares[5]),
+      nameTask(r, 'cake', pick(r, [frac(5, 6), frac(5, 8), frac(7, 8)])),
+    ];
   },
-  {
-    stage: 4,
-    group: 'picnicName',
-    skill: 'unit-fractions',
-    masteryStars: 2,
-    example: '½ ⅓ ¼ ⅙ ⅛',
-    make: (r) => {
-      const shares = shuffle(r, UNITS);
-      return [
-        nameTask(r, 'pie', shares[0]),
-        pickTask(r, 'bar', shares[1]),
-        nameTask(r, 'bar', shares[2]),
-        pickTask(r, 'pie', shares[3]),
-        nameTask(r, pick(r, foods), shares[4]),
-        pickTask(r, pick(r, foods), shares[0]),
-        nameTask(r, 'cake', pick(r, [frac(1, 6), frac(1, 8)])),
-      ];
-    },
+  6: (r) => {
+    const shares = shuffle(r, RIBBONS);
+    return [
+      cutTask('ribbon', pick(r, [3, 4, 6])),
+      nameTask(r, 'ribbon', shares[0]),
+      pickTask(r, 'ribbon', shares[1]),
+      nameTask(r, 'ribbon', shares[2]),
+      pickTask(r, 'ribbon', shares[3]),
+      nameTask(r, 'ribbon', shares[4]),
+      nameTask(r, 'cake', pick(r, [frac(3, 4), frac(2, 3), frac(5, 6)])),
+    ];
   },
-  {
-    stage: 5,
-    group: 'picnicName',
-    skill: 'non-unit-fractions',
-    masteryStars: 2,
-    example: '¾ ⅔ ⅝',
-    make: (r) => {
-      const shares = shuffle(r, NON_UNITS);
-      return [
-        nameTask(r, 'pie', shares[0]),
-        pickTask(r, 'bar', shares[1]),
-        nameTask(r, 'bar', shares[2]),
-        pickTask(r, 'pie', shares[3]),
-        nameTask(r, pick(r, foods), shares[4]),
-        pickTask(r, pick(r, foods), shares[5]),
-        nameTask(r, 'cake', pick(r, [frac(5, 6), frac(5, 8), frac(7, 8)])),
-      ];
-    },
-  },
-  {
-    stage: 6,
-    group: 'picnicName',
-    skill: 'fractions-of-length',
-    masteryStars: 2,
-    example: '⅗',
-    make: (r) => {
-      const shares = shuffle(r, RIBBONS);
-      return [
-        cutTask('ribbon', pick(r, [3, 4, 6])),
-        nameTask(r, 'ribbon', shares[0]),
-        pickTask(r, 'ribbon', shares[1]),
-        nameTask(r, 'ribbon', shares[2]),
-        pickTask(r, 'ribbon', shares[3]),
-        nameTask(r, 'ribbon', shares[4]),
-        nameTask(r, 'cake', pick(r, [frac(3, 4), frac(2, 3), frac(5, 6)])),
-      ];
-    },
-  },
-  {
-    stage: 7,
-    group: 'picnicMore',
-    skill: 'compare-unit-fractions',
-    masteryStars: 2,
-    example: '⅓ > ⅙',
-    make: (r) => [
-      ...Array.from({ length: SHARES }, (_, index) => {
-        const [left, right] = unitPair(r, index >= 3);
-        return compareTask(pick(r, foods), left, right, index >= 3, false);
+  7: (r) => [
+    ...Array.from({ length: SHARES }, (_, index) => {
+      const [left, right] = unitPair(r, index >= 3);
+      return compareTask(pick(r, foods), left, right, index >= 3, false);
+    }),
+    compareTask('cake', frac(1, 6), frac(1, 8), false, false),
+  ],
+  8: (r) => {
+    const same = shuffle(r, [true, true, true, false, false, false]);
+    return [
+      ...same.map((isSame) => {
+        const [left, right] = samePair(r, isSame);
+        return compareTask(pick(r, foods), left, right, false, true);
       }),
-      compareTask('cake', frac(1, 6), frac(1, 8), false, false),
-    ],
+      compareTask('cake', frac(3, 4), frac(6, 8), false, true),
+    ];
   },
-  {
-    stage: 8,
-    group: 'picnicMore',
-    skill: 'equivalent-fractions',
-    masteryStars: 2,
-    example: '½ = 2⁄4',
-    make: (r) => {
-      const same = shuffle(r, [true, true, true, false, false, false]);
-      return [
-        ...same.map((isSame) => {
-          const [left, right] = samePair(r, isSame);
-          return compareTask(pick(r, foods), left, right, false, true);
-        }),
-        compareTask('cake', frac(3, 4), frac(6, 8), false, true),
-      ];
-    },
+  9: (r) => {
+    const shares = [frac(1, 2), frac(1, 3), frac(1, 4)];
+    return [
+      ...Array.from({ length: SHARES }, (_, index) => {
+        const share = shares[index % 3];
+        return dealTask(r, share, basket(r, share, 4, index < 3 ? 12 : 24), [1, 2]);
+      }),
+      dealTask(r, frac(1, 4), 24, [1, 2]),
+    ];
   },
-  {
-    stage: 9,
-    group: 'picnicGroups',
-    skill: 'fraction-of-set',
-    masteryStars: 2,
-    example: '⅓ {of} 12 = 4',
-    make: (r) => {
-      const shares = [frac(1, 2), frac(1, 3), frac(1, 4)];
-      return [
-        ...Array.from({ length: SHARES }, (_, index) => {
-          const share = shares[index % 3];
-          return dealTask(r, share, basket(r, share, 4, index < 3 ? 12 : 24), [1, 2]);
-        }),
-        dealTask(r, frac(1, 4), 24, [1, 2]),
-      ];
-    },
+  10: (r) => {
+    const shares = shuffle(r, [
+      frac(1, 3),
+      frac(1, 4),
+      frac(1, 5),
+      frac(1, 6),
+      frac(1, 10),
+      frac(1, 4),
+    ]);
+    return [
+      ...shares.map((share) =>
+        dealTask(r, share, basket(r, share, 20, Math.min(60, share.d * 12)), [1, 2, 5]),
+      ),
+      dealTask(r, frac(1, 5), 60, [1, 2, 5, 10]),
+    ];
   },
-  {
-    stage: 10,
-    group: 'picnicGroups',
-    skill: 'fraction-of-set',
-    masteryStars: 2,
-    example: '⅕ {of} 40 = 8',
-    make: (r) => {
-      const shares = shuffle(r, [
-        frac(1, 3),
-        frac(1, 4),
-        frac(1, 5),
-        frac(1, 6),
-        frac(1, 10),
-        frac(1, 4),
-      ]);
-      return [
-        ...shares.map((share) =>
-          dealTask(r, share, basket(r, share, 20, Math.min(60, share.d * 12)), [1, 2, 5]),
-        ),
-        dealTask(r, frac(1, 5), 60, [1, 2, 5, 10]),
-      ];
-    },
+  11: (r) => {
+    const shares = shuffle(r, [
+      frac(3, 4),
+      frac(2, 3),
+      frac(3, 4),
+      frac(2, 5),
+      frac(2, 3),
+      frac(3, 5),
+    ]);
+    return [
+      dealTask(r, frac(3, 4), 12, [1, 2]),
+      ...shares.slice(1).map((share) => dealTask(r, share, basket(r, share, 8, 24), [1, 2, 5])),
+      dealTask(r, frac(3, 4), 24, [1, 2, 5]),
+    ];
   },
-  {
-    stage: 11,
-    group: 'picnicGroups',
-    skill: 'non-unit-fraction-of-set',
-    masteryStars: 2,
-    example: '¾ {of} 12 = 9',
-    make: (r) => {
-      const shares = shuffle(r, [
-        frac(3, 4),
-        frac(2, 3),
-        frac(3, 4),
-        frac(2, 5),
-        frac(2, 3),
-        frac(3, 5),
-      ]);
-      return [
-        dealTask(r, frac(3, 4), 12, [1, 2]),
-        ...shares.slice(1).map((share) => dealTask(r, share, basket(r, share, 8, 24), [1, 2, 5])),
-        dealTask(r, frac(3, 4), 24, [1, 2, 5]),
-      ];
-    },
+  12: (r) => {
+    const [left, right] = unitPair(r, true);
+    const [sameLeft, sameRight] = samePair(r, r() < 0.5);
+    const setShare = pick(r, [frac(2, 3), frac(3, 4), frac(3, 5)]);
+    return [
+      cutTask(pick(r, foods), pick(r, [3, 4, 6])),
+      nameTask(r, pick(r, foods), pick(r, NON_UNITS)),
+      compareTask(pick(r, foods), left, right, true, false),
+      dealTask(r, pick(r, [frac(1, 5), frac(1, 6), frac(1, 4)]), 60, [1, 2, 5, 10]),
+      pickTask(r, 'ribbon', pick(r, RIBBONS)),
+      compareTask(pick(r, foods), sameLeft, sameRight, false, true),
+      dealTask(r, setShare, basket(r, setShare, 12, 30), [1, 2, 5]),
+    ];
   },
-  {
-    stage: 12,
-    group: 'picnicMaster',
-    skill: 'fractions-mixed',
-    masteryStars: 3,
-    example: '⅔ · ½ = 2⁄4 · ¾ {of} 20',
-    make: (r) => {
-      const [left, right] = unitPair(r, true);
-      const [sameLeft, sameRight] = samePair(r, r() < 0.5);
-      const setShare = pick(r, [frac(2, 3), frac(3, 4), frac(3, 5)]);
-      return [
-        cutTask(pick(r, foods), pick(r, [3, 4, 6])),
-        nameTask(r, pick(r, foods), pick(r, NON_UNITS)),
-        compareTask(pick(r, foods), left, right, true, false),
-        dealTask(r, pick(r, [frac(1, 5), frac(1, 6), frac(1, 4)]), 60, [1, 2, 5, 10]),
-        pickTask(r, 'ribbon', pick(r, RIBBONS)),
-        compareTask(pick(r, foods), sameLeft, sameRight, false, true),
-        dealTask(r, setShare, basket(r, setShare, 12, 30), [1, 2, 5]),
-      ];
-    },
+  13: (r) => {
+    const [first, second] = shuffle(r, [frac(1, 8), frac(3, 8), frac(5, 8), frac(7, 8)]);
+    return [
+      eighthsTask('pie', 8, 4),
+      nameTask(r, 'bar', first),
+      eighthsTask('pie', 8, 2),
+      fairTask(r, 'pie', 8, r() < 0.5),
+      eighthsTask('pie', 4, 1),
+      pickTask(r, 'pie', second),
+      eighthsTask('cake', 8, 1),
+    ];
   },
-];
-
-export const TOTAL_STAGES = picnicStages.length;
-
-export const picnicLevels: readonly Level[] = picnicStages.map((stage) => ({
-  id: `picnic-${stage.stage}`,
-  example: (t: Translate) => picnicExample(stage, t('picnicOf')),
-  title: `picnic${stage.stage}` as MessageKey,
-  description: `picnic${stage.stage}Help` as MessageKey,
-  skills: ['fractions', stage.skill],
-  format: 'picnic',
-  group: stage.group,
-}));
-
-export function picnicStage(id: string | null | undefined): PicnicStage | undefined {
-  const match = /^picnic-([1-9]\d*)$/.exec(id ?? '');
-  return match ? picnicStages.find((stage) => stage.stage === Number(match[1])) : undefined;
-}
-
-export function picnicPosition(stage: PicnicStage): number {
-  return picnicStages.indexOf(stage) + 1;
-}
-
-/** The hub card's example, with "of" in the child's language. */
-export const picnicExample = (stage: PicnicStage, of: string) => stage.example.replace('{of}', of);
+  14: (r) => {
+    const task = (pair: [Fraction, Fraction], food: Food, covered = false) =>
+      compareTask(food, pair[0], pair[1], covered, false);
+    return [
+      task(samePieces(r), 'pie'),
+      task(samePieces(r), 'bar'),
+      task(sameCount(r), 'pie'),
+      task(samePieces(r), pick(r, foods), true),
+      task(sameCount(r), pick(r, foods), true),
+      task(samePieces(r), pick(r, foods), true),
+      task(r() < 0.5 ? [frac(3, 4), frac(3, 8)] : [frac(3, 8), frac(3, 4)], 'cake'),
+    ];
+  },
+  15: (r) => {
+    const [first, second] = shuffle(r, [3, 4, 6, 8]);
+    return [
+      nameTask(r, 'pie', frac(first, first)),
+      restTask(r, 'pie'),
+      restTask(r, 'bar'),
+      nameTask(r, 'bar', frac(second, second)),
+      restTask(r, pick(r, foods), true),
+      restTask(r, pick(r, foods), true),
+      restTask(r, 'cake'),
+    ];
+  },
+  16: (r) => [
+    joinTask(r, 'pie'),
+    joinTask(r, 'bar'),
+    joinTask(r, 'pie', false, true),
+    joinTask(r, pick(r, foods), true),
+    joinTask(r, pick(r, foods), true, true),
+    joinTask(r, pick(r, foods), true),
+    joinTask(r, 'cake'),
+  ],
+  17: (r) => [
+    measureTask(r, 'litre', pick(r, [frac(1, 2), frac(1, 4)])),
+    measureTask(r, 'hour', pick(r, [frac(1, 2), frac(1, 4), frac(1, 3)])),
+    measureTask(r, 'metre', pick(r, [frac(1, 4), frac(1, 5), frac(1, 10)])),
+    measureTask(r, 'litre', pick(r, [frac(3, 4), frac(2, 5), frac(3, 10)])),
+    measureTask(r, 'hour', pick(r, [frac(3, 4), frac(2, 3)])),
+    measureTask(r, 'metre', pick(r, [frac(3, 4), frac(3, 5), frac(7, 10)])),
+    pick(r, [
+      () => measureTask(r, 'litre', frac(1, 8)),
+      () => measureTask(r, 'litre', frac(4, 5)),
+      () => measureTask(r, 'hour', frac(5, 6)),
+      () => measureTask(r, 'metre', frac(9, 10)),
+    ])(),
+  ],
+};
 
 /** Six shares and the big cake for a level. */
 export function createRound(stage: PicnicStage, random: Random = Math.random): Task[] {
-  return stage.make(random);
+  return MAKERS[stage.stage](random);
 }
 
 // ---- Second helpings: a missed share comes back ------------------------------------------------
@@ -545,8 +549,13 @@ const otherFood = (food: Food, random: Random): Food =>
  */
 export function echo(task: Task, random: Random = Math.random): Task {
   switch (task.kind) {
-    case 'cut':
-      return cutTask(otherFood(task.food, random), task.parts, task.preset.length > 0);
+    case 'cut': {
+      if (!task.ticks)
+        return cutTask(otherFood(task.food, random), task.parts, !!task.preset.length);
+      // Eighths stay on a pie, but start from other cuts.
+      const given = task.preset.length;
+      return eighthsTask('pie', task.parts, task.parts === 8 ? (given === 4 ? 2 : 4) : 2);
+    }
     case 'fair':
       return fairTask(random, otherFood(task.food, random), task.sizes.length, random() < 0.5);
     case 'name':
@@ -564,6 +573,12 @@ export function echo(task: Task, random: Random = Math.random): Task {
           pair = unitPair(random, hard);
         return compareTask(food, pair[0], pair[1], task.covered, task.same);
       }
+      const again = (next: (random: Random) => [Fraction, Fraction]) => {
+        let pair = next(random);
+        for (let tries = 0; tries < 8 && equivalentPair(pair, task); tries++) pair = next(random);
+        return compareTask(food, pair[0], pair[1], task.covered, task.same);
+      };
+      if (!task.same) return again(task.left.d === task.right.d ? samePieces : sameCount);
       const [left, right] = samePair(random, bigger(task) === 'same');
       return compareTask(food, left, right, task.covered, task.same);
     }
@@ -580,8 +595,24 @@ export function echo(task: Task, random: Random = Math.random): Task {
         task.handfuls,
       );
     }
+    case 'parts': {
+      const { op, food, covered, first, share } = task;
+      const whole = share.n === share.d;
+      for (let tries = 0; ; tries++) {
+        const next =
+          op === 'rest'
+            ? restTask(random, otherFood(food, random), covered)
+            : joinTask(random, otherFood(food, random), covered, whole);
+        if (tries > 8 || next.first.d !== first.d || next.first.n !== first.n) return next;
+      }
+    }
+    case 'measure':
+      return echoMeasure(random, task);
   }
 }
+
+const equivalentPair = (pair: [Fraction, Fraction], task: CompareTask) =>
+  pair.every((f) => [task.left, task.right].some((g) => f.n === g.n && f.d === g.d));
 
 const sameUnitPair = (pair: [Fraction, Fraction], task: CompareTask) =>
   new Set([pair[0].d, pair[1].d, task.left.d, task.right.d]).size === 2;
@@ -636,6 +667,8 @@ export function taskFriends(task: Task): number {
       return task.sizes.length;
     case 'compare':
       return 2;
+    case 'measure':
+      return 3;
     case 'deal':
       return task.share.d;
     default:
@@ -666,7 +699,9 @@ export function antSeconds(pace: PicnicPace, task: Task, cake = false): number {
         ? 1.1 + Math.min(0.6, task.total / task.share.d / 25)
         : task.kind === 'fair'
           ? 0.6
-          : 0.8;
+          : task.kind === 'measure'
+            ? 1
+            : 0.8;
   return Math.round(base * work * (cake ? 1.25 : 1));
 }
 
@@ -696,8 +731,4 @@ export function sharePoints(share: Share): number {
 /** Three stars when every share but one was right first time, two for four of seven. */
 export function roundStars(firstTries: number): 1 | 2 | 3 {
   return firstTries >= ROUND_LENGTH - 1 ? 3 : firstTries >= 4 ? 2 : 1;
-}
-
-export function isMastered(stage: PicnicStage, stars: number): boolean {
-  return stars >= stage.masteryStars;
 }

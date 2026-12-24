@@ -71,6 +71,13 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* Sixteen marks: each as wide as the ring leaves room for, so no two overlap. */
+:host(.fine.round) .mark {
+  --mark: min(44px, calc(var(--cut-size, 260px) * 0.17));
+  width: var(--mark);
+  height: var(--mark);
+  margin: calc(var(--mark) / -2) 0 0 calc(var(--mark) / -2);
+}
 :host(:not(.round)) .mark {
   top: 0 !important;
   bottom: 0;

@@ -1,4 +1,5 @@
-import type { Food, TaskKind } from './picnic-levels';
+import type { Fraction } from './fractions';
+import type { Food, Measure, TaskKind } from './picnic-levels';
 import type { FriendKind } from './picnic-friends';
 
 /** One food on the blanket: its pieces as shares of the whole, and which have jam. */
@@ -6,6 +7,9 @@ export interface FoodOnBlanket {
   readonly food: Food;
   readonly sizes: readonly number[];
   readonly shaded: readonly boolean[];
+  /** The second friend's pieces, and pieces already eaten. */
+  readonly second?: readonly boolean[];
+  readonly gone?: readonly boolean[];
   /** Under a cloth: the child reasons from the friends and the fraction. */
   readonly covered: boolean;
 }
@@ -23,6 +27,8 @@ export interface PicnicFrame {
     readonly plates: readonly number[];
     readonly later: number;
   } | null;
+  /** A lemonade jug or a picnic clock filled to a fraction. A metre is a ribbon in `foods`. */
+  readonly measure: { readonly unit: Exclude<Measure, 'metre'>; readonly share: Fraction } | null;
   /** The friends at the blanket, left to right. */
   readonly guests: readonly FriendKind[];
   /**

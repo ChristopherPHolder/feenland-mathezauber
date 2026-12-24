@@ -179,16 +179,17 @@ export class Critter {
         break;
       case 'round':
         for (const side of [-1, 1]) {
+          const big = kind === 'mouse' || kind === 'koala';
           const ear = ball(
-            fur,
-            kind === 'mouse' ? 0.17 : 0.12,
+            kind === 'panda' ? dark : fur,
+            big ? 0.17 : 0.12,
             side * 0.28,
             0.27,
             -0.02,
             [1, 1, 0.5],
             14,
           );
-          ear.add(ball(dark, kind === 'mouse' ? 0.11 : 0.07, 0, 0, 0.08, [1, 1, 0.4], 10));
+          ear.add(ball(dark, big ? 0.11 : 0.07, 0, 0, 0.08, [1, 1, 0.4], 10));
           this.head.add(ear);
         }
         break;
@@ -265,6 +266,16 @@ export class Critter {
       this.head.add(ball(stripe, 0.09, 0, 0.12, 0.25, [0.8, 2.4, 0.8], 12));
       for (const side of [-1, 1])
         this.head.add(ball(paint(look.dark), 0.08, side * 0.13, 0.04, 0.27, [0.9, 1.8, 0.6], 10));
+    } else if (kind === 'raccoon' || kind === 'panda') {
+      // A mask, or a patch round each eye; white rings keep the eyes bright on it.
+      for (const side of [-1, 1]) {
+        const patch = ball(dark, 0.1, side * 0.125, 0.04, 0.235, [1, 1.05, 0.55], 14);
+        if (kind === 'raccoon') patch.scale.set(1.35, 0.8, 0.55);
+        this.head.add(
+          patch,
+          ball(paint('#ffffff'), 0.058, side * 0.12, 0.05, 0.275, [1, 1.1, 0.4]),
+        );
+      }
     } else if (kind === 'fox' || kind === 'squirrel' || kind === 'cat') {
       const tail = new Group();
       tail.position.set(0.28, 0.22, -0.3);

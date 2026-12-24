@@ -3,11 +3,13 @@
     @if (isText(segment)) {
       <span>{{ segment.text }}</span>
     } @else {
-      <ui-fraction
-        [numerator]="segment.fraction.n"
-        [denominator]="segment.fraction.d"
-        [label]="segment.words"
-      />
+      <span class="fraction"
+        ><ui-fraction
+          [numerator]="segment.fraction.n"
+          [denominator]="segment.fraction.d"
+          [label]="segment.words"
+        />{{ segment.after }}</span
+      >
     }
   }
 </ng-template>
@@ -89,7 +91,7 @@
       <ui-collection-row
         class="friends-strip"
         [heading]="t('friendsTitle')"
-        [count]="t('friendsProgress', { n: scores.joined().length })"
+        [count]="t('friendsProgress', { n: scores.joined().length, total: friends.length })"
         [note]="t('friendsHelp')"
       >
         <ul class="friend-row">
@@ -298,6 +300,7 @@
                   [food]="cut.food"
                   [cuts]="state().cuts"
                   [preset]="cut.preset"
+                  [ticks]="ticks()"
                   [labels]="markLabels()"
                   [groupLabel]="
                     t(
@@ -403,6 +406,75 @@
                         [denominator]="choice.d"
                         [label]="words(choice)"
                       />
+                    </button>
+                  }
+                </fieldset>
+              }
+            }
+          }
+          @case ('parts') {
+            @if (task(); as parts) {
+              @if (parts.kind === 'parts' && partsDrawing(); as drawing) {
+                <div class="work-food" [class.strip]="drawing.food === 'bar'">
+                  @if (drawing.covered) {
+                    <span
+                      class="cloth parts-cloth"
+                      role="img"
+                      [attr.aria-label]="partsLabel(parts)"
+                    ></span>
+                  } @else {
+                    <app-picnic-food
+                      role="img"
+                      [attr.aria-label]="partsLabel(parts)"
+                      [food]="drawing.food"
+                      [sizes]="drawing.sizes"
+                      [shaded]="drawing.shaded"
+                      [second]="drawing.second"
+                      [gone]="drawing.gone"
+                    />
+                  }
+                </div>
+                <fieldset class="choices" [disabled]="phase() === 'done'">
+                  <legend class="sr-only">{{ t('choicesLabel') }}</legend>
+                  @for (choice of parts.choices; track fractionKey(choice)) {
+                    <button
+                      type="button"
+                      class="choice fraction-choice"
+                      [disabled]="tried(fractionKey(choice))"
+                      (click)="answerParts(choice)"
+                    >
+                      <ui-fraction
+                        [numerator]="choice.n"
+                        [denominator]="choice.d"
+                        [label]="words(choice)"
+                      />
+                    </button>
+                  }
+                </fieldset>
+              }
+            }
+          }
+          @case ('measure') {
+            @if (task(); as measure) {
+              @if (measure.kind === 'measure') {
+                <app-picnic-measure
+                  class="work-food"
+                  [class.strip]="measure.unit === 'metre'"
+                  role="img"
+                  [attr.aria-label]="measureLabel(measure)"
+                  [unit]="measure.unit"
+                  [share]="measure.share"
+                />
+                <fieldset class="choices" [disabled]="phase() === 'done'">
+                  <legend class="sr-only">{{ t('choicesLabel') }}</legend>
+                  @for (choice of measure.choices; track choice) {
+                    <button
+                      type="button"
+                      class="choice number-choice measure-choice"
+                      [disabled]="tried('' + choice)"
+                      (click)="answerMeasure(choice)"
+                    >
+                      {{ i.format(choice) }} <small>{{ measureSign(measure) }}</small>
                     </button>
                   }
                 </fieldset>

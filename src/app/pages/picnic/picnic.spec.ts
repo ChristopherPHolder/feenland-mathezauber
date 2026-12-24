@@ -88,14 +88,14 @@ describe('Picnic', () => {
     vi.restoreAllMocks();
   });
 
-  it('opens on a level card with the film, the ant choice and twelve levels', async () => {
+  it('opens on a level card with the film, the ant choice and seventeen levels', async () => {
     const fixture = await setup('picnic-1');
     const host = el(fixture);
-    expect(host.querySelectorAll('.ui-level')).toHaveLength(12);
+    expect(host.querySelectorAll('.ui-level')).toHaveLength(17);
     expect(host.querySelector('.ui-level[aria-current="page"]')!.textContent!.trim()).toBe('1');
     expect(host.querySelector('app-picnic-demo')).not.toBeNull();
     expect(host.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
-    expect(host.querySelectorAll('.friend-row li')).toHaveLength(12);
+    expect(host.querySelectorAll('.friend-row li')).toHaveLength(17);
   });
 
   it('cuts a pie fairly in halves and munches', async () => {
@@ -206,6 +206,87 @@ describe('Picnic', () => {
     expect(el(fixture).querySelector('.second-helping')!.textContent).toContain(en.secondHelping);
   });
 
+  it('halves the quarters on a pie with sixteen marks', async () => {
+    const fixture = await setup('picnic-13');
+    start(fixture);
+    useTask(fixture, { kind: 'cut', food: 'pie', parts: 8, preset: [0, 4, 8, 12], ticks: 16 });
+    // The given quarters are no reason to share yet.
+    expect(status(fixture)).toContain('Slide like a knife');
+    const marks = [...el(fixture).querySelectorAll<HTMLButtonElement>('.mark')];
+    expect(marks).toHaveLength(12);
+    expect(marks.at(-1)!.getAttribute('aria-label')).toContain('15');
+    for (const mark of [2, 6, 10, 14])
+      marks.find((button) => button.getAttribute('aria-label')!.endsWith(` ${mark}`))!.click();
+    fixture.detectChanges();
+    click(fixture, '.share-button');
+    expect(status(fixture)).toContain('one eighth');
+  });
+
+  it('asks what is left, and never names it in the help', async () => {
+    const fixture = await setup('picnic-15');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'parts',
+      op: 'rest',
+      food: 'pie',
+      first: frac(3, 8),
+      second: null,
+      share: frac(5, 8),
+      choices: [frac(3, 8), frac(5, 8), frac(6, 8), frac(5, 9)],
+      covered: false,
+    });
+    expect(el(fixture).querySelectorAll('.work .piece.gone')).toHaveLength(3);
+    click(fixture, '.fraction-choice', 0);
+    const hint = el(fixture).querySelector('.hint')!.textContent!;
+    expect(hint).toContain('still there');
+    expect(hint).not.toMatch(/five|5/);
+    click(fixture, '.fraction-choice', 1);
+    expect(status(fixture)).toContain('five eighths is left');
+  });
+
+  it('puts two friends’ pieces together, first seen and then under a cloth', async () => {
+    const fixture = await setup('picnic-16');
+    start(fixture);
+    const task = {
+      kind: 'parts',
+      op: 'join',
+      food: 'bar',
+      first: frac(2, 5),
+      second: frac(1, 5),
+      share: frac(3, 5),
+      choices: [frac(3, 10), frac(3, 5), frac(4, 5), frac(2, 5)],
+      covered: false,
+    } as const;
+    useTask(fixture, task);
+    expect(el(fixture).querySelectorAll('.work .piece.jam')).toHaveLength(2);
+    expect(el(fixture).querySelectorAll('.work .piece.cream')).toHaveLength(1);
+    useTask(fixture, { ...task, covered: true });
+    expect(el(fixture).querySelector('.work .piece')).toBeNull();
+    click(fixture, '.fraction-choice', 0);
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain('stay the same size');
+    click(fixture, '.fraction-choice', 1);
+    expect(status(fixture)).toContain('three fifths');
+    // The cloth comes off once it is right.
+    expect(el(fixture).querySelectorAll('.work .piece')).toHaveLength(5);
+  });
+
+  it('works out a fraction of an hour, which has 60 minutes', async () => {
+    const fixture = await setup('picnic-17');
+    start(fixture);
+    useTask(fixture, {
+      kind: 'measure',
+      unit: 'hour',
+      share: frac(3, 4),
+      choices: [15, 30, 45, 50],
+    });
+    click(fixture, '.number-choice', 1);
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain('not 100');
+    click(fixture, '.number-choice', 0);
+    expect(el(fixture).querySelector('.hint')!.textContent).toContain('That is one part');
+    click(fixture, '.number-choice', 2);
+    expect(status(fixture)).toContain('three quarters of an hour is 45 minutes');
+  });
+
   it('deals berries in handfuls, then asks for the share of the group', async () => {
     const fixture = await setup('picnic-11');
     start(fixture);
@@ -302,10 +383,10 @@ describe('segments', () => {
       segments('Ja! {f} ist mehr als {g}.', {}, { f: frac(1, 3), g: frac(1, 6) }, words),
     ).toEqual([
       { text: 'Ja! ' },
-      { fraction: frac(1, 3), words: 'ein Drittel' },
+      { fraction: frac(1, 3), words: 'ein Drittel', after: '' },
       { text: ' ist mehr als ' },
-      { fraction: frac(1, 6), words: 'ein Sechstel' },
-      { text: '.' },
+      // The full stop stays with its fraction, so it never starts a line.
+      { fraction: frac(1, 6), words: 'ein Sechstel', after: '.' },
     ]);
   });
 

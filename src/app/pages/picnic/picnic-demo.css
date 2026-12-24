@@ -57,6 +57,9 @@
 .row .food.small {
   width: 46%;
 }
+.row .big {
+  font-size: 34px;
+}
 .blankets {
   display: grid;
   grid-template-columns: 1fr 1fr;
