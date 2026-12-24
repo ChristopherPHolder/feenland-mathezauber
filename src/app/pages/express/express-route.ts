@@ -28,5 +28,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'express' },
 })
 export class ExpressRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./express');
   protected readonly loaderScene = loaderScene;
 }

@@ -37,7 +37,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { Sequence } from '../../shared/sequence';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import {
   type Board,
   boardOf,
@@ -371,8 +371,9 @@ export class Express {
       };
     return { ...base, mode: 'seat', numbers: null, ...placesOf(riddle, board) };
   });
-  protected readonly loadWorld: WorldLoader<ExpressFrame> = () =>
-    import('./express-world').then((m) => m.ExpressWorld);
+  protected readonly loadWorld = earlyWorld<ExpressFrame>(() =>
+    import('./express-world').then((m) => m.ExpressWorld),
+  );
   private readonly scene = viewChild<ThreeStage<ExpressFrame>>('scene');
 
   /** The carriages as buttons over the scene, with what the child has written on them. */

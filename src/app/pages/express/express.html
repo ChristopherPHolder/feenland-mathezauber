@@ -253,7 +253,7 @@
     >
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
         <div #boardBox class="board" [class.golden]="steam()">
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()" [hold]="2500">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-express-map [frame]="frame()" [width]="boxWidth()" [height]="boxHeight()" />
           </app-three-stage>
           @for (stop of [frame().riddle]; track stop) {
