@@ -4,6 +4,8 @@ import { type AdventureKey, adventureText } from '../../core/adventure/adventure
 import { AdventureStore } from '../../core/adventure/adventure-store';
 import { TreasureOpening } from '../../shared/treasure-opening';
 import { Chapter, entryLevel, levelStars, WORLD_CATALOG } from '../../core/catalog';
+import { FactMemory } from '../../core/facts/fact-memory';
+import { type FactMessageKey, factText } from '../../core/facts/fact-messages';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
@@ -137,6 +139,14 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
         </span>
         <span class="hatchery-go">{{ h('homeAction') }}<ui-icon kind="arrow" /></span>
       </a>
+      <a class="hatchery-card sky-card" routerLink="/sky">
+        <span class="sky-art" aria-hidden="true"><ui-icon kind="star" /></span>
+        <span class="hatchery-copy">
+          <strong>{{ f('title') }}</strong>
+          <span>{{ goldStars() }}</span>
+        </span>
+        <span class="hatchery-go">{{ f('open') }}<ui-icon kind="arrow" /></span>
+      </a>
       <section class="games" aria-labelledby="games-title">
         <h2 id="games-title">{{ i.t('homeGames') }}</h2>
         <ul class="game-list">
@@ -237,6 +247,15 @@ export class Welcome {
   }
   protected today(key: AdventureKey, values?: Record<string, string | number>) {
     return adventureText(this.i.locale(), key, values);
+  }
+  private readonly facts = inject(FactMemory);
+  protected readonly goldStars = computed(() => {
+    const n = this.facts.gold();
+    if (!n) return this.f('homeNone');
+    return n === 1 ? this.f('homeGoldOne') : this.f('homeGold', { n: this.i.format(n) });
+  });
+  protected f(key: FactMessageKey, values?: Record<string, string | number>) {
+    return factText(this.i.locale(), key, values);
   }
   protected h(
     key: Parameters<typeof hatcheryText>[1],

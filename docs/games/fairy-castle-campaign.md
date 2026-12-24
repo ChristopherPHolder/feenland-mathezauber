@@ -100,7 +100,7 @@ Each of the 40 practice stages plays one round of ten facts. The five gems for a
 - A product (7 × 8 = □) offers the facts it is mixed up with: a jump or two more or fewer in either row (49, 63, 42, 70, 48, 64, 40, 72) and the sum of the two numbers (15).
 - Every other fact offers five numbers in a row around the answer, never below 0 or above the stage's range. Sharing and missing factors stay at 12 or below.
 
-A fact rescued only after a slip (a wrong spell or a run-out ring) comes back as the same creature two creatures later, with its gems in a new order (at most three per round). The bubble says "This one is back! Remember it?". Missed facts are also saved per stage in `feenland.castle-tricky.v1` (at most six, newest first). The next round of that stage brings up to four of them back, and a fact answered on the first try drops off the list. When some are still waiting, the outcome card says so.
+A fact rescued only after a slip (a wrong spell or a run-out ring) comes back as the same creature two creatures later, with its gems in a new order (at most three per round). The bubble says "This one is back! Remember it?". Missed facts also go into the memory all games share ([facts](../facts.md)). A practice stage brings up to four facts back that are due and that it asks at the chosen difficulty, whichever game they slipped in, and its start card lists them. When some are still waiting, the outcome card says so.
 
 The ring is shorter for facts that are recalled rather than worked out step by step: times tables, sharing, halves and bonds to ten get 20 s at Steady and 12 s at Quick, while the other stages keep 45 s and 20 s (`thinking-time.ts`).
 

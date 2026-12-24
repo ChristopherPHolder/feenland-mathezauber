@@ -301,6 +301,16 @@ export const sameFact = (a: Fact, b: Fact) =>
   (a.rows === b.rows && a.cols === b.cols) || (a.rows === b.cols && a.cols === b.rows);
 export const product = (fact: Fact) => fact.rows * fact.cols;
 
+/** The tray as a sum, the way the shared memory of tricky facts knows it. */
+export const factText = (fact: Fact) => `${fact.rows} × ${fact.cols}`;
+/** The trays among the facts that are due (`FactMemory.due`), whichever game they slipped in. */
+export function dueTrays(due: readonly string[]): readonly Fact[] {
+  return due.flatMap((key) => {
+    const [rows, cols] = key.split('×').map(Number);
+    return rows <= 10 && cols <= 10 ? [{ rows, cols }] : [];
+  });
+}
+
 /**
  * Six orders and the party cake. Facts the child missed before come back first if they fit the
  * level ("incremental rehearsal": a missed fact between known ones), no fact comes twice, and

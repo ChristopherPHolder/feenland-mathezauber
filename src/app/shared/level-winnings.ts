@@ -14,7 +14,10 @@ import { adventureText } from '../core/adventure/adventure-messages';
 import { AdventureStore } from '../core/adventure/adventure-store';
 import { findLevel, WORLD_CATALOG } from '../core/catalog';
 import { CompletionService } from '../core/completion';
+import { FactMemory } from '../core/facts/fact-memory';
+import { factText } from '../core/facts/fact-messages';
 import { LocaleService } from '../core/locale';
+import { localQuestion, questionWords } from '../core/practice';
 import { ProgressService } from '../core/progress';
 import { BookTrail } from '../core/schoolbook/book-trail';
 import { playerText } from '../core/players/player-messages';
@@ -22,7 +25,8 @@ import { Players } from '../core/players/players';
 
 /**
  * Shows how the level went the moment a game's finish card appears: the stars won and not
- * won, and the awards (completed, mastery, the game's chapter award). Put it inside the finish
+ * won, and the awards (completed, mastery, the game's chapter award, facts that turned to gold).
+ * Put it inside the finish
  * card, which only renders once the game has recorded its result:
  *
  *     <app-level-winnings [levelId]="levelId()" />
@@ -122,6 +126,9 @@ export class LevelWinnings {
     () => !this.book.onward() && this.adventure.has(this.levelId()),
   );
   private readonly foundPage = signal(false);
+  private readonly facts = inject(FactMemory);
+  /** Facts whose star in the starry sky turned to gold in this round (`FactMemory`). */
+  private readonly goldFacts = signal<readonly string[]>([]);
   protected readonly goLabel = computed(() =>
     this.book.onward()
       ? this.i.t(this.book.next() ? 'bookNext' : 'bookBack')
@@ -150,14 +157,21 @@ export class LevelWinnings {
       ...(context && this.progress.progress().chapters.includes(context.chapter.id)
         ? [{ kind: 'chapter' as const, label: this.i.t('chapterAward') }]
         : []),
+      ...(this.goldFacts().length
+        ? [{ kind: 'gold' as const, label: this.goldLabel(this.goldFacts()) }]
+        : []),
     ];
   });
 
   constructor() {
     effect(() => {
       const result = this.result();
-      if (result)
-        untracked(() => this.adventure.finish(result.levelId) && this.foundPage.set(true));
+      if (!result) return;
+      untracked(() => {
+        if (this.adventure.finish(result.levelId)) this.foundPage.set(true);
+        const gold = this.facts.takeGold();
+        if (gold.length) this.goldFacts.set(gold);
+      });
     });
   }
 
@@ -175,6 +189,16 @@ export class LevelWinnings {
       queryParams: onward.query ?? {},
       fragment: onward.fragment,
     });
+  }
+
+  /** "Now golden: 7 × 8, 6 × 7": up to three of them, so the dialog stays small. */
+  private goldLabel(keys: readonly string[]) {
+    const words = questionWords((key) => this.i.t(key));
+    const facts = keys
+      .slice(0, 3)
+      .map((key) => localQuestion(key.replace(/([+−×÷])/, ' $1 '), words))
+      .join(', ');
+    return factText(this.i.locale(), 'turnedGold', { facts });
   }
 
   protected close() {

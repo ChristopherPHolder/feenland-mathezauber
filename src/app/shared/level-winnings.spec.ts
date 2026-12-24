@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
 import { AdventureStore } from '../core/adventure/adventure-store';
 import { CompletionService } from '../core/completion';
+import { FactMemory } from '../core/facts/fact-memory';
 import { en } from '../core/messages';
 import { bookChapters } from '../core/schoolbook/book-stops';
 import { worlds } from '../game-catalog';
@@ -47,6 +48,23 @@ describe('LevelWinnings', () => {
     expect(dialog.textContent).toContain(en.completedLabel);
     expect(dialog.textContent).toContain(en.masteryEarned);
     expect(dialog.textContent).toContain(en.gondolaChapter);
+  });
+
+  it('names the facts that turned to gold in the round, once', () => {
+    const facts = TestBed.inject(FactMemory);
+    facts.missed('7 × 8', new Date(2026, 0, 1));
+    for (const day of [1, 2, 5, 12]) facts.known('7 × 8', new Date(2026, 0, day));
+    const finish = () =>
+      TestBed.inject(CompletionService).finish({
+        levelId: 'gondola-1',
+        completed: true,
+        mastered: false,
+        stars: 2,
+      });
+    finish();
+    expect(render().element.querySelector('.gold')?.textContent).toBe('Now golden: 7 × 8');
+    finish();
+    expect(render().element.querySelector('.gold')).toBeNull();
   });
 
   it('shows a trial round as not kept, with no stars or awards (#514)', () => {

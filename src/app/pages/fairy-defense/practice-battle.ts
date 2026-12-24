@@ -6,28 +6,42 @@ import {
   Question,
   STAGE_QUESTIONS,
 } from '../../core/practice';
+import { factKey } from '../../core/facts/fact-key';
 import type { Battle } from './battle';
 import { shuffle, spellChoices } from './spell-choices';
 
-/** Facts missed last time that open the next round of the same stage, at most. */
+/** Tricky facts that come back in one round, at most. */
 export const TRICKY_PER_ROUND = 4;
 
 /**
- * One round of a castle stage. Facts the child missed last time (`tricky`, by question text) are
- * part of it when this difficulty has them; the rest is drawn fresh, and the order is shuffled.
+ * The questions of this stage and difficulty that ask a tricky fact (by `factKey`), in the
+ * order of `due`. A school-book lesson draws its own questions, so none come back there.
+ */
+export function trickyQuestions(
+  config: PracticeConfig,
+  difficulty: Difficulty,
+  due: readonly string[],
+): readonly Question[] {
+  if (config.lesson || !due.length) return [];
+  const asks = new Map<string, Question>();
+  for (const question of questionPool(config, difficulty)) {
+    const key = factKey(question.text);
+    if (!asks.has(key)) asks.set(key, question);
+  }
+  return due.map((key) => asks.get(key)).filter((question) => question !== undefined);
+}
+
+/**
+ * One round of a castle stage. Tricky facts that are due (`tricky`, see `trickyQuestions`) are
+ * part of it; the rest is drawn fresh, and the order is shuffled.
  */
 export function practiceBattle(
   config: PracticeConfig,
   difficulty: Difficulty,
-  tricky: readonly string[] = [],
+  tricky: readonly Question[] = [],
   random: () => number = Math.random,
 ): Battle {
-  // A school-book lesson draws its own questions, so only castle stages bring facts back.
-  const pool = config.lesson ? [] : questionPool(config, difficulty);
-  const returning = tricky
-    .map((text) => pool.find((question) => question.text === text))
-    .filter((question): question is Question => !!question)
-    .slice(0, TRICKY_PER_ROUND);
+  const returning = tricky.slice(0, TRICKY_PER_ROUND);
   const fresh = createRound(config, difficulty, random).filter(
     (question) => !returning.some((back) => back.text === question.text),
   );

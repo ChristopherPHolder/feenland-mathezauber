@@ -3,12 +3,14 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { factKey } from '../../core/facts/fact-key';
+import { FactMemory } from '../../core/facts/fact-memory';
 import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
 import { en as app } from '../../core/messages';
 import { Bakery } from './bakery';
-import { Fact } from './bakery-levels';
+import { Fact, factText } from './bakery-levels';
 import { bakeryTranslations } from './bakery-messages';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
@@ -189,7 +191,7 @@ describe('the fairy bakery', () => {
       expect(line.textContent).not.toMatch(/\b42\b/);
     typeTotal(fixture, 42);
     expect(status(fixture)).toBe(en.baked);
-    expect(TestBed.inject(BakeryScores).missed()).toContainEqual({ rows: 6, cols: 7 });
+    expect(TestBed.inject(FactMemory).due()).toContain('6×7');
   });
 
   it('takes the ghost-row way on ×9', () => {
@@ -262,7 +264,7 @@ describe('the fairy bakery', () => {
       namePieces(fixture);
       typeTotal(fixture, fact.rows * fact.cols + 1);
       typeTotal(fixture, fact.rows * fact.cols);
-      expect(TestBed.inject(BakeryScores).missed()).toContainEqual(fact);
+      expect(TestBed.inject(FactMemory).due()).toContain(factKey(factText(fact)));
       // Saving the fact must not throw the child back to the first order.
       expect(roundOf(fixture).index).toBe(order);
       click(fixture, '.after-bake .primary');
@@ -320,7 +322,7 @@ describe('the fairy bakery', () => {
     // It comes back later in the round (two trays on, unless the round already holds it).
     const later = roundOf(fixture).orders.slice(1);
     expect(later.some((fact) => fact.rows * fact.cols === 56)).toBe(true);
-    expect(TestBed.inject(BakeryScores).missed()).toContainEqual({ rows: 7, cols: 8 });
+    expect(TestBed.inject(FactMemory).due()).toContain('7×8');
     click(fixture, '.after-bake .primary');
     // The next tray: cutting is still allowed, but it does not clear the fact.
     click(fixture, '.button', en.cutInstead);

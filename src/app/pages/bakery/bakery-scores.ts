@@ -1,11 +1,9 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { Fact, sameFact } from './bakery-levels';
+import type { Fact } from './bakery-levels';
 import { boardIndex } from './bakery-frame';
 
 const KEY = 'feenland.bakery.v1';
-/** Missed facts kept for rehearsal, newest first. */
-const MISSED_LIMIT = 12;
 
 export interface BakeryRecord {
   readonly version: 1;
@@ -13,8 +11,6 @@ export interface BakeryRecord {
   readonly best: Readonly<Record<string, number>>;
   /** The menu board: 100 squares, 0 empty, 1 baked, 2 baked with a trick. */
   readonly board: readonly number[];
-  /** Facts the child missed, to bring back in a later round. */
-  readonly missed: readonly Fact[];
   /** Bakery levels finished at least once: each puts a treat in the shop window. */
   readonly treats: readonly string[];
 }
@@ -23,16 +19,8 @@ const empty = (): BakeryRecord => ({
   version: 1,
   best: {},
   board: Array.from({ length: 100 }, () => 0),
-  missed: [],
   treats: [],
 });
-
-const isFact = (value: unknown): value is Fact =>
-  !!value &&
-  typeof value === 'object' &&
-  [(value as Fact).rows, (value as Fact).cols].every(
-    (n) => Number.isInteger(n) && n >= 1 && n <= 10,
-  );
 
 export function parseBakery(value: unknown): BakeryRecord {
   if (!value || typeof value !== 'object' || (value as { version?: unknown }).version !== 1)
@@ -51,23 +39,21 @@ export function parseBakery(value: unknown): BakeryRecord {
     Array.isArray(raw.board) && raw.board.length === 100
       ? raw.board.map((n) => (n === 1 || n === 2 ? n : 0))
       : empty().board;
-  const missed = Array.isArray(raw.missed) ? raw.missed.filter(isFact).slice(0, MISSED_LIMIT) : [];
   const treats = Array.isArray(raw.treats)
     ? raw.treats.filter((id): id is string => typeof id === 'string' && /^bakery-\d{1,2}$/.test(id))
     : [];
-  return { version: 1, best: best as Record<string, number>, board, missed, treats };
+  return { version: 1, best: best as Record<string, number>, board, treats };
 }
 
 /**
- * What the bakery remembers between visits: best points, the menu board, the shop window and
- * the facts to rehearse. Saved on the device only.
+ * What the bakery remembers between visits: best points, the menu board and the shop window.
+ * Trays to rehearse are in `FactMemory`, shared with the other games. Saved on the device only.
  */
 @Service()
 export class BakeryScores {
   private readonly state = saved(KEY, parseBakery);
   readonly best = computed(() => this.state().best);
   readonly board = computed(() => this.state().board);
-  readonly missed = computed(() => this.state().missed);
   readonly treats = computed(() => this.state().treats.length);
   readonly baked = computed(() => this.state().board.filter((n) => n > 0).length);
 
@@ -89,21 +75,6 @@ export class BakeryScores {
     }
     this.state.update((state) => ({ ...state, board }));
     return fresh;
-  }
-
-  /** A fact the child slipped on comes back in the next round of any bakery level. */
-  miss(fact: Fact) {
-    const missed = [fact, ...this.state().missed.filter((item) => !sameFact(item, fact))];
-    this.state.update((state) => ({ ...state, missed: missed.slice(0, MISSED_LIMIT) }));
-  }
-
-  /** Baked right first time again: it no longer needs rehearsing. */
-  learn(fact: Fact) {
-    if (!this.state().missed.some((item) => sameFact(item, fact))) return;
-    this.state.update((state) => ({
-      ...state,
-      missed: state.missed.filter((item) => !sameFact(item, fact)),
-    }));
   }
 
   /** Records a finished round. Returns true for a new best and whether a treat was added. */

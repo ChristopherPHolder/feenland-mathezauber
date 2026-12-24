@@ -11,6 +11,9 @@ import { vi } from 'vite-plus/test';
 import { FINISH_HOLD_MS, UnicornRace } from './unicorn-race';
 import { RaceSounds } from './race-sounds';
 import { GameMusic } from '../../shared/game-music';
+import { factKey } from '../../core/facts/fact-key';
+import { FactMemory } from '../../core/facts/fact-memory';
+import { seeded } from '../../core/random';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { CompletionService } from '../../core/completion';
@@ -131,6 +134,26 @@ describe('Unicorn race game', () => {
       chooseHeat,
     };
   }
+  it('asks a sum that is tricky from another game, and tells the shared memory how it went', () => {
+    vi.spyOn(Math, 'random').mockImplementation(seeded(3));
+    const { component, start, answerRight, answerWrong, wait } = setup('en', 'unicorn-race-18');
+    const facts = TestBed.inject(FactMemory);
+    facts.missed('8 × 7 = □');
+    facts.missed('13 − 6');
+    start();
+    const asked: string[] = [];
+    for (let n = 0; n < 5; n++) {
+      asked.push(factKey(component.question().text));
+      if (n === 3) answerWrong();
+      answerRight();
+      wait(400);
+    }
+    expect(asked[2]).toBe('7×8');
+    expect(asked).not.toContain('13−6');
+    expect(facts.due()).toContain('13−6');
+    expect(facts.due()).not.toContain('7×8');
+    expect(facts.due()).toContain(asked[3]);
+  });
   it('shows the intro with the pace choice and all twenty-two races open in five cups', () => {
     const { element } = setup();
     expect(element.querySelector('h1')?.textContent).toContain('Unicorn Rainbow Race');

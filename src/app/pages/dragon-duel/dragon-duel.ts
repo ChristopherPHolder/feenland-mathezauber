@@ -15,6 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachDialog, DragonFace, Icon, PaceChooser, RewardBurst, StarRating } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
+import { FactMemory } from '../../core/facts/fact-memory';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
@@ -150,6 +151,7 @@ export class DragonDuel {
   private readonly music = inject(GameMusic);
   private readonly p = inject(ProgressService);
   private readonly scores = inject(DuelScores);
+  private readonly facts = inject(FactMemory);
   protected readonly spritePictures = inject(DuelSpritePictures);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -395,7 +397,15 @@ export class DragonDuel {
 
   protected start() {
     this.stop();
-    this.duel.set(startDuel(this.sprite(), this.dragon().element, Math.random, this.rematch()));
+    this.duel.set(
+      startDuel(
+        this.sprite(),
+        this.dragon().element,
+        Math.random,
+        this.rematch(),
+        this.facts.due(),
+      ),
+    );
     this.points.set(null);
     this.phase.set('fighting');
     this.answered.set(null);
@@ -424,6 +434,11 @@ export class DragonDuel {
     const next = answer(before, value, seconds, this.pace());
     if (next === before) return;
     this.duel.set(next);
+    if (!before.struck.length) {
+      const { text } = before.question;
+      if (next.hits === before.hits) this.facts.missed(text);
+      else if (!before.isBack) this.facts.known(text);
+    }
     this.armIdle();
     if (next.hits > before.hits) {
       this.hit(before, next, value);

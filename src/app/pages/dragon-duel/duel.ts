@@ -1,6 +1,8 @@
 import type { Level } from '../../core/catalog';
 import type { MessageKey } from '../../core/messages';
 import type { DragonElement } from '../../core/dragons/dragons';
+import { COMEBACK_EVERY, drawDue } from '../../core/facts/draw-due';
+import { factKey } from '../../core/facts/fact-key';
 import {
   duelQuestion,
   DuelQuestion,
@@ -271,6 +273,8 @@ export interface Duel {
   readonly comebacks: readonly Comeback[];
   /** This sum was missed earlier and is back: the play history has already counted it. */
   readonly isBack: boolean;
+  /** Tricky facts (by `factKey`) to ask now and then, if this sprite asks such sums at all. */
+  readonly tricky: ReadonlySet<string>;
   /** Sums by their first try, each counted once, for the play history. */
   readonly tally: { readonly correct: number; readonly mistakes: number };
   /** The storm from half energy on: the boss's, and every sprite's in a rematch. */
@@ -288,6 +292,7 @@ export function startDuel(
   element: DragonElement,
   random: Random = Math.random,
   rematch = false,
+  tricky: readonly string[] = [],
 ): Duel {
   const tier = rematch ? step(sprite.tier, 1) : sprite.tier;
   const question = duelQuestion(sprite.skill, tier, random);
@@ -312,6 +317,7 @@ export function startDuel(
     recent: [question.key],
     comebacks: [],
     isBack: false,
+    tricky: new Set(tricky.filter((key) => key !== factKey(question.text))),
     tally: { correct: 0, mistakes: 0 },
     storm: false,
     hits: 0,
@@ -342,21 +348,27 @@ export function damageFor(
 }
 
 /**
- * The next sum: a missed one that has waited long enough, else a fresh one at the duel's step
- * that is not among the last few.
+ * The next sum: a missed one that has waited long enough, now and then one that is tricky from
+ * another day or game, else a fresh one at the duel's step that is not among the last few.
  */
 function nextQuestion(
   state: Duel,
   random: Random,
-): Pick<Duel, 'question' | 'recent' | 'comebacks' | 'isBack'> {
+): Pick<Duel, 'question' | 'recent' | 'comebacks' | 'isBack' | 'tricky'> {
   const waiting = state.comebacks.map((comeback) => ({ ...comeback, wait: comeback.wait - 1 }));
   const due = waiting.findIndex((comeback) => comeback.wait < 0);
+  const fresh = () => duelQuestion(state.sprite.skill, state.tier, random, state.recent);
   const question =
     due >= 0
       ? reshuffled(waiting[due].question, random)
-      : duelQuestion(state.sprite.skill, state.tier, random, state.recent);
+      : ((state.answered % COMEBACK_EVERY ? undefined : drawDue(fresh, state.tricky)) ?? fresh());
+  const asked = factKey(question.text);
   return {
     question,
+    // Once is enough in a duel; when it is missed, it comes back as a missed sum anyway.
+    tricky: state.tricky.has(asked)
+      ? new Set([...state.tricky].filter((key) => key !== asked))
+      : state.tricky,
     isBack: due >= 0,
     recent: [...state.recent, question.key].slice(-RECENT),
     comebacks: due >= 0 ? waiting.filter((_, index) => index !== due) : waiting,

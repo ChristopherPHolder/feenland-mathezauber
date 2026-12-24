@@ -1,0 +1,273 @@
+:host {
+  --cell: clamp(28px, min(8.5vw, (100dvh - 420px) / 11), 56px);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 4px 12px calc(28px + env(safe-area-inset-bottom, 0px));
+  color: var(--paper);
+}
+header {
+  max-width: 620px;
+  text-align: center;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.15;
+}
+header p {
+  margin: 6px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+/* The four skies. */
+.signs {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.signs label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 72px;
+  padding: 4px 12px 6px;
+  border: 2px solid #ffffff40;
+  border-radius: var(--radius-surface);
+  background: #ffffff14;
+  cursor: pointer;
+}
+.signs input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.signs label:has(:checked) {
+  border-color: var(--star-fill);
+  background: var(--paper);
+  color: var(--ink);
+}
+.signs label:has(:focus-visible) {
+  outline: 3px solid var(--star-fill);
+  outline-offset: 3px;
+}
+.sign {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.count ui-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--star-ink);
+  fill: var(--star-fill);
+}
+
+/* The chart. */
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+th,
+td {
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  text-align: center;
+}
+th {
+  color: #cfe0ff;
+  font-size: clamp(13px, calc(var(--cell) * 0.36), 18px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+}
+.star svg {
+  position: relative;
+  width: 82%;
+  height: 82%;
+  fill: none;
+  stroke: none;
+  overflow: visible;
+}
+/* Asleep: a far, small point. */
+.is-waiting svg {
+  width: 26%;
+  height: 26%;
+  fill: #9db2e6;
+}
+/* On its way: a small open star with a glimmer. */
+.is-tricky svg {
+  width: 56%;
+  height: 56%;
+  stroke: #8fe3ff;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.is-shining svg {
+  width: 56%;
+  height: 56%;
+  fill: #f4f7ff;
+  filter: drop-shadow(0 0 4px #bcd2ff);
+}
+.is-gold svg {
+  fill: var(--star-fill);
+  stroke: #fff3c4;
+  stroke-width: 0.8;
+  filter: drop-shadow(0 0 6px #ffc53d);
+}
+.joins-right::before,
+.joins-down::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: #ffd98099;
+}
+.joins-right::before {
+  width: 100%;
+  height: 2px;
+  margin-top: -1px;
+}
+.joins-down::after {
+  width: 2px;
+  height: 100%;
+  margin-left: -1px;
+}
+button.star {
+  cursor: pointer;
+}
+button.star.is-picked {
+  box-shadow: inset 0 0 0 2px var(--paper);
+  background: #ffffff1f;
+}
+button.star:focus-visible {
+  outline: 3px solid var(--star-fill);
+  outline-offset: 0;
+}
+
+/* What the picked star says. */
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 420px);
+  padding: 16px 18px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  color: var(--ink);
+  text-align: center;
+}
+.panel p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.panel .sum {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.panel .button {
+  gap: 8px;
+}
+.panel .gold-of {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+.legend {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-surface);
+  background: #13206b;
+  color: var(--paper);
+  font-size: 15px;
+  list-style: none;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend .star {
+  --cell: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-tricky svg {
+    animation: glimmer 2.4s ease-in-out infinite;
+  }
+}
+:host-context(.calm-motion) .is-tricky svg {
+  animation: none;
+}
+@keyframes glimmer {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Room beside the chart: the panel stands at its right. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 600px) {
+  :host {
+    --cell: clamp(28px, min(4.6vw, (100dvh - 250px) / 11), 56px);
+    grid-template: auto auto 1fr / auto minmax(280px, 400px);
+    justify-content: center;
+    align-items: start;
+    column-gap: 36px;
+  }
+  header {
+    grid-column: 1 / -1;
+  }
+  .signs {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  table {
+    grid-column: 1;
+    grid-row: 2 / 4;
+  }
+  .panel {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+@media (min-width: 900px) and (min-height: 700px) {
+  .signs label {
+    min-width: 84px;
+  }
+  .panel {
+    gap: 16px;
+    padding: 26px 24px;
+  }
+  .panel .sum {
+    font-size: 46px;
+  }
+}

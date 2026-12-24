@@ -1,5 +1,7 @@
 import { computed, inject, Service } from '@angular/core';
 import { WORLD_CATALOG } from '../catalog';
+import { levelForFacts } from '../facts/fact-levels';
+import { FactMemory } from '../facts/fact-memory';
 import { Players } from '../players/players';
 import { ProgressService } from '../progress';
 import { seeded } from '../random';
@@ -26,7 +28,9 @@ export interface AdventureSave {
 const EMPTY: AdventureSave = { version: 1, day: '', stops: [], pages: 0, recent: [] };
 /** How many games are remembered as recently played: four adventures' worth. */
 const RECENT = 12;
-const KINDS: readonly StopKind[] = ['warmup', 'new', 'again', 'surprise'];
+const KINDS: readonly StopKind[] = ['warmup', 'new', 'again', 'tricky', 'surprise'];
+/** This many due facts in one level make it a stop. */
+const ENOUGH_DUE = 3;
 
 /**
  * Today's adventure: three stops picked for this child, the same ones all day, and one page of
@@ -38,6 +42,7 @@ export class AdventureStore {
   private readonly catalog = inject(WORLD_CATALOG);
   private readonly progress = inject(ProgressService);
   private readonly players = inject(Players);
+  private readonly facts = inject(FactMemory);
   private readonly levels = adventureLevels(this.catalog);
   private readonly state = saved('feenland.adventure.v1', parseAdventure);
 
@@ -68,6 +73,7 @@ export class AdventureStore {
       completed: new Set(completed ?? []),
       start: ageYear(this.players.current()?.age ?? null),
       recent,
+      tricky: this.dueLevel(now),
       random: seeded(hash(day + (this.players.current()?.id ?? ''))),
     });
     this.state.set({
@@ -96,6 +102,13 @@ export class AdventureStore {
     const found = stops.every((stop) => stop.done) && save.pages < STORY_PAGES;
     this.state.set({ ...save, stops, pages: save.pages + (found ? 1 : 0) });
     return found;
+  }
+
+  private dueLevel(now: Date): string | undefined {
+    const due = this.facts.due(now);
+    if (due.length < ENOUGH_DUE) return undefined;
+    const level = levelForFacts(due);
+    return level && level.facts >= ENOUGH_DUE ? level.id : undefined;
   }
 
   private gameOf(levelId: string): string | undefined {

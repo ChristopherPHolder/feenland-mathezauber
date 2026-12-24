@@ -37,6 +37,18 @@ describe('planning the adventure', () => {
         }
   });
 
+  it('ends with the level that brings back what is due, but not two days running', () => {
+    const tricky = 'practice-30-37';
+    const { game } = find(tricky);
+    for (let seed = 1; seed <= 20; seed++) {
+      const stops = plan({ tricky }, seed);
+      expect(stops[2]).toEqual({ levelId: tricky, kind: 'tricky' });
+      expect(stops.filter((stop) => find(stop.levelId).game === game)).toHaveLength(1);
+      const next = plan({ tricky, recent: [game, 'scales', 'mine'] }, seed);
+      expect(next.map((stop) => stop.kind)).not.toContain('tricky');
+    }
+  });
+
   it('never sends a new child to something far too hard', () => {
     for (let seed = 1; seed <= 60; seed++)
       for (const age of [5, 6, 7, 8, null]) {

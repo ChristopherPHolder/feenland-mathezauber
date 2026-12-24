@@ -1,0 +1,83 @@
+<header>
+  <h1>{{ t('title') }}</h1>
+  <p>{{ t('how') }}</p>
+</header>
+<fieldset class="signs">
+  <legend class="sr-only">{{ t('skies') }}</legend>
+  @for (option of signs; track option) {
+    <label>
+      <input
+        type="radio"
+        name="sky"
+        [value]="option"
+        [checked]="option === sign()"
+        (change)="sign.set(option)"
+      />
+      <span class="sign">{{ shown(option) }}</span>
+      <span class="count"><ui-icon kind="star" />{{ count(option) }}</span>
+    </label>
+  }
+</fieldset>
+<table role="grid" [attr.aria-label]="t('title')" (keydown)="onKey($event)">
+  <thead>
+    <tr>
+      <td class="corner"></td>
+      @for (col of lines(); track col) {
+        <th scope="col">{{ shown(sign()) }}{{ col }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (line of rows(); track line.row) {
+      <tr>
+        <th scope="row">{{ sign() === '−' || sign() === '÷' ? '=' : '' }}{{ line.row }}</th>
+        @for (star of line.stars; track star.col) {
+          <td>
+            <button
+              type="button"
+              [class]="'star is-' + star.look"
+              [class.joins-right]="star.right"
+              [class.joins-down]="star.down"
+              [class.is-picked]="isPicked(star)"
+              [attr.data-star]="star.row + '-' + star.col"
+              [attr.tabindex]="isPicked(star) ? 0 : -1"
+              [attr.aria-pressed]="isPicked(star)"
+              [attr.aria-label]="star.name"
+              (click)="picked.set(star)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" />
+              </svg>
+            </button>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>
+<section class="panel" [attr.aria-label]="star().sum">
+  <div aria-live="polite">
+    <p class="sum" [class.is-gold]="star().look === 'gold'">{{ star().sum }}</p>
+    <p>{{ t($any(star().look + 'Text')) }}</p>
+  </div>
+  @if (star().level; as level) {
+    <a
+      class="button"
+      [class.primary]="star().look !== 'gold'"
+      [class.secondary]="star().look === 'gold'"
+      [routerLink]="['/adventure', level]"
+      ><ui-icon kind="play" />{{ t('practise') }}</a
+    >
+  }
+  <p class="gold-of">{{ t('goldOf', { n: gold(), total: total() }) }}</p>
+  <ul class="legend">
+    @for (look of looks; track look) {
+      <li>
+        <span [class]="'star is-' + look"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" /></svg></span
+        >{{ t(look) }}
+      </li>
+    }
+  </ul>
+</section>
