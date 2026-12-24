@@ -226,8 +226,7 @@ const de: Messages = {
   planFull:
     'Dein Plan: {plan}. Die Schriftrolle ist voll: Zaubere oder tippe einen Zauber an, um ihn wegzunehmen.',
   planCasting: 'Pip hüpft deinen Plan …',
-  planShort:
-    'Pip ist auf {n} gelandet, nicht auf {target}. Ändere deinen Plan und zaubere noch mal!',
+  planShort: 'Noch nicht {target}. Ändere deinen Plan und zaubere noch mal!',
   planThorn: 'Autsch, Dornen! Ändere deinen Plan und zaubere noch mal.',
   planBlocked: 'Pip kann von {n} nicht {spell} hüpfen. Ändere deinen Plan und zaubere noch mal!',
   stepByStep: 'Einzeln hüpfen',
@@ -465,7 +464,7 @@ const fr: Messages = {
   planSlot: 'Retirer {spell} du parchemin',
   planTries: 'Essai {n}',
   castPlan: 'Lancer',
-  planReady: 'Pose des sorts sur le parchemin, puis lance ! Où Pip va-t-il atterrir ?',
+  planReady: 'Pose des sorts sur le parchemin, puis lance ! Où Pip va-t-elle atterrir ?',
   planNow: 'Ton plan : {plan}',
   planFull:
     'Ton plan : {plan}. Le parchemin est plein : lance-le, ou touche un sort pour le retirer.',

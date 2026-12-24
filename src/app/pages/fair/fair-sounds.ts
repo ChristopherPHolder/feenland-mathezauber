@@ -40,8 +40,8 @@ const bus = (s: SoundOut): Buses => ({
 
 /** Glass on glass: a ball touches the others. */
 function clink(s: SoundOut, at: number, volume = 1) {
-  s.synth.partial(s.out, at, 2350, 0.045 * volume, 0.001, 0.09, 'sine', 1.05);
-  s.synth.partial(s.out, at, 3720, 0.02 * volume, 0.001, 0.05, 'sine', 1);
+  s.synth.partial(s.out, at, 1480, 0.045 * volume, 0.001, 0.09, 'sine', 1.05);
+  s.synth.partial(s.out, at, 2220, 0.02 * volume, 0.001, 0.05, 'sine', 1);
 }
 /** The brass bell on Rosa's counter. */
 function bell(s: SoundOut, at: number, key: number, volume = 1) {

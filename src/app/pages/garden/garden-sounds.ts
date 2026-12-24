@@ -31,7 +31,8 @@ function paw(s: SoundOut, at: number, volume = 1) {
 /** A firefly's light: one glassy ping with a shimmer an octave and a fifth above it. */
 function glow(s: SoundOut, at: number, midi: number, volume = 1) {
   const { synth, out } = s;
-  const f = midiToHz(midi);
+  // An octave below where the game asks: just as clear and never piercing.
+  const f = midiToHz(midi - 12);
   synth.partial(out, at, f, 0.06 * volume, 0.003, 0.5);
   synth.partial(out, at, f * 3.01, 0.018 * volume, 0.002, 0.22);
   synth.partial(out, at + 0.03, f * 2, 0.02 * volume, 0.01, 0.35);
@@ -141,7 +142,7 @@ const VOICES: Record<GardenSound, Voice> = {
   firefly: (s, at, key, step) => {
     const { synth, out } = s;
     glow(s, at, key + 24 + degree(s, Math.min(Math.max(step, 0), 5)));
-    synth.partial(out, at + 0.09, 3300, 0.012, 0.001, 0.05);
+    synth.partial(out, at + 0.09, 1650, 0.012, 0.001, 0.05);
   },
   // A firefly flies off: a soft whistle drifting down and away.
   away: (s, at, key) => {
