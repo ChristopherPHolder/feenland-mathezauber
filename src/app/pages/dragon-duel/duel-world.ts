@@ -33,7 +33,7 @@ import { type Hit, ZAP_HEAL } from './duel';
 import { type ArenaFrame, type DuelSky, FLIGHT_SECONDS, WIND_SECONDS } from './duel-frame';
 import { AttackShapes, ChargeRing, DamagePops, glowTexture, Shockwave } from './duel-fx';
 import { ATTACK_COLORS } from './duel-looks';
-import { ball, paint, SpriteModel, spriteScale } from './duel-models';
+import { ball, paint, SpriteModel, spriteScale } from '../../shared/three/sprites/sprite-model';
 
 export const DRAGON_AT = new Vector3(-1.25, 0, 0.15);
 export const SPRITE_AT = new Vector3(1.3, 0, 0);

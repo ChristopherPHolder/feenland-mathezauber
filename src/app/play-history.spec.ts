@@ -19,13 +19,25 @@ function read(path: string) {
   return readFileSync(path, 'utf8');
 }
 
+/**
+ * Two children share one player in Play together, so its rounds belong to nobody's history. A
+ * game for one child never belongs here.
+ */
+const FOR_TWO = 'together';
+
 /** Four games once finished rounds on their own and never reached the play history. */
 describe('every game records its rounds through levelCompletion', () => {
   it('finds the games', () => {
     expect(games.length).toBeGreaterThanOrEqual(21);
   });
 
-  it.each(games)('%s', (game) => {
+  it('leaves the game for two out of every history', () => {
+    expect(games).toContain(FOR_TWO);
+    const text = sources(join(PAGES, FOR_TWO)).map(read).join('\n');
+    expect(text).not.toMatch(/levelCompletion|PlayHistory|CompletionService|FactMemory/);
+  });
+
+  it.each(games.filter((game) => game !== FOR_TWO))('%s', (game) => {
     const text = sources(join(PAGES, game)).map(read).join('\n');
     expect(text).toMatch(/= levelCompletion\(/);
     expect(text).toMatch(/evelCompletion\.(record|recordPlay)\(\)/);

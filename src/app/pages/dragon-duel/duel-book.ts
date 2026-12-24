@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { SpriteId } from './duel';
-import { DuelSpriteFace } from './duel-sprite-face';
+import { SpriteFace } from '../../shared/sprite-face';
 
 /** One sprite's page in the book. */
 export interface BookPage {
@@ -23,7 +23,7 @@ export interface BookPage {
  */
 @Component({
   selector: 'app-duel-book',
-  imports: [RouterLink, DuelSpriteFace],
+  imports: [RouterLink, SpriteFace],
   template: `
     <nav class="book" [attr.aria-label]="label()">
       <ul>
@@ -40,7 +40,7 @@ export interface BookPage {
                 @if (pictures()[page.sprite]; as src) {
                   <img [src]="src" width="160" height="160" alt="" />
                 } @else {
-                  <app-duel-sprite-face [sprite]="page.sprite" />
+                  <app-sprite-face [sprite]="page.sprite" />
                 }
                 <span class="number" aria-hidden="true">{{ page.stage }}</span>
                 @if (page.stars === 3) {
@@ -132,13 +132,13 @@ export interface BookPage {
         0 0 0 3px var(--pink);
     }
     .face img,
-    .face app-duel-sprite-face {
+    .face app-sprite-face {
       width: 90%;
       height: 90%;
     }
     /* Not beaten yet: a shadow to find out about. */
     .card:not(.is-beaten) img,
-    .card:not(.is-beaten) app-duel-sprite-face {
+    .card:not(.is-beaten) app-sprite-face {
       filter: brightness(0) opacity(0.22);
     }
     .number {

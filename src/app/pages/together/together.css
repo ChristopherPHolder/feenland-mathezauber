@@ -1,0 +1,303 @@
+/* The setup: the two dragons already tugging above, and what the children choose below. */
+:host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  display: block;
+  min-height: calc(100dvh - var(--safe-y));
+  padding: 16px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+  background: linear-gradient(#cfeaff, #eef8ff 45%, #e2f4d8);
+  color: var(--ink);
+}
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1180px;
+  min-height: calc(100dvh - 40px - var(--safe-y));
+  margin: auto;
+}
+.board {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(#a9dcff, #e9f7ff 46%, #93d487 46.5%);
+  box-shadow: var(--shadow-panel);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.intro {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: var(--radius-pill);
+  background: #fffdf5e6;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  translate: -50% 0;
+}
+.names {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.name-pick,
+.side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px;
+  border: 3px solid var(--mine);
+  border-radius: 34px;
+  background: var(--cream);
+}
+.name-pick {
+  flex: 0 1 300px;
+}
+.name-pick strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 19px;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.name-pick button,
+.side button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+.name-pick button:first-child ui-icon {
+  rotate: 180deg;
+}
+.name-pick button:focus-visible,
+.side button:focus-visible {
+  outline-offset: 2px;
+}
+.side button:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
+.setup {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+.modes,
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.modes button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 10px 8px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-surface);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.modes button[aria-pressed='true'] {
+  border-color: var(--success-strong);
+  background: var(--success-tint);
+}
+.mode-picture {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font-size: 23px;
+}
+.mode-picture i {
+  width: 26px;
+  height: 6px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #d9b679 0 6px, #b98f4f 6px 12px);
+}
+.mode-picture app-sprite-face {
+  width: 40px;
+}
+.sums {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-width: 0;
+}
+.sums strong {
+  font-size: clamp(19px, 3.4vw, 28px);
+  white-space: nowrap;
+}
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d8dbe6;
+}
+.dots i.is-on {
+  background: var(--success-strong);
+}
+.start {
+  justify-self: center;
+  width: min(100%, 360px);
+}
+.key-help {
+  display: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+@media (hover: hover) and (pointer: fine) and (min-height: 700px) {
+  .key-help {
+    display: block;
+  }
+}
+@media (max-width: 520px) {
+  :host {
+    padding: 10px max(10px, env(safe-area-inset-right)) 12px max(10px, env(safe-area-inset-left));
+  }
+  .game {
+    gap: 8px;
+    min-height: calc(100dvh - 22px - var(--safe-y));
+  }
+  .setup {
+    gap: 8px;
+    padding: 10px;
+  }
+  .modes,
+  .sides {
+    gap: 8px;
+  }
+  .modes button {
+    font-size: 15px;
+  }
+  .name-pick {
+    flex: 1 1 0;
+  }
+  .name-pick strong {
+    font-size: 16px;
+  }
+  .name-pick button,
+  .side button {
+    width: 44px;
+    height: 44px;
+  }
+  .sums strong {
+    font-size: 17px;
+  }
+  .dots {
+    gap: 2px;
+  }
+  .dots i {
+    width: 5px;
+    height: 5px;
+  }
+  .intro {
+    font-size: 15px;
+  }
+}
+/* A phone on its side: everything in two rows under a low picture. */
+@media (max-height: 520px) and (orientation: landscape) {
+  :host {
+    padding-block: 8px;
+  }
+  .game {
+    gap: 8px;
+    min-height: calc(100dvh - 16px - var(--safe-y));
+  }
+  .board {
+    min-height: 120px;
+  }
+  .name-pick {
+    flex-basis: 215px;
+  }
+  .intro {
+    display: none;
+  }
+  .setup {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 8px;
+  }
+  .modes button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    font-size: 15px;
+    text-align: start;
+  }
+  .mode-picture {
+    height: 38px;
+    font-size: 17px;
+  }
+  .mode-picture app-sprite-face {
+    width: 30px;
+  }
+  .mode-picture i {
+    width: 14px;
+  }
+  .sides {
+    grid-column: 1;
+  }
+  .side {
+    padding: 1px 4px;
+  }
+  .sums strong {
+    font-size: 18px;
+  }
+  .start {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: stretch;
+    width: auto;
+  }
+}
+@media (orientation: landscape) and (max-width: 700px) {
+  .name-pick {
+    flex-basis: 180px;
+    gap: 0;
+  }
+  .name-pick strong {
+    font-size: 16px;
+  }
+}

@@ -1,10 +1,9 @@
 import { Component, computed, input } from '@angular/core';
-import type { SpriteId } from './duel';
-import { SPRITE_LOOKS } from './duel-looks';
+import { SPRITE_LOOKS, type SpriteId } from './three/sprites/sprite-looks';
 
-/** A sprite's flat face in its colours, for the flat arena and the sprite book. Decorative. */
+/** A sprite's flat face in its colours, for flat scenes and the duels' sprite book. Decorative. */
 @Component({
-  selector: 'app-duel-sprite-face',
+  selector: 'app-sprite-face',
   host: { 'aria-hidden': 'true' },
   template: `
     <svg viewBox="0 0 100 110">
@@ -35,7 +34,7 @@ import { SPRITE_LOOKS } from './duel-looks';
     }
   `,
 })
-export class DuelSpriteFace {
+export class SpriteFace {
   readonly sprite = input.required<SpriteId>();
   protected readonly look = computed(() => SPRITE_LOOKS[this.sprite()]);
 }

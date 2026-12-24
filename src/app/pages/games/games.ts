@@ -18,6 +18,8 @@ import { TOTAL_WAVES } from '../fairy-defense/waves';
 import { GameCards, GameEntry, Topic } from './game-cards';
 import { GamesViewChoice } from './games-view-choice';
 import { mapText } from './map/map-messages';
+import { togetherText } from '../../core/together';
+import { TogetherPicture } from '../../shared/together-picture';
 
 /**
  * The games hub: every game and every level on one page, each one tap from playing. The school
@@ -28,7 +30,7 @@ import { mapText } from './map/map-messages';
  */
 @Component({
   selector: 'app-games',
-  imports: [RouterLink, Icon, NgOptimizedImage, StarRating, Emblem],
+  imports: [RouterLink, Icon, NgOptimizedImage, StarRating, Emblem, TogetherPicture],
   templateUrl: './games.html',
   styleUrl: './games.css',
 })
@@ -37,6 +39,7 @@ export class Games {
   private readonly cards = inject(GameCards);
   protected readonly choice = inject(GamesViewChoice);
   protected readonly mapLabel = computed(() => mapText(this.i.locale(), 'map'));
+  protected readonly togetherLabel = computed(() => togetherText(this.i.locale(), 'title'));
   protected readonly campaign = inject(CampaignStore);
   protected readonly totalWaves = TOTAL_WAVES;
   private readonly route = inject(ActivatedRoute);

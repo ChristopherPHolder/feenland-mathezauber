@@ -112,6 +112,15 @@ describe('Games map', () => {
     expect(page(h).querySelector('.island')).toBeTruthy();
   }, 20_000);
 
+  it('leads to the game for two, from the map and from the list', async () => {
+    const h = await openRoute('/games');
+    const way = () => page(h).querySelector<HTMLAnchorElement>('a[href="/together"]');
+    expect(way()!.textContent).toContain('Play together');
+    page(h).querySelector<HTMLButtonElement>('.list-button')!.click();
+    await vi.waitFor(() => expect(page(h).querySelector('section.game')).toBeTruthy());
+    expect(way()!.textContent).toContain('Play together');
+  }, 20_000);
+
   it('changes to the list and back', async () => {
     const h = await openRoute('/games');
     page(h).querySelector<HTMLButtonElement>('.list-button')!.click();

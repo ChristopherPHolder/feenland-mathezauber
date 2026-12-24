@@ -87,6 +87,9 @@
     </h1>
   } @else {
     <h1 class="title" #title tabindex="-1">{{ i.t('gamesTitle') }}</h1>
+    <a class="ui-pill together" routerLink="/together" [attr.aria-label]="togetherLabel()">
+      <app-together-picture /><span class="ui-pill-label">{{ togetherLabel() }}</span>
+    </a>
     <button
       type="button"
       class="ui-pill list-button"

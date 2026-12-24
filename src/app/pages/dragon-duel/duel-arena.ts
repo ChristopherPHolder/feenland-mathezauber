@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { DragonFace } from '@feenland/ui';
-import { DuelSpriteFace } from './duel-sprite-face';
+import { SpriteFace } from '../../shared/sprite-face';
 import type { ArenaFrame } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
 
@@ -12,7 +12,7 @@ import { ATTACK_COLORS } from './duel-looks';
  */
 @Component({
   selector: 'app-duel-arena',
-  imports: [DragonFace, DuelSpriteFace],
+  imports: [DragonFace, SpriteFace],
   host: { 'aria-hidden': 'true', '[attr.data-sky]': 'frame().sky' },
   template: `
     <svg class="ground" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice">
@@ -43,7 +43,7 @@ import { ATTACK_COLORS } from './duel-looks';
         <span class="ring" [class.is-high]="frame().charge > 0.72"></span>
       }
       @for (hit of [frame().hits]; track hit) {
-        <app-duel-sprite-face [sprite]="frame().sprite" [class.is-hit]="hit > 0" />
+        <app-sprite-face [sprite]="frame().sprite" [class.is-hit]="hit > 0" />
       }
     </div>
     @for (hit of [frame().hits]; track hit) {
@@ -163,7 +163,7 @@ import { ATTACK_COLORS } from './duel-looks';
     .sprite.is-boss {
       width: 34%;
     }
-    .sprite app-duel-sprite-face {
+    .sprite app-sprite-face {
       width: 100%;
       height: 100%;
       filter: drop-shadow(0 0 calc(var(--glow) * 18px) #ffd43f);
@@ -234,7 +234,7 @@ import { ATTACK_COLORS } from './duel-looks';
       .shot {
         animation: fly 0.55s ease-in both;
       }
-      .sprite app-duel-sprite-face.is-hit {
+      .sprite app-sprite-face.is-hit {
         animation: reel 0.5s 0.5s ease-out;
       }
       .bolt {
@@ -299,7 +299,7 @@ import { ATTACK_COLORS } from './duel-looks';
       }
     }
     :host-context(.calm-motion) .shot,
-    :host-context(.calm-motion) .sprite app-duel-sprite-face,
+    :host-context(.calm-motion) .sprite app-sprite-face,
     :host-context(.calm-motion) .bolt {
       animation: none;
     }

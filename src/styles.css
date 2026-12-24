@@ -478,6 +478,11 @@ main.focused-game {
   --loader-star: var(--pink-deep);
   --loader-dot: var(--gold-deep);
 }
+.is-route-tone[data-tone='together'] {
+  --loader-ground: linear-gradient(#a9dcff, #eef8ff 50%, #bfe6ac);
+  --loader-star: #c8202f;
+  --loader-dot: var(--gold-deep);
+}
 .is-route-tone[data-tone='market'] {
   --loader-ground: linear-gradient(#fde7c8, #fff4e2 45%, #fffaf0);
   --loader-star: var(--gold-deep);

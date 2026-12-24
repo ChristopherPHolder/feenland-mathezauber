@@ -55,7 +55,7 @@ import { DuelDemo } from './duel-demo';
 import { ArenaFrame, IMPACT_SECONDS, skyFor } from './duel-frame';
 import { ATTACK_COLORS } from './duel-looks';
 import { duelText, DuelMessageKey } from './duel-messages';
-import { DuelQuestion, shownSum } from './duel-questions';
+import { QuickSum, shownSum } from '../../core/facts/quick-sums';
 import { DuelSounds, ImpactSound } from './duel-sounds';
 import { saved } from '../../core/saved';
 import { DUEL_MUSIC } from './duel-music';
@@ -244,7 +244,7 @@ export class DragonDuel {
   });
   protected readonly duel = signal<Duel>(startDuel(SPRITES[0], 'fire'));
   /** The sum just answered right, shown while the attack flies. */
-  protected readonly answered = signal<{ question: DuelQuestion; value: number } | null>(null);
+  protected readonly answered = signal<{ question: QuickSum; value: number } | null>(null);
   protected readonly callout = signal<Callout | null>(null);
   /** A flash over the arena for a big hit or a zap; a new id plays it once. */
   protected readonly flash = signal<{ id: number; kind: 'big' | 'power' | 'ko' | 'zap' } | null>(
