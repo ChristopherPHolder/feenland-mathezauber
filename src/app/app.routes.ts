@@ -31,6 +31,7 @@ import { MineRoute } from './pages/mine/mine-route';
 import { GardenRoute } from './pages/garden/garden-route';
 import { BridgeRoute } from './pages/bridge/bridge-route';
 import { WeaverRoute } from './pages/weaver/weaver-route';
+import { FairRoute } from './pages/fair/fair-route';
 import { SuitcaseRoute } from './pages/suitcase/suitcase-route';
 import { TheatreRoute } from './pages/theatre/theatre-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
@@ -359,6 +360,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: WeaverRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^fair-(?:[1-9]|1[0-2])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: FairRoute,
   },
   {
     matcher: (segments) =>

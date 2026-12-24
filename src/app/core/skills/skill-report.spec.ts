@@ -38,6 +38,8 @@ describe('skillOf', () => {
     expect(skill('scales-7')).toBe('weight');
     expect(skill('bridge-2')).toBe('length');
     expect(skill('weaver-4')).toBe('patterns');
+    expect(skill('fair-4')).toBe('chance');
+    expect(skill('fair-11')).toBe('combinations');
   });
 
   it('knows a school-book lesson and the steps that practise something else', () => {

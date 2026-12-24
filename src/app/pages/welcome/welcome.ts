@@ -44,6 +44,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   garden: 'gardenPlay',
   bridge: 'bridgePlay',
   'pattern-weaver': 'weaverPlay',
+  'wishing-fair': 'fairPlay',
   suitcase: 'suitcasePlay',
   theatre: 'theatrePlay',
 };

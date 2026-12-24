@@ -306,6 +306,50 @@ const PROPS = {
     p.ball(GOLD, at(0, 1.3, 0), 0.08 * s);
     p.dome(INK, at(0, 0, 0.44), [0.15 * s, 0.4 * s, 0.05]);
   }),
+  /** A bunch of balloons tied to a peg. */
+  balloons: prop(1.6, (p, at, s, pick) => {
+    const first = pick([0, 1, 2]);
+    const colors = ['#ff6d7a', '#ffca2e', '#4fb3ff', '#5fd08a'];
+    p.can('#a86f3f', at(0, 0.08, 0), 0.09 * s, 0.16 * s);
+    for (const [n, x, y, z] of [
+      [0, -0.3, 1.1, 0],
+      [1, 0.28, 1.18, 0.04],
+      [2, 0, 1.42, -0.1],
+    ] as const) {
+      const c = colors[(first + n) % 4]!;
+      p.rod('#fff1d8', at(0, 0.14, 0), at(x, y - 0.24, z), 0.016 * s);
+      p.ball(c, at(x, y, z), [0.22 * s, 0.27 * s, 0.22 * s]);
+      p.ball('#ffffff', at(x - 0.08, y + 0.1, z + 0.17), 0.045 * s);
+    }
+  }),
+  /** The big wooden cone that stands outside an ice-cream stall. */
+  iceCone: prop(1.4, (p, at, s, pick) => {
+    const [low, high] = pick([
+      ['#ff9cc4', '#fff3d6'],
+      ['#8fe0b8', '#7a4a34'],
+      ['#ffd95e', '#ff8fa3'],
+    ] as const);
+    p.can('#54407f', at(0, 0.05, 0), 0.24 * s, 0.1 * s);
+    p.cone('#e8a552', at(0, 0.5, 0), 0.26 * s, 0.85 * s, [Math.PI, 0, 0]);
+    p.ring('#c9822f', at(0, 0.86, 0), 0.25 * s, 0.045 * s, [Math.PI / 2, 0, 0]);
+    p.ball(low, at(0, 1, 0), 0.28 * s).ball(high, at(0.03, 1.27, 0), 0.22 * s);
+    p.ball('#e2404e', at(0.05, 1.48, 0.02), 0.07 * s);
+  }),
+  /** A small round tent in stripes. */
+  ticketTent: prop(1.5, (p, at, s, pick) => {
+    const c = pick(['#f2699f', '#4fa6ee', '#f0a23a']);
+    p.can('#fff3dc', at(0, 0.32, 0), 0.42 * s, 0.64 * s);
+    for (let n = 0; n < 6; n++) {
+      const a = (n / 6) * Math.PI * 2;
+      p.box(
+        c,
+        at(Math.sin(a) * 0.4, 0.32, Math.cos(a) * 0.4),
+        [0.17 * s, 0.62 * s, 0.05 * s],
+        [0, a, 0],
+      );
+    }
+    p.cone(c, at(0, 0.96, 0), 0.58 * s, 0.66 * s).ball('#fff3b0', at(0, 1.32, 0), 0.08 * s);
+  }),
   /** A string of festival beads on a pole. */
   /** A smiling theatre mask on a gilded stand. */
   mask: prop(1.2, (p, at, s, pick) => {

@@ -388,6 +388,27 @@ import { Component, input } from '@angular/core';
         <path d="M27.4 16h5.2L30 21.5z" fill="#4a4451" stroke-width="1.2" />
       </svg>
     }
+    @case ('wishing-fair') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 26 20 60M32 26l12 34" stroke-width="3" />
+        <circle cx="32" cy="26" r="19" fill="#4f3a8c" />
+        <path
+          d="M32 7v38M13 26h38M18.6 12.6l26.8 26.8M45.4 12.6 18.6 39.4"
+          stroke="#ffd76a"
+          stroke-width="1.6"
+        />
+        <circle cx="32" cy="7.5" r="5" fill="#e2404e" />
+        <circle cx="50.5" cy="26" r="5" fill="#2f7ce6" />
+        <circle cx="32" cy="44.5" r="5" fill="#ffca2e" />
+        <circle cx="13.5" cy="26" r="5" fill="#2fa35a" />
+        <circle cx="45" cy="13" r="3.6" fill="#ff92b4" />
+        <circle cx="19" cy="13" r="3.6" fill="#ffeeb5" />
+        <circle cx="45" cy="39" r="3.6" fill="#9fe6c4" />
+        <circle cx="19" cy="39" r="3.6" fill="#b48af0" />
+        <path d="m32 19 2.2 4.6 5 .6-3.7 3.5 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.5 5-.6z" class="gold" />
+        <path d="M12 60h40" stroke-width="3" />
+      </svg>
+    }
     @case ('memory') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path

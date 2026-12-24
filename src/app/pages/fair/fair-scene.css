@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  height: 100%;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.star {
+  fill: #fff6cf;
+  opacity: 0.8;
+}
+.grass {
+  fill: #3c4f63;
+}
+/* A part of the fair whose level is still to be played stands in the dark. */
+.part.is-dark {
+  filter: brightness(0.42) saturate(0.45);
+  opacity: 0.8;
+}
+.part.is-lit {
+  filter: drop-shadow(0 0 6px #ffd76a88);
+}
+.prop.is-empty {
+  stroke-dasharray: 9 8;
+}
+.glow {
+  fill: #ffcf5a;
+  opacity: 0.35;
+}
+.flame {
+  fill: #ff8a2a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prop.is-in,
+  .guest.is-in {
+    animation: pop 0.4s ease-out both;
+  }
+  .prop.is-twin {
+    animation: wobble 0.5s ease-in-out both;
+  }
+  .prop.is-happy,
+  .guest.is-served {
+    animation: jump 0.36s ease-in-out 2 alternate;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+@keyframes wobble {
+  20%,
+  60% {
+    rotate: -9deg;
+  }
+  40%,
+  80% {
+    rotate: 9deg;
+  }
+}
+@keyframes jump {
+  to {
+    translate: 0 -9px;
+  }
+}
+:host-context(.calm-motion) .prop,
+:host-context(.calm-motion) .guest {
+  animation: none;
+}
