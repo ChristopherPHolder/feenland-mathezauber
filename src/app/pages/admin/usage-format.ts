@@ -140,7 +140,7 @@ export function usageNames(catalog: readonly World[]) {
     if (path === '/privacy') return 'Privacy page';
     if (path === '/book') return 'School book';
     if (path.startsWith('/account')) return 'Grown-up pages';
-    if (path.startsWith('/admin')) return 'This dashboard';
+    if (path.startsWith('/admin')) return 'These admin pages';
     const adventure = /^\/adventure\/([\w-]+)/.exec(path);
     if (adventure) return level(adventure[1]).name;
     const lesson = /^\/lesson\/([\w-]+)/.exec(path);

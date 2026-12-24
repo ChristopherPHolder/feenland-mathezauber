@@ -24,7 +24,8 @@ play_group ──► device_token (classroom device: reads the roster only)
   `Authorization: Bearer <token>`. The database keeps only their SHA-256 hash. They do not
   expire; they are revoked on logout, by a grown-up (per device), or with the profile.
 - **Grown-ups reach a child only through a group they own or co-own.** Anything else is a 404,
-  so an id from another family reveals nothing.
+  so an id from another family reveals nothing. The one exception is the site's owner, whose
+  people admin is kept apart from this API ([admin.md](admin.md)).
 - **Collect as little as possible.** Sessions keep no IP address or user agent (a Better Auth
   database hook drops them). Pairing-code lockouts key on a SHA-256 of the client IP, never the
   IP itself. Better Auth's own sign-in rate limits use the IP as a short-lived key.

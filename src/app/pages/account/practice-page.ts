@@ -11,7 +11,7 @@ import { LocaleService } from '../../core/locale';
 import type { MessageKey } from '../../core/messages';
 import { localQuestion, questionWords } from '../../core/practice';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { practiceTranslator } from './practice-text';
 
 type Drafts = Readonly<Record<string, readonly string[]>>;

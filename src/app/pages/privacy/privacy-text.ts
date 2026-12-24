@@ -56,6 +56,7 @@ const en: PrivacyText = {
         'This lets a child carry on from any device and lets the grown-up see how the child is getting on. Children never need an email address. Legal basis: providing the account the grown-up asked for (Art. 6(1)(b) GDPR).',
         'Signing in as a grown-up sets one cookie that only keeps the session open; it is needed for the account to work and is used for nothing else. We do not keep the IP address or browser of a session.',
         'The accounts are stored in Cloudflare D1 (see Hosting) for as long as the account exists. A grown-up can remove a child, delete a family or classroom, or delete the whole account at any time in the grown-ups’ area; the data on our server is then deleted straight away.',
+        'To help when something goes wrong and to keep things tidy, the operator of Scoluna can see the names, email addresses and usernames, who is in which family or classroom, and how much and when a child last played. The operator can take someone out of a family or classroom, put them back, or delete an account, a child or a group.',
       ],
     },
     {
@@ -125,6 +126,7 @@ const de: PrivacyText = {
         'So kann ein Kind auf jedem Gerät weiterspielen, und der Erwachsene sieht, wie es dem Kind geht. Kinder brauchen nie eine E-Mail-Adresse. Rechtsgrundlage: die Bereitstellung des Kontos, das der Erwachsene angelegt hat (Art. 6 Abs. 1 lit. b DSGVO).',
         'Die Anmeldung als Erwachsener setzt ein Cookie, das nur die Sitzung offen hält; es ist für das Konto nötig und wird für nichts anderes verwendet. IP-Adresse und Browser einer Sitzung speichern wir nicht.',
         'Die Konten werden in Cloudflare D1 gespeichert (siehe Hosting), solange das Konto besteht. Ein Erwachsener kann jederzeit im Bereich für Erwachsene ein Kind entfernen, eine Familie oder Klasse löschen oder das ganze Konto löschen; die Daten auf unserem Server werden dann sofort gelöscht.',
+        'Um bei Problemen zu helfen und Ordnung zu halten, kann der Betreiber von Scoluna die Namen, E-Mail-Adressen und Benutzernamen sehen, wer in welcher Familie oder Klasse ist und wie viel und wann ein Kind zuletzt gespielt hat. Der Betreiber kann jemanden aus einer Familie oder Klasse herausnehmen, wieder hinzufügen oder ein Konto, ein Kind oder eine Gruppe löschen.',
       ],
     },
     {
@@ -194,6 +196,7 @@ const es: PrivacyText = {
         'Así un niño puede seguir jugando en cualquier dispositivo y el adulto puede ver cómo le va. Los niños nunca necesitan una dirección de correo. Base jurídica: prestar la cuenta que el adulto ha pedido (art. 6.1.b del RGPD).',
         'Iniciar sesión como adulto crea una cookie que solo mantiene la sesión abierta; es necesaria para la cuenta y no se usa para nada más. No guardamos la dirección IP ni el navegador de una sesión.',
         'Las cuentas se guardan en Cloudflare D1 (ver Alojamiento) mientras exista la cuenta. Un adulto puede quitar a un niño, borrar una familia o clase, o borrar toda la cuenta en cualquier momento en el área para adultos; los datos de nuestro servidor se borran entonces de inmediato.',
+        'Para ayudar cuando algo falla y mantener el orden, el responsable de Scoluna puede ver los nombres, los correos electrónicos y los nombres de usuario, quién está en cada familia o clase, y cuánto y cuándo jugó un niño por última vez. Puede sacar a alguien de una familia o clase, volver a añadirlo, o borrar una cuenta, un niño o un grupo.',
       ],
     },
     {
@@ -263,6 +266,7 @@ const fr: PrivacyText = {
         'Ainsi, un enfant peut continuer sur n’importe quel appareil et l’adulte voit comment il avance. Les enfants n’ont jamais besoin d’adresse e-mail. Base juridique : la fourniture du compte demandé par l’adulte (art. 6, par. 1, point b du RGPD).',
         'La connexion en tant qu’adulte dépose un cookie qui sert uniquement à garder la session ouverte ; il est nécessaire au compte et ne sert à rien d’autre. Nous ne conservons ni l’adresse IP ni le navigateur d’une session.',
         'Les comptes sont stockés dans Cloudflare D1 (voir Hébergement) tant que le compte existe. Un adulte peut à tout moment retirer un enfant, supprimer une famille ou une classe, ou supprimer tout le compte dans l’espace des adultes ; les données sur notre serveur sont alors supprimées immédiatement.',
+        'Pour aider en cas de problème et garder de l’ordre, l’exploitant de Scoluna peut voir les noms, les adresses e-mail et les noms d’utilisateur, qui est dans quelle famille ou classe, ainsi que combien et quand un enfant a joué pour la dernière fois. Il peut retirer quelqu’un d’une famille ou d’une classe, l’y remettre, ou supprimer un compte, un enfant ou un groupe.',
       ],
     },
     {
