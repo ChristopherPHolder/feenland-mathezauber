@@ -149,15 +149,24 @@ export class Ensemble {
   }
 
   /** A player's place on the stage: loudness, left or right, and how much room is around it. */
-  private seat({ volume = 1, pan = 0, space = 0 }: Part | DrumPart): AudioNode {
+  private seat(player: Part | DrumPart): AudioNode {
+    const { volume = 1, pan = 0, space = 0 } = player;
     const { context } = this.buses;
     const input = context.createGain();
     input.gain.value = volume;
     let last: AudioNode = input;
+    if ('mellow' in player && player.mellow) {
+      const curtain = context.createBiquadFilter();
+      curtain.type = 'lowpass';
+      curtain.Q.value = 0.4;
+      curtain.frequency.value = player.mellow;
+      last = input.connect(curtain);
+      this.nodes.push(curtain);
+    }
     if (pan && typeof context.createStereoPanner === 'function') {
       const panner = context.createStereoPanner();
       panner.pan.value = pan;
-      last = input.connect(panner);
+      last = last.connect(panner);
       this.nodes.push(panner);
     }
     last.connect(this.output);

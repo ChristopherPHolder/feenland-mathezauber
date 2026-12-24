@@ -50,6 +50,8 @@ export interface Part {
   readonly pan?: number;
   /** Extra room around the instrument, 0 to 1: far away players sound softer than quiet ones. */
   readonly space?: number;
+  /** Takes the edge off a bright instrument: nothing above this frequency, in Hz. */
+  readonly mellow?: number;
   readonly from?: 0 | 1 | 2;
   /** The last level it plays at. */
   readonly until?: 0 | 1 | 2;
