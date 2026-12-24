@@ -39,6 +39,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'gem-mine': 'minePlay',
   garden: 'gardenPlay',
   bridge: 'bridgePlay',
+  suitcase: 'suitcasePlay',
 };
 /** Games that share a level format with another game get their verb by chapter. */
 const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {

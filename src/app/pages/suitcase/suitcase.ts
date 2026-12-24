@@ -1,0 +1,798 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  CoachDialog,
+  CollectionRow,
+  Icon,
+  LevelRow,
+  PaceChooser,
+  PlayBar,
+  RewardBurst,
+} from '@feenland/ui';
+import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { guideCounter } from '../../core/guide-counter';
+import { LocaleService } from '../../core/locale';
+import type { MessageKey } from '../../core/messages';
+import { Hero } from '../../core/players/hero';
+import { ProgressService } from '../../core/progress';
+import { saved } from '../../core/saved';
+import { countdown } from '../../shared/countdown';
+import { GameHeader } from '../../shared/game-header';
+import { GameMusic } from '../../shared/game-music';
+import { levelCompletion } from '../../shared/level-completion';
+import { LevelWinnings } from '../../shared/level-winnings';
+import { OutsideBook } from '../../shared/outside-book';
+import { preloadWorld, ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
+import { SuitcaseDemo } from './suitcase-demo';
+import {
+  CLOSE_SECONDS,
+  DROP_SECONDS,
+  FINALE_SECONDS,
+  FIRST_SHOW_SECONDS,
+  INHALE_SECONDS,
+  PEEK_SECONDS,
+  type PlacedThing,
+  SCATTER_SECONDS,
+  SHOW_SECONDS,
+  STICKER_SECONDS,
+  type SuitcaseFrame,
+} from './suitcase-frame';
+import { GUIDE_KEY, GUIDED_TURNS, IDLE_GUIDE } from './suitcase-guide';
+import { labelHeight, suitcaseLayout } from './suitcase-layout';
+import {
+  dragonPicks,
+  fillShelf,
+  GOLDEN_STREAK,
+  isMastered,
+  newPlaces,
+  packOrder,
+  packSeconds,
+  parseSuitcasePace,
+  SUITCASE_PACES,
+  type SuitcasePace,
+  suitcaseStage,
+  suitcaseStages,
+  TICKETS,
+  TOTAL_STAGES,
+  tripStars,
+  turnCount,
+  turnPoints,
+} from './suitcase-levels';
+import { type SuitcaseMessageKey, suitcaseText } from './suitcase-messages';
+import { SuitcaseScene } from './suitcase-scene';
+import { SuitcaseScores } from './suitcase-scores';
+import { sequence } from './suitcase-sequence';
+import { SuitcaseSounds } from './suitcase-sounds';
+import { SuitcaseSticker } from './suitcase-sticker';
+import { type Thing, thingName, thingPhrase } from './suitcase-things';
+import { ThingPicture } from './suitcase-thing-picture';
+import { SuitcaseVoice } from './suitcase-voice';
+
+/**
+ * Where a turn stands. A new thing is held up and dropped in (`add`), or the child picks one
+ * (`choose`); the dragon sneezes everything out; the child packs it all again; the lid shuts.
+ * `peek` shows the list once more.
+ */
+type Phase = 'add' | 'choose' | 'sneeze' | 'pack' | 'peek' | 'close' | 'leave' | 'done';
+type RewardKind = 'packed' | 'heart' | 'golden' | 'finale';
+
+interface Round {
+  readonly things: readonly Thing[];
+  /** The shelf place of each thing, in the order of `things`. */
+  readonly places: readonly number[];
+  /** What is on the list, first thing first. */
+  readonly list: readonly string[];
+  /** How many things the list has at the end of this turn. */
+  readonly target: number;
+  readonly phase: Phase;
+  /** How many of the list are back in the case, in pack order. */
+  readonly packed: number;
+  readonly shown: string | null;
+  readonly by: 'dragon' | 'hero';
+  /** This turn needed no second look and had no slip so far. */
+  readonly byHeart: boolean;
+  /** Slips on the thing that is due now. */
+  readonly tries: number;
+  readonly slip: string | null;
+  /** The balloon has gone past the window this turn. */
+  readonly late: boolean;
+  /** Whether each finished turn went by heart. */
+  readonly turns: readonly boolean[];
+  readonly longest: number;
+  readonly streak: number;
+  readonly bestStreak: number;
+  readonly score: number;
+  readonly gain: number;
+  readonly reward: RewardKind | null;
+  readonly tags: readonly string[];
+  readonly sneezes: number;
+  readonly packs: number;
+  readonly slips: number;
+  readonly closes: number;
+}
+
+const PACE_KEY = 'feenland.suitcase-pace.v1';
+/** A breath before the first thing, and between two new things. */
+const OPENING_PAUSE = 700;
+/** How long the points stay up once the case is shut. */
+const REWARD_PAUSE = 1000;
+/** A second slip on one thing: a moment to see it hop back before the list is shown. */
+const SLIP_PAUSE = 800;
+const HURRY_SECONDS = 5;
+const seconds = (value: number) => value * 1000;
+
+@Component({
+  selector: 'app-suitcase',
+  imports: [
+    CoachDialog,
+    CollectionRow,
+    GameHeader,
+    Icon,
+    LevelRow,
+    LevelWinnings,
+    OutsideBook,
+    PaceChooser,
+    PlayBar,
+    RewardBurst,
+    RouterLink,
+    SuitcaseDemo,
+    SuitcaseScene,
+    SuitcaseSticker,
+    ThingPicture,
+    ThreeStage,
+  ],
+  providers: [GameMusic, SuitcaseSounds, SuitcaseVoice],
+  templateUrl: './suitcase.html',
+  styleUrls: ['./suitcase.css', './suitcase-play.css', './suitcase-motion.css'],
+})
+export class Suitcase {
+  protected readonly i = inject(LocaleService);
+  private readonly p = inject(ProgressService);
+  private readonly hero = inject(Hero);
+  private readonly hatchery = inject(HatcheryStore);
+  protected readonly sounds = inject(SuitcaseSounds);
+  protected readonly voice = inject(SuitcaseVoice);
+  private readonly music = inject(GameMusic);
+  protected readonly scores = inject(SuitcaseScores);
+  private readonly params = toSignal(inject(ActivatedRoute).paramMap);
+
+  protected readonly total = TOTAL_STAGES;
+  protected readonly starSlots = [1, 2, 3];
+  protected readonly ticketSlots = Array.from({ length: TICKETS }, (_, index) => index);
+  protected readonly stages = suitcaseStages;
+  protected readonly stage = computed(
+    () => suitcaseStage(this.params()?.get('id')) ?? suitcaseStages[0],
+  );
+  protected readonly levelId = computed(() => `suitcase-${this.stage().stage}`);
+  protected readonly nextLink = computed(() => {
+    const next = suitcaseStages[this.stage().stage];
+    return next ? ['/adventure', `suitcase-${next.stage}`] : null;
+  });
+
+  protected readonly round = linkedSignal<Round>(() => this.fresh());
+  protected readonly started = linkedSignal<boolean>(() => {
+    this.stage();
+    return false;
+  });
+  protected readonly pace = saved(PACE_KEY, parseSuitcasePace, { format: 'text' });
+  protected readonly timed = computed(() => this.pace() !== 'off');
+  /** The balloon that drifts past the window while the child packs. */
+  private readonly balloon = countdown(() => {
+    this.patch({ late: true });
+    this.sounds.play('late');
+  });
+  protected readonly secondsLeft = this.balloon.secondsLeft;
+  protected readonly balloonTotal = this.balloon.total;
+  protected readonly balloonShare = this.balloon.share;
+  /** The dragon's and the lid's beats: they wait while the help film or another tab is open. */
+  private readonly script = sequence();
+
+  protected readonly newBest = signal(false);
+  protected readonly newLongest = signal(false);
+  protected readonly stickerAdded = signal(false);
+  protected readonly coachOpen = signal(false);
+  /** The first few cases on a device always show that the shelf is what to tap. */
+  private readonly guide = guideCounter(GUIDE_KEY);
+  private readonly learning = signal(this.guide.count() < GUIDED_TURNS);
+  /** The child has waited a while without tapping. */
+  private readonly idle = signal(false);
+  private idleTimer?: ReturnType<typeof setTimeout>;
+
+  // ---- What the round means -----------------------------------------------------------------
+
+  protected readonly complete = computed(() => this.round().phase === 'done');
+  private readonly byId = computed(
+    () => new Map(this.round().things.map((one) => [one.id, one] as const)),
+  );
+  /** The list in the order it has to go in this turn. */
+  private readonly order = computed(() => packOrder(this.round().list, this.stage().backwards));
+  /** The case has gone back on the shelf: only what the child has packed is in it. */
+  private readonly inCase = computed<ReadonlySet<string>>(() => {
+    const round = this.round();
+    switch (round.phase) {
+      case 'pack':
+        return new Set(this.order().slice(0, round.packed));
+      case 'sneeze':
+        // The case is full until the sneeze itself; `packed` drops to 0 with it.
+        return new Set(round.packed ? round.list : []);
+      case 'peek':
+        return new Set();
+      default:
+        return new Set(round.list);
+    }
+  });
+  protected readonly golden = computed(() => this.round().streak >= GOLDEN_STREAK);
+  protected readonly finale = computed(
+    () => !this.stage().endless && this.round().target === this.stage().to,
+  );
+  private readonly heartTurns = computed(() => this.round().turns.filter((one) => one).length);
+  protected readonly byHeartCount = this.heartTurns;
+  protected readonly ticketsLeft = computed(
+    () => TICKETS - this.round().turns.filter((byHeart) => !byHeart).length,
+  );
+  protected readonly turnTotal = computed(() => turnCount(this.stage()));
+  protected readonly stars = computed(() =>
+    tripStars(this.stage(), this.heartTurns(), this.round().longest),
+  );
+  private readonly levelCompletion = levelCompletion(this.levelId, () => ({
+    stars: this.stars(),
+    mastered: isMastered(this.stage(), this.stars()),
+    correct: this.round().packs,
+    mistakes: this.round().slips,
+  }));
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
+  protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
+
+  /** The child may tap things: to pack them, or to choose a new one. */
+  protected readonly open = computed(() => {
+    const { phase } = this.round();
+    return phase === 'pack' || phase === 'choose';
+  });
+  /** The whole shelf hops to say "tap here": while learning, or after a wait. */
+  protected readonly guiding = computed(
+    () => this.open() && !this.coachOpen() && (this.learning() || this.idle()),
+  );
+
+  /**
+   * The places of the list in the play bar. A place shows its picture only once the child has
+   * packed it this turn, so the row never gives the list away.
+   */
+  protected readonly slots = computed(() => {
+    const round = this.round();
+    const order = this.order();
+    const last = round.list.length - 1;
+    const due =
+      round.phase === 'pack' ? (this.stage().backwards ? last - round.packed : round.packed) : -1;
+    const inCase = this.inCase();
+    const seen = round.phase === 'pack' || round.phase === 'close' || round.phase === 'leave';
+    return Array.from({ length: Math.max(round.target, round.list.length) }, (_, index) => {
+      const id = round.list[index];
+      return {
+        index,
+        done: seen && id !== undefined && inCase.has(id) && order.includes(id) ? id : null,
+        due: index === due,
+        shown: round.phase === 'peek' && id !== undefined && id === round.shown,
+      };
+    });
+  });
+
+  // ---- The scene and what lies over it --------------------------------------------------------
+
+  private readonly sceneBox = viewChild<unknown, ElementRef<HTMLElement>>('scene', {
+    read: ElementRef,
+  });
+  /** The scene's size in pixels; 0 until measured, which lays it out at the default size. */
+  private readonly size = signal({ width: 0, height: 0 });
+  protected readonly layout = computed(() =>
+    suitcaseLayout(this.stage().shelf, this.size().width, this.size().height),
+  );
+  protected readonly labelHeight = computed(() => labelHeight(this.layout().cells[0].w));
+
+  private readonly placed = computed<readonly PlacedThing[]>(() => {
+    const round = this.round();
+    const inCase = this.inCase();
+    return round.things.map((one, index) => ({
+      ...one,
+      cell: round.places[index],
+      packed: inCase.has(one.id),
+    }));
+  });
+  /** One button per thing, in shelf order, so the Tab key walks the shelf as it looks. */
+  protected readonly buttons = computed(() => {
+    const { cells } = this.layout();
+    const locale = this.i.locale();
+    return [...this.placed()]
+      .sort((a, b) => a.cell - b.cell)
+      .map((one) => ({
+        id: one.id,
+        name: thingName(locale, one),
+        away: one.packed || one.id === this.round().shown,
+        cell: cells[one.cell],
+      }));
+  });
+
+  protected readonly frame = computed<SuitcaseFrame>(() => {
+    const round = this.round();
+    return {
+      things: this.placed(),
+      trip: this.stage().trip,
+      hero: this.hero.avatar(),
+      dragon: this.hatchery.favorite()?.id ?? 'ember',
+      open: round.phase !== 'close' && round.phase !== 'leave' && round.phase !== 'done',
+      shown: round.shown,
+      by: round.by,
+      choosing: round.phase === 'choose',
+      backwards: this.stage().backwards,
+      golden: this.golden(),
+      mood:
+        round.phase === 'leave'
+          ? 'proud'
+          : round.phase === 'close'
+            ? 'happy'
+            : round.slip
+              ? 'oops'
+              : 'wait',
+      timer:
+        this.timed() && this.balloonTotal() && round.phase === 'pack' ? this.balloonShare() : null,
+      stickers: this.scores.stuck(),
+      leaving: round.phase === 'leave',
+      slip: round.slip,
+      sneezes: round.sneezes,
+      packs: round.packs,
+      slips: round.slips,
+      closes: round.closes,
+    };
+  });
+  protected readonly loadWorld: WorldLoader<SuitcaseFrame> = () =>
+    import('./suitcase-world').then((m) => m.SuitcaseWorld);
+
+  protected readonly reward = computed(() => {
+    const round = this.round();
+    if (!round.reward || (round.phase !== 'close' && round.phase !== 'leave')) return null;
+    const cheers: Record<RewardKind, SuitcaseMessageKey> = {
+      packed: 'rewardPacked',
+      heart: 'rewardHeart',
+      golden: 'rewardGolden',
+      finale: 'rewardFinale',
+    };
+    return {
+      kind: round.reward,
+      cheer: this.t(cheers[round.reward]),
+      tags: round.tags,
+      points: this.t('rewardPoints', { n: this.i.format(round.gain) }),
+    };
+  });
+
+  /** The finished list with its pictures and names. */
+  protected readonly packingList = computed(() => {
+    const locale = this.i.locale();
+    return this.round().list.map((id) => ({ id, name: thingName(locale, this.byId().get(id)!) }));
+  });
+
+  /** Calm on the level card, playing during a round, everything for a golden or last case. */
+  private readonly musicLevel = computed(() => {
+    if (!this.started()) return 0;
+    if (this.complete()) return null;
+    return this.golden() || this.finale() ? 2 : 1;
+  });
+
+  private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  constructor() {
+    preloadWorld(inject(DOCUMENT), this.loadWorld);
+    this.music.follow(this.balloon, {
+      hurry: (total) => Math.min(HURRY_SECONDS, total / 3),
+      tick: (left) => this.sounds.play('tick', left),
+    });
+    effect(() => {
+      if (this.started()) this.p.explore('memory');
+    });
+    effect(() => {
+      const level = this.musicLevel();
+      untracked(() => {
+        if (level === 0) this.music.play('suitcase', 0);
+        else if (level !== null) this.music.intensity(level);
+      });
+    });
+    // The buttons over the things follow the scene's size, like the camera does.
+    effect((onCleanup) => {
+      const box = this.sceneBox()?.nativeElement;
+      if (!box || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry)
+          this.size.set({ width: entry.contentRect.width, height: entry.contentRect.height });
+      });
+      observer.observe(box);
+      onCleanup(() => observer.disconnect());
+    });
+    // Another level from the row, or leaving: nothing of the old trip plays on.
+    effect(() => {
+      if (!this.started())
+        untracked(() => {
+          this.script.stop();
+          this.balloon.clear();
+        });
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.idleTimer));
+  }
+
+  protected t(key: SuitcaseMessageKey, values: Record<string, string | number> = {}) {
+    return suitcaseText(this.i.locale(), key, values);
+  }
+  protected levelKey(stage: number) {
+    return `suitcase${stage}` as MessageKey;
+  }
+  protected tipKey(stage: number) {
+    return `tip${stage}` as SuitcaseMessageKey;
+  }
+  protected readonly paceOptions = computed(() =>
+    SUITCASE_PACES.map((option) => ({
+      id: option.id,
+      title: this.t(option.label),
+      detail:
+        option.id === 'off'
+          ? this.t('paceUnlimited')
+          : this.t('paceSeconds', { n: packSeconds(option.id, 4) }),
+    })),
+  );
+
+  protected selectPace(pace: SuitcasePace) {
+    this.pace.set(pace);
+    if (this.started() && pace === 'off') this.balloon.clear();
+  }
+
+  // ---- A trip, turn by turn -------------------------------------------------------------------
+
+  protected play() {
+    this.script.stop();
+    this.balloon.clear();
+    this.round.set(this.fresh());
+    this.levelCompletion.reset();
+    this.newBest.set(false);
+    this.newLongest.set(false);
+    this.stickerAdded.set(false);
+    this.started.set(true);
+    this.music.play('suitcase', 1);
+    this.sounds.play('start');
+    this.script.play([{ after: OPENING_PAUSE, run: () => this.addNext() }]);
+  }
+
+  /** One more thing goes on the list, or, once the turn's things are in, the dragon sneezes. */
+  private addNext() {
+    const round = this.round();
+    if (round.list.length >= round.target) {
+      this.sneeze();
+      return;
+    }
+    if (!dragonPicks(this.stage(), round.list.length + 1)) {
+      this.patch({ phase: 'choose', shown: null, by: 'hero' });
+      this.focusShelf();
+      return;
+    }
+    const free = round.things.filter((one) => !round.list.includes(one.id));
+    const next = free[Math.floor(Math.random() * free.length)];
+    this.showNew(next.id, 'dragon');
+  }
+
+  /** Holds a new thing up for everyone to see, then drops it into the case. */
+  private showNew(id: string, by: 'dragon' | 'hero') {
+    const { list } = this.round();
+    const first = list.length === 0;
+    this.patch({ phase: 'add', shown: id, by });
+    this.sounds.play('show', list.length);
+    this.voice.say(this.sentence(id, first));
+    this.script.play([
+      {
+        after: seconds(first ? FIRST_SHOW_SECONDS : SHOW_SECONDS),
+        run: () => {
+          this.patch({ shown: null, list: [...this.round().list, id] });
+          this.sounds.play('drop');
+        },
+      },
+      { after: seconds(DROP_SECONDS), run: () => this.addNext() },
+    ]);
+  }
+
+  private sneeze() {
+    const round = this.round();
+    this.patch({ phase: 'sneeze', packed: round.list.length, sneezes: round.sneezes + 1 });
+    this.sounds.play('sneeze');
+    this.script.play([
+      {
+        after: seconds(INHALE_SECONDS),
+        run: () => {
+          const now = this.round();
+          this.patch({
+            packed: 0,
+            places: this.stage().shuffled ? newPlaces(now.places) : now.places,
+          });
+        },
+      },
+      { after: seconds(SCATTER_SECONDS), run: () => this.beginPacking() },
+    ]);
+  }
+
+  private beginPacking() {
+    this.patch({ phase: 'pack', packed: 0, shown: null, tries: 0, slip: null });
+    if (this.timed() && !this.balloonTotal())
+      this.balloon.start(packSeconds(this.pace(), this.round().list.length));
+    this.balloon.release('peek');
+    this.focusShelf();
+  }
+
+  /** A tap on a thing: choose it for the trip, or pack it as the next one on the list. */
+  protected tap(id: string) {
+    const round = this.round();
+    if (round.phase === 'choose') {
+      if (!round.list.includes(id)) this.showNew(id, 'hero');
+      return;
+    }
+    if (round.phase !== 'pack' || this.inCase().has(id)) return;
+    if (id !== this.order()[round.packed]) {
+      this.missed(id);
+      return;
+    }
+    const packed = round.packed + 1;
+    this.patch({ packed, tries: 0, slip: null, packs: round.packs + 1 });
+    this.sounds.play('pack', packed - 1);
+    this.voice.say(thingName(this.i.locale(), this.byId().get(id)!));
+    if (packed === round.list.length) this.shut();
+    else this.focusShelf(true);
+  }
+
+  private missed(id: string) {
+    const round = this.round();
+    const tries = round.tries + 1;
+    this.patch({ slip: id, slips: round.slips + 1, tries, byHeart: false, streak: 0 });
+    this.sounds.play('oops');
+    // Twice on the same place: the child has lost the thread, so the list is shown again.
+    if (tries >= 2) this.lookAgain(SLIP_PAUSE);
+  }
+
+  /**
+   * Shows the whole list once more, in the order it was packed, and starts this case over. The
+   * turn then no longer counts as by heart, but nobody is ever out.
+   */
+  protected lookAgain(pause = 0) {
+    const round = this.round();
+    if (round.phase !== 'pack') return;
+    this.balloon.hold('peek');
+    this.patch({ phase: 'peek', packed: 0, byHeart: false, streak: 0 });
+    this.script.play([
+      ...round.list.map((id, index) => ({
+        after: index === 0 ? pause + 350 : seconds(PEEK_SECONDS),
+        run: () => {
+          this.patch({ shown: id, slip: null });
+          this.sounds.play('peek', index);
+          this.voice.say(thingName(this.i.locale(), this.byId().get(id)!));
+        },
+      })),
+      { after: seconds(PEEK_SECONDS), run: () => this.patch({ shown: null }) },
+      { after: seconds(DROP_SECONDS), run: () => this.beginPacking() },
+    ]);
+  }
+
+  /** Everything is back in: the lid falls shut and the turn is paid. */
+  private shut() {
+    const round = this.round();
+    const { byHeart } = round;
+    const inTime = this.timed() && this.balloonTotal() > 0 && !round.late;
+    this.balloon.clear();
+    const golden = byHeart && round.streak >= GOLDEN_STREAK;
+    const turns = [...round.turns, byHeart];
+    const lastTurn =
+      round.target >= this.stage().to ||
+      (this.stage().endless && turns.filter((one) => !one).length >= TICKETS);
+    const gain = turnPoints({
+      length: round.list.length,
+      byHeart,
+      inTime,
+      golden,
+      finale: lastTurn,
+    });
+    const streak = byHeart ? round.streak + 1 : 0;
+    const tags: string[] = [];
+    if (byHeart) tags.push(this.t('listTag', { n: round.list.length }));
+    if (inTime) tags.push(this.t('inTimeTag'));
+    this.patch({
+      phase: 'close',
+      closes: round.closes + 1,
+      slip: null,
+      score: round.score + gain,
+      gain,
+      tags,
+      reward: lastTurn ? 'finale' : golden ? 'golden' : byHeart ? 'heart' : 'packed',
+      turns,
+      streak,
+      bestStreak: Math.max(round.bestStreak, streak),
+      longest: byHeart ? Math.max(round.longest, round.list.length) : round.longest,
+    });
+    if (this.guide.add() >= GUIDED_TURNS) this.learning.set(false);
+    this.sounds.play('close');
+    if (byHeart) this.sounds.play('heart', streak, 0.65);
+    if (streak === GOLDEN_STREAK) this.sounds.play('golden', 0, 1);
+    this.script.play([
+      {
+        after: seconds(CLOSE_SECONDS) + REWARD_PAUSE,
+        run: () => (lastTurn ? this.leave() : this.nextTurn()),
+      },
+    ]);
+  }
+
+  private nextTurn() {
+    const round = this.round();
+    this.patch({
+      phase: 'add',
+      target: round.target + 1,
+      packed: 0,
+      tries: 0,
+      late: false,
+      byHeart: true,
+      reward: null,
+    });
+    this.script.play([{ after: OPENING_PAUSE, run: () => this.addNext() }]);
+  }
+
+  /** The case stands up, gets its sticker, and off they go. */
+  private leave() {
+    this.patch({ phase: 'leave', reward: null });
+    this.sounds.play('sticker', 0, STICKER_SECONDS);
+    this.sounds.play('leave', 0, STICKER_SECONDS + 0.7);
+    this.script.play([{ after: seconds(FINALE_SECONDS), run: () => this.finish() }]);
+  }
+
+  private finish() {
+    this.patch({ phase: 'done' });
+    const round = this.round();
+    this.levelCompletion.record();
+    const result = this.scores.finish(this.levelId(), round.score, round.longest);
+    this.newBest.set(result.best);
+    this.newLongest.set(result.longest);
+    this.stickerAdded.set(result.sticker);
+    let after = this.music.win(this.stars()) / 1000;
+    if (result.best) {
+      this.sounds.play('best', 0, after);
+      after += 0.9;
+    }
+    if (result.longest) this.sounds.play('longest', 0, after);
+    requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
+  }
+
+  // ---- What is said ---------------------------------------------------------------------------
+
+  private sentence(id: string, first: boolean) {
+    return this.t(first ? 'sayFirst' : 'sayNext', {
+      thing: thingPhrase(this.i.locale(), this.byId().get(id)!),
+    });
+  }
+
+  protected readonly statusText = computed(() => {
+    const round = this.round();
+    switch (round.phase) {
+      case 'add':
+        return round.shown
+          ? this.sentence(round.shown, round.list.length === 0)
+          : this.t('statusDragon');
+      case 'choose':
+        return this.t('statusChoose');
+      case 'sneeze':
+        return this.t('statusSneeze');
+      case 'peek':
+        return this.t('statusPeek');
+      case 'pack':
+        if (round.late && !round.slip) return this.t('statusLate');
+        if (round.packed > 0) return this.t('statusMore');
+        return this.t(this.stage().backwards ? 'statusBack' : 'statusPack');
+      case 'close':
+        return this.t(round.turns.at(-1) ? 'statusHeart' : 'statusClosed');
+      default:
+        return this.t('statusLeave');
+    }
+  });
+
+  /** After a slip: a question that brings the list back to mind, never the thing itself. */
+  protected readonly hintText = computed(() => {
+    const round = this.round();
+    if (!round.slip || round.phase !== 'pack') return '';
+    const { backwards } = this.stage();
+    if (round.packed === 0) return this.t(backwards ? 'hintLast' : 'hintFirst');
+    const previous = this.byId().get(this.order()[round.packed - 1])!;
+    return this.t(backwards ? 'hintBefore' : 'hintAfter', {
+      thing: thingName(this.i.locale(), previous),
+    });
+  });
+
+  // ---- Helpers --------------------------------------------------------------------------------
+
+  private patch(change: Partial<Round>) {
+    this.round.update((round) => ({ ...round, ...change }));
+    this.armIdle();
+  }
+
+  private armIdle() {
+    clearTimeout(this.idleTimer);
+    this.idle.set(false);
+    if (this.started()) this.idleTimer = setTimeout(() => this.idle.set(true), IDLE_GUIDE);
+  }
+
+  /** Opens the film. The dragon, the lid and the balloon wait while it is open. */
+  protected openCoach() {
+    if (!this.started() || this.coachOpen()) return;
+    this.script.hold('coach');
+    this.balloon.hold('coach');
+    this.music.pause();
+    this.voice.stop();
+    this.coachOpen.set(true);
+  }
+
+  protected closeCoach() {
+    if (!this.coachOpen()) return;
+    this.coachOpen.set(false);
+    this.music.resume();
+    this.script.release('coach');
+    this.balloon.release('coach');
+    this.armIdle();
+    this.focus('.help');
+  }
+
+  /**
+   * Puts the keyboard on the shelf. After a packed thing (`only` when the focus was there) the
+   * button it was on is gone, so the focus moves to the first thing left.
+   */
+  private focusShelf(only = false) {
+    const active = this.host.nativeElement.ownerDocument.activeElement;
+    if (only && !active?.classList.contains('thing')) return;
+    this.focus('.thing:not([disabled])');
+  }
+
+  private focus(selector: string) {
+    requestAnimationFrame(() =>
+      this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }),
+    );
+  }
+
+  private fresh(): Round {
+    const stage = this.stage();
+    const things = fillShelf(stage);
+    return {
+      things,
+      places: things.map((_, index) => index),
+      list: [],
+      target: stage.from,
+      phase: 'add',
+      packed: 0,
+      shown: null,
+      by: 'dragon',
+      byHeart: true,
+      tries: 0,
+      slip: null,
+      late: false,
+      turns: [],
+      longest: 0,
+      streak: 0,
+      bestStreak: 0,
+      score: 0,
+      gain: 0,
+      reward: null,
+      tags: [],
+      sneezes: 0,
+      packs: 0,
+      slips: 0,
+      closes: 0,
+    };
+  }
+}

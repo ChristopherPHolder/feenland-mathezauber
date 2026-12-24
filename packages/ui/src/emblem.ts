@@ -369,6 +369,22 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('pack-my-suitcase') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="19" cy="17" r="10" fill="#ff7a6b" />
+        <path d="M12.5 10a10 10 0 0 1 13 0q-2 6-6.5 7-4.5-1-6.5-7z" fill="#fff3df" />
+        <path d="M37 24V11q0-3 3-3h9q3 0 3 3v13z" fill="#9b72d6" />
+        <path d="M41 13h7" stroke="#fff3df" stroke-width="2.4" />
+        <path d="M25 28v-4q0-3 3-3h8q3 0 3 3v4" stroke-width="3.4" />
+        <rect x="5" y="27" width="54" height="32" rx="7" fill="#b5662f" />
+        <path d="M15 27.5v31M49 27.5v31" stroke="#7a3d1a" stroke-width="5" />
+        <path d="M5 38h54" stroke-width="1.8" />
+        <rect x="11.5" y="35" width="7" height="6.5" rx="2" class="gold" stroke-width="1.6" />
+        <rect x="45.5" y="35" width="7" height="6.5" rx="2" class="gold" stroke-width="1.6" />
+        <circle cx="32" cy="48.5" r="7.5" fill="#8fdcf2" stroke-width="1.6" />
+        <path d="M25.5 51q6.5-4 13 0-2 5-6.5 5t-6.5-5z" fill="#ffe0a0" stroke-width="1.4" />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />
