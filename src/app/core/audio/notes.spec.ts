@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { chordNotes, noteToMidi, parseChord, parseMelody, voicing } from './notes';
-import { compileTheme } from './theme';
-import { THEMES, type ThemeName } from './themes';
 
 describe('notes', () => {
   it('reads pitches, rests, lengths and accents', () => {
@@ -24,32 +22,5 @@ describe('notes', () => {
         expect(Math.abs(note - 64)).toBeLessThanOrEqual(6);
       }
     }
-  });
-});
-
-describe('game themes', () => {
-  const names = Object.keys(THEMES) as ThemeName[];
-
-  it.each(names)('%s fills every bar exactly', (name) => {
-    const compiled = compileTheme(THEMES[name]);
-    expect(compiled.sections.length).toBeGreaterThan(1);
-  });
-
-  it.each(names)('%s melody stays in a singable range', (name) => {
-    for (const section of THEMES[name].sections) {
-      for (const note of parseMelody(section.melody)) {
-        if (note.midi === null) continue;
-        expect(note.midi).toBeGreaterThanOrEqual(55);
-        expect(note.midi).toBeLessThanOrEqual(91);
-      }
-    }
-  });
-
-  it('every game sounds different: no two themes share a tempo, lead and key', () => {
-    const fingerprints = names.map((name) => {
-      const theme = THEMES[name];
-      return `${theme.bpm}/${theme.lead.instrument}/${theme.tonic}`;
-    });
-    expect(new Set(fingerprints).size).toBe(names.length);
   });
 });

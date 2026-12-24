@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vite-plus/test';
+import { SPEC_TUNE } from '../core/audio/fake-audio';
 import { GameAudio } from './game-audio';
 import { GameMusic } from './game-music';
 import { PlaytestStore } from '../core/playtest-store';
@@ -46,7 +47,7 @@ describe('optional fairy speech', () => {
       if (locale === 'en') {
         audio.speak('Before Play');
         expect(speak).not.toHaveBeenCalled();
-        audio.start();
+        audio.start(SPEC_TUNE);
       }
       audio.speak('Matching visible text');
       expect(speak.mock.lastCall?.[0]).toMatchObject({ lang, text: 'Matching visible text' });
@@ -55,7 +56,7 @@ describe('optional fairy speech', () => {
   it('defaults speech off after Play and releases speech listeners on route exit', () => {
     const audio = TestBed.inject(GameAudio);
     audio.updateVoice('en');
-    audio.start();
+    audio.start(SPEC_TUNE);
     expect(TestBed.inject(PlaytestStore).audio().speech).toBe(false);
     audio.sync();
     audio.speak('Quiet');
@@ -68,7 +69,7 @@ describe('optional fairy speech', () => {
     TestBed.inject(PlaytestStore).toggle('speech');
     const audio = TestBed.inject(GameAudio);
     audio.updateVoice('en');
-    audio.start();
+    audio.start(SPEC_TUNE);
     audio.pause();
     audio.speak('Automatic feedback');
     expect(speak).not.toHaveBeenCalled();
@@ -79,7 +80,7 @@ describe('optional fairy speech', () => {
     TestBed.inject(PlaytestStore).toggle('speech');
     const audio = TestBed.inject(GameAudio);
     audio.updateVoice('en');
-    audio.start();
+    audio.start(SPEC_TUNE);
     audio.speak('Hello');
     speak.mock.lastCall?.[0].onerror({ error: 'interrupted' });
     expect(audio.canSpeak()).toBe(true);

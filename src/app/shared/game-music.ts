@@ -1,18 +1,11 @@
 import { DestroyRef, effect, inject, Injectable, Injector, untracked } from '@angular/core';
 import { UsageAnalytics } from '../core/analytics/usage-analytics';
 import { AudioEngine, type Buses } from '../core/audio/audio-engine';
-import { Band } from '../core/audio/band';
 import { Ensemble } from '../core/audio/ensemble';
 import { compiledScore, type Score } from '../core/audio/score';
 import * as stingers from '../core/audio/stingers';
 import { EFFECT_PLAYERS } from '../core/audio/synth';
-import { theme, type ThemeName } from '../core/audio/themes';
 import type { Countdown } from './countdown';
-
-/** A game's music: its score, or the name of a tune that still plays on the synthesiser. */
-export type Tune = ThemeName | Score;
-
-const keyOf = (tune: Tune) => (typeof tune === 'string' ? theme(tune).theme : tune);
 
 /**
  * A game's soundtrack and its big moments. Provide it in the game component:
@@ -32,9 +25,9 @@ export class GameMusic {
   private readonly injector = inject(Injector);
   /** A round starting or being lost is also what the usage statistics count. */
   private readonly analytics = inject(UsageAnalytics);
-  private band?: Band | Ensemble;
-  private current?: Tune;
-  private wanted?: Tune;
+  private band?: Ensemble;
+  private current?: Score;
+  private wanted?: Score;
   /** The last tune asked for, so fanfares stay in its key after it stops. */
   private key: Pick<Score, 'tonic' | 'minor'> = { tonic: 60 };
   private level = 0;
@@ -60,21 +53,21 @@ export class GameMusic {
     });
   }
 
-  /** The tonic of the playing (or last played) theme, for games' own effects to match. */
+  /** The tonic of the playing (or last played) tune, for games' own effects to match. */
   get tonic(): number {
     return normalise(this.key.tonic);
   }
 
-  /** Whether the playing (or last played) theme is in a minor key. */
+  /** Whether the playing (or last played) tune is in a minor key. */
   get minor(): boolean {
     return !!this.key.minor;
   }
 
   /** Starts a tune (or keeps it going if it is already playing). */
-  play(tune: Tune, intensity = this.level) {
+  play(tune: Score, intensity = this.level) {
     clearTimeout(this.resumeTimer);
     this.wanted = tune;
-    this.key = keyOf(tune);
+    this.key = tune;
     this.level = intensity;
     this.paused = false;
     if (this.current !== tune) this.stopBand(0.5);
@@ -299,13 +292,7 @@ export class GameMusic {
     const tune = this.wanted;
     if (this.band && this.current === tune) {
       // A player whose recording did not arrive gets another chance every round.
-      if (typeof tune !== 'string') void buses.synth.recorded.load(compiledScore(tune).instruments);
-      return;
-    }
-    if (typeof tune === 'string') {
-      this.current = tune;
-      this.begin(new Band(buses, theme(tune)));
-      void buses.synth.recorded.load(EFFECT_PLAYERS);
+      void buses.synth.recorded.load(compiledScore(tune).instruments);
       return;
     }
     const score = compiledScore(tune);
@@ -318,14 +305,10 @@ export class GameMusic {
       // By now the child may have moved on, paused or switched the music off.
       if (this.paused || this.wanted !== tune || !this.engine.musicOn || this.band) return;
       this.current = tune;
-      this.begin(new Ensemble(buses, score));
+      this.band = new Ensemble(buses, score);
+      if (this.hurried) this.band.setTempo(1.15);
+      this.band.start(0.8, this.hurried ? 2 : this.level);
     });
-  }
-
-  private begin(band: Band | Ensemble) {
-    this.band = band;
-    if (this.hurried) band.setTempo(1.15);
-    band.start(0.8, this.hurried ? 2 : this.level);
   }
 
   private stopBand(fade: number) {
@@ -335,5 +318,5 @@ export class GameMusic {
   }
 }
 
-/** Keeps fanfares in a comfortable register whatever octave the theme's tonic is in. */
+/** Keeps fanfares in a comfortable register whatever octave the tune's tonic is in. */
 const normalise = (tonic: number) => 60 + ((((tonic - 60) % 12) + 12) % 12);
