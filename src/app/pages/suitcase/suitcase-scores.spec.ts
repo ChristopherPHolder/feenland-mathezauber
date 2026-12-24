@@ -38,7 +38,7 @@ describe('what the suitcase remembers', () => {
     expect(
       parseSuitcase({
         version: 1,
-        best: { 'suitcase-1': 40, 'suitcase-11': 9, 'suitcase-3': -4, other: 5 },
+        best: { 'suitcase-1': 40, 'suitcase-19': 9, 'suitcase-3': -4, other: 5 },
         stickers: ['suitcase-1', 'suitcase-1', 7, 'suitcase-0'],
         longest: 2.5,
       }),

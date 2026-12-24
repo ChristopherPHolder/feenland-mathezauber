@@ -630,7 +630,9 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     // The light behind what is held up.
     this.glow = approach(this.glow, shown ? 1 : 0, 9, dt);
     this.halo.visible = this.glow > 0.02;
-    this.haloLight.opacity = this.glow * 0.5;
+    // Golden for what comes along, cool for what stays at home.
+    if (shown) this.haloLight.color.set(frame.takenOut ? '#c9dcff' : '#fff6cf');
+    this.haloLight.opacity = this.glow * (frame.takenOut ? 0.8 : 0.5);
     this.halo.position.set(SHOW.x, SHOW.y, SHOW.z - 0.75);
     this.halo.rotation.z = calm ? 0 : t * 0.35;
     this.halo.scale.setScalar(0.7 + 0.35 * this.glow);
@@ -754,7 +756,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
   private sparkle(frame: SuitcaseFrame, dt: number, t: number, calm: boolean) {
     if (calm) return;
     // Twinkles round whatever is held up, and round the case on a golden streak.
-    this.trail += dt * (frame.shown ? 14 : 0);
+    this.trail += dt * (frame.shown && !frame.takenOut ? 14 : 0);
     this.motes += dt * (frame.golden && frame.open ? 11 : 0);
     const spec = this.fx.spec;
     while (this.trail > 1) {
