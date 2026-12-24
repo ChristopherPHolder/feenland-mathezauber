@@ -484,8 +484,10 @@
     gap: 6px;
     padding-block: 8px;
   }
+  /* The smallest and biggest piece stay marked on the food itself. */
   .share-count,
-  .piece-count {
+  .piece-count,
+  .side-by-side {
     display: none;
   }
   .ask {
