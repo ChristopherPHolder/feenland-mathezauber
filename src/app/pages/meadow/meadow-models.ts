@@ -15,6 +15,7 @@ import {
   TorusGeometry,
 } from 'three';
 import type { Visitor } from './meadow-levels';
+import { step, STRIDES, strides } from './meadow-walks';
 
 /**
  * The meadow's creatures and Fern, built from simple shapes. Every creature faces +x (the way
@@ -114,12 +115,16 @@ function snail(body: Group, limbs: Object3D[]) {
     const swirl = mesh(new TorusGeometry(0.15, 0.04, 8, 24), '#8a4a22');
     swirl.position.set(-0.08, 0.42, side * 0.2);
     body.add(swirl);
-    const stalk = mesh(new CylinderGeometry(0.02, 0.025, 0.3, 6), '#c9a67a');
-    stalk.position.set(0.42, 0.33, side * 0.06);
-    stalk.rotation.z = -0.35;
-    const tip = mesh(new SphereGeometry(0.045, 8, 6), '#5a3e28');
-    tip.position.set(0.47, 0.47, side * 0.06);
-    body.add(stalk, tip);
+    // The stalk bends from its foot, so the eye on top bobs with it.
+    const stalk = new Group();
+    stalk.position.set(0.38, 0.18, side * 0.06);
+    const stick = mesh(new CylinderGeometry(0.022, 0.028, 0.32, 6), '#c9a67a');
+    stick.position.y = 0.16;
+    const tip = mesh(new SphereGeometry(0.06, 10, 8), '#5a3e28');
+    tip.position.y = 0.34;
+    stalk.add(stick, tip);
+    stalk.userData['side'] = side;
+    body.add(stalk);
     limbs.push(stalk);
   }
   body.add(foot, shell);
@@ -289,38 +294,72 @@ export function buildCritter(kind: Visitor): Critter {
   return { kind, root, body, limbs };
 }
 
+/** Turns a creature on the signboard to the side everyone knows it by. */
+export function showOnBoard({ root, kind }: Critter) {
+  // The frog looks out of the board; the others stand sideways, looking at their marks.
+  root.rotation.y = kind === 'frog' ? -Math.PI / 2 : -0.45;
+  // The butterfly and the ladybird are known from above.
+  if (kind === 'butterfly' || kind === 'ladybird') root.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+  if (kind === 'butterfly') root.scale.multiplyScalar(0.72);
+}
+
 /** Flying creatures keep above the grass; the moon moth higher still. */
 export function flightHeight(kind: Visitor): number {
   return kind === 'moth' ? 1.4 : kind === 'butterfly' ? 0.75 : 0;
 }
 
+/** How a creature is moving: what the world knows about its way along the path. */
+export interface Walk {
+  /** The creature's own clock while it moves; it stops while the creature waits. */
+  readonly time: number;
+  /** World units covered so far, in the creature's own size. */
+  readonly distance: number;
+  /** 1 while it walks, easing to 0 when it stops, so nobody freezes in mid-air. */
+  readonly go: number;
+}
+
 /**
- * Moves a creature's body and limbs for its walk. `walk` is the creature's own clock while it
- * moves (it stops while it waits), `t` the world clock. Under calm motion nothing bounces: the
- * hoppers glide, the flyers hold their height, and only slow wing beats and legs remain.
+ * Moves a creature's body and limbs for its walk; `t` is the world clock. Under calm motion
+ * nothing bounces: the hoppers glide, the flyers hold their height, and only slow wing beats
+ * and legs remain.
  */
-export function pose(critter: Critter, walk: number, t: number, moving: boolean, calm: boolean) {
+export function pose(critter: Critter, { time, distance, go }: Walk, t: number, calm: boolean) {
   const { body, limbs, kind } = critter;
-  body.position.y = flightHeight(kind);
+  body.position.set(0, flightHeight(kind), 0);
   body.rotation.set(0, 0, 0);
   body.scale.set(1, 1, 1);
+  const power = calm ? 0 : go;
+  const stride = strides(kind) ? STRIDES[kind] : 1;
+  const { lunge, lift, stretch, pitch } = strides(kind)
+    ? step(kind, distance / stride)
+    : { lunge: 0, lift: 0, stretch: 0, pitch: 0 };
+  body.position.x = lunge * stride * power;
   switch (kind) {
     case 'frog':
     case 'rabbit': {
-      const phase = (walk * (kind === 'frog' ? 1.6 : 2)) % 1;
-      const hop = moving && !calm ? Math.sin(phase * Math.PI) : 0;
-      body.position.y = hop * (kind === 'frog' ? 0.42 : 0.34);
-      body.rotation.z = moving && !calm ? (0.5 - phase) * 0.5 : 0;
-      const stretch = moving && !calm ? 1 + hop * 0.12 : 1 + Math.sin(t * 2.4) * 0.02;
-      body.scale.set(stretch, 2 - stretch, 1);
-      limbs.forEach((leg) => (leg.rotation.z = hop * -0.6));
-      if (kind === 'rabbit') limbs.forEach((ear) => (ear.rotation.z = 0.25 + hop * 0.4));
+      const rabbit = kind === 'rabbit';
+      body.position.y = lift * power * (rabbit ? 0.36 : 0.5);
+      body.rotation.z = pitch * power;
+      const long = 1 + stretch * power + Math.sin(t * 2.4) * 0.02 * (1 - power);
+      body.scale.set(long, 2 - long, 1 + (1 - long) * 0.5);
+      // Hind legs kick out behind the frog; the rabbit's ears fly back.
+      if (rabbit) limbs.forEach((ear) => (ear.rotation.z = 0.25 + lift * power * 0.7));
+      else
+        limbs.forEach((leg) => {
+          leg.rotation.z = lift * power * 0.5;
+          leg.position.x = -0.22 - lift * power * 0.18;
+        });
       break;
     }
     case 'snail': {
-      const stretch = moving ? 1 + Math.sin(walk * 5) * (calm ? 0.015 : 0.05) : 1;
-      body.scale.set(stretch, 1, 1);
-      limbs.forEach((stalk, i) => (stalk.rotation.x = Math.sin(t * 2 + i) * 0.15));
+      // It gathers itself and slides on, and its eyes look about.
+      const wave = Math.sin(time * 4) * go * (calm ? 0.015 : 0.09);
+      body.scale.set(1 + wave, 1 - wave * 0.6, 1);
+      limbs.forEach((stalk, i) => {
+        const side = stalk.userData['side'] as number;
+        const bob = calm ? 0 : Math.sin(t * 2.6 + i * 1.9) * 0.22;
+        stalk.rotation.set(side * 0.22 + bob * 0.4, 0, -0.35 + bob);
+      });
       break;
     }
     case 'butterfly':
@@ -330,21 +369,35 @@ export function pose(critter: Critter, walk: number, t: number, moving: boolean,
       limbs.forEach(
         (wing) => (wing.rotation.x = (wing.userData['side'] as number) * -(0.55 + beat)),
       );
-      if (!calm) body.position.y += Math.sin(t * 3 + walk) * 0.14;
+      if (!calm) {
+        // The butterfly tumbles along; the moon moth sails in slow waves.
+        const moth = kind === 'moth';
+        body.position.y += Math.sin(t * (moth ? 1.7 : 3.1)) * (moth ? 0.2 : 0.16);
+        body.position.y += moth ? 0 : Math.sin(t * 7.3) * 0.06;
+        body.position.z = Math.sin(t * (moth ? 1.1 : 2.3) + 1) * (moth ? 0.12 : 0.2);
+        body.rotation.y = Math.cos(t * (moth ? 1.1 : 2.3) + 1) * (moth ? 0.12 : 0.35);
+        body.rotation.x = Math.sin(t * 2.3) * (moth ? 0.08 : 0.2);
+      }
       break;
     }
     case 'hedgehog': {
-      body.rotation.x = moving && !calm ? Math.sin(walk * 11) * 0.08 : 0;
+      const sniffing = pitch > 0;
+      const scurry = sniffing ? 0 : go;
+      body.rotation.x = Math.sin(time * 17) * 0.09 * (sniffing ? 0 : power);
+      body.rotation.z = pitch * power;
       limbs.forEach(
         (foot, i) =>
-          (foot.position.y =
-            0.05 + (moving ? Math.max(0, Math.sin(walk * 11 + i * Math.PI)) * 0.05 : 0)),
+          (foot.position.y = 0.05 + Math.max(0, Math.sin(time * 17 + i * Math.PI)) * 0.07 * scurry),
       );
       break;
     }
     default: {
-      limbs.forEach((leg, i) => (leg.rotation.z = moving ? Math.sin(walk * 16 + i * 2) * 0.5 : 0));
-      body.rotation.y = moving && !calm ? Math.sin(walk * 4) * 0.08 : 0;
+      // Six quick legs, three at a time, and a waddle.
+      limbs.forEach(
+        (leg, i) => (leg.rotation.z = Math.sin(time * 18 + (i % 2) * Math.PI) * 0.6 * go),
+      );
+      body.rotation.y = Math.sin(time * 5) * 0.14 * power;
+      body.rotation.x = Math.sin(time * 10) * 0.05 * power;
     }
   }
 }
@@ -352,7 +405,10 @@ export function pose(critter: Critter, walk: number, t: number, moving: boolean,
 export interface Fern {
   readonly root: Group;
   readonly head: Group;
+  /** The arm with the clipboard. */
   readonly arm: Group;
+  /** The arm with the pencil: it hangs, writes, scratches her head or cheers. */
+  readonly pencil: Group;
   readonly wings: readonly Mesh[];
 }
 
@@ -417,10 +473,18 @@ export function buildFern(): Fern {
   paper.rotation.z = -0.2;
   arm.add(sleeve, board, paper);
   root.add(arm);
-  const other = mesh(new CapsuleGeometry(0.06, 0.32, 4, 8), '#5fae47');
-  other.position.set(0, 1.18, -0.26);
-  other.rotation.x = 0.3;
-  root.add(other);
+  // Her other arm turns at the shoulder and holds the pencil.
+  const pencil = new Group();
+  pencil.position.set(0.02, 1.36, -0.22);
+  const other = mesh(new CapsuleGeometry(0.06, 0.3, 4, 8), '#5fae47');
+  other.position.y = -0.2;
+  const hand = mesh(new SphereGeometry(0.075, 12, 10), '#f6d2b5');
+  hand.position.y = -0.42;
+  const stick = mesh(new CylinderGeometry(0.018, 0.018, 0.3, 8), '#f2a33c');
+  stick.position.set(0.05, -0.46, 0);
+  stick.rotation.z = 1.1;
+  pencil.add(other, hand, stick);
+  root.add(pencil);
   const wingMeshes: Mesh[] = [];
   for (const side of [-1, 1]) {
     const wing = new Mesh(
@@ -440,5 +504,5 @@ export function buildFern(): Fern {
     root.add(wing);
     wingMeshes.push(wing);
   }
-  return { root, head, arm, wings: wingMeshes };
+  return { root, head, arm, pencil, wings: wingMeshes };
 }

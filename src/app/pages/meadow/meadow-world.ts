@@ -13,20 +13,31 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  OctahedronGeometry,
   PlaneGeometry,
   SphereGeometry,
   Vector3,
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
-import { approach, EventCounter, smooth } from '../../shared/three/motion';
+import { approach, clamp01, EventCounter } from '../../shared/three/motion';
+import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { framedProgress, FrameWalker, MeadowFrame, pathPoint } from './meadow-frame';
 import { pictureCount, tallyGroups } from './meadow-levels';
-import { buildCritter, buildFern, Critter, Fern, forgetPaint, paint, pose } from './meadow-models';
+import {
+  buildCritter,
+  buildFern,
+  Critter,
+  Fern,
+  forgetPaint,
+  paint,
+  pose,
+  showOnBoard,
+} from './meadow-models';
 
 const DEG = Math.PI / 180;
+/** World units from the left edge of the path to the right, along its even way (see `pathPoint`). */
+const PATH_LENGTH = 14.4;
 /** Fern's signboard: its centre, and the paper sheet the chart is drawn on. */
 const BOARD = { x: 1.3, y: 2.05, z: -2.7, width: 5, height: 2.9 };
 const PAPER = { width: 4.6, height: 2.5 };
@@ -34,12 +45,27 @@ const PAPER = { width: 4.6, height: 2.5 };
 const PLOT = { left: -1.85, right: 2.15, bottom: -0.78, top: 1.05 };
 const FERN = { x: 4.6, z: -1.3 };
 const FIREFLIES = 26;
-const SPARKS = 18;
+/** Seconds Fern writes a tally, scratches her head and cheers. */
+const WRITE = 0.55;
+const SCRATCH = 1.3;
+const CHEER = 1.6;
+/** How Fern holds the arm with the pencil: turned at the shoulder about y and z. */
+const ARM = {
+  rest: [0, 0.12],
+  write: [-1, 1.25],
+  scratch: [-0.55, 2.55],
+  cheer: [0.3, 2.8],
+} as const;
 
 interface Walking {
   readonly critter: Critter;
-  walk: number;
+  /** Its own clock and way while it walks, and how much it walks (see `Walk`). */
+  time: number;
+  distance: number;
+  go: number;
   last: number;
+  /** When the moon moth last left a speck of light. */
+  shed: number;
   counted: boolean;
   cheer: number;
 }
@@ -50,8 +76,11 @@ interface ChartPart {
   /** Bars: the stem and flower that grow towards `target`. */
   readonly stem?: Mesh;
   readonly flower?: Object3D;
+  readonly leaves?: Group;
   height: number;
   target: number;
+  /** When the bar last changed: its bloom opens anew. */
+  changedAt: number;
 }
 
 /**
@@ -78,7 +107,11 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
   private readonly fireflies: InstancedMesh;
   private readonly fireflyMaterial: MeshBasicMaterial;
   private fireflyGlow = 0;
-  private readonly sparks: { mesh: Mesh; born: number; from: Vector3; dir: Vector3 }[] = [];
+  private readonly fx = new ParticleSystem({ capacity: 260 });
+  private lit = false;
+  private armTurn: number = ARM.rest[0];
+  private armRaise: number = ARM.rest[1];
+  private cheerAt = -10;
   private readonly counted = new EventCounter();
   private readonly rights = new EventCounter();
   private readonly slips = new EventCounter();
@@ -90,6 +123,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
   private readonly eye = new Vector3(0, 5, 10);
   private readonly eyeTarget = new Vector3(0, 5, 10);
   private readonly dummy = new Object3D();
+  private readonly at = new Vector3();
   private placed = false;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
@@ -120,14 +154,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       FIREFLIES,
     );
     this.scene.add(this.fireflies);
-    const sparkGeometry = new OctahedronGeometry(0.09);
-    const sparkMaterial = new MeshBasicMaterial({ color: '#ffe680', transparent: true });
-    for (let i = 0; i < SPARKS; i++) {
-      const mesh = new Mesh(sparkGeometry, sparkMaterial);
-      mesh.visible = false;
-      this.scene.add(mesh);
-      this.sparks.push({ mesh, born: -10, from: new Vector3(), dir: new Vector3() });
-    }
+    this.scene.add(this.fx);
   }
 
   setState(frame: MeadowFrame) {
@@ -137,6 +164,8 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     if (this.counted.take(frame.counted)) this.nodAt = this.elapsed;
     if (this.rights.take(frame.rights)) this.hopAt = this.elapsed;
     if (this.slips.take(frame.slips)) this.tiltAt = this.elapsed;
+    if (frame.fireflies && !this.lit && previous) this.cheerAt = this.elapsed;
+    this.lit = frame.fireflies;
     this.syncWalkers(frame);
     this.syncChart(frame);
     if (!previous || previous.phase !== frame.phase) this.aimCamera();
@@ -293,8 +322,11 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     this.parts.forEach((part, index) => {
       const value = frame.values[index] ?? 0;
       part.glow.visible = frame.highlight.includes(index);
-      if (frame.chart === 'bar') part.target = value / frame.top;
-      else if (
+      if (frame.chart === 'bar') {
+        const target = value / frame.top;
+        if (target !== part.target) part.changedAt = this.elapsed;
+        part.target = target;
+      } else if (
         part.group.userData['value'] !== value ||
         part.group.userData['shown'] !== frame.values.length
       ) {
@@ -356,9 +388,9 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       glow.visible = false;
       const mini = buildCritter(kind);
       mini.root.scale.setScalar(frame.chart === 'bar' ? 0.46 : 0.54);
-      mini.root.rotation.y = -Math.PI / 2;
+      showOnBoard(mini);
       group.add(glow, mini.root);
-      const part: ChartPart = { group, glow, height: 0, target: 0 };
+      const part: ChartPart = { group, glow, height: 0, target: 0, changedAt: -10 };
       if (frame.chart === 'bar') {
         const slot = width / count;
         const x = PLOT.left + slot * (index + 0.5);
@@ -388,7 +420,17 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
         }
         flower.position.set(x, PLOT.bottom, 0.16);
         group.add(stem, flower);
-        Object.assign(part, { stem, flower });
+        const leaves = new Group();
+        for (const side of [-1, 1]) {
+          const leaf = new Mesh(new CircleGeometry(0.1, 14), paint('#6fbf4f'));
+          leaf.scale.set(1.5, 0.6, 1);
+          leaf.position.set(side * 0.2, 0.05, 0);
+          leaf.rotation.z = side * 0.45;
+          leaves.add(leaf);
+        }
+        leaves.position.set(x, PLOT.bottom, 0.14);
+        group.add(leaves);
+        Object.assign(part, { stem, flower, leaves });
       } else {
         const row = height / count;
         const y = PLOT.top - row * (index + 0.5);
@@ -504,13 +546,22 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
         const critter = buildCritter(walker.kind);
         critter.root.scale.setScalar(walker.kind === 'moth' ? 1.15 : 1.25);
         this.scene.add(critter.root);
-        walking = { critter, walk: 0, last: -1, counted: walker.counted, cheer: -10 };
+        walking = {
+          critter,
+          time: 0,
+          distance: 0,
+          go: 1,
+          last: -1,
+          shed: 0,
+          counted: walker.counted,
+          cheer: -10,
+        };
         this.walkers.set(walker.id, walking);
       }
       if (walker.counted && !walking.counted) {
         walking.counted = true;
         walking.cheer = this.elapsed;
-        this.burst(walking.critter.root.position);
+        this.burst(walking.critter, PATH_LENGTH / walker.duration);
       }
     }
   }
@@ -533,28 +584,72 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     const root = walking.critter.root;
     root.position.set(x, 0, z);
     root.rotation.y = -heading;
-    const moving = Math.abs(p - walking.last) > 1e-5;
-    walking.last = p;
-    if (moving) walking.walk += dt * (calm ? 0.7 : 1);
-    pose(walking.critter, walking.walk, this.elapsed, moving, calm);
+    const size = walker.kind === 'moth' ? 1.15 : 1.25;
+    const covered = walking.last < 0 ? 0 : Math.max(0, p - walking.last) * PATH_LENGTH;
+    walking.last = Math.max(0, p);
+    walking.distance += covered / size;
+    if (covered) walking.time += dt * (calm ? 0.7 : 1);
+    if (dt) walking.go = approach(walking.go, covered ? 1 : 0, 9, dt);
+    pose(walking.critter, walking, this.elapsed, calm);
     // A happy little jump when counted (a glow under calm motion), then it walks on.
     const since = this.elapsed - walking.cheer;
     if (since < 0.6 && !calm)
       walking.critter.body.position.y += Math.sin((since / 0.6) * Math.PI) * 0.3;
     const fade = p > 1 ? Math.max(0, 1 - (p - 1) / 0.25) : p < 0 ? Math.max(0, 1 + p / 0.1) : 1;
-    root.scale.setScalar((walker.kind === 'moth' ? 1.15 : 1.25) * Math.max(0.001, fade));
+    root.scale.setScalar(size * Math.max(0.001, fade));
+    if (walker.kind === 'moth' && fade > 0.5) this.mothLight(walking, calm);
   }
 
-  private burst(at: Vector3) {
-    let made = 0;
-    for (const spark of this.sparks) {
-      if (this.elapsed - spark.born < 0.8) continue;
-      spark.born = this.elapsed;
-      spark.from.set(at.x, 0.6, at.z);
-      const a = (made / 6) * Math.PI * 2;
-      spark.dir.set(Math.cos(a) * 0.9, 1.4 + (made % 2) * 0.4, Math.sin(a) * 0.5);
-      if (++made >= 6) break;
+  /** The moon moth glows, and leaves a short trail of light behind it. */
+  private mothLight(walking: Walking, calm: boolean) {
+    if (this.elapsed - walking.shed < 0.09) return;
+    walking.shed = this.elapsed;
+    const { x, y, z } = walking.critter.body.getWorldPosition(this.at);
+    const spec = this.fx.spec.reset();
+    spec.life = 0.35;
+    spec.size = 1.5;
+    spec.alpha = 0.07;
+    spec.color.set('#c9ffd8');
+    this.fx.emit(x, y, z);
+    if (calm) return;
+    spec.reset();
+    spec.life = 1.1;
+    spec.size = 0.2;
+    spec.grow = -0.7;
+    spec.twinkle = 0.6;
+    spec.shape = ParticleShape.Sparkle;
+    spec.color.set('#e9ffc9');
+    const wobble = Math.sin(this.elapsed * 23);
+    this.fx.emit(x - 0.3, y + wobble * 0.12, z, -0.25, -0.25, wobble * 0.1);
+  }
+
+  /** Sparkles where the counted creature is, so the child sees which one it was. */
+  private burst({ root, body, kind }: Critter, along: number) {
+    root.updateMatrixWorld(true);
+    const { x, y, z } = body.getWorldPosition(this.at);
+    const flying = kind === 'moth' || kind === 'butterfly';
+    const middle = y + (flying ? 0.1 : 0.5);
+    const spec = this.fx.spec.reset();
+    spec.shape = ParticleShape.Sparkle;
+    spec.drag = 2.2;
+    spec.fall = 1.4;
+    spec.life = 0.85;
+    spec.grow = -0.5;
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const out = 1.5 + (i % 3) * 0.45;
+      spec.size = 0.26 + (i % 3) * 0.09;
+      spec.color.set(i % 2 ? '#ffe14d' : '#fff6c4');
+      this.fx.emit(x, middle, z + 0.25, along + Math.cos(a) * out, Math.sin(a) * out + 0.9, 0.5);
     }
+    // One soft flash behind them; under calm motion it says "counted" on its own.
+    spec.reset();
+    spec.life = 0.5;
+    spec.size = 1.5;
+    spec.alpha = 0.5;
+    spec.color.set('#fff2a8');
+    // High enough that the ground doesn't cut it off.
+    this.fx.emit(x, middle + 0.28, z, along);
   }
 
   // ---- Camera -------------------------------------------------------------------------------
@@ -624,14 +719,25 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       part.stem.scale.y = Math.max(0.001, height);
       part.flower.position.y = PLOT.bottom + height + 0.02;
       part.flower.visible = part.height > 0.001;
+      // The bloom springs open each time the bar has a new height, and nods a little.
+      const age = t - part.changedAt;
+      const spring = calm ? 0 : Math.exp(-age * 5) * Math.sin(age * 15);
+      part.flower.scale.setScalar(1 + 0.45 * spring);
+      part.flower.rotation.z = calm ? 0 : Math.sin(t * 1.6 + part.changedAt) * 0.08;
+      if (part.leaves) {
+        const open = clamp01((height - 0.2) / 0.25);
+        part.leaves.visible = open > 0.01;
+        part.leaves.position.y = PLOT.bottom + height * 0.45;
+        part.leaves.scale.setScalar(open * (1 + 0.25 * spring));
+      }
     }
-    this.moveFern(t, calm);
-    this.moveSparks(t);
+    this.moveFern(t, dt, calm);
+    this.fx.update(dt);
     this.moveFireflies(frame.fireflies, dt, t, calm);
   }
 
-  private moveFern(t: number, calm: boolean) {
-    const { root, head, arm, wings } = this.fern;
+  private moveFern(t: number, dt: number, calm: boolean) {
+    const { root, head, arm, pencil, wings } = this.fern;
     const hop = t - this.hopAt;
     const nod = t - this.nodAt;
     const tilt = t - this.tiltAt;
@@ -639,25 +745,28 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     root.rotation.z = calm ? 0 : Math.sin(t * 1.4) * 0.025;
     head.rotation.z = nod < 0.4 ? -Math.sin((nod / 0.4) * Math.PI) * 0.25 : 0;
     head.rotation.x = tilt < 0.9 ? Math.sin((tilt / 0.9) * Math.PI) * 0.3 : 0;
-    arm.rotation.z = nod < 0.3 ? Math.sin((nod / 0.3) * Math.PI) * 0.25 : 0;
+    // She writes a stroke for every creature counted, scratches her head at a slip (she knows
+    // no more than the child) and throws up her arms when the fireflies come out.
+    const cheer = t - this.cheerAt < CHEER;
+    const scratch = !cheer && tilt < SCRATCH;
+    const write = !cheer && !scratch && nod < WRITE;
+    const [turn, raise] = ARM[cheer ? 'cheer' : scratch ? 'scratch' : write ? 'write' : 'rest'];
+    this.armTurn = calm ? turn : approach(this.armTurn, turn, 14, dt);
+    this.armRaise = calm ? raise : approach(this.armRaise, raise, 14, dt);
+    const scribble = calm
+      ? 0
+      : write
+        ? Math.sin(t * 38) * 0.1
+        : scratch
+          ? Math.sin(t * 24) * 0.09
+          : 0;
+    pencil.rotation.set(0, this.armTurn + scribble, this.armRaise + scribble * 0.6);
+    const lift = cheer && !calm ? 1.1 + Math.sin(t * 14) * 0.12 : write ? 0.12 : 0;
+    arm.rotation.z = calm ? 0 : approach(arm.rotation.z, lift, 12, dt);
+    if (cheer && !calm)
+      root.position.y = Math.abs(Math.sin(((t - this.cheerAt) / CHEER) * Math.PI * 3)) * 0.3;
     const beat = calm ? 0 : Math.sin(t * (hop < 0.6 ? 26 : 5)) * (hop < 0.6 ? 0.5 : 0.18);
     wings.forEach((wing, i) => (wing.rotation.y = (i ? 1 : -1) * (0.7 + beat)));
-  }
-
-  private moveSparks(t: number) {
-    for (const spark of this.sparks) {
-      const age = t - spark.born;
-      spark.mesh.visible = age >= 0 && age < 0.8;
-      if (!spark.mesh.visible) continue;
-      const k = smooth(age / 0.8);
-      spark.mesh.position.set(
-        spark.from.x + spark.dir.x * k,
-        spark.from.y + spark.dir.y * k,
-        spark.from.z + spark.dir.z * k,
-      );
-      spark.mesh.rotation.y = age * 6;
-      spark.mesh.scale.setScalar(1 - k * 0.8);
-    }
   }
 
   private moveFireflies(on: boolean, dt: number, t: number, calm: boolean) {
