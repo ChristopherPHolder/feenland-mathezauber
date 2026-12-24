@@ -86,6 +86,22 @@
       </h2>
       <p class="help">{{ t(adventure.finished() ? 'finishedHelp' : 'storyWaits') }}</p>
     </div>
+    @if (adventure.finished() && more().length) {
+      <div class="more">
+        <p id="more-picks">{{ t('morePicks') }}</p>
+        <ul aria-labelledby="more-picks">
+          @for (pick of more(); track pick.level.id) {
+            <li>
+              <a class="ui-pill" [routerLink]="['/adventure', pick.level.id]"
+                ><ui-emblem [id]="pick.chapter.id" [fallback]="pick.chapter.emblem" /><span>{{
+                  i.t(pick.level.title)
+                }}</span></a
+              >
+            </li>
+          }
+        </ul>
+      </div>
+    }
     @if (adventure.pages(); as n) {
       <div class="go">
         <a

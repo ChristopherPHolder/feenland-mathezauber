@@ -1,4 +1,5 @@
 import { row, rows, run, statement, type D1Database } from './db';
+import { PICKS_KEY, type PracticePick } from '../../app/core/accounts/practice-picks';
 import type { PlayEvent, SaveWrite } from './validation';
 
 /** Synced saves, play history and the overviews built from it. */
@@ -173,6 +174,56 @@ export function savedStars(db: D1Database, groupId: string) {
      WHERE s.key = 'feenland.progress' AND json_valid(s.value)`,
     groupId,
   );
+}
+
+/** The picks a group's children have in their saves, whoever picked them. */
+export function picksOf(db: D1Database, groupId: string) {
+  return rows<{ readonly player_id: string; readonly value: string | null }>(
+    db,
+    `SELECT s.player_id, s.value FROM save_doc s
+     JOIN group_member m ON m.player_id = s.player_id AND m.group_id = ?
+     WHERE s.key = ?`,
+    groupId,
+    PICKS_KEY,
+  );
+}
+
+/**
+ * Writes several children's picks into their saves, in one transaction and two statements
+ * however big the class is. As with a push, each child's revision goes up by one.
+ */
+export async function writePicks(
+  db: D1Database,
+  changes: readonly { readonly playerId: string; readonly picks: readonly PracticePick[] }[],
+  now: number,
+) {
+  if (changes.length === 0) return;
+  const docs = JSON.stringify(
+    changes.map(({ playerId, picks }) => ({
+      id: playerId,
+      value: JSON.stringify({ version: 1, picks }),
+    })),
+  );
+  await db.batch([
+    statement(
+      db,
+      `UPDATE player SET save_rev = save_rev + 1
+       WHERE id IN (SELECT json_extract(value, '$.id') FROM json_each(?))`,
+      docs,
+    ),
+    statement(
+      db,
+      `INSERT INTO save_doc (player_id, key, value, rev, updated_at)
+       SELECT p.id, ?, json_extract(d.value, '$.value'), p.save_rev, ?
+       FROM json_each(?) d JOIN player p ON p.id = json_extract(d.value, '$.id')
+       WHERE true
+       ON CONFLICT (player_id, key) DO UPDATE SET
+         value = excluded.value, rev = excluded.rev, updated_at = excluded.updated_at`,
+      PICKS_KEY,
+      now,
+      docs,
+    ),
+  ]);
 }
 
 export async function deleteExpiredCodes(db: D1Database, now: number) {

@@ -79,6 +79,13 @@ export class TodayTrail {
       return [{ ...stop, chapter, level, stars: levelStars(level, this.progress.progress()) }];
     }),
   );
+  /** Once the day is done: what a grown-up picked and is still waiting, for who wants more. */
+  protected readonly more = computed(() =>
+    this.adventure
+      .morePicks()
+      .slice(0, 2)
+      .flatMap((id) => findLevel(this.catalog, id) ?? []),
+  );
   /** Where the hero should be: at the next open stop, or at the book when all are done. */
   private readonly goal = computed(() => {
     const next = this.stops().findIndex((stop) => !stop.done);

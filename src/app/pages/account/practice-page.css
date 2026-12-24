@@ -1,0 +1,172 @@
+ul {
+  display: grid;
+  gap: var(--space-small);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+h3 {
+  margin: 0 0 var(--space-small);
+  font-size: 19px;
+}
+.name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.name strong {
+  font-size: 17px;
+}
+.name small {
+  color: var(--muted);
+  font-size: 15px;
+}
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+  margin: 0 0 var(--space-large);
+  padding: 0;
+  border: 0;
+}
+.who legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.who label {
+  display: inline-flex;
+  gap: var(--space-small);
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid var(--parchment-deep);
+  border-radius: var(--radius-button);
+  background: var(--paper);
+  font-weight: 600;
+}
+.who label:has(input:checked) {
+  border-color: var(--pink);
+  background: var(--pink-ground);
+}
+.who .help {
+  flex-basis: 100%;
+}
+input[type='radio'],
+input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--pink);
+}
+label:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.example {
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* Stays in reach while the list of levels scrolls by. */
+.save-bar {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-medium);
+  align-items: center;
+  margin-bottom: var(--space-section);
+  padding: 10px 18px 10px 10px;
+  border-radius: 28px;
+  background: var(--paper);
+  box-shadow: 0 6px 24px #0f3c5240;
+}
+.save-bar .alert {
+  flex-basis: 100%;
+  margin: 0;
+}
+.chosen li {
+  display: flex;
+  gap: var(--space-compact);
+  align-items: center;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+}
+.chosen ui-emblem {
+  flex: none;
+  font-size: 40px;
+}
+.drop {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+.drop:hover {
+  background: var(--paper);
+}
+.drop ui-icon {
+  width: 24px;
+  height: 24px;
+}
+.levels {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.levels label {
+  display: flex;
+  gap: var(--space-compact);
+  align-items: center;
+  height: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 2px solid var(--parchment-deep);
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  cursor: pointer;
+}
+.levels label:has(input:checked) {
+  border-color: var(--pink);
+  background: var(--pink-ground);
+}
+.levels .is-off {
+  background: var(--cream);
+  cursor: not-allowed;
+}
+.kids {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-large) var(--space-medium);
+  align-items: start;
+  margin-top: var(--space-medium);
+}
+.kids ul li {
+  display: flex;
+  gap: var(--space-compact);
+  align-items: center;
+}
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--parchment-deep);
+  border-radius: 50%;
+}
+.is-played .mark {
+  border-color: var(--success-strong);
+  background: var(--success-strong);
+  color: var(--paper);
+}
+.mark ui-icon {
+  width: 20px;
+  height: 20px;
+}

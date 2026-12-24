@@ -1,5 +1,5 @@
-import { computed, inject, Service } from '@angular/core';
-import { WORLD_CATALOG } from '../catalog';
+import { computed, effect, inject, Service, untracked } from '@angular/core';
+import { findLevel, WORLD_CATALOG } from '../catalog';
 import { levelForFacts } from '../facts/fact-levels';
 import { FactMemory } from '../facts/fact-memory';
 import { Players } from '../players/players';
@@ -7,7 +7,8 @@ import { ProgressService } from '../progress';
 import { seeded } from '../random';
 import { saved } from '../saved';
 import { adventureLevels, ageYear } from './level-years';
-import { planAdventure, type PlannedStop, type StopKind } from './plan-adventure';
+import { Picks } from './picks';
+import { placePicks, planAdventure, type PlannedStop, type StopKind } from './plan-adventure';
 import { STORY_PAGES } from './story-length';
 
 export interface AdventureStop extends PlannedStop {
@@ -28,7 +29,7 @@ export interface AdventureSave {
 const EMPTY: AdventureSave = { version: 1, day: '', stops: [], pages: 0, recent: [] };
 /** How many games are remembered as recently played: four adventures' worth. */
 const RECENT = 12;
-const KINDS: readonly StopKind[] = ['warmup', 'new', 'again', 'tricky', 'surprise'];
+const KINDS: readonly StopKind[] = ['warmup', 'new', 'again', 'tricky', 'picked', 'surprise'];
 /** This many due facts in one level make it a stop. */
 const ENOUGH_DUE = 3;
 
@@ -43,6 +44,7 @@ export class AdventureStore {
   private readonly progress = inject(ProgressService);
   private readonly players = inject(Players);
   private readonly facts = inject(FactMemory);
+  private readonly picks = inject(Picks);
   private readonly levels = adventureLevels(this.catalog);
   private readonly state = saved('feenland.adventure.v1', parseAdventure);
 
@@ -55,12 +57,27 @@ export class AdventureStore {
   /** The stop to play now: the first one still open. */
   readonly next = computed(() => this.stops().find((stop) => !stop.done));
 
+  /** A grown-up's picks that are still to play and no stop of today, for a child who wants more. */
+  readonly morePicks = computed(() =>
+    this.picks.open().filter((id) => !this.stops().some((stop) => stop.levelId === id)),
+  );
+
+  constructor() {
+    // Picks may arrive from the server when today's stops are there already.
+    effect(() => {
+      const picks = this.picks.open();
+      untracked(() => {
+        if (this.state().day === localDay(new Date())) this.place(picks);
+      });
+    });
+  }
+
   /** Makes sure today has its stops. Home and the adventure page call it when they open. */
   open(now: Date = new Date()) {
     const day = localDay(now);
     const save = this.state();
     const known = save.stops.every((stop) => this.gameOf(stop.levelId));
-    if (save.day === day && save.stops.length && known) return;
+    if (save.day === day && save.stops.length && known) return this.place(this.picks.open(now));
     const { stars, completed } = this.progress.progress();
     const recent = [
       ...new Set([...save.stops.map((stop) => this.gameOf(stop.levelId) ?? ''), ...save.recent]),
@@ -82,6 +99,19 @@ export class AdventureStore {
       recent,
       stops: stops.map((stop) => ({ ...stop, done: false })),
     });
+    this.place(this.picks.open(now));
+  }
+
+  private place(picks: readonly string[]) {
+    const save = this.state();
+    const stops = placePicks(
+      save.stops,
+      picks,
+      (id) => this.gameOf(id),
+      (stop) => stop.done,
+      (stop) => ({ ...stop, done: false }),
+    );
+    if (stops.some((stop, index) => stop !== save.stops[index])) this.state.set({ ...save, stops });
   }
 
   /** Is this level one of today's stops? */
@@ -94,6 +124,7 @@ export class AdventureStore {
    * it. True when that was the last stop and a new page of the story was found.
    */
   finish(levelId: string): boolean {
+    this.picks.finish(levelId);
     const save = this.state();
     if (!save.stops.some((stop) => stop.levelId === levelId && !stop.done)) return false;
     const stops = save.stops.map((stop) =>
@@ -112,7 +143,8 @@ export class AdventureStore {
   }
 
   private gameOf(levelId: string): string | undefined {
-    return this.levels.find((level) => level.id === levelId)?.game;
+    // A pick may come from the school book, which the planner itself never picks from.
+    return findLevel(this.catalog, levelId)?.chapter.id;
   }
 }
 

@@ -134,6 +134,19 @@ export interface Overview {
   readonly kids: readonly KidOverview[];
 }
 
+/** What the grown-ups of a group picked for a kid this week. */
+export interface KidPractice {
+  readonly id: string;
+  readonly name: string;
+  readonly picks: readonly {
+    readonly level: string;
+    /** The day it quietly disappears. */
+    readonly until: string;
+    /** Played since it was picked. */
+    readonly played: boolean;
+  }[];
+}
+
 export interface PlayerExport {
   readonly format: 'feenland-player';
   readonly version: 1;
@@ -206,6 +219,20 @@ export class GrownUpApi {
   overview(groupId: string, days = 7, { savedStars = false } = {}) {
     const query = `?days=${days}${savedStars ? '&stars=1' : ''}`;
     return accountsFetch<Overview>('GET', path`/api/groups/${groupId}/overview` + query);
+  }
+
+  practice(groupId: string) {
+    return accountsFetch<{ kids: KidPractice[] }>(
+      'GET',
+      path`/api/groups/${groupId}/practice`,
+    ).then((body) => body.kids);
+  }
+
+  /** Levels per kid id; a kid who is not named keeps theirs. */
+  setPractice(groupId: string, kids: Readonly<Record<string, readonly string[]>>) {
+    return accountsFetch<{ kids: KidPractice[] }>('PUT', path`/api/groups/${groupId}/practice`, {
+      kids,
+    }).then((body) => body.kids);
   }
 
   updateKid(kidId: string, change: KidChange) {

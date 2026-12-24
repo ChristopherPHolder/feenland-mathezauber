@@ -19,6 +19,7 @@ import { KidPage } from './kid-page';
 import { LoginCards } from './login-cards';
 import { NewGroup } from './new-group';
 import { DeviceProgress } from './device-progress';
+import { PracticePage } from './practice-page';
 import { ProgressOverview } from './progress-overview';
 
 /** The grown-up pages, named by the route's `data.account`. */
@@ -34,6 +35,7 @@ export type AccountPageName =
   | 'kid'
   | 'cards'
   | 'overview'
+  | 'practice'
   | 'progress';
 
 const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
@@ -58,6 +60,7 @@ const OPEN_PAGES: readonly AccountPageName[] = ['progress'];
     KidPage,
     LoginCards,
     NewGroup,
+    PracticePage,
     ProgressOverview,
     RouterLink,
   ],
@@ -113,6 +116,9 @@ const OPEN_PAGES: readonly AccountPageName[] = ['progress'];
           }
           @case ('progress') {
             <app-device-progress />
+          }
+          @case ('practice') {
+            <app-practice-page />
           }
           @case ('overview') {
             <app-progress-overview />

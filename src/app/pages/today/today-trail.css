@@ -58,3 +58,30 @@
   color: var(--paper);
   z-index: 1;
 }
+.more {
+  flex-basis: 100%;
+}
+.more p {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.more ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.more ui-emblem {
+  font-size: 28px;
+}
+/* A phone on its side has no room for the good-bye and the picks. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .picked:has(+ .more) .help {
+    display: none;
+  }
+  .more .ui-pill {
+    min-height: 44px;
+  }
+}

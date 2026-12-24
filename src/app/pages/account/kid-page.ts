@@ -55,6 +55,14 @@ function formOf(kid: Kid): KidForm {
           <p class="username">{{ kid.username }}</p>
         </div>
       </div>
+      <p class="row">
+        <a
+          class="button secondary small"
+          [routerLink]="['/account/groups', ids().group, 'practice']"
+          [queryParams]="{ kid: kid.id }"
+          >{{ t('practiseThisWeek') }}</a
+        >
+      </p>
       @if (failure(); as failure) {
         <p class="alert" role="alert">{{ t(failure) }}</p>
       }

@@ -22,5 +22,10 @@ export const accountRoutes: Routes = [
     component: AccountRoute,
     data: { account: 'overview' },
   },
+  {
+    path: 'account/groups/:group/practice',
+    component: AccountRoute,
+    data: { account: 'practice' },
+  },
   { path: 'account/groups/:group/kids/:kid', component: AccountRoute, data: { account: 'kid' } },
 ];

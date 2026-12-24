@@ -4,9 +4,9 @@ import type { AdventureLevel } from './level-years';
 /**
  * Why a stop was picked: something the child can already do, something new, another go at a
  * level that is not at three stars yet, sums that are on their way to gold (the facts that are
- * due, core/facts), or a surprise when there is none of those.
+ * due, core/facts), a level a grown-up picked (`Picks`), or a surprise when there is none of those.
  */
-export type StopKind = 'warmup' | 'new' | 'again' | 'tricky' | 'surprise';
+export type StopKind = 'warmup' | 'new' | 'again' | 'tricky' | 'picked' | 'surprise';
 
 export interface PlannedStop {
   readonly levelId: string;
@@ -133,6 +133,29 @@ export function planAdventure(input: PlanInput): readonly PlannedStop[] {
   return [warmup ?? surprise(), next ?? surprise(), again ?? surprise()].filter(
     (stop) => stop !== undefined,
   );
+}
+
+/**
+ * Gives a grown-up's picks the open places after the first stop, so a day is never only what
+ * somebody else chose. Two different games if the picks allow it. A stop that is done stays.
+ */
+export function placePicks<Stop extends PlannedStop>(
+  stops: readonly Stop[],
+  picks: readonly string[],
+  gameOf: (levelId: string) => string | undefined,
+  isDone: (stop: Stop) => boolean,
+  toStop: (planned: PlannedStop) => Stop,
+): readonly Stop[] {
+  const waiting = picks.filter((id) => !stops.some((stop) => stop.levelId === id));
+  const placed = [...stops];
+  placed.forEach((stop, index) => {
+    if (!index || !waiting.length || isDone(stop) || stop.kind === 'picked') return;
+    const others = placed.filter((other) => other !== stop).map(({ levelId }) => gameOf(levelId));
+    const other = waiting.findIndex((id) => !others.includes(gameOf(id)));
+    const [levelId] = waiting.splice(Math.max(0, other), 1);
+    placed[index] = toStop({ levelId: levelId!, kind: 'picked' });
+  });
+  return placed;
 }
 
 /** For each game, the first unplayed level that is not below where the child is. */
