@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Buses } from '../../core/audio/audio-engine';
-import { applause, cheer, chime, sparkle } from '../../core/audio/stingers';
+import { applause, chime, sparkle } from '../../core/audio/stingers';
 import { SoundEffects } from '../../shared/sound-effects';
 
 export type RaceSound =
@@ -146,7 +146,6 @@ export class RaceSounds extends SoundEffects {
         // First over the line: the finish bell, a whinny and the whole crowd cheering.
         for (const offset of [0, 0.22, 0.44]) synth.note('bell', o, t + offset, r + 24, 0.2, 0.7);
         synth.drum('crash', o, t, 0.6);
-        cheer(b, t + 0.1, 8);
         applause(b, t, 3, 0.9);
         this.whinny(b, t + 0.5, 1);
         return 1.2;

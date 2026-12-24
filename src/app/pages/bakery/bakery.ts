@@ -21,6 +21,7 @@ import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
+import { BAKERY_MUSIC } from './bakery-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
@@ -180,7 +181,7 @@ const NO_COUNTERS: Counters = {
   ],
   providers: [GameMusic, BakerySounds],
   templateUrl: './bakery.html',
-  styleUrls: ['./bakery.css', './bakery-play.css', './bakery-guide.css'],
+  styleUrls: ['./bakery.css', './bakery-play.css', './bakery-short.css', './bakery-guide.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
@@ -552,7 +553,7 @@ export class Bakery {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('bakery', 0);
+        if (level === 0) this.music.play(BAKERY_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -616,7 +617,7 @@ export class Bakery {
     this.newBest.set(false);
     this.treatAdded.set(false);
     this.started.set(true);
-    this.music.play('bakery', 1);
+    this.music.play(BAKERY_MUSIC, 1);
     this.sounds.play('start');
     this.beginOrder();
     this.armIdle();

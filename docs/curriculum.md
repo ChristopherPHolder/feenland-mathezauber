@@ -370,12 +370,12 @@ A round is six guests and the big wish, which pays double. A guest who needed mo
 
 ### The Dragon Post: 14 levels (`pages/post/post-letters.ts`)
 
-| Topic           | Levels, easiest first                                                                                                                   |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Learning to fly | straight ahead, only "ahead" cards · one turn · two or three turns around a cat · pick up a letter on the way                           |
-| Left and right  | the dragon looks at the child, so its left is on the other side · the turns are missing · one card is wrong · say where a laid way ends |
-| Reading a plan  | the village plan · the turned plan · squares with names (B3)                                                                            |
-| Clever routes   | the shortest way, where the wind carries the dragon a field for free · "do this 3 times" · a round of every kind (needs three stars)    |
+| Topic           | Levels, easiest first                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Learning to fly | straight ahead, then one turn, with every card shown on the map · one turn · two or three turns around a cat · pick up a letter on the way |
+| Left and right  | the dragon looks at the child, so its left is on the other side · the turns are missing · one card is wrong · say where a laid way ends    |
+| Reading a plan  | the village plan · the turned plan · squares with names (B3)                                                                               |
+| Clever routes   | the shortest way, where the wind carries the dragon a field for free · "do this 3 times" · a round of every kind (needs three stars)       |
 
 The game about directions, plans and first programs (issue #645). The child lays a way with picture cards and the dragon flies exactly that, one card at a time, with the card being flown lit. Nothing is corrected in flight, so a wrong way ends somewhere, and the child mends it there. The cards stay on the desk after a miss.
 

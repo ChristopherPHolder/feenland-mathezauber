@@ -23,7 +23,7 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
-import { buildEnvelope, PostDragon } from './post-dragon';
+import { buildEnvelope, type DragonPose, PostDragon } from './post-dragon';
 import type { Flying, PostFrame } from './post-frame';
 import { buildHouse, type HouseModel } from './post-houses';
 import {
@@ -32,10 +32,12 @@ import {
   buildDuck,
   buildFlag,
   buildGarden,
+  buildGoal,
   buildGround,
   buildMillPole,
   buildMillWheel,
   buildOffice,
+  buildPointer,
   buildPond,
   buildSign,
   Cat,
@@ -77,8 +79,8 @@ const DOTS = 120;
 const FRAME_POINTS: readonly Vector3[] = [
   new Vector3(-HALF - 0.5, 0, HALF + 0.75),
   new Vector3(HALF + 0.5, 0, HALF + 0.75),
-  new Vector3(-HALF - 0.5, 1.45, -HALF),
-  new Vector3(HALF + 0.5, 1.45, -HALF),
+  new Vector3(-HALF - 0.5, 2.45, -HALF),
+  new Vector3(HALF + 0.5, 2.45, -HALF),
 ];
 
 /** A house in the village, with its door and whoever lives there. */
@@ -141,7 +143,11 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   private readonly chevron: Mesh;
   private readonly wanted = new Group();
   private readonly wantedLetter: { plain: Mesh; express: Mesh };
-  private readonly ring: Mesh;
+  private readonly goal: Mesh;
+  private readonly pointer: Mesh;
+  /** Where the cards laid so far lead. */
+  private readonly ghost: PostDragon;
+  private ghostTurn = 0;
   private readonly gift: Mesh;
   private readonly clouds: { mesh: Mesh; home: Vector3; phase: number }[] = [];
   private readonly rainClouds: { mesh: Mesh; side: number; x: number; z: number }[] = [];
@@ -225,11 +231,13 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
 
     this.wantedLetter = { plain: buildEnvelope(kit), express: buildEnvelope(kit, true) };
     this.wanted.add(this.wantedLetter.plain, this.wantedLetter.express);
-    this.ring = new Mesh(
-      kit.disc,
-      kit.mat('#ffe27a', { transparent: true, opacity: 0.75, depthWrite: false }),
-    );
-    this.ring.rotation.x = -Math.PI / 2;
+    this.goal = buildGoal(kit);
+    this.goal.receiveShadow = true;
+    this.pointer = buildPointer(kit);
+    this.ghost = new PostDragon(kit);
+    this.ghost.root.scale.setScalar(0.96);
+    this.ghost.root.visible = false;
+    this.ghost.haunt(0.5);
     scene.add(
       this.dragon.root,
       this.hero.root,
@@ -237,7 +245,9 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       this.dots,
       this.gift,
       this.wanted,
-      this.ring,
+      this.goal,
+      this.pointer,
+      this.ghost.root,
     );
   }
 
@@ -520,6 +530,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     if (!frame) return;
     const { calm } = this;
     this.fly(dt, t, frame, calm);
+    this.haunt(dt, t, frame, calm);
     this.moveHomes(dt, t, frame, calm);
     this.moveLetters(t, frame, calm);
     this.moveVillage(dt, t, frame, calm);
@@ -663,6 +674,40 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       this.puff(at.x, this.alt + 0.3, at.z, '#ffffff', 0.18);
   }
 
+  /** The see-through dragon steps on with every card; the mark on the ground goes with it. */
+  private haunt(dt: number, t: number, { ghost: way }: PostFrame, calm: boolean) {
+    const { ghost, chevron } = this;
+    const { root } = ghost;
+    if (!way) {
+      root.visible = false;
+      return;
+    }
+    const to = this.spot(way.pose, this.probe, true);
+    const facing = Math.PI - (way.pose.heading * Math.PI) / 2;
+    if (!root.visible) {
+      // It steps out of the real dragon.
+      root.position.copy(this.at);
+      this.ghostTurn = Math.PI - (this.turn * Math.PI) / 2;
+      ghost.settle(this.ghostTurn);
+      root.visible = true;
+    }
+    const lead = Math.atan2(Math.sin(facing - this.ghostTurn), Math.cos(facing - this.ghostTurn));
+    this.ghostTurn = calm ? facing : approach(this.ghostTurn, this.ghostTurn + lead, 11, dt);
+    root.position.set(
+      calm ? to.x : approach(root.position.x, to.x, 11, dt),
+      calm ? 0 : Math.abs(Math.sin(t * 2.4)) * 0.05,
+      calm ? to.z : approach(root.position.z, to.z, 11, dt),
+    );
+    root.rotation.y = this.ghostTurn;
+    ghost.animate(dt, t, this.ghostTurn, GHOST_POSE, calm);
+    chevron.position.set(
+      root.position.x + Math.sin(this.ghostTurn),
+      0.075,
+      root.position.z + Math.cos(this.ghostTurn),
+    );
+    chevron.rotation.y = this.ghostTurn + Math.PI;
+  }
+
   /** What the dragon makes of its landing. Funny, never sad. */
   private react(frame: PostFrame, since: number, calm: boolean) {
     const out = {
@@ -751,7 +796,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   }
 
   private moveLetters(t: number, frame: PostFrame, calm: boolean) {
-    const { dragon, wanted, ring, gift } = this;
+    const { dragon, wanted, goal, pointer, gift } = this;
     for (const { root, at, taken, takenAt } of this.loose) {
       const x = fieldX(at.x);
       const z = fieldZ(at.y);
@@ -770,20 +815,23 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       root.rotation.set(-0.5, calm ? 0.2 : Math.sin(t * 1.1 + z) * 0.5, 0.08);
     }
 
-    // Over the house the letter is for hangs a picture of it.
+    // The field the letter goes to lights up, and an arrow with the letter points at the house.
     const home =
       frame.to && frame.landing !== 'home' ? this.homes.find(({ who }) => who === frame.to) : null;
-    wanted.visible = ring.visible = !!home;
+    wanted.visible = goal.visible = pointer.visible = !!home;
     if (home) {
       const { x, z } = home.model.root.position;
-      const bob = calm ? 0 : Math.abs(Math.sin(t * 2.4)) * 0.16;
-      wanted.position.set(x, home.model.top * TOWN + 0.42 + bob, z - 0.25);
+      const bob = calm ? 0 : Math.abs(Math.sin(t * 3)) * 0.22;
+      const roof = home.model.top * TOWN + 0.06 + bob;
+      pointer.position.set(x, roof, z);
+      pointer.rotation.x = -0.55;
+      wanted.position.set(x, roof + 0.92, z - 0.5);
       wanted.rotation.set(-0.55, calm ? 0 : Math.sin(t * 1.3) * 0.3, 0);
       wanted.scale.setScalar(0.92);
       this.wantedLetter.plain.visible = !frame.express;
       this.wantedLetter.express.visible = frame.express;
-      ring.position.set(x, 0.06, z + 0.02);
-      ring.scale.setScalar(0.86 + (calm ? 0 : Math.sin(t * 2.4) * 0.03));
+      goal.position.set(x, 0.03, z + 0.1);
+      goal.scale.setScalar(1 + (calm ? 0 : Math.sin(t * 3) * 0.02));
     }
 
     // Delivered: the letter goes from the dragon to whoever lives here.
@@ -806,7 +854,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     this.dots.count = Math.min(DOTS, this.trail.length);
     this.trail.slice(0, DOTS).forEach((dot, index) => {
       const pop = calm ? 1 : easeOutBack((t - dot.from) / 0.25);
-      const size = t < dot.from ? 0 : 0.085 * pop;
+      const size = t < dot.from ? 0 : 0.13 * pop;
       this.matrix.compose(
         this.probe.set(dot.x, 0.05, dot.z),
         this.still,
@@ -1025,12 +1073,27 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   override dispose() {
     this.scene.environment?.dispose();
     this.hero.dispose();
+    this.ghost.dispose();
     this.rain.dispose();
     this.dots.dispose();
     super.dispose();
     this.kit.dispose();
   }
 }
+
+/** How the see-through dragon stands: quite still, it is only a thought. */
+const GHOST_POSE: DragonPose = {
+  beat: 1,
+  swing: 0.1,
+  spread: 0.12,
+  pitch: 0,
+  roll: 0,
+  nod: 0,
+  look: 0,
+  tilt: 0,
+  shut: false,
+  standing: true,
+};
 
 /** The pond the dragon is in, if it is in one. */
 const pondOf = ({ village, pose }: PostFrame): Field =>

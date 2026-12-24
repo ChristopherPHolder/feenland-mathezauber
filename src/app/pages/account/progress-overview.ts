@@ -7,7 +7,7 @@ import { findLevel, WORLD_CATALOG } from '../../core/catalog';
 import { GrownUpApi, type KidOverview, type LevelPlay } from '../../core/accounts/grown-up-api';
 import { LocaleService } from '../../core/locale';
 import { avatarLook } from '../../core/players/player-colours';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
 import { REPORT_DAYS, skillReport } from '../../core/skills/skill-report';
 import { skillTranslator } from './skill-text';

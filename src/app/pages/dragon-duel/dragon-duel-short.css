@@ -1,0 +1,44 @@
+/*
+ * A sideways phone: the arena beside the sum and its answers, so all four stay in reach while
+ * the sprite charges. The same split as on a sideways iPad, with everything closer together.
+ */
+@media (max-height: 520px) and (orientation: landscape) {
+  :host:has(.game.playing) {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+  .game.playing {
+    gap: 8px;
+    height: calc(100dvh - 14px - var(--safe-y));
+    min-height: 0;
+  }
+  .play-area {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 0;
+  }
+  .board {
+    min-height: 0;
+  }
+  .controls {
+    width: 320px;
+    align-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow-y: auto;
+  }
+  .sum {
+    font-size: 34px;
+  }
+  .answers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .answer {
+    min-height: 58px;
+  }
+  .help {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1,4 +1,4 @@
-import { MAX_BATCH_EVENTS, parseUsageBatch } from './usage-events';
+import { anonymousPage, MAX_BATCH_EVENTS, parseUsageBatch } from './usage-events';
 
 const batch = {
   visit: 'abc123def456',
@@ -51,6 +51,25 @@ describe('Usage batches the Worker stores', () => {
     expect(parsed.events[1].page).toBeUndefined();
     expect(parsed.events[2].detail).toBeUndefined();
     expect(parsed.events[3]).toMatchObject({ seconds: 7_200, stars: 3, count: 0 });
+  });
+
+  it('never keeps the id of a child, a grown-up or a group, nor an invite code', () => {
+    const id = '0b6f4f3e-5d1a-4c1e-9e2b-6a7d8c9e0f12';
+    const pages = [
+      [`/account/groups/${id}/kids/${id}`, '/account/groups/id/kids/id'],
+      [`/account/groups/${id}/overview`, '/account/groups/id/overview'],
+      ['/account/invite/k3v9x2m7q4', '/account/invite/id'],
+      [`/admin/people/grown-ups/${id}`, '/admin/people/grown-ups/id'],
+      ['/account/sign-in', '/account/sign-in'],
+      ['/adventure/crocodile-3', '/adventure/crocodile-3'],
+    ];
+    const parsed = parseUsageBatch({
+      ...batch,
+      events: pages.map(([page]) => ({ name: 'page', page })),
+    })!;
+    expect(parsed.events.map((event) => event.page)).toEqual(pages.map(([, kept]) => kept));
+    // The app cleans a path and the Worker cleans it again.
+    for (const [, kept] of pages) expect(anonymousPage(kept)).toBe(kept);
   });
 
   it('rejects a batch without a visit, language or device', () => {

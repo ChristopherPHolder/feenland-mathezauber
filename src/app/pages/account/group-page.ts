@@ -10,9 +10,9 @@ import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { LocaleService } from '../../core/locale';
 import { avatarLook } from '../../core/players/player-colours';
 import { publicOrigin } from '../../core/site/site';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
-import { ConfirmDialog } from './confirm-dialog';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 type Failure = ReturnType<typeof errorMessage>;

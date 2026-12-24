@@ -4,7 +4,7 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { GrownUpApi, type KidWithPattern, type NewKid } from '../../core/accounts/grown-up-api';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage } from './account-text';
 import { FreshPatterns } from './fresh-patterns';
 import { emptyKidForm, KidFields, kidSchema, type KidForm, toKidFields } from './kid-fields';

@@ -3,7 +3,7 @@ import type { MessageKey } from '../../core/messages';
 
 /** The film a level shows on its card and behind "?". */
 export type DemoKind =
-  | 'ahead'
+  | 'first'
   | 'lay'
   | 'towards'
   | 'gaps'
@@ -26,7 +26,7 @@ export interface PostCardInfo {
 }
 
 export const POST_CARDS: readonly PostCardInfo[] = [
-  { group: 'postFly', example: '↑ ↑ ↑', demo: 'ahead' },
+  { group: 'postFly', example: '↑ ↑ ↱', demo: 'first' },
   { group: 'postFly', example: '↑ ↑ ↱ ↑', demo: 'lay' },
   { group: 'postFly', example: '↰ ↑ ↰ ↑', demo: 'lay' },
   { group: 'postFly', example: '↑ ✉ ↱ ↑', demo: 'lay' },

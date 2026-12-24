@@ -509,11 +509,6 @@
               <output class="answer-box" [attr.aria-label]="t('answerLabel')">{{
                 round().entry || '?'
               }}</output>
-            </div>
-            <div class="pad" role="group" [attr.aria-label]="t('answerLabel')">
-              @for (digit of digits; track digit) {
-                <button type="button" class="pad-key" (click)="type(digit)">{{ digit }}</button>
-              }
               <button
                 type="button"
                 class="pad-key erase"
@@ -522,6 +517,11 @@
               >
                 <ui-icon kind="back" />
               </button>
+            </div>
+            <div class="pad" role="group" [attr.aria-label]="t('answerLabel')">
+              @for (digit of digits; track digit) {
+                <button type="button" class="pad-key" (click)="type(digit)">{{ digit }}</button>
+              }
               <button
                 type="button"
                 class="pad-key bake"

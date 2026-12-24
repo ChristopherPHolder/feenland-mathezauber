@@ -56,6 +56,8 @@ export interface Letter {
   readonly loop: boolean;
   /** The desk shows how short the shortest way is. */
   readonly shows: boolean;
+  /** Every card shows on the map as it is laid. Without it the child plans in the head. */
+  readonly steps: boolean;
   /** Its place in the programme, for a second chance of the same kind. */
   readonly slot: number;
 }
@@ -78,6 +80,7 @@ export interface Order {
   /** Only a route with the loop card fits on the desk. */
   readonly loop?: 'short' | 'any';
   readonly shows?: boolean;
+  readonly steps?: boolean;
 }
 
 export interface PostStage {
@@ -86,11 +89,10 @@ export interface PostStage {
   readonly houses: number;
   readonly cats: number;
   readonly winds: number;
-  /** The cards in the pile (the loop card is added by its orders). */
-  readonly pile: readonly Card[];
   readonly masteryStars: number;
 }
 
+const PILE: readonly Card[] = ['ahead', 'left', 'right'];
 /** The most cards on a desk that has no other limit. */
 export const DESK = 12;
 
@@ -106,7 +108,6 @@ const lay = (heads: readonly Heading[], more: Partial<Order>): Order => ({
   ...more,
 });
 
-const PILE: readonly Card[] = ['ahead', 'left', 'right'];
 const level = (
   stage: number,
   orders: readonly Order[],
@@ -117,31 +118,30 @@ const level = (
   houses: 6,
   cats: 0,
   winds: 0,
-  pile: PILE,
   masteryStars: 2,
   ...more,
 });
 
-/** Every level's letters; the last one of a round is its big one. */
+/**
+ * Every level's letters; the last one of a round is its big one. Where a level brings something
+ * new, its first letters show on the map what each card does (`steps`).
+ */
 export const postStages: readonly PostStage[] = [
-  level(
-    1,
-    [
-      lay(AWAY, { cards: [2, 3], turns: [0, 0] }),
-      ...times(4, lay(SIDEWAYS, { cards: [2, 4], turns: [0, 0] })),
-      lay(SIDEWAYS, { cards: [3, 4], turns: [0, 0] }),
-    ],
-    { houses: 7, pile: ['ahead'] },
-  ),
+  level(1, [
+    ...times(2, lay(AWAY, { cards: [2, 3], turns: [0, 0], steps: true })),
+    ...times(3, lay(AWAY, { cards: [3, 4], turns: [1, 1], steps: true })),
+    lay(AWAY, { cards: [4, 6], turns: [1, 1], steps: true }),
+  ]),
   level(2, [
-    ...times(2, lay(AWAY, { cards: [3, 4], turns: [1, 1] })),
+    ...times(2, lay(AWAY, { cards: [3, 4], turns: [1, 1], steps: true })),
     ...times(3, lay(AWAY, { cards: [4, 6], turns: [1, 1] })),
     lay(AWAY, { cards: [5, 7], turns: [1, 1] }),
   ]),
   level(
     3,
     [
-      ...times(5, lay(SIDEWAYS, { cards: [4, 7], turns: [2, 2] })),
+      ...times(2, lay(SIDEWAYS, { cards: [4, 7], turns: [2, 2], steps: true })),
+      ...times(3, lay(SIDEWAYS, { cards: [4, 7], turns: [2, 2] })),
       lay(SIDEWAYS, { cards: [6, 8], turns: [2, 3] }),
     ],
     { cats: 1 },
@@ -156,7 +156,8 @@ export const postStages: readonly PostStage[] = [
     { cats: 1, houses: 5 },
   ),
   level(5, [
-    ...times(3, lay(TOWARDS, { cards: [3, 5], turns: [1, 1] })),
+    ...times(2, lay(TOWARDS, { cards: [3, 5], turns: [1, 1], steps: true })),
+    lay(TOWARDS, { cards: [3, 5], turns: [1, 1] }),
     ...times(2, lay(TOWARDS, { cards: [4, 7], turns: [1, 2] })),
     lay(TOWARDS, { cards: [5, 8], turns: [2, 3] }),
   ]),
@@ -214,7 +215,7 @@ export const postStages: readonly PostStage[] = [
   level(
     13,
     [
-      ...times(2, lay(SIDEWAYS, { cards: [3, 5], loop: 'short' })),
+      ...times(2, lay(SIDEWAYS, { cards: [3, 5], loop: 'short', steps: true })),
       ...times(3, lay(SIDEWAYS, { cards: [4, 7], loop: 'any' })),
       lay(ANY, { cards: [5, 8], loop: 'any' }),
     ],
@@ -462,6 +463,7 @@ function draft(
     most: DESK,
     loop: false,
     shows: !!order.shows,
+    steps: !!order.steps,
     slot,
   };
   const sign = (letter: Omit<Letter, 'key'>): Letter => {

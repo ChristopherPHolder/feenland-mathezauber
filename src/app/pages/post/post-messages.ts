@@ -11,7 +11,7 @@ const en = {
   story:
     'You are the postmaster. Lay the way with cards, and the little dragon flies exactly what you laid.',
   trickTitle: 'Today’s post',
-  tip1: 'One card is one field. The field it stands on does not count.',
+  tip1: 'Tap a card: a see-through dragon shows where it leads. At the glowing house, tap Fly!',
   tip2: 'A turn is only a turn. After it the dragon needs a card to fly on.',
   tip3: 'Now it turns more than once. Fly around the cat!',
   tip4: 'Pick up the letter on the way, then go to the door.',
@@ -59,7 +59,8 @@ const en = {
   hedgehog: 'Kiko the hedgehog',
   squirrel: 'Susi the squirrel',
 
-  askLay: 'Lay the way!',
+  askLay: 'Tap the cards and build the way!',
+  routeHint: 'Your way grows here.',
   askLooseOne: 'Pick up the letter on the way!',
   askLoose: 'Pick up the letters on the way!',
   askGaps: 'Left or right?',
@@ -192,7 +193,7 @@ const de: Messages = {
   story:
     'Du leitest die Post. Lege den Weg mit Karten, und der kleine Drache fliegt genau, was du gelegt hast.',
   trickTitle: 'Die Post von heute',
-  tip1: 'Eine Karte ist ein Feld. Das Feld, auf dem er steht, zählt nicht mit.',
+  tip1: 'Tippe auf eine Karte: Der durchsichtige Drache zeigt, wohin sie führt. Steht er am leuchtenden Haus, tippe auf „Flieg!“',
   tip2: 'Drehen ist nur Drehen. Danach braucht der Drache eine Karte zum Weiterfliegen.',
   tip3: 'Jetzt dreht er sich öfter. Flieg um die Katze herum!',
   tip4: 'Sammle unterwegs den Brief ein, dann geht es zur Tür.',
@@ -240,7 +241,8 @@ const de: Messages = {
   hedgehog: 'Kiko Igel',
   squirrel: 'Susi Eichhorn',
 
-  askLay: 'Lege den Weg!',
+  askLay: 'Tippe auf die Karten und baue den Weg!',
+  routeHint: 'Hier wächst dein Weg.',
   askLooseOne: 'Sammle unterwegs den Brief ein!',
   askLoose: 'Sammle unterwegs die Briefe ein!',
   askGaps: 'Links oder rechts?',
@@ -372,7 +374,7 @@ const es: Messages = {
   story:
     'Llevas la oficina de correos. Pon el camino con tarjetas y el dragoncito vuela justo lo que has puesto.',
   trickTitle: 'El correo de hoy',
-  tip1: 'Una tarjeta es una casilla. La casilla donde está no cuenta.',
+  tip1: 'Toca una tarjeta: un dragón transparente te enseña adónde lleva. Cuando esté en la casa que brilla, toca «¡A volar!».',
   tip2: 'Girar es solo girar. Después el dragón necesita una tarjeta para seguir volando.',
   tip3: 'Ahora gira más de una vez. ¡Rodea al gato!',
   tip4: 'Recoge la carta por el camino y luego ve a la puerta.',
@@ -420,7 +422,8 @@ const es: Messages = {
   hedgehog: 'Kiko el erizo',
   squirrel: 'Susi la ardilla',
 
-  askLay: '¡Pon el camino!',
+  askLay: '¡Toca las tarjetas y haz el camino!',
+  routeHint: 'Aquí crece tu camino.',
   askLooseOne: '¡Recoge la carta por el camino!',
   askLoose: '¡Recoge las cartas por el camino!',
   askGaps: '¿Izquierda o derecha?',
@@ -550,7 +553,7 @@ const fr: Messages = {
   story:
     'Tu tiens le bureau de poste. Pose le chemin avec des cartes, et le petit dragon vole exactement comme tu l’as posé.',
   trickTitle: 'Le courrier du jour',
-  tip1: 'Une carte, c’est une case. La case où il se trouve ne compte pas.',
+  tip1: 'Touche une carte : un dragon transparent montre où elle mène. Quand il est à la maison qui brille, touche « Vole ! ».',
   tip2: 'Tourner, c’est seulement tourner. Après, il faut une carte pour voler plus loin.',
   tip3: 'Maintenant, il tourne plusieurs fois. Contourne le chat !',
   tip4: 'Ramasse la lettre en chemin, puis va à la porte.',
@@ -598,7 +601,8 @@ const fr: Messages = {
   hedgehog: 'Kiko le hérisson',
   squirrel: 'Susi l’écureuil',
 
-  askLay: 'Pose le chemin !',
+  askLay: 'Touche les cartes et construis le chemin !',
+  routeHint: 'Ton chemin grandit ici.',
   askLooseOne: 'Ramasse la lettre en chemin !',
   askLoose: 'Ramasse les lettres en chemin !',
   askGaps: 'Gauche ou droite ?',
