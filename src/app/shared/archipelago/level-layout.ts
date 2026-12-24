@@ -34,14 +34,14 @@ const STRAIT = 1.7;
  */
 export function levelLayout(id: string, counts: readonly number[]): LevelMapLayout {
   const seed = hashOf(id);
-  const home: Island = { x: -0.6, z: 0, rx: 4.3, rz: 3.3, seed };
+  const home: Island = { x: -0.4, z: 0, rx: 5.4, rz: 3.9, seed };
   const topics: Island[] = [];
   const stones: Point[][] = [];
   const signs: Point[] = [];
   // The path leaves the landmark's islet at its right side, so the landmark stays in view.
   const path: Point[] = [
-    { x: 1.2, z: 1.7 },
-    { x: 2.6, z: 0.2 },
+    { x: 2.5, z: 2.1 },
+    { x: 3.3, z: 0.1 },
   ];
   let back = home.z - home.rz;
   // Which way the next row of stones runs: the path entered from the right, so leftwards first.

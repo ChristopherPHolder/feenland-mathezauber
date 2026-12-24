@@ -20,11 +20,17 @@ import { type Climate, climateOf } from './climates';
 import { type Island, reach } from './island';
 import { TOP } from './heights';
 import { islandGeometry } from './island-mesh';
-import { animateLandmark, buildLandmark, buildTreasure, type Landmark } from './landmarks';
+import {
+  animateLandmark,
+  buildLandmark,
+  buildTreasure,
+  type Clearing,
+  type Landmark,
+} from './landmarks';
 import type { LevelScene, MapState, TrailScene, WorldScene } from './map-scene';
 import { FOV, type MapView, PITCH } from './map-view';
 import { Parts } from './parts';
-import { addPlant, PLANT_HEIGHT } from './plants';
+import { addPlant, plantHeight } from './plants';
 import { Water } from './water';
 import { boundsOf } from './world-layout';
 
@@ -37,16 +43,12 @@ const HERO_X = -2.55;
 const HERO_Z = 1.75;
 /** A landmark stands a little back, so its name has room in front. */
 const LANDMARK_Z = -0.45;
+/** On a level map the landmark leaves room for the path at its right. */
+const HOME_X = -1;
+const HOME_SCALE = 0.9;
 const STONE = '#fffaf0';
 const STONE_SIDE = '#d9cdb4';
 const GOLD = '#ffcb3d';
-
-/** Ground no plant may take: a circle, or where a tall plant would hide what is behind it. */
-interface Clearing {
-  readonly x: number;
-  readonly z: number;
-  readonly r: number;
-}
 
 interface Built {
   readonly root: Group;
@@ -208,10 +210,8 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
       const stand = new Vector3(island.x + HERO_X, TOP, island.z + HERO_Z);
       stands.push(stand);
       root.add(
-        this.plants(kit, `w-${id}`, island, climate, 13, [
-          { x: island.x, z: island.z + LANDMARK_Z, r: 2.35 },
-          { x: island.x - 1.1, z: island.z + 0.4, r: 1.6 },
-          { x: island.x + 1.1, z: island.z + 0.4, r: 1.6 },
+        this.plants(kit, `w-${id}`, island, climate, 11, [
+          ...standsOn(landmark),
           { x: stand.x, z: stand.z, r: 0.95 },
           { x: island.x, z: island.z + 2.2, r: 1.5 },
         ]),
@@ -287,7 +287,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
         cloud.position.set(
           bounds.minX - 17 + x,
           5.5,
-          index % 2 ? bounds.minZ - 7.5 : bounds.maxZ + 8,
+          index % 2 ? bounds.minZ - 7.5 : bounds.maxZ + 10.5,
         );
       });
     };
@@ -305,8 +305,8 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     for (const island of islands) root.add(this.ground(kit, island, climate, owned));
 
     const landmark = buildLandmark(kit, id);
-    landmark.root.position.set(layout.home.x - 0.9, TOP, layout.home.z - 0.4);
-    landmark.root.scale.setScalar(0.92);
+    landmark.root.position.set(layout.home.x + HOME_X, TOP, layout.home.z + LANDMARK_Z);
+    landmark.root.scale.setScalar(HOME_SCALE);
     const won = scene.stars.length > 0 && scene.stars.every((stars) => stars === 3);
     const prize = buildTreasure(kit, won);
     prize.root.position.set(layout.end.x, TOP, layout.end.z - 0.3);
@@ -341,7 +341,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
         ),
         ...paved,
       ];
-      if (index === 0) clearings.push({ x: layout.home.x - 0.9, z: layout.home.z - 0.4, r: 2.4 });
+      if (index === 0) clearings.push(...standsOn(landmark));
       if (index === islands.length - 1)
         clearings.push({ x: layout.end.x, z: layout.end.z - 0.3, r: 1.9 });
       root.add(this.plants(kit, `l-${index}`, island, climate, 12, clearings));
@@ -385,9 +385,9 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
     ids.forEach((id, index) => {
       const island = islands[index]!;
       root.add(
-        this.plants(kit, `t-${index}`, island, climateOf(id), 11, [
-          { x: island.x, z: island.z + LANDMARK_Z, r: 2.35 },
-          { x: island.x, z: island.z + 1.4, r: 2.2 },
+        this.plants(kit, `t-${index}`, island, climateOf(id), 9, [
+          ...standsOn(landmarks[index]!),
+          { x: island.x, z: island.z + 2.2, r: 1.5 },
           ...paved,
         ]),
       );
@@ -437,7 +437,7 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
         const x = island.x + Math.cos(angle) * share * island.rx;
         const z = island.z + Math.sin(angle) * share * island.rz;
         const size = 0.85 + random() * 0.4;
-        const high = PLANT_HEIGHT[plant] * size;
+        const high = plantHeight(plant) * size;
         const foot = high > 1 ? 0.55 : 0.4;
         const blocked =
           reach(island, x, z) > 0.88 ||
@@ -631,6 +631,23 @@ export class MapWorld extends Stage implements StateWorld<MapState> {
       this.height,
     );
   }
+}
+
+/** The middle of a scene stays open, painted ground and all, so nothing stands before its people. */
+const STAGE: readonly Clearing[] = [
+  { x: 0, z: 0, r: 2.3 },
+  { x: -1.2, z: 0.6, r: 1.6 },
+  { x: 1.2, z: 0.6, r: 1.6 },
+];
+
+/** The ground a landmark takes up where it stands on the map. */
+function standsOn({ root, footprint }: Landmark): Clearing[] {
+  const { position, scale } = root;
+  return [...STAGE, ...footprint].map(({ x, z, r }) => ({
+    x: position.x + x * scale.x,
+    z: position.z + z * scale.z,
+    r: r * scale.x,
+  }));
 }
 
 /** The shorter way round to an angle. */

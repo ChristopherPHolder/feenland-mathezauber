@@ -94,6 +94,8 @@ const SKIES: Record<StoryScene['sky'], Sky> = {
 };
 const ISLAND: Island = { x: 0, z: 0, rx: 5.4, rz: 4.2, seed: 41 };
 const HERO = new Vector3(-2.75, TOP, 2.05);
+/** The place's own scene, a little right of the hero. */
+const LANDMARK = { x: 0.6, z: -0.35, scale: 1.12 };
 const LIGHT_COLOURS = ['#fff2a8', '#ffd9f0', '#bff4ff', '#d8ffc2', '#ffe0b8', '#e4d4ff', '#ffffff'];
 
 /** A round, soft patch of light, white in the middle. */
@@ -254,8 +256,8 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
 
     if (!sea) {
       this.landmark = buildLandmark(kit, scene.place);
-      this.landmark.root.position.set(0.7, TOP, -0.4);
-      this.landmark.root.scale.setScalar(1.3);
+      this.landmark.root.position.set(LANDMARK.x, TOP, LANDMARK.z);
+      this.landmark.root.scale.setScalar(LANDMARK.scale);
       root.add(this.landmark.root);
     }
     // Greenery frames the picture at the sides and behind.
@@ -273,11 +275,23 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
             [-0.6, -3.2],
             [2.2, 3.1],
           ];
-      spots.forEach(([x, z], index) => {
-        const plant = climate.plants[index % climate.plants.length]!;
+      const taken = this.landmark?.footprint ?? [];
+      const free = ([x, z]: readonly number[]) =>
+        taken.every(
+          (spot) =>
+            Math.hypot(
+              LANDMARK.x + spot.x * LANDMARK.scale - x!,
+              LANDMARK.z + spot.z * LANDMARK.scale - z!,
+            ) >
+            spot.r * LANDMARK.scale + 0.45,
+        );
+      spots.filter(free).forEach(([x, z], index) => {
+        const plant = sea ? 'palm' : climate.plants[index % climate.plants.length]!;
         const small = z! > 1.8;
         addPlant(p, small ? 'flowers' : plant, x!, TOP, z!, small ? 1 : 1.25, random);
       });
+      // The place's own figures may leave no room at all; a merged group needs one part.
+      if (!p.group.children.length) p.ball(climate.earth, [0, 0, 0], 0.05);
       return p.group;
     });
     plants.castShadow = plants.receiveShadow = true;

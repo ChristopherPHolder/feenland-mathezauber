@@ -6,12 +6,15 @@ import { BEACH } from './water';
 
 const AROUND = 64;
 
+const drops = (angle: number) =>
+  Math.max(0, 0.5 + 0.5 * Math.sin(angle * 17) + 0.35 * Math.sin(angle * 7 + 1));
+
 /**
  * An island's body as one shape with its colours painted on: a softly rounded meadow with a
  * darker lip, a cliff, and a beach running into the water.
  */
 export function islandGeometry(island: Island, climate: Climate): BufferGeometry {
-  const { grass, lip, earth, sand } = climate;
+  const { grass, lip, earth, sand, drip } = climate;
   // [share of the edge, height, colour]; a colour that changes starts a new ring in place.
   const rings: readonly (readonly [number, number, string])[] = [
     [0, TOP + 0.03, grass],
@@ -38,7 +41,9 @@ export function islandGeometry(island: Island, climate: Climate): BufferGeometry
       const out = share * edge(island.seed, angle);
       const x = island.x + Math.cos(angle) * out * island.rx;
       const z = island.z + Math.sin(angle) * out * island.rz;
-      positions.push(x, height, z);
+      // Icing runs down the cliff in drops.
+      const run = drip && tint === lip && share > 0.95 && height < TOP - 0.2;
+      positions.push(x, run ? height - drip * drops(angle) : height, z);
       colour.set(tint);
       // Mottled ground, so a big meadow does not look like plastic.
       const shade = 1 + 0.045 * Math.sin(x * 1.9 + island.seed) * Math.sin(z * 2.3);

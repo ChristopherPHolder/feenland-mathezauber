@@ -1,5 +1,7 @@
-/** What grows on an island. */
-export type Plant =
+import type { Prop } from './props';
+
+/** What grows anywhere. */
+export type WildPlant =
   | 'oak'
   | 'palm'
   | 'pine'
@@ -15,6 +17,9 @@ export type Plant =
   | 'flowers'
   | 'cactus';
 
+/** What stands about on an island: a plant, or a prop from the game's own world. */
+export type Plant = WildPlant | Prop;
+
 /** The look of an island: its ground, its cliffs and what grows there. */
 export interface Climate {
   readonly grass: string;
@@ -26,135 +31,311 @@ export interface Climate {
   /** The water round the level map: at the shore, and out in the deep. */
   readonly shallow: string;
   readonly deep: string;
+  /** How far the lip runs down the cliff in drops, as icing does. */
+  readonly drip?: number;
 }
 
-const day = { shallow: '#a6f0e6', deep: '#2cb1d6' };
-const dusk = { shallow: '#8fa6ff', deep: '#3a4aa8' };
-
-const meadow: Climate = {
-  ...day,
+/** A game nobody has painted yet is a green meadow. */
+const MEADOW: Climate = {
   grass: '#86d45f',
   lip: '#5fb347',
   earth: '#b07d4f',
   sand: '#f5e3ad',
   path: '#f6dfa6',
+  shallow: '#a6f0e6',
+  deep: '#2cb1d6',
   plants: ['oak', 'oak', 'bush', 'flowers', 'flowers', 'rock'],
 };
-const jungle: Climate = {
-  ...meadow,
-  grass: '#68c456',
-  lip: '#419a42',
-  earth: '#94683f',
-  plants: ['palm', 'palm', 'bush', 'oak', 'flowers', 'rock'],
-};
-const beach: Climate = {
-  ...meadow,
-  grass: '#f3dc98',
-  lip: '#e0bf72',
-  earth: '#c99a5b',
-  path: '#fff3cf',
-  plants: ['palm', 'palm', 'cactus', 'rock', 'flowers', 'bush'],
-};
-const snow: Climate = {
-  ...day,
-  grass: '#f4f9ff',
-  lip: '#cfe0f3',
-  earth: '#8d9bb5',
-  sand: '#dcebf7',
-  path: '#d3dff0',
-  plants: ['snowPine', 'snowPine', 'snowPine', 'rock', 'crystal'],
-  shallow: '#c4f2fa',
-  deep: '#4aa5d8',
-};
-const night: Climate = {
-  ...dusk,
-  grass: '#6b63c9',
-  lip: '#4d45a3',
-  earth: '#4a3f7d',
-  sand: '#a79ff0',
-  path: '#b9b2f7',
-  plants: ['glowMushroom', 'crystal', 'pine', 'glowMushroom', 'flowers', 'rock'],
-};
-const swamp: Climate = {
-  ...meadow,
-  grass: '#9a83d6',
-  lip: '#7460b4',
-  earth: '#5f4a80',
-  sand: '#cdbdf0',
-  path: '#e0d3fb',
-  plants: ['mushroom', 'glowMushroom', 'crystal', 'pine', 'bush', 'rock'],
-  shallow: '#bff0d5',
-  deep: '#3f9fb4',
-};
-const autumn: Climate = {
-  ...meadow,
-  grass: '#c3c752',
-  lip: '#9ca23c',
-  earth: '#94623c',
-  plants: ['autumn', 'autumn', 'pine', 'bush', 'mushroom', 'rock'],
-};
-const candy: Climate = {
-  ...meadow,
-  grass: '#ffc4dc',
-  lip: '#f28fb8',
-  earth: '#b5744a',
-  sand: '#fff0dc',
-  path: '#fff4e2',
-  plants: ['candy', 'candy', 'blossom', 'candy', 'flowers'],
-};
-const stone: Climate = {
-  ...meadow,
-  grass: '#b9c98c',
-  lip: '#93a569',
-  earth: '#8b8577',
-  sand: '#e2dbc4',
-  path: '#ece4cc',
-  plants: ['rock', 'pine', 'rock', 'bush', 'oak'],
-};
-const volcano: Climate = {
-  ...meadow,
-  grass: '#e08a5a',
-  lip: '#b7603c',
-  earth: '#6d4238',
-  sand: '#f0c08c',
-  path: '#ffd9a4',
-  plants: ['rock', 'cactus', 'rock', 'crystal', 'bush'],
-};
-const blossom: Climate = {
-  ...meadow,
-  grass: '#a5dd7a',
-  lip: '#77ba58',
-  plants: ['blossom', 'blossom', 'flowers', 'flowers', 'bush'],
-};
 
+/** Every place has a ground of its own, taken from its game's own scenery. */
 const CLIMATES: Readonly<Record<string, Climate>> = {
-  'friends-of-ten': meadow,
-  'compare-crocodile': jungle,
-  'mushroom-drums': autumn,
-  fireworks: night,
-  meadow,
-  'number-walls': stone,
-  'unicorn-race': blossom,
-  'treasure-lock': jungle,
-  potions: swamp,
-  bakery: candy,
-  'star-catcher': night,
-  gondola: snow,
-  picnic: blossom,
-  scales: stone,
-  'beaver-bridge': autumn,
-  'pattern-weaver': autumn,
-  'story-theatre': blossom,
-  market: beach,
-  'clock-tower': snow,
-  'dragon-duel': volcano,
-  'gem-mine': stone,
-  'hundred-garden': night,
-  'glass-workshop': beach,
-  'pack-my-suitcase': beach,
-  book: meadow,
-  dragons: volcano,
+  /** The castle on its green hill. */
+  'friends-of-ten': {
+    grass: '#7fd05c',
+    lip: '#57ab42',
+    earth: '#a9794d',
+    sand: '#f5e3ad',
+    path: '#f1ddb0',
+    shallow: '#a6f0e6',
+    deep: '#2cb1d6',
+    plants: ['roundTree', 'pennant', 'roundTree', 'tulip', 'bush', 'flowers'],
+  },
+  /** The jungle round the pond. */
+  'compare-crocodile': {
+    grass: '#4fb562',
+    lip: '#2f8a4a',
+    earth: '#86623c',
+    sand: '#efe0a0',
+    path: '#f0dfa2',
+    shallow: '#a4f0d2',
+    deep: '#25a7b8',
+    plants: ['palm', 'reeds', 'palm', 'bush', 'reeds', 'flowers'],
+  },
+  /** A violet forest at night. */
+  'mushroom-drums': {
+    grass: '#5a53a8',
+    lip: '#3f3984',
+    earth: '#3d3169',
+    sand: '#9c92e6',
+    path: '#a79df2',
+    shallow: '#8fa6ff',
+    deep: '#34418f',
+    plants: ['drumStool', 'pine', 'note', 'drumStool', 'glowMushroom'],
+  },
+  /** The dark hill by the lake. */
+  fireworks: {
+    grass: '#3f6a72',
+    lip: '#2c4f58',
+    earth: '#3a3a5e',
+    sand: '#8d94c4',
+    path: '#a9b2dc',
+    shallow: '#7f93f0',
+    deep: '#2c3a86',
+    plants: ['rocket', 'lantern', 'pine', 'rocket', 'bush'],
+  },
+  /** A flower meadow in the sun. */
+  meadow: {
+    grass: '#a2df5e',
+    lip: '#78bd42',
+    earth: '#b07d4f',
+    sand: '#f8e9b8',
+    path: '#f6e4b0',
+    shallow: '#b4f3e0',
+    deep: '#35b6d2',
+    plants: ['tulip', 'flowers', 'tulip', 'roundTree', 'flowers', 'bush'],
+  },
+  /** The building site of the towers. */
+  'number-walls': {
+    grass: '#d9b98c',
+    lip: '#b8925f',
+    earth: '#8f6a4a',
+    sand: '#ecdcb8',
+    path: '#f3e6c8',
+    shallow: '#b2ecea',
+    deep: '#3aa6cc',
+    plants: ['bricks', 'roadCone', 'bricks', 'pine', 'crate'],
+  },
+  /** A pink racecourse. */
+  'unicorn-race': {
+    grass: '#b5e3a0',
+    lip: '#e58fbd',
+    earth: '#b27a92',
+    sand: '#ffe6f1',
+    path: '#ffe3ef',
+    shallow: '#ffd9f0',
+    deep: '#7fb4ea',
+    plants: ['blossom', 'pennant', 'blossom', 'cloud', 'tulip'],
+  },
+  /** A crystal cave. */
+  'treasure-lock': {
+    grass: '#7a6a9e',
+    lip: '#5a4b7d',
+    earth: '#443a62',
+    sand: '#b9a8d8',
+    path: '#cdbff0',
+    shallow: '#a6d8f0',
+    deep: '#3a6fb0',
+    plants: ['caveRock', 'crystal', 'torch', 'gems', 'caveRock'],
+  },
+  /** A witch's swamp. */
+  potions: {
+    grass: '#7f9a5a',
+    lip: '#5f7a45',
+    earth: '#544a6b',
+    sand: '#c3c79a',
+    path: '#d8d2ee',
+    shallow: '#c6f08f',
+    deep: '#4c9a7e',
+    plants: ['mushroom', 'bottle', 'caveRock', 'mushroom', 'reeds'],
+  },
+  /** Icing over biscuit. */
+  bakery: {
+    grass: '#ffd3e4',
+    lip: '#fff6f0',
+    earth: '#c98a52',
+    sand: '#f3cf9b',
+    path: '#fff4e2',
+    shallow: '#fff0f6',
+    deep: '#f5a6c6',
+    plants: ['cupcake', 'candyCane', 'donut', 'candy', 'cupcake'],
+    drip: 0.34,
+  },
+  /** The night sky's own island. */
+  'star-catcher': {
+    grass: '#414b9e',
+    lip: '#6a78dc',
+    earth: '#2f3474',
+    sand: '#8e9cf0',
+    path: '#aab6ff',
+    shallow: '#8a9cff',
+    deep: '#232c6e',
+    plants: ['starPost', 'cloud', 'starPost', 'crystal', 'cloud'],
+  },
+  /** A snowy mountain. */
+  gondola: {
+    grass: '#f6faff',
+    lip: '#d3e2f4',
+    earth: '#8d9bb5',
+    sand: '#dcebf7',
+    path: '#d3dff0',
+    shallow: '#c4f2fa',
+    deep: '#4aa5d8',
+    plants: ['snowPine', 'snowPine', 'rock', 'snowPine', 'crystal'],
+  },
+  /** A picnic lawn under apple trees. */
+  picnic: {
+    grass: '#93d873',
+    lip: '#e9f6cf',
+    earth: '#a9794d',
+    sand: '#f7ecc4',
+    path: '#fbeecb',
+    shallow: '#b9f0dc',
+    deep: '#3cb8c8',
+    plants: ['appleTree', 'basket', 'flowers', 'appleTree', 'bush'],
+  },
+  /** The cook's vegetable garden. */
+  scales: {
+    grass: '#b98d5b',
+    lip: '#7fae4c',
+    earth: '#7d5836',
+    sand: '#ecd9a4',
+    path: '#f0dcae',
+    shallow: '#b5eadb',
+    deep: '#3aa9bd',
+    plants: ['cabbage', 'pumpkin', 'melon', 'basket', 'bush'],
+  },
+  /** A wood by the river. */
+  'beaver-bridge': {
+    grass: '#7ab35a',
+    lip: '#5a8f40',
+    earth: '#80583a',
+    sand: '#e6d6a0',
+    path: '#ecdcae',
+    shallow: '#a5e6ee',
+    deep: '#2b94c4',
+    plants: ['stump', 'pine', 'logs', 'pine', 'reeds'],
+  },
+  /** An autumn festival. */
+  'pattern-weaver': {
+    grass: '#dcb84a',
+    lip: '#bb9130',
+    earth: '#94623c',
+    sand: '#f6e3a8',
+    path: '#fff0c2',
+    shallow: '#f6dca0',
+    deep: '#d08a4c',
+    plants: ['autumn', 'tent', 'beads', 'yarn', 'autumn'],
+  },
+  /** A harbour square. */
+  market: {
+    grass: '#efd6a4',
+    lip: '#d5ad6c',
+    earth: '#b8854f',
+    sand: '#fae9bd',
+    path: '#fff3cf',
+    shallow: '#aef2ec',
+    deep: '#1fa6d4',
+    plants: ['crate', 'palm', 'coins', 'basket', 'palm'],
+  },
+  /** An old village at dusk. */
+  'clock-tower': {
+    grass: '#c9a9a0',
+    lip: '#a17f80',
+    earth: '#7a5f6e',
+    sand: '#ead0bd',
+    path: '#f2dfd0',
+    shallow: '#ffd2b0',
+    deep: '#c9788a',
+    plants: ['lamp', 'house', 'roundTree', 'lamp', 'bush'],
+  },
+  /** A duelling ground in the wood. */
+  'dragon-duel': {
+    grass: '#5f8a4e',
+    lip: '#46693a',
+    earth: '#6d4a35',
+    sand: '#d8c08c',
+    path: '#ead6a4',
+    shallow: '#9fd9c4',
+    deep: '#2f7f8c',
+    plants: ['roundTree', 'torch', 'pine', 'caveRock', 'roundTree'],
+  },
+  /** A grey mountain. */
+  'gem-mine': {
+    grass: '#a39c8c',
+    lip: '#7f786a',
+    earth: '#665c55',
+    sand: '#cfc6b2',
+    path: '#ded5c0',
+    shallow: '#a9dfe6',
+    deep: '#3d8fb4',
+    plants: ['caveRock', 'gems', 'rock', 'gems', 'lamp'],
+  },
+  /** A moonlit garden. */
+  'hundred-garden': {
+    grass: '#2f6f74',
+    lip: '#23555e',
+    earth: '#2f3a5e',
+    sand: '#8fb4c4',
+    path: '#bcd6e6',
+    shallow: '#7fc4e6',
+    deep: '#1f3f7c',
+    plants: ['lantern', 'blossom', 'lantern', 'glowMushroom', 'bush'],
+  },
+  /** A floor of coloured light. */
+  'glass-workshop': {
+    grass: '#e9d5f2',
+    lip: '#c7a2dc',
+    earth: '#a587b8',
+    sand: '#f7ecfb',
+    path: '#fff3dc',
+    shallow: '#d7f0ff',
+    deep: '#8f9ce6',
+    plants: ['glassTree', 'glassTree', 'crystal', 'flowers', 'glassTree'],
+  },
+  /** A holiday beach. */
+  'pack-my-suitcase': {
+    grass: '#f7e3a6',
+    lip: '#e6c67a',
+    earth: '#d3a562',
+    sand: '#fdf0c6',
+    path: '#fff7da',
+    shallow: '#b6f7ee',
+    deep: '#19b5dc',
+    plants: ['parasol', 'palm', 'luggage', 'palm', 'parasol'],
+  },
+  /** A theatre in the park. */
+  'story-theatre': {
+    grass: '#86c89a',
+    lip: '#c93a55',
+    earth: '#8a5a4a',
+    sand: '#f7e6cf',
+    path: '#f7dcc0',
+    shallow: '#ffd9d2',
+    deep: '#c4587a',
+    plants: ['mask', 'blossom', 'lamp', 'mask', 'tulip'],
+  },
+  /** A page from an exercise book. */
+  book: {
+    grass: '#fbfaf2',
+    lip: '#f0483e',
+    earth: '#d9d2bd',
+    sand: '#e8eefa',
+    path: '#ffe9a8',
+    shallow: '#d6ecff',
+    deep: '#6ea8ea',
+    plants: ['crayon', 'blocks', 'crayon', 'apple', 'crayon'],
+  },
+  /** The dragons' lilac hills. */
+  dragons: {
+    grass: '#b79be0',
+    lip: '#9276c4',
+    earth: '#7c5f92',
+    sand: '#e4d3f5',
+    path: '#f1e4fb',
+    shallow: '#ffd0dc',
+    deep: '#e07f8c',
+    plants: ['lilacRock', 'egg', 'lilacRock', 'crystal', 'egg'],
+  },
 };
 
-/** A game without a climate of its own is a green meadow. */
-export const climateOf = (id: string): Climate => CLIMATES[id] ?? meadow;
+export const climateOf = (id: string): Climate => CLIMATES[id] ?? MEADOW;
