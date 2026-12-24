@@ -24,6 +24,7 @@ import {
   type Gender,
   type GroupKind,
 } from '../../app/core/accounts/accounts-api';
+import { MAX_PICKS, PICK_LEVEL } from '../../app/core/accounts/practice-picks';
 import { badRequest, isObject } from './http';
 import { isPattern, type Pattern } from './patterns';
 import { isUsername } from './usernames';
@@ -342,7 +343,7 @@ export interface PlayEvent {
 }
 
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const LEVEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
+const LEVEL_ID = PICK_LEVEL;
 /** Rounds before this cannot come from the app. */
 const EARLIEST_ROUND = Date.UTC(2025, 0, 1);
 
@@ -386,6 +387,29 @@ export function parsePlayEvents(body: Record<string, unknown>, now: number): Pla
       stars: count(event['stars'], 3, 'invalid_stars'),
     };
   });
+}
+
+/**
+ * `{ kids: { <kid id>: [<level id>, …] } }`: the levels to practise this week, per kid. A level
+ * named twice counts once; the app knows which levels exist.
+ */
+export function parsePracticeChange(body: Record<string, unknown>): Map<string, string[]> {
+  const { kids } = body;
+  if (!isObject(kids)) throw badRequest('invalid_kids');
+  const entries = Object.entries(kids);
+  if (entries.length < 1) throw badRequest('invalid_kids');
+  return new Map(
+    entries.map(([id, levels]) => {
+      if (!isUuid(id)) throw badRequest('invalid_id');
+      if (!Array.isArray(levels)) throw badRequest('invalid_levels');
+      const unique = [...new Set(levels as unknown[])].map((level) => {
+        if (typeof level !== 'string' || !LEVEL_ID.test(level)) throw badRequest('invalid_level');
+        return level;
+      });
+      if (unique.length > MAX_PICKS) throw badRequest('too_many_levels');
+      return [id, unique];
+    }),
+  );
 }
 
 /** Best stars per level (1–3) from a synced progress save; anything else in it is dropped. */

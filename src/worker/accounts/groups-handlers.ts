@@ -1,5 +1,6 @@
 import type { GrownUp } from './auth';
 import { param, type Context } from './context';
+import { requireGroup } from './group-access';
 import {
   acceptInvite,
   createDevice,
@@ -41,12 +42,6 @@ function groupSummary(group: GroupRow & { role: GroupRole }, kids: readonly Play
     createdAt: iso(group.created_at),
     kids: kids.map(toKid),
   };
-}
-
-async function requireGroup(context: Context, user: GrownUp) {
-  const group = await groupOfUser(context.db, param(context, 0), user.id);
-  if (!group) throw notFound();
-  return group;
 }
 
 export async function listGroups(context: Context, user: GrownUp) {

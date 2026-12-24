@@ -1,0 +1,172 @@
+<h1>{{ p('title') }}</h1>
+<p class="lead">{{ p('lead', { n: total }) }}</p>
+
+@if (practice.error(); as error) {
+  <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
+} @else if (!practice.hasValue()) {
+  <p class="loading" role="status">{{ t('loading') }}</p>
+} @else if (kids().length === 0) {
+  <p class="note">{{ p('noKids') }}</p>
+} @else {
+  @if (kids().length > 1) {
+    <fieldset class="who">
+      <legend>{{ p('forWhom') }}</legend>
+      <label>
+        <input type="radio" name="who" [checked]="who() === ''" (change)="who.set('')" />
+        <span>{{ p('everyone') }}</span>
+      </label>
+      @for (kid of kids(); track kid.id) {
+        <label>
+          <input type="radio" name="who" [checked]="who() === kid.id" (change)="who.set(kid.id)" />
+          <span>{{ kid.name }}</span>
+        </label>
+      }
+      @if (who() === '') {
+        <p class="help">{{ p('everyoneHelp') }}</p>
+      }
+    </fieldset>
+  }
+
+  <section class="panel chosen" aria-labelledby="chosen-title">
+    <h2 id="chosen-title">{{ p('picked', { n: selected().length, total }) }}</h2>
+    @if (selected().length) {
+      <ul>
+        @for (level of selected(); track level) {
+          <li>
+            <ui-emblem
+              [id]="found(level)?.chapter?.id ?? ''"
+              [fallback]="found(level)?.chapter?.emblem ?? ''"
+            />
+            <span class="name"
+              ><strong>{{ levelName(level) }}</strong
+              ><small>{{ gameName(level) }}</small></span
+            >
+            <button
+              type="button"
+              class="drop"
+              [attr.aria-label]="p('drop', { level: levelName(level) })"
+              (click)="toggle(level)"
+            >
+              <ui-icon kind="minus" />
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>{{ p('pickedNone') }}</p>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="levels-title">
+    <h2 id="levels-title">{{ p('levels') }}</h2>
+    <div class="field">
+      <label for="pick-source">{{ p('where') }}</label>
+      <select id="pick-source" (change)="sourceId.set(value($event))">
+        @if (bookSources.length) {
+          <optgroup [label]="p('book')">
+            @for (source of bookSources; track source.id) {
+              <option [value]="source.id" [selected]="source.id === sourceId()">
+                {{ bookChapter(source.bookChapter!) }}
+              </option>
+            }
+          </optgroup>
+        }
+        <optgroup [label]="p('games')">
+          @for (source of gameSources; track source.id) {
+            <option [value]="source.id" [selected]="source.id === sourceId()">
+              {{ i.t(source.chapter.title) }}
+            </option>
+          }
+        </optgroup>
+      </select>
+    </div>
+    @if (source(); as source) {
+      <ul class="levels">
+        @for (entry of source.levels; track entry.level.id) {
+          <li>
+            <label [class.is-off]="full() && !selected().includes(entry.level.id)">
+              <input
+                type="checkbox"
+                [checked]="selected().includes(entry.level.id)"
+                [disabled]="full() && !selected().includes(entry.level.id)"
+                (change)="toggle(entry.level.id)"
+              />
+              <span class="name"
+                ><strong>{{ i.t(entry.level.title) }}</strong
+                ><small>
+                  @if (entry.pages) {
+                    {{ i.t('bookPages', { pages: entry.pages }) }}
+                    @if (entry.chapter !== source.chapter) {
+                      · {{ i.t(entry.chapter.title) }}
+                    }
+                  } @else if (!entry.level.practice) {
+                    {{ i.t(entry.level.description) }}
+                  }
+                  @if (example(entry.level); as sum) {
+                    <span class="example">{{ sum }}</span>
+                  }
+                </small></span
+              >
+            </label>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <div class="save-bar">
+    @if (failure(); as failure) {
+      <p class="alert" role="alert">{{ t(failure) }}</p>
+    }
+    <button
+      type="button"
+      class="button primary small"
+      [attr.aria-disabled]="busy() || !dirty() ? 'true' : null"
+      (click)="save()"
+    >
+      {{ p(busy() ? 'saving' : 'save') }}
+    </button>
+    <strong aria-hidden="true">{{ p('picked', { n: selected().length, total }) }}</strong>
+    <span role="status">{{ saved() && !dirty() ? p('saved') : full() ? p('full') : '' }}</span>
+  </div>
+
+  <section class="panel" aria-labelledby="played-title">
+    <h2 id="played-title">{{ p('whoPlayed') }}</h2>
+    @if (anyPicked()) {
+      <p class="help">{{ p('whoPlayedHelp') }}</p>
+      <ul class="kids">
+        @for (kid of kids(); track kid.id) {
+          @if (kid.picks.length) {
+            <li>
+              <h3>{{ kid.name }}</h3>
+              <ul>
+                @for (pick of kid.picks; track pick.level) {
+                  <li [class.is-played]="pick.played">
+                    <span class="mark" aria-hidden="true">
+                      @if (pick.played) {
+                        <ui-icon kind="check" />
+                      }
+                    </span>
+                    <span class="name"
+                      ><strong>{{ levelName(pick.level) }}</strong
+                      ><small
+                        >{{ gameName(pick.level) }} ·
+                        {{
+                          pick.played
+                            ? p('played')
+                            : p('waiting') + ', ' + p('until', { date: date(pick.until) })
+                        }}</small
+                      ></span
+                    >
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        }
+      </ul>
+    } @else {
+      <p>{{ p('nobody') }}</p>
+    }
+  </section>
+}

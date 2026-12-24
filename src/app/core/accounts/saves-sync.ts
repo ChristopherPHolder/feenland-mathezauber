@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Service } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { Players } from '../players/players';
 import { SaveWrites } from '../save-writes';
 import {
@@ -46,6 +46,7 @@ export class SavesSync {
   private running?: Promise<FlushResult>;
   private again = false;
   private started = false;
+  private readonly pulls = signal(0);
 
   /** Starts watching saves. The app calls it once, at startup. */
   start() {
@@ -109,7 +110,22 @@ export class SavesSync {
       return false;
     }
     const { docs, rev } = result.value;
-    return !!updateAccount(this.local(), playerId, (current) => stashPull(current, docs, rev));
+    const kept = updateAccount(this.local(), playerId, (current) => stashPull(current, docs, rev));
+    if (docs.length) this.pulls.update((count) => count + 1);
+    return !!kept;
+  }
+
+  /**
+   * A save of the playing player that arrived in this visit and waits for the next start, or
+   * undefined. Only for saves the app never writes itself, such as a grown-up's picks. A signal
+   * read: it changes when a pull brings something.
+   */
+  arrived(key: string): string | null | undefined {
+    this.pulls();
+    const id = this.linkedId();
+    return id
+      ? readAccount(this.local(), id)?.inbox.find((doc) => doc.key === key)?.value
+      : undefined;
   }
 
   private async send(keepalive: boolean): Promise<FlushResult> {

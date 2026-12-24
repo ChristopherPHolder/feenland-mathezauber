@@ -46,6 +46,9 @@ type Failure = ReturnType<typeof errorMessage>;
           <a class="button secondary small" [routerLink]="['/account/groups', group.id, 'overview']"
             ><ui-icon kind="star" />{{ t('progress') }}</a
           >
+          <a class="button secondary small" [routerLink]="['/account/groups', group.id, 'practice']"
+            ><ui-icon kind="book" />{{ t('practiseThisWeek') }}</a
+          >
         }
       </div>
       @if (failure(); as failure) {

@@ -164,19 +164,21 @@ once the app has its own domain and an email sender; the rest of the API does no
 
 ### Groups
 
-| Method and path                       | Body              | Response                                                                                     |
-| ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
-| `GET /api/groups`                     |                   | `{ groups: [{ id, kind, name, role, createdAt, kids: Kid[] }] }`                             |
-| `POST /api/groups`                    | `{ kind, name }`  | 201 group (as above, `role: "owner"`, `kids: []`)                                            |
-| `GET /api/groups/:id`                 |                   | group + `owners: [{ name, role }]` + `devices: [{ id, label, createdAt, lastUsedAt }]`       |
-| `PATCH /api/groups/:id`               | `{ name }`        | group                                                                                        |
-| `DELETE /api/groups/:id`              |                   | 204. Owner only (403 `owner_only`). Deletes the kids in no other group, with all their data. |
-| `POST /api/groups/:id/kids`           | `{ kids: [...] }` | 201 `{ kids: [{ ...Kid, pattern: [a, b, c, d] }] }`                                          |
-| `POST /api/groups/:id/invites`        |                   | `{ code, expiresAt }` (7 days, single use)                                                   |
-| `POST /api/invites/:code`             |                   | the group, now with `role: "co-owner"`; 404 `invite_not_found`                               |
-| `POST /api/groups/:id/device`         | `{ label? }`      | `{ id, deviceToken, group: { id, name } }`                                                   |
-| `DELETE /api/devices/:id`             |                   | 204                                                                                          |
-| `GET /api/groups/:id/overview?days=7` |                   | see below                                                                                    |
+| Method and path                       | Body                                   | Response                                                                                     |
+| ------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/groups`                     |                                        | `{ groups: [{ id, kind, name, role, createdAt, kids: Kid[] }] }`                             |
+| `POST /api/groups`                    | `{ kind, name }`                       | 201 group (as above, `role: "owner"`, `kids: []`)                                            |
+| `GET /api/groups/:id`                 |                                        | group + `owners: [{ name, role }]` + `devices: [{ id, label, createdAt, lastUsedAt }]`       |
+| `PATCH /api/groups/:id`               | `{ name }`                             | group                                                                                        |
+| `DELETE /api/groups/:id`              |                                        | 204. Owner only (403 `owner_only`). Deletes the kids in no other group, with all their data. |
+| `POST /api/groups/:id/kids`           | `{ kids: [...] }`                      | 201 `{ kids: [{ ...Kid, pattern: [a, b, c, d] }] }`                                          |
+| `POST /api/groups/:id/invites`        |                                        | `{ code, expiresAt }` (7 days, single use)                                                   |
+| `POST /api/invites/:code`             |                                        | the group, now with `role: "co-owner"`; 404 `invite_not_found`                               |
+| `POST /api/groups/:id/device`         | `{ label? }`                           | `{ id, deviceToken, group: { id, name } }`                                                   |
+| `DELETE /api/devices/:id`             |                                        | 204                                                                                          |
+| `GET /api/groups/:id/overview?days=7` |                                        | see below                                                                                    |
+| `GET /api/groups/:id/practice`        |                                        | `{ kids: [{ id, name, picks: [{ level, until, played }] }] }`, see below                     |
+| `PUT /api/groups/:id/practice`        | `{ kids: { <kid id>: [<level id>] } }` | the same; up to 6 levels per kid, a kid not named keeps theirs                               |
 
 Owners and co-owners may do everything except delete the group. Adding kids takes 1–40 per
 call (a pasted class list):
@@ -193,6 +195,14 @@ POST /api/groups/:id/kids
 `id` is optional. A UUID that is not in use becomes the player's id, so a guest from a device
 keeps its background id and its saves upload under it. An id in use is
 `409 { "error": "id_taken", "id": "…" }` and nothing is created.
+
+**Practise this week** (issue #637). A grown-up's picks are one of the child's synced saves,
+`feenland.picks.v1` (`{ version: 1, picks: [{ level, by: <group id>, at: <ms> }] }`,
+`src/app/core/accounts/practice-picks.ts`). The Worker writes it (`practice-handlers.ts`), so
+picks need no table of their own, reach every device with the next pull and are part of the
+export; the app only reads it. Each group sees and changes its own picks only. A pick ends seven
+days after it was made, and one that stays when the list changes keeps its day. `played` means a
+round of that level in the play history since then.
 
 The overview counts only the group's **children** (a grown-up's own player is never in a group):
 
@@ -315,19 +325,20 @@ share one route shell (`account-routes.ts`, `account-route.ts`); their code load
 its `@defer` block, and `data.account` names the page. The player guard lets `/account*` open
 with nobody playing, and the app header hides the game nav there, as on the start screens.
 
-| Route                                  | Page                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| `/account/sign-up`, `/account/sign-in` | Email and password (8–128 characters), Signal Forms, autofill hints      |
-| `/account`                             | Families and classrooms, join by invite code, own player, delete account |
-| `/account/new?kind=family\|classroom`  | Make a group, then on to adding kids                                     |
-| `/account/keep`                        | Keep guests' progress: pick guests and a group (or make one), see cards  |
-| `/account/invite/:code`                | Accept a co-owner invite (the link the group page shows)                 |
-| `/account/groups/:group`               | Kids, invite a co-owner, classroom devices, delete the group             |
-| `/account/groups/:group/add`           | One kid with optional details, or (classroom) a pasted list of names     |
-| `/account/groups/:group/kids/:kid`     | Change details, new pattern lock, pairing code, devices, export          |
-| `/account/groups/:group/cards`         | Printable login cards (`?new=<id>,<id>` for just the kids added)         |
-| `/account/groups/:group/overview`      | Progress table (7, 30 or 90 days), skill report and levels per kid       |
-| `/account/progress`                    | Skill report of the player on this device; needs no sign-in              |
+| Route                                      | Page                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------- |
+| `/account/sign-up`, `/account/sign-in`     | Email and password (8–128 characters), Signal Forms, autofill hints          |
+| `/account`                                 | Families and classrooms, join by invite code, own player, delete account     |
+| `/account/new?kind=family\|classroom`      | Make a group, then on to adding kids                                         |
+| `/account/keep`                            | Keep guests' progress: pick guests and a group (or make one), see cards      |
+| `/account/invite/:code`                    | Accept a co-owner invite (the link the group page shows)                     |
+| `/account/groups/:group`                   | Kids, invite a co-owner, classroom devices, delete the group                 |
+| `/account/groups/:group/add`               | One kid with optional details, or (classroom) a pasted list of names         |
+| `/account/groups/:group/kids/:kid`         | Change details, new pattern lock, pairing code, devices, export              |
+| `/account/groups/:group/cards`             | Printable login cards (`?new=<id>,<id>` for just the kids added)             |
+| `/account/groups/:group/overview`          | Progress table (7, 30 or 90 days), skill report and levels per kid           |
+| `/account/groups/:group/practice?kid=<id>` | Practise this week: pick levels for one kid or everyone, see who played them |
+| `/account/progress`                        | Skill report of the player on this device; needs no sign-in                  |
 
 Every other page (except `/account/progress`) shows the sign-in form in its place until a grown-up is signed in, then
 carries on.

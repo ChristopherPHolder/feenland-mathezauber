@@ -13,6 +13,7 @@ import { ApiError, checkSameOrigin, errorResponse, json } from './http';
 import * as kids from './kids-handlers';
 import * as me from './me-handlers';
 import * as players from './player-handlers';
+import * as practice from './practice-handlers';
 import { toRosterKid } from './rows';
 import { kidsOfGroups } from './groups-db';
 
@@ -60,6 +61,8 @@ export const ROUTES: readonly Route[] = [
   grownUp('POST', '/groups/:id/invites', groups.addInvite),
   grownUp('POST', '/groups/:id/device', groups.addDevice),
   grownUp('GET', '/groups/:id/overview', groups.overview),
+  grownUp('GET', '/groups/:id/practice', practice.getPractice),
+  grownUp('PUT', '/groups/:id/practice', practice.setPractice),
   grownUp('POST', '/invites/:id', groups.useInvite),
   grownUp('DELETE', '/devices/:id', groups.removeDevice),
   grownUp('PATCH', '/kids/:id', kids.updateKid),
