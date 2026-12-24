@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { glassPosition, glassLevels, glassStage, glassStages, isMastered } from './glass-levels';
 import {
   commissionStars,
   countChoices,
   createCommission,
   firingPoints,
-  glassPosition,
-  glassLevels,
-  glassStage,
-  glassStages,
-  isMastered,
   kilnSeconds,
   LINE_WINDOWS,
   parseGlassPace,
@@ -20,7 +16,7 @@ import {
   withEncore,
   MAX_ENCORES,
   Task,
-} from './glass-levels';
+} from './glass-tasks';
 import {
   FACE_TOWERS,
   FIRST_OUTLINES,
@@ -49,17 +45,23 @@ function seeded(seed: number) {
 }
 
 describe('glass levels', () => {
-  it('has thirteen levels with stable ids in four topics, building from views at eleven', () => {
+  it('has eighteen levels with stable ids in five topics, the master last', () => {
     expect(glassLevels.map((level) => level.id)).toEqual([
       ...Array.from({ length: 10 }, (_, i) => `glass-${i + 1}`),
       'glass-13',
       'glass-11',
+      'glass-14',
+      'glass-15',
+      'glass-16',
+      'glass-17',
+      'glass-18',
       'glass-12',
     ]);
-    expect(new Set(glassStages.map((stage) => stage.group)).size).toBe(4);
+    expect(new Set(glassStages.map((stage) => stage.group)).size).toBe(5);
     expect(glassStage('glass-12')?.masteryStars).toBe(3);
     expect(glassPosition(glassStage('glass-13')!)).toBe(11);
-    expect(glassStage('glass-14')).toBeUndefined();
+    expect(glassPosition(glassStage('glass-14')!)).toBe(13);
+    expect(glassStage('glass-19')).toBeUndefined();
     expect(glassStage('bakery-1')).toBeUndefined();
   });
 
@@ -87,6 +89,12 @@ describe('glass levels', () => {
       );
     expect(new Set(builds(10))).toEqual(new Set(['plan']));
     expect(new Set(builds(13))).toEqual(new Set(['views']));
+    expect(new Set(kinds(14))).toEqual(new Set(['sort']));
+    expect(new Set(kinds(15))).toEqual(new Set(['light']));
+    expect(new Set(kinds(16))).toEqual(new Set(['print']));
+    expect(new Set(kinds(17))).toEqual(new Set(['light']));
+    expect(new Set(kinds(18))).toEqual(new Set(['riddle']));
+    expect(kinds(12).some((kind) => ['light', 'print', 'riddle'].includes(kind))).toBe(true);
     expect(new Set(kinds(12)).size).toBeGreaterThanOrEqual(5);
     const lines = createCommission(glassStage('glass-4')!, seeded(5)).map((t) =>
       t.kind === 'mirror' ? t.window.line : null,

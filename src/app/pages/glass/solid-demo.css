@@ -1,0 +1,175 @@
+/* The film of a solids level: the game's own solids in a picture 320 by 200. */
+:host {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+svg:not(.hand) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+path {
+  fill: none;
+  stroke: #2f4a8a;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.back {
+  fill: #bfe0ff99;
+  stroke: none;
+}
+.front {
+  fill: #d3ecff99;
+}
+.curved {
+  fill: #a9d6fbb3;
+}
+.hidden {
+  stroke: #6d8fca;
+  stroke-width: 1.6;
+  stroke-dasharray: 4 5;
+}
+.lit {
+  fill: #ffc23dcc;
+}
+.dot {
+  fill: #ffc23d;
+  stroke: #7a4300;
+  stroke-width: 1.5;
+}
+text {
+  fill: #3a2200;
+  font: 700 15px var(--font-sans);
+}
+.paper {
+  fill: var(--cream);
+  stroke: #d8cbb0;
+}
+.print {
+  fill: #7a5cc4;
+  stroke: #4b3590;
+}
+.hand {
+  position: absolute;
+  width: 34px;
+  margin-left: -16px;
+  overflow: visible;
+  transition:
+    left 0.35s ease,
+    top 0.35s ease;
+}
+.hand path {
+  fill: var(--cream);
+  stroke: var(--ink);
+}
+.bench {
+  position: absolute;
+  top: 4%;
+  width: 30%;
+  transition:
+    transform 0.7s ease-in,
+    opacity 0.3s ease 0.6s;
+}
+.bench.gone {
+  transform: translate(calc(var(--side) * 78%), 78%) scale(0.35);
+  opacity: 0;
+}
+.crates,
+.row {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.crate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 46%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 3px solid #7d5328;
+  border-radius: 10px;
+  background: #f3d6a4;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.crate app-solid-icon {
+  flex: none;
+  width: 30px;
+}
+.row app-solid-icon {
+  width: 21%;
+  transition: opacity 0.4s ease;
+}
+.row .out {
+  opacity: 0.25;
+}
+.cloth {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 46px 46px 14px 14px;
+  background: #b04a8f;
+  color: #fff;
+  font-size: 40px;
+  font-weight: 700;
+  transition:
+    transform 0.7s ease,
+    opacity 0.7s ease;
+}
+.cloth.off {
+  transform: translate(120%, -60%) rotate(30deg);
+  opacity: 0;
+}
+.found {
+  position: absolute;
+  top: 2%;
+  width: 32%;
+}
+.numbers {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+.numbers span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 40px;
+  border: 3px solid #b9a6dc;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+.numbers .said {
+  border-color: #7a4300;
+  background: #ffc23d;
+}
+:host-context(.calm-motion) :is(.hand, .bench, .cloth, .row app-solid-icon) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand,
+  .bench,
+  .cloth,
+  .row app-solid-icon {
+    transition: none;
+  }
+}

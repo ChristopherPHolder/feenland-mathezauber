@@ -1,7 +1,9 @@
 import { Locale } from '../../core/messages';
 import { french } from '../../core/french';
+import { solidMessages } from './solid-messages';
 
 const en = {
+  ...solidMessages.en,
   title: 'The Glass Workshop',
   level: 'Level {n} of {total}',
   allLevels: 'All glass workshop levels',
@@ -24,10 +26,10 @@ const en = {
     'The front picture shows the tallest stack in each column. Turn the tower to see its side.',
   bestScore: 'Best: {n} points',
   galleryTitle: 'Your gallery',
-  madeCount: '{n} windows and towers made',
+  madeCount: '{n} pieces of glass made',
   paceTitle: 'Kiln heat',
   paceHelp:
-    'Each window and tower has a hot kiln. Finish it before the kiln cools for a heat bonus. Nothing else is lost when it cools.',
+    'Each order has a hot kiln. Finish it before the kiln cools for a heat bonus. Nothing else is lost when it cools.',
   paceOff: 'No timer',
   paceRelaxed: 'Relaxed',
   paceNormal: 'Normal',
@@ -205,7 +207,7 @@ const en = {
   starsLabel: '{n} of 3 stars',
   score: '{n} points',
   newBest: 'New best!',
-  tileMade: 'Windows and towers',
+  tileMade: 'Orders',
   tileFirst: 'First tries',
   tileStreak: 'Best streak',
   galleryAdded: 'A new piece for your gallery!',
@@ -242,6 +244,7 @@ type Messages = typeof en;
 export type GlassMessageKey = keyof Messages;
 
 const de: Messages = {
+  ...solidMessages.de,
   title: 'Die Glaswerkstatt',
   level: 'Level {n} von {total}',
   allLevels: 'Alle Level der Glaswerkstatt',
@@ -264,10 +267,10 @@ const de: Messages = {
     'Das Bild von vorne zeigt den höchsten Stapel in jeder Spalte. Dreh den Turm, um die Seite zu sehen.',
   bestScore: 'Rekord: {n} Punkte',
   galleryTitle: 'Deine Galerie',
-  madeCount: '{n} Fenster und Türme gemacht',
+  madeCount: '{n} Glasstücke gemacht',
   paceTitle: 'Ofenhitze',
   paceHelp:
-    'Jedes Fenster und jeder Turm hat einen heißen Brennofen. Bist du fertig, bevor er abkühlt, gibt es einen Hitzebonus. Sonst geht nichts verloren.',
+    'Jeder Auftrag hat einen heißen Brennofen. Bist du fertig, bevor er abkühlt, gibt es einen Hitzebonus. Sonst geht nichts verloren.',
   paceOff: 'Ohne Zeit',
   paceRelaxed: 'Gemütlich',
   paceNormal: 'Normal',
@@ -446,7 +449,7 @@ const de: Messages = {
   starsLabel: '{n} von 3 Sternen',
   score: '{n} Punkte',
   newBest: 'Neuer Rekord!',
-  tileMade: 'Fenster und Türme',
+  tileMade: 'Aufträge',
   tileFirst: 'Beim ersten Mal',
   tileStreak: 'Längste Serie',
   galleryAdded: 'Ein neues Stück für deine Galerie!',
@@ -480,6 +483,7 @@ const de: Messages = {
 };
 
 const es: Messages = {
+  ...solidMessages.es,
   title: 'El taller de cristal',
   level: 'Nivel {n} de {total}',
   allLevels: 'Todos los niveles del taller de cristal',
@@ -502,10 +506,10 @@ const es: Messages = {
     'El dibujo de frente muestra la pila más alta de cada columna. Gira la torre para ver su lado.',
   bestScore: 'Récord: {n} puntos',
   galleryTitle: 'Tu galería',
-  madeCount: '{n} ventanas y torres hechas',
+  madeCount: '{n} piezas de cristal hechas',
   paceTitle: 'Calor del horno',
   paceHelp:
-    'Cada ventana y cada torre tiene un horno caliente. Si terminas antes de que se enfríe, ganas un premio de calor. No se pierde nada más.',
+    'Cada encargo tiene un horno caliente. Si terminas antes de que se enfríe, ganas un premio de calor. No se pierde nada más.',
   paceOff: 'Sin reloj',
   paceRelaxed: 'Tranquilo',
   paceNormal: 'Normal',
@@ -682,7 +686,7 @@ const es: Messages = {
   starsLabel: '{n} de 3 estrellas',
   score: '{n} puntos',
   newBest: '¡Nuevo récord!',
-  tileMade: 'Ventanas y torres',
+  tileMade: 'Encargos',
   tileFirst: 'A la primera',
   tileStreak: 'Mejor racha',
   galleryAdded: '¡Una pieza nueva para tu galería!',
@@ -716,6 +720,7 @@ const es: Messages = {
 };
 
 const fr: Messages = {
+  ...solidMessages.fr,
   title: 'L’atelier de verre',
   level: 'Niveau {n} sur {total}',
   allLevels: 'Tous les niveaux de l’atelier de verre',
@@ -738,10 +743,10 @@ const fr: Messages = {
     'L’image de face montre la pile la plus haute de chaque colonne. Tourne la tour pour voir son côté.',
   bestScore: 'Record : {n} points',
   galleryTitle: 'Ta galerie',
-  madeCount: '{n} vitraux et tours fabriqués',
+  madeCount: '{n} pièces de verre fabriquées',
   paceTitle: 'Chaleur du four',
   paceHelp:
-    'Chaque vitrail et chaque tour a un four chaud. Termine avant qu’il refroidisse pour un bonus de chaleur. Rien d’autre n’est perdu.',
+    'Chaque commande a un four chaud. Termine avant qu’il refroidisse pour un bonus de chaleur. Rien d’autre n’est perdu.',
   paceOff: 'Sans minuteur',
   paceRelaxed: 'Tranquille',
   paceNormal: 'Normal',
@@ -923,7 +928,7 @@ const fr: Messages = {
   starsLabel: '{n} étoiles sur 3',
   score: '{n} points',
   newBest: 'Nouveau record !',
-  tileMade: 'Vitraux et tours',
+  tileMade: 'Commandes',
   tileFirst: 'Du premier coup',
   tileStreak: 'Meilleure série',
   galleryAdded: 'Une nouvelle pièce pour ta galerie !',

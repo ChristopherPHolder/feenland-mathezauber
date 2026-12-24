@@ -70,6 +70,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'geometry-mirror': 'shapes',
   'geometry-pieces': 'shapes',
   'geometry-towers': 'shapes',
+  'geometry-solids': 'shapes',
   geometry: 'shapes',
   memory: 'memory',
   directions: 'routes',

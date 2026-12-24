@@ -102,6 +102,10 @@ export const bookLinks: readonly BookLink[] = [
   link(3, '53', 'glass-5'),
   // The same, turning the pieces to fit.
   link(3, '53', 'glass-6'),
+  // "Fläche oder Körper?": a rectangle or a cuboid, a circle or a ball.
+  link(3, '54', 'glass-14'),
+  // Corners, edges and faces of the cube and the cuboid: 8, 12 and 6.
+  link(3, '55–57', 'glass-15'),
   // "Zähle die Würfel!": cube buildings, hidden cubes included.
   link(3, '58', 'glass-9'),
   // Trays of rows of 2, 5 and 10: the tables known by page 60.
@@ -250,6 +254,8 @@ export const bookLinks: readonly BookLink[] = [
   link(9, '168–169', 'star-catcher-10'),
   // "Unterschied": stories that compare two amounts to 100.
   link(9, '170–171', 'theatre-7'),
+  // "Welcher Körper hat diesen Abdruck gemacht?"
+  link(9, '59, 173', 'glass-16'),
   // ×9 as ×10 less one row.
   link(9, '174–175', 'bakery-8'),
   // ×7 as ×5 and ×2.
@@ -294,6 +300,10 @@ export const bookLinks: readonly BookLink[] = [
   link(11, '200', 'bridge-8'),
   // Judging a length by eye before measuring it, like the body measures.
   link(11, '201–202', 'bridge-9'),
+  // How many corners and edges has a cuboid, a cube, a pyramid?
+  link(11, '57, 202', 'glass-17'),
+  // Riddles about solids: "Ich habe 6 Flächen …"
+  link(11, '56, 202', 'glass-18'),
   // Cut-outs of the hundred square again, bigger and with one number only.
   link(11, '200', 'garden-8'),
   // Everything on the hundred square in turn: riddles, ways and big cut-outs.

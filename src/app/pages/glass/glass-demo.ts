@@ -7,6 +7,7 @@ import { glassText, GlassMessageKey } from './glass-messages';
 import { BoardPiece, GlassOutline } from './glass-outline';
 import { GlassPane } from './glass-pane';
 import { parseTower, Pose } from './glass-shapes';
+import { FILMS, SOLID_SHOTS, SolidDemo, type SolidFilm } from './solid-demo';
 import { TowerPicture } from './tower-picture';
 import { TowerSketch } from './tower-sketch';
 
@@ -62,7 +63,7 @@ export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
  */
 @Component({
   selector: 'app-glass-demo',
-  imports: [FilmCaption, GlassPane, GlassOutline, TowerPicture, TowerSketch],
+  imports: [FilmCaption, GlassPane, GlassOutline, SolidDemo, TowerPicture, TowerSketch],
   template: `
     <div class="film" [attr.data-topic]="film()" [class.sunny]="sunny()" aria-hidden="true">
       @switch (film()) {
@@ -84,6 +85,9 @@ export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
               [glow]="false"
             />
           </div>
+        }
+        @case ('solids') {
+          <app-solid-demo class="demo-solids" [film]="solidFilm()" [step]="step()" />
         }
         @default {
           <div class="mirror">
@@ -142,12 +146,17 @@ export class GlassDemo {
   protected readonly tower = DEMO_TOWER;
 
   /** The master level shows the first film; each topic shows its own. */
-  protected readonly film = computed<'mirror' | 'pieces' | 'towers'>(() => {
+  protected readonly film = computed<'mirror' | 'pieces' | 'towers' | 'solids'>(() => {
     const topic = this.topic();
     return topic === 'master' ? 'mirror' : topic;
   });
   private readonly flip = computed(() => this.stage() === 7);
-  protected readonly steps = computed(() => demoSteps(this.film(), this.flip()));
+  protected readonly solidFilm = computed<SolidFilm>(() => FILMS[this.stage()] ?? 'sort');
+  protected readonly steps = computed(() =>
+    this.film() === 'solids'
+      ? (SOLID_SHOTS[this.solidFilm()] as readonly Step[])
+      : demoSteps(this.film(), this.flip()),
+  );
   private readonly player = demoFilm(() => this.steps().map((s) => s.ms));
   /** Every caption, so the box can hold the tallest one and the page never moves. */
   protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
@@ -158,7 +167,10 @@ export class GlassDemo {
       .map((_, index) => index)
       .slice(1),
   );
-  protected readonly summary = computed(() => `demoSummary_${this.film()}` as GlassMessageKey);
+  protected readonly summary = computed(() => {
+    const film = this.film();
+    return `demoSummary_${film === 'solids' ? this.solidFilm() : film}` as GlassMessageKey;
+  });
   private readonly name = computed(() => this.steps()[this.step()].caption);
   protected readonly sunny = computed(() => this.name() === 'demoSun');
 
