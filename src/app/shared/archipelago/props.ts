@@ -466,6 +466,39 @@ const PROPS = {
     p.dome('#7a4a26', at(0, 0, 0.28), [0.12 * s, 0.34 * s, 0.04 * s]);
     p.ball('#ffe9a0', at(0.2, 0.42, 0.28), 0.07 * s);
   }),
+  /** A railway signal with its arm down: the line is clear. */
+  signal: prop(1.6, (p, at, s) => {
+    p.rod('#ffffff', at(0, 0, 0), at(0, 1.5, 0), 0.055 * s);
+    p.ball(GOLD, at(0, 1.56, 0), 0.09 * s);
+    p.box('#d3283a', at(-0.26, 1.18, 0.06), [0.56 * s, 0.16 * s, 0.05 * s], [0, 0, 0.6]);
+    p.box('#ffffff', at(-0.38, 1.1, 0.07), [0.08 * s, 0.165 * s, 0.05 * s], [0, 0, 0.6]);
+    p.box('#3b2b28', at(0.12, 1.2, 0.02), [0.18 * s, 0.4 * s, 0.12 * s]);
+    p.ball('#37d67a', at(0.12, 1.11, 0.09), 0.07 * s).ball(
+      '#7a2a2a',
+      at(0.12, 1.29, 0.09),
+      0.06 * s,
+    );
+  }),
+  /** Where the engine drinks: a wooden tank on legs with its spout. */
+  waterTower: prop(1.7, (p, at, s) => {
+    for (const x of [-0.26, 0.26])
+      for (const z of [-0.2, 0.2]) p.rod(DARK_WOOD, at(x, 0, z), at(x * 0.86, 0.8, z), 0.05 * s);
+    p.can('#b97d47', at(0, 1.08, 0), 0.42 * s, 0.56 * s);
+    for (const y of [0.92, 1.24]) p.can('#5a4a46', at(0, y, 0), 0.435 * s, 0.05 * s);
+    p.cone('#c8372d', at(0, 1.52, 0), 0.5 * s, 0.34 * s);
+    p.rod('#5a4a46', at(0.34, 0.98, 0.1), at(0.72, 0.72, 0.16), 0.06 * s);
+  }),
+  /** Spare sleepers, stacked beside the line. */
+  sleepers: prop(0.7, (p, at, s) => {
+    for (const [x, y] of [
+      [-0.24, 0.1],
+      [0, 0.1],
+      [0.24, 0.1],
+      [-0.12, 0.29],
+      [0.12, 0.29],
+    ] as const)
+      p.box(y > 0.2 ? '#a07048' : DARK_WOOD, at(x, y, 0), [0.2 * s, 0.17 * s, 0.9 * s]);
+  }),
   beads: prop(1.3, (p, at, s) => {
     p.rod(WOOD, at(0, 0, 0), at(0, 1.25, 0), 0.05 * s);
     for (let bead = 0; bead < 5; bead++)

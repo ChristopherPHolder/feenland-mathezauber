@@ -499,6 +499,25 @@ import { Component, input } from '@angular/core';
         <path d="M16 38v-4M20 38v-4M44 38v-4M48 38v-4" stroke="#1d9a90" stroke-width="3" />
       </svg>
     }
+    @case ('riddle-express') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M22 14q-6-1-6-6 4 1 6-3 4 4 9 1 1 6-9 8z" fill="#f4f7fb" />
+        <path d="M17 17h9l-2 5v8h-5v-8z" fill="#c8372d" />
+        <rect x="9" y="28" width="29" height="19" rx="9" fill="#2f7f6a" />
+        <path d="M29 28a4 4 0 0 1 8 0z" class="gold" />
+        <rect x="37" y="16" width="19" height="31" rx="2" fill="#c8372d" />
+        <rect x="41" y="22" width="11" height="11" rx="5" fill="#cdeefd" />
+        <path d="M34 16q12-7 25 0v3H34z" fill="#43332e" />
+        <path d="M6 46h52v5H6z" fill="#8a5530" />
+        <path d="M6 51l-3 8h9z" class="gold" />
+        <circle cx="19" cy="54" r="6" fill="#43332e" />
+        <circle cx="33" cy="54" r="6" fill="#43332e" />
+        <circle cx="49" cy="54" r="6" fill="#43332e" />
+        <circle cx="19" cy="54" r="1.8" class="gold" stroke-width="1" />
+        <circle cx="33" cy="54" r="1.8" class="gold" stroke-width="1" />
+        <circle cx="49" cy="54" r="1.8" class="gold" stroke-width="1" />
+      </svg>
+    }
     @case ('calendar-house') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M12 24h40v36H12z" fill="#fff3dc" />

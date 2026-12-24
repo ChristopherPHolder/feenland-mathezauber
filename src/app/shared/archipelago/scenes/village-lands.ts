@@ -1,6 +1,6 @@
 import { animal, bunting, dragon, eye, fairy, flag, GOLD, INK } from '../figures';
 import type { Parts } from '../parts';
-import { CREAM, DARK_WOOD, type Scene, WOOD } from './scene';
+import { CREAM, DARK_WOOD, loop, type Scene, WOOD } from './scene';
 
 const gondola: Scene = (p, move, put) => {
   for (const [x, z, r, h, c] of [
@@ -523,6 +523,135 @@ const post: Scene = (p, move, put) => {
   put('flowers', -1.75, -0.2, 0.9);
 };
 
+const express: Scene = (p, move, put) => {
+  // One railway loop: out of the tunnel, over the bridge, past the station, and round again.
+  const line = 2.32;
+  const at = (turn: number, r = line, y = 0): [number, number, number] => [
+    Math.sin(turn) * r,
+    y,
+    Math.cos(turn) * r,
+  ];
+  p.patch('#c3de78', [0, 0.05, 0], 3.4, 2.75);
+  // The brook comes from the pond inside the loop and leaves under the bridge.
+  const brook = [
+    [0.75, 1.05],
+    [1.15, 1.7],
+    [1.5, 2.35],
+    [1.95, 2.95],
+  ] as const;
+  p.patch('#4fb8d8', [0.62, 0.062, 0.92], 0.62, 0.36).band('#4fb8d8', brook, 0.62, 0.064);
+  p.band('#a9e6f2', brook, 0.2, 0.068);
+  p.band('#cbb08c', loop(line, line, 0, 20), 0.86, 0.075, true);
+  for (const r of [line - 0.17, line + 0.17])
+    p.band('#5f5350', loop(r, r, 0, 20), 0.07, 0.15, true);
+  for (let tie = 0; tie < 32; tie++) {
+    const turn = (tie / 32) * Math.PI * 2;
+    p.box('#7d4f2b', at(turn, line, 0.1), [0.13, 0.06, 0.66], [0, turn, 0]);
+  }
+  // A stone bridge with low walls where the brook runs below.
+  for (const side of [-1, 1])
+    for (let stone = 0; stone < 5; stone++) {
+      const turn = 0.34 + stone * 0.11;
+      p.box('#d8cbb8', at(turn, line + side * 0.5, 0.2), [0.29, 0.34, 0.16], [0, turn, 0]);
+      p.box('#b9a78e', at(turn, line + side * 0.5, 0.39), [0.3, 0.07, 0.22], [0, turn, 0]);
+    }
+  p.dome('#2f6f8a', at(0.56, line + 0.57, 0.02), [0.3, 0.26, 0.05], [0, 0.56, 0]);
+  // The mountain with the tunnel through it.
+  for (const [x, z, rx, h, rz, c] of [
+    [0, -2.2, 1.42, 2.35, 0.92, '#a98d72'],
+    [-0.8, -2.25, 0.95, 1.7, 0.8, '#b99c80'],
+    [0.85, -2.25, 0.9, 1.55, 0.8, '#b99c80'],
+  ] as const)
+    p.dome(c, [x, 0, z], [rx, h, rz]);
+  p.dome('#8fc256', [0, 1.62, -2.18], [0.94, 0.82, 0.68]).dome(
+    '#a4d267',
+    [-0.72, 1.12, -2.12],
+    [0.62, 0.66, 0.56],
+  );
+  for (const side of [-1, 1]) {
+    const turn = Math.PI - side * 0.64;
+    const mouth = at(turn, line, 0.02);
+    p.dome('#d8cbb8', mouth, [0.66, 1.16, 0.2], [0, turn + Math.PI / 2, 0]);
+    p.dome('#2b2438', mouth, [0.5, 1, 0.24], [0, turn + Math.PI / 2, 0]);
+  }
+  // The station in the middle, with its clock.
+  p.box('#e6d8c3', [-0.35, 0.12, 0.05], [2.5, 0.16, 1.35]);
+  p.box('#fff0d2', [-0.4, 0.72, -0.2], [1.75, 1.1, 0.8]);
+  for (const side of [-1, 1])
+    p.box('#c8653a', [-0.4, 1.5, -0.2 + side * 0.3], [2.05, 0.12, 0.82], [side * 0.72, 0, 0]);
+  p.box('#fff0d2', [-0.4, 1.5, 0.16], [0.66, 0.66, 0.2]).cone(
+    '#c8653a',
+    [-0.4, 2.02, 0.12],
+    0.52,
+    0.46,
+  );
+  p.can(GOLD, [-0.4, 1.5, 0.28], 0.27, 0.06, [Math.PI / 2, 0, 0]).can(
+    '#ffffff',
+    [-0.4, 1.5, 0.31],
+    0.21,
+    0.05,
+    [Math.PI / 2, 0, 0],
+  );
+  p.rod(INK, [-0.4, 1.5, 0.35], [-0.4, 1.66, 0.35], 0.03).rod(
+    INK,
+    [-0.4, 1.5, 0.35],
+    [-0.29, 1.44, 0.35],
+    0.03,
+  );
+  p.dome('#7d4f2b', [-0.4, 0.2, 0.2], [0.2, 0.62, 0.05]);
+  for (const x of [-0.98, 0.18])
+    p.box('#8fd0ee', [x, 0.8, 0.21], [0.36, 0.44, 0.04]).box(
+      '#ff7f9f',
+      [x, 0.53, 0.26],
+      [0.46, 0.1, 0.12],
+    );
+  animal(move('bob', 2.4, 0.05), 0.5, 0.2, 0.45, 0.4, {
+    coat: '#9a6238',
+    belly: '#f0d2ae',
+    ears: 'round',
+  });
+  // The little train rides round and round, through the mountain and over the bridge.
+  const train = move('spin', 0.42, 1);
+  const wheel = (turn: number, r: number) => {
+    for (const side of [-0.24, 0.24])
+      train.can('#3b2b28', at(turn, line + side, 0.15 + r), r, 0.07, [Math.PI / 2, turn, 0]);
+  };
+  const nose = 0.62;
+  train.box('#8a2219', at(nose - 0.02, line, 0.36), [0.98, 0.12, 0.5], [0, nose - 0.02, 0]);
+  train.can('#2f7f6a', at(nose + 0.08, line, 0.66), 0.25, 0.68, [0, nose, Math.PI / 2]);
+  train.can(GOLD, at(nose + 0.23, line, 0.66), 0.255, 0.07, [0, nose, Math.PI / 2]);
+  train.rod('#c8372d', at(nose + 0.15, line, 0.88), at(nose + 0.15, line, 1.3), 0.08, 0.13);
+  train.dome(GOLD, at(nose + 0.02, line, 0.86), 0.12);
+  train.box('#c8372d', at(nose - 0.16, line, 0.78), [0.42, 0.74, 0.52], [0, nose - 0.16, 0]);
+  train.box('#cdeefd', at(nose - 0.16, line, 0.94), [0.24, 0.26, 0.55], [0, nose - 0.16, 0]);
+  train.box('#3b2b28', at(nose - 0.16, line, 1.18), [0.54, 0.09, 0.64], [0, nose - 0.16, 0]);
+  for (const turn of [nose + 0.16, nose, nose - 0.17]) wheel(turn, 0.15);
+  ['#2f6fc4', '#ffb52e', '#2f8f5b'].forEach((color, car) => {
+    const turn = nose - 0.5 - car * 0.31;
+    train.box(color, at(turn, line, 0.5), [0.6, 0.36, 0.5], [0, turn, 0]);
+    train.box('#fff3dc', at(turn, line, 0.69), [0.64, 0.05, 0.54], [0, turn, 0]);
+    train.box(color, at(turn, line, 1.1), [0.66, 0.08, 0.58], [0, turn, 0]);
+    for (const end of [-0.115, 0.115])
+      for (const side of [-0.22, 0.22])
+        train.rod(
+          '#fff3dc',
+          at(turn + end, line + side, 0.68),
+          at(turn + end, line + side, 1.08),
+          0.03,
+        );
+    train.ball(['#f08a3c', '#fbf6ee', '#9a77c9'][car]!, at(turn, line, 0.84), 0.17);
+    for (const end of [-0.08, 0.08]) wheel(turn + end, 0.11);
+  });
+  for (const [turn, y, r] of [
+    [nose + 0.12, 1.5, 0.13],
+    [nose, 1.76, 0.18],
+    [nose - 0.16, 2.02, 0.23],
+  ] as const)
+    train.ball('#ffffff', at(turn, line, y), r);
+  put('signal', 3.05, 0.35, 1.05);
+  put('waterTower', -2.95, -0.55, 0.9);
+};
+
 const book: Scene = (p, move, put) => {
   // The island is a page of squared paper, with crayons, blocks and the open book.
   for (let line = 0; line < 9; line++)
@@ -576,5 +705,6 @@ export const VILLAGE_LANDS: Readonly<Record<string, Scene>> = {
   'pattern-weaver': weaver,
   'story-theatre': theatre,
   'dragon-post': post,
+  'riddle-express': express,
   book,
 };
