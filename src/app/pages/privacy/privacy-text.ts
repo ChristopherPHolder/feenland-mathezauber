@@ -25,7 +25,7 @@ const CONTACT = 'github.com/ChristopherPHolder/feenland-mathezauber';
 
 const en: PrivacyText = {
   title: 'Privacy',
-  updated: 'Last updated: 20 December 2026',
+  updated: 'Last updated: 24 December 2026',
   intro:
     'Scoluna is a learning game for children, starting with maths. It has no adverts. Children can play as guests without any account; grown-ups can make a free account for a family or a classroom. This page explains which data the game handles and why.',
   back: 'Back to the adventure',
@@ -39,7 +39,7 @@ const en: PrivacyText = {
     {
       heading: 'Playing as a guest',
       paragraphs: [
-        'Progress, stars, dragons, horses and settings are saved in this browser so the game can carry on where it stopped. A guest’s data is never sent to us. Clearing the browser’s data for this site deletes it.',
+        'Progress, stars, dragons, horses and settings are saved in this browser so the game can carry on where it stopped. The last finished rounds (level, time, right answers, mistakes and stars) are kept here too, so a grown-up can see what goes well and what is tricky. A guest’s data is never sent to us. Clearing the browser’s data for this site deletes it.',
       ],
     },
     {
@@ -94,7 +94,7 @@ const en: PrivacyText = {
 
 const de: PrivacyText = {
   title: 'Datenschutz',
-  updated: 'Stand: 20. Dezember 2026',
+  updated: 'Stand: 24. Dezember 2026',
   intro:
     'Scoluna ist ein Lernspiel für Kinder, das mit Mathe beginnt. Es hat keine Werbung. Kinder können ohne Konto als Gast spielen; Erwachsene können ein kostenloses Konto für eine Familie oder eine Klasse anlegen. Diese Seite erklärt, welche Daten das Spiel verarbeitet und warum.',
   back: 'Zurück zum Abenteuer',
@@ -108,7 +108,7 @@ const de: PrivacyText = {
     {
       heading: 'Spielen als Gast',
       paragraphs: [
-        'Fortschritt, Sterne, Drachen, Pferde und Einstellungen werden in diesem Browser gespeichert, damit das Spiel dort weitergeht, wo es aufgehört hat. Die Daten eines Gastes werden nie an uns gesendet. Wer die Browserdaten dieser Website löscht, löscht auch sie.',
+        'Fortschritt, Sterne, Drachen, Pferde und Einstellungen werden in diesem Browser gespeichert, damit das Spiel dort weitergeht, wo es aufgehört hat. Auch die letzten gespielten Runden (Level, Zeit, richtige Antworten, Fehler und Sterne) bleiben hier, damit Erwachsene sehen, was gut klappt und was noch knifflig ist. Die Daten eines Gastes werden nie an uns gesendet. Wer die Browserdaten dieser Website löscht, löscht auch sie.',
       ],
     },
     {
@@ -163,7 +163,7 @@ const de: PrivacyText = {
 
 const es: PrivacyText = {
   title: 'Privacidad',
-  updated: 'Última actualización: 20 de diciembre de 2026',
+  updated: 'Última actualización: 24 de diciembre de 2026',
   intro:
     'Scoluna es un juego educativo para niños que empieza por las matemáticas. No tiene publicidad. Los niños pueden jugar como invitados sin ninguna cuenta; los adultos pueden crear una cuenta gratuita para una familia o una clase. Esta página explica qué datos maneja el juego y por qué.',
   back: 'Volver a la aventura',
@@ -177,7 +177,7 @@ const es: PrivacyText = {
     {
       heading: 'Jugar como invitado',
       paragraphs: [
-        'El progreso, las estrellas, los dragones, los caballos y los ajustes se guardan en este navegador para que el juego continúe donde se quedó. Los datos de un invitado nunca se nos envían. Borrar los datos del navegador para este sitio los elimina.',
+        'El progreso, las estrellas, los dragones, los caballos y los ajustes se guardan en este navegador para que el juego continúe donde se quedó. También se guardan aquí las últimas rondas terminadas (nivel, tiempo, aciertos, errores y estrellas), para que un adulto vea qué sale bien y qué cuesta. Los datos de un invitado nunca se nos envían. Borrar los datos del navegador para este sitio los elimina.',
       ],
     },
     {
@@ -232,7 +232,7 @@ const es: PrivacyText = {
 
 const fr: PrivacyText = {
   title: 'Confidentialité',
-  updated: 'Dernière mise à jour : 20 décembre 2026',
+  updated: 'Dernière mise à jour : 24 décembre 2026',
   intro:
     'Scoluna est un jeu éducatif pour les enfants qui commence par les maths. Il n’a pas de publicité. Les enfants peuvent jouer en invité, sans aucun compte ; les adultes peuvent créer un compte gratuit pour une famille ou une classe. Cette page explique quelles données le jeu traite et pourquoi.',
   back: 'Retour à l’aventure',
@@ -246,7 +246,7 @@ const fr: PrivacyText = {
     {
       heading: 'Jouer en invité',
       paragraphs: [
-        'La progression, les étoiles, les dragons, les chevaux et les réglages sont enregistrés dans ce navigateur pour que le jeu reprenne là où il s’est arrêté. Les données d’un invité ne nous sont jamais envoyées. Effacer les données du navigateur pour ce site les supprime.',
+        'La progression, les étoiles, les dragons, les chevaux et les réglages sont enregistrés dans ce navigateur pour que le jeu reprenne là où il s’est arrêté. Les dernières manches terminées (niveau, temps, bonnes réponses, erreurs et étoiles) y restent aussi, pour qu’un adulte voie ce qui va bien et ce qui est difficile. Les données d’un invité ne nous sont jamais envoyées. Effacer les données du navigateur pour ce site les supprime.',
       ],
     },
     {

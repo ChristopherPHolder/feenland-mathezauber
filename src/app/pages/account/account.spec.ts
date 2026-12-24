@@ -8,8 +8,10 @@ import type { ClassroomDevice } from '../../core/accounts/account-storage';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { mockAccountsFetch, type SentRequest } from '../../core/accounts/testing-fetch';
 import { type World, WORLD_CATALOG } from '../../core/catalog';
-import { writeRegistry } from '../../core/players/player-storage';
+import { PlayLog } from '../../core/play-log';
+import { freshProfile, writeRegistry } from '../../core/players/player-storage';
 import { openRoute, navigate } from '../../testing/route-harness';
+import { worlds } from '../../game-catalog';
 import { accountRoutes } from './account-routes';
 import { listProblem, parseNameList } from './add-kids';
 
@@ -102,13 +104,13 @@ class FakePlayerAccounts {
   }
 }
 
-function setUp(answers: Answers): SentRequest[] {
+function setUp(answers: Answers, levels = catalog): SentRequest[] {
   localStorage.clear();
   const sent = mockAccountsFetch(answers);
   TestBed.configureTestingModule({
     providers: [
       provideRouter([...accountRoutes, { path: '**', children: [] }]),
-      { provide: WORLD_CATALOG, useValue: catalog },
+      { provide: WORLD_CATALOG, useValue: levels },
       { provide: PlayerAccounts, useClass: FakePlayerAccounts },
     ],
   });
@@ -624,6 +626,7 @@ describe('grown-up pages', () => {
       'GET /api/groups/g1': { body: classroom },
       'GET /api/groups/g1/overview?days=7': overview(7),
       'GET /api/groups/g1/overview?days=30': overview(30),
+      'GET /api/groups/g1/overview?days=30&stars=1': overview(30),
     });
     const harness = await openRoute('/account/groups/g1/overview');
     await flush(harness);
@@ -638,7 +641,7 @@ describe('grown-up pages', () => {
     expect(rows.map((row) => text(row.querySelector('th[scope="row"]')))).toEqual(['Mia', 'Leo']);
     expect(text(rows[0])).toContain('3 min');
     expect(text(rows[1])).toContain('No rounds yet');
-    const details = page(harness).querySelector('details');
+    const details = page(harness).querySelector('details.levels');
     expect(text(details?.querySelector('summary'))).toBe('Levels Mia played');
     expect(text(details?.querySelector('tbody th'))).toBe('Games: Home');
     expect(text(details)).toContain('2 of 3 stars');
@@ -648,6 +651,89 @@ describe('grown-up pages', () => {
     await flush(harness);
     expect(calls(sent)).toContain('GET /api/groups/g1/overview?days=30');
     expect(text(page(harness).querySelector('caption'))).toBe('Each kid in the last 30 days');
+  });
+
+  it('says what each kid can do and finds tricky, with a level to practise', async () => {
+    const play = (level: string, correct: number, mistakes: number) => ({
+      game: 'x',
+      level,
+      rounds: 2,
+      seconds: 130,
+      correct,
+      mistakes,
+      bestStars: 2,
+      lastPlayedAt: '2026-12-10T09:00:00.000Z',
+    });
+    const overview = (kids: readonly object[]) => ({
+      body: { from: '2026-12-05T00:00:00.000Z', to: '2026-12-12T00:00:00.000Z', days: 7, kids },
+    });
+    const base = { avatar: null, seconds: 0, rounds: 0, stars: 0 };
+    setUp(
+      {
+        ...session,
+        'GET /api/groups/g1': { body: classroom },
+        'GET /api/groups/g1/overview?days=7': overview([
+          { ...base, id: 'k1', name: 'Mia', levels: [play('clock-2', 6, 14)] },
+          { ...base, id: 'k2', name: 'Leo', levels: [] },
+        ]),
+        'GET /api/groups/g1/overview?days=30&stars=1': overview([
+          {
+            ...base,
+            id: 'k1',
+            name: 'Mia',
+            levels: [play('clock-2', 6, 14), play('scales-7', 19, 1)],
+            savedStars: { 'clock-2': 1 },
+          },
+          { ...base, id: 'k2', name: 'Leo', levels: [], savedStars: {} },
+        ]),
+      },
+      worlds,
+    );
+    const harness = await openRoute('/account/groups/g1/overview');
+    await flush(harness);
+    const [miaReport, leoReport] = [...page(harness).querySelectorAll('.skill-report')];
+    expect(text(miaReport?.querySelector('h3'))).toBe('What Mia can do');
+    expect(text(miaReport?.querySelector('.week'))).toBe('This week: 2 rounds · 3 min · 1 skill');
+    expect(text(miaReport?.querySelector('.is-can'))).toBe(
+      'Can do Weighing and pouring19 of 20 right first time',
+    );
+    expect(text(miaReport?.querySelector('.is-tricky'))).toContain('Telling the time');
+    expect(miaReport?.querySelector('.is-tricky a')?.getAttribute('href')).toBe(
+      '/adventure/clock-2',
+    );
+    expect(text(leoReport)).toContain('Not enough played yet');
+    expect(leoReport?.querySelector('.group')).toBeNull();
+  });
+
+  it('shows a guest’s report from this browser without signing in', async () => {
+    const sent = setUp({ 'GET /api/auth/get-session': { body: null } }, worlds);
+    const lou = freshProfile('p1', 0, { name: 'Lou' });
+    writeRegistry(localStorage, {
+      version: 2,
+      active: lou.id,
+      players: [lou],
+      trialAvatar: null,
+    });
+    const log = TestBed.inject(PlayLog);
+    const startedAt = Date.now() - 60_000;
+    log.add({ level: 'clock-2', startedAt, seconds: 100, correct: 3, mistakes: 9, stars: 1 });
+    log.add({ level: 'scales-7', startedAt, seconds: 50, correct: 4, mistakes: 0, stars: 3 });
+    const harness = await openRoute('/account/progress');
+    await flush(harness);
+    expect(text(page(harness).querySelector('h1'))).toBe('What Lou can do');
+    expect(text(page(harness).querySelector('.week'))).toContain('2 rounds · 3 min · 2 skills');
+    expect(text(page(harness).querySelector('.is-tricky'))).toContain('3 of 12 right first time');
+    expect(text(page(harness))).toContain('Too early to say: Weighing and pouring');
+    expect(calls(sent).filter((call) => call !== 'GET /api/auth/get-session')).toEqual([]);
+  });
+
+  it('has an honest page when nobody plays on this device', async () => {
+    setUp({ 'GET /api/auth/get-session': { body: null } });
+    writeRegistry(localStorage, { version: 2, active: null, players: [], trialAvatar: null });
+    const harness = await openRoute('/account/progress');
+    await flush(harness);
+    expect(text(page(harness))).toContain('Nobody is playing on this device yet');
+    expect(page(harness).querySelector('app-skill-report-view')).toBeNull();
   });
 
   it('signs out and leaves the grown-up pages', async () => {

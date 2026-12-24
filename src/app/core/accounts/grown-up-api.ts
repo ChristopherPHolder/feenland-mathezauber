@@ -123,6 +123,8 @@ export interface KidOverview {
   readonly stars: number;
   /** Most recent first. */
   readonly levels: readonly LevelPlay[];
+  /** Best stars per level from the synced saves; only when asked for, and not from older servers. */
+  readonly savedStars?: Readonly<Record<string, number>>;
 }
 
 export interface Overview {
@@ -201,8 +203,9 @@ export class GrownUpApi {
     return accountsFetch<void>('DELETE', path`/api/devices/${deviceId}`);
   }
 
-  overview(groupId: string, days = 7) {
-    return accountsFetch<Overview>('GET', path`/api/groups/${groupId}/overview` + `?days=${days}`);
+  overview(groupId: string, days = 7, { savedStars = false } = {}) {
+    const query = `?days=${days}${savedStars ? '&stars=1' : ''}`;
+    return accountsFetch<Overview>('GET', path`/api/groups/${groupId}/overview` + query);
   }
 
   updateKid(kidId: string, change: KidChange) {

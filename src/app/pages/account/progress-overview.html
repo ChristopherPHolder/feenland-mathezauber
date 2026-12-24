@@ -53,6 +53,23 @@
       </tbody>
     </table>
   </div>
+  @if (skills.error(); as error) {
+    <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
+  }
+  @if (reports().length > 0) {
+    <section class="skills" aria-labelledby="skills-title">
+      <h2 id="skills-title">{{ s('sectionTitle') }}</h2>
+      <p class="lead">{{ s('sectionLead') }}</p>
+      @for (kid of reports(); track kid.id) {
+        <details class="skill-report" [open]="kid.open">
+          <summary>
+            <h3>{{ s('titleOf', { name: kid.name }) }}</h3>
+          </summary>
+          <app-skill-report-view [report]="kid.report" [headingLevel]="4" />
+        </details>
+      }
+    </section>
+  }
   @for (kid of kids(); track kid.id) {
     @if (kid.levels.length > 0) {
       <details class="levels">
@@ -84,8 +101,8 @@
                   </th>
                   <td [attr.data-label]="t('colRounds')">{{ number(play.rounds) }}</td>
                   <td [attr.data-label]="t('colTime')">{{ minutes(play.seconds) }}</td>
-                  <td [attr.data-label]="t('colRight')">{{ number(play.correct) }}</td>
-                  <td [attr.data-label]="t('colMistakes')">{{ number(play.mistakes) }}</td>
+                  <td [attr.data-label]="t('colRight')">{{ answers(play, play.correct) }}</td>
+                  <td [attr.data-label]="t('colMistakes')">{{ answers(play, play.mistakes) }}</td>
                   <td [attr.data-label]="t('colBest')">
                     <span aria-hidden="true"
                       >{{ '★'.repeat(play.bestStars) }}{{ '☆'.repeat(3 - play.bestStars) }}</span

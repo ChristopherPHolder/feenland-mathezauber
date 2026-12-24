@@ -9,23 +9,29 @@ import { LocaleService } from '../../core/locale';
 import { avatarLook } from '../../core/players/player-colours';
 import { loadable } from './loadable';
 import { accountTranslator, errorMessage, shortDate } from './account-text';
+import { REPORT_DAYS, skillReport } from '../../core/skills/skill-report';
+import { skillTranslator } from './skill-text';
+import { SkillReportView } from './skill-report-view';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 const PERIODS = [7, 30, 90] as const;
+/** A family sees every report at once; a class picks a kid. */
+const OPEN_REPORTS = 3;
 
 /**
  * How each kid of a family or classroom is getting on (`GET /api/groups/:id/overview`): time
  * played, rounds, stars and levels in the chosen period, and per kid the levels they played,
- * most recent first. Grown-ups' own play is never in it.
+ * most recent first. Below the table, what each kid can do per maths skill. Grown-ups' own play is never in it.
  */
 @Component({
   selector: 'app-progress-overview',
-  imports: [AvatarPicturePipe, Avatar],
+  imports: [AvatarPicturePipe, Avatar, SkillReportView],
   templateUrl: './progress-overview.html',
   styleUrl: './progress-overview.css',
 })
 export class ProgressOverview {
   protected readonly t = accountTranslator();
+  protected readonly s = skillTranslator();
   private readonly api = inject(GrownUpApi);
   private readonly locale = inject(LocaleService);
   private readonly catalog = inject(WORLD_CATALOG, { optional: true }) ?? [];
@@ -46,6 +52,31 @@ export class ProgressOverview {
   });
   protected readonly kids = computed(() => this.overview.value()?.kids ?? []);
 
+  /** The skill reports have their own period, so choosing one for the table leaves them alone. */
+  protected readonly skills = loadable({
+    params: () => this.groupId() || undefined,
+    loader: async ({ params }) => {
+      const [recent, week] = await Promise.all([
+        this.api.overview(params, REPORT_DAYS, { savedStars: true }),
+        this.api.overview(params, 7),
+      ]);
+      return { recent: recent.kids, week: week.kids };
+    },
+  });
+  protected readonly reports = computed(() => {
+    const { recent = [], week = [] } = this.skills.value() ?? {};
+    return recent.map((kid) => ({
+      id: kid.id,
+      name: kid.name,
+      open: recent.length <= OPEN_REPORTS,
+      report: skillReport(this.catalog, {
+        recent: kid.levels,
+        week: week.find(({ id }) => id === kid.id)?.levels ?? [],
+        stars: kid.savedStars ?? {},
+      }),
+    }));
+  });
+
   protected avatarOf(kid: KidOverview) {
     return avatarLook(kid.avatar, 'blue');
   }
@@ -61,6 +92,11 @@ export class ProgressOverview {
 
   protected number(value: number) {
     return this.locale.format(value);
+  }
+
+  /** Rounds from before the games counted answers have neither: a dash, not a zero. */
+  protected answers(play: LevelPlay, value: number) {
+    return play.correct + play.mistakes > 0 ? this.number(value) : '–';
   }
 
   protected date(iso: string | undefined) {

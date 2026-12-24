@@ -253,6 +253,8 @@ describe('My player', () => {
     const { fixture, page } = render(MyPlayer);
     const name = page.querySelector<HTMLInputElement>('input[type=text]')!;
     expect(name.value).toBe('Mia');
+    const report = page.querySelector('a[href="/account/progress"]');
+    expect(text(report)).toContain('For grown-ups: what Mia can do');
     name.value = 'Mila';
     name.dispatchEvent(new Event('input'));
     page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();

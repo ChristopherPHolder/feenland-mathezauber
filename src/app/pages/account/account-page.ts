@@ -18,6 +18,7 @@ import { KeepProgress } from './keep-progress';
 import { KidPage } from './kid-page';
 import { LoginCards } from './login-cards';
 import { NewGroup } from './new-group';
+import { DeviceProgress } from './device-progress';
 import { ProgressOverview } from './progress-overview';
 
 /** The grown-up pages, named by the route's `data.account`. */
@@ -32,9 +33,12 @@ export type AccountPageName =
   | 'add-kids'
   | 'kid'
   | 'cards'
-  | 'overview';
+  | 'overview'
+  | 'progress';
 
 const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
+/** What the player on this device can do is on the device, so it needs no sign-in (issue #613). */
+const OPEN_PAGES: readonly AccountPageName[] = ['progress'];
 
 /**
  * The frame around every grown-up page: a way back, signing out, and the sign-in gate. A page
@@ -46,6 +50,7 @@ const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
     AccountHome,
     AddKids,
     AuthForm,
+    DeviceProgress,
     GroupPage,
     Icon,
     InviteAccept,
@@ -105,6 +110,9 @@ const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
           }
           @case ('cards') {
             <app-login-cards />
+          }
+          @case ('progress') {
+            <app-device-progress />
           }
           @case ('overview') {
             <app-progress-overview />
@@ -171,6 +179,7 @@ export class AccountPage {
   /** Signed-out pages need no session; every other page waits for one. */
   protected readonly view = computed(() => {
     const status = this.grownUps.status();
+    if (OPEN_PAGES.includes(this.page())) return 'page';
     if (SIGNED_OUT_PAGES.includes(this.page())) return status === 'signed-in' ? 'loading' : 'page';
     if (status === 'unknown') return 'loading';
     return status === 'signed-in' ? 'page' : 'gate';
@@ -194,6 +203,8 @@ export class AccountPage {
           ? { link: '/start/me', label: 'back' as const }
           : { link: '/account', label: 'back' as const };
       }
+      case 'progress':
+        return { link: this.players.current() ? '/start/me' : '/start', label: 'back' as const };
       case 'new-group':
       case 'invite':
       case 'group':
