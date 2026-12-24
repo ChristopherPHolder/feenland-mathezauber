@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import type { Buses } from '../../core/audio/audio-engine';
 import { chime, sparkle, streak as streakRun } from '../../core/audio/stingers';
-import { theme } from '../../core/audio/themes';
 import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
+import { POND_MUSIC } from './pond-music';
 
 export type CrocodileSound =
   | 'start'
@@ -55,9 +55,9 @@ export class CrocodileSounds extends SoundEffects {
     super.silence();
   }
 
-  /** The pond's key (G major), so the chimes sit in the calypso. */
+  /** The pond's key (G major), so the chimes fit the music. */
   private get tonic() {
-    return 60 + ((((theme('pond').theme.tonic - 60) % 12) + 12) % 12);
+    return 60 + ((((POND_MUSIC.tonic - 60) % 12) + 12) % 12);
   }
 
   /** Plays one cue and returns roughly how long it lasts, in seconds. */

@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
+import { fakeAudio, SPEC_TUNE, type FakeAudio } from '../../core/audio/fake-audio';
 import { GameMusic } from '../../shared/game-music';
 import { FairSounds, type FairSound } from './fair-sounds';
 import { KINDS, LOOKS } from './fair-things';
+import { FAIR_MUSIC } from './fair-music';
 
 const SOUNDS: readonly FairSound[] = [
   'start',
@@ -36,7 +37,10 @@ describe('the sounds of the fair', () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(['fair', 'wall'] as const)('play in the key of the %s tune', async (tune) => {
+  it.each([
+    ['game', FAIR_MUSIC],
+    ['spec', SPEC_TUNE],
+  ] as const)('play in the key of the %s tune', async (_, tune) => {
     TestBed.inject(GameMusic).play(tune, 0);
     const sounds = TestBed.inject(FairSounds);
     for (const kind of SOUNDS)

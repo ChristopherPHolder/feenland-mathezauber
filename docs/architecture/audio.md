@@ -2,19 +2,18 @@
 
 The music is played by real instruments, live in the browser. Each instrument is one small file of short recordings (`public/sounds/`), and each game has a score that says who plays what. Because the notes are played live and not from a finished song, the band can grow with the game, hurry when the timer runs low, and finish with a fanfare in the same key.
 
-| Piece                 | Where                             | Job                                                                                                                                                                            |
-| --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AudioEngine`         | `core/audio/audio-engine.ts`      | The app's one `AudioContext`: the settings switches as bus fades, ducking, unlock on the first tap, suspend in a hidden tab.                                                   |
-| `createMixer`         | `core/audio/mixer.ts`             | The mixing desk: a music and an effects bus, a small hall, a limiter.                                                                                                          |
-| `RecordedInstruments` | `core/audio/recorded.ts`          | Loads and plays the recordings. A note plays the nearest recorded one, bent to the exact pitch; softer notes are darker.                                                       |
-| `recordings.ts`       | `core/audio/recordings.ts`        | Written by `scripts/instruments/build.ts`: where each note starts in each file.                                                                                                |
-| `Score`               | `core/audio/score.ts`             | The format of a game's music: players, chords, lines, patterns, sections and form.                                                                                             |
-| `Ensemble`            | `core/audio/ensemble.ts`          | Plays a score in a loop on the audio clock. Nobody is exactly on time, beats are stronger than off-beats, high notes lift.                                                     |
-| A game's score        | `pages/<game>/<game>-music.ts`    | The music itself. `game-scores.spec.ts` checks all of them.                                                                                                                    |
-| `Synth`               | `core/audio/synth.ts`             | What the games' own effects are written for. Marimba, bells, harp, clarinet, brass and most drums play recordings once they are loaded (`PLAYED_BY`), the rest is synthesised. |
-| Stingers              | `core/audio/stingers.ts`          | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`.               |
-| `GameMusic`           | `shared/game-music.ts`            | What a game uses: provide it in the game component.                                                                                                                            |
-| Themes, `Band`        | `core/audio/themes.ts`, `band.ts` | The older synthesised tunes. They go as soon as every game has its score.                                                                                                      |
+| Piece                 | Where                          | Job                                                                                                                                                                            |
+| --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AudioEngine`         | `core/audio/audio-engine.ts`   | The app's one `AudioContext`: the settings switches as bus fades, ducking, unlock on the first tap, suspend in a hidden tab.                                                   |
+| `createMixer`         | `core/audio/mixer.ts`          | The mixing desk: a music and an effects bus, a small hall, a limiter.                                                                                                          |
+| `RecordedInstruments` | `core/audio/recorded.ts`       | Loads and plays the recordings. A note plays the nearest recorded one, bent to the exact pitch; softer notes are darker.                                                       |
+| `recordings.ts`       | `core/audio/recordings.ts`     | Written by `scripts/instruments/build.ts`: where each note starts in each file.                                                                                                |
+| `Score`               | `core/audio/score.ts`          | The format of a game's music: players, chords, lines, patterns, sections and form.                                                                                             |
+| `Ensemble`            | `core/audio/ensemble.ts`       | Plays a score in a loop on the audio clock. Nobody is exactly on time, beats are stronger than off-beats, high notes lift.                                                     |
+| A game's score        | `pages/<game>/<game>-music.ts` | The music itself. `game-scores.spec.ts` checks all of them.                                                                                                                    |
+| `Synth`               | `core/audio/synth.ts`          | What the games' own effects are written for. Marimba, bells, harp, clarinet, brass and most drums play recordings once they are loaded (`PLAYED_BY`), the rest is synthesised. |
+| Stingers              | `core/audio/stingers.ts`       | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`.               |
+| `GameMusic`           | `shared/game-music.ts`         | What a game uses: provide it in the game component.                                                                                                                            |
 
 ## Writing a score
 
