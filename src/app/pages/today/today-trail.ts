@@ -16,7 +16,6 @@ import { RouterLink } from '@angular/router';
 import { Emblem, Icon, StarRating } from '@feenland/ui';
 import { type AdventureKey, adventureText } from '../../core/adventure/adventure-messages';
 import { AdventureStore } from '../../core/adventure/adventure-store';
-import { STORY_PAGES } from '../../core/adventure/story-length';
 import { findLevel, levelStars, WORLD_CATALOG } from '../../core/catalog';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
@@ -65,7 +64,6 @@ export class TodayTrail {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly loadWorld = loadWorld;
-  protected readonly total = STORY_PAGES;
   private readonly view = new MapView();
   private readonly stage = viewChild.required<ThreeStage<MapState>>(ThreeStage);
   private readonly clear = viewChild.required<ElementRef<HTMLElement>>('clear');

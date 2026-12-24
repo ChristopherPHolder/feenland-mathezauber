@@ -36,9 +36,9 @@
       (click)="pick(stops().length)"
     >
       @if (flat()) {
-        <ui-emblem id="sleeping-moon" />
+        <ui-emblem [id]="adventure.story().id" />
       }
-      <span>{{ t('story') }}</span>
+      <span>{{ t(adventure.story().id) }}</span>
     </button>
   </li>
 </ol>
@@ -78,11 +78,13 @@
     </div>
   } @else {
     <div class="picked" aria-live="polite">
-      @if (adventure.pages(); as n) {
-        <p class="kicker">{{ t('pageOf', { n, total }) }}</p>
+      @if (adventure.story().found; as n) {
+        <p class="kicker">{{ t('pageOf', { n, total: adventure.story().pages }) }}</p>
       }
       <h2 id="today-picked">
-        <ui-emblem id="sleeping-moon" />{{ t(adventure.finished() ? 'finished' : 'story') }}
+        <ui-emblem [id]="adventure.story().id" />{{
+          t(adventure.finished() ? 'finished' : adventure.story().id)
+        }}
       </h2>
       <p class="help">{{ t(adventure.finished() ? 'finishedHelp' : 'storyWaits') }}</p>
     </div>
@@ -102,14 +104,30 @@
         </ul>
       </div>
     }
-    @if (adventure.pages(); as n) {
+    @if (adventure.oldStories(); as stories) {
+      @if (stories.length) {
+        <div class="more">
+          <p id="old-stories">{{ t('readAgain') }}</p>
+          <ul aria-labelledby="old-stories">
+            @for (story of stories; track story.id) {
+              <li>
+                <a class="ui-pill" routerLink="/today" [queryParams]="{ page: story.first }"
+                  ><ui-emblem [id]="story.id" /><span>{{ t(story.id) }}</span></a
+                >
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+    @if (adventure.story().found; as n) {
       <div class="go">
         <a
           class="button"
           [class.primary]="adventure.finished()"
           [class.secondary]="!adventure.finished()"
           routerLink="/today"
-          [queryParams]="{ page: n }"
+          [queryParams]="{ page: adventure.pages() }"
           ><ui-icon kind="book" />{{ t('readPage', { n }) }}</a
         >
       </div>

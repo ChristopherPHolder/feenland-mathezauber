@@ -32,6 +32,7 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { StoryScene } from './story';
+import { CloudModel } from './story-cloud';
 
 export interface StoryState {
   readonly page: number;
@@ -123,6 +124,7 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
   private hero?: HeroModel;
   private moon?: Group;
   private whale?: Group;
+  private cloud?: CloudModel;
   private lights: Group[] = [];
   private found?: Group;
   private bubbles: Mesh[] = [];
@@ -214,7 +216,7 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
     for (const material of this.owned) material.dispose();
     this.owned = [];
     this.hero = this.water = this.ground = this.landmark = undefined;
-    this.moon = this.whale = this.found = undefined;
+    this.moon = this.whale = this.found = this.cloud = undefined;
     this.lights = [];
     this.bubbles = [];
   }
@@ -232,11 +234,14 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
     this.fill.color.set(scene.sky === 'night' ? '#93a7f5' : '#fff1e4');
     this.fill.intensity = sky.fill;
 
+    // Open water with a small beach for the hero; the cloud needs a longer one.
     const sea = scene.place === 'sea';
-    const island: Island = sea ? { ...ISLAND, x: -2.7, z: 1.6, rx: 2.9, rz: 2.3 } : ISLAND;
+    const beach = sea && !!scene.cloud;
+    const island: Island =
+      sea && !beach ? { ...ISLAND, x: -2.7, z: 1.6, rx: 2.9, rz: 2.3 } : ISLAND;
     this.hero = buildHero(kit, avatar);
     this.hero.root.scale.setScalar(1.75);
-    this.hero.root.position.copy(sea ? new Vector3(-2.4, TOP, 1.9) : HERO);
+    this.hero.root.position.copy(sea && !beach ? new Vector3(-2.4, TOP, 1.9) : HERO);
     root.add(this.hero.root);
 
     const climate = climateOf(sea ? 'market' : scene.place);
@@ -264,17 +269,24 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
     const random = seeded(scene.place.length * 131 + scene.lights);
     const plants = kit.bake('plants', () => {
       const p = new Parts(kit);
-      const spots = sea
-        ? [[-4.4, 1.2]]
-        : [
-            [-4.3, 0.2],
-            [-3.4, -1.9],
-            [4.4, 0.9],
-            [3.7, -1.8],
-            [4.1, 2.1],
-            [-0.6, -3.2],
-            [2.2, 3.1],
-          ];
+      const spots = beach
+        ? [
+            [-4, 0.2],
+            [4.3, -0.6],
+            [2.6, -2.6],
+            [-0.8, -2.9],
+          ]
+        : sea
+          ? [[-4.4, 1.2]]
+          : [
+              [-4.3, 0.2],
+              [-3.4, -1.9],
+              [4.4, 0.9],
+              [3.7, -1.8],
+              [4.1, 2.1],
+              [-0.6, -3.2],
+              [2.2, 3.1],
+            ];
       const taken = this.landmark?.footprint ?? [];
       const free = ([x, z]: readonly number[]) =>
         taken.every(
@@ -297,6 +309,10 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
     plants.castShadow = plants.receiveShadow = true;
     root.add(plants);
 
+    if (scene.cloud) {
+      this.cloud = new CloudModel(kit, scene.cloud, scene.rainbow ?? false);
+      root.add(this.cloud.root, this.cloud.rainbow);
+    }
     if (scene.whale) root.add((this.whale = this.buildWhale(kit)));
     if (scene.moon) root.add((this.moon = this.buildMoon(kit, scene.moon)));
     if (scene.bubbles)
@@ -488,6 +504,7 @@ export class StoryWorld extends Stage implements StateWorld<StoryState> {
       this.whale.position.y = calm ? 0 : 0.13 * Math.sin(t * 0.9);
       this.whale.rotation.z = calm ? 0 : 0.03 * Math.sin(t * 0.7);
     }
+    this.cloud?.animate(t, age, calm);
     for (const bubble of this.bubbles) {
       const share = calm
         ? bubble.userData['phase']

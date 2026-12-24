@@ -491,6 +491,20 @@ import { Component, input } from '@angular/core';
         <path d="M43 17h7l-7 8h7M53 7h5l-5 6h5" stroke="#6c74c9" stroke-width="2.4" />
       </svg>
     }
+    @case ('little-cloud') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M44 25V12" stroke-width="2" />
+        <ellipse cx="44" cy="8" rx="5.5" ry="6" fill="#f2545b" />
+        <path
+          d="M16 50a10 10 0 0 1-1-20 13 13 0 0 1 24-6 12 12 0 0 1 13 10 8.5 8.5 0 0 1-2 16Z"
+          fill="#fff"
+        />
+        <path d="M25 35v3M38 35v3" stroke-width="3.4" />
+        <path d="M28 41q3.5 3 7 0" stroke-width="2.4" />
+        <circle cx="20" cy="41" r="2.6" fill="#f9b8c6" stroke="none" />
+        <circle cx="43" cy="41" r="2.6" fill="#f9b8c6" stroke="none" />
+      </svg>
+    }
     @case ('school') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M14 10h34a4 4 0 0 1 4 4v40H18a4 4 0 0 1-4-4z" fill="#3c64b4" />
