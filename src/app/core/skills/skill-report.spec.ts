@@ -40,6 +40,7 @@ describe('skillOf', () => {
     expect(skill('weaver-4')).toBe('patterns');
     expect(skill('fair-4')).toBe('chance');
     expect(skill('fair-11')).toBe('combinations');
+    expect(skill('calendar-12')).toBe('calendar');
   });
 
   it('knows a school-book lesson and the steps that practise something else', () => {

@@ -44,6 +44,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again             | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
 | The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
 | The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again         | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)     |
+| The Calendar House   | 6 visitors and the big feast, plus up to 2 kinds again               | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
 | Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)      | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -383,6 +384,25 @@ The game about directions, plans and first programs (issue #645). The child lays
 The usual slips are counting the square the dragon starts on, forgetting that a turn does not move it, and mixing up left and right when it flies towards the child. `flightHint` knows them by trying them on the way that was laid, and says where to look, never which card is wrong. After a wrong house the hint does not point at the right one either.
 
 A letter that needed more than one try brings another one of its kind back before the express letter (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The rain (`POST_PACES`: 80, 50 or 32 s for a middling letter) only ends the bonus of 15 points. Each letter delivered brings a stamp for the album, five from each of the eight villagers.
+
+### The Calendar House: 14 levels (`pages/calendar/calendar-tasks.ts`)
+
+| Topic          | Levels, easiest first                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The week       | yesterday, today, tomorrow · 2 to 6 days on or back · more than a week (7 to 20 days: once round and the rest)                                               |
+| The year       | the month before and after, and windows without a sign · the n-th month · the four seasons and their months · how long is a month?                           |
+| A month's page | find a date on a page where numbers are snowed over · which weekday is it? · the second Tuesday, the last Friday, one week later                             |
+| CLEVER         | how many sleeps until then? · over the end of the month · a day that does not exist, and the last day of a month · a round of every kind (needs three stars) |
+
+The game about weekdays, months and dates (issue #657, and the school book's pages 126–127, #463). Tilo the dormouse has slept through half the year, so his visitors ask the child which door is theirs. A week is a wheel, a year is a house of twelve windows, a month is a page with a little door for every day. Behind the right door is a thing for the child's own house (four for each month), and a wrong door opens too: something funny jumps out and says which day it is.
+
+`calendar-dates.ts` is the calendar itself, whole numbers without `Date` or time zones, checked against the platform's UTC calendar over 200 years. `calendar-names.ts` is the one place that writes dates ("17. März", "1er mars", the Austrian "Jänner"). `calendar-tasks.ts` makes the questions; every page is true for its year, and nothing depends on today. The specs check thousands of seeded rounds against a second way of counting: one right answer (or every right one counts), wrong cards that are real slips, no question on February's length without both answers.
+
+The slips the game is about are counting the day one starts on, stopping at the end of the month, taking a week for eight days, and counting rows instead of the doors of one weekday. After a miss the hint (`calendar-hints.ts`) says where to look, never the answer; what lies between two dates is always called "days later" or "sleeps", so it is clear what is counted. Once the door is found, the way to it is counted out on the doors.
+
+A visitor who needed more than one try comes back with another question of the same kind before the feast (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. Tilo's eyes close while the child thinks (`CALENDAR_PACES`: 45, 28 or 17 s for a short question), which only ends the bonus of 15 points.
+
+A child may put in their birthday and up to three family days, without a year. Levels 8 and 9 then ask about one of them. These days are kept under `feenland.this-device.`, a prefix that is never sent to an account (see [Players](architecture/players.md)).
 
 ### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
 
