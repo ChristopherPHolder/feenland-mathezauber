@@ -1,4 +1,4 @@
-import { Group, Mesh, Vector3 } from 'three';
+import { Group, LatheGeometry, Mesh, Vector2, Vector3 } from 'three';
 import { clamp01, easeOut, easeOutBack, smooth } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
@@ -38,12 +38,23 @@ export const LOOP = BUILT + HOP + REST + AWAY;
 /** The loader's "Loading…" pill sits about this many pixels under the centre line. */
 const PILL_CLEAR = 52;
 const PITCH = (40 * Math.PI) / 180;
+/** The hill's outline from the rim inwards, and how much less deep than wide it is. */
+const HILL = [
+  [3.34, -0.26],
+  [3.42, -0.16],
+  [3.4, -0.07],
+  [3.28, -0.02],
+  [3, 0],
+  [0, 0],
+].map(([x, y]) => new Vector2(x, y));
+const DEEP = 0.76;
 const EDGES: readonly Vector3[] = [
-  new Vector3(-3.1, 0, 1.75),
-  new Vector3(2.2, 0, 1.75),
-  new Vector3(-2.6, 0, -1.9),
-  new Vector3(2.2, 1.1, -1.9),
-  new Vector3(-2.5, 1.6, 0.8),
+  new Vector3(-3.42, 0, 0),
+  new Vector3(3.42, 0, 0),
+  new Vector3(0, -0.3, 3.4 * DEEP),
+  new Vector3(1.9, -0.6, 2.9 * DEEP),
+  new Vector3(2.45, 1.9, -0.9),
+  new Vector3(-2.3, 1.6, 0.9),
 ];
 
 export interface LayState {
@@ -91,6 +102,7 @@ export class PastureLoaderWorld extends Stage implements StateWorld<null> {
   private readonly tiles: Mesh[] = [];
   private readonly panels: { mesh: Mesh; at: Mesh['matrix'] }[] = [];
   private readonly dwellers = [WILD[1], WILD[3], WILD[4]].map((dragon) => new Dweller(dragon, 0));
+  private readonly hill: Mesh;
   private readonly probe = new Vector3();
   private landed = -1;
 
@@ -98,11 +110,11 @@ export class PastureLoaderWorld extends Stage implements StateWorld<null> {
     super(canvas, host, { fov: 24, shadows: true, shadowSoftness: 3, toneMapping: 'neutral' });
     const { kit, scene } = this;
     lightHill(this, 5);
-    const hill = kit.can(kit.mat('#a9cf70'), 3.5, 3.9, 0.5);
-    hill.position.y = -0.27;
-    hill.scale.z = 0.72;
-    hill.receiveShadow = true;
-    scene.add(hill, this.fx);
+    // A round piece of the hillside, soft at the rim.
+    this.hill = new Mesh(new LatheGeometry(HILL, 56), kit.mat('#a9cf70'));
+    this.hill.scale.z = DEEP;
+    this.hill.receiveShadow = true;
+    scene.add(this.hill, this.fx);
     for (const cell of TILES) {
       const { x, z } = cellMiddle(GRID, cell);
       const soil = makeSoil(kit, cell);
@@ -238,6 +250,7 @@ export class PastureLoaderWorld extends Stage implements StateWorld<null> {
 
   override dispose() {
     this.scene.environment?.dispose();
+    this.hill.geometry.dispose();
     super.dispose();
     this.kit.dispose();
   }
