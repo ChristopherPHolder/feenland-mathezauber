@@ -5,8 +5,8 @@ import { routeShellStyles } from '../../shared/loading/route-shell';
 import { UsageDashboard } from './usage-dashboard';
 
 /**
- * `/admin/usage`, the owner's private usage dashboard (issue #591). Nothing links here. The
- * dashboard's code downloads in `@defer`, so no visitor's first download carries it, and the
+ * `/admin/usage`, the owner's private usage dashboard (issue #591). Only the owner's
+ * `/account` page links here. The dashboard's code downloads in `@defer`, so no visitor's first download carries it, and the
  * Worker decides who may see any numbers.
  */
 @Component({

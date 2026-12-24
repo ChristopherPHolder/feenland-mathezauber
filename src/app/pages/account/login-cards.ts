@@ -9,7 +9,7 @@ import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { loginCardUrl } from '../../core/accounts/login-card';
 import { avatarLook } from '../../core/players/player-colours';
 import { publicOrigin } from '../../core/site/site';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage } from './account-text';
 import { FreshPatterns } from './fresh-patterns';
 import { PatternPicture } from './pattern-picture';

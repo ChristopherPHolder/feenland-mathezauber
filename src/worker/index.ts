@@ -6,12 +6,9 @@ import {
   type UsageBatch,
 } from '../app/core/analytics/usage-events';
 import { AUTH_BASE_PATH, createAuth } from './accounts/auth';
-import {
-  ADMIN_ACCESS_PATH,
-  ADMIN_USAGE_PATH,
-  handleAdminAccess,
-  handleAdminUsage,
-} from './admin/admin-usage';
+import { ADMIN_ACCESS_PATH, handleAdminAccess } from './admin/admin-access';
+import { handleAdminPeople, isAdminPeoplePath } from './admin/admin-people';
+import { ADMIN_USAGE_PATH, handleAdminUsage } from './admin/admin-usage';
 import type { D1Database } from './accounts/db';
 import { ApiError, errorResponse } from './accounts/http';
 import { handleAccounts } from './accounts/router';
@@ -24,8 +21,9 @@ import { handleAccounts } from './accounts/router';
  * the accounts API in ./accounts (docs/architecture/accounts.md).
  *
  * `GET /api/admin/usage` is the owner's private usage dashboard (./admin, issue #591); to
- * everyone else it is an unknown path. `GET /api/admin/access` tells the account page whether to
- * offer it (issue #608).
+ * everyone else it is an unknown path. So is `/api/admin/people`, where the owner looks after
+ * accounts, families and classrooms (docs/architecture/admin.md). `GET /api/admin/access` tells
+ * the account page whether to offer them (issue #608).
  *
  * `POST /api/events` stores the app's anonymous usage events in Workers Analytics Engine
  * (docs/analytics.md). It keeps no IP address and no user agent: it adds only the country
@@ -47,7 +45,7 @@ export interface Env {
   readonly ACCOUNTS?: D1Database;
   /** Signs Better Auth's session cookies; set with `wrangler secret put BETTER_AUTH_SECRET`. */
   readonly BETTER_AUTH_SECRET?: string;
-  /** Who may open the usage dashboard: comma-separated grown-up user ids (a Worker secret). */
+  /** Who may open the admin pages: comma-separated grown-up user ids (a Worker secret). */
   readonly ADMIN_USER_IDS?: string;
   /** Reads Analytics Engine for the usage dashboard (Account Analytics: Read; a Worker secret). */
   readonly CLOUDFLARE_ANALYTICS_TOKEN?: string;
@@ -150,6 +148,7 @@ export default {
     if (pathname === USAGE_ENDPOINT) return handleEvents(request, env);
     if (pathname === ADMIN_USAGE_PATH) return handleAdminUsage(request, env);
     if (pathname === ADMIN_ACCESS_PATH) return handleAdminAccess(request, env);
+    if (isAdminPeoplePath(pathname)) return handleAdminPeople(request, env);
     if (pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`)) {
       return handleAuth(request, env);
     }

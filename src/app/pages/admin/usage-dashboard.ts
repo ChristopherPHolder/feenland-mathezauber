@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { Icon } from '@feenland/ui';
 import { AccountsError, accountsFetch } from '../../core/accounts/accounts-http';
 import { GrownUps } from '../../core/accounts/grown-ups';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
@@ -23,6 +22,7 @@ import {
   type UsageReport,
 } from '../../core/analytics/usage-report';
 import { WORLD_CATALOG } from '../../core/catalog';
+import { AdminBar } from './admin-bar';
 import { CountList, type CountItem } from './count-list';
 import { DailyChart } from './daily-chart';
 import { FunnelChart } from './funnel-chart';
@@ -59,12 +59,12 @@ const REFRESH_MS = 5 * 60_000;
 @Component({
   selector: 'app-usage-dashboard',
   imports: [
+    AdminBar,
     CountList,
     DailyChart,
     FunnelChart,
     HealthPanel,
     HeatGrid,
-    Icon,
     OutcomeTable,
     RouterLink,
     StatTiles,

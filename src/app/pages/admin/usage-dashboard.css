@@ -7,30 +7,6 @@
   padding: var(--space-small) 20px var(--space-section);
   color: var(--ink);
 }
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-compact);
-  margin-bottom: var(--space-large);
-}
-.private {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: var(--radius-button);
-  background: #17255510;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-}
-.private ui-icon {
-  width: 18px;
-  height: 18px;
-}
 .head {
   display: flex;
   flex-wrap: wrap;
