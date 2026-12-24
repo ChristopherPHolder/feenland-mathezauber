@@ -2,6 +2,8 @@ import { Locale } from '../messages';
 import { french } from '../french';
 
 const en = {
+  chestWaiting: 'A treasure chest is waiting!',
+  chestPoints: '{n} of {total} to the next treasure chest',
   title: 'Dragon Hatchery',
   intro: 'Each new level star warms your dragon egg. When it is warm enough, it hatches!',
   warmth: '{n} of {total} warm',
@@ -105,6 +107,8 @@ export type HatcheryMessageKey = keyof typeof en;
 type Messages = Record<HatcheryMessageKey, string>;
 
 const de: Messages = {
+  chestWaiting: 'Eine Schatztruhe wartet!',
+  chestPoints: '{n} von {total} bis zur nächsten Schatztruhe',
   title: 'Drachennest',
   intro: 'Jeder neue Levelstern wärmt dein Drachenei. Wenn es warm genug ist, schlüpft ein Drache!',
   warmth: '{n} von {total} warm',
@@ -207,6 +211,8 @@ const de: Messages = {
 };
 
 const es: Messages = {
+  chestWaiting: '¡Te espera un cofre del tesoro!',
+  chestPoints: '{n} de {total} para el próximo cofre del tesoro',
   title: 'Criadero de dragones',
   intro:
     'Cada estrella nueva de un nivel calienta tu huevo de dragón. ¡Cuando esté bastante caliente, nacerá!',
@@ -310,6 +316,8 @@ const es: Messages = {
 };
 
 const fr: Messages = {
+  chestWaiting: 'Un coffre au trésor t’attend !',
+  chestPoints: '{n} sur {total} avant le prochain coffre au trésor',
   title: 'Nid des dragons',
   intro:
     'Chaque nouvelle étoile de niveau réchauffe ton œuf de dragon. Quand il est assez chaud, il éclot !',

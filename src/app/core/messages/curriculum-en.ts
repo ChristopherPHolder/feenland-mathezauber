@@ -357,6 +357,7 @@ export const curriculumEn = {
   scalesBoth: 'Both sides',
   scalesPour: 'Pour it',
   scalesFeast: 'The feast',
+  scalesDeka: 'Dekagrams',
   scales1: 'Which is heavier?',
   scales1Help: 'The heavier side of the scale goes down. Big is not always heavy!',
   scales2: 'Level it with blocks',
@@ -381,6 +382,12 @@ export const curriculumEn = {
   scales11Help: '1 l is 1000 ml: pour 1 l, 500 ml and 250 ml jugs to the line.',
   scales12: 'Giant’s feast',
   scales12Help: 'Weighing, reading and pouring, all mixed. Three stars to master it.',
+  scales13: 'Lay the dekagrams',
+  scales13Help: 'Balance up to 1 kg with weights from 50 to 1 dag. 1 kg is 100 dag.',
+  scales14: 'Up to one kilogram',
+  scales14Help: 'How much is missing to 1 kg? Like 72 dag + □ = 1 kg.',
+  scales15: 'Bramble’s recipe',
+  scales15Help: 'Equal boxes, twice as much and what is left of 1 kg.',
   // Fairy market
   marketChapter: 'The Fairy Market',
   marketChapterHelp: heroLine(

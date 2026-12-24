@@ -1,8 +1,10 @@
 import { Group, InstancedMesh, Object3D, OctahedronGeometry } from 'three';
 import { clamp01, FollowChain, impactSquash, smooth, Spring, squashStretch } from '../motion';
 import type { Dragon } from '../../../core/dragons/dragons';
+import type { Outfit } from '../../../core/dragons/treasures';
 import { buildBaby, buildGrand, buildYoung } from './dragon-forms';
 import { DragonRig, paint, paints } from './dragon-parts';
+import { buildTreasure } from './dragon-treasures';
 import { mergeStatic } from '../merge-static';
 
 export { RAINBOW } from './dragon-parts';
@@ -80,6 +82,8 @@ export class DragonModel {
     readonly dragon: Dragon,
     /** 0 the hatchling, 1 the young form, 2 the final form. */
     readonly stage = 0,
+    /** The treasures it wears. */
+    readonly outfit: Outfit = {},
   ) {
     this.rig = {
       dragon,
@@ -90,12 +94,16 @@ export class DragonModel {
       eyes: [],
       flames: [],
       flap: 'y',
+      covered: !!outfit.head,
+      seats: { head: new Group(), neck: new Group() },
     };
     this.root.add(this.rig.body);
     const colours = paints(dragon);
     const build = [buildBaby, buildYoung, buildGrand][stage] ?? buildBaby;
     const spots = build(this.rig, colours);
-    const { head, tail, wings, eyes, flames } = this.rig;
+    const { head, tail, wings, eyes, flames, seats } = this.rig;
+    if (outfit.head) seats.head.add(buildTreasure(outfit.head));
+    if (outfit.neck) seats.neck.add(buildTreasure(outfit.neck, stage ? 0.12 : 0.62));
     this.headRest = { x: head.rotation.x, y: head.rotation.y, z: head.rotation.z };
     this.headLift = head.position.y;
     this.tailRest = Float64Array.from(tail, (segment) => segment.rotation.x);

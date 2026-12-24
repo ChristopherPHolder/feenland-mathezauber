@@ -596,9 +596,9 @@ export class ScalesWorld extends Stage implements StateWorld<ScalesFrame> {
     // At the back: a plate per level, with its dish once that level is finished.
     const plate = new CylinderGeometry(0.25, 0.21, 0.05, 20);
     const dome = new SphereGeometry(0.2, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-    for (let index = 0; index < 12; index++) {
-      const x = -2.0 + (index % 6) * 0.8;
-      const z = index < 6 ? -0.7 : -0.2;
+    for (let index = 0; index < DISHES.length; index++) {
+      const x = -2.1 + (index % 8) * 0.6;
+      const z = index < 8 ? -0.7 : -0.2;
       const dish = new Mesh(plate, china);
       dish.position.set(x, 1.26, z);
       const food = new Group();

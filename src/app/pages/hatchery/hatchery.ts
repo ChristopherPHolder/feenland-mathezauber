@@ -12,14 +12,18 @@ import {
   STARLIGHT_DRAGONS,
   starlightAwake,
 } from '../../core/dragons/dragons';
+import { Treasure, treasureById, TreasureId } from '../../core/dragons/treasures';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { HatcheryMessageKey, hatcheryText } from '../../core/dragons/hatchery-messages';
 import type { NestFrame } from './hatchery-world';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { ProgressService } from '../../core/progress';
+import { ChestIcon } from './chest-icon';
+import { TreasureMessageKey, treasureText } from './treasure-messages';
+import { TreasureShelf } from './treasure-shelf';
 
-/** Taps that crack a ready egg open, or help a ready dragon evolve. */
+/** Taps that crack a ready egg or a treasure chest open, or help a ready dragon evolve. */
 export const CRACK_TAPS = 3;
 
 /** Dragon Duels levels, `dragon-duel-1` to `dragon-duel-8`; a spec keeps it in step with Duels. */
@@ -27,19 +31,30 @@ export const DUEL_LEVELS = 8;
 
 /**
  * What the panel shows: the egg (or the dragon getting ready to evolve), a hatch, a dragon from
- * the book, or a dragon that has just evolved.
+ * the book, a dragon that has just evolved, or an open treasure chest. A chest waiting to be opened
+ * comes before the egg at home.
  */
-type View = 'home' | 'reveal' | 'dragon' | 'grew';
+type View = 'home' | 'reveal' | 'dragon' | 'grew' | 'treasure';
 
 /**
  * The hatchery: the egg in its nest, warmed by newly earned level stars. A ready egg
  * cracks open after a few taps, and the dragon book keeps every dragon found. Once the book is
  * complete, the same answers help one dragon at a time evolve, from its baby form into a young
- * form and then its final form, each with its own body and name.
+ * form and then its final form, each with its own body and name. Along the way there are treasure
+ * chests with things for the dragons to wear.
  */
 @Component({
   selector: 'app-hatchery',
-  imports: [NgTemplateOutlet, RouterLink, Icon, EggIcon, DragonFace, ThreeStage],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    Icon,
+    EggIcon,
+    ChestIcon,
+    DragonFace,
+    ThreeStage,
+    TreasureShelf,
+  ],
   templateUrl: './hatchery.html',
   styleUrl: './hatchery.css',
 })
@@ -58,6 +73,8 @@ export class Hatchery {
   protected readonly shown = signal<Dragon | null>(null);
   protected readonly isNew = signal(true);
   protected readonly cracks = signal(0);
+  /** What the chest just opened held. */
+  protected readonly treasure = signal<TreasureId | null>(null);
   private readonly hatches = signal(0);
   private readonly growths = signal(0);
   /** The form the dragon in the 'grew' view has just reached, and its name before. */
@@ -71,6 +88,7 @@ export class Hatchery {
   protected readonly announcement = signal('');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('dragonHeading');
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   protected readonly awake = computed(() => starlightAwake(this.store.hatchery()));
   protected readonly found = computed(() => this.store.hatchery().hatched.length);
@@ -85,25 +103,36 @@ export class Hatchery {
   protected readonly homeDragon = computed(() =>
     this.store.growing() ? (this.store.raising() ?? this.store.favorite() ?? null) : null,
   );
+  /** A treasure chest waits in the nest; it is opened before the egg or dragon gets its turn. */
+  protected readonly chestHome = computed(() => this.view() === 'home' && this.store.chests() > 0);
+  /** The nest asks for taps: a chest to open, an egg to crack or a dragon to help evolve. */
+  protected readonly tappable = computed(
+    () => this.chestHome() || (this.view() === 'home' && this.store.ready()),
+  );
   protected readonly frame = computed<NestFrame>(() => {
     const home = this.view() === 'home';
-    const dragon = home ? this.homeDragon() : this.shown();
+    const chest = this.chestHome() || this.view() === 'treasure';
+    const dragon = chest ? null : home ? this.homeDragon() : this.shown();
     return {
-      view: dragon ? 'dragon' : 'egg',
+      view: this.chestHome() ? 'chest' : chest ? 'treasure' : dragon ? 'dragon' : 'egg',
       egg: this.store.egg(),
       warmth: home ? this.fill() : 0,
-      ready: home && this.store.ready(),
+      ready: this.tappable(),
       cracks: this.cracks(),
       dragon,
       stage: dragon ? this.store.stage(dragon) : 0,
+      outfit: dragon ? this.store.outfit(dragon) : {},
+      treasure: this.treasure(),
       hatches: this.hatches(),
       growths: this.growths(),
       cheers: this.cheers(),
     };
   });
   /** The dragon in the nest can be petted, unless it is waiting for taps to evolve. */
-  protected readonly petting = computed(
-    () => !!this.frame().dragon && !(this.view() === 'home' && this.store.ready()),
+  protected readonly petting = computed(() => !!this.frame().dragon && !this.tappable());
+  /** Who a treasure from the shelf is for: the dragon in the nest, else the favourite. */
+  protected readonly dressing = computed(
+    () => this.frame().dragon ?? this.store.favorite() ?? null,
   );
   /** The first duel not won yet, so a dragon taken to Duels picks up where the child left off. */
   protected readonly duelLink = computed(() => {
@@ -121,6 +150,7 @@ export class Hatchery {
   protected readonly tapHint = computed(() => {
     const left = CRACK_TAPS - this.cracks();
     const dragon = this.homeDragon();
+    if (this.cracks() === 0 && this.chestHome()) return this.w('tapChest');
     if (this.cracks() === 0)
       return dragon ? this.t('tapDragon', { name: this.name(dragon) }) : this.t('tapEgg');
     return left === 1 ? this.t('tapLast') : this.t('tapsLeft', { n: left });
@@ -128,6 +158,7 @@ export class Hatchery {
   protected readonly tapLabel = computed(() => {
     const dragon = this.homeDragon();
     const n = CRACK_TAPS - this.cracks();
+    if (this.chestHome()) return this.w('chestLabel', { n });
     return dragon
       ? this.t('growLabel', { name: this.name(dragon), n })
       : this.t('crackLabel', { n });
@@ -135,10 +166,20 @@ export class Hatchery {
 
   constructor() {
     this.portraits.load();
+    this.portraits.loadTreasures();
   }
 
   protected t(key: HatcheryMessageKey, values: Record<string, string | number> = {}) {
     return hatcheryText(this.i.locale(), key, values);
+  }
+
+  /** The treasures' own texts. */
+  protected w(key: TreasureMessageKey, values: Record<string, string | number> = {}) {
+    return treasureText(this.i.locale(), key, values);
+  }
+
+  protected treasureEmoji() {
+    return treasureById(this.treasure())?.emoji ?? '';
   }
 
   protected n(value: number) {
@@ -161,16 +202,61 @@ export class Hatchery {
     return this.store.hatchery().hatched.includes(dragon.id);
   }
 
-  /** A tap on a ready egg cracks it, or nudges a ready dragon; the last tap hatches or evolves it. */
+  /**
+   * A tap on a ready egg cracks it, rattles a chest or nudges a ready dragon; the last tap opens
+   * it or helps the dragon evolve.
+   */
   protected tap() {
-    if (this.view() !== 'home' || !this.store.ready()) return;
+    if (!this.tappable()) return;
     const cracks = this.cracks() + 1;
     if (cracks < CRACK_TAPS) {
       this.cracks.set(cracks);
       return;
     }
-    if (this.store.growing()) this.evolve();
+    if (this.chestHome()) this.openChest();
+    else if (this.store.growing()) this.evolve();
     else this.hatch();
+  }
+
+  private openChest() {
+    const result = this.store.openChest();
+    if (!result) return;
+    this.cracks.set(0);
+    this.treasure.set(result.treasure.id);
+    this.view.set('treasure');
+    this.announcement.set(`${this.w('found')} ${this.w(result.treasure.id)}`);
+    this.focusHeading();
+  }
+
+  /** Straight from the chest onto the favourite. */
+  protected putOn() {
+    const dragon = this.store.favorite();
+    const treasure = treasureById(this.treasure());
+    if (!dragon || !treasure) return;
+    if (this.store.outfit(dragon)[treasure.slot] !== treasure.id)
+      this.store.wear(dragon.id, treasure.id);
+    this.show(dragon);
+    this.announcement.set(
+      this.w('wears', { name: this.name(dragon), treasure: this.w(treasure.id) }),
+    );
+    this.focusHeading();
+  }
+
+  /** A tap on a treasure in the shelf: the dragon in the nest puts it on or takes it off. */
+  protected wear(treasure: Treasure) {
+    const dragon = this.dressing();
+    if (!dragon) return;
+    this.store.wear(dragon.id, treasure.id);
+    const on = this.store.outfit(dragon)[treasure.slot] === treasure.id;
+    if (this.frame().dragon) this.cheers.update((count) => count + 1);
+    else this.show(dragon);
+    this.scrollToNest();
+    this.announcement.set(
+      this.w(on ? 'wears' : 'takenOff', {
+        name: this.name(dragon),
+        treasure: this.w(treasure.id),
+      }),
+    );
   }
 
   private hatch() {
@@ -213,9 +299,18 @@ export class Hatchery {
       : grew;
   }
 
-  /** Let the panel render the dragon, then take focus to its name. */
+  /**
+   * Let the panel render the dragon, then take focus to its name. The nest stays in view, because
+   * that is where it happens; where the panel does not fit below it, the nest moves to the top.
+   */
   private focusHeading() {
-    setTimeout(() => this.heading()?.nativeElement.focus(), 0);
+    setTimeout(() => {
+      this.heading()?.nativeElement.focus({ preventScroll: true });
+      const panel = this.panel()?.nativeElement;
+      const view = panel?.ownerDocument.defaultView;
+      const below = !!view && panel!.getBoundingClientRect().bottom > view.innerHeight;
+      this.scrollToNest(below ? 'start' : 'nearest');
+    }, 0);
   }
 
   protected show(dragon: Dragon) {
@@ -224,10 +319,14 @@ export class Hatchery {
     this.view.set('dragon');
     this.cracks.set(0);
     this.cheers.update((count) => count + 1);
-    // The nest may be scrolled away while picking from the book; bring it back into view.
+    this.scrollToNest();
+  }
+
+  /** The nest may be scrolled away while picking from the book or the shelf; bring it back. */
+  private scrollToNest(block: ScrollLogicalPosition = 'nearest') {
     const stage = this.stage()?.nativeElement;
     const calm = stage?.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
-    stage?.scrollIntoView?.({ behavior: calm?.matches ? 'auto' : 'smooth', block: 'nearest' });
+    stage?.scrollIntoView?.({ behavior: calm?.matches ? 'auto' : 'smooth', block });
   }
 
   /** A tap on the dragon in the nest: it hops and sparkles with joy. */

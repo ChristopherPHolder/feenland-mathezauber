@@ -224,12 +224,18 @@ export const bookLinks: readonly BookLink[] = [
   link(7, '144', 'scales-1'),
   // Laying a weight with a set of weights (10, 5, 2, 1 kg), like page 145's dag weights.
   link(7, '144–145', 'scales-3'),
+  // The dag weight set itself: 82 dag = 50 + 20 + 10 + 2.
+  link(7, '145', 'scales-13'),
   // "Verteile alle Gewichte so, dass die Waagen im Gleichgewicht sind": 7 + □ = 4 + 5.
   link(7, '146', 'scales-7'),
+  // 72 dag + □ dag = 1 kg.
+  link(7, '146', 'scales-14'),
   // Balance puzzles: what does the box weigh?
   link(7, '147', 'scales-8'),
   // "Mit Gewichten rechnen": three sacks of 4 kg.
   link(7, '147', 'scales-9'),
+  // Four radishes weigh 12 dag; twice the recipe; what is left of 1 kg of flour.
+  link(7, '147–148', 'scales-15'),
   // "Kopfnüsse: Logicals": heights (1 m 40 cm, 5 cm less) and weights matched to children.
   link(7, '149', 'express-7'),
 

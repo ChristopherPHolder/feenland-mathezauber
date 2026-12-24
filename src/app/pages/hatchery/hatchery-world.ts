@@ -20,6 +20,8 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { DragonModel, RAINBOW } from '../../shared/three/dragons/dragon-model';
 import { buildNest, EGG_HEIGHT, EggModel, SPLIT } from './egg-model';
 import type { Dragon } from '../../core/dragons/dragons';
+import type { Outfit, TreasureId } from '../../core/dragons/treasures';
+import { ChestModel } from './chest-model';
 import { Flare, Motes, ShellShards } from './hatch-fx';
 import {
   crackJolt,
@@ -52,23 +54,32 @@ import { mergeStatic } from '../../shared/three/merge-static';
 export interface NestFrame {
   /** Counts cheers; each new one makes the dragon in the nest hop. */
   readonly cheers: number;
-  /** The egg in the nest, or a dragon sitting in it. */
-  readonly view: 'egg' | 'dragon';
+  /**
+   * The egg in the nest, a dragon sitting in it, a treasure chest, or that chest open with its
+   * treasure showing.
+   */
+  readonly view: 'egg' | 'dragon' | 'chest' | 'treasure';
   readonly egg: Dragon;
   /** How warm the egg is, or how close the dragon is to growing, from 0 to 1. */
   readonly warmth: number;
   /** The egg is ready to hatch, or the dragon ready to grow. */
   readonly ready: boolean;
-  /** Taps given to a ready egg or dragon: each one cracks the egg a little more. */
+  /** Taps given to a ready egg, dragon or chest: each one cracks the egg a little more. */
   readonly cracks: number;
   readonly dragon: Dragon | null;
   /** The dragon's form, from 0 (the hatchling) to 2 (its final form). */
   readonly stage: number;
+  /** What the dragon wears. */
+  readonly outfit: Outfit;
+  /** The treasure the open chest shows. */
+  readonly treasure: TreasureId | null;
   /** Counts hatches this visit; a new one plays the hatching instead of just showing the dragon. */
   readonly hatches: number;
   /** Counts evolutions this visit; a new one plays the change into the next form. */
   readonly growths: number;
 }
+
+const sameOutfit = (a: Outfit, b: Outfit) => a.head === b.head && a.neck === b.neck;
 
 /** How big a dragon sits in the nest. */
 const DRAGON_SCALE = 0.78;
@@ -103,6 +114,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
   private readonly crystals: MeshStandardMaterial;
   private egg?: EggModel;
   private dragon?: DragonModel;
+  private chest?: ChestModel;
   /** The dragon spinning and glowing as it changes into its next form. */
   private outgoing?: DragonModel;
   private outgoingMaterials: MeshStandardMaterial[] = [];
@@ -178,6 +190,11 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     this.frame = frame;
     const now = this.elapsed;
     if (previous && frame.cheers > previous.cheers) this.cheer();
+    if (frame.view === 'chest' || frame.view === 'treasure') {
+      this.showChest(frame, previous);
+      return;
+    }
+    this.clearChest();
     if (frame.view === 'egg') {
       if (!this.egg || this.egg.dragon.id !== frame.egg.id || previous?.view !== 'egg') {
         this.clearDragon();
@@ -218,10 +235,15 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     if (!dragon) return;
     const hatching = !!previous && frame.hatches > previous.hatches;
     if (previous && frame.growths > previous.growths && this.dragon) {
-      this.growUp(dragon, frame.stage);
+      this.growUp(dragon, frame.stage, frame.outfit);
       return;
     }
-    if (this.dragon?.dragon.id === dragon.id && this.dragon.stage === frame.stage && !hatching) {
+    if (
+      this.dragon?.dragon.id === dragon.id &&
+      this.dragon.stage === frame.stage &&
+      sameOutfit(this.dragon.outfit, frame.outfit) &&
+      !hatching
+    ) {
       if (previous && frame.cracks > previous.cracks) {
         // A tap on a dragon ready to grow: it wiggles and sparkles a little more each time.
         this.crackAt = now;
@@ -239,7 +261,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
       return;
     }
     this.clearDragon();
-    this.dragon = new DragonModel(dragon, frame.stage);
+    this.dragon = new DragonModel(dragon, frame.stage, frame.outfit);
     this.holder.add(this.dragon.root);
     if (hatching && this.egg) {
       this.hatchAt = now;
@@ -254,16 +276,62 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
       this.dragon.root.scale.setScalar(0.01);
     } else {
       this.clearEgg();
+      this.popped = true;
       this.dragon.root.scale.setScalar(DRAGON_SCALE);
       this.dragon.cheer(now);
     }
+  }
+
+  /** A chest waits in the nest: it rattles on each tap, then opens and shows its treasure. */
+  private showChest(frame: NestFrame, previous?: NestFrame) {
+    const now = this.elapsed;
+    this.clearDragon();
+    this.clearEgg();
+    this.popped = true;
+    if (frame.view === 'chest' && this.chest?.opened) this.clearChest();
+    if (!this.chest) {
+      this.chest = new ChestModel();
+      this.chest.root.position.y = 0.1;
+      this.holder.add(this.chest.root);
+    }
+    if (frame.view === 'treasure' && frame.treasure && !this.chest.opened) {
+      this.chest.open(now, frame.treasure);
+      this.popAt = now;
+      for (const color of [...RAINBOW, '#ffe27a', '#fffefc'])
+        this.sparks.burst({ x: 0, y: 0.75, z: 0.1 }, color, this.calm ? 3 : 8, {
+          speed: 2.8,
+          spread: 0.7,
+          life: 1.3,
+        });
+    } else if (previous?.view === 'chest' && frame.cracks > previous.cracks) {
+      this.crackAt = now;
+      this.sparks.burst({ x: 0, y: 0.55, z: 0.35 }, '#ffe6a8', 8 + frame.cracks * 5, {
+        speed: 1.6,
+        spread: 0.7,
+        life: 0.8,
+      });
+    }
+  }
+
+  private updateChest(chest: ChestModel, now: number, calm: boolean) {
+    const cracks = this.frame?.cracks ?? 0;
+    const crack = now - this.crackAt;
+    const wobble = calm || chest.opened ? 0 : readyWobble(now, cracks);
+    chest.root.rotation.z = chest.opened
+      ? 0
+      : Math.sin(now * 17) * 0.05 * wobble + crackJolt(crack) * 0.5;
+    chest.root.scale.setScalar(1);
+    squashStretch(1 + (calm ? 0 : wobble * 0.05), chest.root.scale);
+    // Every tap leaves the lid a little further open, and it jumps with the tap.
+    const jump = !calm && crack >= 0 && crack < 0.35 ? Math.sin((crack / 0.35) * Math.PI) : 0;
+    chest.update(now, cracks * 0.28 + jump * 0.5 + wobble * 0.12, calm);
   }
 
   /**
    * The dragon crouches, spins up faster and faster, glowing white, then its next form bursts
    * out in a flash and a shower of sparkles. Calm motion skips the spin and only swaps it.
    */
-  private growUp(dragon: Dragon, stage: number) {
+  private growUp(dragon: Dragon, stage: number, outfit: Outfit) {
     this.clearOutgoing();
     this.outgoing = this.dragon;
     this.outgoingMaterials = [];
@@ -271,7 +339,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
       if (object instanceof Mesh && object.material instanceof MeshStandardMaterial)
         this.outgoingMaterials.push(object.material);
     });
-    this.dragon = new DragonModel(dragon, stage);
+    this.dragon = new DragonModel(dragon, stage, outfit);
     this.dragon.root.visible = false;
     this.dragon.root.scale.setScalar(DRAGON_SCALE);
     this.holder.add(this.dragon.root);
@@ -292,6 +360,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
   override dispose() {
     this.clearDragon();
     this.clearEgg();
+    this.clearChest();
     this.motes.dispose();
     this.flare.dispose();
     super.dispose();
@@ -302,6 +371,13 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
     this.holder.remove(this.egg.root);
     this.egg.dispose();
     this.egg = undefined;
+  }
+
+  private clearChest() {
+    if (!this.chest) return;
+    this.holder.remove(this.chest.root);
+    disposeTree(this.chest.root);
+    this.chest = undefined;
   }
 
   private clearOutgoing() {
@@ -471,6 +547,7 @@ export class HatcheryWorld extends Stage implements StateWorld<NestFrame> {
 
     // The egg: twitches as it warms, then wobbles harder and harder once it is ready.
     if (egg) this.updateEgg(egg, now, warmth, ready, calm);
+    if (this.chest) this.updateChest(this.chest, now, calm);
 
     // The burst: the lid flies off, shell pieces scatter, a flash, and out leaps the baby.
     const sincePop = now - this.popAt;

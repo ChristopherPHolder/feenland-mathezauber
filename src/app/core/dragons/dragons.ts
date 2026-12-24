@@ -1,8 +1,21 @@
 /**
  * The dragon hatchery: one egg at a time, warmed by new level stars. Once every
- * dragon has hatched, points help one dragon at a time evolve into its next form instead.
+ * dragon has hatched, points help one dragon at a time evolve into its next form instead, and once
+ * every dragon is in its final form they fill treasure chests (see `treasures.ts`).
  * Pure state and rules live here so the store, the page and the tests share them.
  */
+import {
+  CHEST_POINTS,
+  chestsEarned,
+  dress,
+  nextTreasure,
+  Outfit,
+  POINT_CHESTS,
+  Treasure,
+  treasureById,
+  TreasureId,
+} from './treasures';
+
 export type DragonElement = 'fire' | 'water' | 'leaf' | 'star' | 'cloud' | 'rainbow';
 
 export interface Dragon {
@@ -136,13 +149,22 @@ export interface Hatchery {
    * dragon is in its final form.
    */
   readonly raising: string | null;
-  /** Points earned to the dragon being raised since it last evolved. */
+  /**
+   * Points earned to the dragon being raised since it last evolved, or towards the next treasure
+   * chest once every dragon is in its final form.
+   */
   readonly growth: number;
   /**
    * Points earned while the egg waited to hatch (or the dragon to evolve), saved for the
    * next egg or form so no point is lost. Missing in saves from before it was kept.
    */
   readonly spare: number;
+  /** Treasure chests filled with points, after every dragon reached its final form. */
+  readonly chests: number;
+  /** The treasures found, in the order their chests were opened. */
+  readonly treasures: readonly TreasureId[];
+  /** What each dragon wears, by dragon id. */
+  readonly outfits: Readonly<Record<string, Outfit>>;
 }
 
 /**
@@ -186,6 +208,9 @@ export function freshHatchery(random: Random): Hatchery {
     raising: null,
     growth: 0,
     spare: 0,
+    chests: 0,
+    treasures: [],
+    outfits: {},
   };
 }
 
@@ -205,9 +230,13 @@ export function growthNeeded(stage: number): number {
   return [30, 50][stage] ?? 0;
 }
 
-/** The points the dragon being raised needs to evolve; 0 when every dragon is in its final form. */
+/**
+ * The points the dragon being raised needs to evolve. Once every dragon is in its final form, the
+ * points a treasure chest needs; 0 when every chest is filled too.
+ */
 export function growthTarget(state: Hatchery): number {
-  return state.raising ? growthNeeded(stageOf(state, state.raising)) : 0;
+  if (state.raising) return growthNeeded(stageOf(state, state.raising));
+  return bookComplete(state) && state.chests < POINT_CHESTS ? CHEST_POINTS : 0;
 }
 
 /**
@@ -231,8 +260,7 @@ export function isReady(state: Hatchery): boolean {
 
 /** The dragon being raised has had enough points to evolve. */
 export function canEvolve(state: Hatchery): boolean {
-  const needed = growthTarget(state);
-  return bookComplete(state) && needed > 0 && state.growth >= needed;
+  return !!state.raising && bookComplete(state) && state.growth >= growthTarget(state);
 }
 
 /** Apply dragon points and keep any overflow for later eggs and forms. */
@@ -245,11 +273,24 @@ export function warm(state: Hatchery, amount = 1): Hatchery {
 /** Keep unused points available even when several eggs or forms are ready in one visit. */
 function distributeWarmth(state: Hatchery, available: number): Hatchery {
   const growing = bookComplete(state);
+  if (growing && !state.raising) return fillChests(state, available);
   const needed = growing ? growthTarget(state) : warmthNeeded(state.hatches);
   const points = (growing ? state.growth : state.warmth) + available;
   const filled = Math.min(needed, points);
   const spare = needed ? points - filled : 0;
   return growing ? { ...state, growth: filled, spare } : { ...state, warmth: filled, spare };
+}
+
+/**
+ * Every dragon is in its final form: points fill one chest after another. A full chest waits to be
+ * opened while the next one fills, so no point is lost.
+ */
+function fillChests(state: Hatchery, available: number): Hatchery {
+  const points = state.growth + available;
+  const filled = Math.min(POINT_CHESTS - state.chests, Math.floor(points / CHEST_POINTS));
+  const chests = state.chests + filled;
+  const growth = chests < POINT_CHESTS ? points - filled * CHEST_POINTS : 0;
+  return { ...state, chests, growth, spare: 0 };
 }
 
 export interface HatchResult {
@@ -326,10 +367,47 @@ export function chooseRaising(state: Hatchery, id: string): Hatchery {
   return distributeWarmth({ ...state, raising: id }, state.spare);
 }
 
+/** Treasure chests waiting to be opened. */
+export function chestsWaiting(state: Hatchery): number {
+  const grand = state.hatched.filter((id) => stageOf(state, id) >= GRAND).length;
+  const earned = chestsEarned(state.hatched.length, grand, state.chests);
+  return Math.max(0, earned - state.treasures.length);
+}
+
+export interface ChestResult {
+  readonly state: Hatchery;
+  readonly treasure: Treasure;
+}
+
+/** Opens a waiting chest: it always holds a treasure the child has not found yet. */
+export function openChest(state: Hatchery, random: Random): ChestResult | undefined {
+  const treasure = chestsWaiting(state) ? nextTreasure(state.treasures, random) : undefined;
+  if (!treasure) return undefined;
+  return { treasure, state: { ...state, treasures: [...state.treasures, treasure.id] } };
+}
+
+export function outfitOf(state: Hatchery, id: string): Outfit {
+  return state.outfits[id] ?? {};
+}
+
+/** Puts a found treasure on a dragon, or takes it off when the dragon already wears it. */
+export function wear(state: Hatchery, id: string, treasure: TreasureId): Hatchery {
+  if (!state.hatched.includes(id) || !state.treasures.includes(treasure)) return state;
+  return {
+    ...state,
+    outfits: { ...state.outfits, [id]: dress(outfitOf(state, id), treasure) },
+  };
+}
+
 /** Starlight dragons appear in the book once every everyday dragon is found. */
 export function starlightAwake(state: Hatchery): boolean {
   return day.every((dragon) => state.hatched.includes(dragon.id));
 }
+
+/** The points that hatch every egg and bring every dragon to its final form. */
+const ALL_GRAND_POINTS =
+  DRAGONS.reduce((sum, _, index) => sum + warmthNeeded(index), 0) +
+  DRAGONS.length * (growthNeeded(0) + growthNeeded(1));
 
 const count = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
@@ -361,6 +439,15 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
     for (const [id, stage] of Object.entries(savedStages))
       if (hatched.includes(id) && count(stage)) stages[id] = Math.min(GRAND, count(stage));
   const warmth = Math.min(count(raw['warmth']), warmthNeeded(hatches));
+  const treasures = Array.isArray(raw['treasures'])
+    ? [
+        ...new Set(
+          raw['treasures'].filter(
+            (id): id is TreasureId => typeof id === 'string' && !!treasureById(id),
+          ),
+        ),
+      ]
+    : [];
   const base: Hatchery = {
     version: 1,
     egg,
@@ -373,11 +460,19 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
     raising: null,
     growth: 0,
     spare: 0,
+    chests: Math.min(POINT_CHESTS, count(raw['chests'])),
+    treasures,
+    outfits: parseOutfits(raw['outfits'], hatched, treasures),
   };
   const spare = count(raw['spare']);
   if (!bookComplete(base)) return { ...base, spare };
   const saved = typeof raw['raising'] === 'string' ? raw['raising'] : null;
   const raising = nextToRaise(base, saved ?? favorite);
+  if (!raising) {
+    // A save from before there were treasures: the points earned after the last form count too.
+    const missed = 'chests' in raw ? 0 : Math.max(0, base.answers - ALL_GRAND_POINTS);
+    return fillChests(base, 'chests' in raw ? count(raw['growth']) : missed);
+  }
   // A save from before dragons could evolve passes its egg's warmth on to the first dragon.
   const growth = 'growth' in raw ? count(raw['growth']) : warmth;
   const grown = { ...base, raising };
@@ -385,4 +480,26 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
   // Old warmth beyond what that first form needs is saved for the one after.
   const extra = 'growth' in raw ? spare : Math.max(0, growth - target);
   return { ...grown, growth: Math.min(growth, target), spare: target ? extra : 0 };
+}
+
+/** Only treasures the child has found, each in its own slot. */
+function parseOutfits(
+  value: unknown,
+  hatched: readonly string[],
+  treasures: readonly TreasureId[],
+): Record<string, Outfit> {
+  const outfits: Record<string, Outfit> = {};
+  if (!value || typeof value !== 'object') return outfits;
+  for (const [id, saved] of Object.entries(value)) {
+    if (!hatched.includes(id) || !saved || typeof saved !== 'object') continue;
+    const worn = Object.values(saved).filter(
+      (item): item is TreasureId => typeof item === 'string' && treasures.includes(item as never),
+    );
+    const outfit = worn.reduce<Outfit>(
+      (all, item) => ({ ...all, [treasureById(item)!.slot]: item }),
+      {},
+    );
+    if (worn.length) outfits[id] = outfit;
+  }
+  return outfits;
 }

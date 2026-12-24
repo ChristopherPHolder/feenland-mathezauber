@@ -96,6 +96,8 @@ describe('amounts', () => {
   it('writes whole kilograms and litres in the bigger unit', () => {
     expect(formatAmount(1000, 'g', 'de')).toBe('1 kg');
     expect(formatAmount(1200, 'g', 'de')).toBe('1200 g');
+    expect(formatAmount(100, 'dag', 'de')).toBe('1 kg');
+    expect(formatAmount(82, 'dag', 'de')).toBe('82 dag');
     expect(formatAmount(2000, 'ml', 'fr')).toBe('2 l');
     expect(formatAmount(750, 'ml', 'fr')).toBe('750 ml');
   });
