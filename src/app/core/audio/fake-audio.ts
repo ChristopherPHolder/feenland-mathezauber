@@ -9,6 +9,9 @@
  * … play something …
  * expect(audio.started().length).toBeGreaterThan(0);
  * ```
+ *
+ * Recorded instruments stay away, so effects play on the synthesiser, unless the spec asks for
+ * `fakeAudio({ recordings: true })` and stubs `fetch` with `recordingFiles`.
  */
 export interface FakeStart {
   readonly kind: string;
@@ -62,6 +65,7 @@ function node(context: FakeContext, kind: string) {
     buffer: null,
     frequency: param(440),
     detune: param(),
+    playbackRate: param(1),
     gain: param(1),
     Q: param(1),
     pan: param(),
@@ -84,10 +88,19 @@ function node(context: FakeContext, kind: string) {
   return self;
 }
 
-export function fakeAudio(): FakeAudio {
+/** A `fetch` that finds every recording. */
+export const recordingFiles = async () => new Response(new ArrayBuffer(8));
+
+export function fakeAudio({ recordings = false } = {}): FakeAudio {
   const contexts: FakeContext[] = [];
   class FakeAudioContext {
     constructor() {
+      const createBuffer = (channels: number, length: number) => ({
+        length,
+        sampleRate: 8000,
+        getChannelData: () => new Float32Array(length),
+        numberOfChannels: channels,
+      });
       const context: FakeContext & Record<string, unknown> = {
         state: 'running',
         currentTime: 10,
@@ -103,11 +116,7 @@ export function fakeAudio(): FakeAudio {
         close: async () => {
           context.state = 'closed';
         },
-        createBuffer: (channels: number, length: number) => ({
-          length,
-          getChannelData: () => new Float32Array(length),
-          numberOfChannels: channels,
-        }),
+        createBuffer,
       };
       for (const kind of [
         'Oscillator',
@@ -121,6 +130,9 @@ export function fakeAudio(): FakeAudio {
       ]) {
         const label = kind === 'BufferSource' ? 'buffer' : kind.toLowerCase();
         context[`create${kind}`] = () => node(context, label);
+      }
+      if (recordings) {
+        context['decodeAudioData'] = async () => createBuffer(1, 8000);
       }
       contexts.push(context);
       return context;

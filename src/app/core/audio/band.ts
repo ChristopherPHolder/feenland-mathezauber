@@ -1,4 +1,4 @@
-import type { Buses } from './audio-engine';
+import type { Buses } from './mixer';
 import { bassRoot, chordNotes, voicing } from './notes';
 import type { Drum } from './synth';
 import type { CompiledTheme, PatternVoice } from './theme';
