@@ -1,5 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, PMREMGenerator, type Matrix4, type Object3D } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Group, Mesh, MeshBasicMaterial, type Matrix4, type Object3D } from 'three';
 import {
   approach,
   clamp01,
@@ -23,6 +22,7 @@ import {
   worldZ,
   type Layout,
 } from './pasture-layout';
+import { lightHill } from './pasture-light';
 import {
   growPanel,
   Kit,
@@ -72,28 +72,6 @@ interface Piece {
   readonly mesh: Mesh;
   readonly at: Matrix4;
   since: number;
-}
-
-/** Light, sky and shadows as every scene on the hill has them. */
-export function lightHill(stage: Stage, half: number) {
-  const { sun, fill, scene, renderer } = stage;
-  sun.position.set(-7, 15, 9);
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.mapSize.set(2048, 2048);
-  const shade = sun.shadow.camera;
-  shade.left = -half;
-  shade.right = half;
-  shade.top = half;
-  shade.bottom = -half;
-  shade.near = 1;
-  shade.far = 50;
-  shade.updateProjectionMatrix();
-  fill.color.set('#e6efff');
-  const studio = new PMREMGenerator(renderer);
-  scene.environment = studio.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.38;
-  studio.dispose();
 }
 
 /**

@@ -23,7 +23,7 @@ import {
 import type { Meadow } from './pasture-scores';
 import { colOf, homeFence, placeOfEdge, pondsIn, rowOf } from './pasture-shapes';
 import { funIn, type Play } from './pasture-tasks';
-import { lightHill } from './pasture-world';
+import { lightHill } from './pasture-light';
 
 /** A finished meadow and who lives there. */
 export interface Home {

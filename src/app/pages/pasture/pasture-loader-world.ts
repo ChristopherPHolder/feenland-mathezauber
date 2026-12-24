@@ -19,7 +19,7 @@ import {
   SOD_TOP,
 } from './pasture-models';
 import { fenceOf, placeOfEdge, walkOrder, type Grid } from './pasture-shapes';
-import { lightHill } from './pasture-world';
+import { lightHill } from './pasture-light';
 
 const GRID: Grid = { cols: 3, rows: 3 };
 /** The meadow of the loading scene, in the order its tiles come down. */

@@ -127,9 +127,10 @@ describe('the orders of every level', () => {
     expect(tasks.length).toBeGreaterThan(9000);
   });
 
-  it('can all be built on their ground with the tiles there are', () => {
+  // Kind by kind: together they can take longer than one test may.
+  it.each([...new Set(lays.map(({ from }) => from))])('can all be built: %s', (from) => {
     const random = seeded(5);
-    for (const task of lays) {
+    for (const task of lays.filter((one) => one.from === from)) {
       const built = build(task, random);
       expect(built, `${task.from} ${JSON.stringify(task.order)}`).not.toBeNull();
       const { cells } = built!;

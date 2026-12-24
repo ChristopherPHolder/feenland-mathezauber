@@ -13,7 +13,7 @@ import { workFor, type Work } from './pasture-frames';
 import { pastureStages, type DemoKind } from './pasture-levels';
 import { pastureTranslations } from './pasture-messages';
 import { PastureScores } from './pasture-scores';
-import { fenceLength, rectCells, rowOf, type Cells } from './pasture-shapes';
+import { colOf, fenceLength, rectCells, rowOf, type Cells } from './pasture-shapes';
 import { PastureSounds } from './pasture-sounds';
 import {
   answerOf,
@@ -106,12 +106,29 @@ function rightMeadow(now: LayTask): Cells {
   if (order.shape === 'plot') return now.plot;
   if (now.brush === 'row') return now.plot.slice(0, order.tiles!);
   const blocked = things.map(({ cell }) => cell);
+  // Round a pond the grass starts as the ring: growing one by chance can take for ever.
+  const near = (cell: number) =>
+    order.ring &&
+    blocked.some(
+      (wet) =>
+        Math.abs(colOf(grid, cell) - colOf(grid, wet)) <= 1 &&
+        Math.abs(rowOf(grid, cell) - rowOf(grid, wet)) <= 1,
+    );
+  const ring = now.plot.filter(near);
   const boxes = order.shape === 'rect' ? rectangles(grid, order.tiles!) : [];
   for (let n = 0; n < 60_000; n++) {
     const box = boxes[n % Math.max(1, boxes.length)];
     const cells = box
       ? rectCells(grid, { col: 0, row: 0, wide: box[0], high: box[1] })
-      : grow(grid, blocked, order.tiles!, Math.random() * 8 - 4, Math.random);
+      : grow(
+          grid,
+          blocked,
+          order.tiles!,
+          Math.random() * 8 - 4,
+          Math.random,
+          // One tile short of the whole ring, a corner stays bare: each is tried in turn.
+          ring.length > order.tiles! ? ring.filter((_, at) => at !== n % ring.length) : ring,
+        );
     if (cells && judge(now, cells) === null) return cells;
   }
   throw new Error(`No meadow for ${JSON.stringify(order)}`);
