@@ -37,7 +37,8 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
-import { ClockFrame, CRITTERS } from './clock-frame';
+import { type ClockFilmKind, filmFor } from './clock-film';
+import { ClockFrame, CRITTERS, LINE_FOOT } from './clock-frame';
 import { GUIDE_KEY, GUIDED_TIMES } from './clock-guide';
 import {
   candleRange,
@@ -68,10 +69,13 @@ import {
   untilMinutes,
   withRepeat,
 } from './clock-levels';
+import { checkHours, checkMinutes, lengthChoices, lengthParts, lengthWords } from './clock-lengths';
 import { clockText, ClockMessageKey, handParts } from './clock-messages';
 import { ClockScene } from './clock-scene';
 import { ClockScores, TOTAL_FRIENDS } from './clock-scores';
 import { ClockSounds } from './clock-sounds';
+import { ClockVisitors } from './clock-visitors';
+import { checkVisit, inOrder, type Visit, visitText } from './clock-visits';
 import {
   addMinutes,
   capitalized,
@@ -102,6 +106,7 @@ type Phase = 'play' | 'solved' | 'complete';
 /** One line of Pip's day planner: an event, its time, and whether it rang on the first try. */
 interface PlannerEntry {
   readonly event: EventId;
+  readonly name: string;
   readonly text: string;
   readonly first: boolean;
 }
@@ -128,6 +133,8 @@ interface Round {
   readonly hops: readonly PlacedHop[];
   /** Stops tapped by mistake for the hop being placed. */
   readonly hopTried: readonly number[];
+  /** The visitors tapped so far on an "in order" turn, from the first of the day. */
+  readonly placed: readonly EventId[];
   readonly candle: 'none' | 'lit' | 'out';
   readonly streak: number;
   readonly bestStreak: number;
@@ -149,6 +156,19 @@ interface Status {
   readonly values?: Record<string, string | number>;
   readonly extras?: readonly { key: ClockMessageKey; values?: Record<string, string | number> }[];
 }
+
+/** What went wrong, beyond the hands: it picks the rule the child is told. */
+type Slip =
+  | Exclude<SetResult, 'right'>
+  | 'day'
+  | 'until'
+  | 'hop'
+  | 'add'
+  | 'length'
+  | 'hundred'
+  | 'end'
+  | 'visitHour'
+  | 'visitMinutes';
 
 const PACE_KEY = 'feenland.clock-pace.v1';
 /** The bell swings and the creature flies up before the next time. */
@@ -176,6 +196,7 @@ const IDLE_MS = 6000;
     ClockDial,
     ClockDemo,
     ClockHopLine,
+    ClockVisitors,
   ],
   providers: [GameMusic, ClockSounds],
   templateUrl: './clock.html',
@@ -240,10 +261,35 @@ export class Clock {
   protected readonly later = computed(
     () => this.item().task === 'set' && this.item().hours !== undefined,
   );
+  /** What the pad types: a time, hours and minutes of a length, or plain minutes. */
+  protected readonly padKind = computed<'time' | 'split' | 'minutes' | null>(() => {
+    const { task, ask } = this.item();
+    if (task === 'type') return 'time';
+    if (task === 'until') return 'minutes';
+    return task !== 'length' || ask === 'words' ? null : ask === 'hours' ? 'split' : 'minutes';
+  });
+  /** Which controls are on: the pad serves every turn that types. */
+  protected readonly control = computed(() =>
+    this.item().ask === 'words' ? 'pick' : this.item().task,
+  );
+  /** Rings every visitor, until one was tapped by mistake or only one is left. */
+  protected readonly guideVisitors = computed(
+    () => this.guide() && this.round().slips === 0 && this.round().placed.length < 2,
+  );
+  /** The hands can be moved: to set a time, or to try out a length on the clock. */
+  protected readonly winds = computed(() => this.task() === 'set' || this.task() === 'length');
   protected readonly midnight = computed(() => this.item().event === 'midnight');
   protected readonly playing = computed(() => this.started() && this.round().phase === 'play');
-  /** The film's usual time is 2:15; on that very turn it shows 7:45 instead. */
-  protected readonly demoClash = computed(() => sameOnDial(this.item().time, 135));
+  /** The film on the level card is about its first kind of turn; "?" shows this very turn's. */
+  protected readonly introFilm = computed<ClockFilmKind>(() => filmFor(this.stage().modes[0]));
+  protected readonly turnFilm = computed<ClockFilmKind>(() => filmFor(this.item()));
+  /** The film's usual numbers are on this very turn: it shows other ones instead. */
+  protected readonly demoClash = computed(() => {
+    const { task, time, start, length } = this.item();
+    if (length !== undefined) return length === 90;
+    if (task === 'until') return sameOnDial(time, 4 * 60 + 15) && sameOnDial(start!, 3 * 60 + 40);
+    return sameOnDial(time, 135);
+  });
   protected readonly stars = computed(() => roundStars(this.round().firstTries, this.round().base));
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
@@ -263,13 +309,27 @@ export class Clock {
   protected readonly faceDial = computed(() => {
     const item = this.item();
     if (!this.started() && item.task === 'set') return startDial(item);
-    return item.task === 'set' ? this.round().dial : wrapDial(shownTime(item));
+    return this.ownDial() ? this.round().dial : wrapDial(shownTime(item));
+  });
+  /** The face follows the round's own hands, not the time of the turn. */
+  private readonly ownDial = computed(() => this.winds() || this.task() === 'order');
+  /** The visitor tapped last, whose time the clock and the sky show. */
+  private readonly lastVisit = computed<Visit | undefined>(() => {
+    const last = this.round().placed.at(-1);
+    return this.item().visits?.find((visit) => visit.friend === last);
   });
   protected readonly frame = computed<ClockFrame>(() => {
     const round = this.round();
     const item = this.item();
     const dial = this.faceDial();
-    const sky = item.task === 'set' ? skyTime(item, dial) : shownTime(item);
+    const sky =
+      item.task === 'set'
+        ? skyTime(item, dial)
+        : item.task === 'order'
+          ? (this.lastVisit()?.time ?? startDial(item))
+          : shownTime(item);
+    // On an "in order" turn the roof must not give away who comes last.
+    const waiting = this.lastVisit()?.friend ?? item.visits?.[0]!.friend ?? item.event;
     return {
       turn: round.index,
       dial,
@@ -277,7 +337,7 @@ export class Clock {
       help: round.help,
       golden: round.golden,
       midnight: this.midnight(),
-      event: item.event,
+      event: waiting,
       friends: this.scores.friends(),
       arriving: round.arriving,
       lights: round.rung,
@@ -285,6 +345,7 @@ export class Clock {
       wobbles: round.wobbles,
       complete: round.phase === 'complete',
       candle: this.candleBurn(),
+      foot: item.task === 'until' ? LINE_FOOT : 0,
     };
   });
   /** How far the candle has burnt (0 … 1, 1 once out), or -1 with no candle. */
@@ -305,6 +366,7 @@ export class Clock {
     arriving: null,
     complete: true,
     candle: -1,
+    foot: 0,
   }));
   protected readonly loadWorld = earlyWorld<ClockFrame>(() =>
     import('./clock-world').then((m) => m.ClockWorld),
@@ -318,6 +380,16 @@ export class Clock {
         start: this.write(item.start!, item),
         end: this.write(item.time, item),
       });
+    if (item.visits)
+      return this.t(
+        (['visitsFirst', 'visitsNext', 'visitsLast'] as const)[
+          Math.min(this.round().placed.length, 2)
+        ],
+      );
+    if (item.length !== undefined)
+      return item.task === 'set'
+        ? this.t('endAsk', { start: this.write(item.start!, item), n: item.length })
+        : this.t('lastsAsk', { time: this.lengthText(item, 'asked') });
     if (this.later())
       return this.t(item.hours === 1 ? 'laterOne' : 'laterMany', {
         start: this.write(item.start!, item),
@@ -328,6 +400,11 @@ export class Clock {
   });
   protected readonly stepText = computed(() => {
     const task = this.task();
+    const { ask, length } = this.item();
+    if (task === 'order') return this.t('stepVisits');
+    if (ask)
+      return this.t(ask === 'words' ? 'stepWords' : ask === 'hours' ? 'stepHours' : 'stepMinutes');
+    if (length !== undefined) return this.t('stepEnd');
     if (this.later()) return this.t('stepLater');
     if (this.item().back) return this.t('stepAgo');
     return this.t(
@@ -340,6 +417,12 @@ export class Clock {
             : 'stepUntil',
     );
   });
+  /** What a screen reader hears when a turn begins; the tower and the card show it. */
+  protected readonly isScene = computed(() =>
+    ['sceneSet', 'readAsk', 'untilAsk', 'agoAsk', 'lastsAsk', 'visitsFirst'].includes(
+      this.status()?.key ?? '',
+    ),
+  );
   /** The hands' position, worded for screen readers and the slider value. */
   protected readonly handsText = computed(() => this.describeHands(this.faceDial()));
   /** The "how long?" time line the child hops along, or null on other turns. */
@@ -460,9 +543,32 @@ export class Clock {
     }
     return digital(time, formatOf(item));
   }
-  protected choiceText(time: number) {
-    return capitalized(this.write(time, this.item()));
+  protected choiceText(choice: number) {
+    const item = this.item();
+    return capitalized(
+      item.task === 'length' ? lengthWords(this.i.locale(), choice) : this.write(choice, item),
+    );
   }
+  /** A length as the card asks it, or the way the child has to say it. */
+  private lengthText(item: ClockItem, side: 'asked' | 'answer') {
+    const { hours, minutes } = lengthParts(item.length!);
+    const split = `${hours} h ${minutes} ${this.t('minutesUnit')}`;
+    const plain = this.t('minutesLong', { n: item.length! });
+    if (item.ask === 'minutes') return side === 'asked' ? split : plain;
+    if (side === 'asked') return plain;
+    return item.ask === 'words' ? lengthWords(this.i.locale(), item.length!) : split;
+  }
+  protected turnTitle(item: ClockItem) {
+    if (item.visits) return this.t('visitsName');
+    // "The market lasts 45 minutes", not "The market opens".
+    if (item.length !== undefined && (item.event === 'market' || item.event === 'school'))
+      return this.t(`long_${item.event}`);
+    return this.eventName(item.event);
+  }
+  /** Pip asks about the visitors: their own faces would give away who comes last. */
+  protected readonly cardFace = computed<EventId>(() =>
+    this.item().visits ? 'midnight' : this.item().event,
+  );
   protected typedDisplay() {
     const round = this.round();
     return { hours: round.hours || '–', minutes: round.minutes.padEnd(2, '–') };
@@ -505,6 +611,14 @@ export class Clock {
   /** At the start of a turn: what the hands show, as sentences for screen readers. */
   private announce() {
     const item = this.item();
+    if (item.visits) {
+      this.status.set({ key: 'visitsFirst' });
+      return;
+    }
+    if (item.task === 'length') {
+      this.status.set({ key: 'lastsAsk', values: { time: this.lengthText(item, 'asked') } });
+      return;
+    }
     if (item.task === 'set') {
       this.status.set({ key: 'sceneSet', values: { now: digital(this.round().dial) } });
       return;
@@ -528,7 +642,7 @@ export class Clock {
   // ---- Setting the hands -------------------------------------------------------------------
 
   protected setDial(dial: number) {
-    if (!this.playing() || this.task() !== 'set') return;
+    if (!this.playing() || !this.winds()) return;
     const next = wrapDial(dial);
     if (next === this.round().dial) return;
     this.round.update((round) => ({ ...round, dial: next }));
@@ -546,12 +660,17 @@ export class Clock {
     if (!this.playing() || this.task() !== 'set') return;
     const result = checkSet(this.item(), this.round().dial);
     if (result === 'right') this.solve();
-    else this.miss(result);
+    else this.miss(this.item().length === undefined ? result : 'end');
   }
 
   // ---- Reading the clock -------------------------------------------------------------------
 
   protected pick(time: number) {
+    if (this.playing() && this.task() === 'length') {
+      if (time === this.item().length) this.solve();
+      else this.miss('length');
+      return;
+    }
     if (!this.playing() || this.task() !== 'pick') return;
     const item = this.item();
     const right = item.show === 'digital24' ? time === item.time : sameOnDial(time, item.time);
@@ -576,8 +695,8 @@ export class Clock {
   protected typeDigit(digit: number) {
     if (!this.playing()) return;
     this.sounds.play('key');
-    const task = this.task();
-    if (task === 'until') {
+    const kind = this.padKind();
+    if (kind === 'minutes') {
       this.round.update((round) =>
         round.typed.length >= 3
           ? round
@@ -585,14 +704,16 @@ export class Clock {
       );
       return;
     }
-    if (task !== 'type') return;
+    if (!kind) return;
+    const split = kind === 'split';
     const twentyFour = formatOf(this.item()) === '24';
     this.round.update((round) => {
       if (round.field === 'hours') {
         const hours = round.hours + digit;
         if (hours.length > 2 || Number(hours) > (twentyFour ? 23 : 12)) return round;
         // Move on once the hour cannot grow: 3 is 3 o'clock on the 12-hour clock, 1 may be 12.
-        const done = hours.length === 2 || Number(hours) * 10 > (twentyFour ? 23 : 12);
+        // A length has one digit of hours.
+        const done = split || hours.length === 2 || Number(hours) * 10 > (twentyFour ? 23 : 12);
         return { ...round, hours, field: done ? 'minutes' : 'hours' };
       }
       if (round.minutes.length >= 2) return round;
@@ -604,7 +725,7 @@ export class Clock {
   protected eraseDigit() {
     if (!this.playing()) return;
     this.round.update((round) => {
-      if (this.task() === 'until') return { ...round, typed: round.typed.slice(0, -1) };
+      if (this.padKind() === 'minutes') return { ...round, typed: round.typed.slice(0, -1) };
       if (round.minutes) return { ...round, minutes: round.minutes.slice(0, -1) };
       return { ...round, field: 'hours', hours: round.hours.slice(0, -1) };
     });
@@ -624,9 +745,18 @@ export class Clock {
       else this.miss(this.allHopsDone() ? 'add' : 'until');
       return;
     }
-    if (item.task !== 'type') return;
+    if (this.padKind() === 'minutes') {
+      if (round.typed) this.answerLength(checkMinutes(item.length!, Number(round.typed)));
+      return;
+    }
+    if (!this.padKind()) return;
     if (round.field === 'hours') {
       if (round.hours) this.round.update((r) => ({ ...r, field: 'minutes' }));
+      return;
+    }
+    if (this.padKind() === 'split') {
+      if (round.minutes)
+        this.answerLength(checkHours(item.length!, Number(round.hours), Number(round.minutes)));
       return;
     }
     if (round.minutes.length < 2) return;
@@ -635,10 +765,48 @@ export class Clock {
     else this.miss(result);
   }
 
+  private answerLength(result: ReturnType<typeof checkMinutes>) {
+    if (result === 'right') this.solve();
+    else this.miss(result === 'hundred' ? 'hundred' : 'length');
+  }
+
+  // ---- Visitors in order -------------------------------------------------------------------
+
+  /** A tap on a visitor: the first who is still to come is placed, and the day moves on. */
+  protected tapVisitor(friend: EventId) {
+    const round = this.round();
+    const { visits } = this.item();
+    if (!visits || !this.playing() || round.placed.includes(friend)) return;
+    const result = checkVisit(visits, round.placed, friend);
+    if (result !== 'right') {
+      this.miss(result === 'hour' ? 'visitHour' : 'visitMinutes');
+      return;
+    }
+    const visit = visits.find((other) => other.friend === friend)!;
+    const placed = [...round.placed, friend];
+    this.round.set({ ...round, placed, dial: wrapDial(visit.time) });
+    if (placed.length === visits.length) {
+      this.solve();
+      return;
+    }
+    this.status.set({
+      key: 'visitRight',
+      values: { name: capitalized(this.friendName(friend)), time: this.visitTime(visit) },
+    });
+    this.sounds.play('tick');
+    this.sounds.play('chime', placed.length, 0.1);
+    this.armIdle();
+  }
+
+  private visitTime(visit: Visit) {
+    const { time, part } = visitText(this.i.locale(), visit);
+    return part ? `${time} ${part}` : time;
+  }
+
   /** What the pad has so far, as the screen reader hears it: "3:0" or "35". */
   protected typedValue() {
     const round = this.round();
-    if (this.task() === 'until') return round.typed;
+    if (this.padKind() === 'minutes') return round.typed;
     return round.field === 'minutes' ? `${round.hours}:${round.minutes}` : round.hours;
   }
 
@@ -695,7 +863,7 @@ export class Clock {
 
   // ---- Right and wrong ---------------------------------------------------------------------
 
-  private miss(result: Exclude<SetResult, 'right'> | 'day' | 'until' | 'hop' | 'add') {
+  private miss(result: Slip) {
     const round = this.round();
     const item = this.item();
     const reading = item.task === 'pick' || item.task === 'type';
@@ -743,11 +911,12 @@ export class Clock {
     return { start: write(start), hour: write(nextFullHour(start)) };
   }
 
-  private missKey(
-    result: Exclude<SetResult, 'right'> | 'day' | 'until' | 'hop' | 'add',
-    item: ClockItem,
-    reading: boolean,
-  ): ClockMessageKey {
+  private missKey(result: Slip, item: ClockItem, reading: boolean): ClockMessageKey {
+    if (result === 'length') return 'wrongLength';
+    if (result === 'hundred') return 'wrongHundred';
+    if (result === 'end') return 'wrongEnd';
+    if (result === 'visitHour') return 'wrongVisitHour';
+    if (result === 'visitMinutes') return 'wrongVisitMinutes';
     if (result === 'hop') {
       const line = this.hopLine()!;
       if (hopKind(line, this.round().hops.length - 1) === 'hour') return 'hopHour';
@@ -796,11 +965,25 @@ export class Clock {
       .map(([, key]) => key);
     const planner = round.repeat
       ? round.planner
-      : [...round.planner, { event: item.event, text: this.plannerText(item), first: firstTry }];
+      : [
+          ...round.planner,
+          {
+            event: item.event,
+            name: this.turnTitle(item),
+            text: this.plannerText(item),
+            first: firstTry,
+          },
+        ];
     this.round.set({
       ...round,
       phase: 'solved',
-      dial: item.task === 'set' ? round.dial : wrapDial(item.time),
+      // The stopwatch ends on the length, so the hands show it once more.
+      dial:
+        item.task === 'length'
+          ? wrapDial(item.length!)
+          : this.ownDial()
+            ? round.dial
+            : wrapDial(item.time),
       help: 'none',
       streak,
       bestStreak: Math.max(round.bestStreak, streak),
@@ -827,17 +1010,7 @@ export class Clock {
           ]
         : []),
     ];
-    this.status.set({
-      key: 'right',
-      values: {
-        event: this.eventName(item.event),
-        time:
-          item.task === 'until'
-            ? `${untilMinutes(item)} ${this.t('minutesUnit')}`
-            : this.write(item.time, item),
-      },
-      extras,
-    });
+    this.status.set({ ...this.rightStatus(item), extras });
     this.sounds.play('bell');
     this.sounds.play('hoot', 0, 0.7);
     this.sounds.play('chime', streak, 0.15);
@@ -846,8 +1019,35 @@ export class Clock {
     this.timer = setTimeout(() => this.advance(), SOLVE_DELAY);
   }
 
+  private rightStatus(item: ClockItem): Status {
+    if (item.visits) {
+      const [a, b, c] = inOrder(item.visits).map(({ friend }) => this.friendName(friend));
+      return { key: 'rightVisits', values: { a, b, c } };
+    }
+    if (item.task === 'length') {
+      const time =
+        item.ask === 'minutes' ? this.lengthText(item, 'asked') : this.lengthText(item, 'answer');
+      return { key: 'rightLength', values: { n: item.length!, time } };
+    }
+    const time =
+      item.task === 'until'
+        ? `${untilMinutes(item)} ${this.t('minutesUnit')}`
+        : this.write(item.time, item);
+    if (item.length !== undefined) return { key: 'rightEnd', values: { time } };
+    return { key: 'right', values: { event: this.eventName(item.event), time } };
+  }
+
   private plannerText(item: ClockItem) {
     const format = formatOf(item);
+    if (item.visits)
+      return inOrder(item.visits)
+        .map(({ time }) => digital(time, '24'))
+        .join(' · ');
+    if (item.task === 'length') {
+      const { hours, minutes } = lengthParts(item.length!);
+      const unit = this.t('minutesUnit');
+      return `${item.length} ${unit} = ${hours} h ${minutes} ${unit}`;
+    }
     if (item.task === 'until')
       return `${digital(item.start!, format)} → ${digital(item.time, format)} · ${minutesBetween(item.start!, item.time)} ${this.t('minutesUnit')}`;
     return digital(item.time, format === '24' ? '24' : '12');
@@ -906,16 +1106,17 @@ export class Clock {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('textarea, select, input')) return;
     const task = this.task();
-    if ((task === 'type' || task === 'until') && /^\d$/.test(event.key)) {
+    const pad = this.padKind() !== null;
+    if (pad && /^\d$/.test(event.key)) {
       event.preventDefault();
       this.typeDigit(Number(event.key));
-    } else if ((task === 'type' || task === 'until') && event.key === 'Backspace') {
+    } else if (pad && event.key === 'Backspace') {
       event.preventDefault();
       this.eraseDigit();
     } else if (event.key === 'Enter' && !target?.closest('button')) {
       event.preventDefault();
       if (task === 'set') this.ring();
-      else if (task !== 'pick') this.submitTyped();
+      else if (pad) this.submitTyped();
     }
   }
 
@@ -966,7 +1167,7 @@ export class Clock {
   private focusControls() {
     requestAnimationFrame(() =>
       this.host.nativeElement
-        .querySelector<HTMLElement>('.hand-button, .choice, ui-number-pad .key')
+        .querySelector<HTMLElement>('.hand-button, .choice, .visitor, ui-number-pad .key')
         ?.focus({ preventScroll: true }),
     );
   }
@@ -980,7 +1181,12 @@ export class Clock {
       dial: startDial(item),
       slips: 0,
       repeat: index >= round.base - 1 && index < round.items.length - 1,
-      choices: item.task === 'pick' ? timeChoices(item, this.random) : [],
+      choices:
+        item.task === 'pick'
+          ? timeChoices(item, this.random)
+          : item.ask === 'words'
+            ? lengthChoices(item.length!, this.random)
+            : [],
       hours: '',
       minutes: '',
       field: 'hours',
@@ -988,6 +1194,7 @@ export class Clock {
       help: 'none',
       hops: [],
       hopTried: [],
+      placed: [],
       candle: 'none',
       golden: round.streak >= GOLDEN_STREAK,
       gain: 0,
@@ -1015,6 +1222,7 @@ export class Clock {
       help: 'none',
       hops: [],
       hopTried: [],
+      placed: [],
       candle: 'none',
       streak: 0,
       bestStreak: 0,

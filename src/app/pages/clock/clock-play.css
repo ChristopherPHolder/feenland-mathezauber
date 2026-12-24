@@ -224,8 +224,8 @@
   gap: 8px;
 }
 .hand-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 6px;
   border-radius: var(--radius-tile);
@@ -233,7 +233,7 @@
 }
 .hand-name {
   display: flex;
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   align-items: center;
   justify-content: center;
   gap: 4px;
@@ -253,6 +253,7 @@
   stroke-width: 2;
 }
 .hand-button {
+  flex: 1 1 44px;
   min-height: 52px;
   border: 0;
   border-radius: var(--radius-tile);

@@ -19,9 +19,14 @@ import type { MessageKey } from '../../core/messages';
  * - `pick`: read the clock and pick the time from three;
  * - `type`: read the clock and type the digital time;
  * - `until`: say how many minutes from one time to another (or, with `back`, how long ago).
- * A `set` turn with `start` and `hours` is "whole hours later": the hands start at `start`.
+ * - `length`: say a length another way: 90 minutes is an hour and a half;
+ * - `order`: tap three visitors in the order they come.
+ * A `set` turn with `start` and `hours` is "whole hours later": the hands start at `start`. With
+ * `start` and `length` the event lasts that many minutes, and the child sets the clock to its end.
  */
-export type ClockTask = 'set' | 'pick' | 'type' | 'until';
+export type ClockTask = 'set' | 'pick' | 'type' | 'until' | 'length' | 'order';
+/** What a `length` turn wants: its name, hours and minutes, or minutes alone. */
+export type LengthAsk = 'words' | 'hours' | 'minutes';
 /** How the card (or the choices) show a time: words, digital, or 24-hour digital. */
 export type ClockShow = 'words' | 'digital' | 'digital24';
 /** The minute marks a level uses. */
@@ -54,6 +59,12 @@ export interface Mode {
   readonly back?: boolean;
   /** "How long" on the 24-hour clock, ending after noon (with `task: 'until'`). */
   readonly noon?: boolean;
+  /** What to turn the length into (with `task: 'length'`). */
+  readonly ask?: LengthAsk;
+  /** "It lasts 90 minutes": set the clock to the end (with `task: 'set'`). */
+  readonly lasts?: boolean;
+  /** Three visits close together (with `task: 'order'`). */
+  readonly near?: boolean;
 }
 
 export interface ClockStage {
@@ -71,6 +82,8 @@ export interface ClockStage {
   readonly strict?: boolean;
   /** Only the events from late morning on: the 24-hour "how long" level. */
   readonly afternoon?: boolean;
+  /** Only events that go on for a while: a rooster does not crow for 90 minutes. */
+  readonly lasting?: boolean;
 }
 
 export type ClockTrick =
@@ -87,6 +100,8 @@ export type ClockTrick =
   | 'until'
   | 'ago'
   | 'noon'
+  | 'lengths'
+  | 'day'
   | 'master';
 
 const set = (show: ClockShow, minutes?: MinuteRule): Mode => ({ task: 'set', show, minutes });
@@ -205,6 +220,21 @@ export const clockStages: readonly ClockStage[] = [
     turns: 9,
   },
   {
+    stage: 15,
+    group: 'clockHowLong',
+    trick: 'lengths',
+    example: '90 min = 1 h 30 min',
+    minutes: 'quarters',
+    modes: [
+      { task: 'length', show: 'digital', ask: 'words' },
+      { task: 'length', show: 'digital', ask: 'hours' },
+      { task: 'length', show: 'digital', ask: 'minutes' },
+      { task: 'set', show: 'digital', lasts: true },
+    ],
+    turns: 9,
+    lasting: true,
+  },
+  {
     stage: 14,
     group: 'clockHowLong',
     trick: 'noon',
@@ -214,6 +244,18 @@ export const clockStages: readonly ClockStage[] = [
     // Seven events from lunch on, and the midnight bell.
     turns: 8,
     afternoon: true,
+  },
+  {
+    stage: 16,
+    group: 'clockHowLong',
+    trick: 'day',
+    example: '9:30 · 15:00 · 19:00',
+    minutes: 'five',
+    modes: [
+      { task: 'order', show: 'digital24' },
+      { task: 'order', show: 'digital24', near: true },
+    ],
+    turns: 9,
   },
   {
     stage: 12,

@@ -357,7 +357,7 @@ export class ClockScene {
   private readonly size = signal({ width: 400, height: 300 });
   protected readonly w = computed(() => this.size().width);
   protected readonly h = computed(() => this.size().height);
-  protected readonly box = computed(() => dialBox(this.w(), this.h()));
+  protected readonly box = computed(() => dialBox(this.w(), this.h(), this.frame().foot));
   protected readonly cx = computed(() => this.box().left + this.box().size / 2);
   protected readonly cy = computed(() => this.box().top + this.box().size / 2);
   protected readonly r = computed(() => this.box().size / 2);
