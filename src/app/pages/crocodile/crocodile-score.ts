@@ -1,5 +1,5 @@
 import type { Progress } from '../../core/catalog';
-import { comparisonStages, ROUND_LENGTH } from './comparison';
+import { comparisonStages, ROUND_LENGTH } from './comparison-levels';
 import type { CrocodileMessageKey } from './crocodile-messages';
 export type SnackKind = 'plain' | 'golden' | 'boss';
 export type HatId =

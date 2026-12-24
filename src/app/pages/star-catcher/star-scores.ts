@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { ALL_CONSTELLATIONS, parseStarPace, StarPace } from './star-levels';
+import { ALL_CONSTELLATIONS, parseStarPace, StarPace } from './star-stages';
 import type { ConstellationId } from './star-constellations';
 
 const KEY = 'feenland.star-scores.v1';
