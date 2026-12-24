@@ -111,7 +111,14 @@ import { Component, input, output } from '@angular/core';
         gap: 4px;
       }
       .key {
+        position: relative;
         min-height: 40px;
+      }
+      /* The gaps belong to the keys too, so a finger still gets 44px. */
+      .key::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
       }
     }
   `,

@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import type { ConstellationId } from './star-constellations';
 
 const en = {
   title: 'The Star Catcher',
@@ -283,7 +284,7 @@ const de: Messages = {
   oneStar:
     'Alle Sterne sind gefangen! Probier nächstes Mal den Trick von heute, bevor du Nova schiebst.',
   nextLevel: 'Nächstes Level',
-  again: 'Noch mal spielen',
+  again: 'Noch einmal spielen',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   allLevels: 'Alle Level',
   heart: 'das Herz',
@@ -614,4 +615,11 @@ export function starText(
   return starTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match,
   );
+}
+
+/** A picture's name without its article, for the small captions: "Schmetterling", "papillon". */
+export function pictureName(locale: Locale, id: ConstellationId): string {
+  // The German sentences need "den Drachen"; on its own he is a "Drache".
+  if (locale === 'de' && id === 'dragon') return 'Drache';
+  return starText(locale, id).replace(/^(?:den|das|die|une?|una) /, '');
 }

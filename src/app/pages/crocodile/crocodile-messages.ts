@@ -406,7 +406,7 @@ const fr: Messages = {
     'Chaque niveau cache un chapeau. Gagne deux étoiles pour l’avoir, puis touche un chapeau pour le mettre à Kiki.',
   hatUnlockedTitle: 'Nouveau chapeau pour Kiki !',
   hatLocked: 'À gagner : {hat}. Gagne deux étoiles au niveau {n}.',
-  hatLevel: 'Niveau {n}',
+  hatLevel: 'Niv. {n}',
   hatOwned: '{hat}, du niveau {n}',
   hatParty: 'Chapeau de fête',
   hatCrown: 'Petite couronne',

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { bakeryText, BakeryMessageKey } from './bakery-messages';
@@ -60,6 +61,7 @@ export function demoSteps(kind: DemoKind, pieces: number): readonly Step[] {
  */
 @Component({
   selector: 'app-bakery-demo',
+  imports: [FilmCaption],
   template: `
     <div class="film" [attr.data-kind]="kind()" aria-hidden="true">
       <svg [attr.viewBox]="'0 0 ' + box().width + ' ' + box().height">
@@ -139,10 +141,9 @@ export function demoSteps(kind: DemoKind, pieces: number): readonly Step[] {
         </svg>
       </button>
     </div>
-    <!-- A fresh caption per step: changing centred text in place reads as a layout shift. -->
-    @for (caption of [steps()[step()].caption]; track caption) {
-      <p class="caption" aria-hidden="true">{{ t(caption) }}</p>
-    }
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(steps()[step()].caption)" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './bakery-demo.css',
@@ -161,6 +162,8 @@ export class BakeryDemo {
   });
   protected readonly steps = computed(() => demoSteps(this.kind(), this.parts().length));
   private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
   protected readonly step = this.film.step;
   protected readonly playing = this.film.playing;
   protected readonly numbers = computed(() =>

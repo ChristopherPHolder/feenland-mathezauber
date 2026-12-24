@@ -420,7 +420,7 @@ const de: Messages = {
   oneStar: 'Schicht geschafft! Nimm dir nächstes Mal Zeit, dann kommen die Sterne.',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   nextLevel: 'Nächstes Level',
-  again: 'Nochmal spielen',
+  again: 'Noch einmal spielen',
   demoTitle: 'So wird gespielt',
   demoBuildLook: 'Die Feen bestellen {a}.',
   demoBuildBlocks: 'Hunderter sind Blöcke.',

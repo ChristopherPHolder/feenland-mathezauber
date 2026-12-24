@@ -8,7 +8,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   SphereGeometry,
   Sprite as Billboard,
   SpriteMaterial,
@@ -158,7 +158,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { shadows: true, fov: 34 });
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     this.fill.intensity = 0.5;
     this.scene.add(this.hemi);
     this.sun.position.set(2, 6, 4);

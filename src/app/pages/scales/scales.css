@@ -294,11 +294,27 @@
   .intro .trick-card .example {
     font-size: 18px;
   }
-  .intro h2,
-  .intro .trick-card h3,
+  .intro .trick-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  .intro .trick-card h3 {
+    font-size: 14px;
+  }
   .intro .trick-card p:not(.example),
   .intro .best-line {
     display: none;
+  }
+  /* The header names the level; screen readers keep the heading. */
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .intro-grid {
     gap: 6px;

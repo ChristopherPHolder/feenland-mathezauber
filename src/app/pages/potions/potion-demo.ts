@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, Signal } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { potionText, PotionMessageKey } from './potion-messages';
@@ -25,6 +26,7 @@ const CAPTIONS: Record<DemoStep, PotionMessageKey> = {
  */
 @Component({
   selector: 'app-potion-demo',
+  imports: [FilmCaption],
   template: `
     <div class="film" [attr.data-step]="step()" [style.--n]="shownOps().length" aria-hidden="true">
       <div class="bottles">
@@ -85,7 +87,9 @@ const CAPTIONS: Record<DemoStep, PotionMessageKey> = {
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(caption())" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './potion-demo.css',
@@ -98,6 +102,8 @@ export class PotionDemo {
   private readonly film = demoFilm(() => STEP_MS);
   protected readonly step = this.film.step as Signal<DemoStep>;
   protected readonly playing = this.film.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   /** Which numbered step the caption is on: 4 when the bottles mix and the potion brews. */
   protected readonly stepNumber = computed(() => Math.min(Math.max(this.step(), 1), 4));

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, Signal } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { DrumFrame } from './drum-frame';
@@ -29,7 +30,7 @@ const now = () => Date.now() / 1000;
  */
 @Component({
   selector: 'app-drum-demo',
-  imports: [DrumPath],
+  imports: [FilmCaption, DrumPath],
   template: `
     <div class="film" [attr.data-step]="step()" aria-hidden="true">
       <div class="scene"><app-drum-path [frame]="frame()" /></div>
@@ -47,7 +48,9 @@ const now = () => Date.now() / 1000;
       </div>
     </div>
     <div class="bar">
-      <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(caption())" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -184,6 +187,8 @@ export class DrumDemo {
   private readonly film = demoFilm(() => STEP_MS);
   protected readonly step = this.film.step as Signal<DemoStep>;
   protected readonly playing = this.film.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   /** A fixed run of the level's own pattern: same step, made-up numbers. */
   private readonly run = computed(() => buildVerse(this.stage(), 0, seeded(4242)).slice(0, 5));

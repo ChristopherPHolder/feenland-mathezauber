@@ -1302,6 +1302,10 @@ export class Glass {
         });
   }
 
+  /** Who signs the thank-you note. */
+  protected senderName() {
+    return this.t(`signed_${this.customer()}` as GlassMessageKey);
+  }
   protected customerName() {
     return this.t(`customer_${this.customer()}` as GlassMessageKey);
   }

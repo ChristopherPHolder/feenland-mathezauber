@@ -29,6 +29,7 @@ import { ProgressService } from './core/progress';
 import { MotionPreference } from './core/motion';
 import { BookTrail } from './core/schoolbook/book-trail';
 import { Avatar, Icon } from '@feenland/ui';
+import { Hero } from './core/players/hero';
 import { Players } from './core/players/players';
 import { playerChipText } from './core/players/player-chip-messages';
 import { grownUpEntryText } from './core/accounts/grown-up-entry-messages';
@@ -87,9 +88,7 @@ import { moveText } from './core/site/move-messages';
             routerLink="/start"
             [attr.aria-label]="chipLabel()"
           >
-            @if (players.avatar(); as avatar) {
-              <ui-avatar [spec]="avatar" [picture]="(avatar | avatarPicture)()" />
-            }
+            <ui-avatar [spec]="hero.avatar()" [picture]="(hero.avatar() | avatarPicture)()" />
             <span class="player-name" aria-hidden="true">{{ chipName() }}</span>
           </a>
           <a class="grown-ups-chip" routerLink="/account" [attr.aria-label]="grownUpsLabel()"
@@ -126,6 +125,8 @@ export class App {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
   protected readonly players = inject(Players);
+  /** The chip's face: a player who has not made an avatar yet gets one in their colour. */
+  protected readonly hero = inject(Hero);
   /** On the old address, the notice that the app moved to scoluna.com (issue #597). */
   protected readonly move = inject(MoveNotice);
   protected readonly moveLink = computed(() => moveText(this.i.locale(), 'footerLink'));

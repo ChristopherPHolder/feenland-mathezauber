@@ -265,7 +265,7 @@ const de: Messages = {
   twoStars: 'Toll getrommelt! Achte auf die Einer und die neuen Zehner, dann gibt es drei Sterne.',
   oneStar: 'Das Lied ist gespielt! Schau auf die Hundertertafel: Das Muster macht eine Form.',
   nextLevel: 'Nächstes Level',
-  again: 'Nochmal spielen',
+  again: 'Noch einmal spielen',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   gallery: 'Mustergalerie',
   galleryHelp: 'Jeder Schritt macht seine eigene Form auf der Hundertertafel.',

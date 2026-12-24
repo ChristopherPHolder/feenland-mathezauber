@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(clamp(220px, 26vw, 620px), 1fr) auto;
   min-height: calc(
-    100dvh - var(--opening-header, 92px) - env(safe-area-inset-top, 0px) -
+    100dvh - var(--header-height, 92px) - env(safe-area-inset-top, 0px) -
       env(safe-area-inset-bottom, 0px)
   );
   isolation: isolate;

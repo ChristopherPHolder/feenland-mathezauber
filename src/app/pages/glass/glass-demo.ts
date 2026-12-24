@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import type { GlassTopic } from './glass-levels';
@@ -61,7 +62,7 @@ export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
  */
 @Component({
   selector: 'app-glass-demo',
-  imports: [GlassPane, GlassOutline, TowerPicture, TowerSketch],
+  imports: [FilmCaption, GlassPane, GlassOutline, TowerPicture, TowerSketch],
   template: `
     <div class="film" [attr.data-topic]="film()" [class.sunny]="sunny()" aria-hidden="true">
       @switch (film()) {
@@ -126,7 +127,9 @@ export function demoSteps(topic: GlassTopic, flip: boolean): readonly Step[] {
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(steps()[step()].caption) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(steps()[step()].caption)" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t(summary()) }}</p>
   `,
   styleUrl: './glass-demo.css',
@@ -146,6 +149,8 @@ export class GlassDemo {
   private readonly flip = computed(() => this.stage() === 7);
   protected readonly steps = computed(() => demoSteps(this.film(), this.flip()));
   private readonly player = demoFilm(() => this.steps().map((s) => s.ms));
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
   protected readonly step = this.player.step;
   protected readonly playing = this.player.playing;
   protected readonly numbers = computed(() =>

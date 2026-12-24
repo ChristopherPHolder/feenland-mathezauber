@@ -82,8 +82,8 @@ describe('Start screen', () => {
     const { fixture, page } = render(Start);
     // No players on this device yet, but the family is there: no welcome screen.
     expect(text(page.querySelector('h1'))).toBe("Who's playing?");
-    const luisa = page.querySelector<HTMLButtonElement>('[aria-label^="Play as Luisa"]');
-    expect(luisa?.getAttribute('aria-label')).toBe('Play as Luisa. In your family');
+    const luisa = page.querySelector<HTMLButtonElement>('[aria-label*="Play as Luisa"]');
+    expect(luisa?.getAttribute('aria-label')).toBe('Luisa In your family. Play as Luisa');
     expect(text(luisa)).toContain('In your family');
     luisa!.click();
     await fixture.whenStable();
@@ -98,7 +98,7 @@ describe('Start screen', () => {
     );
     TestBed.overrideProvider(FamilyPlayers, { useValue: family });
     const { fixture, page } = render(Start);
-    page.querySelector<HTMLButtonElement>('[aria-label^="Play as Luisa"]')!.click();
+    page.querySelector<HTMLButtonElement>('[aria-label*="Play as Luisa"]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(text(page.querySelector('[role="alert"]'))).toContain('No connection');
@@ -145,9 +145,11 @@ describe('Start screen', () => {
     const cards = [...page.querySelectorAll<HTMLButtonElement>('button.player')];
     // The current card's name holds its visible "Playing now" too (WCAG 2.5.3).
     expect(cards.map((card) => card.getAttribute('aria-label'))).toEqual([
-      'Play as Mia. Playing now',
+      'Mia Playing now. Play as Mia',
       'Play as Leo',
     ]);
+    // The label holds the card's visible words in one piece.
+    expect(cards[0]?.getAttribute('aria-label')).toContain(text(cards[0]).replace(/\s+/g, ' '));
     expect(cards[0]?.classList.contains('is-current')).toBe(true);
     cards[1]!.click();
     expect(readRegistry(localStorage)?.pending?.to).toBe('leo');
