@@ -6,6 +6,7 @@ import {
   fewestCoins,
   fewestFromPurse,
   formatMoney,
+  writeMoney,
 } from './market-money';
 
 describe('market money', () => {
@@ -26,6 +27,13 @@ describe('market money', () => {
     expect(formatMoney(600, 'en')).toBe('€6');
     expect(formatMoney(600, 'de').replace(/\s/g, ' ')).toBe('6 €');
     expect(formatMoney(150, 'fr').replace(/\s/g, ' ')).toBe('1,50 €');
+    // Page 118 of the school book: the same amount in two ways.
+    const spaces = (text: string) => text.replace(/\s/g, ' ');
+    expect(spaces(writeMoney(1760, 'de', 'comma'))).toBe('17,60 €');
+    expect(spaces(writeMoney(1760, 'de', 'apart'))).toBe('17 € 60 c');
+    expect(spaces(writeMoney(104, 'en', 'apart'))).toBe('€1 4 c');
+    expect(spaces(writeMoney(45, 'de', 'apart'))).toBe('45 c');
+    expect(spaces(writeMoney(100, 'de', 'apart'))).toBe('1 €');
     expect(faceValue(200)).toBe('2');
     expect(faceValue(50)).toBe('50');
     expect(faceUnit(50)).toBe('c');

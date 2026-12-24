@@ -72,7 +72,15 @@ import {
   withPlan,
 } from './market-levels';
 import { capitalise, marketText, MarketMessageKey } from './market-messages';
-import { Denomination, fewestCoins, formatMoney, isNote, total } from './market-money';
+import {
+  Denomination,
+  fewestCoins,
+  formatMoney,
+  isNote,
+  total,
+  writeMoney,
+  type Writing,
+} from './market-money';
 import { filmClash, filmFor, MarketDemo } from './market-demo';
 import { MarketMoney } from './market-money-art';
 import { MarketScores } from './market-scores';
@@ -321,16 +329,25 @@ export class Market {
       .map((value, index) => ({ value, index }))
       .filter(({ index }) => !this.round().tray.includes(index)),
   );
+  /** Prices and the purse, written the way the level writes amounts with cents. */
+  private written(cents: number, of: 'price' | 'purse' = 'price') {
+    return writeMoney(cents, this.i.locale(), this.turn().write?.[of] ?? 'comma');
+  }
   protected readonly paidText = computed(() => this.money(total(this.turn().paid ?? [])));
   protected readonly customerName = computed(() => {
     const customer = this.turn().customer;
     return customer ? this.t(`customer${capitalise(customer) as Capitalize<typeof customer>}`) : '';
   });
-  protected readonly purseText = computed(() => this.money(purseTotal(this.turn())));
-  protected readonly priceText = computed(() => this.money(this.turn().price));
+  protected readonly purseText = computed(() => this.written(purseTotal(this.turn()), 'purse'));
+  protected readonly priceText = computed(() => this.written(this.turn().price));
   protected readonly goodName = computed(() => this.t(`the${GOOD_KEY(this.turn().good)}`));
+  /** The treat inside a sentence and at its start; German needs the start, "der" bends elsewhere. */
+  private readonly named = computed(() => ({
+    good: this.goodName(),
+    Good: capitalise(this.goodName()),
+  }));
   protected readonly question = computed(() =>
-    this.t('costs', { good: capitalise(this.goodName()), price: this.priceText() }),
+    this.t('costs', { good: this.named().Good, price: this.priceText() }),
   );
   /** The shopping list of a multi-treat turn, the same treats as one line with how many. */
   protected readonly listItems = computed(() =>
@@ -351,7 +368,7 @@ export class Market {
       return list ? this.t('payTotal', { amount: this.priceText() }) : this.t('askPay');
     if (step === 'enough') return this.t('askEnough');
     if (step === 'plan') return this.t('askPlan', { budget: this.purseText() });
-    if (step === 'need') return this.t('askNeed', { good: this.goodName() });
+    if (step === 'need') return this.t('askNeed', this.named());
     if (step === 'change') return this.t('askChange', { paid: this.paidText() });
     if (step === 'give')
       return this.t('askGive', { customer: this.customerName(), paid: this.paidText() });
@@ -448,7 +465,7 @@ export class Market {
       phase: round.phase === 'complete' ? 'complete' : round.phase,
       good: turn.good,
       price: turn.price,
-      priceText: this.money(this.turn().items?.[0]?.price ?? this.turn().price),
+      priceText: this.written(this.turn().items?.[0]?.price ?? this.turn().price),
       extras: (this.turn().items ?? [])
         .slice(1)
         .map((item) => ({ good: item.good, priceText: this.money(item.price) })),
@@ -457,7 +474,7 @@ export class Market {
       paid: turn.paid ?? [],
       change:
         round.phase !== 'shop' && this.step() === 'change'
-          ? (fewestCoins(changeDue(turn), [1000, 500, 200, 100]) ?? [])
+          ? (fewestCoins(changeDue(turn)) ?? [])
           : [],
       tray: this.trayCoins(),
       outcome: round.outcome,
@@ -540,6 +557,11 @@ export class Market {
   protected money(cents: number) {
     return formatMoney(cents, this.i.locale());
   }
+  /** A coin or note by its printed value: "50 c", never "0,50 €". */
+  private faceText(value: Denomination) {
+    const apart: Writing = 'apart';
+    return writeMoney(value, this.i.locale(), apart);
+  }
   protected levelKey(stage: number) {
     return `market${stage}` as MessageKey;
   }
@@ -547,7 +569,7 @@ export class Market {
     return this.t(`name${GOOD_KEY(good)}`);
   }
   protected moneyName(value: Denomination) {
-    return this.t(isNote(value) ? 'note' : 'coin', { value: this.money(value) });
+    return this.t(isNote(value) ? 'note' : 'coin', { value: this.faceText(value) });
   }
   protected readonly paceOptions = computed(() =>
     this.paces.map((option) => ({
@@ -671,7 +693,7 @@ export class Market {
     const coins = this.trayCoins();
     this.status.set(
       coins.length
-        ? { key: 'trayHas', values: { coins: coins.map((coin) => this.money(coin)).join(', ') } }
+        ? { key: 'trayHas', values: { coins: coins.map((coin) => this.faceText(coin)).join(', ') } }
         : null,
     );
   }
@@ -707,7 +729,8 @@ export class Market {
   protected judge(enough: boolean) {
     if (!this.shopping() || this.step() !== 'enough') return;
     const turn = this.turn();
-    if (enough !== affordable(turn)) return this.slip('enoughWrong');
+    if (enough !== affordable(turn))
+      return this.slip(this.stage().skill === 'comma' && turn.write ? 'commaWrong' : 'enoughWrong');
     if (!enough) return this.solve('putBack', false);
     if (turn.steps.length > this.round().step + 1) {
       this.round.update((round) => ({ ...round, step: round.step + 1, typed: '' }));
@@ -723,7 +746,7 @@ export class Market {
   protected typeDigit(digit: number) {
     if (!this.shopping() || !this.typing()) return;
     this.round.update((round) =>
-      round.typed.length >= 2
+      round.typed.length >= (this.turn().unit === 'cent' ? 3 : 2)
         ? round
         : { ...round, typed: (round.typed + digit).replace(/^0+(?=\d)/, '') },
     );
@@ -751,11 +774,12 @@ export class Market {
     const result = checkChange(this.turn(), typed);
     if (result === 'ok') return this.solve('bought', false);
     this.round.update((round) => ({ ...round, typed: '' }));
+    const cents = this.turn().unit === 'cent';
     const keys = {
-      added: 'changeAdded',
+      added: cents ? 'fullAdded' : 'changeAdded',
       price: 'changePrice',
-      paid: 'changePaid',
-      off: 'changeOff',
+      paid: cents ? 'fullPaid' : 'changePaid',
+      off: cents ? 'fullOff' : 'changeOff',
     } as const;
     this.slip(keys[result]);
   }
@@ -884,9 +908,9 @@ export class Market {
       outcome === 'saved'
         ? { key: 'pocketIn', values: { amount: this.money(turn.pocket ?? 0) } }
         : outcome === 'putBack'
-          ? { key: 'putBack', values: { good: this.goodName() }, lead: 'cheerNo' }
+          ? { key: 'putBack', values: this.named(), lead: 'cheerNo' }
           : turn.steps.includes('change') || turn.steps.includes('give')
-            ? { key: 'changeRight', values: { amount: this.money(changeDue(turn)) } }
+            ? { key: 'changeRight', values: { amount: this.written(changeDue(turn)) } }
             : turn.steps.includes('left')
               ? { key: 'stillLeft', values: { amount: this.money(purseTotal(turn) - turn.price) } }
               : { key: 'bought', values: { good: this.goodLabel(turn.good) } },

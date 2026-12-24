@@ -676,6 +676,22 @@ ui-number-pad.is-guided {
     grid-column: 1;
     grid-row: auto;
   }
+  /* Enough? The purse lies right above the two answers, so a long hint never pushes it away. */
+  .controls:has(.judge) > .purse {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .controls:has(.judge) > .judge {
+    grid-row: 2 / span 7;
+  }
+  /* The tray itself shows its coins; the list of them is for screen readers. */
+  .status.is-tray {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .judge {
     grid-template-columns: 1fr;
   }
