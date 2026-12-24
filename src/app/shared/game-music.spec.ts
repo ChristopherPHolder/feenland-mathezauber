@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { AudioEngine } from '../core/audio/audio-engine';
 import { fakeAudio, recordingFiles, SPEC_TUNE, type FakeAudio } from '../core/audio/fake-audio';
+import type { Score } from '../core/audio/score';
 import { PlaytestStore } from '../core/playtest-store';
 import { GameMusic } from './game-music';
 
@@ -153,6 +155,30 @@ describe('game music', () => {
       await arrive();
       run(1);
       expect(audio.started().length).toBe(after);
+    });
+
+    it("keeps the playing tune's instruments when an older tune's arrive late", async () => {
+      let deliver = () => {};
+      const late = new Promise<void>((resolve) => (deliver = resolve));
+      vi.stubGlobal('fetch', async (url: string) => {
+        if (url.includes('flute')) await late;
+        return recordingFiles();
+      });
+      const playedBy = (instrument: 'flute' | 'accordion'): Score => ({
+        ...SPEC_TUNE,
+        parts: { tune: { instrument, as: 'arp', pattern: '0123' } },
+      });
+      const music = TestBed.inject(GameMusic);
+      const recorded = () => TestBed.inject(AudioEngine).get()?.synth.recorded;
+      TestBed.tick();
+      music.play(playedBy('flute'), 1);
+      music.play(playedBy('accordion'), 1);
+      await arrive();
+      expect(recorded()?.has('accordion')).toBe(true);
+      deliver();
+      await arrive();
+      expect(recorded()?.has('flute')).toBe(true);
+      expect(recorded()?.has('accordion')).toBe(true);
     });
 
     it('stays quiet, and the game goes on, when the instruments cannot be loaded', async () => {

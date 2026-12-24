@@ -270,6 +270,8 @@ export class DrumSounds {
   resume() {
     if (!this.paused) return;
     this.paused = false;
+    // The pause cut the waiting chord off: it swells again at once.
+    this.nextWait = 0;
     const context = this.context;
     if (!context) return;
     void context
