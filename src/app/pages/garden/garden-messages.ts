@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Hundred Garden',
@@ -655,7 +656,7 @@ const fr: Messages = {
   coachGo: 'Compris !',
 };
 
-export const gardenTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const gardenTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function gardenText(
   locale: Locale,

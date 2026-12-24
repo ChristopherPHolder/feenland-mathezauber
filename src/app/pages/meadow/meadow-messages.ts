@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 /*
  * Every creature has three forms: a name for buttons and stickers ("Frog"), a plural for
@@ -736,7 +737,7 @@ const fr: Messages = {
   mothsOf: 'de papillons lune',
 };
 
-export const meadowTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const meadowTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function meadowText(
   locale: Locale,

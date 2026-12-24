@@ -1,5 +1,6 @@
 import type { Locale } from '../messages';
 import type { SkillId } from './skills';
+import { french } from '../french';
 
 /** The skill report for grown-ups (issue #620): what a child can do, in plain words. */
 const en = {
@@ -56,6 +57,7 @@ const en = {
   skill_weight: 'Weighing and pouring',
   skill_fractions: 'Fractions',
   skill_data: 'Tallies and charts',
+  skill_patterns: 'Seeing the rule of a pattern',
   skill_shapes: 'Shapes and mirrors',
   skill_memory: 'Remembering things in order',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
@@ -116,6 +118,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_weight: 'Wiegen und abmessen',
   skill_fractions: 'Brüche',
   skill_data: 'Strichlisten und Diagramme',
+  skill_patterns: 'Regeln in Mustern erkennen',
   skill_shapes: 'Formen und Spiegeln',
   skill_memory: 'Sich eine Reihenfolge merken',
 };
@@ -174,6 +177,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_weight: 'Pesar y medir líquidos',
   skill_fractions: 'Fracciones',
   skill_data: 'Recuentos y gráficos',
+  skill_patterns: 'Reconocer la regla de un patrón',
   skill_shapes: 'Figuras y simetría',
   skill_memory: 'Recordar cosas en orden',
 };
@@ -232,11 +236,17 @@ const fr: Record<SkillMessageKey, string> = {
   skill_weight: 'Peser et verser',
   skill_fractions: 'Fractions',
   skill_data: 'Bâtons et diagrammes',
+  skill_patterns: 'Trouver la règle d’un motif',
   skill_shapes: 'Formes et symétrie',
   skill_memory: 'Se souvenir des choses dans l’ordre',
 };
 
-const translations: Record<Locale, Record<SkillMessageKey, string>> = { en, de, es, fr };
+const translations: Record<Locale, Record<SkillMessageKey, string>> = {
+  en,
+  de,
+  es,
+  fr: french(fr),
+};
 
 export function skillText(
   locale: Locale,

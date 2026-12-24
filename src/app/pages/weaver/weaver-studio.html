@@ -1,0 +1,98 @@
+<section class="studio" aria-labelledby="studio-title">
+  <div class="head">
+    <button type="button" class="back button secondary" (click)="back.emit()">
+      <ui-icon kind="back" />{{ t('hallBack') }}
+    </button>
+    <h2 id="studio-title">{{ t('studioTitle') }}</h2>
+  </div>
+  <div class="work">
+    <div class="board">
+      <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-weaver-scene [frame]="frame()" [width]="size().width" [height]="size().height" />
+      </app-three-stage>
+    </div>
+    <div class="desk">
+      <p class="lead">{{ t('studioHelp') }}</p>
+      <p class="sr-only" role="status">{{ t('studioPiece') }}: {{ pieceText() }}</p>
+      <div class="beads" role="group" [attr.aria-label]="t('basket')">
+        @for (bead of kinds; track bead) {
+          <button
+            type="button"
+            class="pick"
+            [disabled]="locked() || beads().length >= most"
+            [attr.aria-label]="t('threadBead', { bead: t(bead) })"
+            (click)="add(bead)"
+          >
+            <app-weaver-bead [bead]="bead" />
+          </button>
+        }
+      </div>
+      <div class="row">
+        <div class="ways" role="group" [attr.aria-label]="t('studioHow')">
+          <button type="button" [attr.aria-pressed]="!mirror()" (click)="setMirror(false)">
+            {{ t('studioRepeat') }}
+          </button>
+          <button type="button" [attr.aria-pressed]="mirror()" (click)="setMirror(true)">
+            {{ t('studioMirror') }}
+          </button>
+        </div>
+        <div class="undo">
+          <button
+            type="button"
+            class="tool"
+            [attr.aria-label]="t('studioRemove')"
+            [disabled]="locked() || !beads().length"
+            (click)="remove()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="tool"
+            [attr.aria-label]="t('studioClear')"
+            [disabled]="locked() || !beads().length"
+            (click)="clear()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="cloths" role="group" [attr.aria-label]="t('studioCloth')">
+        @for (cloth of cloths; track $index) {
+          <button
+            type="button"
+            [attr.aria-label]="t('studioColor', { n: $index + 1 })"
+            [attr.aria-pressed]="color() === $index"
+            [style.background]="cloth.band"
+            [style.--edge]="cloth.edge"
+            (click)="setColor($index)"
+          ></button>
+        }
+      </div>
+      @if (hung()) {
+        <button type="button" class="button primary" (click)="hall.emit()">
+          {{ t('hallOpen') }}<ui-icon kind="arrow" />
+        </button>
+        <p class="said" role="status">{{ t('studioHung') }}</p>
+      } @else if (woven()) {
+        <button type="button" class="button primary" [disabled]="scores.full()" (click)="hang()">
+          {{ t('studioHang') }}
+        </button>
+        @if (scores.full()) {
+          <p class="said">{{ t('studioFull') }}</p>
+        }
+      } @else {
+        <button
+          type="button"
+          class="button primary"
+          [disabled]="locked() || !beads().length"
+          (click)="weave()"
+        >
+          {{ t('studioWeave') }}
+        </button>
+      }
+    </div>
+  </div>
+</section>

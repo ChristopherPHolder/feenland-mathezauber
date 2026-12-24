@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { RouterTestingHarness } from '@angular/router/testing';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import type { Kid, Player } from '../../core/accounts/accounts-api';
 import type { ClassroomDevice } from '../../core/accounts/account-storage';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
@@ -160,6 +160,9 @@ async function submit(harness: RouterTestingHarness, form: HTMLFormElement | nul
 }
 
 describe('grown-up pages', () => {
+  // The routes load the pages in `@defer`: compiling them on a busy machine can outlast one test.
+  beforeAll(() => import('./account-page'), 60_000);
+
   afterEach(() => vi.unstubAllGlobals());
 
   it('asks a signed-out grown-up to sign in, then shows the page they wanted', async () => {

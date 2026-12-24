@@ -1,5 +1,9 @@
 import { findLevel, type World } from '../../core/catalog';
-import { translations } from '../../core/messages';
+import type { Messages } from '../../core/messages';
+import { en } from '../../core/messages/en';
+
+/** The dashboard is English whatever the app speaks. */
+const english: Messages = en;
 
 /**
  * Plain-English labels for the usage dashboard (issue #591). The dashboard is the owner's own
@@ -112,7 +116,7 @@ export function usageNames(catalog: readonly World[]) {
   const games = new Map<string, string>();
   for (const world of catalog)
     for (const chapter of world.chapters)
-      games.set(chapter.id, translations.en[chapter.title] ?? chapter.id);
+      games.set(chapter.id, english[chapter.title] ?? chapter.id);
 
   const game = (id: string) => games.get(id) ?? prettify(id);
 
@@ -122,7 +126,7 @@ export function usageNames(catalog: readonly World[]) {
     const position = found.chapter.levels.indexOf(found.level) + 1;
     return {
       name: `${game(found.chapter.id)} · level ${position}`,
-      detail: translations.en[found.level.title] ?? id,
+      detail: english[found.level.title] ?? id,
     };
   };
 

@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   title: 'Beaver Bridge',
@@ -472,7 +473,7 @@ const fr: Messages = {
   again: 'Reconstruire',
 };
 
-export const bridgeTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const bridgeTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function bridgeText(
   locale: Locale,

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { RouterTestingHarness } from '@angular/router/testing';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { readAccount } from '../../core/accounts/account-storage';
 import { ACCOUNTS_FETCH } from '../../core/accounts/accounts-client';
 import { FakeAccountsServer } from '../../core/accounts/fake-accounts-server';
@@ -76,6 +76,9 @@ async function submit(harness: RouterTestingHarness) {
 }
 
 describe('keeping progress everywhere (grown-up pages)', () => {
+  // The routes load the pages in `@defer`: compiling them on a busy machine can outlast one test.
+  beforeAll(() => import('./account-page'), 60_000);
+
   afterEach(() => vi.unstubAllGlobals());
 
   it('moves the playing guest into the family and shows the login card details', async () => {

@@ -1,5 +1,6 @@
 import { Locale } from '../../core/messages';
 import type { ConstellationId } from './star-constellations';
+import { french } from '../../core/french';
 
 const en = {
   title: 'The Star Catcher',
@@ -605,7 +606,7 @@ const fr: Messages = {
   tree: 'un arbre',
 };
 
-export const starTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const starTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function starText(
   locale: Locale,

@@ -1,0 +1,146 @@
+:host {
+  display: block;
+  height: 100%;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sky {
+  fill: #cfeaf0;
+}
+.hill {
+  fill: #a9d98a;
+}
+.hill.near {
+  fill: #97cf74;
+}
+.grass {
+  fill: #8bc765;
+}
+.post,
+.beam {
+  fill: #b9793f;
+  stroke: #7c4a22;
+  stroke-width: 2;
+}
+.beam {
+  fill: #dca869;
+}
+.tile {
+  fill: #38b6c9;
+  stroke: #fff4dc;
+  stroke-width: 2;
+}
+.tile.bright {
+  fill: #ffb340;
+}
+.mirror {
+  fill: #d8f3ff;
+  stroke: #e0a01c;
+  stroke-width: 3;
+}
+.peg {
+  fill: #ffffff2e;
+  stroke: #ffffffa6;
+  stroke-width: 6;
+  stroke-dasharray: 14 12;
+}
+.peg.next {
+  fill: #ffd35a40;
+  stroke: #ffd35a;
+  stroke-width: 9;
+  stroke-dasharray: none;
+}
+text {
+  font-weight: 600;
+  fill: var(--ink);
+}
+.stamp {
+  fill: none;
+  stroke: #ffc23c;
+  stroke-width: 7;
+}
+.bead.clash {
+  opacity: 0.45;
+}
+.tail,
+.wing {
+  fill: #d98f1e;
+}
+.leg {
+  fill: none;
+  stroke: #e07b3a;
+  stroke-width: 5;
+}
+.body {
+  fill: #ffc928;
+}
+.belly {
+  fill: #fff0b8;
+}
+.mask {
+  fill: #5b3423;
+}
+.white {
+  fill: #fff;
+}
+.pupil {
+  fill: #241612;
+}
+.beak {
+  fill: #4a4451;
+}
+.scarf {
+  fill: #d9417f;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bead {
+    animation: bead-in 0.34s ease-out both;
+  }
+  .tile {
+    animation: tile-in 0.3s ease-out both;
+  }
+  .peg.next {
+    animation: glow 0.9s ease-in-out infinite alternate;
+  }
+  .tilda {
+    transition: transform 0.4s ease-in-out;
+  }
+  .happy {
+    animation: jump 0.4s ease-in-out 3 alternate;
+  }
+}
+@keyframes bead-in {
+  from {
+    opacity: 0;
+    transform: translateY(90px) scale(0.5);
+  }
+}
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes glow {
+  to {
+    stroke-opacity: 0.45;
+  }
+}
+@keyframes jump {
+  to {
+    translate: 0 -12px;
+  }
+}
+:host-context(.calm-motion) .bead,
+:host-context(.calm-motion) .tile,
+:host-context(.calm-motion) .peg.next,
+:host-context(.calm-motion) .happy {
+  animation: none;
+}
+:host-context(.calm-motion) .tilda {
+  transition: none;
+}

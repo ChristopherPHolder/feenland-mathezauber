@@ -1,3 +1,4 @@
+import { french } from '../../core/french';
 import { Locale } from '../../core/messages';
 
 const en = {
@@ -436,7 +437,7 @@ const fr: Messages = {
     'Film : des choses entrent une par une dans la valise. Le dragon éternue et elles s’envolent. Un doigt les remet en commençant par la dernière.',
 };
 
-export const suitcaseTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const suitcaseTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function suitcaseText(
   locale: Locale,

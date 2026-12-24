@@ -4,7 +4,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ProgressService } from './core/progress';
 import { worlds } from './game-catalog';
-import { translations, Locale } from './core/messages';
+import type { Locale } from './core/messages';
+import { translations } from './core/messages/all';
 import { freshProfile, writeRegistry } from './core/players/player-storage';
 import { navigate, openRoute } from './testing/route-harness';
 describe('Scoluna navigation', () => {
@@ -53,7 +54,8 @@ describe('Scoluna navigation', () => {
     observer.disconnect();
     expect(fixture.nativeElement.querySelector('main.focused-game')).toBeTruthy();
     expect(seen).not.toContain(true);
-  });
+    // The first test to open a game also compiles it, which takes long on a busy machine.
+  }, 30_000);
   it('starts with real zero counts and recommends the first open game', async () => {
     const h = await openRoute('/');
     expect(h.routeNativeElement?.textContent).toContain('Scoluna');

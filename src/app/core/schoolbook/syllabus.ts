@@ -1,4 +1,4 @@
-import type { SchoolbookKey } from './schoolbook-messages';
+import type { SchoolbookKey } from '../messages/schoolbook-en';
 import { lessonSteps } from './step-registry';
 import { LessonStep, stepLesson } from './steps';
 

@@ -1,5 +1,6 @@
 import type { Locale } from '../../core/messages';
 import { STORY_PAGES } from '../../core/adventure/story-length';
+import { french } from '../../core/french';
 
 /** What the picture of a page shows; `story-world.ts` builds it. */
 export interface StoryScene {
@@ -249,5 +250,7 @@ export const STORY: readonly StoryPage[] = [
 ];
 
 /** The words and the count in the store must agree; the spec checks it too. */
-export const storyPage = (index: number): StoryPage =>
-  STORY[Math.max(0, Math.min(STORY_PAGES - 1, index))]!;
+export function storyPage(index: number): StoryPage {
+  const page = STORY[Math.max(0, Math.min(STORY_PAGES - 1, index))]!;
+  return { ...page, text: { ...page.text, fr: french(page.text.fr) } };
+}

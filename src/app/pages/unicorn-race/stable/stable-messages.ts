@@ -1,4 +1,5 @@
 import { Locale } from '../../../core/messages';
+import { french } from '../../../core/french';
 const en = {
   title: 'Your horse',
   edit: 'Change {name}',
@@ -341,7 +342,7 @@ const fr: Messages = {
   eyeViolet: 'Violets',
   eyePink: 'Roses',
 };
-const translations: Record<Locale, Messages> = { en, de, es, fr };
+const translations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 export function stableText(
   locale: Locale,
   key: StableMessageKey,

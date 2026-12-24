@@ -65,8 +65,10 @@ export class LanguagePicker {
   protected readonly names = NAMES;
 
   protected pick(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    const locale = locales.find((item) => item === value);
+    const select = event.target as HTMLSelectElement;
+    const locale = locales.find((item) => item === select.value);
     if (locale) this.i.select(locale);
+    // The old language until the new one has arrived; then the options follow `locale()`.
+    select.value = this.i.locale();
   }
 }

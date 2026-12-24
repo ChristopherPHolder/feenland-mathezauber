@@ -12,15 +12,11 @@
 
 /* A phone: the level card fits one screen, insets included, so nothing hides under Play. */
 @media (max-width: 700px) {
-  .intro ui-level-row {
-    --ui-level-small: 33px;
-    --ui-level-small-gap: 3px;
-  }
   .intro .intro-grid {
     gap: 8px;
   }
   .intro-demo {
-    --demo-dial: 118px;
+    --demo-dial: 100px;
     --demo-steps: none;
     --demo-controls-position: absolute;
   }

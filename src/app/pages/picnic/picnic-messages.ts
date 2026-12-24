@@ -1,6 +1,7 @@
 import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { Fraction } from './fractions';
+import { french } from '../../core/french';
 
 const en = {
   help: 'How to play',
@@ -729,7 +730,7 @@ const fr: Messages = {
   badger: 'Blaireau',
 };
 
-export const picnicTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const picnicTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function picnicText(
   locale: Locale,

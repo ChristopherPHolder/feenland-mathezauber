@@ -10,7 +10,8 @@ import {
 import { lessonSteps } from './step-registry';
 import { beyond, isTrue, solutions } from './statement';
 import { bookLessonList, firstPage, lastPage, lessons } from './syllabus';
-import { locales, translations } from '../messages';
+import { locales } from '../messages';
+import { translations } from '../messages/all';
 
 /** Each chapter's book pages, from the page after the last Mathe-Check to its own. */
 const CHAPTER_PAGES = [

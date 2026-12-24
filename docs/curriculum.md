@@ -40,6 +40,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
 | The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds or 9 mixed turns, up to 2 again   | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min            |
 | Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)     | 7–9 × 15–30 s ≈ 2–4.5 min                                   |
+| The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again      | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)      |
 | Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)  | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -313,6 +314,22 @@ The design follows the research on the "broken ruler" task: on the NAEP item wit
 
 A round is six gaps and the long last gap before the lodge, which pays double (`GAPS`, `ROUND_LENGTH`); no gap is asked twice. A gap that took two or more cuts comes back once before the lodge (`withComeback`, at most `MAX_COMEBACKS` a round): the same ruler and rule with another length, marked as a second chance. While the child slides the cut mark, the stretch of the log from its end to the mark is tinted, so the length is seen as the stretch between two marks; no number names it. The bridge is the only feedback: a piece that is too short leaves a hole and drops into the river, one that is too long sticks out and rolls off, and nothing ever shows the length. The help names the rule for the level (`Rule`: read the ruler, count the marks, start where the gap starts, 1 dm is 10 cm, 1 m is 100 cm, 1 cm is 10 mm, both pieces fill the gap, judge by eye), and `slipOf` spots the classic slips so the help can name the right one: the mark at the far end of a ruler that does not start at 0 (`endMark`), the whole gap when a piece already lies in it (`whole`), and a sign's numbers read without their units (`unit`: 2 cm 4 mm cut at 6 or at 24 cm, 30 mm cut at 30). By eye is the only level with a tolerance: one centimetre off still fits, and the exact length earns a bonus. Three first-try cuts in a row give golden teeth (`GOLDEN_STREAK`), which double the points until a slip. The rain cloud is the optional timer and is off unless the child picks a pace (`BRIDGE_PACES`: 50, 32 or 20 s a gap, a little less for a plain ruler and by eye, a quarter more for millimetres); when it arrives it rains and only the 15-point time bonus is lost. Points are 10 a gap, 10 more for a first try and 10 for an exact cut by eye (`mendPoints`). Stars come from first-try cuts (`roundStars`: six of seven for three, four for two), and a second chance cut right first time makes up for the gap it came back for; levels 10 and 11 need three stars for mastery. Each level finished lights a lantern on the lodge (`BridgeScores`).
 
+### The Pattern Weaver: 12 levels (`pages/weaver/weaver-levels.ts`)
+
+| Topic                  | Levels, easiest first                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| What comes next?       | first ribbons AB, AAB, ABB · longer patterns ABC, AABB, ABAC · mend the one wrong bead                     |
+| The piece that repeats | the magic stamp AB–ABC · tricky pieces, where a bead comes twice (ABAC, ABBC)                              |
+| Mirror borders         | thread the right half · beads missing on both sides                                                        |
+| Growing patterns       | stairs +1 to +3 tiles a step · number ribbons +2 to +6, −2 to −5 · double and half, mixed with equal jumps |
+| Far ahead              | the bead at place 10 to 20 without threading them all · master weaver, every kind (needs three stars)      |
+
+The first game about patterns (issue #619). A turn is a `Task` (`weaver-tasks.ts`), made from a `Recipe` in the level's `turns`; letters stand for beads, so `AAB` is two of one kind and then another. `next` and `place` read the repeating piece, `mend` changes one bead, `piece` asks for the length of the piece, `mirror` blanks one half or parts of both, `build` and `tall` grow a staircase by the same number of tiles (`tall` asks for a later step without drawing the ones between), and `rule` carries on a number ribbon by adding or doubling. The spec makes thousands of seeded tasks and checks that each has exactly one right answer: enough of the ribbon shows to fix the piece (`smallestPiece`), one bead and only one mends a ribbon (`repairs`), and every tray holds the right answer once.
+
+The wrong answers are the slips children make, and `slipOf` gives each its own line: the same bead again, starting the piece over where the ribbon stops, a mirror read as a copy, a staircase that stays the same height, one jump miscounted, "twice as many steps is twice as many tiles", and the bead right after the ribbon when place 10 was asked. For the stamp, a piece twice as long as needed also weaves the ribbon, so it is no mistake: `judgePiece` says `twice` and the child is asked for a smaller one. A stamp that does not fit is laid along the ribbon for a moment and the beads that clash wobble; nothing marks the right length.
+
+A round is six turns and the festival ribbon (`ROUND_LENGTH` 7), which pays double. A missed kind of turn comes back once before it with other beads or numbers (`withComeback`, `MAX_COMEBACKS` 2) and then counts for the turn it stands for, so three stars need six of seven and two need four. The skill report leaves the second chances out. The wind (`WEAVER_PACES`: 50, 30 or 18 s for a middling turn, shared out by kind) only carries off the bonus thread, worth 15 points.
+
 ### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
 
 | Topic       | Levels, easiest first                                                                                                                             |
@@ -331,7 +348,7 @@ The one game that is not maths (issue #616). It trains remembering things in ord
 1. Give it a new id. Never reuse or renumber an existing one.
 2. Put it in the game's list where its difficulty belongs, with a `group` (topic).
 3. Size its round so it lasts about two to four minutes, using the table above.
-4. Add its title and help in all four languages in `core/curriculum-messages.ts`.
+4. Add its title and help in all four languages in `core/messages/curriculum-<locale>.ts`.
 5. If the game's route matches ids with a pattern (`app.routes.ts`), widen the pattern.
 
 ### The Mushroom Drums: 12 levels (`pages/drums/drum-patterns.ts`)

@@ -1,4 +1,5 @@
 import type { Locale } from '../../../core/messages';
+import { french } from '../../../core/french';
 
 const en = {
   title: 'Your avatar',
@@ -558,7 +559,7 @@ const fr: Messages = {
   dragonRainbow: 'Dragon arc-en-ciel',
 };
 
-const translations: Readonly<Record<Locale, Messages>> = { en, de, es, fr };
+const translations: Readonly<Record<Locale, Messages>> = { en, de, es, fr: french(fr) };
 
 /** A text of the avatar creator in the child's language, with `{n}` and the like filled in. */
 export function avatarText(

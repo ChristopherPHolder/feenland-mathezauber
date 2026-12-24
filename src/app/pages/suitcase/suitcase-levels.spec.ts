@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { translations } from '../../core/messages';
+import { translations } from '../../core/messages/all';
 import {
   dragonPicks,
   fillShelf,

@@ -1,4 +1,5 @@
 import type { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 /**
  * The captions, the pretend button and the summaries of the bridge's "how to play" films. The
@@ -188,7 +189,7 @@ const fr: Text = {
     'Un petit film : ce trou n’a ni règle ni panneau. Une image du trou descend sur le tronc pour voir sa longueur. Un doigt glisse la marque de coupe jusqu’à son bout et touche « Ronge ! ». Le morceau est presque juste, il rentre, et les hérissons traversent.',
 };
 
-export const bridgeDemoTranslations: Record<Locale, Text> = { en, de, es, fr };
+export const bridgeDemoTranslations: Record<Locale, Text> = { en, de, es, fr: french(fr) };
 
 export function bridgeDemoText(locale: Locale, key: BridgeDemoKey): string {
   return bridgeDemoTranslations[locale][key];

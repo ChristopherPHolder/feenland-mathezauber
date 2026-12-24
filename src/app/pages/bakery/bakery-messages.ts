@@ -1,4 +1,5 @@
 import { Locale } from '../../core/messages';
+import { french } from '../../core/french';
 
 const en = {
   help: 'How to bake',
@@ -765,7 +766,7 @@ const fr: Messages = {
     'Toutes les plaques sont vendues ! Celles que tu as coupées reviennent : dis-les de mémoire la prochaine fois.',
 };
 
-export const bakeryTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const bakeryTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function bakeryText(
   locale: Locale,

@@ -4,9 +4,14 @@ import { getTestBed, TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { afterEach, beforeEach } from 'vite-plus/test';
 import { WORLD_CATALOG } from './app/core/catalog';
+import { addMessages, locales } from './app/core/messages';
+import { translations } from './app/core/messages/all';
 import { provideLevelBests, worlds } from './app/game-catalog';
 import { freshProfile, REGISTRY_KEY, writeRegistry } from './app/core/players/player-storage';
 import { Players } from './app/core/players/players';
+
+// The app downloads one language at a time; specs have them all, so `select` works at once.
+for (const locale of locales) addMessages(locale, translations[locale]);
 
 // The app provides the game catalog in app.config.ts; specs get the same one from the platform,
 // so any TestBed can inject it unless a spec provides its own.

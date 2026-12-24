@@ -1,5 +1,6 @@
 import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
+import { french } from '../../core/french';
 
 /**
  * Words for Olli's voice and the drag-and-drop tray. Kept apart from the market's main
@@ -72,7 +73,7 @@ const fr: Messages = {
   voiceDropHereTill: 'Touche ou glisse les pièces de la caisse.',
 };
 
-export const voiceTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const voiceTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function voiceText(locale: Locale, hero: HeroWords, key: VoiceMessageKey): string {
   return heroText(voiceTranslations[locale][key], hero);

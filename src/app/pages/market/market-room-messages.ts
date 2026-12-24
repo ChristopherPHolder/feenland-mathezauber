@@ -1,6 +1,7 @@
 import { Locale } from '../../core/messages';
 import { heroLine, type HeroWords, heroText } from '../../core/players/hero-words';
 import type { RoomSurface } from './market-room-layout';
+import { french } from '../../core/french';
 
 /** The hero's treehouse room. Treat names come from the market's own messages. */
 const en = {
@@ -169,7 +170,7 @@ const fr: Messages = {
   roomRight: 'droite',
 };
 
-export const roomTranslations: Record<Locale, Messages> = { en, de, es, fr };
+export const roomTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
 
 export function roomText(
   locale: Locale,

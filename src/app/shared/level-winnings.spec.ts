@@ -6,7 +6,7 @@ import { routes } from '../app.routes';
 import { AdventureStore } from '../core/adventure/adventure-store';
 import { CompletionService } from '../core/completion';
 import { FactMemory } from '../core/facts/fact-memory';
-import { en } from '../core/messages';
+import { en } from '../core/messages/en';
 import { bookChapters } from '../core/schoolbook/book-stops';
 import { worlds } from '../game-catalog';
 import { LevelWinnings } from './level-winnings';
