@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { drawDue } from './draw-due';
 import { FactMemory } from './fact-memory';
 
@@ -19,6 +19,7 @@ describe('FactMemory', () => {
   it('hands over a fact that turned gold once', () => {
     const memory = TestBed.inject(FactMemory);
     memory.missed('7 × 8', day(1));
+    memory.startRound();
     for (const n of [1, 2, 5]) memory.known('8 × 7', day(n));
     expect(memory.takeGold()).toEqual([]);
     memory.known('? × 7 = 56', day(12));
@@ -26,6 +27,26 @@ describe('FactMemory', () => {
     expect(memory.gold()).toBe(1);
     expect(memory.takeGold()).toEqual(['7×8']);
     expect(memory.takeGold()).toEqual([]);
+  });
+
+  it('does not count a fact the round has missed, whichever way round it comes back', () => {
+    const memory = TestBed.inject(FactMemory);
+    memory.missed('7 × 8', day(1));
+    memory.known('8 × 7', day(1));
+    expect(memory.due(day(1))).toEqual(['7×8']);
+    memory.startRound();
+    memory.known('8 × 7', day(1));
+    expect(memory.due(day(1))).toEqual([]);
+  });
+
+  it('works without a save when the browser blocks storage', () => {
+    const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    const memory = TestBed.inject(FactMemory);
+    memory.missed('7 × 8', day(1));
+    expect(memory.due(day(1))).toEqual(['7×8']);
+    storage.mockRestore();
   });
 
   it('takes over what the castle and the bakery remembered, once', () => {

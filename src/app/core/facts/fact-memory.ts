@@ -28,6 +28,8 @@ export class FactMemory {
   readonly facts = this.state.asReadonly();
   /** Facts that turned gold since the last finish card showed them. */
   private readonly fresh = signal<readonly string[]>([]);
+  /** Facts missed since the round began; their comebacks are practice, not knowing. */
+  private readonly slipped = new Set<string>();
   readonly gold = computed(
     () =>
       Object.entries(this.state()).filter(([key, fact]) => fact.gold && isChartFact(key)).length,
@@ -37,17 +39,25 @@ export class FactMemory {
     this.moveIn();
   }
 
+  /** A game calls this when a round begins: what the last round missed may be known again. */
+  startRound() {
+    this.slipped.clear();
+  }
+
   /** Slipped on the first try. Tell it the question as the game wrote it. */
   missed(text: string, now = new Date()) {
-    this.save(missFact(this.state(), factKey(text), dayNumber(now)));
+    const key = factKey(text);
+    this.slipped.add(key);
+    this.save(missFact(this.state(), key, dayNumber(now)));
   }
 
   /**
-   * Right on the first try, from the child's own head: not after help, and not when the same
-   * round had asked it before.
+   * Right on the first try, from the child's own head, not after help. A fact this round has
+   * missed does not count, in whatever form it comes back (8 × 7 after a slip on 7 × 8).
    */
   known(text: string, now = new Date()) {
     const key = factKey(text);
+    if (this.slipped.has(key)) return;
     const before = this.state();
     const after = knowFact(before, key, dayNumber(now));
     if (after === before) return;
@@ -74,8 +84,10 @@ export class FactMemory {
 
   /** The castle and the bakery used to keep their own lists; they move in once. */
   private moveIn() {
-    const storage = inject(DOCUMENT).defaultView?.localStorage;
+    const { defaultView } = inject(DOCUMENT);
     try {
+      // Reading the property is what throws when the browser blocks storage.
+      const storage = defaultView?.localStorage;
       if (!storage || storage.getItem(KEY) !== null) return;
       const day = dayNumber(new Date());
       const book = missedBefore(storage).reduce<FactBook>(

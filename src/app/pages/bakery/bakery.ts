@@ -1328,6 +1328,7 @@ export class Bakery {
 
   private fresh(): Round {
     const stage = this.stage();
+    this.facts.startRound();
     const orders = createRound(stage, dueTrays(this.facts.due()));
     return {
       orders,

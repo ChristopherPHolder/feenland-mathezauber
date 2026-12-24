@@ -5,7 +5,7 @@ A child who slips on 7 × 8 in the castle meets it again in the race, in the bak
 ## Rules
 
 - **One fact, one key.** `factKey` (`src/app/core/facts/fact-key.ts`) reads a question as a game writes it. 7 × 8 and 8 × 7 are one fact, and a hidden number is the sum that finds it: 7 + □ = 12 is 12 − 7.
-- **First tries only.** A game reports `missed(text)` on a first wrong try and `known(text)` on a right one. An answer after help, a second try, or the same fact coming back in the same round is not "known".
+- **First tries only.** A game reports `missed(text)` on a first wrong try and `known(text)` on a right one. An answer after help, a second try, or a fact this round has already missed (8 × 7 after a slip on 7 × 8) is not "known". The memory checks the last one itself: call `startRound()` when a round begins.
 - **One step a day it is due.** `fact-schedule.ts` is pure: a slip makes a fact due at once, and right answers move it on after 1, 3 and 7 days to gold. More right answers in between change nothing.
 - **Gold never fades.** A gold fact that slips comes back like any other, but its star stays gold.
 - **At most a third.** The race and the duels ask a due fact as every third sum (`COMEBACK_EVERY`), the castle up to four of ten, the bakery two of seven.
@@ -16,6 +16,9 @@ A child who slips on 7 × 8 in the castle meets it again in the race, in the bak
 
 ```ts
 private readonly facts = inject(FactMemory);
+
+// when a round begins
+this.facts.startRound();
 
 // when the child answers, on the first try only
 if (correct) this.facts.known(question.text);

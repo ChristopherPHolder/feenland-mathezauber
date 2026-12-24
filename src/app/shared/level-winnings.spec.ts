@@ -53,6 +53,7 @@ describe('LevelWinnings', () => {
   it('names the facts that turned to gold in the round, once', () => {
     const facts = TestBed.inject(FactMemory);
     facts.missed('7 × 8', new Date(2026, 0, 1));
+    facts.startRound();
     for (const day of [1, 2, 5, 12]) facts.known('7 × 8', new Date(2026, 0, day));
     const finish = () =>
       TestBed.inject(CompletionService).finish({

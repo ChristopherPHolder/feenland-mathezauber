@@ -404,6 +404,7 @@ export class FairyDefenseComponent {
     const training = this.training();
     // A school-book card plays the book's own round: no difficulty to pick (issue #584).
     const difficulty = this.book.stop() ? 'medium' : this.settingsModel().difficulty;
+    this.facts.startRound();
     let fresh = training
       ? practiceBattle(training, difficulty, this.trickyDue())
       : freshBattle(number);

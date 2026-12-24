@@ -579,6 +579,7 @@ export class UnicornRace {
     this.missed = [];
     this.asked = 0;
     this.seen.clear();
+    this.facts.startRound();
     this.comeback.set(null);
     this.mastered.set(0);
     this.feedback.set({ kind: 'idle' });

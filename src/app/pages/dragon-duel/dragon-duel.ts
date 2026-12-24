@@ -397,6 +397,7 @@ export class DragonDuel {
 
   protected start() {
     this.stop();
+    this.facts.startRound();
     this.duel.set(
       startDuel(
         this.sprite(),

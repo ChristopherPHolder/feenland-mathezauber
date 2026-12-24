@@ -25,6 +25,7 @@ describe('The starry sky', () => {
   const gold = (text: string) => {
     const facts = TestBed.inject(FactMemory);
     facts.missed(text, new Date(2026, 0, 1));
+    facts.startRound();
     for (const day of [1, 2, 5, 12]) facts.known(text, new Date(2026, 0, day));
   };
 
