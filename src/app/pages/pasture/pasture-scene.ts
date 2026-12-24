@@ -12,7 +12,16 @@ import {
   type Layout,
   type Point,
 } from './pasture-layout';
-import { boxOf, colOf, fenceOf, placeOfEdge, rowOf, type Cells, type Grid } from './pasture-shapes';
+import {
+  boxOf,
+  colOf,
+  homeFence,
+  placeOfEdge,
+  pondsIn,
+  rowOf,
+  type Cells,
+  type Grid,
+} from './pasture-shapes';
 
 /** One shape of the flat scene, in pixels. */
 export interface Drawn {
@@ -119,7 +128,20 @@ export function drawMeadow(
       width: Math.max(0.6, at.scale * on.size * 0.03),
     });
   }
-  const fence = fenceOf(grid, cells)
+  for (const { col, row, wide, high } of pondsIn(grid, cells)) {
+    const [left, back] = [on.x + worldX(grid, col) * on.size, on.z + worldZ(grid, row) * on.size];
+    const [right, front] = [left + wide * on.size, back + high * on.size];
+    drawn.push({
+      d: path([
+        project(at, left, 0, back),
+        project(at, right, 0, back),
+        project(at, right, 0, front),
+        project(at, left, 0, front),
+      ]),
+      fill: PAINT.water,
+    });
+  }
+  const fence = homeFence(grid, cells)
     .map((edge) => ({ z: placeOfEdge(grid, edge).z, drawn: panel(at, grid, edge, on) }))
     .sort((a, b) => a.z - b.z);
   return [...drawn, ...fence.flatMap((one) => one.drawn)];

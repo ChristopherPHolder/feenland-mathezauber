@@ -24,7 +24,7 @@ import { pastureText, type PastureMessageKey } from './pasture-messages';
 import { nameOf } from './pasture-names';
 import { drawLand, drawMeadow } from './pasture-scene';
 import { PastureScores } from './pasture-scores';
-import { fenceLength } from './pasture-shapes';
+import { homeFence } from './pasture-shapes';
 import { PastureSounds } from './pasture-sounds';
 
 /**
@@ -168,7 +168,7 @@ export class PastureHill {
           ? this.t('plotHome', {
               name: nameOf(home.who, this.hatchery, this.i.locale()),
               n: home.meadow.cells.length,
-              f: fenceLength(home.meadow, home.meadow.cells),
+              f: homeFence(home.meadow, home.meadow.cells).length,
             })
           : `${this.t('plotFree', { n: slot + 1 })} · ${title}`,
       };

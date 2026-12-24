@@ -157,7 +157,14 @@ export const rectCells = (grid: Grid, { col, row, wide, high }: Box): Cells =>
   );
 
 /** Whether bare ground lies inside the meadow, with grass or a thing all round it. */
-export function hasHole(grid: Grid, cells: Cells): boolean {
+export const hasHole = (grid: Grid, cells: Cells): boolean => inside(grid, cells).length > 0;
+/** The ponds of a finished meadow: what lies in the middle of its grass is water. */
+export const pondsIn = (grid: Grid, cells: Cells): readonly Box[] =>
+  partsOf(grid, inside(grid, cells)).map((part) => boxOf(grid, part));
+/** The fence of a finished meadow; the dragon can always reach its pond. */
+export const homeFence = (grid: Grid, cells: Cells): Edges =>
+  fenceOf(grid, cells, inside(grid, cells));
+function inside(grid: Grid, cells: Cells): Cells {
   const grass = new Set(cells);
   const outside = new Set<number>();
   const rim = allCells(grid).filter((cell) => {
@@ -175,7 +182,7 @@ export function hasHole(grid: Grid, cells: Cells): boolean {
         outside.add(next);
         queue.push(next);
       }
-  return outside.size + grass.size < grid.cols * grid.rows;
+  return allCells(grid).filter((cell) => !grass.has(cell) && !outside.has(cell));
 }
 
 /** How long a run has to be, in tiles in a line. */

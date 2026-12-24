@@ -12,6 +12,7 @@ import { cellMiddle, worldX, worldZ } from './pasture-layout';
 import {
   Kit,
   makePanel,
+  makePond,
   makePeg,
   makeSod,
   makeSoil,
@@ -20,7 +21,7 @@ import {
   SOD_TOP,
 } from './pasture-models';
 import type { Meadow } from './pasture-scores';
-import { colOf, fenceOf, placeOfEdge, rowOf } from './pasture-shapes';
+import { colOf, homeFence, placeOfEdge, pondsIn, rowOf } from './pasture-shapes';
 import { funIn, type Play } from './pasture-tasks';
 import { lightHill } from './pasture-world';
 
@@ -122,7 +123,7 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
       sod.updateMatrix();
       parts.push(sod);
     }
-    for (const edge of fenceOf(grid, cells)) {
+    for (const edge of homeFence(grid, cells)) {
       const { x, z, across } = placeOfEdge(grid, edge);
       const panel = makePanel(this.kit);
       placePanel(panel, worldX(grid, x), 0.05, worldZ(grid, z), across);
@@ -147,6 +148,11 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
       const mesh = new Mesh(geometry, material);
       mesh.castShadow = mesh.receiveShadow = true;
       plot.add(mesh);
+    }
+    for (const { col, row, wide, high } of pondsIn(grid, cells)) {
+      const pond = makePond(this.kit, wide, high);
+      pond.position.set(worldX(grid, col + wide / 2), 0, worldZ(grid, row + high / 2));
+      plot.add(pond);
     }
     this.plots.add(plot);
 

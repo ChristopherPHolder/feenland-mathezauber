@@ -55,7 +55,7 @@ import { nameOf } from './pasture-names';
 import { PastureOrder } from './pasture-order';
 import { PastureScene } from './pasture-scene';
 import { PastureScores } from './pasture-scores';
-import { fenceLength, rowOf, trimmed } from './pasture-shapes';
+import { homeFence, rowOf, trimmed } from './pasture-shapes';
 import { PastureSounds } from './pasture-sounds';
 import {
   answerOf,
@@ -735,7 +735,7 @@ export class Pasture {
           ? this.t('plotHome', {
               name: nameOf(who, this.hatchery, this.i.locale()),
               n: meadow.cells.length,
-              f: fenceLength(meadow, meadow.cells),
+              f: homeFence(meadow, meadow.cells).length,
             })
           : this.t('plotFree', { n: position }),
       };

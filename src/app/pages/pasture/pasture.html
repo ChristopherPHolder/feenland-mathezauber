@@ -369,7 +369,6 @@
           />
         } @else {
           <div class="build tools">
-            <p class="tap-ground"><app-pasture-icon kind="touch" />{{ t(tapKey()) }}</p>
             @if (tool() === 'grass' && !asks()) {
               <button type="button" class="button primary go" [disabled]="locked()" (click)="go()">
                 {{ t('ready') }}
@@ -380,6 +379,10 @@
                 }
               </button>
             }
+            <!-- A hint takes its place, so nothing has to move. -->
+            <p class="tap-ground" [class.quiet]="!!hintText()">
+              <app-pasture-icon kind="touch" />{{ t(tapKey()) }}
+            </p>
           </div>
         }
         <!-- Under the buttons, so they stay put under the child's finger when a hint comes. -->

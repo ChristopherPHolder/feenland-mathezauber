@@ -8,6 +8,7 @@ import {
   fenceLength,
   fenceOf,
   hasHole,
+  homeFence,
   isOne,
   isRectangle,
   isRinged,
@@ -17,6 +18,7 @@ import {
   nooksIn,
   partsOf,
   placeOfEdge,
+  pondsIn,
   shapeKey,
   sidesOf,
   trimmed,
@@ -125,5 +127,17 @@ describe('what a meadow is like', () => {
     expect(shapeKey(grid, draw('###', '#'))).toBe(key);
     expect(shapeKey(grid, draw('  #', '###'))).toBe(key);
     expect(shapeKey(grid, draw('####'))).not.toBe(key);
+  });
+});
+
+describe('a finished meadow', () => {
+  it('has water where its grass goes all the way round, and no fence there', () => {
+    expect(pondsIn(grid, RING)).toEqual([{ col: 1, row: 1, wide: 1, high: 1 }]);
+    expect(pondsIn(grid, draw('####', '#  #', '####'))).toEqual([
+      { col: 1, row: 1, wide: 2, high: 1 },
+    ]);
+    expect(pondsIn(grid, ELL)).toEqual([]);
+    expect(homeFence(grid, RING)).toHaveLength(12);
+    expect(homeFence(grid, ELL)).toHaveLength(fenceLength(grid, ELL));
   });
 });
