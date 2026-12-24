@@ -80,9 +80,6 @@
 .block {
   transform: translate(var(--x), var(--y));
 }
-.other .gem {
-  transform: none;
-}
 .gem {
   fill: #e2467c;
   stroke: #ffd1e1;

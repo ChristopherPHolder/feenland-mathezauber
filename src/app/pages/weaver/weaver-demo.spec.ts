@@ -7,7 +7,7 @@ import { weaverDemoText, weaverDemoTranslations, type WeaverDemoKey } from './we
 import { type DemoKind } from './weaver-levels';
 import { answersOf, judgePiece, smallestPiece, tilesAt, trayOf } from './weaver-tasks';
 
-const KINDS: readonly DemoKind[] = ['next', 'mend', 'piece', 'mirror', 'build', 'rule', 'place'];
+const KINDS = Object.keys(DEMO_TASKS) as DemoKind[];
 const LOCALES = ['en', 'de', 'es', 'fr'] as const;
 const words = (text: string) => text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
 

@@ -202,6 +202,29 @@ const en = {
   demoSummarySub:
     'A short film: pay {b} gems out of {a}. There are not enough gems, so a bar cracks into ten gems, {b} are paid and {n} is left.',
   demoSummaryRound: 'A short film: {a} has {gems} gems, so the cart rolls to the {n} shelf.',
+  demoGapBars: 'No tens: no bars.',
+  demoStepLook: '{a} is in the cart.',
+  demoStepTen: '10 more is one more bar.',
+  demoStepHundred: '100 more is one more block.',
+  demoStepSame: 'Everything else stays.',
+  demoBigPour: 'Then the bars.',
+  demoBigTen: 'Ten bars or more in one pile?',
+  demoBigFuse: 'Fuse! Ten bars snap into a block.',
+  demoBigLook: 'Pay {b} out of {a}.',
+  demoBigGems: 'First the gems.',
+  demoBigShort: 'Not enough bars!',
+  demoBigCrack: 'Crack a block: ten bars.',
+  demoBigPay: 'Now pay the bars.',
+  demoSummaryPair:
+    'A short film: the fairies order {a}. {bars} bars and {gems} gems go into the cart, and it rolls off.',
+  demoSummaryGap:
+    'A short film: the fairies order {a}. {blocks} blocks and {gems} gems go into the cart. There are no tens, so the pile of bars stays empty.',
+  demoSummaryStep:
+    'A short film: {a} is in the cart and {b} more are ordered. Only one pile grows by one, everything else stays, and the cart rolls off with {n}.',
+  demoSummaryBigAdd:
+    'A short film: a cart with {a} and a cart with {b}. The gems pour together, then the bars. Ten bars fuse into a block, and the cart holds {n}.',
+  demoSummaryBigSub:
+    'A short film: pay {b} out of {a}. The gems are paid first. There are not enough bars, so a block cracks into ten bars, and {n} is left.',
   demoReplay: 'Play the film again',
   demoPause: 'Pause the film',
   coachGo: 'Got it!',
@@ -457,6 +480,29 @@ const de: Messages = {
   demoSummarySub:
     'Ein kurzer Film: Bezahle {b} Steine von {a}. Die Steine reichen nicht, also bricht eine Stange in zehn Steine auf, {b} werden bezahlt und {n} bleibt übrig.',
   demoSummaryRound: 'Ein kurzer Film: {a} hat {gems} Steine, also rollt der Wagen ins Regal {n}.',
+  demoGapBars: 'Keine Zehner: keine Stangen.',
+  demoStepLook: 'Im Wagen ist {a}.',
+  demoStepTen: '10 mehr ist eine Stange mehr.',
+  demoStepHundred: '100 mehr ist ein Block mehr.',
+  demoStepSame: 'Alles andere bleibt.',
+  demoBigPour: 'Dann die Stangen.',
+  demoBigTen: 'Zehn Stangen oder mehr auf einem Stapel?',
+  demoBigFuse: 'Verschmelzen! Zehn Stangen werden ein Block.',
+  demoBigLook: 'Bezahle {b} von {a}.',
+  demoBigGems: 'Zuerst die Steine.',
+  demoBigShort: 'Nicht genug Stangen!',
+  demoBigCrack: 'Brich einen Block auf: zehn Stangen.',
+  demoBigPay: 'Jetzt die Stangen bezahlen.',
+  demoSummaryPair:
+    'Ein kurzer Film: Die Feen bestellen {a}. {bars} Stangen und {gems} Steine kommen in den Wagen, und er rollt los.',
+  demoSummaryGap:
+    'Ein kurzer Film: Die Feen bestellen {a}. {blocks} Blöcke und {gems} Steine kommen in den Wagen. Es gibt keine Zehner, also bleibt der Platz für die Stangen leer.',
+  demoSummaryStep:
+    'Ein kurzer Film: Im Wagen ist {a}, und es werden {b} mehr bestellt. Nur ein Stapel wächst um eins, alles andere bleibt, und der Wagen rollt mit {n} los.',
+  demoSummaryBigAdd:
+    'Ein kurzer Film: ein Wagen mit {a} und ein Wagen mit {b}. Zuerst werden die Steine zusammengeschüttet, dann die Stangen. Zehn Stangen verschmelzen zu einem Block, und im Wagen ist {n}.',
+  demoSummaryBigSub:
+    'Ein kurzer Film: Bezahle {b} von {a}. Zuerst werden die Steine bezahlt. Die Stangen reichen nicht, also bricht ein Block in zehn Stangen auf, und {n} bleibt übrig.',
   demoReplay: 'Film noch einmal abspielen',
   demoPause: 'Film anhalten',
   coachGo: 'Verstanden!',
@@ -707,6 +753,29 @@ const es: Messages = {
     'Una película corta: paga {b} gemas de {a}. No hay gemas suficientes, así que una barra se rompe en diez gemas, se pagan {b} y quedan {n}.',
   demoSummaryRound:
     'Una película corta: {a} tiene {gems} gemas, así que la vagoneta va al estante del {n}.',
+  demoGapBars: 'Sin decenas: ninguna barra.',
+  demoStepLook: 'En la vagoneta hay {a}.',
+  demoStepTen: '10 más es una barra más.',
+  demoStepHundred: '100 más es un bloque más.',
+  demoStepSame: 'Todo lo demás se queda igual.',
+  demoBigPour: 'Luego, las barras.',
+  demoBigTen: '¿Diez barras o más en un montón?',
+  demoBigFuse: '¡Fundir! Diez barras forman un bloque.',
+  demoBigLook: 'Paga {b} de {a}.',
+  demoBigGems: 'Primero, las gemas.',
+  demoBigShort: '¡No hay barras suficientes!',
+  demoBigCrack: 'Rompe un bloque: diez barras.',
+  demoBigPay: 'Ahora paga las barras.',
+  demoSummaryPair:
+    'Una película corta: las hadas piden {a}. {bars} barras y {gems} gemas van a la vagoneta, y sale rodando.',
+  demoSummaryGap:
+    'Una película corta: las hadas piden {a}. {blocks} bloques y {gems} gemas van a la vagoneta. No hay decenas, así que el sitio de las barras se queda vacío.',
+  demoSummaryStep:
+    'Una película corta: en la vagoneta hay {a} y piden {b} más. Solo un montón crece en uno, todo lo demás se queda igual y la vagoneta sale con {n}.',
+  demoSummaryBigAdd:
+    'Una película corta: una vagoneta con {a} y otra con {b}. Primero se juntan las gemas y luego las barras. Diez barras se funden en un bloque y en la vagoneta hay {n}.',
+  demoSummaryBigSub:
+    'Una película corta: paga {b} de {a}. Primero se pagan las gemas. No hay barras suficientes, así que un bloque se rompe en diez barras y quedan {n}.',
   demoReplay: 'Ver la película otra vez',
   demoPause: 'Pausar la película',
   coachGo: '¡Entendido!',
@@ -960,6 +1029,29 @@ const fr: Messages = {
     'Un petit film : paie {b} gemmes sur {a}. Il n’y a pas assez de gemmes, alors une barre se casse en dix gemmes, on en paie {b} et il reste {n}.',
   demoSummaryRound:
     'Un petit film : {a} a {gems} gemmes, alors le wagonnet roule vers l’étagère {n}.',
+  demoGapBars: 'Pas de dizaines : pas de barres.',
+  demoStepLook: 'Il y a {a} dans le wagonnet.',
+  demoStepTen: '10 de plus, c’est une barre de plus.',
+  demoStepHundred: '100 de plus, c’est un bloc de plus.',
+  demoStepSame: 'Tout le reste ne change pas.',
+  demoBigPour: 'Puis les barres.',
+  demoBigTen: 'Dix barres ou plus dans un tas ?',
+  demoBigFuse: 'Fusion ! Dix barres font un bloc.',
+  demoBigLook: 'Paie {b} sur {a}.',
+  demoBigGems: 'D’abord les gemmes.',
+  demoBigShort: 'Pas assez de barres !',
+  demoBigCrack: 'Casse un bloc : dix barres.',
+  demoBigPay: 'Maintenant, paie les barres.',
+  demoSummaryPair:
+    'Un petit film : les fées commandent {a}. {bars} barres et {gems} gemmes vont dans le wagonnet, et il s’en va.',
+  demoSummaryGap:
+    'Un petit film : les fées commandent {a}. {blocks} blocs et {gems} gemmes vont dans le wagonnet. Il n’y a pas de dizaines, alors la place des barres reste vide.',
+  demoSummaryStep:
+    'Un petit film : il y a {a} dans le wagonnet et on en commande {b} de plus. Un seul tas gagne un, tout le reste ne change pas, et le wagonnet part avec {n}.',
+  demoSummaryBigAdd:
+    'Un petit film : un wagonnet avec {a} et un wagonnet avec {b}. On verse d’abord les gemmes, puis les barres. Dix barres fusionnent en un bloc, et le wagonnet contient {n}.',
+  demoSummaryBigSub:
+    'Un petit film : paie {b} sur {a}. On paie d’abord les gemmes. Il n’y a pas assez de barres, alors un bloc se casse en dix barres, et il reste {n}.',
   demoReplay: 'Revoir le film',
   demoPause: 'Mettre le film en pause',
   coachGo: 'Compris !',
