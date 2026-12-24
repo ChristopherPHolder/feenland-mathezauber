@@ -74,9 +74,7 @@ export class RaceSounds extends SoundEffects {
         this.hoof(b, t + 0.18, 0.5, -0.3);
         return 0.4;
       case 'go':
-        // The starting whistle, a bright brass "go!", a whinny and the hooves away.
-        synth.slide(o, t, 0.45, 2650, 2850, 0.07, 'sine', 140);
-        synth.slide(o, t, 0.45, 2100, 2250, 0.03, 'sine', 120);
+        // A bright brass "go!", a whinny and the hooves away.
         for (const step of [0, 4, 7, 12]) synth.note('brass', o, t + 0.05, r + step, 0.4, 0.85);
         synth.drum('crash', o, t + 0.05, 0.55);
         synth.drum('kick', o, t + 0.05, 0.9);
@@ -184,7 +182,7 @@ export class RaceSounds extends SoundEffects {
       case 'buy':
         // A purchase: coins clink, a little fanfare and a delighted whinny.
         for (let i = 0; i < 6; i++)
-          synth.partial(o, t + i * 0.045, 3200 + (i % 3) * 600, 0.05, 0.001, 0.12);
+          synth.note('bell', o, t + i * 0.045, r + 19 + (i % 3) * 2, 0.06, 0.3);
         [12, 16, 19, 24].forEach((step, i) =>
           synth.note('glock', o, t + 0.15 + i * 0.08, r + step, 0.25, 0.8),
         );
