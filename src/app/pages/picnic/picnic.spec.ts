@@ -12,6 +12,7 @@ import { PicnicSounds } from './picnic-sounds';
 import { segments } from './picnic';
 import { startTask, TaskState } from './picnic-task';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { PICNIC_MUSIC } from './picnic-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -255,10 +256,10 @@ describe('Picnic', () => {
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = await setup('picnic-1');
-    expect(play).toHaveBeenLastCalledWith('picnic', 0);
+    expect(play).toHaveBeenLastCalledWith(PICNIC_MUSIC, 0);
     const sounds = vi.spyOn(fixture.debugElement.injector.get(PicnicSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('picnic', 1);
+    expect(play).toHaveBeenLastCalledWith(PICNIC_MUSIC, 1);
     const pie: Task = { kind: 'cut', food: 'pie', parts: 2, preset: [] };
     (fixture.componentInstance as unknown as Internals).round.update((round) => ({
       ...round,
