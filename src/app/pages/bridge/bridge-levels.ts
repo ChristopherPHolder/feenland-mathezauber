@@ -553,14 +553,101 @@ export function createRound(stage: BridgeStage, random: Random = Math.random): T
 
 /**
  * Where the cut mark starts on a fresh log: the middle of the ruler, moved on where that would
- * already fit, so a first tap on Chomp is never right by luck.
+ * already fit (a by-eye gap takes a near miss too), so no gap is mended without moving the mark.
  */
 export function startCut(task: Task): number {
-  const ruler = RULERS[task.ruler];
-  const middle = Math.round(ruler.span / 2);
-  return Math.abs(middle - task.length) <= task.tolerance
-    ? task.length + task.tolerance + 1
-    : middle;
+  const span = RULERS[task.ruler].span;
+  let cut = Math.round(span / 2);
+  while (cut < span && judge(task, cut) === 'fit') cut++;
+  while (cut > 1 && judge(task, cut) === 'fit') cut--;
+  return cut;
+}
+
+// ---- Second chances ------------------------------------------------------------------------------
+
+/** A round takes at most this many missed gaps back for a second chance. */
+export const MAX_COMEBACKS = 2;
+
+/** Two gaps of one kind: the same ruler, the same rule and the same way of telling the width. */
+export function sameKind(a: Task, b: Task): boolean {
+  if (a.ruler !== b.ruler || a.rule !== b.rule || a.tell.kind !== b.tell.kind) return false;
+  if (a.tell.kind === 'ruler' && b.tell.kind === 'ruler')
+    return a.tell.from > 0 === b.tell.from > 0;
+  return true;
+}
+
+/**
+ * A second chance at a gap that took more than one cut: the same kind of gap from the same
+ * level, with another length. `index` is where the missed gap stood in the round, since some
+ * levels take turns by place. A gap the round has not asked yet is preferred.
+ */
+export function comebackTask(
+  stage: BridgeStage,
+  missed: Task,
+  index: number,
+  taken: readonly Task[],
+  random: Random = Math.random,
+): Task {
+  const keys = new Set(taken.map(taskKey));
+  let spare: Task | null = null;
+  for (let tries = 0; tries < 60; tries++) {
+    // The gap's own place first; other places when that one only ever makes the same gap.
+    const task = stage.make(random, tries < 20 ? index : randomInt(random, 0, GAPS - 1));
+    if (!sameKind(task, missed) || task.length === missed.length) continue;
+    if (!keys.has(taskKey(task))) return task;
+    spare ??= task;
+  }
+  return spare ?? stage.make(random, index);
+}
+
+/** A round's gaps in order, and for each second chance the place of the gap it comes back for. */
+export interface RoundPlan {
+  readonly tasks: readonly Task[];
+  readonly comebackOf: readonly (number | null)[];
+}
+
+/**
+ * The plan after gap `index` took more than one cut: a second chance goes in just before the
+ * long last gap, so the lodge stays the end. The last gap, a second chance itself and a gap
+ * past the round's limit get none, and the plan comes back as it was.
+ */
+export function withComeback(
+  stage: BridgeStage,
+  plan: RoundPlan,
+  index: number,
+  random: Random = Math.random,
+): RoundPlan {
+  const last = plan.tasks.length - 1;
+  const comebacks = plan.comebackOf.filter((of) => of !== null).length;
+  if (
+    index < 0 ||
+    index >= last ||
+    plan.comebackOf[index] !== null ||
+    plan.comebackOf.includes(index) ||
+    comebacks >= MAX_COMEBACKS
+  )
+    return plan;
+  const task = comebackTask(stage, plan.tasks[index], index, plan.tasks, random);
+  return {
+    tasks: [...plan.tasks.slice(0, last), task, plan.tasks[last]],
+    comebackOf: [...plan.comebackOf.slice(0, last), index, plan.comebackOf[last]],
+  };
+}
+
+/**
+ * How many of the round's own gaps count as cut right: at the first try, or won back by a
+ * second chance that was cut right first time. `results` says for each gap mended so far
+ * whether its first piece fitted.
+ */
+export function cleanGaps(
+  results: readonly boolean[],
+  comebackOf: readonly (number | null)[],
+): number {
+  return comebackOf.reduce<number>((clean, of, index) => {
+    if (of !== null) return clean;
+    const back = comebackOf.indexOf(index);
+    return clean + (results[index] || (back >= 0 && results[back]) ? 1 : 0);
+  }, 0);
 }
 
 // ---- Timer, points and stars ---------------------------------------------------------------------
@@ -617,9 +704,12 @@ export function mendPoints(mend: Mend): number {
   return gap + (mend.inTime ? POINTS.inTime : 0);
 }
 
-/** Three stars when all but one gap was cut right first time, two for four of seven. */
-export function roundStars(firstTries: number): 1 | 2 | 3 {
-  return firstTries >= ROUND_LENGTH - 1 ? 3 : firstTries >= 4 ? 2 : 1;
+/**
+ * Three stars when all but one of the seven gaps were cut right, two for four of them. `clean`
+ * is `cleanGaps`: a gap won back at its second chance counts like a first try.
+ */
+export function roundStars(clean: number): 1 | 2 | 3 {
+  return clean >= ROUND_LENGTH - 1 ? 3 : clean >= 4 ? 2 : 1;
 }
 
 export function isMastered(stage: BridgeStage, stars: number): boolean {

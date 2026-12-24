@@ -21,6 +21,20 @@
   .hint {
     animation: hint-in 0.3s ease-out both;
   }
+  .slot.comeback {
+    animation: slot-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .cut-length {
+    transition:
+      opacity 0.25s ease,
+      width 70ms ease-out;
+  }
+}
+@keyframes slot-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
 }
 @keyframes urgent {
   to {
@@ -73,8 +87,12 @@
 :host-context(.calm-motion) .banner,
 :host-context(.calm-motion) .gap-ruler.is-reveal,
 :host-context(.calm-motion) .hint,
+:host-context(.calm-motion) .slot.comeback,
 :host-context(.calm-motion) [data-guide] .nudge,
 :host-context(.calm-motion) [data-guide] .chomp,
 :host-context(.calm-motion) [data-guide] .button {
   animation: none;
+}
+:host-context(.calm-motion) .cut-length {
+  transition: none;
 }

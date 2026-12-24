@@ -11,6 +11,7 @@
   gap: 4px;
   flex: 1;
   min-width: 0;
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -48,9 +49,20 @@
   fill: #fff;
   stroke: #b3456f;
 }
+.back-icon {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
 .slot.finale {
   max-width: 66px;
   border-color: var(--pink);
+}
+/* A second chance at a gap that took two cuts: it joins the row before the lodge. */
+.slot.comeback {
+  border-style: dashed;
+  border-color: var(--violet);
 }
 .slot.current {
   border-color: var(--amber-ink);
@@ -68,6 +80,26 @@
 .slot.done .log-end {
   fill: #f1cf98;
   stroke: #6b4420;
+}
+.slot.comeback.done {
+  border-style: solid;
+}
+/* A crowded row (a phone with the timer, golden teeth or second chances): plain pills, filled
+   in wood once mended, instead of icons squeezed to nothing. */
+@container (max-width: 168px) {
+  .slot {
+    border-radius: 6px;
+  }
+  .slot svg {
+    display: none;
+  }
+  .slot.done {
+    background: #b9793f;
+    border-color: #6b4420;
+  }
+}
+.chip-short {
+  display: none;
 }
 .golden-chip {
   flex: none;
@@ -178,7 +210,8 @@
 .log-ruler,
 .gap-ruler,
 .sign,
-.piece-chip {
+.piece-chip,
+.cut-length {
   position: absolute;
   z-index: 1;
   pointer-events: none;
@@ -186,8 +219,18 @@
 }
 .gap-ruler.is-away,
 .sign.is-away,
-.piece-chip.is-away {
+.piece-chip.is-away,
+.cut-length.is-away {
   opacity: 0;
+}
+/* The stretch of the log the cut would take: a light band from the log's end to the mark. */
+.cut-length {
+  box-sizing: border-box;
+  border: 3px solid #ffffffe6;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  background: #fff8d666;
+  box-shadow: 0 0 0 1.5px #5a341680;
 }
 .cut {
   z-index: 2;
@@ -468,8 +511,24 @@
   .slots {
     gap: 3px;
   }
+  /* Room for the gaps: the chip says ×2, and the cloud's ring alone counts down beside it. */
   .golden-chip {
-    padding: 4px 8px;
-    font-size: 13px;
+    padding: 4px 9px;
+    font-size: 15px;
+  }
+  .chip-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .chip-short {
+    display: inline;
+  }
+  .hud:has(.golden-chip) .seconds,
+  .hud:has(.slot.comeback) .seconds {
+    display: none;
   }
 }

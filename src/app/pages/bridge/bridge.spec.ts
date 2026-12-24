@@ -5,7 +5,7 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { GameMusic } from '../../shared/game-music';
-import { Bridge, freshCut } from './bridge';
+import { Bridge } from './bridge';
 import {
   CROSS_SECONDS,
   FALL_SECONDS,
@@ -14,7 +14,7 @@ import {
   SHOW_MISS_SECONDS,
   type BridgeFrame,
 } from './bridge-frame';
-import { cloudSeconds, type Task } from './bridge-levels';
+import { cloudSeconds, GAPS, ROUND_LENGTH, startCut, type Task } from './bridge-levels';
 import { bridgeTranslations } from './bridge-messages';
 import { BridgeRuler } from './bridge-ruler';
 import { BridgeScores } from './bridge-scores';
@@ -36,6 +36,8 @@ const SCROLL = SCROLL_SECONDS * 1000 + 50;
 interface Internals {
   round: WritableSignal<{
     tasks: readonly Task[];
+    comebackOf: readonly (number | null)[];
+    results: readonly boolean[];
     index: number;
     cut: number;
     moved: boolean;
@@ -76,7 +78,7 @@ function useTask(fixture: ComponentFixture<Bridge>, next: Task) {
   internals(fixture).round.update((state) => ({
     ...state,
     tasks: state.tasks.map((item, index) => (index === state.index ? next : item)),
-    cut: freshCut(next),
+    cut: startCut(next),
     moved: false,
     slips: 0,
   }));
@@ -270,7 +272,8 @@ describe('Beaver Bridge', () => {
     expect(ruler(fixture, '.gap-ruler')!.hops()).toEqual({ from: 0, to: 7 });
     step(fixture, DROP);
     chompAt(fixture, 7);
-    expect(status(fixture)).toBe(en.statusFit);
+    // It took three cuts, so a gap like it will come back.
+    expect(status(fixture)).toBe(en.statusFitBack);
     expect(round(fixture).score).toBe(10);
   });
 
@@ -471,6 +474,106 @@ describe('Beaver Bridge', () => {
     click(fixture, '.outcome-actions button');
     expect(round(fixture).index).toBe(0);
     expect(el(fixture).querySelector('.chomp')).not.toBeNull();
+  });
+
+  /** One piece too short for the gap that is up, then the piece that fits. */
+  function missThenMend(fixture: ComponentFixture<Bridge>) {
+    chompAt(fixture, task(fixture).length - 1);
+    step(fixture, DROP);
+    solve(fixture);
+  }
+
+  it('brings a missed gap back before the lodge and counts it as clean when it is won', () => {
+    const fixture = setup('bridge-2');
+    start(fixture);
+    solve(fixture);
+    goOn(fixture);
+    const missed = task(fixture);
+    missThenMend(fixture);
+    // The second chance joins the row before the lodge, and the child is told it will come.
+    expect(status(fixture)).toBe(en.statusFitBack);
+    expect(round(fixture).tasks).toHaveLength(ROUND_LENGTH + 1);
+    const slots = [...el(fixture).querySelectorAll('.slot')];
+    expect(slots).toHaveLength(ROUND_LENGTH + 1);
+    expect(slots.findIndex((slot) => slot.classList.contains('comeback'))).toBe(GAPS);
+    expect(slots[GAPS + 1].classList.contains('finale')).toBe(true);
+    goOn(fixture);
+    for (let gap = 2; gap < GAPS; gap++) {
+      expect(el(fixture).querySelector('.gap-count')!.textContent).toContain('of 8');
+      solve(fixture);
+      goOn(fixture);
+    }
+    // The second chance: the same kind of gap with another length, and it says so.
+    expect(round(fixture).index).toBe(GAPS);
+    expect(task(fixture).ruler).toBe(missed.ruler);
+    expect(task(fixture).rule).toBe(missed.rule);
+    expect(task(fixture).length).not.toBe(missed.length);
+    expect(status(fixture)).toContain(en.comebackLead);
+    expect(el(fixture).querySelector('.gap-count')!.textContent).toContain('Second chance');
+    expect(internals(fixture).frame().finale).toBe(false);
+    solve(fixture);
+    expect(status(fixture)).toBe(en.statusBackWon);
+    expect(el(fixture).querySelector('ui-reward-burst')!.textContent).toContain(en.comebackTag);
+    goOn(fixture);
+    expect(internals(fixture).frame().finale).toBe(true);
+    solve(fixture);
+    goOn(fixture);
+    const page = el(fixture);
+    // Seven lines for the seven gaps; the second chance is told on its gap's line.
+    expect(page.querySelectorAll('.gap-lines li')).toHaveLength(ROUND_LENGTH);
+    expect(page.querySelectorAll('.gap-lines .back.won')).toHaveLength(1);
+    expect(page.querySelectorAll('.gap-lines li')[1].querySelector('.back')).not.toBeNull();
+    expect(page.querySelectorAll('.gap-lines .tick.first')).toHaveLength(ROUND_LENGTH);
+    expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
+  });
+
+  it('gives two second chances at most, and none for a second chance or the last gap', () => {
+    const fixture = setup('bridge-4');
+    start(fixture);
+    // Three of the six gaps take two cuts: only the first two come back.
+    for (let gap = 0; gap < GAPS; gap++) {
+      if (gap < 3) missThenMend(fixture);
+      else solve(fixture);
+      goOn(fixture);
+    }
+    expect(round(fixture).comebackOf).toEqual([null, null, null, null, null, null, 0, 1, null]);
+    expect(el(fixture).querySelectorAll('.slot')).toHaveLength(ROUND_LENGTH + 2);
+    // A second chance that takes two cuts again does not come back once more.
+    missThenMend(fixture);
+    expect(status(fixture)).toBe(en.statusFit);
+    goOn(fixture);
+    solve(fixture);
+    goOn(fixture);
+    // Nor does the last gap.
+    expect(internals(fixture).frame().finale).toBe(true);
+    missThenMend(fixture);
+    expect(round(fixture).tasks).toHaveLength(ROUND_LENGTH + 2);
+    goOn(fixture);
+    const page = el(fixture);
+    expect(page.querySelectorAll('.gap-lines li')).toHaveLength(ROUND_LENGTH);
+    expect(page.querySelectorAll('.gap-lines .back')).toHaveLength(2);
+    expect(page.querySelectorAll('.gap-lines .back.won')).toHaveLength(1);
+    // Clean: gaps 4 to 6 and the one won back. Four of seven are two stars.
+    expect(page.querySelectorAll('.gap-lines .tick.first')).toHaveLength(4);
+    expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('2 of 3 stars');
+  });
+
+  it('tints the stretch of the log the cut would take, and hides it while a piece flies', () => {
+    const fixture = setup('bridge-1');
+    start(fixture);
+    useTask(fixture, seven);
+    const tint = () => el(fixture).querySelector<HTMLElement>('.cut-length')!;
+    cutTo(fixture, 4);
+    const four = parseFloat(tint().style.width);
+    cutTo(fixture, 8);
+    expect(parseFloat(tint().style.width)).toBeCloseTo(four * 2, 3);
+    expect(tint().textContent).toBe('');
+    expect(tint().getAttribute('aria-hidden')).toBe('true');
+    expect(tint().classList.contains('is-away')).toBe(false);
+    click(fixture, '.chomp');
+    expect(tint().classList.contains('is-away')).toBe(true);
+    step(fixture, LAND + DROP);
+    expect(tint().classList.contains('is-away')).toBe(false);
   });
 
   it('tells a screen reader what the gap shows', () => {
