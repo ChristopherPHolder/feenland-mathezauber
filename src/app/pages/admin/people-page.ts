@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, DOCUMENT, inject } from '@angular/core';
+import { Loader } from '@feenland/ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,12 +16,12 @@ import { PeopleList } from './people-list';
 /** The frame around the people admin's pages: only the owner gets past it. */
 @Component({
   selector: 'app-people-page',
-  imports: [AdminBar, GroupDetail, GrownUpDetail, KidDetail, PeopleList, RouterLink],
+  imports: [AdminBar, GroupDetail, GrownUpDetail, KidDetail, PeopleList, RouterLink, Loader],
   template: `<div class="people" lang="en">
     <app-admin-bar />
     @switch (view()) {
       @case ('checking') {
-        <p class="card note" role="status">Loading…</p>
+        <p class="card note loading" role="status"><ui-loader />Loading…</p>
       }
       @case ('signed-out') {
         <section class="card note" aria-labelledby="sign-in-title">

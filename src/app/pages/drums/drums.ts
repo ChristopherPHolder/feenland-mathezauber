@@ -414,11 +414,14 @@ export class Drums {
     this.finale.set(false);
     this.paused.set(false);
     this.started.set(true);
+    const round = buildRound(stage);
+    const begin = () => startPlay(round, { timed, beat, grace: this.grace() }, this.sounds.now());
+    // The round lies ready at once, so nothing moves when the first beat falls.
+    this.play.set(begin().play);
     // The first beat waits for the forest to be in view: the song runs on the sound's clock.
     this.whenSceneShows(() => {
       if (!this.started() || this.stage() !== stage) return;
-      const now = this.sounds.now();
-      const step = startPlay(buildRound(stage), { timed, beat, grace: this.grace() }, now);
+      const step = begin();
       this.play.set(step.play);
       this.sounds.play('start');
       this.sounds.setLayers(1);
