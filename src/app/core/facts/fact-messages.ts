@@ -1,3 +1,4 @@
+import { french } from '../french';
 import type { Locale } from '../messages';
 
 /** Words of the starry sky, the chart of facts that turn to gold. */
@@ -65,7 +66,7 @@ export const factTranslations: Record<Locale, Record<FactMessageKey, string>> = 
     practise: 'Jugar con estas cuentas',
     turnedGold: 'Ahora doradas: {facts}',
   },
-  fr: {
+  fr: french({
     title: 'Ton ciel étoilé',
     how: 'Chaque calcul a une étoile. Réussis-le plusieurs jours différents et elle devient dorée.',
     homeGold: '{n} étoiles dorées',
@@ -84,7 +85,7 @@ export const factTranslations: Record<Locale, Record<FactMessageKey, string>> = 
     waitingText: 'Joue ce calcul et elle s’allumera.',
     practise: 'Jouer ces calculs',
     turnedGold: 'Maintenant dorées : {facts}',
-  },
+  }),
 };
 
 export function factText(
