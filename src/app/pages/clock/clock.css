@@ -84,8 +84,14 @@
 .pace-art .flame {
   fill: #ff9933;
 }
+/* Start stays at the bottom edge while the card is taller than the window. */
 .start-dock {
-  margin-top: 12px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 0;
+  padding: 12px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#fffdf500, var(--cream) 14px);
 }
 .start-dock .button {
   max-width: 360px;
@@ -286,9 +292,6 @@
   .intro-side {
     gap: 8px;
   }
-  .start-dock {
-    margin-top: 10px;
-  }
   .outcome-art {
     aspect-ratio: 8 / 5;
   }
@@ -311,14 +314,6 @@
   }
   .trick-card p {
     display: none;
-  }
-  .start-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-top: 6px;
-    padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(#fffdf500, var(--cream) 16px);
   }
 }
 
