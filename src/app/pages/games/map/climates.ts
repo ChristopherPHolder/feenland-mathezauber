@@ -143,6 +143,7 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
   picnic: blossom,
   scales: stone,
   'beaver-bridge': autumn,
+  'pattern-weaver': autumn,
   market: beach,
   'clock-tower': snow,
   'dragon-duel': volcano,

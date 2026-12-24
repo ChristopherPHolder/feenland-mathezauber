@@ -369,6 +369,25 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('pattern-weaver') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="30" width="56" height="24" rx="4" fill="#3f3a78" />
+        <path d="M8 54v7M16 54v7M24 54v7M32 54v7M40 54v7M48 54v7M56 54v7" stroke="#d99a2b" />
+        <circle cx="14" cy="42" r="5.5" fill="#ff7276" stroke="#fff" stroke-width="1.6" />
+        <path d="m26 36 6 11H20z" fill="#5fe0d8" stroke="#fff" stroke-width="1.6" />
+        <circle cx="38" cy="42" r="5.5" fill="#ff7276" stroke="#fff" stroke-width="1.6" />
+        <path d="m50 36 6 11H44z" fill="#5fe0d8" stroke="#fff" stroke-width="1.6" />
+        <rect x="2" y="25" width="60" height="6" rx="3" fill="#c98a4b" />
+        <ellipse cx="32" cy="15" rx="12" ry="11.5" fill="#ffc928" />
+        <path d="M43 12q8 1 9 8-8 1-12-2z" fill="#d98f1e" />
+        <ellipse cx="30" cy="13" rx="9" ry="5.6" fill="#5b3423" stroke="none" />
+        <circle cx="26.5" cy="12" r="2.8" fill="#fff" stroke="none" />
+        <circle cx="33.5" cy="12" r="2.8" fill="#fff" stroke="none" />
+        <circle cx="26.5" cy="12.3" r="1.4" class="dot" />
+        <circle cx="33.5" cy="12.3" r="1.4" class="dot" />
+        <path d="M27.4 16h5.2L30 21.5z" fill="#4a4451" stroke-width="1.2" />
+      </svg>
+    }
     @case ('zahlenreise-2') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M32 16C24 10 14 10 6 12v38c8-2 18-2 26 4z" fill="#f7f1e3" />

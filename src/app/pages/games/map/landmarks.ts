@@ -473,6 +473,41 @@ const BUILD: Readonly<Record<string, Build>> = {
     }
     beaver.ball('#6f4526', [1.5, 0.78, 0.2], [0.5, 0.09, 0.28], [0, 0, 0.35]);
   },
+  'pattern-weaver': (p, move) => {
+    // Tilda's loom, a festival blanket on it, and the weaver bird herself on the upper beam.
+    for (const x of [-1.45, 1.45]) {
+      p.can('#5f3d22', [x, 0.09, 0], 0.4, 0.18).can(WOOD, [x, 1.4, 0], 0.13, 2.8);
+      for (const y of [0.7, 1.9]) p.can(GOLD, [x, y, 0], 0.17, 0.08);
+      p.ball(GOLD, [x, 2.9, 0], 0.2);
+    }
+    for (const y of [0.5, 2.6]) p.can('#dca869', [0, y, 0], 0.13, 3.2, [0, 0, Math.PI / 2]);
+    const cloth = ['#3f3a78', '#7c2f5b', '#1f5d5a', '#8a4a1f'];
+    const beads = ['#ea4b50', '#ffc62e', '#46b04f', '#ff86bd', '#3d8df0', '#f08a35'];
+    p.box('#ffe3a6', [0, 1.57, 0.06], [2.4, 1.86, 0.08]);
+    cloth.forEach((band, row) => {
+      const y = 2.24 - row * 0.44;
+      p.box(band, [0, y, 0.12], [2.3, 0.38, 0.06]);
+      for (let n = 0; n < 6; n++) {
+        const color = beads[(row * 2 + (row % 2 ? n % 3 : n % 2)) % 6]!;
+        const at: [number, number, number] = [-0.93 + n * 0.372, y, 0.17];
+        if (n % 2) p.box(color, at, [0.22, 0.22, 0.09], [0, 0, Math.PI / 4]);
+        else p.ball(color, at, [0.14, 0.14, 0.07]);
+      }
+    });
+    for (let n = 0; n < 9; n++)
+      p.rod('#ffe3a6', [-1.1 + n * 0.275, 0.64, 0.08], [-1.1 + n * 0.275, 0.4, 0.12], 0.035);
+    const tilda = move('bob', 2.6, 0.07);
+    tilda
+      .ball('#ffc928', [0.35, 3.05, 0.05], [0.36, 0.4, 0.34])
+      .ball('#fff0b8', [0.35, 2.98, 0.24], [0.24, 0.28, 0.2])
+      .ball('#d98f1e', [0.7, 3.02, -0.02], [0.12, 0.3, 0.22], [0, 0, 0.3])
+      .ball('#d98f1e', [0, 3.02, -0.02], [0.12, 0.3, 0.22], [0, 0, -0.3])
+      .ball('#ffc928', [0.35, 3.56, 0.08], [0.31, 0.29, 0.28])
+      .ball('#5b3423', [0.35, 3.52, 0.2], [0.26, 0.16, 0.2])
+      .cone('#4a4451', [0.35, 3.45, 0.5], 0.09, 0.26, [Math.PI / 2, 0, 0])
+      .cone('#ff9f2e', [0.35, 3.92, 0.02], 0.08, 0.26);
+    for (const x of [0.23, 0.47]) eye(tilda, x, 3.6, 0.34, 0.09);
+  },
   market: (p, move) => {
     p.box(WOOD, [0, 0.5, 0.25], [2.8, 1, 0.9]).box('#c98d56', [0, 1.04, 0.3], [3, 0.12, 1.15]);
     for (const x of [-1.35, 1.35])

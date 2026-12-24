@@ -18,6 +18,7 @@ import { ClockScores } from './pages/clock/clock-scores';
 import { MineScores } from './pages/mine/mine-scores';
 import { GardenScores } from './pages/garden/garden-scores';
 import { BridgeScores } from './pages/bridge/bridge-scores';
+import { WeaverScores } from './pages/weaver/weaver-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison';
 import { raceLevelEntries } from './pages/unicorn-race/race-questions';
@@ -37,6 +38,7 @@ import { DuelScores } from './pages/dragon-duel/duel-scores';
 import { mineCatalog } from './pages/mine/mine-math';
 import { gardenLevels } from './pages/garden/garden-math';
 import { bridgeLevels } from './pages/bridge/bridge-levels';
+import { weaverLevels } from './pages/weaver/weaver-levels';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-levels';
 import { schoolbookLevels } from './core/schoolbook/schoolbook';
@@ -241,6 +243,13 @@ export const worlds: readonly World[] = [
         emblem: '🪟',
         levels: glassLevels,
       },
+      {
+        id: 'pattern-weaver',
+        title: 'weaverChapter',
+        description: 'weaverChapterHelp',
+        emblem: '🧶',
+        levels: weaverLevels,
+      },
     ],
   },
   {
@@ -286,6 +295,7 @@ export function provideLevelBests(): Provider {
       inject(MineScores).best,
       inject(GardenScores).best,
       inject(BridgeScores).best,
+      inject(WeaverScores).best,
       inject(DuelScores).best,
     ],
   };

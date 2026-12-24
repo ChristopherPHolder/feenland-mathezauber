@@ -25,7 +25,8 @@ export type ThemeName =
   | 'castle'
   | 'wall'
   | 'garden'
-  | 'bridge';
+  | 'bridge'
+  | 'weaver';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -659,6 +660,51 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
       tambourine: '....x...',
     },
     fill: { kick: 'x...x.x.', woodblock: '..x.xxxx' },
+  },
+
+  // A weaving round in D for Tilda's loom: a thumb-piano tune that runs over and under itself
+  // like a shuttle, harp ripples behind it and the loom's beater knocking on the wood block.
+  // A flute answers and the tambourine joins for the golden shuttle and the festival ribbon.
+  weaver: {
+    bpm: 100,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    swing: 0.12,
+    tonic: 62,
+    sections: [
+      {
+        chords: 'D | Bm | G | A | D | Bm | G A | D',
+        melody:
+          'D5 F#5 A5 F#5 D5 F#5 A5:2 | B4 D5 F#5 D5 B4 D5 F#5:2 | G4 B4 D5 B4 G5:2 F#5 E5 | E5:2 C#5 E5 A5:4 | ' +
+          'D5 F#5 A5 F#5 D5 F#5 A5:2 | B5:2 A5 F#5 D5:2 F#5:2 | G5:2 F#5 E5 E5:2 C#5:2 | D5:6 r:2',
+        counter:
+          'r:8 | r:4 F#4 A4 B4:2 | r:8 | r:4 E4 A4 C#5:2 | ' +
+          'r:8 | r:4 F#4 A4 D5:2 | r:8 | r:2 A4 F#4 D4:2 r:2',
+      },
+      {
+        chords: 'G | D | Em | A | G | D | Em A | D',
+        melody:
+          'B5:2 G5 B5 D6:2 B5:2 | A5:2 F#5 A5 D5:4 | G5 F#5 E5 G5 B5:2 G5:2 | A5:2 E5 C#5 E5:4 | ' +
+          'B5:2 G5 B5 D6:2 B5:2 | A5 F#5 A5 D6 A5:2 F#5:2 | G5:2 E5:2 C#5:2 E5:2 | D5:4 r:4',
+        counter:
+          'D4:4 G4:4 | F#4:4 A4:4 | E4:4 G4:4 | r:4 C#4 E4 A4:2 | ' +
+          'D4:4 G4:4 | r:8 | E4:4 C#4:4 | r:4 A4 F#4 D4:2',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'kalimba', volume: 1.15 },
+    leadAlt: { instrument: 'clarinet', volume: 0.9 },
+    counter: { instrument: 'flute', volume: 0.7, pan: -0.3 },
+    bass: { instrument: 'pluckbass', pattern: 'R...5...', register: 38, volume: 0.85 },
+    comp: { instrument: 'pizz', pattern: '..x...x.', register: 62, volume: 0.4, pan: 0.25 },
+    arp: { instrument: 'harp', pattern: '0.1.2.1.', register: 66, volume: 0.5, from: 0 },
+    drums: {
+      kick: 'x...x...',
+      woodblock: '..x...xx',
+      shaker: 'x.x.x.xx',
+      tambourine: '....x...',
+    },
+    fill: { kick: 'x...x.x.', woodblock: '..x.x.xx' },
   },
 };
 
