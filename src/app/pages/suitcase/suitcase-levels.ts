@@ -368,6 +368,9 @@ export function turnPoints(turn: PackedTurn): number {
   );
 }
 
+/** The longest list by heart that earns two and three stars on the never-ending suitcase. */
+export const ENDLESS_STARS = { two: 6, three: 8 } as const;
+
 /**
  * Three stars when all but one turn went by heart, two for half of them. The never-ending
  * suitcase counts the longest list packed by heart instead.
@@ -377,9 +380,20 @@ export function tripStars(
   byHeart: number,
   longestByHeart: number,
 ): 1 | 2 | 3 {
-  if (stage.endless) return longestByHeart >= 8 ? 3 : longestByHeart >= 6 ? 2 : 1;
+  if (stage.endless) {
+    return longestByHeart >= ENDLESS_STARS.three ? 3 : longestByHeart >= ENDLESS_STARS.two ? 2 : 1;
+  }
   const turns = turnCount(stage);
   return byHeart >= turns - 1 ? 3 : byHeart * 2 >= turns ? 2 : 1;
+}
+
+/**
+ * The lists a round is judged by in the play history: whether each went by heart. The
+ * never-ending suitcase always stops at three misses, so lists longer than three stars ask for
+ * do not count: a child who gets that far has nothing to practise.
+ */
+export function judgedTurns(stage: SuitcaseStage, turns: readonly boolean[]): readonly boolean[] {
+  return stage.endless ? turns.slice(0, ENDLESS_STARS.three - stage.from + 1) : turns;
 }
 
 export function isMastered(stage: SuitcaseStage, stars: number): boolean {

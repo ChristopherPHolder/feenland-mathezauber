@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { DragonFace, FilmControls } from '@feenland/ui';
+import { DragonFace, FilmCaption, FilmControls } from '@feenland/ui';
 import { DRAGONS } from '../../core/dragons/dragons';
 import { LocaleService } from '../../core/locale';
 import { MotionPreference } from '../../core/motion';
@@ -72,7 +72,7 @@ export function demoSteps(backwards: boolean): readonly DemoStep[] {
  */
 @Component({
   selector: 'app-suitcase-demo',
-  imports: [DragonFace, FilmControls, SuitcaseCaseArt, ThingPicture],
+  imports: [DragonFace, FilmCaption, FilmControls, SuitcaseCaseArt, ThingPicture],
   template: `
     <div class="film" aria-hidden="true">
       <ol class="places">
@@ -111,7 +111,9 @@ export function demoSteps(backwards: boolean): readonly DemoStep[] {
         />
       </svg>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(shot().caption) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(shot().caption)" [all]="captions()" />
+    </p>
     <ui-film-controls
       [count]="4"
       [current]="chapter()"
@@ -143,6 +145,8 @@ export class SuitcaseDemo {
     Math.min(this.calm() ? this.still() : this.player.step(), this.steps().length - 1),
   );
   protected readonly shot = computed(() => this.steps()[this.shown()]);
+  /** Every caption, so the box holds the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.steps().map((one) => this.t(one.caption)));
   /** What the numbers under the film count: pack, sneeze, pack again, one more thing. */
   protected readonly chapter = computed(() => {
     const seen = this.steps()

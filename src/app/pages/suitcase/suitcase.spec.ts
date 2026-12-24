@@ -3,10 +3,10 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { ProgressService } from '../../core/progress';
 import { Suitcase } from './suitcase';
 import type { SuitcaseFrame } from './suitcase-frame';
 import { suitcaseTranslations } from './suitcase-messages';
+import { recordedRounds } from '../../testing/recorded-rounds';
 import { SuitcaseScores } from './suitcase-scores';
 import { thingName } from './suitcase-things';
 
@@ -126,8 +126,8 @@ describe('Pack My Suitcase', () => {
   });
 
   it('grows the list by one a turn and pays for a trip packed by heart', () => {
+    const rounds = recordedRounds();
     const page = open('suitcase-1');
-    const recorded = vi.spyOn(TestBed.inject(ProgressService), 'record');
     start(page);
     for (const length of [1, 2, 3, 4]) {
       until(page, 'pack');
@@ -140,8 +140,7 @@ describe('Pack My Suitcase', () => {
     until(page, 'done');
     expect(round(page).turns).toEqual([true, true, true, true]);
     expect(inner(page).stars()).toBe(3);
-    expect(recorded).toHaveBeenCalledTimes(1);
-    expect(recorded.mock.calls[0][0]).toMatchObject({ levelId: 'suitcase-1', stars: 3 });
+    expect(rounds()).toEqual([{ levelId: 'suitcase-1', stars: 3, correct: 4, mistakes: 0 }]);
     expect(el(page).querySelectorAll('.packing-list li')).toHaveLength(4);
     const scores = TestBed.inject(SuitcaseScores);
     expect(scores.stuck()[0]).toBe(true);

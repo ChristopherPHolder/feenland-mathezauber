@@ -179,7 +179,7 @@ const de: Messages = {
   hintAfter: 'Was kam nach „{thing}“?',
   hintLast: 'Was war das allerletzte Ding?',
   hintBefore: 'Was kam vor „{thing}“?',
-  peek: 'Noch mal ansehen',
+  peek: 'Noch einmal ansehen',
   rewardPacked: 'Alles drin!',
   rewardHeart: 'Auswendig!',
   rewardGolden: 'Supergedächtnis!',

@@ -4,6 +4,7 @@ import {
   dragonPicks,
   fillShelf,
   isMastered,
+  judgedTurns,
   newPlaces,
   packOrder,
   packSeconds,
@@ -121,5 +122,14 @@ describe('time, points and stars', () => {
     ]);
     expect(isMastered(beach, 2)).toBe(true);
     expect(isMastered(endless, 2)).toBe(false);
+  });
+
+  it('hands every list to the play history, but not the ones past three stars', () => {
+    const beach = suitcaseStage('suitcase-2')!;
+    expect(judgedTurns(beach, [true, false, true])).toEqual([true, false, true]);
+    // Lists of 3 to 8 by heart, then three misses at 9, 10 and 11 end the trip.
+    const far = [true, true, true, true, true, true, false, false, false];
+    expect(judgedTurns(suitcaseStage('suitcase-10')!, far)).toEqual(far.slice(0, 6));
+    expect(judgedTurns(suitcaseStage('suitcase-10')!, [true, false, false, false])).toHaveLength(4);
   });
 });

@@ -32,7 +32,7 @@ import { saved } from '../../core/saved';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { preloadWorld, ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
@@ -57,6 +57,7 @@ import {
   fillShelf,
   GOLDEN_STREAK,
   isMastered,
+  judgedTurns,
   newPlaces,
   packOrder,
   packSeconds,
@@ -247,11 +248,15 @@ export class Suitcase {
   protected readonly stars = computed(() =>
     tripStars(this.stage(), this.heartTurns(), this.round().longest),
   );
+  /** For the play history: a list is a task, right when it was packed by heart. */
+  private readonly counts = computed(() => {
+    const judged = judgedTurns(this.stage(), this.round().turns);
+    return roundCounts(judged.filter(Boolean).length, judged.length);
+  });
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
-    correct: this.round().packs,
-    mistakes: this.round().slips,
+    ...this.counts(),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
