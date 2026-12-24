@@ -181,9 +181,14 @@ async function refresh({ files = [], saveData = false }) {
 function usedNames(seen, ...lists) {
   const names = new Set();
   for (const list of lists)
-    for (const [path, { name }] of Object.entries(list?.files ?? {}))
-      if (name && seen.has(path)) names.add(name);
+    for (const [path, file] of Object.entries(list?.files ?? {}))
+      if (seen.has(path)) for (const name of namesOf(file)) names.add(name);
   return names;
+}
+
+/** The sources in a file; one file may hold several. */
+function namesOf({ name, also = [] }) {
+  return name ? [name, ...also] : [];
 }
 
 /** The files the app needs to start, plus everything the used pages may load. */
@@ -198,8 +203,8 @@ function filesFor(list, names) {
     for (const each of next) add(each, whole);
   };
   add(list.entry, false);
-  for (const [path, { name }] of Object.entries(list.files))
-    if (name && (names.has(name) || list.always.includes(name))) {
+  for (const [path, file] of Object.entries(list.files))
+    if (namesOf(file).some((name) => names.has(name) || list.always.includes(name))) {
       found.delete(path);
       add(path, true);
     }

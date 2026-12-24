@@ -12,6 +12,8 @@ const PAGES = {
   race: 'src/app/pages/unicorn-race/unicorn-race.ts',
 };
 
+const TEXTS = 'src/app/core/messages/en.ts';
+
 /** A small app: a start file, home, two games, the castle's own 3D world and one picture each. */
 function build(version: string, picture = 'p1') {
   const at = (name: string) => `/assets/${name}-${version}.js`;
@@ -29,6 +31,8 @@ function build(version: string, picture = 'p1') {
       [at('world')]: { needs: [], opens: [] },
       [at('kit')]: { needs: [], opens: [] },
       [at('race')]: { name: PAGES.race, needs: [at('index'), at('kit')], opens: [] },
+      // One file with two sources: a helper the bundler put together with the English texts.
+      [at('en')]: { name: 'src/app/core/helper.ts', also: [TEXTS], needs: [], opens: [] },
     },
     shell: ['/logo.svg'],
     public: { '/logo.svg': 'l1', '/images/castle.webp': picture, '/images/race.webp': 'r1' },
@@ -191,6 +195,16 @@ describe('Offline worker', () => {
     phone.network.down = true;
     expect(await text(await phone.ask('/', 'navigate'))).toBe(three.page);
     expect(await text(await phone.ask('/images/castle.webp'))).toBe('p2');
+  });
+
+  it('keeps the language of this visit, also in the next build and shared with other code', async () => {
+    const [one, two] = [build('1'), build('2')];
+    const phone = device(one);
+    await phone.message({ type: 'refresh', files: [one.at('en')] });
+    expect(phone.stored()).toContain(one.at('en'));
+    phone.network.site = two;
+    await phone.message({ type: 'refresh' });
+    expect(phone.stored()).toContain(two.at('en'));
   });
 
   it('keeps the old page with its files when the new build does not arrive whole', async () => {

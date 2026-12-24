@@ -7,6 +7,8 @@ import type { Plugin } from 'vite-plus';
 export interface OfflineFile {
   /** The source file of a page, a world or a language: the same in every build. */
   readonly name?: string;
+  /** More of them, when the bundler put several into one file. */
+  readonly also?: readonly string[];
   /** Files it cannot run without. */
   readonly needs: readonly string[];
   /** Files it may load later. */
@@ -29,20 +31,31 @@ export interface OfflineList {
 export interface BuiltChunk {
   readonly fileName: string;
   readonly isEntry: boolean;
-  readonly isDynamicEntry: boolean;
-  readonly facadeModuleId: string | null;
+  /** The source files in it that other code loads with `import()`. */
+  readonly sources: readonly string[];
   readonly imports: readonly string[];
   readonly dynamicImports: readonly string[];
   readonly css: readonly string[];
 }
 
-/** A child may end up on these without having opened them online first. */
-const ALWAYS = [
+/**
+ * Everything the menu and Home lead to. A child may end up there without having opened it online
+ * first, and "Choose another game" must never lead to one more page that is missing.
+ */
+export const ALWAYS = [
   'src/app/pages/welcome/welcome.ts',
   'src/app/pages/games/games.ts',
+  'src/app/pages/games/map/games-map.ts',
   'src/app/pages/start/start.ts',
+  'src/app/pages/today/today.ts',
+  'src/app/pages/hatchery/hatchery.ts',
+  'src/app/pages/sky/fact-sky.ts',
+  'src/app/pages/settings/settings.ts',
+  'src/app/pages/completion/completion.ts',
 ];
-const SHELL = /^\/(?:fonts|icons)\/|^\/(?:logo\.svg|favicon\.svg|manifest\.webmanifest)$/;
+// The two pictures belong to pages in `ALWAYS`: the school book, and the dragons at a treasure.
+const SHELL =
+  /^\/(?:fonts|icons)\/|^\/(?:logo\.svg|favicon\.svg|manifest\.webmanifest|images\/(?:market\/book|treasure-dragons)\.webp)$/;
 const NOT_SHOWN =
   /^\/(?:_headers|robots\.txt|(?:ngsw|offline)-worker\.js|images\/share\/.*|.*\.json)$/;
 
@@ -56,17 +69,25 @@ export function offlineList(
   const url = (file: string) => `/${file}`;
   const files: Record<string, OfflineFile> = {};
   for (const chunk of chunks) {
-    const source = chunk.isDynamicEntry ? chunk.facadeModuleId?.split('?')[0] : undefined;
+    const [name, ...also] = chunk.sources.map((source) =>
+      relative(root, source.split('?')[0]).split(sep).join('/'),
+    );
     files[url(chunk.fileName)] = {
-      ...(source && { name: relative(root, source).split(sep).join('/') }),
+      ...(name && { name }),
+      ...(also.length && { also }),
       needs: [...chunk.imports, ...chunk.css].map(url),
       opens: chunk.dynamicImports.map(url),
     };
     for (const css of chunk.css) files[url(css)] = { needs: [], opens: [] };
   }
-  const names = new Set(Object.values(files).map(({ name }) => name));
+  const names = new Set(Object.values(files).flatMap(({ name, also = [] }) => [name, ...also]));
   const lost = ALWAYS.filter((name) => !names.has(name));
   if (lost.length) throw new Error(`offline.json: no file of the build is ${lost.join(', ')}.`);
+  // A nameless file would not be recognised after the next deploy, and be missing without internet.
+  const nameless = Object.values(files)
+    .flatMap(({ opens }) => opens)
+    .filter((path) => !files[path]?.name);
+  if (nameless.length) throw new Error(`offline.json: no source for ${nameless.join(', ')}.`);
   const shown = [...publicFiles].filter(([path]) => !NOT_SHOWN.test(path));
   return {
     entry: url(entry.fileName),
@@ -95,7 +116,20 @@ export function offline({ off = false } = {}): Plugin {
     generateBundle(_, bundle) {
       const chunks = Object.values(bundle).flatMap((file) =>
         file.type === 'chunk'
-          ? [{ ...pick(file), css: [...(file.viteMetadata?.importedCss ?? [])] }]
+          ? [
+              {
+                fileName: file.fileName,
+                isEntry: file.isEntry,
+                imports: file.imports,
+                dynamicImports: file.dynamicImports,
+                css: [...(file.viteMetadata?.importedCss ?? [])],
+                // Not the chunk's own `facadeModuleId`: a file shared with others, such as the
+                // English texts, has none, and would then never be recognised.
+                sources: file.moduleIds.filter(
+                  (id) => this.getModuleInfo(id)?.dynamicImporters.length,
+                ),
+              },
+            ]
           : [],
       );
       this.emitFile({
@@ -105,11 +139,6 @@ export function offline({ off = false } = {}): Plugin {
       });
     },
   };
-}
-
-function pick(chunk: Omit<BuiltChunk, 'css'>): Omit<BuiltChunk, 'css'> {
-  const { fileName, isEntry, isDynamicEntry, facadeModuleId, imports, dynamicImports } = chunk;
-  return { fileName, isEntry, isDynamicEntry, facadeModuleId, imports, dynamicImports };
 }
 
 function hashes(dir: string): Map<string, string> {

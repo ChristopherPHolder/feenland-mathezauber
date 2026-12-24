@@ -25,7 +25,7 @@ Children play in cars, trains and holiday houses. Every game a device has opened
 
 Chunks get new names with every deploy. The worker remembers what a device has used by **source file** (`src/app/pages/clock/clock.ts`), not by chunk name. After each start it reads the new `/offline.json`, fetches the new build's version of everything used, and only when all of it is there does the stored page change to the new build. If the internet goes in the middle, the old page stays with its old files. One build back is kept for a tab that is still open on it.
 
-A device always keeps Home, the games map and the start page, opened or not. With the browser's data saver on, nothing extra is fetched unless all games were asked for.
+A device always keeps Home and everything the menu leads to, opened or not: the games map and list, Today's adventure, the hatchery, the starry sky, Settings and the start page (`ALWAYS` in the manifest script, about 125 kB). "Choose another game" can therefore never lead to one more missing page. With the browser's data saver on, nothing extra is fetched unless all games were asked for.
 
 Nothing is stored in development, or on the old `workers.dev` address.
 
