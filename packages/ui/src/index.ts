@@ -15,6 +15,7 @@ export { StackedFraction } from './fraction';
 export { GameBar } from './game-bar';
 export { Icon, type IconKind } from './icon';
 export { LevelRow } from './level-row';
+export { Loader } from './loader';
 export { NumberPad } from './number-pad';
 export { PatternLock, patternWithDot } from './pattern-lock';
 export { PlayBar, type PlayBarScoreKind } from './play-bar';

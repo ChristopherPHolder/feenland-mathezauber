@@ -15,7 +15,7 @@ import { Hero } from '../../core/players/hero';
 import { localQuestion, questionWords } from '../../core/practice';
 import { Icon } from '@feenland/ui';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { Battle, gemsFor } from './battle';
 import { castleFrame, CastleFrame } from './castle-frame';
 import { GemPouch } from './gem-pouch';
@@ -100,8 +100,9 @@ export class BattleScene {
       : `${energy} + ${spell} = 10`;
   });
   /** The 3D battlefield loads on demand, so Three.js stays out of the first download. */
-  protected readonly loadWorld: WorldLoader<CastleFrame> = () =>
-    import('./castle-world').then((module) => module.CastleWorld);
+  protected readonly loadWorld = earlyWorld<CastleFrame>(() =>
+    import('./castle-world').then((m) => m.CastleWorld),
+  );
   protected readonly frame = computed(() =>
     castleFrame(this.battle(), {
       started: this.started(),

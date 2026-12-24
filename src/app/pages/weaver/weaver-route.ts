@@ -27,5 +27,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'weaver' },
 })
 export class WeaverRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./weaver');
   protected readonly loaderScene = loaderScene;
 }

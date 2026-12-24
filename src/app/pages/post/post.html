@@ -268,7 +268,7 @@
     <div class="play-area" [class.ended]="ended()" [attr.data-mode]="mode()">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
         <div class="board" [class.golden]="tailwind()">
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()" [hold]="2500">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-post-map [frame]="frame()" />
           </app-three-stage>
           <p class="sr-only">{{ boardWords() }}</p>

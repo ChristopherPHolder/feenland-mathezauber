@@ -27,5 +27,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'hatchery' },
 })
 export class HatcheryRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./hatchery');
   protected readonly loaderScene = loaderScene;
 }

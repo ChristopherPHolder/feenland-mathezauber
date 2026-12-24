@@ -403,4 +403,6 @@ export const fr: Messages = french({
   wallStarsHelp: 'Plus de gemmes, plus d’étoiles. Réessaie pour en avoir trois !',
   wallThreeStars: 'Trois étoiles ! Un mur magique parfait !',
   loading: 'Chargement…',
+  loadingSlow: 'C’est plus long que d’habitude.',
+  loadAgain: 'Recharger',
 });

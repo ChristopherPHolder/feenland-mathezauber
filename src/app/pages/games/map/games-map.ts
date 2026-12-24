@@ -15,9 +15,10 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Emblem, Icon, StarRating } from '@feenland/ui';
+import { Emblem, Icon, StarRating, Loader } from '@feenland/ui';
 import { entryLevel } from '../../../core/catalog';
 import { LocaleService } from '../../../core/locale';
+import { PagePreload } from '../../../core/page-preload';
 import type { MessageKey } from '../../../core/messages';
 import { MotionPreference } from '../../../core/motion';
 import { Hero } from '../../../core/players/hero';
@@ -77,7 +78,7 @@ const loadWorld: WorldLoader<MapState> = () =>
  */
 @Component({
   selector: 'app-games-map',
-  imports: [Emblem, Icon, MapGestures, RouterLink, StarRating, ThreeStage],
+  imports: [Emblem, Icon, MapGestures, RouterLink, StarRating, ThreeStage, Loader],
   templateUrl: './games-map.html',
   styleUrls: ['../../../shared/archipelago/map-page.css', './games-map.css'],
   host: { '[class.is-veiled]': 'diving() || waiting()', '(keydown.escape)': 'open() && back()' },
@@ -145,7 +146,7 @@ export class GamesMap {
   );
   protected readonly diving = signal(false);
   /** The 3D world is still on its way: clouds lie over the map until it draws. */
-  protected readonly waiting = computed(() => this.stage().holding() && !this.stage().ready());
+  protected readonly waiting = computed(() => this.stage().covered());
 
   /** The island picked on the world map. */
   protected readonly place = linkedSignal<string, number>({
@@ -218,7 +219,15 @@ export class GamesMap {
     () => this.layout()?.signs.map(({ x, z }) => ({ x, y: TOP, z })) ?? [],
   );
 
+  private readonly pages = inject(PagePreload);
+
   constructor() {
+    // Once the map stands still, the game that is picked is fetched, so Play leads straight to it.
+    effect((cleanup) => {
+      if (this.waiting()) return;
+      const link = this.shown() ? this.pickedStone()?.card.link : this.pickedPlace().link;
+      if (link) cleanup(this.pages.soon(link.join('/')));
+    });
     const view = this.document.defaultView;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const destroyed = inject(DestroyRef);

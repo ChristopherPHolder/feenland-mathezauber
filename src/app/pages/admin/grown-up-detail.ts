@@ -1,4 +1,5 @@
 import { Component, inject, viewChild } from '@angular/core';
+import { Loader } from '@feenland/ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { AdminGroupRef, AdminGrownUp } from '../../core/accounts/admin-people';
@@ -12,7 +13,7 @@ import { PersonGroups } from './person-groups';
 /** One grown-up's account: their groups, and deleting it. */
 @Component({
   selector: 'app-grown-up-detail',
-  imports: [AdminAsk, PersonGroups, RouterLink],
+  imports: [AdminAsk, PersonGroups, RouterLink, Loader],
   template: `<p><a routerLink="/admin/people">All people</a></p>
     @if (user.value(); as u) {
       <h1>{{ u.name }}</h1>
@@ -48,7 +49,7 @@ import { PersonGroups } from './person-groups';
         }
       </section>
     } @else if (user.isLoading()) {
-      <p role="status">Loading…</p>
+      <p class="loading" role="status"><ui-loader />Loading…</p>
     }`,
   styleUrl: './people.css',
 })

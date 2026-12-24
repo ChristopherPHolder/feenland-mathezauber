@@ -21,4 +21,7 @@ import { Today } from './today';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class TodayRoute {}
+export class TodayRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./today');
+}

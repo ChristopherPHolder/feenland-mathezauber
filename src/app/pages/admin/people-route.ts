@@ -22,7 +22,10 @@ import { PeoplePage } from './people-page';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class PeopleRoute {}
+export class PeopleRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./people-page');
+}
 
 /** `data.people` names the page. */
 export const peopleRoutes: Routes = [

@@ -13,6 +13,11 @@ import {
 import { RacerId, RacerState } from './race';
 import type { Course, RaceWorld, WorldFrame } from './race-world';
 import { sameHorse } from './horse';
+import { SceneCover } from '../../shared/three/scene-cover';
+import { SceneLoading } from '../../shared/three/scene-loading';
+import { painted, supportsWebGL } from '../../shared/three/three-stage';
+/** The race's 3D world; the page fetches it while its start screen is open. */
+export const loadRaceWorld = () => import('./race-world');
 /**
  * The race track in 3D: lanes down a fairyland course to the rainbow castle, seen from just
  * behind Lumi. Purely presentational; the page owns the race and feeds it each tick. The world
@@ -21,6 +26,7 @@ import { sameHorse } from './horse';
  */
 @Component({
   selector: 'app-race-scene',
+  imports: [SceneCover],
   template: `
     <canvas #canvas aria-hidden="true"></canvas>
     <ul class="sr-only">
@@ -28,6 +34,9 @@ import { sameHorse } from './horse';
         <li>{{ labels()[id] }}</li>
       }
     </ul>
+    @if (covered()) {
+      <app-scene-cover animate.leave="is-leaving" />
+    }
     @if (countdown(); as count) {
       <p class="countdown" aria-hidden="true">{{ count }}</p>
     }
@@ -192,6 +201,10 @@ export class RaceScene {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
+  /** The loading cover lies over the track until the world has drawn, or cannot. */
+  protected readonly covered = signal(supportsWebGL(this.document));
+  private readonly loading = inject(SceneLoading);
+  private uncover?: () => void;
   private world?: RaceWorld;
   private worldClass?: typeof RaceWorld;
   /** The canvas in use; a rebuilt world gets a fresh canvas so no stale GL context lingers. */
@@ -211,6 +224,7 @@ export class RaceScene {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      this.uncover?.();
       this.world?.dispose();
     });
     effect(() => {
@@ -231,15 +245,24 @@ export class RaceScene {
       const course = this.course();
       if (this.worldClass) this.build(course);
     });
-    afterNextRender(() => void this.mount());
+    afterNextRender(() => {
+      if (!this.covered()) return;
+      this.uncover = this.loading.begin();
+      void this.mount()
+        .catch(() => undefined)
+        .then(() => {
+          this.covered.set(false);
+          this.uncover?.();
+        });
+    });
   }
   private async mount() {
-    const view = this.document.defaultView;
-    if (!view || typeof view.WebGL2RenderingContext === 'undefined') return;
-    const { RaceWorld } = await import('./race-world');
+    const { RaceWorld } = await loadRaceWorld();
+    await painted(this.document);
     if (this.destroyed) return;
     this.worldClass = RaceWorld;
     this.build(this.course());
+    await painted(this.document);
   }
   /** Tears the old world down and builds the course once; the same course is kept. */
   private build(course: Course) {

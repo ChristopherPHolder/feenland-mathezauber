@@ -10,39 +10,57 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon, Loader } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { StateWorld, supportsWebGL, WorldLoader } from '../three/three-stage';
 import { routeTones } from './route-tones';
 
+/** Long enough after insertion that assistive tech treats the text as a change to announce. */
+export const ANNOUNCE_DELAY = 100;
+/** A 3D scene is built only from here on: a game that arrives sooner would hide it at once. */
+export const SCENE_AFTER = 600;
+/** A scene that took longer than this to download comes with the game itself: keep the star. */
+export const SCENE_BEFORE = 900;
+/** From here on the child is told that it takes long, and gets a way out. */
+export const SLOW_AFTER = 8000;
+
 /**
- * What a child sees while a page or game downloads: a twinkling star and a "Loading…" pill in
- * the game's colours (`tone`). It is plain CSS, so it paints on the first frame with nothing
- * else to fetch, and it holds still under calm motion or reduced motion.
+ * What a child sees while a page or game downloads: the app's loader in the game's colours
+ * (`tone`). It is plain CSS, so it paints on the first frame with nothing else to fetch, and it
+ * holds still under calm motion or reduced motion.
  *
  * A game can pass a small Three.js `scene` too. Where WebGL 2 works, the scene loads beside the
- * game (Three.js is the chunk the game needs anyway), fades in over the CSS star and gets one
- * `setState(null)`; anywhere it fails the CSS star simply stays.
+ * game, fades in over the CSS star and gets one `setState(null)`; anywhere it fails the CSS star
+ * simply stays. Building a scene holds the page up for a moment, so it only happens when there
+ * is a wait to fill (`SCENE_AFTER`, `SCENE_BEFORE`).
+ *
+ * A game hides the app's menu, so a load that takes very long offers to try again or to go to
+ * the other games.
  *
  * The pill is for the eyes. Screen readers get a status message that is filled a moment after
  * the loader appears: a live region that already holds its text when inserted is often not
  * read out, and one that changes once is read out exactly once.
  */
-/** Long enough after insertion that assistive tech treats the text as a change to announce. */
-export const ANNOUNCE_DELAY = 100;
-
 @Component({
   selector: 'app-route-loader',
+  imports: [Icon, Loader, RouterLink],
   template: `@if (scene()) {
       <canvas #canvas aria-hidden="true"></canvas>
     }
-    <div class="art" aria-hidden="true">
-      <span class="orb"
-        ><span class="star"></span><span class="orbit"><span></span></span
-      ></span>
-      <span class="dots"><span></span><span></span><span></span></span>
-    </div>
-    <p class="label" aria-hidden="true">{{ i.t('loading') }}</p>
-    <p class="status" role="status">{{ status() }}</p>`,
+    <ui-loader [label]="i.t('loading')" [bare]="live()" />
+    <p class="status" role="status">{{ status() }}</p>
+    @if (slow()) {
+      <div class="slow">
+        <p aria-hidden="true">{{ i.t('loadingSlow') }}</p>
+        <button type="button" class="button primary" (click)="again()">
+          {{ i.t('loadAgain') }}
+        </button>
+        <a class="button secondary" routerLink="/games"
+          ><ui-icon kind="grid" />{{ i.t('allGames') }}</a
+        >
+      </div>
+    }`,
   styles: [
     routeTones,
     `
@@ -51,7 +69,6 @@ export const ANNOUNCE_DELAY = 100;
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: 18px;
         padding: 24px;
         overflow: hidden;
       }
@@ -67,85 +84,42 @@ export const ANNOUNCE_DELAY = 100;
       :host(.is-3d) canvas {
         opacity: 1;
       }
-      .art {
-        display: grid;
-        justify-items: center;
-        gap: 22px;
-        transition: opacity 400ms ease;
-      }
-      :host(.is-3d) .art {
-        opacity: 0;
-      }
-      .orb {
+      ui-loader {
         position: relative;
-        display: grid;
-        place-items: center;
-        width: 120px;
-        height: 120px;
-        border-radius: 50%;
-        background: var(--loader-orb);
-        box-shadow: 0 12px 30px #17255522;
-        animation: loader-float 2.4s ease-in-out infinite;
       }
-      .star {
-        width: 64px;
-        height: 64px;
-        background: var(--loader-star);
-        clip-path: polygon(
-          50% 0%,
-          61% 35%,
-          98% 35%,
-          68% 57%,
-          79% 91%,
-          50% 70%,
-          21% 91%,
-          32% 57%,
-          2% 35%,
-          39% 35%
-        );
-        animation: loader-twinkle 1.6s ease-in-out infinite;
-      }
-      .orbit {
+      /* Laid under the loader without moving it. */
+      .slow {
         position: absolute;
-        inset: -10px;
-        animation: loader-spin 2.4s linear infinite;
-      }
-      .orbit span {
-        position: absolute;
-        top: 0;
-        left: calc(50% - 7px);
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--loader-dot);
-      }
-      .dots {
+        inset: calc(50% + 130px) 0 auto;
         display: flex;
-        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        padding: 0 24px;
+        animation: slow-in 300ms ease-out both;
       }
-      .dots span {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        background: var(--loader-dot);
-        animation: loader-hop 1.2s ease-in-out infinite;
-      }
-      .dots span:nth-child(2) {
-        animation-delay: 150ms;
-      }
-      .dots span:nth-child(3) {
-        animation-delay: 300ms;
-      }
-      .label {
-        position: relative;
-        margin: 0;
-        min-height: 1.4em;
-        padding: 8px 20px;
+      .slow p {
+        /* On its own line, on the pill's colour: the ground under it is a gradient. */
+        margin: 0 calc((100% - 34ch) / 2);
+        padding: 6px 16px;
         border-radius: 999px;
         background: var(--loader-pill);
-        font-size: 20px;
-        font-weight: 600;
+        font-size: 18px;
         line-height: 1.4;
+        text-align: center;
+      }
+      @media (max-height: 560px) {
+        :host {
+          --loader-size: 72px;
+        }
+        .slow {
+          inset-block-start: calc(50% + 78px);
+        }
+      }
+      @keyframes slow-in {
+        from {
+          opacity: 0;
+        }
       }
       .status {
         position: absolute;
@@ -154,38 +128,6 @@ export const ANNOUNCE_DELAY = 100;
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
-      }
-      @keyframes loader-float {
-        50% {
-          translate: 0 -8px;
-        }
-      }
-      @keyframes loader-twinkle {
-        50% {
-          scale: 0.86;
-          rotate: 18deg;
-        }
-      }
-      @keyframes loader-spin {
-        to {
-          rotate: 1turn;
-        }
-      }
-      @keyframes loader-hop {
-        30% {
-          translate: 0 -10px;
-        }
-        60% {
-          translate: 0;
-        }
-      }
-      @media (forced-colors: active) {
-        .star,
-        .orbit span,
-        .dots span {
-          forced-color-adjust: none;
-          background: CanvasText;
-        }
       }
     `,
   ],
@@ -200,36 +142,53 @@ export class RouteLoader {
   protected readonly live = signal(false);
   protected readonly i = inject(LocaleService);
   private readonly announced = signal(false);
-  protected readonly status = computed(() => (this.announced() ? this.i.t('loading') : ''));
+  protected readonly slow = signal(false);
+  protected readonly status = computed(() =>
+    this.slow() ? this.i.t('loadingSlow') : this.announced() ? this.i.t('loading') : '',
+  );
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
   private world?: StateWorld<null>;
   private destroyed = false;
+  private wait?: ReturnType<typeof setTimeout>;
 
   constructor() {
     let announce: ReturnType<typeof setTimeout> | undefined;
+    let slow: ReturnType<typeof setTimeout> | undefined;
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       clearTimeout(announce);
+      clearTimeout(slow);
+      clearTimeout(this.wait);
       this.world?.dispose();
       this.world = undefined;
     });
     afterNextRender(() => {
       announce = setTimeout(() => this.announced.set(true), ANNOUNCE_DELAY);
+      slow = setTimeout(() => this.slow.set(true), SLOW_AFTER);
       void this.mount();
     });
+  }
+
+  /** Loads the page afresh, which also picks up a newer build. */
+  protected again() {
+    this.document.defaultView?.location.reload();
   }
 
   private async mount() {
     const load = this.scene();
     if (!load || !supportsWebGL(this.document)) return;
+    const since = Date.now();
+    const due = new Promise<void>((resolve) => (this.wait = setTimeout(resolve, SCENE_AFTER)));
     let World;
     try {
       World = await load();
     } catch {
       return;
     }
+    if (Date.now() - since > SCENE_BEFORE) return;
+    await due;
     const canvas = this.canvas()?.nativeElement;
     if (this.destroyed || !canvas) return;
     try {

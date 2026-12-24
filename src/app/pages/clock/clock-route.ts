@@ -28,5 +28,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'clock' },
 })
 export class ClockRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./clock');
   protected readonly loaderScene = loaderScene;
 }

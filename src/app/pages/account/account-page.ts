@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, untracked } from '@ang
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Icon } from '@feenland/ui';
+import { Icon, Loader } from '@feenland/ui';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { PlayerAccounts } from '../../core/accounts/player-accounts';
 import { GrownUps } from '../../core/accounts/grown-ups';
@@ -63,6 +63,7 @@ const OPEN_PAGES: readonly AccountPageName[] = ['progress'];
     PracticePage,
     ProgressOverview,
     RouterLink,
+    Loader,
   ],
   template: `<div class="account" [class.is-cards]="page() === 'cards'">
     <div class="top">
@@ -77,7 +78,7 @@ const OPEN_PAGES: readonly AccountPageName[] = ['progress'];
     </div>
     @switch (view()) {
       @case ('loading') {
-        <p class="loading" role="status">{{ t('loading') }}</p>
+        <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
       }
       @case ('gate') {
         <app-auth-form [next]="here()" [continuing]="true" />

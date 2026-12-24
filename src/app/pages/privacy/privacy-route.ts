@@ -21,4 +21,7 @@ import { Privacy } from './privacy';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class PrivacyRoute {}
+export class PrivacyRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./privacy');
+}

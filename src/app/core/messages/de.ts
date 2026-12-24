@@ -403,4 +403,6 @@ export const de: Messages = {
   wallStarsHelp: 'Mehr Edelsteine, mehr Sterne. Versuch es nochmal für drei!',
   wallThreeStars: 'Drei Sterne! Eine perfekte Zaubermauer!',
   loading: 'Wird geladen…',
+  loadingSlow: 'Das dauert länger als sonst.',
+  loadAgain: 'Neu laden',
 };

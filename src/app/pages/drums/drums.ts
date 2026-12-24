@@ -21,7 +21,8 @@ import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { Icon } from '@feenland/ui';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import { extrasJoined, finishedLevels, newlyJoined } from './drum-band';
 import { CALIBRATION_KEY } from './drum-calibration';
 import { DrumChart } from './drum-chart';
@@ -353,8 +354,9 @@ export class Drums {
       paused,
     };
   });
-  protected readonly loadWorld: WorldLoader<DrumFrame> = () =>
-    import('./drum-world').then((m) => m.DrumWorld);
+  protected readonly loadWorld = earlyWorld<DrumFrame>(() =>
+    import('./drum-world').then((m) => m.DrumWorld),
+  );
 
   private readonly pauseDialog = viewChild<ElementRef<HTMLDialogElement>>('pauseDialog');
   private readonly beatDots = viewChild<ElementRef<HTMLElement>>('beatDots');
@@ -364,6 +366,10 @@ export class Drums {
   private frameHandle = 0;
   private guideTimer?: ReturnType<typeof setTimeout>;
   private pausedAt = 0;
+  /** Lays out the round from its first beat. */
+  private lay?: () => ReturnType<typeof startPlay>;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     effect(() => {
@@ -402,8 +408,6 @@ export class Drums {
     const stage = this.stage();
     const timed = this.timed();
     const beat = timed ? beatSeconds(this.tempo()) : 60 / FREE_BPM;
-    const now = this.sounds.now();
-    const step = startPlay(buildRound(stage), { timed, beat, grace: this.grace() }, now);
     this.levelCompletion.reset();
     this.round.update((n) => n + 1);
     this.answered.set([]);
@@ -412,14 +416,27 @@ export class Drums {
     this.finale.set(false);
     this.paused.set(false);
     this.started.set(true);
-    this.play.set(step.play);
-    this.sounds.play('start');
-    this.sounds.setLayers(1);
-    this.sounds.setExtras(this.extras());
-    this.apply(step.events);
-    this.ticker = setInterval(() => this.advance(), TICK_MS);
-    this.watchBeat();
-    this.focusAnswers();
+    const round = buildRound(stage);
+    this.lay = () => startPlay(round, { timed, beat, grace: this.grace() }, this.sounds.now());
+    // The round lies ready at once, so nothing moves when the first beat falls.
+    this.play.set(this.lay().play);
+    this.strikeUp();
+  }
+
+  /** The first beat waits for the forest to be in view: the song runs on the sound's clock. */
+  private strikeUp() {
+    this.whenSceneShows(() => {
+      const step = this.lay?.();
+      if (!step) return;
+      this.play.set(step.play);
+      this.sounds.play('start');
+      this.sounds.setLayers(1);
+      this.sounds.setExtras(this.extras());
+      this.apply(step.events);
+      this.ticker = setInterval(() => this.advance(), TICK_MS);
+      this.watchBeat();
+      this.focusAnswers();
+    });
   }
 
   /** Moves the round on to the clock's time. */
@@ -588,6 +605,7 @@ export class Drums {
     if (!this.play() || this.paused() || this.result() || this.finale()) return;
     this.paused.set(true);
     this.pausedAt = this.sounds.now();
+    this.whenSceneShows.cancel();
     this.sounds.pause();
     this.showDialog(true);
   }
@@ -596,6 +614,11 @@ export class Drums {
     if (!this.paused()) return;
     this.showDialog(false);
     this.sounds.resume();
+    if (this.ticker === undefined) {
+      // Paused before the first beat, while the forest still loaded.
+      this.paused.set(false);
+      return this.strikeUp();
+    }
     const delta = this.sounds.now() - this.pausedAt;
     const play = this.play();
     this.paused.set(false);
@@ -732,6 +755,8 @@ export class Drums {
   }
 
   private stop() {
+    this.whenSceneShows.cancel();
+    this.lay = undefined;
     clearTimeout(this.guideTimer);
     this.guide.set(false);
     clearInterval(this.ticker);

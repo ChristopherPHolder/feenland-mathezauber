@@ -200,7 +200,7 @@ describe('Pack My Suitcase', () => {
     try {
       const page = open('suitcase-1');
       start(page);
-      wait(page, 3900);
+      wait(page, 7900);
       expect(round(page)).toMatchObject({ phase: 'add', shown: null, list: [] });
       // The stage gives up waiting and shows the flat scene: now the trip begins.
       wait(page, 1000);

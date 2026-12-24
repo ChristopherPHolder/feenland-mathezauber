@@ -34,7 +34,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { MineColumn } from './mine-column';
 import { filmFor, MineDemo } from './mine-demo';
 import { MineFrame, MineHelp, MinePhase, NO_HELP } from './mine-frame';
@@ -357,8 +357,9 @@ export class Mine {
     help: NO_HELP,
     oil: 1,
   }));
-  protected readonly loadWorld: WorldLoader<MineFrame> = () =>
-    import('./mine-world').then((m) => m.MineWorld);
+  protected readonly loadWorld = earlyWorld<MineFrame>(() =>
+    import('./mine-world').then((m) => m.MineWorld),
+  );
 
   /** The burst over the cave while a sent cart rolls off. */
   protected readonly reward = computed(() => {

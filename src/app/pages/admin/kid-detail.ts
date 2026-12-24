@@ -1,4 +1,5 @@
 import { Component, inject, viewChild } from '@angular/core';
+import { Loader } from '@feenland/ui';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { AdminGroupRef, AdminKid } from '../../core/accounts/admin-people';
@@ -12,7 +13,7 @@ import { PersonGroups } from './person-groups';
 /** One child: their groups, putting them in another, and deleting them. */
 @Component({
   selector: 'app-kid-detail',
-  imports: [AdminAsk, PersonGroups, RouterLink],
+  imports: [AdminAsk, PersonGroups, RouterLink, Loader],
   template: `<p><a routerLink="/admin/people">All people</a></p>
     @if (kid.value(); as k) {
       <h1>{{ k.name }}</h1>
@@ -45,7 +46,7 @@ import { PersonGroups } from './person-groups';
         </button>
       </section>
     } @else if (kid.isLoading()) {
-      <p role="status">Loading…</p>
+      <p class="loading" role="status"><ui-loader />Loading…</p>
     }`,
   styleUrl: './people.css',
 })

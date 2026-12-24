@@ -1,5 +1,6 @@
 import { BookTrail } from '../../core/schoolbook/book-trail';
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
@@ -79,7 +80,9 @@ import { lessonDeck, lessonRaceQuestion, lessonStage, raceLesson } from './race-
 import { planRace, RacePlan } from './race-form';
 import { RaceOverview } from './race-overview';
 import { MissedSum, missSum, takeDue } from './race-retry';
-import { RaceScene } from './race-scene';
+import { loadRaceWorld, RaceScene } from './race-scene';
+import { preloadWorld } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import { RaceSounds } from './race-sounds';
 import { RacerArt } from './racer-art';
 import { HorseStable } from './stable/horse-stable';
@@ -427,8 +430,12 @@ export class UnicornRace {
   private stretchCalled = false;
   /** The band's intensity during the race: 2 for a rainbow dash or a close finish. */
   private bandLevel = 1;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
+
   constructor() {
     this.progress.explore('tens');
+    afterNextRender(() => preloadWorld(this.document, loadRaceWorld));
     inject(DestroyRef).onDestroy(() => this.stopTimers());
     // Leaving a race for another one through the level strip must not keep its clock running.
     effect(() => {
@@ -603,6 +610,12 @@ export class UnicornRace {
     this.bandLevel = 1;
     this.music.play(RACE_MUSIC, 1);
     this.phase.set('countdown');
+    // The count starts once the track is in view, so nobody races behind a loader.
+    this.whenSceneShows(() => {
+      if (this.phase() === 'countdown') this.countIn();
+    });
+  }
+  private countIn() {
     const steps = ['3', '2', '1', this.t('go')];
     steps.forEach((step, index) =>
       this.timers.push(
@@ -885,6 +898,7 @@ export class UnicornRace {
     this.timers.push(setTimeout(() => flag.set(false), ms));
   }
   private stopTimers() {
+    this.whenSceneShows.cancel();
     this.stopTicker();
     for (const timer of this.timers) clearTimeout(timer);
     this.timers = [];

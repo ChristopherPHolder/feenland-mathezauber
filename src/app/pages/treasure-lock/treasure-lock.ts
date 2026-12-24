@@ -22,7 +22,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { LockDemo } from './lock-demo';
 import { LockDial } from './lock-dial';
 import { LockFrame } from './lock-frame';
@@ -349,8 +349,9 @@ export class TreasureLock {
       gems: round.gems,
     };
   });
-  protected readonly loadWorld: WorldLoader<LockFrame> = () =>
-    import('./lock-world').then((m) => m.LockWorld);
+  protected readonly loadWorld = earlyWorld<LockFrame>(() =>
+    import('./lock-world').then((m) => m.LockWorld),
+  );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
