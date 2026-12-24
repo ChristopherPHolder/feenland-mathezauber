@@ -1,0 +1,483 @@
+/* A round in play. Upright screens stack the train over the clues; wide ones put the clues
+   beside it, so the train and everything that is said about it are in view together. */
+
+/* The bar: one stop per riddle, points, full steam and the clock */
+.hud {
+  --play-bar-accent: #a8481f;
+}
+.stops {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The rails between the stops. */
+.stops::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 4px) 8px auto;
+  height: 8px;
+  border-block: 2px solid #8a6f5c;
+  background: repeating-linear-gradient(90deg, #c4a688 0 4px, transparent 4px 11px);
+}
+.stop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  max-width: 64px;
+  height: 34px;
+}
+.stop svg {
+  width: min(28px, 100%);
+  height: 28px;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dot,
+.house {
+  fill: var(--paper);
+  stroke: #6b4a34;
+}
+.door {
+  fill: #6b4a34;
+}
+.back-icon {
+  fill: var(--paper);
+  stroke: var(--violet);
+  stroke-width: 2.6;
+}
+.stop.current .dot,
+.stop.current .house {
+  stroke: #a8481f;
+  stroke-width: 3;
+}
+.stop.current::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: #a8481f;
+}
+.stop.done .dot,
+.stop.done .house,
+.stop.done .back-icon {
+  fill: var(--gold);
+}
+.chip-short {
+  display: none;
+}
+.golden-chip {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(#ffe680, #ffc21a);
+  border: 2px solid var(--gold-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.clock-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 4px 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-rest);
+}
+.ring {
+  width: 30px;
+  height: 30px;
+  transform: rotate(-90deg);
+}
+.ring-track {
+  fill: #fff6e6;
+  stroke: #e2cfb2;
+  stroke-width: 5;
+}
+.ring-fill {
+  fill: none;
+  stroke: #c26a1c;
+  stroke-width: 5;
+  transition: stroke-dasharray 0.3s linear;
+}
+.clock-chip.urgent .ring-fill {
+  stroke: var(--pink);
+}
+.seconds {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.timer-off {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -4px -2px -4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.timer-off svg {
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 2px solid #e2cfb2;
+  border-radius: 50%;
+  background: var(--paper);
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.play-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 10 / 7;
+  max-block-size: calc(36dvh - var(--safe-y) / 2);
+  border-radius: var(--radius-panel);
+  background: #bfe4f7;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.board.golden {
+  box-shadow:
+    0 0 0 4px var(--gold),
+    0 0 28px #ffc21a99;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.burst {
+  z-index: 3;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  background: #7a3414;
+  color: var(--paper);
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+}
+.banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+
+/* What is asked, and what the station says after a try */
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.question {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.status {
+  margin: 0;
+  padding: 0 4px;
+  font-weight: 600;
+}
+.status:empty {
+  display: none;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  line-height: 1.3;
+}
+.hint svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: var(--sun);
+  stroke: #7d4b00;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hint.is-slip svg {
+  fill: var(--paper);
+}
+/* The crates of the wagon before, which are not wanted again. */
+.before {
+  display: grid;
+  grid-template-columns: repeat(2, 34px);
+  gap: 3px;
+  justify-content: center;
+}
+.before span {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border: 2px solid #8a5530;
+  border-radius: 5px;
+  background: #f1d2a4;
+  font-weight: 700;
+}
+.pad {
+  max-width: 460px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* The desk: pencil, everybody out, lamp and the big button */
+.desk {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: auto;
+}
+.desk .button {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  margin: 0;
+  padding: 6px 12px;
+}
+.go svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 2px solid #b08a5e;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tool svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #6b4a34;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tool[aria-pressed='true'] {
+  background: #ffe27a;
+  border-color: #7d4b00;
+  box-shadow: inset 0 0 0 2px #7d4b00;
+}
+
+@media (min-width: 600px) and (orientation: portrait) {
+  .board {
+    max-block-size: calc(41dvh - var(--safe-y) / 2);
+  }
+  .controls {
+    padding: 18px;
+    gap: 14px;
+  }
+  .question {
+    font-size: 25px;
+  }
+  .hint {
+    font-size: 19px;
+  }
+  .desk .button,
+  .tool {
+    min-height: 60px;
+  }
+  .before {
+    grid-template-columns: repeat(2, 52px);
+  }
+  .before span {
+    height: 44px;
+    font-size: 22px;
+  }
+}
+/* Wide screens: the clues beside the train, both as tall as the screen allows. */
+@media (orientation: landscape) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1.5fr) minmax(350px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    aspect-ratio: auto;
+    max-block-size: none;
+    min-height: 0;
+  }
+  .controls {
+    padding: 14px;
+    gap: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .controls > * {
+    flex-shrink: 0;
+  }
+  .question {
+    font-size: 21px;
+  }
+  .hint {
+    font-size: 17px;
+  }
+}
+/* A phone on its side: everything compact, so the clues fit beside the train. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 14px);
+  }
+  .play-area {
+    grid-template-columns: minmax(0, 1.08fr) minmax(376px, 1fr);
+    gap: 8px;
+  }
+  .controls {
+    gap: 6px;
+    padding: 7px 9px;
+  }
+  .ask {
+    gap: 3px;
+  }
+  .question {
+    font-size: 15px;
+  }
+  .hint {
+    padding: 3px 10px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .status {
+    font-size: 14px;
+  }
+  .stop {
+    height: 30px;
+  }
+  .desk .button,
+  .tool {
+    min-height: 44px;
+  }
+  .before {
+    grid-template-columns: repeat(4, 30px);
+  }
+  .before span {
+    height: 24px;
+  }
+}
+@media (max-width: 520px) {
+  .question {
+    font-size: 16px;
+  }
+  .hint {
+    padding: 5px 10px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .golden-chip {
+    padding: 4px 9px;
+    font-size: 15px;
+  }
+  .chip-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .chip-short {
+    display: inline;
+  }
+  .hud:has(.golden-chip) .seconds,
+  .hud:has(.stop.comeback) .seconds {
+    display: none;
+  }
+  .before {
+    grid-template-columns: repeat(4, 32px);
+  }
+  .before span {
+    height: 26px;
+  }
+}
+/* Where there is little room, the tools are their pictures. */
+@media (max-width: 520px), (orientation: landscape) and (max-width: 1100px) {
+  .tool-word {
+    display: none;
+  }
+}

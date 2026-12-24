@@ -1,13 +1,13 @@
 import { ExtrudeGeometry, Mesh, Shape } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Parts, type Xyz } from '../../shared/archipelago/parts';
-import type { Kit } from '../../shared/three/toy-kit';
+import { Parts, type Xyz } from './parts';
+import type { Kit } from '../three/toy-kit';
 
 /**
- * The map's builder with rounder shapes, for a village that is seen from close by: balls keep
+ * The map's builder with rounder shapes, for a game's own world seen from close by: balls keep
  * their outline, and there are blocks with soft edges and slabs cut from an outline.
  */
-export class PostParts extends Parts {
+export class SoftParts extends Parts {
   constructor(private readonly toys: Kit) {
     super(toys);
   }

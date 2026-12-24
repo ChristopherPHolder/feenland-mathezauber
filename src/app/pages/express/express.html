@@ -1,0 +1,597 @@
+<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-express-demo [kind]="info().demo" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="express-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <circle class="pace-face" cx="16" cy="16" r="12.5" />
+            @switch (option.id) {
+              @case ('off') {
+                <path class="pace-rest" d="M12.5 11v10M19.5 11v10" />
+              }
+              @case ('relaxed') {
+                <path class="pace-slice" d="M16 16V5.5A10.5 10.5 0 1 1 5.5 16z" />
+              }
+              @case ('normal') {
+                <path class="pace-slice" d="M16 16V5.5A10.5 10.5 0 0 1 16 26.5z" />
+              }
+              @default {
+                <path class="pace-slice is-short" d="M16 16V5.5A10.5 10.5 0 0 1 26.5 16z" />
+              }
+            }
+            @if (option.id !== 'off') {
+              <path class="pace-hand" d="M16 16V7" />
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        [heading]="t('lineRow')"
+        [count]="t('lineProgress', { n: scores.line(), total: pieces })"
+        [note]="t(scores.line() === pieces ? 'lineFull' : 'lineHelp')"
+      >
+        <app-express-line [built]="scores.line()" />
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="arrival">
+        <h2>{{ t(stars() === 3 ? 'perfectRound' : 'done') }}</h2>
+        <p class="line-title">{{ t('lineRow') }}</p>
+        <app-express-line
+          class="line-big"
+          [built]="scores.line()"
+          [fresh]="round().arrival?.pieces ?? []"
+        />
+        @if (round().arrival?.pieces; as won) {
+          @if (won.length) {
+            <p class="line-new">
+              <strong>{{ t('lineNew') }}</strong>
+              @for (piece of won; track piece) {
+                <span>{{ t(pieceKey(piece)) }}</span>
+              }
+            </p>
+          } @else {
+            <p class="line-new">{{ t('lineFull') }}</p>
+          }
+        }
+        <p class="line-count">
+          {{ t('lineProgress', { n: scores.line(), total: pieces }) }}
+        </p>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (round().arrival?.best) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ round().results.length }}</strong
+            ><span>{{ t('tileStops') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          <li [style.--i]="3">
+            <strong>{{ round().bestStreak }}</strong
+            ><span>{{ t('tileStreak') }}</span>
+          </li>
+        </ul>
+        <p class="outcome-help">
+          {{ t(stars() === 3 ? 'threeStars' : stars() === 2 ? 'twoStars' : 'oneStar') }}
+        </p>
+        @if (saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="play()"
+          >
+            {{ t('playAgain') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="riding()"
+      [boosted]="steam()"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <ol
+        uiPlayBarProgress
+        class="stops"
+        [attr.aria-label]="t('hud', { n: round().results.length, total: stops().length })"
+      >
+        @for (stop of stops(); track stop.key) {
+          <li
+            class="stop"
+            [class.done]="stop.index < round().results.length"
+            [class.current]="stop.index === round().index"
+            [class.big]="stop.big"
+            [class.comeback]="stop.comeback"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (stop.comeback) {
+                <path class="back-icon" d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+              } @else if (stop.big) {
+                <path class="house" d="M3 21V10l5-4V3h8v3l5 4v11z" />
+                <path class="door" d="M9.5 21v-5a2.5 2.5 0 0 1 5 0v5z" />
+              } @else {
+                <circle class="dot" cx="12" cy="12" r="6.5" />
+              }
+            </svg>
+          </li>
+        }
+      </ol>
+      @if (steam()) {
+        <p class="golden-chip">
+          <span class="chip-long">{{ t('steam') }}</span
+          ><span class="chip-short" aria-hidden="true">×2</span>
+        </p>
+      }
+      @if (timed() && clockTotal() && !riding()) {
+        <div
+          class="clock-chip"
+          [class.urgent]="!round().late && secondsLeft() <= 8"
+          [class.over]="round().late"
+        >
+          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ring-track" cx="18" cy="18" r="15" />
+            <circle
+              class="ring-fill"
+              cx="18"
+              cy="18"
+              r="15"
+              pathLength="100"
+              [attr.stroke-dasharray]="(round().late ? 0 : clockShare() * 100) + ' 100'"
+            />
+          </svg>
+          <span class="sr-only">{{ t('clock') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            t('secondsLeft', { n: round().late ? 0 : secondsLeft() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div
+      class="play-area"
+      [class.riding]="riding()"
+      [attr.data-mode]="riddle().mode"
+      [attr.data-guide]="nextTap()"
+    >
+      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+        <div #boardBox class="board" [class.golden]="steam()">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()" [hold]="2500">
+            <app-express-map [frame]="frame()" [width]="boxWidth()" [height]="boxHeight()" />
+          </app-three-stage>
+          @for (stop of [frame().riddle]; track stop) {
+            <div #zone class="overlay" [class.flat]="!sceneReady()">
+              <span
+                class="front"
+                [class.right]="round().engine === 'right'"
+                [style.left.%]="frontAt().x"
+                [style.top.%]="frontAt().y"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7l8 7z" /></svg
+                >{{ t('front') }}</span
+              >
+              <div class="cars" role="group" [attr.aria-label]="t('train')">
+                @for (car of cars(); track car.car) {
+                  @if (car.number !== null) {
+                    <span class="plate" aria-hidden="true" [style]="at(car.plate)">{{
+                      car.number
+                    }}</span>
+                  }
+                  @if (car.tag; as tag) {
+                    <span class="tag hung" aria-hidden="true" [style]="at(car.plate)"
+                      ><span>{{ tag[0] }}</span
+                      ><span>{{ tag[1] }}</span></span
+                    >
+                  }
+                  @if (car.notes.length) {
+                    <span
+                      class="notes"
+                      aria-hidden="true"
+                      [class.many]="car.notes.length > 3"
+                      [style]="at(car.plate)"
+                    >
+                      @for (note of car.notes; track note.item) {
+                        <span class="note">
+                          @if (note.face; as face) {
+                            <app-express-face [who]="face" />
+                          } @else {
+                            {{ note.text }}
+                          }
+                        </span>
+                      }
+                    </span>
+                  }
+                  @if (car.roof; as roof) {
+                    <button
+                      type="button"
+                      class="car roof"
+                      [style]="at(roof)"
+                      [class.is-picked]="round().picked !== null && round().picked === car.bag"
+                      [attr.aria-label]="car.roofLabel"
+                      [attr.aria-disabled]="riding()"
+                      [appDragToZone]="car.bag && !riding() ? zone : undefined"
+                      dragMode="any"
+                      (hover)="dragging(car.bag, $event)"
+                      (dropped)="drop(car.bag, $event, zone)"
+                      (click)="tapCar(car.car, true)"
+                    >
+                      @if (car.bag; as bag) {
+                        <app-express-face class="ghost" [who]="$any(bag)" />
+                      }
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="car"
+                    [style]="at(car.box)"
+                    [class.is-picked]="round().picked !== null && round().picked === car.rider"
+                    [attr.aria-label]="car.label"
+                    [attr.aria-disabled]="riding()"
+                    [appDragToZone]="car.rider && !riding() ? zone : undefined"
+                    dragMode="any"
+                    (hover)="dragging(car.rider, $event)"
+                    (dropped)="drop(car.rider, $event, zone)"
+                    (click)="tapCar(car.car)"
+                  >
+                    @if (car.tag; as tag) {
+                      <span class="ghost tag"
+                        ><span>{{ tag[0] }}</span
+                        ><span>{{ tag[1] }}</span></span
+                      >
+                    } @else if (car.rider) {
+                      <app-express-face class="ghost" [who]="$any(car.rider)" />
+                    }
+                  </button>
+                }
+              </div>
+              @if (canLeave()) {
+                <button type="button" class="leave" (click)="leave()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 4v13M6 12l6 6l6-6M4 21h16" /></svg
+                  >{{ t('back') }}
+                </button>
+              }
+              @if (waiting().length) {
+                <div class="waiting" role="group" [attr.aria-label]="t('platform')">
+                  @for (one of waiting(); track one.item) {
+                    <button
+                      type="button"
+                      class="wait"
+                      [style]="at(one.box)"
+                      [class.is-picked]="one.picked"
+                      [attr.aria-label]="one.label"
+                      [attr.aria-pressed]="one.picked"
+                      [appDragToZone]="zone"
+                      dragMode="any"
+                      (hover)="dragging(one.item, $event)"
+                      (dropped)="drop(one.item, $event, zone)"
+                      (click)="pick(one.item)"
+                    >
+                      @if (one.tag; as tag) {
+                        <span class="tag"
+                          ><span>{{ tag[0] }}</span
+                          ><span>{{ tag[1] }}</span></span
+                        >
+                      } @else if (one.face; as face) {
+                        <app-express-face class="ghost" [who]="face" />
+                      }
+                    </button>
+                  }
+                </div>
+              }
+              @if (fields().length) {
+                <div class="fields" role="group" [attr.aria-label]="t('boardLabel')">
+                  @for (field of fields(); track field.at) {
+                    <button
+                      type="button"
+                      class="field"
+                      [style]="at(field.box)"
+                      [class.is-crate]="field.crate"
+                      [class.is-given]="field.given"
+                      [class.is-active]="field.active"
+                      [class.is-flagged]="field.flagged"
+                      [attr.aria-label]="field.label"
+                      [attr.aria-pressed]="field.active"
+                      [attr.aria-disabled]="field.given || riding()"
+                      (click)="tapField(field.at)"
+                    >
+                      <span>{{ field.value ?? '' }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              class="burst"
+              [kind]="reward.kind === 'big' ? 'big' : reward.kind === 'steam' ? 'golden' : 'plain'"
+              [cheer]="reward.cheer"
+              [badges]="reward.tags"
+              [points]="reward.points"
+              [wait]="0.35"
+            />
+          } @else if (banner(); as banner) {
+            <p class="banner" [class.gold]="banner === 'steamBanner'" aria-hidden="true">
+              {{ t(banner) }}
+            </p>
+          }
+        </div>
+      </section>
+      <div class="controls">
+        <div class="ask">
+          @if (round().note; as note) {
+            <p class="hint" [class.is-slip]="note.kind === 'slip'" role="alert">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (note.kind === 'slip') {
+                  <path d="M4 5h16v11H11l-5 4v-4H4z" />
+                } @else {
+                  <path d="M12 3a6 6 0 0 1 3.5 10.8V17h-7v-3.2A6 6 0 0 1 12 3zM9.5 20h5" />
+                }
+              </svg>
+              <span>{{ note.text }}</span>
+            </p>
+          } @else if (!riding()) {
+            <p class="question">{{ t(question()) }}</p>
+          }
+          <p class="status" role="status" aria-live="polite">{{ status() }}</p>
+          <p class="sr-only" role="status" aria-live="polite">{{ said() }}</p>
+          @if (earlier(); as before) {
+            <div
+              class="before"
+              role="img"
+              [attr.aria-label]="t('before') + ': ' + before.join(', ')"
+            >
+              @for (crate of before; track $index) {
+                <span>{{ crate }}</span>
+              }
+            </div>
+          }
+        </div>
+        @if (seating(); as riddle) {
+          <ol
+            class="clues"
+            [class.is-story]="riddle.theme === 'you'"
+            [attr.aria-label]="t('cluesLabel')"
+          >
+            @for (one of clues(); track one.index) {
+              <li>
+                <button
+                  type="button"
+                  class="clue"
+                  [class.is-ticked]="one.ticked"
+                  [class.is-looked]="one.look"
+                  [class.is-speaking]="one.speaking"
+                  [class.is-struck]="one.struck"
+                  [class.is-needed]="one.needed"
+                  [attr.aria-pressed]="spare() ? one.struck : one.ticked"
+                  [attr.aria-disabled]="one.needed || riding()"
+                  (click)="tapClue(one.index)"
+                >
+                  <span class="speaker">
+                    @if (one.face; as face) {
+                      <app-express-face [who]="face" />
+                    } @else {
+                      <svg viewBox="-20 -22 40 44" aria-hidden="true">
+                        <path
+                          d="M-15-3L6-13V13L-15 5z"
+                          fill="#ffcb3d"
+                          stroke="#7d4b00"
+                          stroke-width="2"
+                          stroke-linejoin="round"
+                        />
+                        <path
+                          d="M-9 6l3 11h5l-3-9"
+                          fill="#c8372d"
+                          stroke="#7a1420"
+                          stroke-width="1.6"
+                        />
+                        <path
+                          d="M11-7l6-4M12 0h7M11 7l6 4"
+                          stroke="#7d4b00"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    }
+                  </span>
+                  <span class="words">{{ one.text }}</span>
+                  <app-express-clue-picture
+                    class="picture"
+                    [clue]="one.clue"
+                    [theme]="riddle.theme"
+                    [size]="riddle.setting.size"
+                    [side]="round().engine"
+                  />
+                  @if (one.needed) {
+                    <span class="pin"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                      ><span class="sr-only">{{ t('clueNeeded') }}</span></span
+                    >
+                  } @else if (one.ticked) {
+                    <span class="pin"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+                    ></span>
+                  }
+                </button>
+              </li>
+            }
+          </ol>
+        } @else if (!riding()) {
+          <ui-number-pad
+            class="pad"
+            [value]="typed()"
+            [answerLabel]="t('padAnswer')"
+            [padLabel]="t('padLabel')"
+            [deleteLabel]="t('padDelete')"
+            [okLabel]="t('padOk')"
+            (digit)="digit($event)"
+            (erase)="erase()"
+            (submit)="nextField()"
+          />
+        }
+        <div class="desk">
+          @if (riding()) {
+            <button type="button" class="button primary next" (click)="next()">
+              {{ t(big() ? 'lastStop' : 'nextStop') }}<ui-icon kind="arrow" />
+            </button>
+          } @else {
+            @if (seating(); as riddle) {
+              @if (riddle.spare === null && riddle.theme !== 'you') {
+                <button
+                  type="button"
+                  class="tool pencil"
+                  [attr.aria-label]="t('toolNote')"
+                  [attr.aria-pressed]="round().pencil"
+                  (click)="togglePencil()"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20l1.2-5L16 4.2l3.8 3.8L9 18.8z" />
+                    <path d="M14 20h7" />
+                  </svg>
+                  <span class="tool-word" aria-hidden="true">{{ t('toolNoteShort') }}</span>
+                </button>
+              }
+            }
+            <button
+              type="button"
+              class="tool"
+              [attr.aria-label]="t(freight() ? 'toolErase' : spare() ? 'toolReset' : 'toolOut')"
+              (click)="clear()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (seating() && !spare()) {
+                  <path d="M4 4h9v16H4zM10 12h11M17 8l4 4l-4 4" />
+                } @else {
+                  <path d="M5 12a7 7 0 1 0 2.6-5.4M7 2.5v4.6h4.6" />
+                }
+              </svg>
+              @if (seating() && !spare()) {
+                <span class="tool-word" aria-hidden="true">{{ t('toolOutShort') }}</span>
+              }
+            </button>
+            <button type="button" class="tool" [attr.aria-label]="t('toolLamp')" (click)="shine()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 1 3.5 10.8V17h-7v-3.2A6 6 0 0 1 12 3zM9.5 20h5" />
+              </svg>
+              <span class="tool-word" aria-hidden="true">{{ t('toolLampShort') }}</span>
+            </button>
+            <button type="button" class="button primary go" [disabled]="!canGo()" (click)="send()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (spare()) {
+                  <path d="M5 5l14 14M19 5L5 19" />
+                } @else {
+                  <path d="M3 9h11a5 5 0 1 1-4.6 7V12H3zM17 3v2M21 5l-1.5 1.5" />
+                }</svg
+              >{{ t(spare() ? 'cross' : 'go') }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-express-demo [kind]="riddle().kind" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

@@ -523,6 +523,9 @@ const byText = (theme: Theme, by: number) => `${by}${NBSP}${theme === 'height' ?
 /** What a passenger or a bag is called on its own: "Bear", "Ball". */
 export const thingName = (locale: Locale, thing: Animal | Luggage): string =>
   NOUNS[locale][thing].name;
+/** The same as the one a sentence is about: "The bear", "Der Bär". */
+export const theThing = (locale: Locale, thing: Animal | Luggage): string =>
+  NOUNS[locale][thing].The;
 
 /** Which sentence a clue is said with. */
 function patternOf(clue: Clue, theme: Theme, sentences: Sentences): string {

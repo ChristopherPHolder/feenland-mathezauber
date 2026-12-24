@@ -30,7 +30,8 @@ export type ThemeName =
   | 'suitcase'
   | 'theatre'
   | 'fair'
-  | 'post';
+  | 'post'
+  | 'express';
 
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   // A jaunty swing in F: marimba tune, walking bass, brushes, a guitar comp.
@@ -868,6 +869,42 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
     arp: { instrument: 'glock', pattern: '0.2.1.3.', register: 76, volume: 0.28, pan: 0.25 },
     drums: { kick: 'x...x...', brush: '..x...x.', woodblock: 'x.xxx.xx' },
     fill: { kick: 'x...x.x.', brush: '..x.xxxx' },
+  },
+  // A steam train in D: the brushes chug, the bass rolls in fifths like wheels over the joints,
+  // a clarinet sings the way and a horn answers like a whistle in the next valley.
+  express: {
+    bpm: 144,
+    stepsPerBar: 8,
+    stepsPerBeat: 2,
+    swing: 0.12,
+    tonic: 62,
+    sections: [
+      {
+        chords: 'D | D | G | D | Bm | Em | A7 | D',
+        melody:
+          'F#4 F#4 A4 A4 D5:2 A4:2 | F#4 F#4 A4 A4 D5:4 | G4 G4 B4 B4 D5:2 B4:2 | A4:4 F#4:2 r:2 | ' +
+          'B4 B4 D5 D5 F#5:2 D5:2 | E5:2 G5:2 E5:2 B4:2 | C#5 D5 E5 C#5 A4:2 G4 E4 | D4:4 r:4',
+        counter:
+          'r:8 | r:4 F#4 A4 F#4:2 | r:8 | r:4 A4 D5 A4:2 | r:8 | r:8 | r:8 | r:2 D4 F#4 A4:4',
+      },
+      {
+        chords: 'G | D | A7 | D | G | D | Em A7 | D',
+        melody:
+          'B4:3 C#5 D5:4 | A4:3 B4 A4 F#4 D4:2 | E4 G4 A4 C#5 E5:4 | D5:2 F#5:2 A5:4 | ' +
+          'G5:2 F#5 E5 D5:2 B4:2 | A4:2 D5:2 F#5:4 | E5 D5 B4 G4 A4:2 C#5:2 | D5:4 r:4',
+        counter:
+          'r:4 G4 B4 G4:2 | r:8 | r:8 | r:2 A4 A4 D5:4 | r:4 G4 B4 G4:2 | r:8 | r:8 | r:2 A4 A4 F#4:4',
+      },
+    ],
+    form: [0, 0, 1, 0],
+    lead: { instrument: 'clarinet', volume: 1 },
+    leadAlt: { instrument: 'flute', volume: 1 },
+    counter: { instrument: 'horn', volume: 0.55, pan: -0.3 },
+    bass: { instrument: 'pluckbass', pattern: 'R.5.R.5.', register: 38 },
+    comp: { instrument: 'pluck', pattern: '..x...x.', register: 60, volume: 0.45, pan: 0.3 },
+    arp: { instrument: 'glock', pattern: '0...2.1.', register: 76, volume: 0.25, pan: 0.25 },
+    drums: { kick: 'x...x...', brush: 'xxx.xxx.', woodblock: '..x...x.' },
+    fill: { kick: 'x...x.x.', brush: 'xxx.xxxx' },
   },
 };
 

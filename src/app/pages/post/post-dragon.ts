@@ -3,7 +3,7 @@ import { INK } from '../../shared/archipelago/figures';
 import { approach, FollowChain, Spring } from '../../shared/three/motion';
 import type { Kit } from '../../shared/three/toy-kit';
 import { shaded } from './post-houses';
-import { PostParts } from './post-parts';
+import { SoftParts } from '../../shared/archipelago/soft-parts';
 
 const BODY = '#2cc0b3';
 const DEEP = '#1d9a90';
@@ -37,7 +37,7 @@ function wingShape(from: number, to: number): Shape {
 function wingPart(kit: Kit, key: string, from: number, to: number): Mesh {
   return shaded(
     kit.bake(key, () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       const skin = new ExtrudeGeometry(wingShape(from, to), {
         depth: 0.012,
         bevelEnabled: true,
@@ -114,7 +114,7 @@ export class PostDragon {
     body.add(
       shaded(
         kit.bake('dragon-body', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.ball(BODY, [0, 0, 0], [0.31, 0.3, 0.42]);
           p.ball(BELLY, [0, -0.07, 0.05], [0.25, 0.245, 0.375]);
           p.ball(BODY, [0, 0.16, 0.3], [0.2, 0.24, 0.2]);
@@ -140,7 +140,7 @@ export class PostDragon {
     head.add(
       shaded(
         kit.bake('dragon-head', () => {
-          const p = new PostParts(kit);
+          const p = new SoftParts(kit);
           p.ball(BODY, [0, 0.14, 0.06], [0.34, 0.31, 0.32]);
           p.ball(BODY, [0, 0.03, 0.31], [0.235, 0.165, 0.2]);
           p.ball(BELLY, [0, -0.035, 0.29], [0.2, 0.125, 0.185]);
@@ -206,7 +206,7 @@ export class PostDragon {
       group.add(
         shaded(
           kit.bake(`dragon-leg-${back}`, () => {
-            const p = new PostParts(kit);
+            const p = new SoftParts(kit);
             const r = back ? 0.11 : 0.085;
             p.ball(BODY, [0, -0.05, 0], [r, 0.13, r * 1.1]);
             p.ball(BODY, [0, -0.18, 0.05], [r * 0.9, 0.065, r * 1.35]);
@@ -228,7 +228,7 @@ export class PostDragon {
       joint.add(
         shaded(
           kit.bake(`dragon-tail-${link}`, () => {
-            const p = new PostParts(kit);
+            const p = new SoftParts(kit);
             p.ball(BODY, [0, 0, -0.07], [thick, thick * 0.95, 0.14]);
             p.ball(BELLY, [0, -thick * 0.3, -0.07], [thick * 0.75, thick * 0.72, 0.125]);
             if (link < 4) p.cone(AMBER, [0, thick + 0.03, -0.08], 0.05, 0.12, [-0.4, 0, 0]);
@@ -322,7 +322,7 @@ export class PostDragon {
 export function buildEnvelope(kit: Kit, express = false): Mesh {
   return shaded(
     kit.bake(`envelope-${express}`, () => {
-      const p = new PostParts(kit);
+      const p = new SoftParts(kit);
       const paper = express ? '#ffe27a' : '#fffdf6';
       const fold = express ? '#e9b52c' : '#e4d9c3';
       p.block(paper, [0, 0, 0], [0.84, 0.56, 0.07], undefined, 0.03);

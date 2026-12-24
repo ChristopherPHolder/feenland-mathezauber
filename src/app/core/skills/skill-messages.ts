@@ -63,6 +63,7 @@ const en = {
   skill_patterns: 'Seeing the rule of a pattern',
   skill_shapes: 'Shapes and mirrors',
   skill_routes: 'Left, right and reading a plan',
+  skill_logic: 'Following clues to an answer',
   skill_memory: 'Remembering things in order',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
@@ -128,6 +129,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_patterns: 'Regeln in Mustern erkennen',
   skill_shapes: 'Formen und Spiegeln',
   skill_routes: 'Links, rechts und Pläne lesen',
+  skill_logic: 'Mit Hinweisen Rätsel lösen',
   skill_memory: 'Sich eine Reihenfolge merken',
 };
 
@@ -191,6 +193,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_patterns: 'Reconocer la regla de un patrón',
   skill_shapes: 'Figuras y simetría',
   skill_routes: 'Izquierda, derecha y leer un plano',
+  skill_logic: 'Resolver acertijos con pistas',
   skill_memory: 'Recordar cosas en orden',
 };
 
@@ -254,6 +257,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_patterns: 'Trouver la règle d’un motif',
   skill_shapes: 'Formes et symétrie',
   skill_routes: 'La gauche, la droite et lire un plan',
+  skill_logic: 'Résoudre une énigme avec des indices',
   skill_memory: 'Se souvenir des choses dans l’ordre',
 };
 

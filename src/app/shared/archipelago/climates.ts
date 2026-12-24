@@ -336,6 +336,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#7cc4ee',
     plants: ['mailbox', 'roundTree', 'envelope', 'cottage', 'flowers'],
   },
+  /** Hill country with a railway line: warm meadows on red ballast. */
+  'riddle-express': {
+    grass: '#b7d468',
+    lip: '#d9b98c',
+    earth: '#8f5f49',
+    sand: '#e9d3a6',
+    path: '#cdb08a',
+    shallow: '#8fdce0',
+    deep: '#2f8fa6',
+    plants: ['signal', 'oak', 'waterTower', 'sleepers', 'bush'],
+  },
   /** A page from an exercise book. */
   book: {
     grass: '#fbfaf2',
