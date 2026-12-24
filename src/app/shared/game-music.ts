@@ -300,7 +300,8 @@ export class GameMusic {
     // The tune first, then what fanfares and effects are played with.
     void recorded.load(score.instruments).then(() => {
       if (this.destroyed) return;
-      recorded.keepOnly([...score.instruments, ...EFFECT_PLAYERS]);
+      // An older tune that arrives late must not take the playing tune's instruments away.
+      if (this.wanted === tune) recorded.keepOnly([...score.instruments, ...EFFECT_PLAYERS]);
       void recorded.load(EFFECT_PLAYERS);
       // By now the child may have moved on, paused or switched the music off.
       if (this.paused || this.wanted !== tune || !this.engine.musicOn || this.band) return;
