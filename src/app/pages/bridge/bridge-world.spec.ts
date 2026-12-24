@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vite-plus/test';
 import { dropAt } from './bridge-fx';
 import { DECK, PIECE, stepX } from './bridge-layout';
 import {
+  calmCross,
+  CLOUD_REACH,
+  cloudFit,
+  settleIn,
+  settleOut,
   crossedSpot,
   crossShare,
   DECK_REACH,
@@ -172,5 +177,59 @@ describe('the rain', () => {
   it('lets the drops fall, and not all in step', () => {
     expect(dropAt(3, 0.02, 1.2).k).toBeGreaterThan(dropAt(3, 0, 1.2).k);
     expect(dropAt(4, 0, 1.2).k).not.toBeCloseTo(dropAt(3, 0, 1.2).k, 2);
+  });
+});
+
+describe('calm motion', () => {
+  it('grows a piece in where it rests instead of tossing it, whole when the toss would land', () => {
+    expect(settleIn(0)).toBeLessThan(0.01);
+    expect(settleIn(0)).toBeGreaterThan(0);
+    expect(settleIn(1)).toBe(1);
+    expect(settleIn(3)).toBe(1);
+    for (let k = 0.1; k <= 1; k += 0.1) expect(settleIn(k)).toBeGreaterThan(settleIn(k - 0.1));
+  });
+
+  it('shrinks a piece that does not fit away where it lies', () => {
+    expect(settleOut(0)).toBe(1);
+    expect(settleOut(-1)).toBe(1);
+    expect(settleOut(1)).toBeLessThan(0.01);
+    expect(settleOut(1)).toBeGreaterThan(0);
+  });
+
+  it('takes a friend over the gap without a run: small on one side, then big on the other', () => {
+    expect(calmCross(0)).toEqual({ over: false, size: 1 });
+    expect(calmCross(0.25).over).toBe(false);
+    expect(calmCross(0.25).size).toBeLessThan(1);
+    expect(calmCross(0.5).size).toBeLessThan(0.01);
+    expect(calmCross(0.75).over).toBe(true);
+    expect(calmCross(1)).toEqual({ over: true, size: 1 });
+  });
+});
+
+describe('the rain cloud', () => {
+  const heads = DECK.top + 0.7;
+  const topOf = ({ y, scale }: { y: number; scale: number }) =>
+    y + CLOUD_REACH.up * scale + CLOUD_REACH.bob;
+
+  it('stays under the top of the picture, however low the sky is', () => {
+    for (let top = 2.6; top <= 8; top += 0.1) {
+      const fit = cloudFit(top, heads);
+      expect(topOf(fit), `top ${top}`).toBeLessThanOrEqual(top - 0.05);
+      expect(fit.scale).toBeGreaterThanOrEqual(0.5);
+      expect(fit.scale).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('is full size and clear of the friends where there is room', () => {
+    const fit = cloudFit(4.2, heads);
+    expect(fit.scale).toBe(1);
+    expect(fit.y - CLOUD_REACH.down).toBeGreaterThanOrEqual(heads);
+  });
+
+  it('shrinks before it comes down over the friends, and never floats off into a tall sky', () => {
+    const tight = cloudFit(heads + 0.9, heads);
+    expect(tight.scale).toBeLessThan(1);
+    expect(tight.y - CLOUD_REACH.down * tight.scale).toBeGreaterThanOrEqual(heads - 1e-9);
+    expect(cloudFit(9, heads).y).toBe(cloudFit(12, heads).y);
   });
 });

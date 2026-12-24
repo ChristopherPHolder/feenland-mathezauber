@@ -112,11 +112,19 @@
               <span class="log-icon" aria-hidden="true"></span>
               <span class="sr-only">{{ t('gapLine', { n: $index + 1 }) }}:</span>
               <span class="gap-length">{{ row.text }}</span>
-              <span class="tick" [class.first]="row.first" aria-hidden="true">{{
-                row.first ? '★' : '✓'
+              @if (row.back; as back) {
+                <span class="back" [class.won]="back.won">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
+                  </svg>
+                  <span class="sr-only">{{ t('comebackMark') }}:</span>{{ back.text }}
+                </span>
+              }
+              <span class="tick" [class.first]="row.clean" aria-hidden="true">{{
+                row.clean ? '★' : '✓'
               }}</span>
-              @if (row.first) {
-                <span class="sr-only">{{ t('firstMark') }}</span>
+              @if (row.clean) {
+                <span class="sr-only">{{ t(row.first ? 'firstMark' : 'wonBack') }}</span>
               }
             </li>
           }
@@ -206,17 +214,20 @@
         class="slots"
         [attr.aria-label]="t('hud', { n: round().results.length, total: gapSlots().length })"
       >
-        @for (slot of gapSlots(); track slot.index) {
+        @for (slot of gapSlots(); track slot.key) {
           <li
             class="slot"
             [class.done]="slot.index < round().results.length"
             [class.current]="slot.index === round().index"
             [class.finale]="slot.finale"
+            [class.comeback]="slot.comeback"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               @if (slot.finale) {
                 <path class="lodge-icon" d="M3 19q9-17 18 0z" />
                 <path class="door-icon" d="M10 19v-4q2-2.5 4 0v4" />
+              } @else if (slot.comeback) {
+                <path class="back-icon" d="M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6" />
               } @else {
                 <rect class="log-shape" x="3" y="8" width="18" height="8" rx="4" />
                 <ellipse class="log-end" cx="18.5" cy="12" rx="2.5" ry="4" />
@@ -226,7 +237,10 @@
         }
       </ol>
       @if (golden()) {
-        <p class="golden-chip">{{ t('golden') }}</p>
+        <p class="golden-chip">
+          <span class="chip-long">{{ t('golden') }}</span
+          ><span class="chip-short" aria-hidden="true">×2</span>
+        </p>
       }
       @if (timed() && cloudTotal() && !round().mended) {
         <div
@@ -314,6 +328,15 @@
               <span class="sr-only">{{ t('pieceLabel') }}:</span>{{ chip.text }}
             </p>
           }
+          <div
+            class="cut-length"
+            [class.is-away]="locked()"
+            aria-hidden="true"
+            [style.left.px]="cutLength().left"
+            [style.width.px]="cutLength().width"
+            [style.top.px]="cutLength().top"
+            [style.height.px]="cutLength().height"
+          ></div>
           <app-bridge-cut
             class="cut"
             [class.is-guided]="nextTap() === 'cut'"

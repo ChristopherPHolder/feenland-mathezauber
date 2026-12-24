@@ -7,18 +7,25 @@
   [class.is-raining]="f.raining"
 >
   <defs>
-    <linearGradient id="bridge-sky" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient [attr.id]="'bridge-sky-' + uid" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#9fd8f5" />
       <stop offset="1" stop-color="#e3f5e6" />
     </linearGradient>
-    <linearGradient id="bridge-water" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient [attr.id]="'bridge-water-' + uid" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#6fc3de" />
       <stop offset="1" stop-color="#3f93bd" />
     </linearGradient>
   </defs>
 
   <!-- Sky, the far bank with its trees, and the pond. -->
-  <rect class="sky" x="0" y="0" [attr.width]="p.w" [attr.height]="p.h" />
+  <rect
+    class="sky"
+    x="0"
+    y="0"
+    [attr.width]="p.w"
+    [attr.height]="p.h"
+    [attr.fill]="'url(#bridge-sky-' + uid + ')'"
+  />
   @for (tree of trees; track tree.at) {
     <g [attr.transform]="'translate(' + tree.at * p.w + ' ' + p.shore + ')'">
       <g [attr.transform]="'scale(' + (p.treeSize * tree.size) / 40 + ')'">
@@ -38,6 +45,7 @@
     [attr.y]="p.water.top"
     [attr.width]="p.w"
     [attr.height]="p.water.height"
+    [attr.fill]="'url(#bridge-water-' + uid + ')'"
   />
   @for (ripple of p.ripples; track $index) {
     <path

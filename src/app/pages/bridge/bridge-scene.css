@@ -12,9 +12,6 @@ svg {
   overflow: hidden;
 }
 
-.sky {
-  fill: url(#bridge-sky);
-}
 .trunk {
   fill: #7a5230;
 }
@@ -26,9 +23,6 @@ svg {
 }
 .bank {
   fill: #7fc26b;
-}
-.water {
-  fill: url(#bridge-water);
 }
 .ripple {
   fill: none;
