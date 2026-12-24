@@ -73,6 +73,22 @@
   color: #fff;
   font-weight: 600;
 }
+.net-chip {
+  font-weight: 700;
+}
+.net-chip.is-off > * {
+  opacity: 0.45;
+}
+.net-chip svg {
+  width: 22px;
+  height: 22px;
+  fill: #fff3c4;
+  stroke: var(--gold-deep);
+  stroke-width: 2;
+}
+.net-chip strong {
+  color: var(--amber-ink);
+}
 .stardust strong {
   min-width: 2.6ch;
   color: var(--violet);
@@ -80,6 +96,18 @@
 }
 .stardust.is-empty strong {
   color: var(--muted);
+}
+.stardust.is-low {
+  box-shadow:
+    inset 0 0 0 2px #d8437f,
+    var(--shadow-rest);
+}
+.stardust.is-low strong,
+.stardust.is-low .stardust-label {
+  color: #a31d58;
+}
+.stardust.is-low .stardust-bar span {
+  background: linear-gradient(90deg, #ff9ad5, #d8437f);
 }
 .stardust-bar {
   width: clamp(40px, 9vw, 120px);
@@ -439,8 +467,9 @@
   .hud {
     flex-wrap: wrap;
   }
-  /* The word stays for screen readers; a star stands in for it on screen. */
-  .points span {
+  /* The words stay for screen readers; a star and a net stand in for them on screen. */
+  .points span,
+  .net-name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -452,6 +481,10 @@
     content: '★' / '';
     color: var(--gold-deep);
     font-size: 20px;
+  }
+  .hud > .net-chip {
+    gap: 3px;
+    padding-inline: 8px;
   }
   /* The count, points and help share the first row; a timed pace gives the stardust its own. */
   .comet-chip,
@@ -473,6 +506,9 @@
   .points.bump strong {
     animation: bump 0.5s ease-out;
   }
+  .stardust.is-low .stardust-bar span {
+    animation: flicker 0.9s ease-in-out infinite;
+  }
   .cue {
     animation: cue-in 0.25s ease-out;
   }
@@ -481,9 +517,16 @@
   }
 }
 :host-context(.calm-motion) .points.bump strong,
+:host-context(.calm-motion) .stardust.is-low .stardust-bar span,
 :host-context(.calm-motion) .cue,
 :host-context(.calm-motion) .try {
   animation: none;
+}
+/* About one soft dip a second, far below any flash limit. */
+@keyframes flicker {
+  50% {
+    opacity: 0.45;
+  }
 }
 @keyframes try-in {
   from {

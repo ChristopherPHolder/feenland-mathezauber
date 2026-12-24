@@ -34,6 +34,7 @@ import {
   createRound,
   encoreItem,
   fallSeconds,
+  hasSmallNet,
   FINALE_LENGTH,
   isMastered,
   landmarkHint,
@@ -122,8 +123,9 @@ const COMPLETE_DELAY = 2400;
 /** Keyboard steps along the bridge: 1/50 of it, or 1/10 with Shift. */
 const STEP = 1 / 50;
 const BIG_STEP = 1 / 10;
-/** The band hurries once a star has used this share of its stardust. */
-const FALL_HURRY = 0.75;
+/** The stardust runs low once a star has used this share of it, and is nearly gone at the next. */
+const LOW_DUST = 0.75;
+const LAST_DUST = 0.9;
 
 @Component({
   selector: 'app-star-catcher',
@@ -219,6 +221,19 @@ export class StarCatcher {
     () => this.started() && !this.finished() && this.round().phase === 'falling',
   );
   protected readonly finale = computed(() => this.item().finale);
+  /** This round is played with the small net: the level had three stars when it began. */
+  protected readonly sharp = linkedSignal<boolean>(() => {
+    this.stage();
+    return untracked(() => this.hasThreeStars());
+  });
+  /** Nova holds the small net for this try. */
+  protected readonly smallNet = computed(
+    () => this.item().kind === 'place' && hasSmallNet(this.sharp(), this.round().misses),
+  );
+  /** The stardust is nearly spent: the meter and the trail flicker. */
+  protected readonly low = computed(
+    () => this.timed() && this.round().fall >= LOW_DUST && this.stardustLeft() > 0,
+  );
   protected readonly comet = computed(() => this.round().streak >= COMET_STREAK);
   protected readonly stardustLeft = computed(() =>
     this.timed() ? stardust(this.round().fall) : 0,
@@ -352,6 +367,8 @@ export class StarCatcher {
       phase: round.phase,
       golden: round.golden,
       comet: this.comet(),
+      small: this.smallNet(),
+      low: this.low(),
       finale: item.finale,
       queued: item.finale ? round.items.length - round.index - 1 : 0,
       gain: round.gain,
@@ -432,8 +449,9 @@ export class StarCatcher {
   protected play() {
     clearTimeout(this.timer);
     this.stopFall();
+    this.sharp.set(this.hasThreeStars());
     this.round.set(this.fresh());
-    this.status.set(null);
+    this.status.set(this.sharp() ? { key: 'smallNetStart' } : null);
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.finished.set(false);
@@ -515,7 +533,14 @@ export class StarCatcher {
     const item = this.item();
     const round = this.round();
     if (!this.falling() || item.kind !== 'place') return;
-    const result = tryCatch(this.stage(), item.line, item.target, round.net, round.misses);
+    const result = tryCatch(
+      this.stage(),
+      item.line,
+      item.target,
+      round.net,
+      round.misses,
+      this.sharp(),
+    );
     if (result.caught) {
       this.caught({ golden: result.golden, closeness: result.closeness });
       return;
@@ -568,6 +593,7 @@ export class StarCatcher {
       comet: round.streak >= COMET_STREAK && firstTry,
       finale: item.finale,
       stardust: this.timed() ? stardust(round.fall) : 0,
+      small: this.smallNet(),
     });
     this.round.set({
       ...round,
@@ -695,6 +721,10 @@ export class StarCatcher {
   /* The fall                                                                                   */
   /* ---------------------------------------------------------------------------------------- */
 
+  private hasThreeStars() {
+    return this.p.progress().stars?.[this.levelId()] === 3;
+  }
+
   /** The star falls once the sky is in view, not behind its loader. */
   private startFall(fresh: boolean) {
     this.stopFall();
@@ -719,8 +749,10 @@ export class StarCatcher {
         this.stopFall();
         return;
       }
-      // The last of the stardust: the band hurries.
-      this.music.hurry(fall >= FALL_HURRY);
+      // The last of the stardust: the band hurries and the trail sputters, twice.
+      this.music.hurry(fall >= LOW_DUST);
+      for (const mark of [LOW_DUST, LAST_DUST])
+        if (fall >= mark && round.fall < mark) this.sounds.play('low');
       if (fall !== round.fall) this.round.set({ ...round, fall });
     };
     this.tick = setInterval(step, 250);

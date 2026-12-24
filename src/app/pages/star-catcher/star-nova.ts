@@ -39,6 +39,8 @@ export interface Nova {
   /** The glowing lantern inside the net. */
   readonly lantern: MeshStandardMaterial;
   readonly hoopMaterial: MeshStandardMaterial;
+  /** The hoop ring with its net, scaled round the hoop's centre: the small net is a small hoop. */
+  readonly net: Object3D;
   readonly light: PointLight;
   /** The centre of the net's hoop: where a caught star drops in. */
   readonly hoop: Object3D;
@@ -217,7 +219,6 @@ export function buildNova(): Nova {
   pole.position.set((poleBottom.x + poleTop.x) / 2, (poleBottom.y + poleTop.y) / 2 - 0.05, 0.04);
   const hoopRing = new Mesh(new TorusGeometry(HOOP_RADIUS, 0.024, 10, 36), hoopMaterial);
   hoopRing.rotation.x = Math.PI / 2;
-  hoopRing.position.set(0, HOOP_Y, 0.04);
   const netMaterial = new MeshStandardMaterial({
     color: '#f2f6ff',
     transparent: true,
@@ -234,7 +235,7 @@ export function buildNova(): Nova {
   const netGeometry = new ConeGeometry(HOOP_RADIUS * 0.96, 0.34, 14, 3, true);
   const net = new Mesh(netGeometry, netMaterial);
   net.rotation.x = Math.PI;
-  net.position.set(0, HOOP_Y - 0.17, 0.04);
+  net.position.set(0, -0.17, 0);
   const mesh = new Mesh(netGeometry, netLines);
   mesh.rotation.x = Math.PI;
   mesh.position.copy(net.position);
@@ -249,9 +250,12 @@ export function buildNova(): Nova {
   light.position.copy(glow.position);
   const hoop = new Object3D();
   hoop.position.set(0, HOOP_Y, 0.04);
-  body.add(pole, hoopRing, net, mesh, glow, light, hoop);
+  const netGroup = new Group();
+  netGroup.position.set(0, HOOP_Y, 0.04);
+  netGroup.add(hoopRing, net, mesh);
+  body.add(pole, netGroup, glow, light, hoop);
 
-  return { group, body, head, wings, arms, lantern, hoopMaterial, light, hoop };
+  return { group, body, head, wings, arms, lantern, hoopMaterial, net: netGroup, light, hoop };
 }
 
 export type GlowKind =
