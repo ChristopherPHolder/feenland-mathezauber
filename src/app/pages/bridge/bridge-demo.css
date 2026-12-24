@@ -1,7 +1,9 @@
 /* The film: a flat little river with the game's own rulers, laid out for 400 × 184 and scaled
    to the box it gets. Pictures change by state; all movement sits in the motion block below. */
+/* Without the stretch the film shrinks to a stamp inside the help dialog. */
 :host {
   display: grid;
+  justify-self: stretch;
   justify-items: center;
   gap: 6px;
   color: var(--ink);
