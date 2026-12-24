@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { worlds } from '../../../game-catalog';
+import { Kit } from '../../../shared/three/toy-kit';
+import { climateOf } from './climates';
+import { reach } from './island';
+import { islandGeometry } from './island-mesh';
+import { buildLandmark, LANDMARKS } from './landmarks';
+import { levelLayout } from './level-layout';
+import { worldIslands } from './world-layout';
+
+const games = worlds
+  .filter((world) => world.id !== 'school')
+  .flatMap((world) => world.chapters)
+  .map((chapter) => chapter.id);
+const places = [...games, 'book', 'dragons'];
+
+describe('the archipelago', () => {
+  it('gives every place an island of its own, clear of the others', () => {
+    const islands = worldIslands(places);
+    expect(islands).toHaveLength(places.length);
+    islands.forEach((a, index) =>
+      islands.slice(index + 1).forEach((b, offset) => {
+        const names = `${places[index]} and ${places[index + 1 + offset]}`;
+        const apart = Math.hypot((a.x - b.x) / (a.rx + b.rx), (a.z - b.z) / (a.rz + b.rz));
+        expect(apart, names).toBeGreaterThan(1.1);
+      }),
+    );
+  });
+
+  it('finds room for games nobody has placed yet', () => {
+    const [old, first, second] = worldIslands(['bakery', 'brand-new', 'newer-still']);
+    expect(first!.z).toBeGreaterThan(old!.z);
+    expect(second).not.toEqual(first);
+  });
+
+  it('has a landmark for every place, standing on its island', () => {
+    const kit = new Kit();
+    for (const id of places) {
+      expect(LANDMARKS, id).toContain(id);
+      expect(buildLandmark(kit, id).root.children.length, id).toBeGreaterThan(0);
+    }
+    // A game without one gets the signpost, never an empty island.
+    expect(buildLandmark(kit, 'brand-new').root.children.length).toBeGreaterThan(0);
+    kit.dispose();
+  });
+
+  it('builds sound island shapes', () => {
+    const [island] = worldIslands(['bakery']);
+    const geometry = islandGeometry(island!, climateOf('bakery'));
+    const positions = geometry.getAttribute('position').array;
+    expect([...positions].every(Number.isFinite)).toBe(true);
+    geometry.dispose();
+  });
+});
+
+describe('a level map', () => {
+  const chapters = worlds.filter((world) => world.id !== 'school').flatMap((w) => w.chapters);
+
+  it.each(chapters.map((chapter) => [chapter.id, chapter] as const))(
+    'lays out every level of %s on its topic’s island, easy to tap',
+    (id, chapter) => {
+      const counts = new Map<string, number>();
+      for (const level of chapter.levels) {
+        const topic = level.group ?? chapter.title;
+        counts.set(topic, (counts.get(topic) ?? 0) + 1);
+      }
+      const layout = levelLayout(id, [...counts.values()]);
+      expect(layout.stones.map((stones) => stones.length)).toEqual([...counts.values()]);
+      layout.stones.forEach((stones, topic) =>
+        stones.forEach(({ x, z }) =>
+          expect(reach(layout.topics[topic]!, x, z), `${id} topic ${topic}`).toBeLessThan(0.86),
+        ),
+      );
+      const all = layout.stones.flat();
+      all.forEach((a, index) =>
+        all
+          .slice(index + 1)
+          .forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2)),
+      );
+      // The path runs through every stone, in order.
+      const onPath = all.map((stone) => layout.path.indexOf(stone));
+      expect(onPath.every((at) => at > 0)).toBe(true);
+      expect([...onPath].sort((a, b) => a - b)).toEqual(onPath);
+    },
+  );
+});
