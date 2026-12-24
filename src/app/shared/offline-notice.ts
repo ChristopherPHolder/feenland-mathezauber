@@ -31,7 +31,8 @@ export const NOTE_MS = 8000;
   styles: `
     :host {
       position: fixed;
-      inset: auto 0 calc(16px + env(safe-area-inset-bottom));
+      /* Under the menu: the buttons to play lie at the bottom of most pages. */
+      inset: calc(84px + env(safe-area-inset-top)) 0 auto;
       z-index: 50;
       display: grid;
       justify-items: center;

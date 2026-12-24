@@ -2,6 +2,7 @@ import { ErrorHandler } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vite-plus/test';
+import { Offline, OFFLINE_ALLOWED } from './offline/offline';
 import { isMissingChunk, reloadFresh, StaleBuildErrorHandler } from './stale-build';
 
 function fakeDocument(href = 'https://feen.example/adventure/unicorn-race-1', onLine = true) {
@@ -58,6 +59,22 @@ describe('Stale build recovery', () => {
     const { document, location } = fakeDocument(undefined, false);
     expect(reloadFresh(document, 1_000)).toBe(false);
     expect(location.reload).not.toHaveBeenCalled();
+  });
+
+  it('says that the page is missing when loading it afresh is no way out', () => {
+    const { document, location } = fakeDocument(undefined, false);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
+        { provide: DOCUMENT, useValue: document },
+        { provide: OFFLINE_ALLOWED, useValue: false },
+      ],
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    TestBed.inject(ErrorHandler).handleError(Object.assign(new Error('NG0750'), { code: -750 }));
+    expect(location.reload).not.toHaveBeenCalled();
+    expect(TestBed.inject(Offline).missing()).toBe(true);
+    log.mockRestore();
   });
 
   it('reloads on a failed @defer load and logs every other error as before', () => {
