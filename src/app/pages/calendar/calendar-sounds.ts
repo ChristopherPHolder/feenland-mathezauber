@@ -67,11 +67,11 @@ const GAG_VOICES: readonly Voice[] = [
   // A pillow that snores.
   ({ synth, out }, at) => {
     synth.hiss(out, at, 0.34, 420, 0.1, 'bandpass', 1.4, 0.15);
-    synth.slide(out, at + 0.4, 0.36, 1100, 720, 0.03, 'sine');
+    synth.slide(out, at + 0.4, 0.36, 780, 520, 0.03, 'sine');
   },
   // A spider lets itself down on its thread, and bobs.
   ({ synth, out }, at) => {
-    synth.slide(out, at, 0.34, 1300, 520, 0.035, 'sine');
+    synth.slide(out, at, 0.34, 820, 390, 0.035, 'sine');
     synth.slide(out, at + 0.34, 0.12, 520, 780, 0.045, 'triangle');
     synth.slide(out, at + 0.48, 0.12, 780, 600, 0.04, 'triangle');
   },
@@ -163,7 +163,7 @@ const VOICES: Record<CalendarSound, Voice> = {
   snore: ({ synth, out }, at) => {
     for (const from of [0, 1.15]) {
       synth.hiss(out, at + from, 0.42, 420, 0.09, 'bandpass', 1.4, 0.2);
-      synth.slide(out, at + from + 0.5, 0.42, 1180, 760, 0.028, 'sine');
+      synth.slide(out, at + from + 0.5, 0.42, 800, 540, 0.028, 'sine');
     }
   },
   best: (s, at, key) => {
