@@ -102,6 +102,11 @@ export const EFFECT_PLAYERS: readonly Recorded[] = [
   'handclap',
 ];
 
+/** Ears are sharpest between 2 and 5 kHz: up there a sound needs far less to be heard. */
+const gentle = (frequency: number) => Math.min(1, (1200 / frequency) ** 0.9);
+/** Slides stay below this: above it they squeak. */
+const SLIDE_TOP = 1200;
+
 /** Pan positions -1 (left) … 1 (right). */
 type Pan = number;
 
@@ -489,7 +494,7 @@ export class Synth {
     source.stop(time + duration + 0.05);
   }
 
-  /** A pitched slide: boings, swoops, slide whistles and pops. */
+  /** A pitched slide: boings, swoops and pops. High ones come down an octave or two. */
   slide(
     out: AudioNode,
     time: number,
@@ -500,6 +505,9 @@ export class Synth {
     type: OscillatorType = 'sine',
     vibrato = 0,
   ) {
+    const octaves = Math.max(0, Math.ceil(Math.log2(Math.max(from, to) / SLIDE_TOP)));
+    from /= 2 ** octaves;
+    to /= 2 ** octaves;
     const oscillator = this.context.createOscillator();
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(from, time);
@@ -555,6 +563,7 @@ export class Synth {
     bendFrom = 1,
   ) {
     if (frequency > this.context.sampleRate / 2.2) return;
+    volume *= gentle(frequency);
     const oscillator = this.context.createOscillator();
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency * bendFrom, time);
