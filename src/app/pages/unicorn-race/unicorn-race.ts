@@ -88,6 +88,7 @@ import { stableText } from './stable/stable-messages';
 import { Cup, cupFor, Outfit, OUTFIT_CUP, outfits, RaceStore } from './race-store';
 import type { Course } from './race-world';
 import type { Horse } from './horse';
+import { RACE_MUSIC } from './race-music';
 type Phase = 'stable' | 'intro' | 'countdown' | 'racing' | 'finished';
 type Feedback =
   | { readonly kind: 'idle' }
@@ -435,7 +436,7 @@ export class UnicornRace {
       this.stopTimers();
       this.countdown.set(null);
       // The menus play the race tune calmly; the band joins in when the race starts.
-      untracked(() => this.music.play('race', 0));
+      untracked(() => this.music.play(RACE_MUSIC, 0));
     });
     effect(() => {
       if (this.phase() === 'finished')
@@ -600,7 +601,7 @@ export class UnicornRace {
     this.keepsakeLeft.set(null);
     this.stretchCalled = false;
     this.bandLevel = 1;
-    this.music.play('race', 1);
+    this.music.play(RACE_MUSIC, 1);
     this.phase.set('countdown');
     const steps = ['3', '2', '1', this.t('go')];
     steps.forEach((step, index) =>
@@ -830,7 +831,7 @@ export class UnicornRace {
   protected openStable() {
     this.stopTimers();
     this.countdown.set(null);
-    this.music.play('race', 0);
+    this.music.play(RACE_MUSIC, 0);
     this.phase.set('stable');
   }
   /** Back to the intro, with focus on the horse the child just made. */
@@ -842,7 +843,7 @@ export class UnicornRace {
   protected chooseRace() {
     this.stopTimers();
     this.countdown.set(null);
-    this.music.play('race', 0);
+    this.music.play(RACE_MUSIC, 0);
     this.phase.set('intro');
   }
   protected visibilityChanged() {
