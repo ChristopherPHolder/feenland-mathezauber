@@ -13,8 +13,8 @@ import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
         <ellipse cx="27" cy="10" rx="2" ry="6" [attr.fill]="look().dark" opacity="0.6" />
       }
       @case ('round') {
-        <circle cx="9" cy="12" r="6" [attr.fill]="look().fur" />
-        <circle cx="31" cy="12" r="6" [attr.fill]="look().fur" />
+        <circle cx="9" cy="12" r="6" [attr.fill]="earColour()" />
+        <circle cx="31" cy="12" r="6" [attr.fill]="earColour()" />
         <circle cx="9" cy="12" r="3" [attr.fill]="look().dark" opacity="0.7" />
         <circle cx="31" cy="12" r="3" [attr.fill]="look().dark" opacity="0.7" />
       }
@@ -49,6 +49,15 @@ import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
         fill="none"
       />
     }
+    @if (kind() === 'raccoon') {
+      <path
+        d="M7.5 19q12.5 -5 25 0l-1.5 5.500q-6 2.5-9.5 -1.500h-3q-3.5 4-9.5 1.500z"
+        [attr.fill]="look().dark"
+      />
+    } @else if (kind() === 'panda') {
+      <ellipse cx="13.5" cy="20.5" rx="4.3" ry="5" [attr.fill]="look().dark" />
+      <ellipse cx="26.5" cy="20.5" rx="4.3" ry="5" [attr.fill]="look().dark" />
+    }
     @if (kind() === 'lamb') {
       <circle cx="13" cy="12" r="5" fill="#fffdf8" />
       <circle cx="20" cy="10" r="5" fill="#fffdf8" />
@@ -73,6 +82,11 @@ import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
       <circle cx="26" cy="20" r="5" fill="#fff6e0" />
       <circle cx="14" cy="20" r="2.4" fill="#1e140d" />
       <circle cx="26" cy="20" r="2.4" fill="#1e140d" />
+    } @else if (kind() === 'raccoon' || kind() === 'panda') {
+      <circle cx="14.5" cy="20" r="2.6" fill="#fff" />
+      <circle cx="25.5" cy="20" r="2.6" fill="#fff" />
+      <circle cx="14.8" cy="20.2" r="1.7" fill="#1e140d" />
+      <circle cx="25.2" cy="20.2" r="1.7" fill="#1e140d" />
     } @else {
       <circle cx="14.5" cy="20" r="2.2" fill="#1e140d" />
       <circle cx="25.5" cy="20" r="2.2" fill="#1e140d" />
@@ -100,4 +114,8 @@ import { FRIEND_LOOKS, FriendKind } from './picnic-friends';
 export class PicnicFace {
   readonly kind = input.required<FriendKind>();
   protected readonly look = computed(() => FRIEND_LOOKS[this.kind()]);
+  /** A panda's round ears are black outside too. */
+  protected readonly earColour = computed(() =>
+    this.kind() === 'panda' ? this.look().dark : this.look().fur,
+  );
 }

@@ -7,6 +7,7 @@ import {
   dealChoices,
   echo,
   nameChoices,
+  MEASURES,
   NEAR_PAIRS,
   parsePicnicPace,
   picnicExample,
@@ -22,6 +23,7 @@ import {
   sharePoints,
   Task,
 } from './picnic-levels';
+import { measureChoices } from './picnic-parts';
 
 /** A seeded random so every round in the tests is a different one, and repeatable. */
 function seeded(seed: number) {
@@ -36,8 +38,32 @@ function check(task: Task) {
   switch (task.kind) {
     case 'cut':
       expect(task.parts).toBeGreaterThanOrEqual(2);
-      expect(12 % task.parts).toBe(0);
+      expect((task.ticks ?? 12) % task.parts).toBe(0);
+      // Every given cut is one of the fair ones, so they never have to go.
+      for (const mark of task.preset) expect(mark % ((task.ticks ?? 12) / task.parts)).toBe(0);
+      expect(task.preset.length).toBeLessThan(task.parts);
       break;
+    case 'parts': {
+      const { first, second, share } = task;
+      expect(first.d).toBe(share.d);
+      expect(share.n).toBe(second ? first.n + second.n : share.d - first.n);
+      expect(second?.d ?? share.d).toBe(share.d);
+      expect(share.n).toBeGreaterThan(0);
+      expect(share.n).toBeLessThanOrEqual(share.d);
+      expect(task.choices).toHaveLength(4);
+      expect(task.choices.filter((f) => equivalent(f, share))).toEqual([share]);
+      expect(new Set(task.choices.map((f) => `${f.n}/${f.d}`)).size).toBe(4);
+      break;
+    }
+    case 'measure': {
+      const { total } = MEASURES[task.unit];
+      const answer = (total * task.share.n) / task.share.d;
+      expect(Number.isInteger(answer)).toBe(true);
+      expect(task.choices.filter((n) => n === answer)).toHaveLength(1);
+      expect(new Set(task.choices).size).toBe(4);
+      expect(task.choices.every((n) => Number.isInteger(n) && n > 0 && n < total)).toBe(true);
+      break;
+    }
     case 'fair':
       expect(task.sizes.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
       break;
@@ -71,15 +97,25 @@ function check(task: Task) {
 }
 
 describe('picnic levels', () => {
-  it('has twelve levels in four topics and a master level', () => {
+  it('has seventeen levels in five topics, the master level last', () => {
     expect(picnicLevels.map((level) => level.id)).toEqual(
-      Array.from({ length: 12 }, (_, index) => `picnic-${index + 1}`),
+      [1, 2, 3, 13, 4, 5, 6, 7, 8, 14, 15, 16, 9, 10, 11, 17, 12].map((n) => `picnic-${n}`),
     );
     expect(new Set(picnicStages.map((stage) => stage.group))).toEqual(
-      new Set(['picnicHalves', 'picnicName', 'picnicMore', 'picnicGroups', 'picnicMaster']),
+      new Set([
+        'picnicHalves',
+        'picnicName',
+        'picnicMore',
+        'picnicTogether',
+        'picnicGroups',
+        'picnicMaster',
+      ]),
     );
     expect(picnicStage('picnic-12')?.masteryStars).toBe(3);
-    expect(picnicStage('picnic-13')).toBeUndefined();
+    expect(picnicStage('picnic-18')).toBeUndefined();
+    // A topic is one block of cards on the hub.
+    const groups = picnicStages.map((stage) => stage.group);
+    expect(groups.filter((group, i) => group !== groups[i - 1])).toHaveLength(6);
     expect(picnicStage('bakery-1')).toBeUndefined();
   });
 
@@ -213,6 +249,55 @@ describe('picnic levels', () => {
     expect(revisit(tasks, SHARES, [], seeded(1)).at).toBeNull();
     expect(revisit(tasks, 1, [3], seeded(1)).at).toBe(2);
     expect(revisit(tasks, 3, [5, 4], seeded(1)).at).toBeNull();
+  });
+
+  it('cuts eighths on a pie with sixteen marks, from quarters, halves and nothing', () => {
+    const cuts = createRound(picnicStage('picnic-13')!, seeded(6)).filter(
+      (task) => task.kind === 'cut',
+    );
+    expect(cuts.map((task) => task.ticks)).toEqual([16, 16, 16, 16]);
+    expect(cuts.map((task) => task.preset)).toEqual([[0, 4, 8, 12], [0, 8], [], []]);
+    expect(cuts.every((task) => task.food === 'pie' || task.food === 'cake')).toBe(true);
+    // A second helping never puts sixteen marks along a bar.
+    for (const cut of cuts) expect(echo(cut, seeded(2))).toMatchObject({ food: 'pie', ticks: 16 });
+  });
+
+  it('compares pieces of the same size and the same number of pieces, never the same amount', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const round = createRound(picnicStage('picnic-14')!, seeded(seed));
+      const same = { size: 0, count: 0 };
+      for (const task of round) {
+        if (task.kind !== 'compare') throw new Error('a comparison');
+        expect(bigger(task)).not.toBe('same');
+        if (task.left.d === task.right.d) same.size++;
+        else {
+          expect(task.left.n).toBe(task.right.n);
+          expect(task.left.n).toBeGreaterThan(1);
+          same.count++;
+        }
+        const again = echo(task, seeded(seed + 7));
+        if (again.kind !== 'compare') throw new Error('a comparison');
+        expect(again.left.d === again.right.d).toBe(task.left.d === task.right.d);
+      }
+      expect(same).toEqual({ size: 4, count: 3 });
+    }
+  });
+
+  it('never leaves as much as was eaten, and offers adding the bottom numbers as a slip', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const rests = createRound(picnicStage('picnic-15')!, seeded(seed));
+      for (const task of rests)
+        if (task.kind === 'parts') expect(equivalent(task.first, task.share)).toBe(false);
+      for (const task of createRound(picnicStage('picnic-16')!, seeded(seed)))
+        if (task.kind === 'parts')
+          expect(task.choices).toContainEqual({ n: task.share.n, d: task.share.d * 2 });
+    }
+  });
+
+  it('offers the hour read as a hundred minutes', () => {
+    for (let seed = 1; seed < 20; seed++) {
+      expect(measureChoices(seeded(seed), 'hour', { n: 1, d: 4 })).toContain(25);
+    }
   });
 
   it('words the hub example in the child’s language', () => {

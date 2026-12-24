@@ -5,9 +5,8 @@ import {
   fractionOfSet,
   pieceSizes,
   sameFraction,
-  TICKS,
 } from './fractions';
-import { bigger, roundFood, Task } from './picnic-levels';
+import { bigger, cutTicks, MEASURES, roundFood, type MeasureTask, Task } from './picnic-levels';
 
 /**
  * Help after a slip. It names what to look at, never the answer: no cut positions, no counts
@@ -41,6 +40,21 @@ export type Help =
   | { readonly key: 'helpMoreFriends' }
   /** Comparing amounts: look at how much has jam, not how many pieces. */
   | { readonly key: 'helpHowMuch' }
+  /** The same bottom numbers (same-size pieces), or the same top numbers (as many pieces). */
+  | { readonly key: 'helpSameSize' }
+  | { readonly key: 'helpSameCount' }
+  /** What is left, seen or worked out. */
+  | { readonly key: 'helpRest' }
+  | { readonly key: 'helpRestCovered' }
+  /** Two friends' pieces together: the size stays, the number of pieces grows. */
+  | { readonly key: 'helpJoinSize' }
+  | { readonly key: 'helpJoinCount' }
+  /** A litre, an hour, a metre: how big the whole is and into how many parts it goes. */
+  | { readonly key: 'helpLitre' }
+  | { readonly key: 'helpHour' }
+  | { readonly key: 'helpMetre' }
+  /** One part found, but the share is several. */
+  | { readonly key: 'helpMoreParts' }
   /** Sharing a group: count the berries on one plate, or on the friends' plates. */
   | { readonly key: 'helpOnePlate' }
   | { readonly key: 'helpSomePlates' };
@@ -82,14 +96,14 @@ export function startTask(task: Task): TaskState {
 export function cutSizes(state: TaskState): number[] {
   const task = state.task;
   if (task.kind !== 'cut') return [];
-  return pieceSizes(roundFood(task.food) ? 'round' : 'strip', state.cuts);
+  return pieceSizes(roundFood(task.food) ? 'round' : 'strip', state.cuts, cutTicks(task));
 }
 
 /** The marks a child may cut at: round foods keep their top cut, given cuts stay. */
 export function cutMarks(state: TaskState): number[] {
   const task = state.task;
   if (task.kind !== 'cut') return [];
-  return Array.from({ length: TICKS - 1 }, (_, index) => index + 1).filter(
+  return Array.from({ length: cutTicks(task) - 1 }, (_, index) => index + 1).filter(
     (mark) => !task.preset.includes(mark),
   );
 }
@@ -98,7 +112,7 @@ export function cutMarks(state: TaskState): number[] {
 export function toggleCut(state: TaskState, mark: number): TaskState {
   const task = state.task;
   if (task.kind !== 'cut' || state.phase !== 'work') return state;
-  if (task.preset.includes(mark) || mark <= 0 || mark >= TICKS) return state;
+  if (task.preset.includes(mark) || mark <= 0 || mark >= cutTicks(task)) return state;
   const cuts = state.cuts.includes(mark)
     ? state.cuts.filter((cut) => cut !== mark)
     : [...state.cuts, mark].sort((a, b) => a - b);
@@ -133,7 +147,7 @@ export function share(state: TaskState): Step {
       state: slip(state),
       help: {
         key: 'helpSame',
-        pieces: [small / TICKS, big / TICKS],
+        pieces: [small / cutTicks(task), big / cutTicks(task)],
         at: [sizes.indexOf(small), sizes.indexOf(big)],
       },
     };
@@ -195,10 +209,52 @@ export function answerCompare(state: TaskState, side: Side): Step {
   if (task.kind !== 'compare' || state.phase !== 'work') return { right: false, state };
   if (side === bigger(task)) return { right: true, state: done(state) };
   const units = task.left.n === 1 && task.right.n === 1;
+  const key: Help['key'] = units
+    ? 'helpMoreFriends'
+    : task.left.d === task.right.d
+      ? 'helpSameSize'
+      : task.left.n === task.right.n
+        ? 'helpSameCount'
+        : 'helpHowMuch';
+  return { right: false, state: slip(state, side), help: { key } as Help };
+}
+
+/** What is left of a whole, or what two friends have together. */
+export function answerParts(state: TaskState, answer: Fraction): Step {
+  const task = state.task;
+  if (task.kind !== 'parts' || state.phase !== 'work') return { right: false, state };
+  if (sameFraction(answer, task.share)) return { right: true, state: done(state) };
+  const sameSize = answer.d === task.share.d;
+  const key: Help['key'] =
+    task.op === 'join'
+      ? sameSize
+        ? 'helpJoinCount'
+        : 'helpJoinSize'
+      : !sameSize
+        ? 'helpBottom'
+        : task.covered
+          ? 'helpRestCovered'
+          : 'helpRest';
+  return { right: false, state: slip(state, fractionKey(answer)), help: { key } as Help };
+}
+
+const MEASURE_HELP = { litre: 'helpLitre', hour: 'helpHour', metre: 'helpMetre' } as const;
+
+/** The answer of a measure task, in its smaller unit. */
+export function measureAnswer(task: MeasureTask): number {
+  return (MEASURES[task.unit].total / task.share.d) * task.share.n;
+}
+
+/** "¾ of an hour is … minutes". */
+export function answerMeasure(state: TaskState, value: number): Step {
+  const task = state.task;
+  if (task.kind !== 'measure' || state.phase !== 'work') return { right: false, state };
+  if (value === measureAnswer(task)) return { right: true, state: done(state) };
+  const onePart = value === MEASURES[task.unit].total / task.share.d;
   return {
     right: false,
-    state: slip(state, side),
-    help: { key: units ? 'helpMoreFriends' : 'helpHowMuch' },
+    state: slip(state, String(value)),
+    help: { key: onePart ? 'helpMoreParts' : MEASURE_HELP[task.unit] },
   };
 }
 

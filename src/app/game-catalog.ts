@@ -37,7 +37,7 @@ import { starLevels } from './pages/star-catcher/star-stages';
 import { fireworkCatalogLevels } from './pages/fireworks/firework-stages';
 import { gondolaLevels } from './pages/gondola/gondola-levels';
 import { meadowLevels } from './pages/meadow/meadow-levels';
-import { picnicLevels } from './pages/picnic/picnic-levels';
+import { picnicLevels } from './pages/picnic/picnic-stages';
 import { glassLevels } from './pages/glass/glass-levels';
 import { scalesLevels } from './pages/scales/scales-levels';
 import { duelLevels } from './pages/dragon-duel/duel-levels';

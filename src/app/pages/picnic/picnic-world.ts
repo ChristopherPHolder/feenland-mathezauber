@@ -25,7 +25,8 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { AntLine } from './picnic-ants';
 import { ball, Critter, paint } from './picnic-critters';
 import type { FoodOnBlanket, PicnicFrame } from './picnic-frame';
-import type { FriendKind } from './picnic-friends';
+import { FRIENDS, type FriendKind } from './picnic-friends';
+import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';
 import { SEAT_OVAL, seatsRound } from './picnic-seats';
 
 const FOV = 38;
@@ -124,6 +125,9 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly foods = new Group();
   private pieces: Piece[] = [];
   private readonly covers = new Group();
+  /** The lemonade jug or the picnic clock, on a measure share. */
+  private measure: MeasureModel | null = null;
+  private measureKey = '';
   private readonly guests = new Group();
   private critters: Critter[] = [];
   private readonly plates = new Group();
@@ -148,6 +152,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly heartGeometry: ExtrudeGeometry;
   private readonly heartMaterial: MeshStandardMaterial;
   private servedAt = -10;
+  private measureAt = -10;
   private munchAt = -10;
   private frownAt = -10;
   private readonly rights = new EventCounter();
@@ -160,6 +165,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   // Materials for the food, shared by every piece.
   private readonly crust = paint('#d99a4e', { roughness: 0.75 });
   private readonly filling = paint('#f4c77d', { roughness: 0.7 });
+  private readonly cream = paint('#8f7fe0', { roughness: 0.4 });
   private readonly jam = paint('#e2526e', { roughness: 0.35 });
   private readonly sponge = paint('#fff1d6', { roughness: 0.8 });
   private readonly frosting = paint('#fbd3e2', { roughness: 0.5 });
@@ -301,6 +307,11 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     if (foodKey !== this.foodKey) {
       this.foodKey = foodKey;
       this.buildFoods(frame.foods);
+    }
+    const measureKey = JSON.stringify(frame.measure) + frame.share;
+    if (measureKey !== this.measureKey) {
+      this.measureKey = measureKey;
+      this.buildMeasure(frame.measure);
     }
     if (frame.served && this.servedAt < 0) this.servedAt = this.elapsed;
     if (frame.crumbGone && this.crumbAt < 0) this.crumbAt = this.elapsed;
@@ -467,12 +478,29 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.clear(this.joined, true);
     this.joinedCritters = kinds.map((kind, index) => {
       const critter = new Critter(kind, index + 20);
-      const x = BACK.x - (BACK.width - 1) / 2 + ((BACK.width - 1) * (index + 0.5)) / 12;
-      critter.root.position.set(x, 0, BACK.z);
+      // Two rows, the back one between the friends in front, so all of them can be seen.
+      const x = BACK.x - (BACK.width - 1) / 2 + ((BACK.width - 1) * (index + 0.5)) / FRIENDS.length;
+      critter.root.position.set(x, 0, BACK.z + (index % 2 ? -0.42 : 0.3));
       critter.root.scale.setScalar(0.62);
       this.joined.add(critter.root);
       return critter;
     });
+  }
+
+  private buildMeasure(measure: PicnicFrame['measure']) {
+    if (this.measure) {
+      this.scene.remove(this.measure.root);
+      disposeTree(this.measure.root);
+    }
+    this.measure = measure
+      ? measure.unit === 'litre'
+        ? buildJug(measure.share)
+        : buildClock(measure.share)
+      : null;
+    if (!this.measure) return;
+    this.measure.root.position.set(0, 0.02, FOOD_Z);
+    this.scene.add(this.measure.root);
+    this.measureAt = this.elapsed;
   }
 
   private buildFoods(foods: readonly FoodOnBlanket[]) {
@@ -554,13 +582,21 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
         },
       );
       geometry.rotateX(-Math.PI / 2);
-      const top: Material = food.shaded[index] ? this.jam : cake ? this.frosting : this.filling;
+      const top: Material = food.shaded[index]
+        ? this.jam
+        : food.second?.[index]
+          ? this.cream
+          : cake
+            ? this.frosting
+            : this.filling;
       const side: Material = cake ? this.sponge : this.crust;
       const mesh = new Mesh(geometry, [top, side]);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       const group = new Group();
       group.add(mesh);
+      // Eaten: its place on the blanket stays empty.
+      group.visible = !food.gone?.[index];
       if (cake && !cut)
         for (const [x, z] of [
           [0, -0.4],
@@ -594,7 +630,14 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     return food.sizes.map((size, index) => {
       const width = (usable * size) / total;
       const jam = food.shaded[index];
-      const top = ribbon ? (jam ? this.ribbonJam : this.ribbon) : jam ? this.jam : this.honey;
+      const plain = ribbon ? this.ribbon : this.honey;
+      const top = jam
+        ? ribbon
+          ? this.ribbonJam
+          : this.jam
+        : food.second?.[index]
+          ? this.cream
+          : plain;
       const side = ribbon ? top : this.honeySide;
       const mesh = new Mesh(new BoxGeometry(width, height, depth), [
         side,
@@ -608,6 +651,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       mesh.receiveShadow = true;
       const home = new Vector3(x + width / 2, 0.05 + height / 2, centre.z);
       mesh.position.copy(home);
+      mesh.visible = !food.gone?.[index];
       x += width + gap;
       return { mesh, home, middle: new Vector3(), plate: null, turn: 0 };
     });
@@ -763,6 +807,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       piece.mesh.rotation.z =
         frown < 0.8 && !calm ? Math.sin(frown * 30 + index) * 0.06 * (1 - frown / 0.8) : 0;
     });
+    // The jug fills and the clock's hour runs when a share starts.
+    this.measure?.fill(calm ? 1 : smooth((t - this.measureAt) / 1.1));
     // Friends.
     const mood = {
       calm,
@@ -817,7 +863,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.crumbBites = bites;
     let count = 0;
     this.pieces.forEach((piece, plate) => {
-      if (!piece.plate) return;
+      if (!piece.plate || !piece.mesh.visible) return;
       for (let i = 0; i < bites * CRUMBS_PER_BITE && count < MAX_CRUMBS; i++, count++) {
         const angle = plate * 1.9 + i * 2.39996;
         const radius = 0.16 + ((i * 7 + plate * 3) % 5) * 0.035;

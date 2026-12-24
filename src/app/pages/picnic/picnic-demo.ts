@@ -3,12 +3,13 @@ import { FilmCaption, StackedFraction } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
-import { equalSizes, Fraction, pieceSizes, TICKS } from './fractions';
+import { equalSizes, frac, Fraction, pieceSizes, TICKS } from './fractions';
 import { PicnicDeal } from './picnic-deal';
 import { PicnicFace } from './picnic-face';
 import { PicnicFood } from './picnic-food';
+import { PicnicMeasure } from './picnic-measure';
 import { FRIENDS } from './picnic-friends';
-import { Food, roundFood } from './picnic-levels';
+import { Food, Measure, MEASURES, roundFood } from './picnic-levels';
 import { fractionWords, picnicText, PicnicMessageKey } from './picnic-messages';
 
 /** What the film shows: the made-up example, never the share on screen. */
@@ -30,6 +31,21 @@ export type DemoCard =
       readonly kind: 'deal';
       readonly total: number;
       readonly plates: number;
+      readonly others: readonly number[];
+    }
+  /** What is left (`second` null) or two friends' pieces together. */
+  | {
+      readonly kind: 'parts';
+      readonly food: Food;
+      readonly first: Fraction;
+      readonly second: Fraction | null;
+      readonly share: Fraction;
+    }
+  | {
+      readonly kind: 'measure';
+      readonly unit: Measure;
+      readonly share: Fraction;
+      readonly answer: number;
       readonly others: readonly number[];
     };
 
@@ -66,6 +82,14 @@ export function demoSteps(card: DemoCard): readonly Step[] {
         { caption: 'demoTapFraction', ms: 1500 },
         yum,
       ];
+    case 'parts':
+      return [
+        { caption: card.second ? 'demoJoin' : 'demoRest', ms: 2400 },
+        { caption: 'demoTapFraction', ms: 1600 },
+        yum,
+      ];
+    case 'measure':
+      return [{ caption: 'demoMeasure', ms: 2200 }, { caption: 'demoTapNumber', ms: 1600 }, yum];
   }
 }
 
@@ -77,7 +101,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
  */
 @Component({
   selector: 'app-picnic-demo',
-  imports: [FilmCaption, PicnicFood, PicnicFace, PicnicDeal, StackedFraction],
+  imports: [FilmCaption, PicnicFood, PicnicFace, PicnicDeal, PicnicMeasure, StackedFraction],
   template: `
     <div class="film" [attr.data-kind]="card().kind" aria-hidden="true">
       @switch (card().kind) {
@@ -116,6 +140,56 @@ export function demoSteps(card: DemoCard): readonly Step[] {
             }
           </div>
         }
+        @case ('parts') {
+          <div class="row">
+            @if (partsSecond().length) {
+              <app-picnic-face [kind]="friends()[0]" />
+            }
+            <app-picnic-food
+              class="food small"
+              [food]="food()"
+              [sizes]="partsSizes()"
+              [shaded]="partsFirst()"
+              [second]="partsSecond()"
+              [gone]="partsGone()"
+            />
+            @if (partsSecond().length) {
+              <app-picnic-face [kind]="friends()[1]" />
+            }
+          </div>
+          <div class="chips">
+            @for (option of nameOptions(); track $index) {
+              <span class="chip" [class.lit]="tapped() && $index === 0"
+                ><ui-fraction [numerator]="option.n" [denominator]="option.d" label=""
+              /></span>
+            }
+          </div>
+        }
+        @case ('measure') {
+          @if (measure(); as measure) {
+            <div class="row">
+              <ui-fraction
+                class="big"
+                [numerator]="measure.share.n"
+                [denominator]="measure.share.d"
+                label=""
+              />
+              <app-picnic-measure
+                class="food"
+                [class.strip]="measure.unit === 'metre'"
+                [unit]="measure.unit"
+                [share]="measure.share"
+              />
+            </div>
+            <div class="chips">
+              @for (option of measure.options; track option) {
+                <span class="chip" [class.lit]="tapped() && option === measure.answer"
+                  >{{ option }} {{ measure.sign }}</span
+                >
+              }
+            </div>
+          }
+        }
         @case ('compare') {
           <div class="blankets">
             @for (side of sides(); track $index) {
@@ -131,7 +205,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
                   [sizes]="side.sizes"
                   [shaded]="side.jam"
                 />
-                <ui-fraction [numerator]="1" [denominator]="side.d" label="" />
+                <ui-fraction [numerator]="side.n" [denominator]="side.d" label="" />
               </div>
             }
           </div>
@@ -227,16 +301,24 @@ export class PicnicDemo {
   protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
   protected readonly yum = computed(() => this.caption() === 'demoYum');
   protected readonly tapped = computed(
-    () => this.yum() || this.caption() === 'demoTapFraction' || this.caption() === 'demoTapBigger',
+    () =>
+      this.yum() || ['demoTapFraction', 'demoTapBigger', 'demoTapNumber'].includes(this.caption()),
   );
   protected readonly food = computed<Food>(() => {
     const card = this.card();
-    return card.kind === 'deal' ? 'pie' : card.food;
+    return card.kind === 'deal' || card.kind === 'measure' ? 'pie' : card.food;
   });
   protected readonly round = computed(() => roundFood(this.food()));
   protected readonly friends = computed(() => {
     const card = this.card();
-    const count = card.kind === 'cut' ? card.parts : card.kind === 'deal' ? card.plates : 1;
+    const count =
+      card.kind === 'cut'
+        ? card.parts
+        : card.kind === 'deal'
+          ? card.plates
+          : card.kind === 'parts'
+            ? 2
+            : 1;
     return FRIENDS.slice(4, 4 + count);
   });
 
@@ -266,7 +348,33 @@ export class PicnicDemo {
   });
   protected readonly nameOptions = computed(() => {
     const card = this.card();
+    if (card.kind === 'parts') return [card.share, card.first, frac(1, 2)];
     return card.kind === 'name' ? [card.share, ...card.others] : [];
+  });
+
+  // ---- What is left, and pieces together
+  private readonly parts = computed(() => {
+    const card = this.card();
+    return card.kind === 'parts' ? card : null;
+  });
+  protected readonly partsSizes = computed(() => equalSizes(this.parts()?.share.d ?? 1));
+  private readonly partsMine = computed(() =>
+    this.partsSizes().map((_, i) => i < (this.parts()?.first.n ?? 0)),
+  );
+  protected readonly partsFirst = computed(() => (this.parts()?.second ? this.partsMine() : []));
+  protected readonly partsGone = computed(() => (this.parts()?.second ? [] : this.partsMine()));
+  protected readonly partsSecond = computed(() => {
+    const { first, second } = this.parts() ?? {};
+    if (!first || !second) return [];
+    return this.partsSizes().map((_, i) => i >= first.n && i < first.n + second.n);
+  });
+
+  // ---- A litre, an hour, a metre
+  protected readonly measure = computed(() => {
+    const card = this.card();
+    if (card.kind !== 'measure') return null;
+    const options = [card.answer, ...card.others].sort((a, b) => a - b);
+    return { ...card, options, sign: MEASURES[card.unit].sign };
   });
 
   // ---- Comparing
@@ -274,10 +382,11 @@ export class PicnicDemo {
     const card = this.card();
     if (card.kind !== 'compare') return [];
     return [card.left, card.right].map((f) => ({
+      n: f.n,
       d: f.d,
       sizes: equalSizes(f.d),
       jam: equalSizes(f.d).map((_, i) => i < f.n),
-      friends: FRIENDS.slice(0, f.d),
+      friends: f.n === 1 && card.left.d !== card.right.d ? FRIENDS.slice(0, f.d) : [],
       big: f.n / f.d >= Math.max(card.left.n / card.left.d, card.right.n / card.right.d),
     }));
   });
@@ -336,6 +445,11 @@ export class PicnicDemo {
       if (caption === 'demoCount') return { x: 30, y: 52 };
       if (caption === 'demoDeal' && this.step() > 0) return { x: 46, y: 6 };
       return null;
+    }
+    if (card.kind === 'parts') return caption === 'demoTapFraction' ? { x: 50 - 22, y: 80 } : null;
+    if (card.kind === 'measure') {
+      const at = this.measure()?.options.indexOf(card.answer) ?? 0;
+      return caption === 'demoTapNumber' ? { x: 50 + (at - 1) * 26, y: 80 } : null;
     }
     if (caption === 'demoTapBigger') {
       const left = this.sides()[0]?.big;

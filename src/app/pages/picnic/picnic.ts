@@ -38,22 +38,25 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { piecePaths, foodBox } from './food-geometry';
-import { equalSizes, frac, Fraction, fractionOfSet, TICKS } from './fractions';
+import { equalSizes, frac, Fraction, fractionOfSet } from './fractions';
 import { PicnicCutter } from './picnic-cutter';
 import { PicnicDeal } from './picnic-deal';
 import { DemoCard, PicnicDemo } from './picnic-demo';
 import { PicnicFace } from './picnic-face';
 import { PicnicFood } from './picnic-food';
+import { PicnicMeasure } from './picnic-measure';
 import { FoodOnBlanket, PicnicFrame } from './picnic-frame';
 import { FRIENDS, FriendKind, guestsFor } from './picnic-friends';
 import {
   antSeconds,
   bigger,
   createRound,
+  cutTicks,
   Drawing,
   Food,
   GOLDEN_STREAK,
   isMastered,
+  MEASURES,
   revisit,
   parsePicnicPace,
   PICNIC_PACES,
@@ -66,6 +69,8 @@ import {
   roundStars,
   SHARES,
   sharePoints,
+  type MeasureTask,
+  type PartsTask,
   Task,
   taskFriends,
   TOTAL_STAGES,
@@ -78,7 +83,9 @@ import {
   answerCompare,
   answerDeal,
   answerFair,
+  answerMeasure,
   answerName,
+  answerParts,
   answerPick,
   basketLeft,
   canDeal,
@@ -87,6 +94,7 @@ import {
   deal,
   fractionKey,
   Help,
+  measureAnswer,
   share,
   Side,
   startTask,
@@ -107,7 +115,8 @@ type Fractions = Partial<Record<'f' | 'g', Fraction>>;
 /** A line of text with stacked fractions in it. */
 export type Segment =
   | { readonly text: string }
-  | { readonly fraction: Fraction; readonly words: string };
+  /** `after` is the full stop or comma that must stay on the fraction's line. */
+  | { readonly fraction: Fraction; readonly words: string; readonly after: string };
 type RewardKind = 'yum' | 'first' | 'golden' | 'cake';
 
 interface Counters {
@@ -170,12 +179,12 @@ export function segments(
     name === 'f' || name === 'g' ? match : name in values ? String(values[name]) : match,
   );
   return filled
-    .split(/(\{[fg]\})/)
+    .split(/(\{[fg]\}[.,!?]*)/)
     .filter((part) => part !== '')
     .map((part) => {
-      const name = /^\{([fg])\}$/.exec(part)?.[1] as 'f' | 'g' | undefined;
-      const fraction = name ? fractions[name] : undefined;
-      return fraction ? { fraction, words: words(fraction) } : { text: part };
+      const [, name, after = ''] = /^\{([fg])\}(.*)$/.exec(part) ?? [];
+      const fraction = name === 'f' || name === 'g' ? fractions[name] : undefined;
+      return fraction ? { fraction, words: words(fraction), after } : { text: part };
     });
 }
 
@@ -200,6 +209,7 @@ export function segments(
     PicnicDemo,
     PicnicFace,
     PicnicFood,
+    PicnicMeasure,
     PaceChooser,
     PlayBar,
   ],
@@ -271,6 +281,7 @@ export class Picnic {
   protected readonly state = computed(() => this.round().state);
   protected readonly task = computed(() => this.state().task);
   protected readonly phase = computed(() => this.state().phase);
+  private readonly served = computed(() => this.phase() === 'done');
   protected readonly cake = computed(() => this.round().index === ROUND_LENGTH - 1);
   protected readonly secondHelping = computed(() =>
     this.round().echoes.includes(this.round().index),
@@ -291,6 +302,8 @@ export class Picnic {
   /** The friend a naming share is about: the first at the blanket. */
   protected readonly hero = computed(() => this.guests()[0]);
   protected readonly heroName = computed(() => this.t(this.hero()));
+  /** The friend who puts pieces to the hero's. */
+  protected readonly otherName = computed(() => this.t(this.guests()[1] ?? this.hero()));
   protected readonly stars = computed(() => roundStars(this.round().firstTries));
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
@@ -325,7 +338,19 @@ export class Picnic {
         };
       }
       case 'compare':
+        if (task.left.n > 1 && !task.same)
+          return { kind: 'compare', food: 'pie', left: frac(1, 3), right: frac(2, 3) };
         return { kind: 'compare', food: 'pie', left: frac(1, 2), right: frac(1, 5) };
+      case 'parts': {
+        // Thirds never come up in these shares.
+        const [first, second] = [frac(1, 3), task.op === 'join' ? frac(1, 3) : null];
+        return { kind: 'parts', food: 'pie', first, second, share: frac(2, 3) };
+      }
+      case 'measure':
+        // One tenth is never asked of a litre, and one half of a metre never either.
+        return task.unit === 'metre'
+          ? { kind: 'measure', unit: 'litre', share: frac(1, 10), answer: 100, others: [10, 900] }
+          : { kind: 'measure', unit: 'metre', share: frac(1, 2), answer: 50, others: [20, 100] };
       case 'deal':
         return { kind: 'deal', total: 6, plates: task.share.d === 2 ? 3 : 2, others: [2, 4] };
     }
@@ -371,6 +396,16 @@ export class Picnic {
         return phase === 'work'
           ? this.line('askDeal', { total: task.total, n: task.share.d })
           : this.line('askDealAnswer', { total: task.total }, { f: task.share });
+      case 'parts':
+        return task.second
+          ? this.line(
+              'askJoin',
+              { name: this.heroName(), other: this.otherName() },
+              { f: task.first, g: task.second },
+            )
+          : this.line('askRest', {}, { f: task.first });
+      case 'measure':
+        return this.line(MEASURE_KEYS[task.unit].ask, {}, { f: task.share });
     }
   });
 
@@ -393,12 +428,20 @@ export class Picnic {
         return this.line('statusCompare');
       case 'deal':
         return this.line(this.phase() === 'work' ? 'statusDeal' : 'statusDealAnswer');
+      case 'parts':
+        return this.line('statusName');
+      case 'measure':
+        return this.line('statusMeasure');
     }
   });
 
   protected readonly helpLine = computed<Segment[]>(() => {
     const help = this.round().help;
-    return help ? this.line(help.key, { name: this.heroName() }) : [];
+    if (!help) return [];
+    const task = this.task();
+    return task.kind === 'measure'
+      ? this.line(help.key, { n: task.share.d }, { f: task.share })
+      : this.line(help.key, { name: this.heroName() });
   });
 
   /** The smallest and biggest piece side by side, after an uneven cut. */
@@ -423,8 +466,14 @@ export class Picnic {
   });
 
   protected readonly pieceCount = computed(() => cutSizes(this.state()).length);
+  protected readonly ticks = computed(() => {
+    const task = this.task();
+    return task.kind === 'cut' ? cutTicks(task) : 0;
+  });
   protected readonly markLabels = computed(() =>
-    Array.from({ length: TICKS - 1 }, (_, index) => this.t('cutMark', { n: index + 1 })),
+    Array.from({ length: Math.max(0, this.ticks() - 1) }, (_, index) =>
+      this.t('cutMark', { n: index + 1 }),
+    ),
   );
 
   /** A drawn food's description for screen readers. */
@@ -451,6 +500,26 @@ export class Picnic {
     const sizes = equalSizes(task.share.d);
     return { food: task.food, sizes, shaded: sizes.map((_, i) => i < task.share.n) };
   });
+
+  /** What is left of a food, or two friends' pieces in it. */
+  protected readonly partsDrawing = computed(() => {
+    const task = this.task();
+    if (task.kind !== 'parts') return null;
+    return { food: task.food, ...partsPieces(task), covered: task.covered && !this.served() };
+  });
+  protected partsLabel(task: PartsTask) {
+    const values = { food: this.t(foodKey(task.food)), d: task.share.d, k: task.first.n };
+    if (task.covered && !this.served()) return this.t('coveredLabel');
+    return task.second
+      ? this.t('drawingJoin', { ...values, m: task.second.n })
+      : this.t('drawingRest', values);
+  }
+  protected measureLabel(task: MeasureTask) {
+    return this.t(MEASURE_KEYS[task.unit].drawing, { d: task.share.d, k: task.share.n });
+  }
+  protected measureSign(task: MeasureTask) {
+    return MEASURES[task.unit].sign;
+  }
 
   protected readonly fairDrawing = computed(() => {
     const task = this.task();
@@ -516,12 +585,13 @@ export class Picnic {
     let foods: FoodOnBlanket[] = [];
     let berries: PicnicFrame['berries'] = null;
     let sides: PicnicFrame['sides'] = null;
+    let measure: PicnicFrame['measure'] = null;
     switch (task.kind) {
       case 'cut':
         foods = [
           {
             food: task.food,
-            sizes: cutSizes(state).map((size) => size / TICKS),
+            sizes: cutSizes(state).map((size) => size / cutTicks(task)),
             shaded: [],
             covered: false,
           },
@@ -571,12 +641,23 @@ export class Picnic {
         };
         break;
       }
+      case 'parts':
+        foods = [{ food: task.food, ...partsPieces(task), covered: task.covered && !served }];
+        break;
+      case 'measure':
+        if (task.unit === 'metre') {
+          const sizes = equalSizes(task.share.d);
+          const shaded = sizes.map((_, i) => i < task.share.n);
+          foods = [{ food: 'ribbon', sizes, shaded, covered: false }];
+        } else measure = { unit: task.unit, share: task.share };
+        break;
     }
     return {
       share: round.index,
       kind: task.kind,
       foods,
       berries,
+      measure,
       guests: this.guests(),
       sides,
       ants: this.timed() && this.antTotal() && !round.complete ? this.antShare() : null,
@@ -790,6 +871,14 @@ export class Picnic {
     this.settle(answerDeal(this.round().state, value));
   }
 
+  protected answerParts(f: Fraction) {
+    this.settle(answerParts(this.round().state, f));
+  }
+
+  protected answerMeasure(value: number) {
+    this.settle(answerMeasure(this.round().state, value));
+  }
+
   private settle(step: Step) {
     if (step.right) this.win(step.state);
     else if (step.state !== this.round().state) this.slip(step.state, step.help);
@@ -841,7 +930,20 @@ export class Picnic {
         return { key: 'rightCut', fractions: { f: frac(1, task.parts) } };
       case 'fair':
         return { key: task.fair ? 'rightFair' : 'rightUnfair' };
+      case 'parts': {
+        const whole = task.share.n === task.share.d;
+        const key = task.op === 'rest' ? 'rightRest' : whole ? 'rightJoinWhole' : 'rightJoin';
+        return { key, fractions: { f: task.share } };
+      }
+      case 'measure':
+        return {
+          key: MEASURE_KEYS[task.unit].right,
+          values: { n: this.i.format(measureAnswer(task)) },
+          fractions: { f: task.share },
+        };
       case 'name':
+        if (task.share.n === task.share.d)
+          return { key: 'rightWhole', fractions: { f: task.share } };
         return {
           key: 'rightName',
           values: { name: this.heroName() },
@@ -1030,6 +1132,22 @@ export class Picnic {
       note: null,
     };
   }
+}
+
+/** The words of each measure. */
+const MEASURE_KEYS = {
+  litre: { ask: 'askLitre', right: 'rightLitre', drawing: 'drawingLitre' },
+  hour: { ask: 'askHour', right: 'rightHour', drawing: 'drawingHour' },
+  metre: { ask: 'askMetre', right: 'rightMetre', drawing: 'drawingMetre' },
+} as const;
+
+/** The pieces of a parts task: eaten ones gone, or each friend's in its own colour. */
+function partsPieces({ share, first, second }: PartsTask) {
+  const sizes = equalSizes(share.d);
+  const mine = sizes.map((_, i) => i < first.n);
+  if (!second) return { sizes, shaded: mine.map(() => false), second: [], gone: mine };
+  const theirs = sizes.map((_, i) => i >= first.n && i < first.n + second.n);
+  return { sizes, shaded: mine, second: theirs, gone: [] };
 }
 
 const foodKey = (food: Food): PicnicMessageKey =>

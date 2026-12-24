@@ -46,6 +46,7 @@ interface Stroke {
     '[class.wobble-a]': 'wobble() > 0 && wobble() % 2 === 1',
     '[class.wobble-b]': 'wobble() > 0 && wobble() % 2 === 0',
     '[attr.data-food]': 'food()',
+    '[class.fine]': 'ticks() > 12',
   },
   template: `<div
     #board
@@ -90,7 +91,7 @@ interface Stroke {
         [attr.aria-label]="labels()[mark - 1]"
         [style.left.%]="place(mark).left"
         [style.top.%]="place(mark).top"
-        [style.--turn]="mark / ticks + 'turn'"
+        [style.--turn]="mark / ticks() + 'turn'"
         [disabled]="disabled()"
         (click)="toggle.emit(mark)"
       >
@@ -104,6 +105,8 @@ export class PicnicCutter {
   readonly food = input.required<Food>();
   readonly cuts = input.required<readonly number[]>();
   readonly preset = input<readonly number[]>([]);
+  /** Cut marks round the rim or along the strip. */
+  readonly ticks = input(TICKS);
   /** One label per mark, 1 … 11: "Cut at mark 3". */
   readonly labels = input.required<readonly string[]>();
   readonly groupLabel = input('');
@@ -116,13 +119,14 @@ export class PicnicCutter {
   /** A mark was tapped (cut it, or take its cut away) or a knife stroke cut there. */
   readonly toggle = output<number>();
 
-  protected readonly ticks = TICKS;
   protected readonly round = computed(() => roundFood(this.food()));
   protected readonly sizes = computed(() =>
-    pieceSizes(this.round() ? 'round' : 'strip', this.cuts()).map((size) => size / TICKS),
+    pieceSizes(this.round() ? 'round' : 'strip', this.cuts(), this.ticks()).map(
+      (size) => size / this.ticks(),
+    ),
   );
   protected readonly marks = computed(() =>
-    Array.from({ length: TICKS - 1 }, (_, index) => index + 1).filter(
+    Array.from({ length: this.ticks() - 1 }, (_, index) => index + 1).filter(
       (mark) => !this.preset().includes(mark),
     ),
   );
@@ -148,21 +152,21 @@ export class PicnicCutter {
   }
 
   protected spot(mark: number, radius = 44) {
-    const angle = (mark / TICKS) * Math.PI * 2 - Math.PI / 2;
+    const angle = (mark / this.ticks()) * Math.PI * 2 - Math.PI / 2;
     return { x: 50 + Math.cos(angle) * radius, y: 50 + Math.sin(angle) * radius };
   }
 
   /** Where a mark's tap target sits, in percent of the board. */
   protected place(mark: number) {
     if (this.round()) {
-      const angle = (mark / TICKS) * Math.PI * 2 - Math.PI / 2;
+      const angle = (mark / this.ticks()) * Math.PI * 2 - Math.PI / 2;
       // The board is the pie's box widened by 12 units each side (124 wide).
       return {
         left: ((50 + Math.cos(angle) * RING + 12) / 124) * 100,
         top: ((50 + Math.sin(angle) * RING + 12) / 124) * 100,
       };
     }
-    return { left: (4 + (112 * mark) / TICKS) / 1.2, top: 50 };
+    return { left: (4 + (112 * mark) / this.ticks()) / 1.2, top: 50 };
   }
 
   // ---- The knife --------------------------------------------------------------------------------
@@ -212,7 +216,9 @@ export class PicnicCutter {
   }
 
   private aimed(path: readonly BoardPoint[]) {
-    return strokeCuts(this.round(), path).filter((mark) => !this.preset().includes(mark));
+    return strokeCuts(this.round(), path, this.ticks()).filter(
+      (mark) => !this.preset().includes(mark),
+    );
   }
 
   private point(event: PointerEvent): BoardPoint {

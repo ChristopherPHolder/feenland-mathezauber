@@ -43,6 +43,9 @@
   font-size: clamp(18px, 2.4vw, 23px);
   line-height: 1.35;
 }
+.fraction {
+  white-space: nowrap;
+}
 .ask ui-fraction,
 .status ui-fraction,
 .hint ui-fraction {
@@ -64,10 +67,13 @@
   flex: none;
 }
 .has-help .cutter {
-  --cut-size: min(300px, 34cqh, 100cqw);
+  --cut-size: min(300px, 32cqh, 100cqw);
 }
 .has-help .work-food {
-  width: min(40%, 26cqh, 200px);
+  width: min(40%, 22cqh, 200px);
+}
+.has-help .work-food.strip {
+  width: min(100%, 78cqh, 420px);
 }
 /* With help showing, the blankets shrink so the hint and its buttons fit without scrolling. */
 .has-help .blanket-food {
@@ -106,7 +112,7 @@
 
 /* The food for judging and naming */
 .work-food {
-  width: min(60%, 44cqh, 320px);
+  width: min(60%, 38cqh, 320px);
   margin: 0 auto;
 }
 .work-food.strip {
@@ -269,6 +275,19 @@
 }
 .number-choice {
   font-size: 30px;
+}
+.measure-choice {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.measure-choice small {
+  font-size: 0.62em;
+}
+.parts-cloth {
+  display: block;
+  width: auto;
+  max-width: 130px;
+  margin-inline: auto;
 }
 
 /* Help: never the answer */

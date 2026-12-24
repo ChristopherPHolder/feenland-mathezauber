@@ -52,6 +52,14 @@ describe('picnic knife', () => {
     expect(strokeCuts(true, [])).toEqual([]);
   });
 
+  it('finds sixteen marks when there are eighths to cut', () => {
+    const eighth = (mark: number, reach: number) => at((mark * 12) / 16, reach);
+    expect(strokeCuts(true, [eighth(2, 0.1), eighth(2, 1)], 16)).toEqual([2]);
+    expect(
+      strokeCuts(true, [eighth(6, 1), eighth(6, 0.1), eighth(14, 1)], 16).sort((a, b) => a - b),
+    ).toEqual([6, 14]);
+  });
+
   it('cuts a bar where the stroke ends, down across it or along it', () => {
     expect(strokeCuts(false, [along(4, 0), along(4, 1)])).toEqual([4]);
     expect(strokeCuts(false, [along(1), along(5), along(8)])).toEqual([8]);
