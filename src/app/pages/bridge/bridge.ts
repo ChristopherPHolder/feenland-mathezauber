@@ -72,6 +72,7 @@ import {
   Task,
   TOTAL_STAGES,
   Verdict,
+  withComeback,
 } from './bridge-levels';
 import { bridgeText, BridgeMessageKey } from './bridge-messages';
 import { BridgeRuler, RULER_CAP } from './bridge-ruler';
@@ -88,7 +89,10 @@ interface Counters {
 }
 
 interface Round {
+  /** The round's gaps; a second chance joins them before the last one when a gap is missed. */
   readonly tasks: readonly Task[];
+  /** For each gap: null, or the place of the gap this one is the second chance for. */
+  readonly comebackOf: readonly (number | null)[];
   readonly index: number;
   /** Where the cut mark is on this gap's log, in steps. */
   readonly cut: number;
@@ -128,18 +132,6 @@ const HURRY_SECONDS = 5;
 /** The sign stays this far inside the scene's edges, in pixels. */
 const SIGN_MARGIN = 62;
 const NO_COUNTERS: Counters = { cuts: 0, fits: 0, misses: 0 };
-
-/**
- * Where the cut mark starts on a fresh log: `startCut`, moved on where a by-eye gap would take
- * that very place as a fit, so no gap is ever mended without moving the mark.
- */
-export function freshCut(task: Task): number {
-  const span = RULERS[task.ruler].span;
-  let cut = startCut(task);
-  while (cut < span && judge(task, cut) === 'fit') cut++;
-  while (cut > 1 && judge(task, cut) === 'fit') cut--;
-  return cut;
-}
 
 /** The units a ruler's lengths are read out in, biggest first. */
 function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
@@ -231,6 +223,11 @@ export class Bridge {
   protected readonly ruler = computed(() => RULERS[this.task().ruler]);
   protected readonly finale = computed(() => this.round().index === this.round().tasks.length - 1);
   protected readonly golden = computed(() => this.round().streak >= GOLDEN_STREAK);
+  /** This gap is a second chance at a kind of gap that took two cuts or more. */
+  protected readonly comeback = computed(
+    () => this.round().comebackOf[this.round().index] !== null,
+  );
+  /** Gaps cut right first time; a second chance won stands in for the gap it came back for. */
   protected readonly firstTries = computed(
     () => this.round().results.filter((first) => first).length,
   );
@@ -243,10 +240,21 @@ export class Bridge {
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);
-  /** One HUD slot per gap; the last is the long gap before the lodge. */
-  protected readonly gapSlots = computed(() =>
-    this.round().tasks.map((_, index, tasks) => ({ index, finale: index === tasks.length - 1 })),
-  );
+  /** One HUD slot per gap; second chances join before the last, the long gap at the lodge. */
+  protected readonly gapSlots = computed(() => {
+    const { tasks, comebackOf } = this.round();
+    return tasks.map((_, index) => {
+      const of = comebackOf[index];
+      const finale = index === tasks.length - 1;
+      // A second chance keeps its own element when another joins, so only the new one pops in.
+      return {
+        index,
+        finale,
+        comeback: of !== null,
+        key: finale ? 'lodge' : of !== null ? `back${of}` : `gap${index}`,
+      };
+    });
+  });
 
   /** Chomp is open: a log lies ready and the mark is not at its very start. */
   protected readonly canChomp = computed(() => {
@@ -303,6 +311,20 @@ export class Bridge {
       step: overlay.log.step,
       // After a slip with units, the decimetre or metre flags pulse.
       flags: !!round.miss && !!this.ruler().band && (round.slip === 'unit' || unitRule),
+    };
+  });
+
+  /**
+   * The stretch of the log the cut would take, from the log's end to the mark: the length the
+   * child is choosing, shown as a length. Away while a piece is cut, flies or lies in the gap.
+   */
+  protected readonly cutLength = computed(() => {
+    const log = this.overlay().log;
+    return {
+      left: log.zero,
+      width: this.round().cut * log.step,
+      top: log.logTop,
+      height: log.logBottom - log.logTop,
     };
   });
 
@@ -451,12 +473,24 @@ export class Bridge {
   });
 
   /** The finished bridge: one line per gap with its length, starred for a first try. */
-  protected readonly gapLines = computed(() =>
-    this.round().tasks.map((task, index) => ({
-      text: this.lengthText(task.length, RULERS[task.ruler]),
-      first: this.round().results[index] ?? false,
-    })),
-  );
+  protected readonly gapLines = computed(() => {
+    const { tasks, comebackOf, results } = this.round();
+    const text = (task: Task) => this.lengthText(task.length, RULERS[task.ruler]);
+    return tasks.flatMap((task, index) => {
+      // A second chance is told on the line of the gap it came back for.
+      if (comebackOf[index] !== null) return [];
+      const back = comebackOf.indexOf(index);
+      const won = back >= 0 && !!results[back];
+      return [
+        {
+          text: text(task),
+          first: results[index] ?? false,
+          back: back >= 0 ? { text: text(tasks[back]), won } : null,
+          clean: !!results[index] || won,
+        },
+      ];
+    });
+  });
 
   /**
    * How hard the band plays: calm on the level card, playing during a round, everything for
@@ -614,10 +648,15 @@ export class Bridge {
     const gain = mendPoints({ firstTry, exact, inTime, golden, finale });
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: BridgeMessageKey[] = [];
-    if (firstTry && (golden || finale)) tags.push('firstTryTag');
+    if (firstTry && this.comeback()) tags.push('comebackTag');
+    else if (firstTry && (golden || finale)) tags.push('firstTryTag');
+    // A gap that took two cuts or more comes back once more, before the lodge.
+    const plan = firstTry ? round : withComeback(this.stage(), round, round.index);
     if (exact) tags.push('exactTag');
     if (inTime) tags.push('inTimeBonus');
     this.patch({
+      tasks: plan.tasks,
+      comebackOf: plan.comebackOf,
       busy: false,
       mended: true,
       miss: null,
@@ -675,7 +714,7 @@ export class Bridge {
       const index = round.index + 1;
       this.patch({
         index,
-        cut: freshCut(round.tasks[index]),
+        cut: startCut(round.tasks[index]),
         moved: false,
         slips: 0,
         attempt: null,
@@ -689,7 +728,8 @@ export class Bridge {
       if (index === round.tasks.length - 1) {
         this.showBanner('finaleBanner');
         this.sounds.play('finale');
-      } else if (round.streak === GOLDEN_STREAK) this.showBanner('goldenBanner');
+      } else if (round.comebackOf[index] !== null) this.showBanner('comebackBanner');
+      else if (round.streak === GOLDEN_STREAK) this.showBanner('goldenBanner');
       // The bridge rolls on; the new gap's ruler or sign and the cloud come once it stands.
       this.scrolling.set(true);
       clearTimeout(this.scrollTimer);
@@ -747,10 +787,13 @@ export class Bridge {
 
   protected statusText() {
     const round = this.round();
-    if (round.mended) return this.t(round.slips === 0 ? 'statusFitFirst' : 'statusFit');
+    if (round.mended) {
+      if (round.slips === 0) return this.t(this.comeback() ? 'statusBackWon' : 'statusFitFirst');
+      return this.t(round.comebackOf.includes(round.index) ? 'statusFitBack' : 'statusFit');
+    }
     if (round.busy && !round.miss) return this.t('statusGnaw');
     if (round.raining && !round.miss) return this.t('rained');
-    return this.question();
+    return this.comeback() ? `${this.t('comebackLead')} ${this.question()}` : this.question();
   }
 
   /** After a piece that did not fit: what happened, and the rule that helps. Never a length. */
@@ -867,8 +910,9 @@ export class Bridge {
     const tasks = createRound(this.stage());
     return {
       tasks,
+      comebackOf: tasks.map(() => null),
       index: 0,
-      cut: freshCut(tasks[0]),
+      cut: startCut(tasks[0]),
       moved: false,
       slips: 0,
       attempt: null,

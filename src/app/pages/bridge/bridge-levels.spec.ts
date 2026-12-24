@@ -8,10 +8,12 @@ import {
   bridgeStage,
   bridgeStages,
   cloudSeconds,
+  comebackTask,
   createRound,
   GAPS,
   isMastered,
   judge,
+  MAX_COMEBACKS,
   mendPoints,
   parseBridgePace,
   POINTS,
@@ -22,11 +24,14 @@ import {
   RULERS,
   slipOf,
   rulerTail,
+  sameKind,
   startCut,
   stepsFor,
   taskKey,
   TOTAL_STAGES,
   UNIT_MM,
+  withComeback,
+  type RoundPlan,
   type Task,
 } from './bridge-levels';
 
@@ -239,6 +244,87 @@ describe('bridge levels', () => {
         Math.max(...tasks.slice(0, GAPS).map((task) => task.length)),
       );
     }
+  });
+});
+
+describe('second chances at the bridge', () => {
+  const planOf = (tasks: readonly Task[]): RoundPlan => ({
+    tasks,
+    comebackOf: tasks.map(() => null),
+  });
+
+  it.each(bridgeStages.map((stage) => [stage.stage, stage] as const))(
+    'level %i brings a missed gap back as the same kind of gap with another length',
+    (_, stage) => {
+      const random = seeded(stage.stage * 104729);
+      for (let round = 0; round < 60; round++) {
+        const tasks = createRound(stage, random);
+        for (let index = 0; index < GAPS; index++) {
+          const missed = tasks[index];
+          const back = comebackTask(stage, missed, index, tasks, random);
+          const ruler = RULERS[back.ruler];
+          const from = back.tell.kind === 'ruler' ? back.tell.from : 0;
+          expect(sameKind(back, missed)).toBe(true);
+          expect(back.length).not.toBe(missed.length);
+          expect(back.gapAt).toBeGreaterThanOrEqual(from);
+          expect(back.gapAt + back.placed + back.length).toBeLessThanOrEqual(ruler.span);
+          expect(judge(back, back.length)).toBe('fit');
+          expect(judge(back, startCut(back))).not.toBe('fit');
+        }
+      }
+    },
+  );
+
+  it('prefers a gap the round has not asked yet', () => {
+    const stage = bridgeStages[1];
+    const random = seeded(21);
+    for (let round = 0; round < 100; round++) {
+      const tasks = createRound(stage, random);
+      const back = comebackTask(stage, tasks[2], 2, tasks, random);
+      expect(tasks.map(taskKey)).not.toContain(taskKey(back));
+    }
+  });
+
+  it('tells kinds of gap apart by ruler, rule and how the width is told', () => {
+    const plain = ruled();
+    expect(sameKind(plain, ruled({ length: 4, gapAt: 5 }))).toBe(true);
+    expect(sameKind(plain, ruled({ ruler: 'cm20' }))).toBe(false);
+    expect(sameKind(plain, ruled({ rule: 'marks' }))).toBe(false);
+    expect(sameKind(plain, ruled({ tell: { kind: 'ruler', from: 2 } }))).toBe(false);
+    expect(sameKind(plain, ruled({ tell: { kind: 'eye' } }))).toBe(false);
+  });
+
+  it('puts a second chance before the long last gap, twice at most', () => {
+    const stage = bridgeStages[3];
+    const random = seeded(8);
+    const first = planOf(createRound(stage, random));
+    const lodge = first.tasks[GAPS];
+    const second = withComeback(stage, first, 1, random);
+    expect(second.tasks).toHaveLength(ROUND_LENGTH + 1);
+    expect(second.tasks.slice(0, GAPS)).toEqual(first.tasks.slice(0, GAPS));
+    expect(second.tasks[GAPS + 1]).toBe(lodge);
+    expect(second.comebackOf).toEqual([null, null, null, null, null, null, 1, null]);
+    expect(sameKind(second.tasks[GAPS], first.tasks[1])).toBe(true);
+    // The same gap never comes back twice.
+    expect(withComeback(stage, second, 1, random)).toBe(second);
+    const third = withComeback(stage, second, 4, random);
+    expect(third.comebackOf).toEqual([null, null, null, null, null, null, 1, 4, null]);
+    expect(third.tasks[GAPS + 2]).toBe(lodge);
+    expect(third.comebackOf.filter((of) => of !== null)).toHaveLength(MAX_COMEBACKS);
+    // No third second chance, none for a second chance itself and none for the last gap.
+    expect(withComeback(stage, third, 5, random)).toBe(third);
+    expect(withComeback(stage, second, GAPS, random)).toBe(second);
+    expect(withComeback(stage, first, GAPS, random)).toBe(first);
+  });
+
+  it('never starts the cut mark where it would fit', () => {
+    const eye = ruled({ tell: { kind: 'eye' }, tolerance: 1, rule: 'eye' });
+    for (let length = 1; length <= 14; length++) {
+      const task = { ...eye, length };
+      expect(judge(task, startCut(task))).not.toBe('fit');
+    }
+    expect(startCut(ruled({ length: 8 }))).toBe(9);
+    expect(startCut(ruled({ length: 3 }))).toBe(8);
   });
 });
 
