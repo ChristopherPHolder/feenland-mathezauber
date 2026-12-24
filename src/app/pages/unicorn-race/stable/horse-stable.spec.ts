@@ -313,9 +313,8 @@ describe('the Stable', () => {
     press('.surprise');
     const after = store.save().horse;
     expect(after.name).toBe('Pip');
-    expect(
-      after.kind !== before.kind || after.coat !== before.coat || after.mane !== before.mane,
-    ).toBe(true);
+    // Any part may be the new one: with only a few checked, one roll in a hundred looks the same.
+    expect(after).not.toEqual(before);
   });
 
   it('moves between tabs with the arrow keys', () => {

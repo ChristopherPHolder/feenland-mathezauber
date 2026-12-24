@@ -23,25 +23,20 @@ export type Instrument =
   | 'strings'
   | 'pad'
   | 'accordion'
-  | 'organ'
   | 'steelpan'
   | 'kalimba'
   | 'glass'
   | 'clarinet'
-  | 'synthlead'
   | 'bass'
   | 'tuba'
-  | 'pluckbass'
-  | 'synthbass';
+  | 'pluckbass';
 
 export type Drum =
   | 'kick'
   | 'snare'
   | 'brush'
   | 'hat'
-  | 'openhat'
   | 'shaker'
-  | 'clap'
   | 'tom'
   | 'lowtom'
   | 'woodblock'
@@ -72,7 +67,6 @@ const PLAYED_BY: Readonly<
   pluck: { by: 'harp', top: 88 },
   pizz: { by: 'harp', volume: 0.9, top: 84 },
   clarinet: { by: 'clarinet', volume: 0.75, top: 86 },
-  synthlead: { by: 'clarinet', volume: 0.75, top: 84 },
   flute: { by: 'clarinet', volume: 0.75, top: 86 },
   whistle: { by: 'clarinet', volume: 0.75, top: 84 },
   brass: { by: 'trumpet', volume: 0.7, top: 82 },
@@ -225,23 +219,6 @@ export class Synth {
           vibrato: 0.004,
         });
         break;
-      case 'synthlead':
-        this.sustained(
-          dest,
-          time,
-          duration,
-          f,
-          0.08 * v,
-          0.01,
-          0.1,
-          ['square', 'sawtooth'],
-          [-6, 6],
-          {
-            lowpass: f * 5,
-            vibrato: 0.005,
-          },
-        );
-        break;
       case 'brass':
         this.sustained(
           dest,
@@ -329,19 +306,6 @@ export class Synth {
           },
         );
         break;
-      case 'organ':
-        this.sustained(
-          dest,
-          time,
-          duration,
-          f,
-          0.07 * v,
-          0.01,
-          0.06,
-          ['sine', 'sine', 'sine'],
-          [0, 1200, 1902],
-        );
-        break;
       case 'bass':
         this.sustained(
           dest,
@@ -370,25 +334,6 @@ export class Synth {
       case 'pluckbass':
         this.string(dest, time, midi, 0.8 * v, 0.7, 0.75);
         break;
-      case 'synthbass':
-        this.sustained(
-          dest,
-          time,
-          duration * 0.9,
-          f,
-          0.16 * v,
-          0.005,
-          0.06,
-          ['sawtooth', 'square'],
-          [0, -1200],
-          {
-            lowpass: f * 4,
-            filterFrom: f * 9,
-            filterAttack: -0.12,
-            decayTo: 0.6,
-          },
-        );
-        break;
     }
   }
 
@@ -413,19 +358,12 @@ export class Synth {
       case 'hat':
         this.hiss(dest, time, 0.045, 8000, 0.1 * v, 'highpass');
         break;
-      case 'openhat':
-        this.hiss(dest, time, 0.28, 7500, 0.08 * v, 'highpass');
-        break;
       case 'shaker':
         this.hiss(dest, time, 0.07, 6200, 0.08 * v, 'bandpass', 1.5, 0.018);
         break;
       case 'tambourine':
         this.hiss(dest, time, 0.16, 9000, 0.09 * v, 'bandpass', 2.5, 0.004);
         this.partial(dest, time, 5200, 0.015 * v, 0.001, 0.12, 'square');
-        break;
-      case 'clap':
-        for (let i = 0; i < 3; i++)
-          this.hiss(dest, time + i * 0.011, i === 2 ? 0.14 : 0.02, 1400, 0.3 * v, 'bandpass', 1.1);
         break;
       case 'snap':
         this.hiss(dest, time, 0.03, 2500, 0.25 * v, 'bandpass', 2);
@@ -639,9 +577,8 @@ export class Synth {
       filter.Q.value = 0.8;
       const top = Math.min(options.lowpass, c.sampleRate / 2.2);
       if (options.filterFrom && options.filterAttack) {
-        const settle = Math.abs(options.filterAttack);
         filter.frequency.setValueAtTime(Math.min(options.filterFrom, c.sampleRate / 2.2), time);
-        filter.frequency.exponentialRampToValueAtTime(top, time + settle);
+        filter.frequency.exponentialRampToValueAtTime(top, time + options.filterAttack);
       } else {
         filter.frequency.value = top;
       }

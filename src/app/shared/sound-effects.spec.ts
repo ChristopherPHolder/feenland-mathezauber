@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { fakeAudio, type FakeAudio } from '../core/audio/fake-audio';
+import { fakeAudio, SPEC_TUNE, type FakeAudio } from '../core/audio/fake-audio';
 import { PlaytestStore } from '../core/playtest-store';
 import { GameMusic } from './game-music';
 import { SoundEffects, type SoundOut } from './sound-effects';
@@ -47,7 +47,7 @@ describe('SoundEffects', () => {
   });
 
   it('plays in the key of the game tune', async () => {
-    TestBed.inject(GameMusic).play('race');
+    TestBed.inject(GameMusic).play(SPEC_TUNE);
     const sounds = TestBed.inject(TestSounds);
     sounds.play();
     await flush();
