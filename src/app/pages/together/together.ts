@@ -227,9 +227,10 @@ export class Together {
     const { text } = this.tug().sides[seat].sum;
     return `${this.names()[seat]}. ${this.t('question', { q: this.words()(text).replace('?', '…') })}`;
   }
-  /** Whether a side may answer now. */
+  /** Whether a side may answer now: never while the sum it has just solved is still on show. */
   protected open(seat: Seat) {
-    return this.phase() === 'pulling' && !this.paused() && mayAnswer(this.tug(), seat);
+    if (this.phase() !== 'pulling' || this.paused() || this.solved()[seat]) return false;
+    return mayAnswer(this.tug(), seat);
   }
   /** The very first sum hops, for a child who has never seen this. */
   protected hint(seat: Seat) {

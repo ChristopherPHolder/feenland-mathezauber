@@ -24,7 +24,7 @@ import {
 } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { ball, paint, SpriteModel, spriteScale } from '../../shared/three/sprites/sprite-model';
-import { Stage } from '../../shared/three/stage';
+import { disposeTree, Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import type { Puller, TugFrame } from './tug-frame';
 import { TugRope } from './tug-rope';
@@ -149,9 +149,7 @@ export class TugWorld extends Stage implements StateWorld<TugFrame> {
     if (now?.key === key) return;
     if (now) {
       this.scene.remove(now.model.root);
-      now.model.root.traverse((part) => {
-        if (part instanceof Mesh) part.geometry.dispose();
-      });
+      disposeTree(now.model.root);
     }
     const model = new DragonModel(dragon, form, outfit);
     model.root.rotation.order = 'YXZ';
