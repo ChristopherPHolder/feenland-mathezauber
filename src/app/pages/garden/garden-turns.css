@@ -162,6 +162,28 @@
     border-radius: 8px;
     font-size: 19px;
   }
+  /* The column is narrow here: the pattern and the count share a line, the rule gets its own. */
+  .ask-card.is-family {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding-block: 5px;
+  }
+  .ask-card.is-family .ask-copy {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .ask-card.is-family .ask {
+    font-size: 16px;
+  }
+  .family-sign {
+    padding: 1px 12px;
+    font-size: 22px;
+  }
+  /* Its hint is two lines long. */
+  .ask-card.is-family ~ .pad-slot {
+    min-height: 58px;
+  }
   .tap-hint {
     padding: 4px 12px;
     font-size: 15px;
