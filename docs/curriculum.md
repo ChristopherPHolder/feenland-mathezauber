@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 283 selectable levels across twenty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 293 selectable levels across twenty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -40,6 +40,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again   | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min         |
 | The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds or 9 mixed turns, up to 2 again   | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min            |
 | Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)     | 7–9 × 15–30 s ≈ 2–4.5 min                                   |
+| Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)  | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -311,6 +312,19 @@ The first game about lengths, for the school book's pages 61–66 and 200–202 
 The design follows the research on the "broken ruler" task: on the NAEP item with an object that does not start at 0, only a fifth to a quarter of US fourth graders were right, and the two errors were reading the end number and counting marks instead of spaces ([Drake 2014](https://files.eric.ed.gov/fulltext/EJ1093323.pdf)). So a ruler that does not start at 0 is a level of its own (level 4) and comes back in the master level, and level 3 prints numbers only at the fives so the steps between have to be counted. The rulers (`RULERS`) are a school ruler of 10, 15 or 20 cm, the same with numbers only at the fives, a 30 cm ruler with a band per decimetre, a fine ruler of 5 cm with every millimetre marked, and a two-metre tape in steps of 10 cm, numbered in centimetres all the way or starting again after each metre flag. In the Austrian curriculum centimetres and decimetres belong to the second school year and millimetres to the third, so the millimetre level comes after decimetres and metres as an extension.
 
 A round is six gaps and the long last gap before the lodge, which pays double (`GAPS`, `ROUND_LENGTH`); no gap is asked twice. A gap that took two or more cuts comes back once before the lodge (`withComeback`, at most `MAX_COMEBACKS` a round): the same ruler and rule with another length, marked as a second chance. While the child slides the cut mark, the stretch of the log from its end to the mark is tinted, so the length is seen as the stretch between two marks; no number names it. The bridge is the only feedback: a piece that is too short leaves a hole and drops into the river, one that is too long sticks out and rolls off, and nothing ever shows the length. The help names the rule for the level (`Rule`: read the ruler, count the marks, start where the gap starts, 1 dm is 10 cm, 1 m is 100 cm, 1 cm is 10 mm, both pieces fill the gap, judge by eye), and `slipOf` spots the classic slips so the help can name the right one: the mark at the far end of a ruler that does not start at 0 (`endMark`), the whole gap when a piece already lies in it (`whole`), and a sign's numbers read without their units (`unit`: 2 cm 4 mm cut at 6 or at 24 cm, 30 mm cut at 30). By eye is the only level with a tolerance: one centimetre off still fits, and the exact length earns a bonus. Three first-try cuts in a row give golden teeth (`GOLDEN_STREAK`), which double the points until a slip. The rain cloud is the optional timer and is off unless the child picks a pace (`BRIDGE_PACES`: 50, 32 or 20 s a gap, a little less for a plain ruler and by eye, a quarter more for millimetres); when it arrives it rains and only the 15-point time bonus is lost. Points are 10 a gap, 10 more for a first try and 10 for an exact cut by eye (`mendPoints`). Stars come from first-try cuts (`roundStars`: six of seven for three, four for two), and a second chance cut right first time makes up for the gap it came back for; levels 10 and 11 need three stars for mastery. Each level finished lights a lantern on the lodge (`BridgeScores`).
+
+### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
+
+| Topic       | Levels, easiest first                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First trips | cottage 1 → 4 things · beach 2 → 5, the child picks every other thing · forest 2 → 6, the sneeze blows everything to a new place                  |
+| Look-alikes | snow 2 → 5 in red and blue · castle 3 → 6 in four colours                                                                                         |
+| Backwards   | island 2 → 4 · city 2 → 5: the last thing goes in first                                                                                           |
+| Long trips  | round the world 3 → 7 · moon 4 → 8 with look-alikes (needs three stars) · rainbow 3 → 12, until three turns were not by heart (needs three stars) |
+
+The one game that is not maths (issue #616). It trains remembering things in order. The list is built up one thing at a time and said again from the start on every turn, so a child packs the beginning of the list many times before it gets long. Backwards lists are harder than forward ones, so those trips end at four and five things. The game does not promise more than practice at remembering: training studies find that people get better at tasks like the one they train, with no convincing evidence that it carries over to reading or arithmetic ([Melby-Lervåg, Redick and Hulme 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4968033)).
+
+`suitcase-sequence.ts` holds the rules as pure functions. A slip on a place asks what comes after the last thing; the second slip on it, or "Look again", shows the whole list once more. A turn with a slip or a look still counts and still grows the list, but it is not "by heart". Stars: three when all but one turn were by heart, two for half of them, always at least one; on the endless trip the longest list by heart counts (eight and six). On the look-alike trips the shelf holds the same thing in several colours, so the colour has to be remembered too.
 
 ## Adding a level
 

@@ -30,6 +30,7 @@ import { ClockRoute } from './pages/clock/clock-route';
 import { MineRoute } from './pages/mine/mine-route';
 import { GardenRoute } from './pages/garden/garden-route';
 import { BridgeRoute } from './pages/bridge/bridge-route';
+import { SuitcaseRoute } from './pages/suitcase/suitcase-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
 import {
@@ -346,6 +347,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: BridgeRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^suitcase-(?:[1-9]|10)$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: SuitcaseRoute,
   },
   {
     path: 'adventure/market-room',

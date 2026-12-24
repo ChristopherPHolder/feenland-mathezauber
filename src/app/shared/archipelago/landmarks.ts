@@ -674,6 +674,44 @@ const BUILD: Readonly<Record<string, Build>> = {
     star.star(GOLD, [0, 2.75, -0.3], 0.62);
     star.star('#ffe9a0', [-1.35, 2.35, -0.3], 0.24).star('#ffe9a0', [1.4, 2.5, -0.3], 0.28);
   },
+  'pack-my-suitcase': (p, move) => {
+    const leather = '#a85f3a';
+    const trim = '#6b3520';
+    const lining = '#ffd9e4';
+    // The case lies open: a tray in front, the lid leaning back behind it.
+    p.box(leather, [0, 0.5, 0.45], [3.3, 0.9, 1.75]).box(lining, [0, 0.94, 0.45], [3, 0.06, 1.45]);
+    p.box(trim, [0, 0.93, 1.3], [3.36, 0.14, 0.1]).box(trim, [0, 0.93, -0.4], [3.36, 0.14, 0.1]);
+    p.box(leather, [0, 1.85, -0.75], [3.3, 1.75, 0.5], [-0.2, 0, 0]);
+    p.box(lining, [0, 1.87, -0.49], [2.96, 1.42, 0.06], [-0.2, 0, 0]);
+    p.box(PINK, [0, 1.75, -0.44], [2.96, 0.2, 0.05], [-0.2, 0, 0]);
+    for (const side of [-1, 1]) {
+      p.box(trim, [side * 0.95, 0.5, 1.34], [0.3, 0.92, 0.06]);
+      p.box(GOLD, [side * 0.95, 0.76, 1.4], [0.36, 0.26, 0.08]);
+      for (const z of [1.26, -0.36]) p.ball(GOLD, [side * 1.6, 0.16, z], 0.16);
+    }
+    p.ring(DARK_WOOD, [0, 0.5, 1.38], 0.32, 0.07, [0, 0, Math.PI], 0.5);
+    // Folded clothes, and a teddy who has been packed already.
+    p.ball('#6cb8f0', [-0.95, 1.05, 0.5], [0.55, 0.28, 0.6]);
+    p.ball('#ffd45e', [-0.85, 1.24, 0.35], [0.45, 0.2, 0.45]);
+    p.ball('#c98a4e', [0.1, 1.3, 0.3], [0.36, 0.42, 0.32]);
+    p.ball('#c98a4e', [0.1, 1.92, 0.34], [0.38, 0.35, 0.34]);
+    p.ball('#f0cf9c', [0.1, 1.84, 0.62], [0.18, 0.14, 0.12]);
+    p.ball(INK, [0.1, 1.9, 0.73], [0.07, 0.05, 0.05]);
+    for (const side of [-1, 1]) {
+      p.ball('#c98a4e', [0.1 + side * 0.3, 2.22, 0.3], 0.15);
+      p.ball(INK, [0.1 + side * 0.14, 2, 0.64], 0.05);
+      p.ball('#c98a4e', [0.1 + side * 0.38, 1.36, 0.46], [0.13, 0.26, 0.15], [0, 0, side * 0.7]);
+    }
+    // The next things hop in: a duck, and a beach ball that will not lie still.
+    const duck = move('bob', 2.6, 0.45);
+    duck.ball(GOLD, [1.05, 1.35, 0.5], [0.42, 0.32, 0.36]).ball(GOLD, [1, 1.78, 0.62], 0.27);
+    duck.cone('#ff8f3a', [0.98, 1.74, 0.92], 0.1, 0.22, [Math.PI / 2, 0, 0]);
+    for (const side of [-1, 1]) duck.ball(INK, [1 + side * 0.12, 1.86, 0.84], 0.045);
+    const ball = move('bob', 1.9, 0.3);
+    ball.ball('#ffffff', [-0.95, 2.9, 0.1], 0.42);
+    ball.ball(PINK, [-0.95, 2.9, 0.13], [0.15, 0.425, 0.425]);
+    ball.ball('#4a9be0', [-0.95, 2.9, 0.13], [0.425, 0.13, 0.425]);
+  },
   dragons: (p, move) => {
     for (let twig = 0; twig < 22; twig++) {
       const a = (twig / 22) * Math.PI * 2;
