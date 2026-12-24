@@ -13,6 +13,7 @@ import { GondolaItem, shapeOf } from './gondola-levels';
 import { gondolaTranslations } from './gondola-messages';
 import { GondolaScores } from './gondola-scores';
 import { GondolaSounds } from './gondola-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -375,6 +376,7 @@ describe('the mountain gondola', () => {
   });
 
   it('finishes the round, builds a house in the village and records the stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup('gondola-1');
     const win = vi.spyOn(music(fixture), 'win');
     start(fixture);
@@ -388,6 +390,7 @@ describe('the mountain gondola', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['gondola-1']).toBe(3);
     expect(progress.mastered).toContain('gondola-1');
+    expect(rounds()).toEqual([{ levelId: 'gondola-1', stars: 3, correct: 8, mistakes: 0 }]);
     const winnings = outcome.querySelector('ui-winnings-dialog')!;
     expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
     expect(winnings.textContent).toContain(app.completedLabel);

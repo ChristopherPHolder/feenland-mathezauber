@@ -294,8 +294,32 @@ describe('dragon duels', () => {
     expect(answer(missed, wrong(duel), 1, 'off')).toBe(missed);
     const again = answer(missed, wrong(duel, 1), 1, 'off');
     expect(again.mistakes).toBe(1);
+    expect(again.tally).toEqual({ correct: 0, mistakes: 1 });
     const right = answer(again, duel.question.answer, 1, 'off');
     expect(right.lastHit).toMatchObject({ damage: 1, critical: false, weakSpot: false });
+    expect(right.tally).toEqual({ correct: 0, mistakes: 1 });
+    const next = answer(right, right.question.answer, 1, 'off');
+    expect(next.tally).toEqual({ correct: 1, mistakes: 1 });
+  });
+
+  it('counts a missed sum once for the play history, however its comeback goes', () => {
+    for (const missAgain of [false, true]) {
+      const random = seeded();
+      const boss = SPRITES[SPRITES.length - 1];
+      let duel = startDuel(boss, 'fire', random);
+      const missed = duel.question.key;
+      duel = answer(duel, wrong(duel), 1, 'off', random);
+      duel = answer(duel, duel.question.answer, 60, 'off', random);
+      let fresh = 0;
+      while (!duel.isBack) {
+        fresh++;
+        duel = answer(duel, duel.question.answer, 60, 'off', random);
+      }
+      expect(duel.question.key).toBe(missed);
+      if (missAgain) duel = answer(duel, wrong(duel), 1, 'off', random);
+      duel = answer(duel, duel.question.answer, 60, 'off', random);
+      expect(duel.tally).toEqual({ correct: fresh, mistakes: 1 });
+    }
   });
 
   it('charges while the child thinks and zaps a heart at full charge', () => {

@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { ProgressService } from './core/progress';
 import { worlds } from './game-catalog';
 import { translations, Locale } from './core/messages';
+import { freshProfile, writeRegistry } from './core/players/player-storage';
 import { navigate, openRoute } from './testing/route-harness';
 describe('Scoluna navigation', () => {
   beforeEach(() => {
@@ -115,6 +116,24 @@ describe('Scoluna navigation', () => {
     expect(h.routeNativeElement?.textContent).toContain(translations.fr.welcome);
     await navigate(h, '/adventure/missing-number-add-to-30');
     expect(h.routeNativeElement?.textContent).toContain(translations.fr.welcome);
+  });
+  it('opens the book for a lesson it does not have, not an empty page', async () => {
+    const h = await openRoute('/lesson/zr2-31');
+    expect(h.routeNativeElement?.querySelector('h1')).toBeTruthy();
+    await navigate(h, '/lesson/zr2-9999');
+    expect(TestBed.inject(Router).url).toBe('/book');
+  });
+  it('shows a face on the player chip before the player has made an avatar', async () => {
+    writeRegistry(localStorage, {
+      version: 2,
+      active: 'mia',
+      players: [freshProfile('mia', 1, { name: 'Mia', colour: 'blue' })],
+      trialAvatar: null,
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/games');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.player-chip ui-avatar')).toBeTruthy();
   });
   it('keeps navigation usable with corrupt progress', async () => {
     localStorage.setItem('feenland.progress', 'broken');

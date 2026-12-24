@@ -40,7 +40,10 @@ import { Hat, HatId, hats } from './crocodile-score';
           } @else {
             <span class="hat-art">
               <app-crocodile kind="hat" [hat]="entry.id" />
-              <span class="hat-level">{{ t('hatLevel', { n: position(entry.stage) }) }}</span>
+              <span class="hat-level" aria-hidden="true">{{
+                t('hatLevel', { n: position(entry.stage) })
+              }}</span>
+              <span class="hat-level is-short" aria-hidden="true">{{ position(entry.stage) }}</span>
             </span>
             <span class="hat-name" aria-hidden="true">{{ t(entry.name) }}</span>
             <span class="sr-only">{{ label(entry) }}</span>
@@ -126,6 +129,9 @@ import { Hat, HatId, hats } from './crocodile-score';
       font-weight: 600;
       white-space: nowrap;
     }
+    .hat-level.is-short {
+      display: none;
+    }
     /* The hat Kiki has on stands out with a gold ring, and pops a little when picked. */
     .hat-slot.worn {
       background: #fff6d6;
@@ -190,7 +196,8 @@ import { Hat, HatId, hats } from './crocodile-score';
         font-size: 11px;
       }
     }
-    /* A phone on its side: small hats in two rows, names left out (each has a label). */
+    /* A phone on its side: small hats in two rows, names left out (each has a label), and only
+       the level's number, because "Level 12" is wider than the hat. */
     @media (orientation: landscape) and (max-height: 500px) {
       .hat-list {
         --columns: 9;
@@ -206,8 +213,12 @@ import { Hat, HatId, hats } from './crocodile-score';
       .hat-art {
         inline-size: 30px;
       }
-      .hat-name {
+      .hat-name,
+      .hat-level {
         display: none;
+      }
+      .hat-level.is-short {
+        display: block;
       }
     }
   `,

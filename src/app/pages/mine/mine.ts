@@ -32,7 +32,7 @@ import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { MineColumn } from './mine-column';
@@ -45,6 +45,7 @@ import {
   classifyAnswer,
   comeBack,
   comebackOrder,
+  ORDERS,
   COMEBACKS,
   crack,
   createRound,
@@ -314,6 +315,7 @@ export class Mine {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.level(), this.stars()),
+    ...roundCounts(this.round().firstTries, ORDERS + 1),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly starSlots = [1, 2, 3];

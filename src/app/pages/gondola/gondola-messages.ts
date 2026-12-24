@@ -352,7 +352,7 @@ const de: Messages = {
   oneStar: 'Alle Hasen sind oben! Probier nächstes Mal zuerst den Trick von heute.',
   newBuilding: 'Neu in deinem Dorf: {name}!',
   nextLevel: 'Nächstes Level',
-  again: 'Noch mal',
+  again: 'Noch einmal',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   rewardRide: 'Ab nach oben!',
   rewardDown: 'Ab nach unten!',

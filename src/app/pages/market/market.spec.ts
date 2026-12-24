@@ -13,6 +13,7 @@ import { MarketScores } from './market-scores';
 import { MarketSounds } from './market-sounds';
 import { RoomStore } from './market-room-store';
 import { Denomination } from './market-money';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -352,6 +353,7 @@ describe('The Fairy Market', () => {
   });
 
   it('plays the musette, then the winner’s fanfare with the round’s stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup('market-1');
     const music = fixture.debugElement.injector.get(GameMusic);
     const play = vi.spyOn(music, 'play');
@@ -370,6 +372,7 @@ describe('The Fairy Market', () => {
     }
     expect(win).toHaveBeenCalledExactlyOnceWith(3);
     expect(sounds).toHaveBeenCalledWith('best', 0, expect.any(Number));
+    expect(rounds()).toEqual([{ levelId: 'market-1', stars: 3, correct: 7, mistakes: 0 }]);
   });
 
   it('plays a gentle "hmm" for a slip and calms the band', () => {

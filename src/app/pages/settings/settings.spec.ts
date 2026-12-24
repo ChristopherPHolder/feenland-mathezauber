@@ -52,6 +52,11 @@ describe('Settings switches', () => {
     [...page.querySelectorAll<HTMLLabelElement>('.switch-row')]
       .find((row) => row.textContent?.includes(label))!
       .querySelector('input')!;
+  it('leads grown-ups to the skill report', async () => {
+    const h = await openRoute('/settings');
+    const link = h.routeNativeElement!.querySelector('a[href="/account/progress"]');
+    expect(link?.textContent).toContain('For grown-ups: skill report');
+  });
   it('turns music and sound effects off for every game', async () => {
     const h = await openRoute('/settings');
     const page = h.routeNativeElement!;

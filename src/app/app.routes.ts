@@ -43,6 +43,7 @@ import { UsageRoute } from './pages/admin/usage-route';
 import { playerGuard } from './core/players/player-guard';
 import { LessonPage } from './pages/lesson/lesson-page';
 import { lessonGames } from './core/schoolbook/lesson-games';
+import { lessonById } from './core/schoolbook/syllabus';
 import { bookTrailGuard } from './core/schoolbook/book-trail';
 /**
  * Every game and every level is reachable directly: nothing here checks progress.
@@ -78,7 +79,14 @@ const pages: Routes = [
   // The school book: the hub's page showing only the book, so a child can stay in it all week.
   { path: 'book', component: GamesRoute, data: { shelf: 'book' } },
   // A school-book lesson and the games it can be played in.
-  { path: 'lesson/:id', component: LessonPage },
+  {
+    path: 'lesson/:id',
+    // A lesson the book does not have (a mistyped or old link) opens the book, not an empty page.
+    canActivate: [
+      (route) => !!lessonById(route.paramMap.get('id')) || inject(Router).createUrlTree(['/book']),
+    ],
+    component: LessonPage,
+  },
   // A lesson fed to the crocodile: its snacks compare the lesson's own sums.
   {
     matcher: (segments) =>

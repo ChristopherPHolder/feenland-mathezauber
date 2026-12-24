@@ -5,7 +5,7 @@
  */
 const box = `
   display: block;
-  min-height: calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - var(--header-height, 92px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   background: var(--loader-ground);
   color: var(--loader-ink);
 `;

@@ -388,6 +388,24 @@ export function parsePlayEvents(body: Record<string, unknown>, now: number): Pla
   });
 }
 
+/** Best stars per level (1–3) from a synced progress save; anything else in it is dropped. */
+export function parseSavedStars(json: unknown): Record<string, number> {
+  if (typeof json !== 'string') return {};
+  let stored: unknown;
+  try {
+    stored = JSON.parse(json);
+  } catch {
+    return {};
+  }
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(
+      (entry): entry is [string, number] =>
+        LEVEL_ID.test(entry[0]) && (entry[1] === 1 || entry[1] === 2 || entry[1] === 3),
+    ),
+  );
+}
+
 /** `?days=` for overviews: 1–90, 7 by default. */
 export function parseDays(value: string | null): number {
   if (value === null || value === '') return 7;

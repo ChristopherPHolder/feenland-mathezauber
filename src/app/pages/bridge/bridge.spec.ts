@@ -19,6 +19,7 @@ import { bridgeTranslations } from './bridge-messages';
 import { BridgeRuler } from './bridge-ruler';
 import { BridgeScores } from './bridge-scores';
 import { BridgeSounds } from './bridge-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -441,6 +442,7 @@ describe('Beaver Bridge', () => {
   });
 
   it('mends a whole bridge, lights the lantern and shows the winnings', () => {
+    const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('bridge-5');
@@ -464,6 +466,7 @@ describe('Beaver Bridge', () => {
     expect(page.querySelectorAll('.gap-lines .tick.first')).toHaveLength(7);
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
     expect(TestBed.inject(BridgeScores).lit()[4]).toBe(true);
+    expect(rounds()).toEqual([{ levelId: 'bridge-5', stars: 3, correct: 7, mistakes: 0 }]);
     expect(page.querySelector('.lantern-line')!.textContent).toContain(en.lanternAdded);
     expect(page.querySelector('app-level-winnings')).not.toBeNull();
     expect(page.querySelector('.new-best')).not.toBeNull();
@@ -484,6 +487,7 @@ describe('Beaver Bridge', () => {
   }
 
   it('brings a missed gap back before the lodge and counts it as clean when it is won', () => {
+    const rounds = recordedRounds();
     const fixture = setup('bridge-2');
     start(fixture);
     solve(fixture);
@@ -525,6 +529,8 @@ describe('Beaver Bridge', () => {
     expect(page.querySelectorAll('.gap-lines li')[1].querySelector('.back')).not.toBeNull();
     expect(page.querySelectorAll('.gap-lines .tick.first')).toHaveLength(ROUND_LENGTH);
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
+    // The stars let the second chance count; the history keeps the seven gaps of the round.
+    expect(rounds()).toEqual([{ levelId: 'bridge-2', stars: 3, correct: 6, mistakes: 1 }]);
   });
 
   it('gives two second chances at most, and none for a second chance or the last gap', () => {

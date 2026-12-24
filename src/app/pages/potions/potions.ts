@@ -20,7 +20,7 @@ import { ProgressService } from '../../core/progress';
 import { countdown } from '../../shared/countdown';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
@@ -81,6 +81,8 @@ interface Round {
   readonly undos: number;
   /** Stars won per brewed potion, by its place in `potions`; an encore can mend a missed one. */
   readonly stars: readonly number[];
+  /** Whether each potion was brewed without a fizzle. Encores don't count: they can't unmiss one. */
+  readonly clean: readonly boolean[];
   /** The potion that just won a star back, for its cauldron in the HUD to glow. */
   readonly mended: number | null;
   readonly score: number;
@@ -203,7 +205,12 @@ export class Potions {
   protected readonly status = signal<Status | null>(null);
   private readonly levelCompletion = levelCompletion(this.levelId, () => {
     const stars = this.roundPotionStars();
-    return { stars: roundStars(stars), mastered: isMastered(stars) };
+    const clean = this.round().clean;
+    return {
+      stars: roundStars(stars),
+      mastered: isMastered(stars),
+      ...roundCounts(clean.filter(Boolean).length, clean.length),
+    };
   });
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly newBest = signal(false);
@@ -529,6 +536,7 @@ export class Potions {
       potions,
       phase: 'brewed',
       stars: brewed,
+      clean: this.encore() ? round.clean : [...round.clean, round.fizzles === 0],
       mended,
       streak,
       score: round.score + coins,
@@ -773,6 +781,7 @@ export class Potions {
       fizzles: 0,
       undos: 0,
       stars: [],
+      clean: [],
       mended: null,
       score: 0,
       gain: 0,

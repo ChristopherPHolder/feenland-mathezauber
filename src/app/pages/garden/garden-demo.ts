@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { GardenDemoKey, gardenDemoText } from './garden-demo-text';
@@ -343,6 +344,7 @@ function findShots(target: number): Shot[] {
  */
 @Component({
   selector: 'app-garden-demo',
+  imports: [FilmCaption],
   template: `
     <svg class="film" viewBox="0 0 320 180" aria-hidden="true">
       <rect class="grass" width="320" height="180" rx="16" />
@@ -465,7 +467,9 @@ function findShots(target: number): Shot[] {
       />
     </svg>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(shot().caption) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(shot().caption)" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -499,6 +503,8 @@ export class GardenDemo {
   });
   private readonly player = demoFilm(() => this.film().map((shot) => shot.ms));
   protected readonly playing = this.player.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.film().map((shot) => this.t(shot.caption)));
   protected readonly shot = computed(
     () => this.film()[Math.min(this.player.step(), this.film().length - 1)],
   );

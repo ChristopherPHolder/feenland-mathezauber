@@ -21,6 +21,7 @@ import {
 } from './garden-math';
 import { gardenTranslations } from './garden-messages';
 import { GardenScores } from './garden-scores';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = gardenTranslations.en;
 
@@ -489,6 +490,7 @@ describe('the hundred garden', () => {
   });
 
   it('gives one star for a round of slips and still saves it', () => {
+    const rounds = recordedRounds();
     const fixture = setup('garden-4');
     start(fixture);
     while (round(fixture).phase !== 'complete') {
@@ -508,6 +510,8 @@ describe('the hundred garden', () => {
     expect(round(fixture).items).toHaveLength(8);
     expect(element(fixture).textContent).toContain(en.oneStar);
     expect(TestBed.inject(GardenScores).stars()['garden-4']).toBe(1);
+    // The two that came back are the same crosses again.
+    expect(rounds()).toEqual([{ levelId: 'garden-4', stars: 1, correct: 0, mistakes: 6 }]);
   });
 
   it('shows the jar and the lanterns won on earlier visits', () => {

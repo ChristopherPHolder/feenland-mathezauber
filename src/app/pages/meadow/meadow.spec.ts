@@ -12,6 +12,7 @@ import { Question, Sheet } from './meadow-levels';
 import { meadowTranslations } from './meadow-messages';
 import { MeadowScores } from './meadow-scores';
 import { MeadowSounds } from './meadow-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = meadowTranslations.en;
 
@@ -27,6 +28,7 @@ interface Internals {
     drawn: readonly number[];
     questions: readonly Question[];
     question: number;
+    tries: number;
     score: number;
     complete: boolean;
   }>;
@@ -353,6 +355,7 @@ describe('The Meadow Count', () => {
   });
 
   it('plays a whole round to the notebook page with stars and fireflies', () => {
+    const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
@@ -398,6 +401,9 @@ describe('The Meadow Count', () => {
       stars: 3,
       mastered: true,
     });
+    const { tries } = internals(fixture).round();
+    expect(tries).toBeGreaterThan(3);
+    expect(rounds()).toEqual([{ levelId: 'meadow-3', stars: 3, correct: tries, mistakes: 0 }]);
     expect(TestBed.inject(MeadowScores).best()['meadow-3']).toBe(internals(fixture).round().score);
     // The fireflies and the last page turn the band up; the end is the three-star fanfare.
     expect(intensity).toHaveBeenCalledWith(2);

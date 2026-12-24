@@ -113,9 +113,25 @@ tbody tr:last-child > * {
   color: var(--muted);
   font-size: 14px;
 }
+.skills {
+  margin: var(--space-section) 0 var(--space-large);
+}
+.skills h2 {
+  margin: 0 0 var(--space-small);
+  font-size: 26px;
+}
+.skill-report {
+  margin-bottom: var(--space-medium);
+}
+.skill-report h3 {
+  display: inline;
+  margin: 0;
+  font-size: 21px;
+}
 .levels {
   margin-bottom: var(--space-medium);
 }
+.skill-report summary,
 .levels summary {
   min-height: 48px;
   padding: 12px 0;
@@ -123,6 +139,7 @@ tbody tr:last-child > * {
   font-weight: 600;
   cursor: pointer;
 }
+.skill-report summary:focus-visible,
 .levels summary:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

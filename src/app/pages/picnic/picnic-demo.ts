@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { StackedFraction } from '@feenland/ui';
+import { FilmCaption, StackedFraction } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
@@ -77,7 +77,7 @@ export function demoSteps(card: DemoCard): readonly Step[] {
  */
 @Component({
   selector: 'app-picnic-demo',
-  imports: [PicnicFood, PicnicFace, PicnicDeal, StackedFraction],
+  imports: [FilmCaption, PicnicFood, PicnicFace, PicnicDeal, StackedFraction],
   template: `
     <div class="film" [attr.data-kind]="card().kind" aria-hidden="true">
       @switch (card().kind) {
@@ -198,7 +198,9 @@ export function demoSteps(card: DemoCard): readonly Step[] {
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(caption())" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './picnic-demo.css',
@@ -221,6 +223,8 @@ export class PicnicDemo {
   protected readonly caption = computed(
     () => this.steps()[Math.min(this.step(), this.steps().length - 1)].caption,
   );
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
   protected readonly yum = computed(() => this.caption() === 'demoYum');
   protected readonly tapped = computed(
     () => this.yum() || this.caption() === 'demoTapFraction' || this.caption() === 'demoTapBigger',

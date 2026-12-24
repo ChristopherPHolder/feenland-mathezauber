@@ -14,6 +14,7 @@ import { fireworkTranslations } from './firework-messages';
 import { FireworkScores } from './firework-scores';
 import { FireworkSounds } from './firework-sounds';
 import { Fireworks } from './fireworks';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = fireworkTranslations.en;
 
@@ -406,6 +407,7 @@ describe('the firework show', () => {
   });
 
   it('plays twelve fireworks and a grand finale, then the show, and records three stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup('fireworks-6');
     start(fixture);
     for (let index = 0; index < ROUND_LENGTH; index++) {
@@ -430,6 +432,9 @@ describe('the firework show', () => {
       mastered: true,
       stars: 3,
     });
+    expect(rounds()).toEqual([
+      { levelId: 'fireworks-6', stars: 3, correct: ROUND_LENGTH, mistakes: 0 },
+    ]);
     expect(TestBed.inject(FireworkScores).book()).toContain('clover');
     // The new shape bursts open across the finish card.
     expect(outcome.querySelectorAll('app-firework-reward .bloom .spark').length).toBeGreaterThan(
