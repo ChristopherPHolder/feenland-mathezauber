@@ -198,6 +198,35 @@ describe('The people admin', () => {
     ]);
   });
 
+  it('ends a pairing code when the grown-up behind it no longer has the child', async () => {
+    const t = await town();
+    await t.invite(t.cookies.ben);
+    const codeFor = async (kidId: string, cookie: string) =>
+      (await t.h.call('POST', `/api/kids/${kidId}/pairing`, { cookie, body: {} })).body
+        .code as string;
+    const use = async (code: string) =>
+      (await t.h.call('POST', '/api/players/login', { body: { code } })).status;
+
+    // Ben is taken out of the family; Anna still has Mia.
+    const bens = await codeFor(t.mia.id, t.cookies.ben);
+    const annas = await codeFor(t.mia.id, t.cookies.anna);
+    await t.admin('DELETE', `/groups/${t.family}/grown-ups/${t.ids.ben}`);
+    expect(await use(bens)).toBe(401);
+    expect(await use(annas)).toBe(200);
+
+    // The child is taken out of the family instead.
+    const oezlems = await codeFor(t.oezlem.id, t.cookies.anna);
+    await t.admin('DELETE', `/groups/${t.family}/kids/${t.oezlem.id}`);
+    expect(await use(oezlems)).toBe(401);
+
+    // The grown-up's whole account goes; Ben keeps the family with Mia.
+    await t.admin('PUT', `/groups/${t.family}/grown-ups/${t.ids.ben}`);
+    const last = await codeFor(t.mia.id, t.cookies.anna);
+    await t.admin('DELETE', `/grown-ups/${t.ids.anna}`);
+    expect((await t.admin('GET', `/kids/${t.mia.id}`)).status).toBe(200);
+    expect(await use(last)).toBe(401);
+  });
+
   it('deletes a child, a group and an account, each with what belongs to it', async () => {
     const t = await town();
     await t.admin('PUT', `/groups/${t.classroom}/kids/${t.mia.id}`);
