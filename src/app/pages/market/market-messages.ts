@@ -45,6 +45,26 @@ const en = {
   allLevels: 'All levels',
   tipTitle: 'Shopping tip',
   coinByCoin: 'Count the coins as you put them down. A 2 € coin counts two. Stop at the price!',
+  cents:
+    'Coins with a c are cents. 100 c make 1 €. Start with the biggest coin that fits. Fewer coins earn a bonus.',
+  fullEuro: '1 € is 100 c. Count up from the price: first to the next ten, then in tens to 100.',
+  comma:
+    'Left of the point are the euros. Right of it come the tens of cents first, then the single cents.',
+  bakery: 'Pay the euros first, then the cents. Fewer coins earn a bonus.',
+  fullAdded: 'Change is less than the euro, not more.',
+  fullPaid: 'That’s the whole euro. Olli keeps the price.',
+  fullOff: 'Not quite. 1 € is 100 c. Count up to the next ten, then on in tens.',
+  commaWrong:
+    'Look at the point again: right after it come the tens of cents, then the single cents.',
+  demoFull1: '1 € is 100 c. Start at the price.',
+  demoFull2: 'Count up in tens.',
+  demoFull3: 'The hops are the change!',
+  demoFullResult: '{amount} back',
+  demoComma1: 'Every price tag has a point.',
+  demoComma2: 'Left of it: the euros.',
+  demoComma3: 'Then the tens of cents.',
+  demoComma4: 'Last the single cents.',
+  demoComma5: 'Same digits, more money!',
   notes:
     'Big ones first: a 10 € note, a 5 € note, then coins. Paying with fewer coins earns a bonus.',
   enough:
@@ -311,6 +331,27 @@ const de: Messages = {
   allLevels: 'Alle Level',
   tipTitle: 'Einkaufstipp',
   coinByCoin: 'Zähl die Münzen beim Hinlegen. Eine 2-€-Münze zählt zwei. Hör beim Preis auf!',
+  cents:
+    'Münzen mit einem c sind Cent. 100 c sind 1 €. Nimm zuerst die größte Münze, die passt. Mit wenigen Münzen gibt es einen Bonus.',
+  fullEuro:
+    '1 € sind 100 c. Zähl vom Preis weiter: erst bis zum nächsten Zehner, dann in Zehnern bis 100.',
+  comma:
+    'Links vom Komma stehen die Euro. Rechts kommen zuerst die Zehner-Cent, dann die einzelnen Cent.',
+  bakery: 'Bezahl zuerst die Euro, dann die Cent. Mit wenigen Münzen gibt es einen Bonus.',
+  fullAdded: 'Das Wechselgeld ist weniger als der Euro, nicht mehr.',
+  fullPaid: 'Das ist der ganze Euro. Olli behält den Preis.',
+  fullOff: 'Noch nicht ganz. 1 € sind 100 c. Zähl bis zum nächsten Zehner, dann in Zehnern weiter.',
+  commaWrong:
+    'Schau noch mal auf das Komma: Gleich danach kommen die Zehner-Cent, dann die einzelnen Cent.',
+  demoFull1: '1 € sind 100 c. Fang beim Preis an.',
+  demoFull2: 'Zähl in Zehnern weiter.',
+  demoFull3: 'Die Hüpfer sind das Wechselgeld!',
+  demoFullResult: '{amount} zurück',
+  demoComma1: 'Auf jedem Schild ist ein Komma.',
+  demoComma2: 'Links davon: die Euro.',
+  demoComma3: 'Dann die Zehner-Cent.',
+  demoComma4: 'Zuletzt die einzelnen Cent.',
+  demoComma5: 'Gleiche Ziffern, mehr Geld!',
   notes:
     'Die Großen zuerst: ein 10-€-Schein, ein 5-€-Schein, dann Münzen. Mit wenigen Münzen gibt es einen Bonus.',
   enough:
@@ -393,8 +434,8 @@ const de: Messages = {
   tooMany: 'Zwei Wünsche sind genug. Leg einen zurück.',
   planRight: 'Guter Plan! Alles passt.',
   askNeed: heroLine(
-    '{name} spart auf {good}. Wie viel fehlt noch?',
-    'Du sparst auf {good}. Wie viel fehlt noch?',
+    '{Good} ist der große Wunsch von {name}. Wie viel fehlt noch?',
+    '{Good} ist dein großer Wunsch. Wie viel fehlt noch?',
   ),
   jarLabel: 'Sparglas',
   jarOnly: 'Das ist im Glas. Wie viel fehlt noch?',
@@ -476,7 +517,7 @@ const de: Messages = {
   cheer2: 'Danke schön!',
   cheer3: 'Wunderbar!',
   cheerNo: 'Richtig! Heute nicht.',
-  putBack: 'Olli stellt {good} zurück ins Regal.',
+  putBack: '{Good} kommt zurück ins Regal.',
   refill: 'Neues Taschengeld! {amount} im Geldbeutel.',
   bought: 'Ab in den Korb: {good}!',
   stillLeft: 'Richtig! Es bleiben {amount}.',
@@ -579,6 +620,27 @@ const es: Messages = {
   tipTitle: 'Truco de compras',
   coinByCoin:
     'Cuenta las monedas mientras las pones. Una moneda de 2 € cuenta dos. ¡Para en el precio!',
+  cents:
+    'Las monedas con una c son céntimos. 100 c son 1 €. Empieza por la moneda más grande que quepa. Con pocas monedas hay un premio extra.',
+  fullEuro:
+    '1 € son 100 c. Cuenta desde el precio: primero hasta la decena siguiente y luego de diez en diez hasta 100.',
+  comma:
+    'A la izquierda de la coma están los euros. A la derecha van primero las decenas de céntimos y luego los céntimos sueltos.',
+  bakery: 'Paga primero los euros y luego los céntimos. Con pocas monedas hay un premio extra.',
+  fullAdded: 'El cambio es menos que el euro, no más.',
+  fullPaid: 'Eso es el euro entero. Olli se queda con el precio.',
+  fullOff: 'Casi. 1 € son 100 c. Cuenta hasta la decena siguiente y sigue de diez en diez.',
+  commaWrong:
+    'Mira otra vez la coma: justo después van las decenas de céntimos y luego los céntimos sueltos.',
+  demoFull1: '1 € son 100 c. Empieza en el precio.',
+  demoFull2: 'Cuenta de diez en diez.',
+  demoFull3: '¡Los saltos son el cambio!',
+  demoFullResult: '{amount} de vuelta',
+  demoComma1: 'Cada precio tiene una coma.',
+  demoComma2: 'A la izquierda: los euros.',
+  demoComma3: 'Luego las decenas de céntimos.',
+  demoComma4: 'Al final los céntimos sueltos.',
+  demoComma5: 'Las mismas cifras, ¡más dinero!',
   notes:
     'Primero los grandes: un billete de 10 €, uno de 5 € y luego monedas. Pagar con menos monedas da un premio.',
   enough: 'Cuenta primero el monedero y luego mira el precio. Si hay el precio o más, alcanza.',
@@ -844,6 +906,28 @@ const fr: Messages = {
   allLevels: 'Tous les niveaux',
   tipTitle: 'Astuce shopping',
   coinByCoin: 'Compte les pièces en les posant. Une pièce de 2 € compte deux. Arrête-toi au prix !',
+  cents:
+    'Les pièces avec un c sont des centimes. 100 c font 1 €. Commence par la plus grande pièce possible. Avec peu de pièces, tu gagnes un bonus.',
+  fullEuro:
+    '1 €, c’est 100 c. Compte à partir du prix : d’abord jusqu’à la dizaine suivante, puis de dix en dix jusqu’à 100.',
+  comma:
+    'À gauche de la virgule, il y a les euros. À droite viennent d’abord les dizaines de centimes, puis les centimes seuls.',
+  bakery: 'Paie d’abord les euros, puis les centimes. Avec peu de pièces, tu gagnes un bonus.',
+  fullAdded: 'La monnaie rendue est plus petite que l’euro, pas plus grande.',
+  fullPaid: 'C’est l’euro entier. Olli garde le prix.',
+  fullOff:
+    'Pas tout à fait. 1 €, c’est 100 c. Compte jusqu’à la dizaine suivante, puis de dix en dix.',
+  commaWrong:
+    'Regarde encore la virgule : juste après viennent les dizaines de centimes, puis les centimes seuls.',
+  demoFull1: '1 €, c’est 100 c. Commence au prix.',
+  demoFull2: 'Compte de dix en dix.',
+  demoFull3: 'Les sauts sont la monnaie rendue !',
+  demoFullResult: '{amount} rendus',
+  demoComma1: 'Chaque prix a une virgule.',
+  demoComma2: 'À gauche : les euros.',
+  demoComma3: 'Puis les dizaines de centimes.',
+  demoComma4: 'Enfin les centimes seuls.',
+  demoComma5: 'Les mêmes chiffres, plus d’argent !',
   notes:
     'Les gros d’abord : un billet de 10 €, un de 5 €, puis des pièces. Payer avec moins de pièces donne un bonus.',
   enough:

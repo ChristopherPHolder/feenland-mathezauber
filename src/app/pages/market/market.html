@@ -431,6 +431,7 @@
         <p
           class="status"
           [class.is-empty]="!statusText()"
+          [class.is-tray]="status()?.key === 'trayHas'"
           role="status"
           aria-live="polite"
           aria-atomic="true"
@@ -594,7 +595,7 @@
               <span class="typed-value" [class.empty]="!round().typed">{{
                 round().typed || '?'
               }}</span>
-              <span class="typed-unit">€</span>
+              <span class="typed-unit">{{ turn().unit === 'cent' ? 'c' : '€' }}</span>
             </p>
             <ui-number-pad
               [class.is-guided]="guideNow()"

@@ -8,6 +8,8 @@ import {
   fewestFromPurse,
   sortCoins,
   total,
+  type Unit,
+  type Writing,
 } from './market-money';
 import { pick, randomInt, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
@@ -42,13 +44,20 @@ export type MarketSkill =
   | 'change20'
   | 'till'
   | 'party'
-  | 'jar';
+  | 'jar'
+  | 'cents'
+  | 'fullEuro'
+  | 'comma'
+  | 'bakery';
 
 /** The animals who come to buy when the hero works the till. */
 export const CUSTOMERS = ['fox', 'rabbit', 'hedgehog', 'squirrel'] as const;
 export type Customer = (typeof CUSTOMERS)[number];
 
-/** The treats on Olli's shelves, each with the prices it may carry (whole euros). */
+/**
+ * The treats on Olli's shelves, each with the prices it may carry (whole euros). On cent levels
+ * the small ones go on offer: see CENT_GOODS.
+ */
 export const GOODS = [
   { id: 'apple', from: 1, to: 3 },
   { id: 'cookie', from: 1, to: 3 },
@@ -62,6 +71,16 @@ export const GOODS = [
   { id: 'wand', from: 8, to: 15 },
   { id: 'kite', from: 10, to: 20 },
   { id: 'dragon', from: 12, to: 20 },
+] as const;
+/** What the small treats cost on the levels with cents, in cents: bakery prices. */
+export const CENT_GOODS = [
+  { id: 'cookie', from: 1, to: 250 },
+  { id: 'apple', from: 1, to: 250 },
+  { id: 'flower', from: 1, to: 350 },
+  { id: 'ribbon', from: 1, to: 480 },
+  { id: 'cupcake', from: 101, to: 480 },
+  { id: 'honey', from: 250, to: 900 },
+  { id: 'ball', from: 400, to: 1000 },
 ] as const;
 export type GoodId = (typeof GOODS)[number]['id'];
 export const GOOD_IDS: readonly GoodId[] = GOODS.map((good) => good.id);
@@ -96,6 +115,10 @@ export interface MarketTurn {
   /** What the child does, in order. A turn whose purse is too small stops after "enough". */
   readonly steps: readonly Step[];
   readonly look: Look;
+  /** How prices and the purse are written, where they have cents. */
+  readonly write?: { readonly price: Writing; readonly purse: Writing };
+  /** What the keypad types: euros, unless the answer is in cents. */
+  readonly unit?: Unit;
   /** The purse was filled up fresh for this turn (the shopping spree's new pocket money). */
   readonly refill?: boolean;
 }
@@ -140,6 +163,13 @@ function randomSplit(
     left -= coin;
   }
   return coins;
+}
+
+/** A small treat for a price with cents, never the same as the one before it. */
+export function pickCentGood(random: Random, price: number, previous?: GoodId): GoodId {
+  const fits = CENT_GOODS.filter((good) => price >= good.from && price <= good.to);
+  const fresh = fits.filter((good) => good.id !== previous);
+  return pick(random, fresh.length ? fresh : fits).id;
 }
 
 /** Level 1: pay with 1 € and 2 € coins, prices up to 10 €. */
@@ -409,6 +439,119 @@ function jarRound(random: Random, turns: number): MarketTurn[] {
   });
 }
 
+const APART = { price: 'apart', purse: 'apart' } as const;
+const COMMA = { price: 'comma', purse: 'comma' } as const;
+
+/**
+ * Level 13: the small coins. Prices below one euro, first in tens, then with fives, then with
+ * any cents.
+ */
+function centsTurn(random: Random, index: number, big: boolean, previous?: GoodId): MarketTurn {
+  const price = big
+    ? 10 * randomInt(random, 7, 9) + randomInt(random, 6, 9)
+    : index < 2
+      ? 10 * randomInt(random, 3, 9)
+      : index < 4
+        ? 10 * randomInt(random, 2, 9) + 5
+        : 10 * randomInt(random, 2, 8) + pick(random, [1, 2, 3, 4, 6, 7, 8]);
+  const pay = fewestCoins(price, CENTS)!;
+  // Other coins too, so the child picks: one of each kind that is not needed, and a pair.
+  const spare = CENTS.filter((coin) => !pay.includes(coin) && (index >= 2 || coin >= 10));
+  const again = pick(random, index < 2 ? [20, 10] : [20, 10, 5]) as Denomination;
+  return {
+    good: pickCentGood(random, price, previous),
+    price,
+    purse: sortCoins([...pay, ...spare, again]),
+    steps: ['pay'],
+    look: 'coins',
+    write: APART,
+  };
+}
+const CENTS: readonly Denomination[] = [50, 20, 10, 5, 2, 1];
+
+/** Level 14: the hero pays with a euro. How many cents come back? "45 c + □ c = 1 €". */
+function fullEuroTurn(random: Random, index: number, big: boolean, previous?: GoodId): MarketTurn {
+  const price = big
+    ? 10 * randomInt(random, 2, 8) + pick(random, [1, 2, 3, 4, 6, 7, 8, 9])
+    : index < 2
+      ? 10 * randomInt(random, 1, 9)
+      : 10 * randomInt(random, 1, 9) + 5;
+  return {
+    good: pickCentGood(random, price, previous),
+    price,
+    paid: [100],
+    purse: [100],
+    steps: ['change'],
+    look: 'tag',
+    write: APART,
+    unit: 'cent',
+  };
+}
+
+/**
+ * Level 15: reading the comma. The tag says 1,40 €, the purse holds 1 € 4 c: enough? Most
+ * turns swap the tens of cents with the single cents, the slip the school book warns about
+ * (page 118); the others are the same amount written both ways, or a little more or less.
+ */
+function commaTurn(random: Random, index: number, big: boolean, previous?: GoodId): MarketTurn {
+  const whole = euros(big ? randomInt(random, 3, 4) : randomInt(random, 1, 2));
+  const digit = randomInt(random, 2, 9);
+  const few = whole + digit;
+  const many = whole + 10 * digit;
+  // Two swaps, then a mix; which side holds more is up to chance.
+  const kind = big || index < 2 ? 'swap' : pick(random, ['swap', 'swap', 'same', 'near'] as const);
+  let price: number;
+  let purse: number;
+  if (kind === 'same') price = purse = random() < 0.5 ? few : many;
+  else if (kind === 'swap') [price, purse] = random() < 0.5 ? [few, many] : [many, few];
+  else {
+    price = many;
+    purse = many + pick(random, [-10, 10]);
+  }
+  return {
+    good: pickCentGood(random, price, previous),
+    price,
+    purse: sortCoins(fewestCoins(purse)!),
+    steps: ['enough'],
+    // First the coins themselves, then only the tag: "1 € 4 c".
+    look: index < 4 && !big ? 'coins' : 'tag',
+    write: { price: 'comma', purse: 'apart' },
+  };
+}
+
+/** Level 16: at the baker's shelf. Pay prices such as 2,70 € with euros and cents. */
+function bakeryTurn(random: Random, index: number, big: boolean, previous?: GoodId): MarketTurn {
+  const price = big
+    ? euros(randomInt(random, 5, 7)) + pick(random, [35, 45, 65, 85, 95])
+    : euros(randomInt(random, 1, index < 2 ? 2 : 4)) +
+      (index < 3 ? 10 * randomInt(random, 1, 9) : 5 + 10 * randomInt(random, 0, 9));
+  const tidy = fewestCoins(price)!;
+  // One coin of the tidy way also comes as smaller ones, so both ways are in the purse.
+  const broken =
+    CENT_BREAK_UP[
+      pick(
+        random,
+        tidy.filter((coin) => coin in CENT_BREAK_UP),
+      )
+    ]!;
+  return {
+    good: pickCentGood(random, price, previous),
+    price,
+    purse: sortCoins([...tidy, ...broken, pick(random, [100, 20, 10] as const)]),
+    steps: ['pay'],
+    look: 'coins',
+    write: COMMA,
+  };
+}
+const CENT_BREAK_UP: Partial<Record<Denomination, readonly Denomination[]>> = {
+  500: [200, 200, 100],
+  200: [100, 50, 50],
+  100: [50, 50],
+  50: [20, 20, 10],
+  20: [10, 10],
+  10: [5, 5],
+};
+
 function eachTurn(
   turns: number,
   make: (index: number, big: boolean, previous?: GoodId) => MarketTurn,
@@ -521,6 +664,45 @@ export const marketStages: readonly MarketStage[] = [
     turns: 6,
     round: (random) => jarRound(random, 6),
   },
+  {
+    stage: 13,
+    group: 'marketCents',
+    skill: 'cents',
+    example: '50 c + 20 c + 5 c',
+    turns: 7,
+    fewest: true,
+    round: (random) =>
+      eachTurn(7, (index, big, previous) => centsTurn(random, index, big, previous)),
+  },
+  {
+    stage: 14,
+    group: 'marketCents',
+    skill: 'fullEuro',
+    example: '1 € − 40 c',
+    turns: 7,
+    round: (random) =>
+      eachTurn(7, (index, big, previous) => fullEuroTurn(random, index, big, previous)),
+  },
+  {
+    stage: 15,
+    group: 'marketCents',
+    skill: 'comma',
+    example: '1 € 40 c',
+    turns: 8,
+    round: (random) =>
+      eachTurn(8, (index, big, previous) => commaTurn(random, index, big, previous)),
+  },
+  {
+    stage: 16,
+    group: 'marketCents',
+    skill: 'bakery',
+    example: '2 € 70 c',
+    turns: 7,
+    fewest: true,
+    strict: true,
+    round: (random) =>
+      eachTurn(7, (index, big, previous) => bakeryTurn(random, index, big, previous)),
+  },
 ];
 
 export const TOTAL_STAGES = marketStages.length;
@@ -585,7 +767,7 @@ export const changeDue = (turn: MarketTurn) => total(turn.paid ?? []) - turn.pri
 export type ChangeResult = 'ok' | 'added' | 'price' | 'paid' | 'off';
 /** A typed change. Adding instead, typing the price or typing the note get their own help. */
 export function checkChange(turn: MarketTurn, typed: number): ChangeResult {
-  const cents = typed * EURO;
+  const cents = typed * (turn.unit === 'cent' ? 1 : EURO);
   const paid = total(turn.paid ?? []);
   if (cents === paid - turn.price) return 'ok';
   if (cents === paid + turn.price) return 'added';
@@ -674,7 +856,14 @@ export function replayMissed(
   // A shopping list comes back as it was; a single treat comes back as another treat.
   copy[target] = missed.items
     ? missed
-    : { ...missed, good: pickGood(random, missed.price, round[target - 1]?.good) };
+    : {
+        ...missed,
+        good: (missed.write ? pickCentGood : pickGood)(
+          random,
+          missed.price,
+          round[target - 1]?.good,
+        ),
+      };
   return copy;
 }
 
