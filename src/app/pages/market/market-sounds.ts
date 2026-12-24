@@ -32,7 +32,8 @@ const degree = (step: number) => MAJOR[step % 7] + 12 * Math.floor(step / 7);
  * lower, so a child hears which coin went down.
  */
 export function clinkLift(value: Denomination): number {
-  return Math.round(Math.log2(EURO / value) * 4);
+  // The smallest coins stay below a whistle: 10 c is the highest step.
+  return Math.round(Math.log2(EURO / Math.max(value, 10)) * 4) + (value < 10 ? 1 : 0);
 }
 
 /** The 1 € coin's ring, in Hz. */

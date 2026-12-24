@@ -1,11 +1,11 @@
 /**
  * Money in the Fairy Market: euro values drawn in the game's own style (never replicas of
- * real coins or notes). Amounts are whole euros in the first levels; cents come later, so
- * every amount is kept in cents from the start.
+ * real coins or notes). Most levels use whole euros; the topic "Euro and cent" uses the small
+ * coins too, so every amount is kept in cents.
  */
 
 /** Every coin and note the market knows, in cents. */
-export const DENOMINATIONS = [2000, 1000, 500, 200, 100, 50, 20, 10] as const;
+export const DENOMINATIONS = [2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1] as const;
 export type Denomination = (typeof DENOMINATIONS)[number];
 
 /** Notes are wider than coins and coloured by value. */
@@ -86,6 +86,21 @@ export function formatMoney(cents: number, locale: string): string {
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
   }).format(cents / EURO);
+}
+
+/** The number of an amount on a keypad: whole euros, or cents. */
+export type Unit = 'euro' | 'cent';
+
+/**
+ * The two ways the school book writes an amount with cents (Zahlenreise 2, page 118):
+ * `comma` is "1,40 €", `apart` is "1 € 40 c". Below a euro, `apart` is just "45 c".
+ */
+export type Writing = 'comma' | 'apart';
+
+export function writeMoney(cents: number, locale: string, writing: Writing): string {
+  if (writing === 'comma' || cents % EURO === 0) return formatMoney(cents, locale);
+  const small = `${cents % EURO}\u00a0c`;
+  return cents < EURO ? small : `${formatMoney(cents - (cents % EURO), locale)}\u00a0${small}`;
 }
 
 /** The value printed on a coin or note: "1", "20", or "50" for 50 cent. */

@@ -414,6 +414,16 @@ export const curriculumFr: CurriculumMessages = {
     '{name} tient la caisse et rend la monnaie. Trois étoiles pour maîtriser.',
     'Tu tiens la caisse et rends la monnaie. Trois étoiles pour maîtriser.',
   ),
+  marketCents: 'Euro et centime',
+  market13: 'Les petites pièces',
+  market13Help: 'Payer des prix sous 1 € avec des pièces de 50, 20, 10, 5, 2 et 1 centimes.',
+  market14: 'La monnaie sur 1 €',
+  market14Help: '1 €, c’est 100 centimes : combien de centimes sont rendus ?',
+  market15: 'Lire la virgule',
+  market15Help: '1,40 € ou 1,04 € ? Lis l’étiquette et compte le porte-monnaie : est-ce assez ?',
+  market16: 'Au rayon du boulanger',
+  market16Help:
+    'Payer des prix comme 2,70 € avec des euros et des centimes. Trois étoiles pour réussir.',
   marketPlan: 'Prévoir et économiser',
   market11: 'Plan de fête',
   market11Help:

@@ -33,10 +33,16 @@ export const bookLinks: readonly BookLink[] = [
   link(1, '7', 'meadow-1'),
   // The Rechenmauer of page 8: two bricks to 5, the top to 10.
   link(1, '8', 'number-wall-5'),
+  // Word problems: "Finde die wichtigen Zahlen", then plus or minus. Coming and going to 10.
+  link(1, '11', 'theatre-1'),
+  link(1, '11', 'theatre-2'),
   // "Zerlege und rechne": fill the ten, then the rest (8 + 5 = 8 + 2 + 3).
   link(1, '14', 'gondola-4'),
   // "Rechne wie Zahra": down to the ten, then the rest (13 − 5 = 13 − 3 − 2).
   link(1, '15', 'gondola-5'),
+  // The same stories across ten, and one with a number nobody needs.
+  link(1, '11, 16', 'theatre-3'),
+  link(1, '11, 16', 'theatre-12'),
   // Mirror pictures continued across a red line on squared paper.
   link(1, '17', 'glass-1'),
   // Tally lists of what was counted; adding two tallies crosses ten at most to 14.
@@ -51,12 +57,17 @@ export const bookLinks: readonly BookLink[] = [
   // Chapter 2, pages 22–41: missing numbers, comparing, ×2, whole tens.
   // Missing numbers to 20: 15 − ? = 9 is the book's Minusergänzung.
   link(2, '22', 'dragon-duel-7'),
+  // "Stibitzgeschichten": how many were there before?
+  link(2, '22', 'theatre-4'),
   // > and < between numbers to 20.
   link(2, '23–25', 'crocodile-1'),
   // A sum against a number: 7 + 2 < 10, 14 + 5 = 19.
   link(2, '25', 'crocodile-3'),
   // A difference against a number: 14 − 2 > 13, 20 − 7 = 13.
   link(2, '25', 'crocodile-4'),
+  // Who has more, and how many more.
+  link(2, '23–25', 'theatre-5'),
+  link(2, '23–25', 'theatre-6'),
   // "Jedes Bild steht für eine Zahl": picture charts, one picture for one animal.
   link(2, '38', 'meadow-3'),
   // Picture charts where one picture stands for 2 (the 2 times table is page 31).
@@ -139,9 +150,18 @@ export const bookLinks: readonly BookLink[] = [
   link(5, '94', 'bakery-2'),
   // ×4 as double ×2, as the book builds it.
   link(5, '95–96', 'bakery-5'),
+  // Equal-groups stories, like the ones on pages 43–44, with 2, 3, 4, 5 and 10.
+  link(5, '43–44, 100', 'theatre-8'),
 
   // Chapter 6, pages 117–134: money, ×3, clock times.
-  // "Kann David … kaufen?": is the money enough? (whole euros; cents are a gap)
+  // The cent coins, then "45 c + □ c = 1 €".
+  link(6, '117', 'market-13'),
+  link(6, '117', 'market-14'),
+  // Two ways to write money: 1,40 € is 1 € 40 c, and 1,04 € is not.
+  link(6, '118', 'market-15'),
+  // Bakery prices from 1,10 € to 7,95 €.
+  link(6, '119', 'market-16'),
+  // "Kann David … kaufen?": is the money enough?
   link(6, '119', 'market-3'),
   // Enough? and what is left, from 20 € pocket money.
   link(6, '119', 'market-5'),
@@ -149,6 +169,10 @@ export const bookLinks: readonly BookLink[] = [
   link(6, '120–121', 'bakery-3'),
   // The 3 and 4 times tables.
   link(6, '120–121', 'unicorn-race-8'),
+  // Sharing stories with 2, 3, 4 and 5: how many each, how many plates.
+  link(6, '122–125', 'theatre-9'),
+  // "Welches Rechenzeichen passt?" on page 111: the same numbers, plus or times.
+  link(6, '111, 125', 'theatre-10'),
   // Full hours, then half hours ("halb 3" is 2:30), then quarter hours.
   link(6, '128', 'clock-1'),
   link(6, '130', 'clock-2'),
@@ -207,6 +231,8 @@ export const bookLinks: readonly BookLink[] = [
   link(9, '169', 'mine-9'),
   // Two-digit sums on the number line, estimated.
   link(9, '168–169', 'star-catcher-10'),
+  // "Unterschied": stories that compare two amounts to 100.
+  link(9, '170–171', 'theatre-7'),
   // ×9 as ×10 less one row.
   link(9, '174–175', 'bakery-8'),
   // ×7 as ×5 and ×2.
@@ -227,6 +253,8 @@ export const bookLinks: readonly BookLink[] = [
   // Equal jumps of 3 and 4 on the number line, forwards and back.
   link(10, '184', 'drums-10'),
   link(10, '184', 'drums-11'),
+  // "Rechenwege": two things happen one after the other.
+  link(10, '186–190', 'theatre-11'),
   // Hundreds plates, tens bars and ones: 253 is 2 H 5 T 3 O.
   link(10, '192–193', 'mine-2'),
   // Zeros in the tens or ones: 108, 830.
@@ -237,6 +265,9 @@ export const bookLinks: readonly BookLink[] = [
   link(11, '198–203', 'unicorn-race-15'),
   link(11, '198–203', 'dragon-duel-8'),
   link(11, '198–203', 'bakery-12'),
+  // "Welche Geschichte passt zu 4 · 2?", then every kind of word problem in turn.
+  link(11, '199, 203', 'theatre-13'),
+  link(11, '198–203', 'theatre-14'),
   // 1 m = 100 cm on a two-metre tape: "1 m 30 cm" is 130 cm, so numbers past 100 (page 192).
   link(11, '64, 200', 'bridge-6'),
   // The piece still missing from a length, like "1 m − 90 cm", here in centimetres to 20.

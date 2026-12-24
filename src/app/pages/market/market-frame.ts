@@ -96,6 +96,10 @@ export const MONEY_LOOK: Record<
   Denomination,
   { readonly fill: string; readonly rim: string; readonly ink: string }
 > = {
+  // Copper for the smallest three, so 5 c and 10 c are never told apart by size alone.
+  1: { fill: '#e2a37c', rim: '#a9623a', ink: '#4a2410' },
+  2: { fill: '#e2a37c', rim: '#a9623a', ink: '#4a2410' },
+  5: { fill: '#e8ad86', rim: '#a9623a', ink: '#4a2410' },
   10: { fill: '#e7c25a', rim: '#b8902c', ink: '#5a4210' },
   20: { fill: '#e7c25a', rim: '#b8902c', ink: '#5a4210' },
   50: { fill: '#efcd62', rim: '#b8902c', ink: '#5a4210' },

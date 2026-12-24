@@ -2,6 +2,7 @@ import { seeded } from '../../core/random';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   affordable,
+  CENT_GOODS,
   checkLeft,
   changeDue,
   checkChange,
@@ -33,7 +34,7 @@ const rounds = (stage: number, count = 200) =>
   Array.from({ length: count }, (_, seed) => marketStage(`market-${stage}`)!.round(seeded(seed)));
 
 describe('market levels', () => {
-  it('lists twelve levels with stable ids and a topic each', () => {
+  it('lists sixteen levels with stable ids and a topic each', () => {
     expect(marketLevels.map((level) => level.id)).toEqual([
       'market-1',
       'market-2',
@@ -47,6 +48,10 @@ describe('market levels', () => {
       'market-10',
       'market-11',
       'market-12',
+      'market-13',
+      'market-14',
+      'market-15',
+      'market-16',
     ]);
     expect(marketLevels.every((level) => level.group)).toBe(true);
     expect(marketStage('market-99')).toBeUndefined();
@@ -65,6 +70,12 @@ describe('market levels', () => {
       for (const round of rounds(stage.stage, 50))
         round.forEach((turn, index) => {
           for (const item of turn.items ?? [{ good: turn.good, price: turn.price }]) {
+            if (turn.write) {
+              const good = CENT_GOODS.find((entry) => entry.id === item.good)!;
+              expect(item.price).toBeGreaterThanOrEqual(good.from);
+              expect(item.price).toBeLessThanOrEqual(good.to);
+              continue;
+            }
             const good = GOODS.find((entry) => entry.id === item.good)!;
             expect(item.price).toBeGreaterThanOrEqual(euros(good.from));
             expect(item.price).toBeLessThanOrEqual(euros(good.to));
@@ -80,6 +91,56 @@ describe('market levels', () => {
         expect(turn.purse.every((coin) => coin === 100 || coin === 200)).toBe(true);
         expect(turn.price).toBeLessThanOrEqual(index === round.length - 1 ? euros(12) : euros(10));
         expect(purseTotal(turn)).toBeGreaterThan(turn.price);
+      });
+  });
+
+  it('pays level 13 with cent coins, tens first and any cents at the end', () => {
+    for (const round of rounds(13))
+      round.forEach((turn, index) => {
+        expect(turn.price).toBeLessThan(EURO);
+        expect(turn.purse.every((coin) => coin < EURO)).toBe(true);
+        expect(turn.purse.length).toBeLessThanOrEqual(12);
+        expect(purseTotal(turn)).toBeGreaterThan(turn.price);
+        if (index < 2) expect(turn.price % 10).toBe(0);
+        if (index === 2 || index === 3) expect(turn.price % 5).toBe(0);
+      });
+  });
+
+  it('asks on level 14 how many cents are missing to a euro, and hears the common slips', () => {
+    for (const turn of rounds(14).flat()) {
+      expect(changeDue(turn)).toBeGreaterThan(0);
+      expect(changeDue(turn)).toBeLessThan(EURO);
+      expect(checkChange(turn, changeDue(turn))).toBe('ok');
+      expect(checkChange(turn, 100)).toBe('paid');
+      if (turn.price !== 50) expect(checkChange(turn, turn.price)).toBe('price');
+      expect(checkChange(turn, 100 + turn.price)).toBe('added');
+    }
+  });
+
+  it('swaps the digits after the comma on level 15 and answers both ways', () => {
+    const turns = rounds(15).flat();
+    const swapped = turns.filter((turn) => {
+      const [price, purse] = [turn.price % EURO, purseTotal(turn) % EURO];
+      return price !== purse && (price === purse * 10 || purse === price * 10);
+    });
+    expect(swapped.length).toBeGreaterThan(turns.length * 0.4);
+    const yes = turns.filter(affordable).length / turns.length;
+    expect(yes).toBeGreaterThan(0.4);
+    expect(yes).toBeLessThan(0.75);
+    expect(turns.some((turn) => turn.price === purseTotal(turn))).toBe(true);
+    expect(turns.every((turn) => turn.write?.price === 'comma')).toBe(true);
+    expect(turns.every((turn) => turn.write?.purse === 'apart')).toBe(true);
+  });
+
+  it('pays level 16 with euros and cents, in more than one way', () => {
+    for (const round of rounds(16))
+      round.forEach((turn, index) => {
+        const big = index === round.length - 1;
+        expect(turn.price).toBeGreaterThan(EURO);
+        expect(turn.price).toBeLessThan(big ? euros(8) : euros(5));
+        expect(turn.price % EURO).toBeGreaterThan(0);
+        expect(turn.purse.length).toBeLessThanOrEqual(12);
+        expect(isFewest(turn, turn.purse)).toBe(false);
       });
   });
 
