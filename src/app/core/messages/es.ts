@@ -313,7 +313,7 @@ export const es: Messages = {
   wallBrickEmpty: 'Ladrillo vacío, fila {r}, ladrillo {c}',
   wallBrickValue: 'Ladrillo con {n}',
   wallEntry: 'Tu número: {n}',
-  wallEntryEmpty: 'Toca los números para rellenar el ladrillo que brilla.',
+  wallEntryEmpty: 'Dos ladrillos juntos suman el de arriba. ¿Qué número falta?',
   wallPad: 'Teclado numérico',
   wallDelete: 'Borrar',
   wallCheck: 'Comprobar',

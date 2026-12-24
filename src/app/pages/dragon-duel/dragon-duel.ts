@@ -57,6 +57,7 @@ import { duelText, DuelMessageKey } from './duel-messages';
 import { DuelQuestion, shownSum } from './duel-questions';
 import { DuelSounds, ImpactSound } from './duel-sounds';
 import { saved } from '../../core/saved';
+import { DUEL_MUSIC } from './duel-music';
 
 const PACE_KEY = 'feenland.duel-pace.v1';
 /** Right answers on a device before the "tap one of these" hop only comes back after a wait. */
@@ -341,7 +342,7 @@ export class DragonDuel {
     // The intro plays the battle tune calmly; the drums join when the duel starts.
     effect(() => {
       this.sprite();
-      untracked(() => this.music.play('duel', 0));
+      untracked(() => this.music.play(DUEL_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stop());
   }
@@ -426,7 +427,7 @@ export class DragonDuel {
     this.p.explore('tens');
     this.streak = 0;
     this.music.hurry(false);
-    this.music.play('duel', 1);
+    this.music.play(DUEL_MUSIC, 1);
     this.sounds.play('start');
     this.tick = setInterval(() => this.onTick(), TICK_MS);
     this.armIdle();
@@ -571,7 +572,7 @@ export class DragonDuel {
 
   protected backToIntro() {
     this.stop();
-    this.music.play('duel', 0);
+    this.music.play(DUEL_MUSIC, 0);
     this.phase.set('intro');
   }
 

@@ -132,9 +132,9 @@ export class DuelSounds extends SoundEffects {
         return;
       case 'zap':
         // The sprite's zap: a crackling "bzzt", a soft bump and a dizzy wobble down.
-        synth.slide(o, t, 0.22, 1800, 260, 0.035, 'sawtooth');
+        synth.slide(o, t, 0.22, 700, 180, 0.05, 'triangle');
         for (let i = 0; i < 5; i++)
-          synth.hiss(o, t + i * 0.035, 0.025, 5000, 0.08, 'highpass', 1, 0.001);
+          synth.hiss(o, t + i * 0.035, 0.025, 2600, 0.08, 'bandpass', 1, 0.001);
         synth.drum('lowtom', o, t + 0.2, 0.5);
         synth.slide(o, t + 0.25, 0.45, 520, 330, 0.05, 'sine', 25);
         return;
@@ -147,7 +147,7 @@ export class DuelSounds extends SoundEffects {
         return;
       case 'poof':
         // The sprite runs out of puff and vanishes: a pop, a puff of smoke and twinkles.
-        synth.slide(o, t, 0.08, 400, 1600, 0.08);
+        synth.slide(o, t, 0.08, 300, 800, 0.08);
         synth.whoosh(o, t + 0.04, 0.6, 3000, 400, 0.1);
         sparkle(b, t + 0.15, r, 8);
         return;
@@ -190,7 +190,7 @@ export class DuelSounds extends SoundEffects {
         synth.whoosh(o, at, 0.4, 900, 250, 0.16);
         return;
       case 'rainbow':
-        synth.slide(o, at, 0.5, 400, 1600, 0.05);
+        synth.whoosh(o, at, 0.5, 400, 1400, 0.08);
         for (let i = 0; i < 7; i++)
           synth.note('harp', o, at + i * 0.05, r + 12 + [0, 2, 4, 7, 9, 12, 16][i], 0.25, 0.5);
         return;

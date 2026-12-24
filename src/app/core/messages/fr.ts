@@ -316,7 +316,7 @@ export const fr: Messages = french({
   wallBrickEmpty: 'Brique vide, rangée {r}, brique {c}',
   wallBrickValue: 'Brique avec {n}',
   wallEntry: 'Ton nombre : {n}',
-  wallEntryEmpty: 'Touche les chiffres pour remplir la brique qui brille.',
+  wallEntryEmpty: 'Deux briques côte à côte font celle du dessus. Quel nombre manque ?',
   wallPad: 'Pavé numérique',
   wallDelete: 'Effacer',
   wallCheck: 'Vérifier',

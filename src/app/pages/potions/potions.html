@@ -257,6 +257,13 @@
               t('goal', { target: potion().target })
           }}
         </p>
+        <!-- The status below says the same to a screen reader. -->
+        <p class="task-line" aria-hidden="true">
+          <strong>{{ t('goal', { target: potion().target }) }}</strong>
+          @if (round().phase === 'ready') {
+            <span>{{ stepText() }}</span>
+          }
+        </p>
         <fieldset class="bottles" [attr.aria-busy]="round().phase !== 'ready'">
           <legend class="sr-only">{{ t('bottlesLabel') }}</legend>
           @for (bottle of round().bottles; track bottle.id) {

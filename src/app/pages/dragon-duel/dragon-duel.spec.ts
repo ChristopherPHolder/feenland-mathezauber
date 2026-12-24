@@ -11,6 +11,7 @@ import { DragonDuel } from './dragon-duel';
 import { duelTranslations } from './duel-messages';
 import { DuelScores } from './duel-scores';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { DUEL_MUSIC } from './duel-music';
 
 /** A progress save where these duels are already won. */
 function beaten(stars: Record<string, number>) {
@@ -228,9 +229,9 @@ describe('Dragon Duels', () => {
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const lose = vi.spyOn(GameMusic.prototype, 'lose');
-    expect(play).not.toHaveBeenCalledWith('duel', 1);
+    expect(play).not.toHaveBeenCalledWith(DUEL_MUSIC, 1);
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('duel', 1);
+    expect(play).toHaveBeenLastCalledWith(DUEL_MUSIC, 1);
     for (let turn = 0; turn < 40 && duel(fixture)().phase === 'fighting'; turn++) {
       tap(fixture, true);
       vi.advanceTimersByTime(1000);
