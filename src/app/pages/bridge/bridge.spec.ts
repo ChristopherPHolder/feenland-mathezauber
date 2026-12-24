@@ -487,6 +487,7 @@ describe('Beaver Bridge', () => {
   }
 
   it('brings a missed gap back before the lodge and counts it as clean when it is won', () => {
+    const rounds = recordedRounds();
     const fixture = setup('bridge-2');
     start(fixture);
     solve(fixture);
@@ -528,6 +529,8 @@ describe('Beaver Bridge', () => {
     expect(page.querySelectorAll('.gap-lines li')[1].querySelector('.back')).not.toBeNull();
     expect(page.querySelectorAll('.gap-lines .tick.first')).toHaveLength(ROUND_LENGTH);
     expect(page.querySelector('.stars')!.getAttribute('aria-label')).toBe('3 of 3 stars');
+    // The stars let the second chance count; the history keeps the seven gaps of the round.
+    expect(rounds()).toEqual([{ levelId: 'bridge-2', stars: 3, correct: 6, mistakes: 1 }]);
   });
 
   it('gives two second chances at most, and none for a second chance or the last gap', () => {

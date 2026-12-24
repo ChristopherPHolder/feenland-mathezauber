@@ -232,10 +232,16 @@ export class Bridge {
     () => this.round().results.filter((first) => first).length,
   );
   protected readonly stars = computed(() => roundStars(this.firstTries()));
+  /** For the play history: the round's own gaps; a gap that came back does not count again. */
+  private readonly counts = computed(() => {
+    const { results, comebackOf } = this.round();
+    const own = results.filter((_, index) => comebackOf[index] === null);
+    return roundCounts(own.filter(Boolean).length, own.length);
+  });
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.stage(), this.stars()),
-    ...roundCounts(this.firstTries(), this.round().results.length),
+    ...this.counts(),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);

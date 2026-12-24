@@ -7,7 +7,7 @@ import type { SkillReport, SkillResult } from '../../core/skills/skill-report';
 import { skillTranslator } from './skill-text';
 
 /**
- * What a child can do, is getting there with and finds tricky, per maths skill (issue #613).
+ * What a child can do, is getting there with and finds tricky, per maths skill (issue #620).
  * A tricky skill links to the level that practises it; with too little played it says so.
  */
 @Component({

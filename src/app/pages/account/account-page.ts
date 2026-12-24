@@ -37,7 +37,7 @@ export type AccountPageName =
   | 'progress';
 
 const SIGNED_OUT_PAGES: readonly AccountPageName[] = ['sign-in', 'sign-up'];
-/** What the player on this device can do is on the device, so it needs no sign-in (issue #613). */
+/** What the player on this device can do is on the device, so it needs no sign-in (issue #620). */
 const OPEN_PAGES: readonly AccountPageName[] = ['progress'];
 
 /**

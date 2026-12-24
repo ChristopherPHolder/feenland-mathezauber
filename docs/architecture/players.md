@@ -149,7 +149,7 @@ It is not the anonymous usage statistics and never shares an id with them.
 
 ### Skill report
 
-`skillReport` (`core/skills/`, issue #613) turns those rounds into what a child can do, is getting
+`skillReport` (`core/skills/`, issue #620) turns those rounds into what a child can do, is getting
 there with and finds tricky, per maths skill.
 
 - `skillOf(level)` maps every level of the catalog to one skill (`skills.ts`; `lesson-skills.ts` for

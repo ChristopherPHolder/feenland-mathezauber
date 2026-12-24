@@ -1,7 +1,7 @@
 import type { Locale } from '../messages';
 import type { SkillId } from './skills';
 
-/** The skill report for grown-ups (issue #613): what a child can do, in plain words. */
+/** The skill report for grown-ups (issue #620): what a child can do, in plain words. */
 const en = {
   sectionTitle: 'What each kid can do',
   sectionLead:

@@ -11,7 +11,7 @@ import { skillTranslator } from './skill-text';
 const DAY = 24 * 60 * 60 * 1000;
 
 /**
- * The skill report of whoever plays on this device, from what the browser keeps (issue #613):
+ * The skill report of whoever plays on this device, from what the browser keeps (issue #620):
  * a family without an account sees it too, and nothing is sent anywhere.
  */
 @Component({
