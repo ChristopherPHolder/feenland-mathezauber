@@ -87,6 +87,8 @@
                   <app-glass-outline class="gallery-art" [rows]="rows" [pieces]="item.pieces" />
                 } @else if (item.tower; as tower) {
                   <app-tower-sketch class="gallery-art" [tower]="tower" />
+                } @else if (item.solid; as solid) {
+                  <app-solid-icon class="gallery-art" [thing]="solid" [glow]="true" />
                 }
                 <span class="sr-only">{{ i.t(item.title) }}</span>
               </li>
@@ -113,6 +115,8 @@
               <app-glass-outline [rows]="rows" [pieces]="art.pieces" />
             } @else if (art.tower; as tower) {
               <app-tower-sketch [tower]="tower" />
+            } @else if (art.solid; as solid) {
+              <app-solid-icon class="note-solid" [thing]="solid" [glow]="true" />
             }
           </div>
         }
@@ -206,8 +210,10 @@
                   class="slot-star"
                   d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z"
                 />
-              } @else if (slot.tower) {
+              } @else if (slot.kind === 'tower') {
                 <path class="slot-cube" d="M12 4 19 8v8l-7 4-7-4V8zM5 8l7 4 7-4M12 12v8" />
+              } @else if (slot.kind === 'solid') {
+                <path class="slot-solid" d="M12 4 20 16l-8 4-8-4zM12 4v16" />
               } @else {
                 <path class="slot-window" d="M6 21V10a6 6 0 0 1 12 0v11zM12 4v17M6 13h12" />
               }
@@ -259,15 +265,32 @@
     >
       <section class="stage" [attr.aria-label]="t('stageLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
-          <app-glass-scene
-            [mode]="mode()"
-            [tower]="tower()"
-            [turn]="turn()"
-            [fired]="phase() === 'fired'"
-            [kiln]="frame().kiln"
-          />
+          @if (solidTask()) {
+            <app-solid-scene />
+          } @else {
+            <app-glass-scene
+              [mode]="tower() ? 'tower' : 'window'"
+              [tower]="tower()"
+              [turn]="turn()"
+              [fired]="phase() === 'fired'"
+              [kiln]="frame().kiln"
+            />
+          }
         </app-three-stage>
 
+        @if (solidTask(); as task) {
+          <app-solid-board
+            [task]="task"
+            [work]="work().solid"
+            [order]="round().index"
+            [done]="phase() !== 'work'"
+            [guide]="solidHop()"
+            (part)="light($event)"
+            (turned)="turnSolid($event)"
+            (crate)="sort($event)"
+            (solid)="pickSolid($event)"
+          />
+        }
         <div
           class="board"
           [class.hum]="round().hums % 2 === 1"
@@ -393,6 +416,9 @@
         @if (round().help; as help) {
           <p class="hint" role="alert">
             <strong>{{ t('hintLead') }}</strong> {{ t(help.key, help.values) }}
+            @if (help.key === 'hintPrint') {
+              <span class="sr-only">{{ t('noteFace', help.values) }}</span>
+            }
           </p>
         }
         @if (phase() === 'fired') {
@@ -427,7 +453,16 @@
             }
           </div>
         } @else {
-          @if (mirrorTask()) {
+          @if (solidTask(); as task) {
+            <app-solid-panel
+              [task]="task"
+              [work]="work().solid"
+              [ask]="taskPrompt()"
+              [guide]="solidHop()"
+              (say)="say($event)"
+              (commit)="commit()"
+            />
+          } @else if (mirrorTask()) {
             <div class="mirror-controls">
               @if (palette().length > 1) {
                 <div class="palette" role="radiogroup" [attr.aria-label]="t('paletteLabel')">

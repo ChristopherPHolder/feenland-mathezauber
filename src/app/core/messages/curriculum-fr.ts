@@ -306,11 +306,12 @@ export const curriculumFr: CurriculumMessages = {
   shapesPreview: 'Formes, symétrie et constructions en cubes.',
   glassChapter: 'L’atelier de verre',
   glassChapterHelp:
-    'Aide Iris, la fée du verre, à refléter des vitraux, à emboîter des pièces en les tournant et en les retournant, et à bâtir des tours de cristal d’après un plan.',
+    'Aide Iris, la fée du verre, à refléter des vitraux, à emboîter des pièces en les tournant et en les retournant, à bâtir des tours de cristal d’après un plan et à allumer les sommets, arêtes et faces de solides en verre.',
   glassPlay: 'Faire du verre',
   glassMirrorTopic: 'Vitraux miroirs',
   glassPiecesTopic: 'Pièces de verre',
   glassTowerTopic: 'Tours de cristal',
+  glassSolidTopic: 'Solides de verre',
   glassMasterTopic: 'Maître verrier',
   glass1: 'Vitrail papillon',
   glass1Help: 'Reflète la moitié gauche à droite, avec une ligne au milieu, de haut en bas.',
@@ -338,9 +339,21 @@ export const curriculumFr: CurriculumMessages = {
   glass11: 'Quelle vue ?',
   glass11Help: 'Associe une tour à son image vue d’en haut, de face ou de côté.',
   glass12: 'Maître verrier',
-  glass12Help: 'Miroirs, pièces et tours mélangés. Trois étoiles pour le maîtriser.',
+  glass12Help: 'Miroirs, pièces, tours et solides mélangés. Trois étoiles pour le maîtriser.',
   glass13: 'Construis d’après les vues',
   glass13Help: 'Construis une tour qui ressemble aux deux images : de face et de côté.',
+  glass14: 'Figure plane ou solide ?',
+  glass14Help:
+    'Range chaque chose dans sa caisse : figures planes, solides, ce qui roule et ce qui ne roule pas.',
+  glass15: 'Sommets, arêtes, faces',
+  glass15Help: 'Tourne le cube et le pavé droit et allume tous les sommets, arêtes et faces.',
+  glass16: 'À qui est l’empreinte ?',
+  glass16Help: 'Trouve les solides qui ont laissé cette empreinte. Parfois, plusieurs conviennent.',
+  glass17: 'Combien ?',
+  glass17Help:
+    'Compte les sommets, les arêtes et les faces du cube, du pavé droit et de la pyramide.',
+  glass18: 'Qui suis-je ?',
+  glass18Help: 'Trouve le solide caché grâce aux indices.',
   // La balance du géant
   scalesChapter: 'La balance du géant',
   scalesChapterHelp:

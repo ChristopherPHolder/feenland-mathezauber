@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { outlineSolution, SEVEN_OUTLINES } from './glass-designs';
-import { createCommission, glassStage, piecesTask, Task } from './glass-levels';
+import { glassStage } from './glass-levels';
+import { createCommission, piecesTask, Task } from './glass-tasks';
 import { flipPose, PieceKind, Pose, shapeOf, turnPose } from './glass-shapes';
 
 /**

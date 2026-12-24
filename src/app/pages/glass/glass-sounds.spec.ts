@@ -14,6 +14,7 @@ const KINDS: readonly GlassSound[] = [
   'turn',
   'hum',
   'cube',
+  'light',
   'fire',
   'chime',
   'cool',

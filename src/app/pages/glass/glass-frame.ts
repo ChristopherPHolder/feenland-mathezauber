@@ -7,6 +7,8 @@ import {
   quarterPoints,
   type Tower,
 } from './glass-shapes';
+import type { SolidPicture } from './solid-picture';
+import type { SolidId } from './solid-shapes';
 
 /** Glass colours 1 to 5: ruby, amber, sky, leaf and violet. Index 0 is clear glass. */
 export const GLASS = ['#f4f1ea', '#e0445f', '#f2a227', '#3d9be0', '#47b25a', '#9160d8'] as const;
@@ -32,12 +34,15 @@ export type GlassArt =
       readonly rows: readonly string[];
       readonly pieces: readonly Placement[];
     }
-  | { readonly kind: 'tower'; readonly tower: Tower };
+  | { readonly kind: 'tower'; readonly tower: Tower }
+  | { readonly kind: 'solid'; readonly solid: SolidId };
+
+export type GlassMode = 'window' | 'tower' | 'solid';
 
 /** What the workshop scene draws: plain state from the game, never decisions. */
 export interface GlassFrame {
-  /** A window on the wall, or a crystal tower on the turntable. */
-  readonly mode: 'window' | 'tower';
+  /** A window on the wall, a crystal tower on the turntable, or a glass solid on the bench. */
+  readonly mode: GlassMode;
   /** Which task of the commission this is, so the scene starts each one fresh. */
   readonly task: number;
   /** The window as it stands now: what the child glazed or laid so far. */
@@ -63,6 +68,11 @@ export interface GlassFrame {
   readonly fires: number;
   readonly hums: number;
   readonly clinks: number;
+  /**
+   * The solids as they stand and move right now, read once per frame drawn, so sixty steps a
+   * second never go through the game itself.
+   */
+  readonly solids: () => SolidPicture | null;
 }
 
 /** Paints a window or tower picture onto a 2D canvas, for textures and thumbnails. */
@@ -77,7 +87,7 @@ export function paintArt(
 ) {
   context.clearRect(0, 0, width, height);
   const clear = light ? '#00000000' : GLASS[0];
-  if (art.kind === 'tower') return;
+  if (art.kind === 'tower' || art.kind === 'solid') return;
   const lead = '#3a3150';
   if (art.kind === 'grid') {
     const { w, h, cells } = art.grid;

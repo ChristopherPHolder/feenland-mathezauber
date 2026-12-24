@@ -1,6 +1,7 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
 import type { GlassArt } from './glass-frame';
+import { SOLID_IDS } from './solid-shapes';
 
 const KEY = 'feenland.glass.v1';
 const LEVEL = /^glass-\d{1,2}$/;
@@ -59,6 +60,7 @@ export function isArt(value: unknown): value is GlassArt {
       isNumberList(tower['heights'], 4)
     );
   }
+  if (art['kind'] === 'solid') return (SOLID_IDS as readonly unknown[]).includes(art['solid']);
   return false;
 }
 

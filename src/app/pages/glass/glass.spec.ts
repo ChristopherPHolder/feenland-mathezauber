@@ -8,7 +8,7 @@ import { ProgressService } from '../../core/progress';
 import { GameMusic } from '../../shared/game-music';
 import { Glass } from './glass';
 import { FIRST_OUTLINES, FIRST_WINDOWS, outlineSolution } from './glass-designs';
-import { Task } from './glass-levels';
+import { Task } from './glass-tasks';
 import { glassTranslations } from './glass-messages';
 import { GlassScores } from './glass-scores';
 import { cubeCount, parseTower, turnPose } from './glass-shapes';
@@ -25,7 +25,7 @@ function step(fixture: ComponentFixture<unknown>, ms: number) {
 const en = glassTranslations.en;
 
 interface Internals {
-  round: WritableSignal<{ tasks: readonly Task[]; work: unknown }>;
+  round: WritableSignal<{ tasks: readonly Task[]; again: readonly boolean[]; work: unknown }>;
   startWork(task: Task): unknown;
   timer?: ReturnType<typeof setTimeout>;
 }
@@ -54,7 +54,12 @@ function start(fixture: ComponentFixture<Glass>) {
 /** Puts known tasks into the commission, starting with the first. */
 function useTasks(fixture: ComponentFixture<Glass>, tasks: Task[]) {
   const component = fixture.componentInstance as unknown as Internals;
-  component.round.update((round) => ({ ...round, tasks, work: component.startWork(tasks[0]) }));
+  component.round.update((round) => ({
+    ...round,
+    tasks,
+    again: tasks.map(() => false),
+    work: component.startWork(tasks[0]),
+  }));
   fixture.detectChanges();
 }
 
@@ -102,7 +107,7 @@ describe('the glass workshop', () => {
     const text = el(fixture).textContent!;
     expect(text).toContain(en.title);
     expect(text).toContain(en.tip1);
-    expect(el(fixture).querySelectorAll('.ui-level')).toHaveLength(13);
+    expect(el(fixture).querySelectorAll('.ui-level')).toHaveLength(18);
     expect(el(fixture).querySelector('app-glass-demo')).not.toBeNull();
     expect(el(fixture).querySelectorAll('.ui-pace-card input')).toHaveLength(4);
   });

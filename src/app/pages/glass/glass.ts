@@ -37,28 +37,30 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { outlineSolution } from './glass-designs';
 import { GlassDemo } from './glass-demo';
-import { GlassArt, GlassFrame, GLASS } from './glass-frame';
+import { GLASS, type GlassArt, type GlassFrame, type GlassMode } from './glass-frame';
 import {
-  cleanTask,
-  commissionStars,
-  createCommission,
   customerFor,
-  firingPoints,
-  GLASS_PACES,
-  GlassPace,
   glassPosition,
   glassStage,
   glassStages,
   isMastered,
+  TOTAL_STAGES,
+} from './glass-levels';
+import {
+  cleanTask,
+  commissionStars,
+  createCommission,
+  firingPoints,
+  GLASS_PACES,
+  type GlassPace,
   kilnSeconds,
   parseGlassPace,
   RAINBOW_STREAK,
-  Task,
-  TOTAL_STAGES,
+  type Task,
   towerDone,
   viewMismatches,
   withEncore,
-} from './glass-levels';
+} from './glass-tasks';
 import { glassText, GlassMessageKey } from './glass-messages';
 import { BoardPiece, GlassOutline, OUTLINE_MARGIN } from './glass-outline';
 import { GlassPane } from './glass-pane';
@@ -92,6 +94,31 @@ import {
   windowColours,
 } from './glass-shapes';
 import { PieceIcon } from './piece-icon';
+import { SolidBoard } from './solid-board';
+import { SolidIcon } from './solid-icon';
+import { SolidMotion } from './solid-motion';
+import { SolidPanel } from './solid-panel';
+import { keepsake } from './solid-picture';
+import {
+  allFound,
+  allLit,
+  askedPart,
+  guess,
+  holdUp,
+  lightPart,
+  sayNumber,
+  solidGuide,
+  type SolidGuide,
+  type SolidMove,
+  type SolidWork,
+  sortInto,
+  startSolid,
+} from './solid-play';
+import { SolidScene } from './solid-scene';
+import { type PartKind, type SolidId } from './solid-shapes';
+import { type Crate, CRATES, isSolidTask, type SolidTask } from './solid-tasks';
+import { solidParts } from './solid-view';
+import { type Note, solidWords } from './solid-words';
 import { TowerPicture } from './tower-picture';
 import { TowerSketch } from './tower-sketch';
 import { saved } from '../../core/saved';
@@ -107,9 +134,8 @@ interface Floating {
   readonly d: string;
   readonly fill: string;
 }
-type Note = { readonly key: GlassMessageKey; readonly values?: Record<string, string | number> };
 type Phase = 'work' | 'name' | 'fired';
-type Hop = 'turn' | 'flip' | 'view' | null;
+type Hop = 'turn' | 'flip' | 'view' | 'spin' | null;
 export type GlassReward = 'fired' | 'first' | 'rainbow' | 'showpiece';
 
 interface PieceState {
@@ -130,6 +156,8 @@ interface Work {
   readonly heights: readonly number[];
   /** The piece that glows for "which shape is this?". */
   readonly nameTarget: number;
+  /** The solids task: what glows, what is sorted, how it is turned. */
+  readonly solid: SolidWork;
 }
 
 interface Round {
@@ -165,7 +193,7 @@ interface Round {
 const PACE_KEY = 'feenland.glass-pace.v1';
 const ADVANCE_DELAY = 4200;
 const BANNER_TIME = 2600;
-/** Windows that always show the next-tap hop on a new device; after that only after a wait. */
+/** Orders that always show the next-tap hop on a new device; after that only after a wait. */
 const GUIDED = 3;
 /** How long a child may wait before the next controls hop again. */
 const IDLE_GUIDE = 6000;
@@ -196,10 +224,14 @@ const SHAPE_CHOICES: readonly ShapeName[] = ['triangle', 'square', 'parallelogra
     PieceIcon,
     TowerPicture,
     TowerSketch,
+    SolidBoard,
+    SolidIcon,
+    SolidPanel,
+    SolidScene,
     PaceChooser,
     PlayBar,
   ],
-  providers: [GameMusic, GlassSounds],
+  providers: [GameMusic, GlassSounds, SolidMotion],
   templateUrl: './glass.html',
   styleUrls: [
     './glass.css',
@@ -224,6 +256,9 @@ export class Glass {
   private readonly params = toSignal(inject(ActivatedRoute).paramMap);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly guide = guideCounter('feenland.glass-guided.v1');
+  /** Solids are played another way than windows: they show what to tap on their own count. */
+  private readonly solidGuided = guideCounter('feenland.glass-solids-guided.v1');
+  private readonly solidMotion = inject(SolidMotion);
   private readonly motion = inject(MotionPreference);
 
   protected readonly total = TOTAL_STAGES;
@@ -265,7 +300,9 @@ export class Glass {
   protected readonly banner = signal<GlassMessageKey | null>(null);
   protected readonly newBest = signal(false);
   protected readonly coachOpen = signal(false);
-  private readonly learning = signal(this.guide.count() < GUIDED);
+  private readonly learning = computed(
+    () => (this.mode() === 'solid' ? this.solidGuided : this.guide).count() < GUIDED,
+  );
   private readonly idle = signal(false);
   /** The last turn or flip of the piece in hand, so it swings into its new pose. */
   protected readonly handMotion = signal<{ kind: 'turn' | 'flip' | null; n: number }>({
@@ -315,23 +352,29 @@ export class Glass {
   protected readonly countTask = computed(() => only(this.task(), 'count'));
   protected readonly viewTask = computed(() => only(this.task(), 'view'));
   protected readonly buildTask = computed(() => only(this.task(), 'build'));
+  protected readonly solidTask = computed<SolidTask | null>(() => {
+    const task = this.task();
+    return isSolidTask(task) ? task : null;
+  });
   protected readonly work = computed(() => this.round().work);
   protected readonly phase = computed(() => this.round().phase);
   protected readonly length = computed(() => this.round().tasks.length);
+  /** The last order of the commission as it was taken; a second go may come after it. */
+  private readonly showpieceAt = computed(() => this.round().again.lastIndexOf(false));
   protected readonly slots = computed(() =>
     this.round().tasks.map((task, index) => ({
       index,
-      tower: ['count', 'build', 'view'].includes(task.kind),
-      showpiece: index === this.round().tasks.length - 1,
+      kind: modeOf(task),
+      showpiece: index === this.showpieceAt(),
     })),
   );
-  protected readonly showpiece = computed(() => this.round().index === this.length() - 1);
+  protected readonly showpiece = computed(() => this.round().index === this.showpieceAt());
+  /** This order is a second go at something missed. */
+  protected readonly encore = computed(() => this.round().again[this.round().index] ?? false);
   protected readonly rainbow = computed(
     () => this.round().streak >= RAINBOW_STREAK && this.round().slips === 0,
   );
-  protected readonly mode = computed<'window' | 'tower'>(() =>
-    ['count', 'build', 'view'].includes(this.task().kind) ? 'tower' : 'window',
-  );
+  protected readonly mode = computed<GlassMode>(() => modeOf(this.task()));
   /** Encores do not count towards the stars: those go by the commission as ordered. */
   protected readonly stars = computed(() =>
     commissionStars(
@@ -488,6 +531,7 @@ export class Glass {
     if (task.kind === 'spot')
       return { kind: 'grid', grid: task.windows[task.answer], line: task.line };
     if (task.kind === 'line') return { kind: 'grid', grid: task.window };
+    if (isSolidTask(task)) return { kind: 'solid', solid: keepsake(task) };
     const tower = this.tower();
     return tower ? { kind: 'tower', tower } : null;
   });
@@ -498,6 +542,7 @@ export class Glass {
     return task.kind === 'build' ? Math.max(...task.tower.heights) : 0;
   });
 
+  private readonly galleryArt = computed(() => this.scores.gallery().map((item) => item.art));
   protected readonly frame = computed<GlassFrame>(() => {
     const round = this.round();
     const timer = this.timed() && this.kilnTotal() ? this.kilnShare() : null;
@@ -513,11 +558,12 @@ export class Glass {
       turn: this.turn(),
       kiln: round.phase === 'fired' || round.cooled ? (round.cooled ? 0 : null) : timer,
       customer: this.customer(),
-      gallery: this.scores.gallery().map((item) => item.art),
+      gallery: this.galleryArt(),
       finished: round.complete,
       fires: round.fires,
       hums: round.hums,
       clinks: round.clinks,
+      solids: this.solidMotion.live,
     };
   });
   protected readonly loadWorld = earlyWorld<GlassFrame>(() =>
@@ -528,7 +574,7 @@ export class Glass {
     const round = this.round();
     if (round.phase !== 'fired' || !round.reward || round.complete) return null;
     const cheers: Record<GlassReward, GlassMessageKey> = {
-      fired: 'rewardFired',
+      fired: this.mode() === 'solid' ? 'rewardDone' : 'rewardFired',
       first: 'rewardFirst',
       rainbow: 'rewardRainbow',
       showpiece: 'rewardShowpiece',
@@ -560,6 +606,8 @@ export class Glass {
     if (hop) return hop;
     if (!this.learning() && !this.idle()) return null;
     if (this.phase() === 'fired') return 'next';
+    const solid = this.solidTask();
+    if (solid) return solidGuide(solid, this.work().solid, this.darkInView());
     // A wrong choice is a tried choice: after one, a halo on the choices would narrow towards the answer.
     const tried = Array.from({ length: this.round().slips });
     if (this.phase() === 'name') return guideMayRingChoices(tried) ? 'choices' : null;
@@ -574,6 +622,23 @@ export class Glass {
       default:
         return guideMayRingChoices(tried) ? 'choices' : null;
     }
+  });
+
+  /** The same for the solids' own buttons, which only know their own hints. */
+  protected readonly solidHop = computed<SolidGuide>(() => {
+    const tap = this.nextTap();
+    return SOLID_HOPS.find((hop) => hop === tap) ?? null;
+  });
+
+  /** Parts of the asked kind in view: as many as a sighted child sees, lit and dark. */
+  private readonly partsInView = computed(() => {
+    const task = this.solidTask();
+    const { solid } = this.work();
+    return task?.kind === 'light' ? solidParts(task.solid, askedPart(task, solid), solid) : [];
+  });
+  private readonly darkInView = computed(() => {
+    const { lit } = this.work().solid;
+    return this.partsInView().filter((part) => !lit.includes(part)).length;
   });
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
@@ -795,6 +860,78 @@ export class Glass {
           ? 'hintViewsFront'
           : 'hintViewsSide';
     this.slip({ key }, 'view');
+  }
+
+  // ---- Glass solids -------------------------------------------------------------------------
+
+  private readonly words = computed(() => solidWords(this.i.locale()));
+
+  protected sort(crate: Crate) {
+    const task = only(this.task(), 'sort');
+    if (!task || this.phase() !== 'work') return;
+    const { solid } = this.work();
+    this.make(sortInto(task, solid, crate, this.words()), `sort-${solid.step}`);
+  }
+
+  protected light(part: { kind: PartKind; index: number }) {
+    const task = only(this.task(), 'light');
+    if (!task || this.phase() !== 'work') return;
+    this.make(lightPart(task, this.work().solid, part.kind, part.index), 'solo');
+  }
+
+  protected say(n: number) {
+    const task = only(this.task(), 'light');
+    if (!task || this.phase() !== 'work') return;
+    this.make(sayNumber(task, this.work().solid, n, this.words()), 'solo');
+  }
+
+  /** "They all glow!" and "That is all of them!" */
+  protected commit() {
+    const task = this.task();
+    if (this.phase() !== 'work') return;
+    const { solid } = this.work();
+    if (task.kind === 'light') this.make(allLit(task, solid, this.words()), 'solo');
+    else if (task.kind === 'print') this.make(allFound(task, solid), `shelf-${solid.up}`);
+  }
+
+  protected pickSolid(id: SolidId) {
+    const task = this.task();
+    if (this.phase() !== 'work') return;
+    const { solid } = this.work();
+    if (task.kind === 'print') this.make(holdUp(task, solid, id, this.words()), `shelf-${id}`);
+    else if (task.kind === 'riddle') this.make(guess(task, solid, id, this.words()), `shelf-${id}`);
+  }
+
+  protected turnSolid(view: { quarter: number; below: boolean }) {
+    if (this.phase() !== 'work') return;
+    this.patchWork({ solid: { ...this.work().solid, ...view } });
+    this.patch({
+      hop: null,
+      note: {
+        key: 'noteTurnedSolid',
+        values: { n: this.partsInView().length, m: this.darkInView() },
+      },
+    });
+    this.sounds.play('turn');
+  }
+
+  /** Carries a move out: the new state, what is said, and a slip or the finished order. */
+  private make(move: SolidMove, key: string) {
+    if (move.result === 'slip') {
+      this.patchWork({ solid: move.work });
+      this.slip(move.help!, move.spin ? 'spin' : null, false, move.slips);
+      this.solidMotion.nod(key);
+      return;
+    }
+    this.patch({
+      work: { ...this.work(), solid: move.work },
+      note: move.note ?? null,
+      help: move.help ?? (move.result === 'none' ? this.round().help : null),
+      hop: null,
+      clinks: this.round().clinks + (move.result === 'good' ? 1 : 0),
+    });
+    if (move.sound) this.sounds.play(...move.sound);
+    if (move.result === 'done') this.fire(move.note);
   }
 
   // ---- Glass pieces -------------------------------------------------------------------------
@@ -1109,7 +1246,7 @@ export class Glass {
 
   // ---- Firing, slips and the next window ------------------------------------------------------
 
-  private fire() {
+  private fire(solved?: Note) {
     this.kiln.stop();
     const round = this.round();
     const task = this.task();
@@ -1120,7 +1257,13 @@ export class Glass {
     const gain = firingPoints({ firstTry, hot, rainbow, showpiece });
     const streak = firstTry ? round.streak + 1 : 0;
     const again = round.again[round.index] ?? false;
-    const encore = withEncore(round.tasks, round.again, round.index, firstTry);
+    const encore = withEncore(
+      round.tasks,
+      round.again,
+      round.index,
+      firstTry,
+      round.work.solid.missed,
+    );
     const tags: GlassMessageKey[] = [];
     if (firstTry && (rainbow || showpiece)) tags.push('rewardFirst');
     if (hot) tags.push('hotBonus');
@@ -1140,7 +1283,7 @@ export class Glass {
       lineGlow: false,
       hop: null,
       help: null,
-      note: {
+      note: solved ?? {
         key:
           this.mode() === 'tower'
             ? firstTry
@@ -1153,7 +1296,7 @@ export class Glass {
       showpiece: showpiece ? this.art() : round.showpiece,
       work: { ...round.work, held: null },
     });
-    if (this.guide.add() >= GUIDED) this.learning.set(false);
+    (this.mode() === 'solid' ? this.solidGuided : this.guide).add();
     this.sounds.play('fire');
     this.sounds.play('chime', streak);
     if (streak === RAINBOW_STREAK) {
@@ -1165,11 +1308,11 @@ export class Glass {
     this.focus('.next-button');
   }
 
-  private slip(help: Note, hop: Hop = null, lineGlow = false) {
+  private slip(help: Note, hop: Hop = null, lineGlow = false, slips = 1) {
     const round = this.round();
     this.sounds.play('hum');
     this.patch({
-      slips: round.slips + 1,
+      slips: round.slips + slips,
       streak: 0,
       hums: round.hums + 1,
       help,
@@ -1198,10 +1341,11 @@ export class Glass {
         lineGlow: false,
         hop: null,
       });
-      if (index === round.tasks.length - 1) {
+      if (this.showpiece()) {
         this.showBanner('showpieceBanner');
         this.sounds.play('showpiece');
-      } else if (round.again[index]) this.showBanner('encoreBanner');
+      } else if (this.encore())
+        this.showBanner(this.mode() === 'solid' ? 'solidEncore' : 'encoreBanner');
       this.mood();
       this.beginTask();
       return;
@@ -1219,7 +1363,7 @@ export class Glass {
 
   /**
    * Keys: with a piece in hand, arrows move it, R turns, F flips, Enter sets it down and Escape
-   * puts it back; 1–4 pick a choice; T turns the tower.
+   * puts it back; 1–6 pick a choice; T turns the tower or the solid.
    */
   protected onKey(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || !this.started() || this.coachOpen())
@@ -1250,21 +1394,34 @@ export class Glass {
       return;
     }
     if (event.repeat) return;
+    if (key === 't' && task.kind === 'light') {
+      event.preventDefault();
+      const { quarter, below } = this.work().solid;
+      this.turnSolid({ quarter: quarter + 1, below });
+      return;
+    }
     if (key === 't' && this.mode() === 'tower') {
       event.preventDefault();
       this.turnView(1);
       return;
     }
-    if (!/^[1-4]$/.test(key)) return;
+    if (!/^[1-6]$/.test(key)) return;
     const n = Number(key) - 1;
     if (this.phase() === 'name') {
       event.preventDefault();
-      this.chooseShape(SHAPE_CHOICES[n]);
+      if (SHAPE_CHOICES[n]) this.chooseShape(SHAPE_CHOICES[n]);
     } else if (this.phase() === 'work') {
       if (task.kind === 'spot' && n < task.windows.length) this.chooseWindow(n);
       else if (task.kind === 'line' && n < task.options.length) this.chooseLine(task.options[n]);
       else if (task.kind === 'count' && n < task.choices.length) this.chooseCount(task.choices[n]);
       else if (task.kind === 'view' && n < task.choices.length) this.chooseView(n);
+      else if (task.kind === 'sort' && CRATES[task.rule][n]) this.sort(CRATES[task.rule][n]);
+      else if (task.kind === 'light' && task.choices) {
+        const said = task.choices[this.work().solid.step]?.[n];
+        if (said === undefined) return;
+        this.say(said);
+      } else if ((task.kind === 'print' || task.kind === 'riddle') && task.solids[n])
+        this.pickSolid(task.solids[n]);
       else return;
       event.preventDefault();
     }
@@ -1296,18 +1453,32 @@ export class Glass {
         return this.t(task.from === 'views' ? 'askBuildViews' : 'askBuild');
       case 'view':
         return this.t(`askView_${task.side}` as GlassMessageKey);
+      case 'sort':
+        return this.t(`askSort_${task.rule}`);
+      case 'light': {
+        const part = askedPart(task, this.work().solid);
+        return task.choices
+          ? this.t(`askMany_${part}`, { the: this.words().the(task.solid) })
+          : this.t(`askLight_${part}`);
+      }
+      case 'print':
+        return this.t(task.all ? 'askPrintAll' : 'askPrint');
+      case 'riddle':
+        return this.t('askRiddle');
     }
   }
 
   protected orderLine() {
     const customer = this.customerName();
-    return this.showpiece()
-      ? this.t('orderShowpiece', { name: customer })
-      : this.t(this.mode() === 'tower' ? 'orderTower' : 'orderCount', {
-          n: this.round().index + 1,
-          total: this.length() - 1,
-          name: customer,
-        });
+    if (this.showpiece()) return this.t('orderShowpiece', { name: customer });
+    const mode = this.mode();
+    if (this.encore() && mode === 'solid') return this.t('solidEncore');
+    const key = { window: 'orderCount', tower: 'orderTower', solid: 'orderSolid' } as const;
+    return this.t(key[mode], {
+      n: this.round().index + 1,
+      total: this.length() - 1,
+      name: customer,
+    });
   }
 
   /** Who signs the thank-you note. */
@@ -1389,7 +1560,7 @@ export class Glass {
           ? '.tray-piece'
           : kind === 'build'
             ? '.pad-add'
-            : '.choice',
+            : (SOLID_FOCUS[kind] ?? '.choice'),
     );
   }
 
@@ -1467,6 +1638,7 @@ export class Glass {
       cursor: { x: 0, y: 0 },
       heights: task.kind === 'build' ? task.tower.heights.map(() => 0) : [],
       nameTarget: 0,
+      solid: startSolid(),
     };
   }
 
@@ -1500,6 +1672,22 @@ export class Glass {
   }
 }
 
+const SOLID_HOPS = ['crates', 'parts', 'spin', 'commit', 'numbers', 'shelf'] as const;
+/** The first thing to tap in each solids order. */
+const SOLID_FOCUS: Partial<Record<Task['kind'], string>> = {
+  sort: '.crate',
+  light: '.part',
+  print: '.shelf-cell',
+  riddle: '.shelf-cell',
+};
+
+const modeOf = (task: Task): GlassMode =>
+  isSolidTask(task)
+    ? 'solid'
+    : task.kind === 'count' || task.kind === 'build' || task.kind === 'view'
+      ? 'tower'
+      : 'window';
+
 /** The task if it is of this kind, so the template can read its fields. */
 function only<K extends Task['kind']>(task: Task, kind: K): Extract<Task, { kind: K }> | null {
   return task.kind === kind ? (task as Extract<Task, { kind: K }>) : null;
@@ -1515,5 +1703,6 @@ function artView(art: GlassArt) {
         ? art.pieces.map((placement, index): BoardPiece => ({ index, placement }))
         : [],
     tower: art.kind === 'tower' ? art.tower : null,
+    solid: art.kind === 'solid' ? art.solid : null,
   };
 }

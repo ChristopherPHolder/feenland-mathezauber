@@ -33,6 +33,9 @@ import { GlassArt, GlassFrame, GLASS, paintArt, RAINBOW } from './glass-frame';
 import { outlineBox, parseOutline, Tower } from './glass-shapes';
 
 import { buildIris } from './iris-model';
+import { SOLID_DISTANCE, SolidModels } from './solid-models';
+import { reachOf, type SolidId } from './solid-shapes';
+import { lensAt, pathOf, SHELF_TURN, SOLID_FOV, strokesOf } from './solid-view';
 
 const DEG = Math.PI / 180;
 /** Height of the middle of the window in the wall. */
@@ -46,6 +49,9 @@ const FLOOR_Z = 1.7;
 const WINDOW_AIM = { x: 0.5, y: 0.38, w: 0.92, h: 0.7 };
 const TOWER_AIM = { x: 0.5, y: 0.5, w: 0.78, h: 0.8 };
 const CUBE = 0.96;
+const ROOM_FOV = 30;
+/** The solids' own corner of the workshop, far above the room, so neither gets in the way. */
+const SOLIDS_AT = new Vector3(0, 60, 0);
 
 interface View {
   readonly position: Vector3;
@@ -60,7 +66,8 @@ interface View {
  * catches coloured sunlight through each window once it is fired, the kiln glows with the
  * timer's heat, Iris the glass fairy hovers by the bench and the customer waits on the other
  * side. Finished showpieces hang beside the window. For towers the camera swings down to the
- * turntable, where crystal cubes stack and the tower turns a quarter at a time.
+ * turntable, where crystal cubes stack and the tower turns a quarter at a time. Glass solids
+ * have a dim corner of their own, seen straight on, so they line up with the game's buttons.
  */
 export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private frame?: GlassFrame;
@@ -83,6 +90,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   private customerKind: Customer | null = null;
   private readonly galleryGroup = new Group();
   private galleryKey = '';
+  private galleryShown: readonly GlassArt[] | null = null;
   private readonly table = new Group();
   private readonly turntable = new Group();
   private readonly plate: Mesh;
@@ -132,9 +140,10 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   };
   private wanted: View | null = null;
   private readonly probe = new Vector3();
+  private solids: SolidModels | null = null;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    super(canvas, host, { fov: 30, background: '#efe2cf' });
+    super(canvas, host, { fov: ROOM_FOV, background: '#efe2cf' });
     this.fill.intensity = 1.5;
     this.sun.position.set(3, 9, 8);
     this.sun.intensity = 2;
@@ -309,12 +318,24 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     const step = (((frame.turn - this.lastTurn) % 4) + 4) % 4;
     if (step) this.turnTarget -= (step === 3 ? -1 : step) * (Math.PI / 2);
     this.lastTurn = frame.turn;
+    if (frame.mode === 'solid' && !this.solids) {
+      this.solids = new SolidModels();
+      this.solids.root.position.copy(SOLIDS_AT);
+      this.scene.add(this.solids.root);
+    }
+    if (previous && (previous.mode === 'solid') !== (frame.mode === 'solid')) this.wanted = null;
     if (this.fires.take(frame.fires)) {
       this.firedAt = this.elapsed;
       if (frame.art && frame.mode === 'window')
         paintArt(this.patchContext(), frame.art, 256, 256, frame.rainbow, true);
       this.patchTexture.needsUpdate = true;
-      this.burst(frame.mode === 'tower' ? this.towerTop() : this.irisWand());
+      this.burst(
+        frame.mode === 'solid'
+          ? this.probe.copy(SOLIDS_AT).setZ(0.8)
+          : frame.mode === 'tower'
+            ? this.towerTop()
+            : this.irisWand(),
+      );
     }
     if (this.hums.take(frame.hums)) this.humAt = this.elapsed;
     if (this.clinks.take(frame.clinks)) this.clinkAt = this.elapsed;
@@ -387,6 +408,8 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   }
 
   private buildGallery(gallery: readonly GlassArt[]) {
+    if (gallery === this.galleryShown) return;
+    this.galleryShown = gallery;
     const key = JSON.stringify(gallery);
     if (key === this.galleryKey) return;
     this.galleryKey = key;
@@ -400,6 +423,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       canvas.width = canvas.height = 128;
       const context = canvas.getContext('2d');
       if (context && art.kind === 'tower') paintTowerIcon(context, art.tower);
+      else if (context && art.kind === 'solid') paintSolidIcon(context, art.solid);
       else if (context) paintArt(context, art, 128, 128);
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -492,6 +516,12 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
 
   private aimFor(frame: GlassFrame) {
     if (this.width < 2 || this.height < 2) return;
+    if (frame.mode === 'solid') return;
+    if (this.camera.fov !== ROOM_FOV) {
+      this.camera.fov = ROOM_FOV;
+      this.camera.updateProjectionMatrix();
+    }
+    const cut = !this.wanted;
     const tower = frame.mode === 'tower' && frame.tower;
     const { w, h } = this.windowSize;
     // Frame the tallest the tower will get, so the view holds still while it is built.
@@ -553,7 +583,9 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
       this.kiln.position.set(reach + 1.8, 0, 0.9);
     }
     this.iris.root.position.copy(this.irisHome);
-    if (!this.frame || this.calm || this.elapsed < 0.2) this.snapView();
+    this.iris.root.scale.setScalar(1);
+    this.iris.root.visible = true;
+    if (cut || this.calm || this.elapsed < 0.2) this.snapView();
   }
 
   private project(corners: readonly Vector3[], target: Vector3, pitch: number, distance: number) {
@@ -597,13 +629,57 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     );
   }
 
+  /**
+   * The solids and the camera on them, once per frame: straight on, with the eye where the
+   * picture has it, so a point of the picture is the same pixel here.
+   */
+  private showSolids(frame: GlassFrame) {
+    const picture = frame.solids();
+    if (!picture || !this.solids) return;
+    this.solids.place(picture);
+    const camera = this.camera;
+    if (camera.fov !== SOLID_FOV) {
+      camera.fov = SOLID_FOV;
+      camera.updateProjectionMatrix();
+    }
+    camera.position.copy(SOLIDS_AT).setZ(SOLID_DISTANCE);
+    camera.rotation.set(0, 0, 0);
+    // Iris watches from a corner that is always free, a little behind the glass.
+    const px = (2 * SOLID_DISTANCE * Math.tan((SOLID_FOV / 2) * DEG)) / picture.height;
+    const tall = Math.min(picture.width * 0.13, picture.height * 0.16);
+    const [ix, iy] = picture.board
+      ? [picture.width * 0.92, picture.height * 0.17]
+      : [picture.width * 0.1, Math.max(picture.height * 0.31, 56 + tall * 0.7)];
+    this.irisHome.set(
+      SOLIDS_AT.x + (ix - picture.lens.x) * px,
+      SOLIDS_AT.y - (iy - picture.lens.y) * px,
+      -0.6,
+    );
+    this.iris.root.position.copy(this.irisHome);
+    this.iris.root.scale.setScalar(tall * px);
+    // On a phone, and in a squarish window like a sideways tablet's, the glass to light needs the
+    // whole table: she would hover right behind its corners.
+    const roomy = picture.width >= 420 && picture.width >= picture.height * 1.12;
+    this.iris.root.visible = !!picture.board || roomy;
+    const scale = this.height / picture.height;
+    camera.setViewOffset(
+      this.width,
+      this.height,
+      this.width / 2 - picture.lens.x * scale,
+      this.height / 2 - picture.lens.y * scale,
+      this.width,
+      this.height,
+    );
+  }
+
   // ---- Motion -----------------------------------------------------------------------------
 
   protected update(dt: number, t: number) {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
-    if (this.wanted) {
+    if (frame.mode === 'solid') this.showSolids(frame);
+    else if (this.wanted) {
       const rate = calm ? 1000 : 4;
       this.view.position.x = approach(this.view.position.x, this.wanted.position.x, rate, dt);
       this.view.position.y = approach(this.view.position.y, this.wanted.position.y, rate, dt);
@@ -619,6 +695,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
     const tower = frame.mode === 'tower';
     this.table.visible = tower;
     this.windowGroup.visible = !tower;
+    if (this.solids) this.solids.root.visible = frame.mode === 'solid';
 
     // Sunlight through a fired window.
     const lit = frame.fired && !tower;
@@ -711,6 +788,7 @@ export class GlassWorld extends Stage implements StateWorld<GlassFrame> {
   }
 
   override dispose() {
+    this.solids?.dispose();
     this.patchTexture.dispose();
     this.cubeGeometry.dispose();
     this.cubeEdges.dispose();
@@ -887,6 +965,24 @@ function paintTowerIcon(c: CanvasRenderingContext2D, tower: Tower) {
           c.stroke();
         }
       }
+}
+
+/** A glass solid drawn flat, for the gallery. */
+function paintSolidIcon(c: CanvasRenderingContext2D, solid: SolidId) {
+  c.fillStyle = '#f4f1ea';
+  c.fillRect(0, 0, 128, 128);
+  const at = { x: 64, y: 64, size: 52 / reachOf(solid), ...SHELF_TURN };
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = '#2f4a8a';
+  for (const stroke of strokesOf(lensAt({ x: 64, y: 64 }, 200), at, solid)) {
+    const path = new Path2D(pathOf(stroke.points, stroke.closed));
+    if (stroke.kind === 'front' || stroke.kind === 'curved') {
+      c.fillStyle = '#ffe08acc';
+      c.fill(path);
+    }
+    c.lineWidth = stroke.kind === 'hidden' ? 1.5 : 3.5;
+    if (stroke.kind !== 'back') c.stroke(path);
+  }
 }
 
 /** The customer at the counter, built from simple shapes. */
