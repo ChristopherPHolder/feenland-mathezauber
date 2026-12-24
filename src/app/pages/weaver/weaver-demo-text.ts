@@ -29,6 +29,7 @@ const en = {
   capBuild: 'Build the next step.',
   capJump: 'Look at the jump.',
   capThree: 'Always 3 more.',
+  capDouble: 'Always twice as many.',
   capNumber: 'Tap the next number.',
   capFar: 'Place 10 is far away.',
   capPieces: 'Count on: 2, 4, 6…',
@@ -46,6 +47,8 @@ const en = {
     'A short film: a staircase of 1, 3 and 5 tiles. The two tiles that each step gets on top light up. A finger adds two tiles to the next step and taps Weave: it has 7.',
   summaryRule:
     'A short film: a ribbon of numbers shows 2, 5, 8 and 11. Each number is 3 more than the one before. A finger taps 14 and then 17.',
+  summaryDouble:
+    'A short film: a ribbon of numbers shows 2, 4 and 8. Each number is twice the one before, so the jump grows every time. A finger taps 16 and then 32.',
   summaryPlace:
     'A short film: leaf and star take turns, and the ribbon rolls up after place 5. The question is place 10. Counted on in pieces of two, 10 ends a piece, so it is a star. A finger taps the star, the ribbon unrolls, and it fits.',
 };
@@ -77,6 +80,7 @@ const de: Text = {
   capBuild: 'Baue die nächste Stufe.',
   capJump: 'Schau auf den Sprung.',
   capThree: 'Immer 3 mehr.',
+  capDouble: 'Immer das Doppelte.',
   capNumber: 'Tippe die nächste Zahl an.',
   capFar: 'Platz 10 ist weit weg.',
   capPieces: 'Zähl weiter: 2, 4, 6 …',
@@ -94,6 +98,8 @@ const de: Text = {
     'Ein kurzer Film: Eine Treppe aus 1, 3 und 5 Plättchen. Die zwei Plättchen, die jede Stufe dazubekommt, leuchten auf. Ein Finger legt auf die nächste Stufe zwei Plättchen dazu und tippt auf Weben: Sie hat 7.',
   summaryRule:
     'Ein kurzer Film: Auf einem Zahlenband stehen 2, 5, 8 und 11. Jede Zahl ist um 3 größer als die davor. Ein Finger tippt 14 an und dann 17.',
+  summaryDouble:
+    'Ein kurzer Film: Auf einem Zahlenband stehen 2, 4 und 8. Jede Zahl ist das Doppelte von der davor, der Sprung wird also immer größer. Ein Finger tippt 16 an und dann 32.',
   summaryPlace:
     'Ein kurzer Film: Blatt und Stern wechseln sich ab, und nach Platz 5 ist das Band aufgerollt. Gefragt ist Platz 10. In Zweierstücken weitergezählt endet bei 10 ein Stück, also liegt dort ein Stern. Ein Finger tippt den Stern an, das Band rollt sich auf und es passt.',
 };
@@ -122,6 +128,7 @@ const es: Text = {
   capBuild: 'Construye el siguiente escalón.',
   capJump: 'Mira el salto.',
   capThree: 'Siempre 3 más.',
+  capDouble: 'Siempre el doble.',
   capNumber: 'Toca el número siguiente.',
   capFar: 'El lugar 10 está lejos.',
   capPieces: 'Sigue contando: 2, 4, 6…',
@@ -139,6 +146,8 @@ const es: Text = {
     'Una película corta: una escalera de 1, 3 y 5 fichas. Se iluminan las dos fichas que gana cada escalón. Un dedo añade dos fichas al escalón siguiente y toca Teje: tiene 7.',
   summaryRule:
     'Una película corta: en una cinta de números están 2, 5, 8 y 11. Cada número es 3 más que el anterior. Un dedo toca 14 y después 17.',
+  summaryDouble:
+    'Una película corta: en una cinta de números están 2, 4 y 8. Cada número es el doble del anterior, así que el salto crece cada vez. Un dedo toca 16 y después 32.',
   summaryPlace:
     'Una película corta: hoja y estrella se turnan y la cinta está enrollada después del lugar 5. Se pregunta por el lugar 10. Contando en trozos de dos, en 10 acaba un trozo, así que es una estrella. Un dedo toca la estrella, la cinta se desenrolla y encaja.',
 };
@@ -167,6 +176,7 @@ const fr: Text = {
   capBuild: 'Construis la marche suivante.',
   capJump: 'Regarde le saut.',
   capThree: 'Toujours 3 de plus.',
+  capDouble: 'Toujours le double.',
   capNumber: 'Touche le nombre suivant.',
   capFar: 'La place 10 est loin.',
   capPieces: 'Continue : 2, 4, 6…',
@@ -184,6 +194,8 @@ const fr: Text = {
     'Un petit film : un escalier de 1, 3 et 5 carreaux. Les deux carreaux que gagne chaque marche s’allument. Un doigt ajoute deux carreaux à la marche suivante et touche Tisse : elle en a 7.',
   summaryRule:
     'Un petit film : un ruban de nombres montre 2, 5, 8 et 11. Chaque nombre vaut 3 de plus que le précédent. Un doigt touche 14, puis 17.',
+  summaryDouble:
+    'Un petit film : un ruban de nombres montre 2, 4 et 8. Chaque nombre est le double du précédent, alors le saut grandit à chaque fois. Un doigt touche 16, puis 32.',
   summaryPlace:
     'Un petit film : feuille et étoile alternent et le ruban est enroulé après la place 5. On cherche la place 10. En comptant par morceaux de deux, 10 finit un morceau : c’est une étoile. Un doigt touche l’étoile, le ruban se déroule et elle est juste.',
 };

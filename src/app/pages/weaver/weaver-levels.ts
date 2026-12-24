@@ -27,7 +27,7 @@ export type Recipe =
   | { readonly kind: 'rule'; readonly op: 'double' | 'halve' }
   | { readonly kind: 'place'; readonly shape: string; readonly targets: readonly number[] };
 
-export type DemoKind = 'next' | 'mend' | 'piece' | 'mirror' | 'build' | 'rule' | 'place';
+export type DemoKind = 'next' | 'mend' | 'piece' | 'mirror' | 'build' | 'rule' | 'double' | 'place';
 
 export interface WeaverStage {
   readonly stage: number;
@@ -185,7 +185,7 @@ export const weaverStages: readonly WeaverStage[] = [
     group: 'weaverGrow',
     turns: [double, add(3, 4), double, halve, add(-4, -5), halve, double],
     example: '3, 6, 12, 24, ?',
-    demo: 'rule',
+    demo: 'double',
     masteryStars: 2,
   },
   {

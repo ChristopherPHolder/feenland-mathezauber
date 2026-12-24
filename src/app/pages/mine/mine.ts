@@ -36,7 +36,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
 import { MineColumn } from './mine-column';
-import { DemoKind, MineDemo } from './mine-demo';
+import { filmFor, MineDemo } from './mine-demo';
 import { MineFrame, MineHelp, MinePhase, NO_HELP } from './mine-frame';
 import {
   answerChoices,
@@ -282,13 +282,8 @@ export class Mine {
   protected readonly payPlace = computed(() =>
     this.kind() === 'sub' ? nextPay(this.round().owe) : null,
   );
-  /** Which film the level card and the ? show. */
-  protected readonly demoKind = computed<DemoKind>(() => {
-    const skill = this.level().skill;
-    if (['fuseOnes', 'twoCarts', 'bigCarts', 'thousand', 'master'].includes(skill)) return 'add';
-    if (['crackBar', 'payOrder', 'crackBlock'].includes(skill)) return 'sub';
-    return skill === 'shelves' ? 'round' : 'build';
-  });
+  /** Which film the level card and the ? show: the one for the order on the table. */
+  protected readonly demoKind = computed(() => filmFor(this.order(), this.level().places));
   /** The film's usual numbers are on screen right now: show the other ones. */
   protected readonly demoClash = computed(() => {
     const order = this.order();

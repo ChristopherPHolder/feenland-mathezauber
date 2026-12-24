@@ -68,6 +68,17 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
       [15, 18, 17],
     ],
   },
+  double: {
+    kind: 'rule',
+    op: 'double',
+    by: 0,
+    terms: [2, 4, 8, 16, 32],
+    shown: 3,
+    options: [
+      [12, 16, 10],
+      [24, 18, 32],
+    ],
+  },
   place: {
     kind: 'place',
     unit: ['leaf', 'star'],
@@ -84,6 +95,7 @@ const SUMMARY: Readonly<Record<DemoKind, WeaverDemoKey>> = {
   mirror: 'summaryMirror',
   build: 'summaryBuild',
   rule: 'summaryRule',
+  double: 'summaryDouble',
   place: 'summaryPlace',
 };
 
@@ -141,9 +153,10 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
         step('capWoven', 2600, { size: 7, solved: true, finger: 'go' }),
       ];
     case 'rule':
+    case 'double':
       return [
         step('capJump', 1900),
-        step('capThree', 2100),
+        step(kind === 'double' ? 'capDouble' : 'capThree', 2100),
         step('capNumber', 1500, pick(1)),
         step('capGoOn', 1500, { filled: 1, ...pick(2) }),
         step('capWoven', 2600, { filled: 2, solved: true }),
