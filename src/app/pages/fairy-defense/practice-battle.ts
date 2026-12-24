@@ -54,6 +54,7 @@ export function practiceBattle(
     hintVisible: difficulty === 'easy',
     helpUsed: difficulty === 'easy',
     independent: [],
+    clean: [],
     phase: 'ready',
     spell: null,
     damaged: false,

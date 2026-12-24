@@ -8,6 +8,7 @@ import { LocaleService } from '../../core/locale';
 import { defaultAvatar } from '../../core/players/player-colours';
 import { playerText, type PlayerMessageKey } from '../../core/players/player-messages';
 import { Players } from '../../core/players/players';
+import { skillText, type SkillMessageKey } from '../../core/skills/skill-messages';
 import {
   FIELD_QUESTIONS,
   type PlayerDraft,
@@ -117,6 +118,13 @@ const LINKED_SECTIONS: readonly PlayerField[] = ['avatar', 'colour'];
           </div>
         </section>
       }
+      <a class="report-link" routerLink="/account/progress">
+        <span>
+          <strong>{{ player.name ? s('link', { name: player.name }) : s('linkPlain') }}</strong>
+          <span>{{ s('linkHelp') }}</span>
+        </span>
+        <ui-icon kind="arrow" />
+      </a>
       @if (player.account) {
         <button type="button" class="remove" (click)="logOutDialog.showModal()">
           {{ l('logOut') }}
@@ -190,6 +198,10 @@ export class MyPlayer {
 
   protected l(key: LoginMessageKey, values: Record<string, string | number> = {}) {
     return loginText(this.i.locale(), key, values);
+  }
+
+  protected s(key: SkillMessageKey, values: Record<string, string | number> = {}) {
+    return skillText(this.i.locale(), key, values);
   }
 
   protected async logOut(dialog: HTMLDialogElement) {

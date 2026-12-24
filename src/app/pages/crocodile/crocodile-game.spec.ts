@@ -20,6 +20,7 @@ import { lessonKnowledge, playableLessons } from '../../core/schoolbook/schoolbo
 import { beyond } from '../../core/schoolbook/statement';
 import { lessonById } from '../../core/schoolbook/syllabus';
 import type { ComparisonQuestion } from './comparison';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const labels = {
   '>': 'Greater than. The crocodile eats the left side.',
@@ -61,6 +62,7 @@ describe('the hungry crocodile game', () => {
     vi.restoreAllMocks();
   });
   it('teaches the trick, feeds ten snacks and records three stars for a flawless round', () => {
+    const rounds = recordedRounds();
     const play = vi.spyOn(GameMusic.prototype, 'play');
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
@@ -134,6 +136,7 @@ describe('the hungry crocodile game', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.mastered).toContain('crocodile-1');
     expect(progress.stars?.['crocodile-1']).toBe(3);
+    expect(rounds()).toEqual([{ levelId: 'crocodile-1', stars: 3, correct: SNACKS, mistakes: 0 }]);
     // The winnings open over the card by themselves: three stars and the mastery award.
     const winnings = element.querySelector('.outcome ui-winnings-dialog')!;
     expect(winnings.querySelectorAll('.win-star.earned')).toHaveLength(3);
@@ -194,6 +197,7 @@ describe('the hungry crocodile game', () => {
     );
   });
   it('shows help after a wrong pick, counts one mistake per snack and still offers the next level', () => {
+    const rounds = recordedRounds();
     const fixture = TestBed.createComponent(CrocodileGame);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -269,6 +273,10 @@ describe('the hungry crocodile game', () => {
     expect(progress.completed).toContain('crocodile-1');
     expect(progress.mastered).not.toContain('crocodile-1');
     expect(progress.stars?.['crocodile-1']).toBe(1);
+    // Three snacks took two or three picks each and swam back: three mistakes, counted once.
+    expect(rounds()).toEqual([
+      { levelId: 'crocodile-1', stars: 1, correct: SNACKS - 3, mistakes: 3 },
+    ]);
   });
   it('keeps the 2D pond inside the 3D stage wherever WebGL is missing', () => {
     const fixture = TestBed.createComponent(CrocodileGame);

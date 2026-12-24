@@ -10,6 +10,7 @@ import { Duel } from './duel';
 import { DragonDuel } from './dragon-duel';
 import { duelTranslations } from './duel-messages';
 import { DuelScores } from './duel-scores';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** A progress save where these duels are already won. */
 function beaten(stars: Record<string, number>) {
@@ -196,6 +197,7 @@ describe('Dragon Duels', () => {
   });
 
   it('sends the dragon for a nap after three zaps and offers another try', () => {
+    const rounds = recordedRounds();
     localStorage.setItem('feenland.duel-pace.v1', 'fast');
     const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
     const lose = vi.spyOn(GameMusic.prototype, 'lose');
@@ -209,6 +211,8 @@ describe('Dragon Duels', () => {
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
     expect(lose).toHaveBeenCalledTimes(1);
+    // The lost duel is practice without stars; a sum nobody answered counts as nothing.
+    expect(rounds()).toEqual([{ levelId: 'dragon-duel-1', stars: 0, correct: 0, mistakes: 0 }]);
     expect(win).not.toHaveBeenCalled();
     el(fixture).querySelector<HTMLButtonElement>('.outcome .button.primary')!.click();
     fixture.detectChanges();
@@ -217,6 +221,7 @@ describe('Dragon Duels', () => {
   });
 
   it('wins with right answers, records the stars and warms the egg for the new stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup();
     const hatchery = TestBed.inject(HatcheryStore);
     const completion = TestBed.inject(CompletionService);
@@ -242,6 +247,10 @@ describe('Dragon Duels', () => {
     fixture.detectChanges();
     expect(el(fixture).querySelector('.outcome h2')!.textContent).toContain(en.perfectTitle);
     expect(completion.result()).toMatchObject({ levelId: 'dragon-duel-1', stars: 3 });
+    const { answered } = duel(fixture)();
+    expect(rounds()).toEqual([
+      { levelId: 'dragon-duel-1', stars: 3, correct: answered, mistakes: 0 },
+    ]);
     expect(win).toHaveBeenCalledExactlyOnceWith(3);
     expect(lose).not.toHaveBeenCalled();
     expect(hatchery.hatchery().answers).toBe(15);

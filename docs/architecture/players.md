@@ -129,12 +129,38 @@ Only linked players sync; guests and the trial never do.
 
 ### Play history
 
-`levelCompletion` (shared) gives every recorded round to `PlayHistory`: level, game (from the
-catalog), when the round started (the completion's creation or `reset()`), how long it took and
-the stars, plus `correct` and `mistakes` where a game passes them in its outcome (none does yet,
-so they are 0). Linked players queue it in their device key (at most 300 waiting) and it goes out
-with the next push as `POST /api/players/me/events`; the server counts a resent round once. It
-is not the anonymous usage statistics and never shares an id with them.
+`levelCompletion` (shared) is the one way a game reports a finished round, and
+`src/app/play-history.spec.ts` checks that every game uses it. It gives `PlayHistory` the level, the
+game (from the catalog), when the round started (the completion's creation or `reset()`), how long
+it took, the stars and how many tasks were right (`correct`) or not (`mistakes`) **on the first
+try**. A task counts once, however many wrong taps it took, and tasks a round brings back do not
+count again. `recordPlay()` records without touching stars or progress: a lost castle battle or
+duel (0 stars), a castle campaign wave, a Magic Walls set. Rounds from before December 2026 may
+have 0 for both counts; that means "not counted", never "all wrong".
+
+Every round goes two ways:
+
+- into the **play log** on the device (`core/play-log.ts`, `feenland.play-log.v1`: the last 300
+  rounds), for guests too. It is an ordinary save, so a linked player's log syncs;
+- for linked players also into their device key (at most 300 waiting), from where it goes out with
+  the next push as `POST /api/players/me/events`; the server counts a resent round once.
+
+It is not the anonymous usage statistics and never shares an id with them.
+
+### Skill report
+
+`skillReport` (`core/skills/`, issue #620) turns those rounds into what a child can do, is getting
+there with and finds tricky, per maths skill.
+
+- `skillOf(level)` maps every level of the catalog to one skill (`skills.ts`; `lesson-skills.ts` for
+  the school book). The spec fails for a level without one, so a new level needs a skill.
+- It counts the last 30 days. From 10 tasks on it judges by the share right on the first try: 80 %
+  can do, 55 % getting there, below that tricky. With fewer tasks it goes by the best stars on at
+  least two levels, and otherwise says it is too early.
+- A tricky skill links to its played level that went worst.
+- Grown-ups see it per kid under `/account/groups/:group/overview`, and for the player on this
+  device, guests included and without signing in, under `/account/progress` (linked from the
+  player page and Settings).
 
 ### A signed-in grown-up's family
 

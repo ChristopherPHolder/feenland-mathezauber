@@ -403,6 +403,14 @@ export function lockKeys(hops: number, par: number, misses = 0): 1 | 2 | 3 {
   return Math.max(1, lockStars(hops, par) - misses) as 1 | 2 | 3;
 }
 
+/**
+ * A lock the child could do, for the play history: no plan missed and at most two hops too many.
+ * A slightly longer way still adds and takes away correctly, so it costs a key but is not wrong.
+ */
+export function openedCleanly(hops: number, par: number, misses: number): boolean {
+  return misses === 0 && lockStars(hops, par) >= 2;
+}
+
 /** How many spells fit on the planning scroll: the fewest hops and two to spare. */
 export function scrollSize(par: number): number {
   return par + 2;

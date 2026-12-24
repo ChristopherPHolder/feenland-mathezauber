@@ -19,7 +19,7 @@ import { MessageKey } from '../../core/messages';
 import { ProgressService } from '../../core/progress';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
-import { levelCompletion } from '../../shared/level-completion';
+import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
@@ -223,6 +223,7 @@ export class Fireworks {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: isMastered(this.level(), this.stars()),
+    ...roundCounts(this.round().firstLooks, ROUND_LENGTH),
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly best = computed(() => this.scores.best()[this.levelId()] ?? 0);

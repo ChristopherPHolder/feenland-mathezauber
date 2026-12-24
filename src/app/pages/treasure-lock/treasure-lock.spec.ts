@@ -11,6 +11,7 @@ import { bestPath, cast, LockPuzzle, spellText } from './lock-puzzles';
 import { CAST_STEP } from './treasure-lock';
 import { LockScores } from './lock-scores';
 import { TreasureLock } from './treasure-lock';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -131,6 +132,7 @@ describe('the treasure lock game', () => {
   });
 
   it('teaches the trick, opens six chests in the fewest hops and records three stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup('treasure-lock-4');
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain(en.nines);
@@ -164,6 +166,7 @@ describe('the treasure lock game', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['treasure-lock-4']).toBe(3);
     expect(progress.mastered).toContain('treasure-lock-4');
+    expect(rounds()).toEqual([{ levelId: 'treasure-lock-4', stars: 3, correct: 6, mistakes: 0 }]);
     expect(TestBed.inject(LockScores).best()['treasure-lock-4']).toBeGreaterThan(0);
   });
 
@@ -462,6 +465,7 @@ describe('the treasure lock game', () => {
   });
 
   it('brings the lock that cost keys back before the big chest, and keeps the better try', () => {
+    const rounds = recordedRounds();
     const fixture = setup('treasure-lock-1');
     start(fixture);
     const element = fixture.nativeElement as HTMLElement;
@@ -519,6 +523,8 @@ describe('the treasure lock game', () => {
     expect(element.querySelector('.outcome h2')!.textContent).toContain(en.perfectRound);
     expect(element.textContent).toContain('18 golden keys');
     expect(TestBed.inject(ProgressService).progress().stars?.['treasure-lock-1']).toBe(3);
+    // The keys came back, but the history keeps the chest that took nine hops.
+    expect(rounds()).toEqual([{ levelId: 'treasure-lock-1', stars: 3, correct: 5, mistakes: 1 }]);
   });
 
   it('keeps the first try when the second one is worse, and brings back only one lock', () => {

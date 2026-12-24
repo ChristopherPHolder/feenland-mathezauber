@@ -12,6 +12,7 @@ import { lineFor, share, StarItem, starStage } from './star-levels';
 import { starTranslations } from './star-messages';
 import { StarScores } from './star-scores';
 import { StarSounds } from './star-sounds';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = starTranslations.en;
 
@@ -94,6 +95,7 @@ describe('the star catcher', () => {
   });
 
   it('teaches the trick, catches a whole round and records three stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup('star-catcher-6');
     expect(element(fixture).textContent).toContain(en.nearTen);
     expect(element(fixture).textContent).toContain('Level 6 of 12');
@@ -117,6 +119,7 @@ describe('the star catcher', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['star-catcher-6']).toBe(3);
     expect(progress.mastered).toContain('star-catcher-6');
+    expect(rounds()).toEqual([{ levelId: 'star-catcher-6', stars: 3, correct: 13, mistakes: 0 }]);
     expect(TestBed.inject(StarScores).best()['star-catcher-6']).toBeGreaterThan(0);
     expect(TestBed.inject(StarScores).constellations()).toEqual(['rocket']);
   });

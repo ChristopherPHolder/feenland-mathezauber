@@ -15,7 +15,7 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CompletionService } from '../../core/completion';
+import { levelCompletion } from '../../shared/level-completion';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { MessageKey } from '../../core/messages';
@@ -150,7 +150,6 @@ export class UnicornRace {
   protected readonly store = inject(RaceStore);
   protected readonly sounds = inject(RaceSounds);
   private readonly music = inject(GameMusic);
-  private readonly completion = inject(CompletionService);
   private readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
   private readonly book = inject(BookTrail);
@@ -255,7 +254,18 @@ export class UnicornRace {
   /** She won by a nose: the camera flashes on the line and the card shows the bonus. */
   protected readonly photoFinish = signal(false);
   protected readonly photoBonus = PHOTO_BONUS;
-  protected readonly saveFailed = signal(false);
+  private readonly levelCompletion = levelCompletion(
+    () => this.levelId(),
+    () => {
+      const race = this.race();
+      return {
+        stars: raceStars(race),
+        mastered: isMastered(race),
+        ...race.tally,
+      };
+    },
+  );
+  protected readonly saveFailed = this.levelCompletion.saveFailed;
   /** Cups and sparkles could not be stored; stars still were, so the party stays open. */
   protected readonly cupsFailed = signal(false);
   protected readonly sparklePop = signal(false);
@@ -569,7 +579,7 @@ export class UnicornRace {
     this.newBest.set(false);
     this.personalBest.set(false);
     this.photoFinish.set(false);
-    this.saveFailed.set(false);
+    this.levelCompletion.reset();
     this.crossed.set(false);
     this.flashRight.set(null);
     this.gain.set(null);
@@ -653,7 +663,7 @@ export class UnicornRace {
     )
       return;
     const correct = value === this.question().answer;
-    const next = answer(this.race(), correct);
+    const next = answer(this.race(), correct, !!this.comeback());
     this.race.set(next);
     if (correct) {
       this.setBandLevel(next);
@@ -764,13 +774,7 @@ export class UnicornRace {
         capped: this.plan?.capped,
       }),
     );
-    const recorded = this.completion.finish({
-      levelId: this.levelId(),
-      completed: true,
-      mastered: isMastered(race),
-      stars,
-    });
-    this.saveFailed.set(!recorded);
+    this.levelCompletion.record();
     this.cupsFailed.set(this.store.saveFailed());
     if (photo) this.sounds.play('photo');
     this.sounds.play(place === 1 ? 'win' : 'finish');

@@ -18,6 +18,7 @@ import { RaceStore } from './race-store';
 import { RaceQuestion, raceTracks, stageFor } from './race-questions';
 import { NO_FORM, planRace } from './race-form';
 import { RaceState } from './race';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 describe('Unicorn race game', () => {
   const sounds = { play: vi.fn(), toggle: vi.fn(), unlock: vi.fn(), enabled: true };
@@ -827,6 +828,7 @@ describe('Unicorn race game', () => {
     expect(component.race().correct).toBe(12);
   });
   it('records a finished lesson race on the lesson, not on a race track', () => {
+    const rounds = recordedRounds();
     const { element, component, wait, answerRight, start } = setup('en', 'zr2-120');
     start();
     for (let n = 0; n < 80 && !component.race().done; n++) {
@@ -848,6 +850,9 @@ describe('Unicorn race game', () => {
     expect(progress.completed).toContain('zr2-120');
     expect(progress.stars?.['zr2-120']).toBe(3);
     expect(TestBed.inject(CompletionService).result()?.levelId).toBe('zr2-120');
+    expect(rounds()).toEqual([
+      { levelId: 'zr2-120', stars: 3, correct: component.race().correct, mistakes: 0 },
+    ]);
     const store = TestBed.inject(RaceStore);
     expect(store.save().records).toEqual({});
     expect(store.save().sparkles).toBeGreaterThan(100);

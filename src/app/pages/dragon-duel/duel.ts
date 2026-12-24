@@ -269,6 +269,10 @@ export interface Duel {
   /** Keys of the last sums asked. */
   readonly recent: readonly string[];
   readonly comebacks: readonly Comeback[];
+  /** This sum was missed earlier and is back: the play history has already counted it. */
+  readonly isBack: boolean;
+  /** Sums by their first try, each counted once, for the play history. */
+  readonly tally: { readonly correct: number; readonly mistakes: number };
   /** The storm from half energy on: the boss's, and every sprite's in a rematch. */
   readonly storm: boolean;
   /** Counters the scene plays an effect for once each. */
@@ -307,6 +311,8 @@ export function startDuel(
     streak: 0,
     recent: [question.key],
     comebacks: [],
+    isBack: false,
+    tally: { correct: 0, mistakes: 0 },
     storm: false,
     hits: 0,
     zaps: 0,
@@ -342,7 +348,7 @@ export function damageFor(
 function nextQuestion(
   state: Duel,
   random: Random,
-): Pick<Duel, 'question' | 'recent' | 'comebacks'> {
+): Pick<Duel, 'question' | 'recent' | 'comebacks' | 'isBack'> {
   const waiting = state.comebacks.map((comeback) => ({ ...comeback, wait: comeback.wait - 1 }));
   const due = waiting.findIndex((comeback) => comeback.wait < 0);
   const question =
@@ -351,6 +357,7 @@ function nextQuestion(
       : duelQuestion(state.sprite.skill, state.tier, random, state.recent);
   return {
     question,
+    isBack: due >= 0,
     recent: [...state.recent, question.key].slice(-RECENT),
     comebacks: due >= 0 ? waiting.filter((_, index) => index !== due) : waiting,
   };
@@ -366,6 +373,7 @@ export function answer(
 ): Duel {
   if (state.phase !== 'fighting' || state.struck.includes(value)) return state;
   const firstTry = state.struck.length === 0;
+  const counts = firstTry && !state.isBack ? 1 : 0;
   if (value !== state.question.answer) {
     // A slip eases the sums off, breaks the streak and brings this sum back later. Without a
     // charge the sprite only giggles; otherwise a wrong pick feeds its charge.
@@ -375,6 +383,7 @@ export function answer(
       ...state,
       struck: [...state.struck, value],
       mistakes: state.mistakes + (firstTry ? 1 : 0),
+      tally: { ...state.tally, mistakes: state.tally.mistakes + counts },
       tier: firstTry ? step(state.tier, -1) : state.tier,
       climb: 0,
       streak: 0,
@@ -404,6 +413,7 @@ export function answer(
     ...state,
     energy,
     answered: state.answered + 1,
+    tally: { ...state.tally, correct: state.tally.correct + counts },
     criticals: state.criticals + (hit.critical ? 1 : 0),
     struck: [],
     charge: 0,
