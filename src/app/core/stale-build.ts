@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ErrorHandler, inject, Injectable, Injector } from '@angular/core';
+import { Offline } from './offline/offline';
 import { UsageAnalytics } from './analytics/usage-analytics';
 
 /**
@@ -67,7 +68,11 @@ export class StaleBuildErrorHandler extends ErrorHandler {
     } catch {
       /* Reporting an error must never raise another. */
     }
-    if (isMissingChunk(error) && reloadFresh(this.document, Date.now())) return;
+    if (isMissingChunk(error)) {
+      if (reloadFresh(this.document, Date.now())) return;
+      // Neither the network nor the device has this page: say so, instead of an empty screen.
+      this.injector.get(Offline).missing.set(true);
+    }
     super.handleError(error);
   }
 }
