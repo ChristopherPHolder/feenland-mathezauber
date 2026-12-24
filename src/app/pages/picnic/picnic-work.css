@@ -359,7 +359,8 @@
 }
 
 /* "Use one of these": a gold halo on the group, never on one answer, and a little hop. */
-[data-guide='cut'] .share-button:not([disabled]),
+/* Share only once the child has made a cut (then "Start over" is on), not on given cuts. */
+[data-guide='cut'] .button.secondary:not([disabled]) ~ .share-button,
 [data-guide='deal'] .handful:not([disabled]),
 [data-guide='choices'] .choice:not([disabled]),
 [data-guide='next'] .after .button {

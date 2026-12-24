@@ -416,7 +416,8 @@ export class Picnic {
     switch (task.kind) {
       case 'cut': {
         const pieces = cutSizes(this.state()).length;
-        return pieces > 1 ? this.line('statusCutMore', { n: pieces }) : this.line('statusCut');
+        const cut = this.state().cuts.length > task.preset.length;
+        return cut ? this.line('statusCutMore', { n: pieces }) : this.line('statusCut');
       }
       case 'fair':
         return this.line('statusFair');

@@ -210,6 +210,8 @@ describe('Picnic', () => {
     const fixture = await setup('picnic-13');
     start(fixture);
     useTask(fixture, { kind: 'cut', food: 'pie', parts: 8, preset: [0, 4, 8, 12], ticks: 16 });
+    // The given quarters are no reason to share yet.
+    expect(status(fixture)).toContain('Slide like a knife');
     const marks = [...el(fixture).querySelectorAll<HTMLButtonElement>('.mark')];
     expect(marks).toHaveLength(12);
     expect(marks.at(-1)!.getAttribute('aria-label')).toContain('15');
