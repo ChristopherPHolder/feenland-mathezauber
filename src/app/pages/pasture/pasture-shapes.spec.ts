@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { seeded } from '../../core/random';
 import {
   allCells,
   boxOf,
@@ -20,11 +21,13 @@ import {
   placeOfEdge,
   pondsIn,
   shapeKey,
+  sidesInTurn,
   sidesOf,
   trimmed,
   walkOrder,
   type Grid,
 } from './pasture-shapes';
+import { grow } from './pasture-tasks';
 
 const grid: Grid = { cols: 6, rows: 5 };
 /** A meadow drawn with # for grass. */
@@ -118,6 +121,26 @@ describe('what a meadow is like', () => {
     expect(sides.map(({ length }) => length).sort((a, b) => a - b)).toEqual([1, 1, 2, 3, 3, 4]);
     expect(sides.reduce((sum, { length }) => sum + length, 0)).toBe(fenceLength(grid, ELL));
     expect(sidesOf(grid, RECT)).toHaveLength(4);
+  });
+
+  it('walks the sides in turn, and the way back draws the same meadow', () => {
+    // The sides alone are enough to work out how many tiles lie inside.
+    for (let seed = 0; seed < 400; seed++) {
+      const random = seeded(seed);
+      const ground = { cols: 5, rows: 5 };
+      const cells = grow(ground, [], 3 + (seed % 14), random() * 4 - 2, random)!;
+      if (hasHole(ground, cells)) continue;
+      const walk = sidesInTurn(ground, cells);
+      expect(walk).toHaveLength(sidesOf(ground, cells).length);
+      let [x, z, twice] = [0, 0, 0];
+      for (const { way, length } of walk) {
+        const [a, b] = [x + [1, 0, -1, 0][way] * length, z + [0, 1, 0, -1][way] * length];
+        twice += x * b - a * z;
+        [x, z] = [a, b];
+      }
+      expect([x, z]).toEqual([0, 0]);
+      expect(twice / 2, JSON.stringify(cells)).toBe(cells.length);
+    }
   });
 
   it('cuts a meadow out of its ground and knows it again when it is turned', () => {

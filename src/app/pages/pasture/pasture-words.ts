@@ -7,6 +7,7 @@ import {
   fenceLength,
   isRectangle,
   rowOf,
+  sidesInTurn,
   sidesOf,
   type Cells,
   type Edges,
@@ -35,6 +36,7 @@ const WISH: Readonly<Record<Wish, PastureMessageKey>> = {
   nest: 'wishNest',
   nook: 'wishNook',
 };
+const WAYS = ['srRightwards', 'srFrontwards', 'srLeftwards', 'srBackwards'] as const;
 const SIDES = ['sideBack', 'sideRight', 'sideFront', 'sideLeft'] as const;
 
 /** Whole sentences about orders and meadows, in one language. */
@@ -181,8 +183,9 @@ export class PastureWords {
       if (task.bare) return this.t('srEarth', { list: this.places(grid, task.cells) });
       if (task.signs)
         return this.t('srSides', {
-          list: sidesOf(grid, task.cells)
-            .map(({ length }) => length)
+          // With the way each one goes: lengths alone fit more than one meadow.
+          list: sidesInTurn(grid, task.cells)
+            .map(({ way, length }) => this.t(WAYS[way], { n: length }))
             .join(', '),
         });
     }

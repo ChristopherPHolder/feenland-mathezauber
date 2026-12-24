@@ -288,6 +288,33 @@ export function sidesOf(grid: Grid, cells: Cells): readonly Side[] {
   return found;
 }
 
+/**
+ * The straight sides one after the other, clockwise from the back left corner, each with the way it
+ * goes: 0 to the right, 1 to the front, 2 to the left, 3 to the back.
+ */
+export function sidesInTurn(
+  grid: Grid,
+  cells: Cells,
+): readonly { readonly way: 0 | 1 | 2 | 3; readonly length: number }[] {
+  const left = sidesOf(grid, cells).map(({ x, z, out, length }) => {
+    const way = (out[1] < 0 ? 0 : out[0] > 0 ? 1 : out[1] > 0 ? 2 : 3) as 0 | 1 | 2 | 3;
+    const [dx, dz] = [[1, 0, -1, 0][way] * (length / 2), [0, 1, 0, -1][way] * (length / 2)];
+    return { way, length, from: `${x - dx}|${z - dz}`, to: `${x + dx}|${z + dz}`, x, z };
+  });
+  const first = left
+    .filter(({ way }) => way === 0)
+    .reduce((a, b) => (b.z < a.z || (b.z === a.z && b.x < a.x) ? b : a));
+  const walk = [first];
+  while (walk.length < left.length) {
+    const last = walk[walk.length - 1];
+    const next = left.filter((side) => !walk.includes(side) && side.from === last.to);
+    if (!next.length) break;
+    // Where two corners touch, the way stays with its own tile: a turn to the right.
+    walk.push(next.find(({ way }) => way === (last.way + 1) % 4) ?? next[0]);
+  }
+  return walk.map(({ way, length }) => ({ way, length }));
+}
+
 /** A meadow cut out of its ground, for the hillside: its own small grid, starting at its corner. */
 export function trimmed(grid: Grid, cells: Cells): { readonly grid: Grid; readonly cells: Cells } {
   const { col, row, wide, high } = boxOf(grid, cells);

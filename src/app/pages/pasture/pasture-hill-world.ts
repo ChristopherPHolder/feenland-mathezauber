@@ -100,7 +100,7 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
   private build(homes: HillState['homes']) {
     this.plots.clear();
     for (const geometry of this.merged.splice(0)) geometry.dispose();
-    for (const [, { dweller }] of this.residents) dweller.root.removeFromParent();
+    for (const [, { dweller }] of this.residents) dweller.dispose();
     this.residents.clear();
     homes.forEach((home, n) => {
       const slot = this.at.slots[n];

@@ -329,7 +329,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
     const { dragon } = frame;
     const key = dragon ? `${frame.turn}|${dragon.who.id}|${dragon.stage}` : '';
     if (key !== this.who) {
-      this.dweller?.root.removeFromParent();
+      this.dweller?.dispose();
       this.dweller = undefined;
       this.who = key;
       this.settle();

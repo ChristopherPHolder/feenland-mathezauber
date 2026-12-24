@@ -2,6 +2,7 @@ import { Box3, Group, Vector3 } from 'three';
 import type { Dragon } from '../../core/dragons/dragons';
 import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { approach, clamp01, smooth } from '../../shared/three/motion';
+import { disposeTree } from '../../shared/three/stage';
 import { LEAN } from './pasture-layout';
 
 /** Straight up on the slope, like everything that stands there. */
@@ -52,6 +53,12 @@ export class Dweller {
     this.turn.add(this.model.root);
     this.root.add(this.turn);
     this.root.rotation.x = -STAND;
+  }
+
+  /** Off the hill for good: every dragon has a body of its own on the graphics card. */
+  dispose() {
+    this.root.removeFromParent();
+    disposeTree(this.root);
   }
 
   /** Puts it down here at once. */
