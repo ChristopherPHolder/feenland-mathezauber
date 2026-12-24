@@ -319,6 +319,11 @@
   margin: 0;
   padding: 6px 12px;
 }
+.go[aria-disabled='true'] {
+  background: #ece3ea;
+  color: #6b5566;
+  box-shadow: none;
+}
 .go svg {
   flex: none;
   width: 28px;

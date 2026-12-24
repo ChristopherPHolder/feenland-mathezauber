@@ -577,7 +577,12 @@
               </svg>
               <span class="tool-word" aria-hidden="true">{{ t('toolLampShort') }}</span>
             </button>
-            <button type="button" class="button primary go" [disabled]="!canGo()" (click)="send()">
+            <button
+              type="button"
+              class="button primary go"
+              [attr.aria-disabled]="!canGo()"
+              (click)="send()"
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 @if (spare()) {
                   <path d="M5 5l14 14M19 5L5 19" />

@@ -247,6 +247,14 @@
 .field.is-given {
   cursor: default;
 }
+/* Without 3D nothing else draws the crates and the sign boards. */
+.flat .field.is-given {
+  border: 2px solid #7d4b00;
+  background: #fffaf0;
+}
+.flat .field.is-crate.is-given {
+  background: #dca05c;
+}
 .field.is-active {
   border-style: solid;
   border-color: #1a4fa0;

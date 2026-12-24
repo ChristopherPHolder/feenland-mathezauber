@@ -856,8 +856,11 @@ export class Express {
 
   protected send() {
     if (!this.canGo()) {
-      if (this.spare() && this.free)
-        this.patch({ note: { kind: 'lamp', text: this.t('sparePick') } });
+      // The button never stays silent: it says what is still missing.
+      if (!this.free) return;
+      this.sounds.play('key');
+      const missing = this.spare() ? 'sparePick' : this.freight() ? 'crateFirst' : 'seatFirst';
+      this.patch({ note: { kind: 'lamp', text: this.t(missing) }, speaking: false });
       return;
     }
     const riddle = this.riddle();
@@ -1024,7 +1027,13 @@ export class Express {
       if (this.freight()) this.erase();
       else if (this.canLeave()) this.leave();
     } else if (event.key === 'Escape' && picked !== null) this.pick(picked);
-    else if (event.key === 'Enter' && !event.repeat && !target?.closest('button, a')) {
+    else if (event.key === 'Enter' && !event.repeat && this.freight() && !this.round().fresh) {
+      // A number typed on a crate: Enter goes on to the next one, wherever the focus is.
+      if (target?.closest('button:not(.field), a')) return;
+      event.preventDefault();
+      this.nextField();
+      this.focus('.field.is-active, .go');
+    } else if (event.key === 'Enter' && !event.repeat && !target?.closest('button, a')) {
       event.preventDefault();
       if (this.riding()) this.next();
       else if (this.freight() && !this.canGo()) this.nextField();

@@ -111,7 +111,7 @@ export const expressDemoTranslations: Readonly<Record<Locale, Messages>> = {
     capGap: 'Ici, il ne manque qu’un nombre.',
     capTry: 'Essaie un nombre dans une caisse.',
     capFollow: 'Les autres caisses suivent.',
-    capSpare: 'De quel indice n’a-t-on pas besoin ?',
+    capSpare: 'Quel indice est en trop ?',
     capCross: 'Tout le monde reste assis pareil. Barre-le !',
     capGo: 'Départ ! Le train s’en va.',
     demoReplay: 'Revoir le film',
