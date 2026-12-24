@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { LocaleService, startLocale } from './locale';
+import { isMissingChunk } from './stale-build';
 import type { Locale, Messages } from './messages';
 
 const downloads = vi.hoisted(() => ({
@@ -65,6 +66,18 @@ describe('LocaleService', () => {
     await settle();
     expect(i.locale()).toBe('en');
     expect(localStorage.getItem('feenland.locale')).toBeNull();
+  });
+
+  it('forgets about a language that fails after another one was picked', async () => {
+    const i = TestBed.inject(LocaleService);
+    i.select('de');
+    i.select('en');
+    const gone = new TypeError('Failed to fetch dynamically imported module: /assets/de.js');
+    expect(isMissingChunk(gone)).toBe(true);
+    downloads.waiting.get('de')!.fail(gone);
+    await settle();
+    expect(i.locale()).toBe('en');
+    expect(localStorage.getItem('feenland.locale')).toBe('en');
   });
 
   it('starts in the saved language, else the browser’s, else English', () => {
