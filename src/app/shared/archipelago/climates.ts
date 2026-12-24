@@ -336,6 +336,18 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#7cc4ee',
     plants: ['mailbox', 'roundTree', 'envelope', 'cottage', 'flowers'],
   },
+  /** All four seasons at once: a mint meadow, and snow melting over its edge. */
+  'calendar-house': {
+    grass: '#b7e3c2',
+    lip: '#f9fdff',
+    earth: '#b0694c',
+    sand: '#fdeccb',
+    path: '#fbe3c0',
+    shallow: '#dff4ff',
+    deep: '#5f9fe0',
+    plants: ['seasonTree', 'tinyDoor', 'seasonTree', 'leafPage', 'flowers'],
+    drip: 0.3,
+  },
   /** A page from an exercise book. */
   book: {
     grass: '#fbfaf2',
