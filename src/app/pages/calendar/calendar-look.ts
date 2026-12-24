@@ -13,15 +13,15 @@ export const WEEKDAY_COLORS = [
   '#d8433b',
 ] as const;
 
-/** The same seven, deep enough to carry white letters: over the columns of a page. */
+/** The same seven, deep enough to carry white letters, also under the lights of the 3D page. */
 export const HEAD_COLORS = [
-  '#3a6fc4',
-  '#b5540e',
-  '#2c8049',
-  '#7c54bd',
-  '#96690a',
-  '#197a87',
-  '#c6362f',
+  '#2e599d',
+  '#91430b',
+  '#23663a',
+  '#634397',
+  '#785408',
+  '#14626c',
+  '#9e2b26',
 ] as const;
 
 export interface SeasonLook {
