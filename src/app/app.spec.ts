@@ -54,7 +54,8 @@ describe('Scoluna navigation', () => {
     observer.disconnect();
     expect(fixture.nativeElement.querySelector('main.focused-game')).toBeTruthy();
     expect(seen).not.toContain(true);
-  });
+    // The first test to open a game also compiles it, which takes long on a busy machine.
+  }, 30_000);
   it('starts with real zero counts and recommends the first open game', async () => {
     const h = await openRoute('/');
     expect(h.routeNativeElement?.textContent).toContain('Scoluna');
