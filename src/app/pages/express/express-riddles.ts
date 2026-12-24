@@ -368,9 +368,12 @@ function placeNames(theme: Theme, size: number): readonly Place[] {
   });
 }
 
-/** A sum a child can do in the head: small steps that never go back across a ten. */
+/**
+ * A step between two numbers a child takes in the head, there and back: the ones never cross a
+ * ten (36 and 38, 35 and 40), as the school book has it by the page of these puzzles.
+ */
 const easyGap = (high: number, by: number) =>
-  by <= 15 && (high <= 20 || high % 10 === 0 || high % 10 >= by % 10);
+  high <= 20 || high % 10 >= by % 10 || (high % 10 === 0 && by < 10);
 
 /** Every clue the order's menu can put into words. */
 function menuOf({ theme, menu }: SeatOrder, { size, groups, values }: Setting): readonly Clue[] {
@@ -398,11 +401,11 @@ function menuOf({ theme, menu }: SeatOrder, { size, groups, values }: Setting): 
           add({ kind: 'between', who, of, and });
       if (!values) continue;
       add({ kind: 'more', who, of, by: null }, { kind: 'less', who, of, by: null });
-      const gaps = new Set(
-        values.flatMap((high) =>
-          values.filter((low) => low < high && easyGap(high, high - low)).map((low) => high - low),
-        ),
-      );
+      // Whichever two numbers are that far apart, the step has to be an easy one.
+      const gaps = Array.from({ length: 15 }, (_, index) => index + 1).filter((by) => {
+        const high = values.filter((value) => values.includes(value - by));
+        return high.length > 0 && high.every((value) => easyGap(value, by));
+      });
       for (const by of gaps) add({ kind: 'more', who, of, by }, { kind: 'less', who, of, by });
     }
     for (const value of values ?? [])

@@ -189,8 +189,17 @@ describe('the riddles', () => {
         // One metre and 15 to 55 centimetres, in fives.
         expect(values.every((value) => value >= 15 && value <= 55 && value % 5 === 0)).toBe(true);
       } else expect(values.every((value) => value >= 21 && value <= 42)).toBe(true);
-      for (const clue of clues)
-        if ('by' in clue && clue.by !== null) expect(clue.by).toBeLessThanOrEqual(15);
+      for (const clue of clues) {
+        if (!('by' in clue) || clue.by === null) continue;
+        const { by } = clue;
+        expect(by).toBeLessThanOrEqual(15);
+        // No step crosses a ten, whichever two numbers that far apart the child tries.
+        for (const high of values.filter((value) => values.includes(value - by)))
+          expect(
+            high <= 20 || high % 10 >= by % 10 || (high % 10 === 0 && by < 10),
+            `${high} and ${by} less`,
+          ).toBe(true);
+      }
     }
     expect(new Set(compared.map(({ theme }) => theme))).toEqual(new Set(['height', 'weight']));
   });

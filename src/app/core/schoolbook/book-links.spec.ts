@@ -14,6 +14,8 @@ import { comparisonStage, createComparisonRound } from '../../pages/crocodile/co
 import { duelSprite } from '../../pages/dragon-duel/duel';
 import { duelQuestion } from '../../pages/dragon-duel/duel-questions';
 import { buildRound, drumStage } from '../../pages/drums/drum-patterns';
+import { createJourney, expressStage } from '../../pages/express/express-riddles';
+import { SIDES, SIGNS, squareSteps } from '../../pages/express/express-squares';
 import { createCommission, glassStage } from '../../pages/glass/glass-levels';
 import { gondolaStage } from '../../pages/gondola/gondola-levels';
 import {
@@ -446,6 +448,40 @@ function roundOf(levelId: string, page: number, random: Random): Round | undefin
         ask(`${sumKey(story.sum)} = □`, story.answer),
       ]),
     );
+  const express = expressStage(levelId);
+  if (express) {
+    // The book's clue puzzles: a train on page 115, heights and weights on 149, a race on 196.
+    const asks: Ask[] = [];
+    const problems: string[] = [];
+    for (const riddle of createJourney(express, random).riddles) {
+      if (riddle.mode === 'square') {
+        // All four sides are added up, and a crate missing beside a sum is taken away from it.
+        const taking = squareSteps(riddle.given).filter(({ minus }) => minus);
+        for (const sign of SIGNS) {
+          const [one, two] = SIDES[sign]!.map((at) => riddle.numbers[at]!) as [number, number];
+          asks.push(shown(one), shown(two), chain('+', [one, two]));
+        }
+        for (const { sign, field } of taking) {
+          const other = SIDES[sign]!.find((at) => at !== field)!;
+          asks.push(chain('−', [riddle.numbers[sign]!, riddle.numbers[other]!]));
+        }
+        continue;
+      }
+      const { theme, setting, clues, cars, solution } = riddle;
+      const from = { train: 115, luggage: 115, height: 149, weight: 149, race: 196, you: 196 };
+      if (page < from[theme]) problems.push(`clues about ${theme} before page ${from[theme]}`);
+      for (const value of setting.values ?? []) asks.push(shown(value));
+      if (!setting.values) continue;
+      // "5 cm less than the fox": from the number of one to the number of the other.
+      const valueOf = (who: (typeof cars)[number]) => setting.values![solution[who]!]!;
+      for (const clue of clues) {
+        if ((clue.kind !== 'more' && clue.kind !== 'less') || clue.by === null) continue;
+        const known = valueOf(clue.of as (typeof cars)[number]);
+        asks.push(chain(clue.kind === 'more' ? '+' : '−', [known, clue.by]));
+      }
+    }
+    return { asks, problems };
+  }
   const glass = glassStage(levelId);
   if (glass) {
     // The book mirrors across and down (pages 17, 51, 181), lays rectangles, squares and
@@ -629,6 +665,14 @@ describe('the knowledge checks', () => {
     expect(problemsAt('glass-3', 203)).toContain('diagonal mirror line');
     expect(problemsAt('glass-8', 203)).toContain('parallelogram');
     expect(problemsAt('glass-11', 203)).toContain('tower view');
+  });
+
+  it('catch puzzle squares across ten and clues before their page', () => {
+    expect(problemsAt('express-9', 13).length).toBeGreaterThan(0);
+    expect(problemsAt('express-10', 13).length).toBeGreaterThan(0);
+    expect(problemsAt('express-7', 146)).toContain('clues about weight before page 149');
+    expect(problemsAt('express-7', 74).some((problem) => problem.includes('−'))).toBe(true);
+    expect(problemsAt('express-8', 195)).toContain('clues about race before page 196');
   });
 
   it('catch cents before page 117', () => {
