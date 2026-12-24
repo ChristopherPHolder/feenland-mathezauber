@@ -1,15 +1,57 @@
 # Game audio
 
-Every sound in the app is synthesised in the browser; nothing downloads. The pieces:
+The music is played by real instruments, live in the browser. Each instrument is one small file of short recordings (`public/sounds/`), and each game has a score that says who plays what. Because the notes are played live and not from a finished song, the band can grow with the game, hurry when the timer runs low, and finish with a fanfare in the same key.
 
-| Piece         | Where                        | Job                                                                                                                                                                                                                                                                                                                                                     |
-| ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AudioEngine` | `core/audio/audio-engine.ts` | The app's one `AudioContext`. A music bus and an effects bus, a little room reverb, a limiter, the settings switches as bus fades, unlock on the first tap, suspend in a hidden tab.                                                                                                                                                                    |
-| `Synth`       | `core/audio/synth.ts`        | The instruments (marimba, bell, celesta, glock, plucked strings, harp, flute, whistle, clarinet, brass, horn, strings, pad, accordion, steel pan, kalimba, glass, basses) and drums (kick, snare, brush, hats, shaker, clap, toms, woodblock, triangle, crash, timpani, anvil…), plus `whoosh`, `slide`, `hiss` and `partial` for a game's own effects. |
-| Themes        | `core/audio/themes.ts`       | One tune per game, written as chords and melody lines. `themes.spec.ts` checks every bar adds up.                                                                                                                                                                                                                                                       |
-| `Band`        | `core/audio/band.ts`         | Plays a theme in a loop on the audio clock, with layers that join as the intensity rises.                                                                                                                                                                                                                                                               |
-| Stingers      | `core/audio/stingers.ts`     | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`, `cheer`.                                                                                                                                                                               |
-| `GameMusic`   | `shared/game-music.ts`       | What a game uses: provide it in the game component.                                                                                                                                                                                                                                                                                                     |
+| Piece                 | Where                             | Job                                                                                                                                                                            |
+| --------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AudioEngine`         | `core/audio/audio-engine.ts`      | The app's one `AudioContext`: the settings switches as bus fades, ducking, unlock on the first tap, suspend in a hidden tab.                                                   |
+| `createMixer`         | `core/audio/mixer.ts`             | The mixing desk: a music and an effects bus, a small hall, a limiter.                                                                                                          |
+| `RecordedInstruments` | `core/audio/recorded.ts`          | Loads and plays the recordings. A note plays the nearest recorded one, bent to the exact pitch; softer notes are darker.                                                       |
+| `recordings.ts`       | `core/audio/recordings.ts`        | Written by `scripts/instruments/build.ts`: where each note starts in each file.                                                                                                |
+| `Score`               | `core/audio/score.ts`             | The format of a game's music: players, chords, lines, patterns, sections and form.                                                                                             |
+| `Ensemble`            | `core/audio/ensemble.ts`          | Plays a score in a loop on the audio clock. Nobody is exactly on time, beats are stronger than off-beats, high notes lift.                                                     |
+| A game's score        | `pages/<game>/<game>-music.ts`    | The music itself. `game-scores.spec.ts` checks all of them.                                                                                                                    |
+| `Synth`               | `core/audio/synth.ts`             | What the games' own effects are written for. Marimba, bells, harp, clarinet, brass and most drums play recordings once they are loaded (`PLAYED_BY`), the rest is synthesised. |
+| Stingers              | `core/audio/stingers.ts`          | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`.               |
+| `GameMusic`           | `shared/game-music.ts`            | What a game uses: provide it in the game component.                                                                                                                            |
+| Themes, `Band`        | `core/audio/themes.ts`, `band.ts` | The older synthesised tunes. They go as soon as every game has its score.                                                                                                      |
+
+## Writing a score
+
+```ts
+export const BAKERY_MUSIC: Score = {
+  bpm: 124,
+  stepsPerBar: 8, // eighths in 4/4
+  stepsPerBeat: 2,
+  tonic: 65, // F
+  parts: {
+    clarinet: { instrument: 'clarinet', as: 'line', pan: -0.1, space: 0.25 },
+    guitar: { instrument: 'guitar', as: 'chords', pattern: 'o.x-o.x-', at: 57, strum: 0.011 },
+    bass: { instrument: 'bass', as: 'bass', pattern: 'R---5-a-', at: 29 },
+    strings: { instrument: 'strings', as: 'line', from: 2 },
+  },
+  drums: { shaker: { drum: 'eggshaker', pattern: 'o.xoo.xo' } },
+  sections: {
+    A: { chords: 'F6 | D7', play: { clarinet: 'r C5 A4 C5 D5:2 C5 A4 | F#4:8' } },
+  },
+  form: ['A'],
+};
+```
+
+What makes it pleasant for hours, and for the grown-up in the same room:
+
+- **Low and warm.** The tune lives between about G3 and C5, never above D6. Whistles, high bells and recorders are for single notes, not for tunes.
+- **Complete at level 0.** The menu hears a small, finished arrangement. Level 1 adds the rhythm, level 2 a counter-line or a richer sound, not simply more volume.
+- **Somebody else takes over.** Two or three players share the tune, sections differ in who plays and how loud (`dynamics`), and there are bars of rest. The loop is longer than a minute.
+- **Its own world.** A game has its own instruments, metre, tempo and key. Avoid the clichés of its genre in the shrill version.
+
+`checkScore` finds long notes that rub against the chord or another player, wild leaps and shrill notes.
+
+## The instruments
+
+`scripts/instruments/catalogue.ts` lists every instrument with its sources: recordings from the [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) and [FreePats](https://freepats.zenvoid.org), all dedicated to the public domain (CC0). To add or change one, edit the list and run `vpx scripts/instruments/build.ts <download folder> <instrument>`; it needs ffmpeg. The files have their content in the name, so they are cached for good.
+
+A game loads only its own players, less than a megabyte, after the first tap; the game never waits for them. Fanfares and effects have their own small set, loaded next. Until a recording is there, effects are synthesised and the music stays quiet.
 
 ## Wiring a game
 
@@ -19,10 +61,10 @@ export class MyGame {
   private readonly music = inject(GameMusic);
 
   constructor() {
-    this.music.play('bakery', 0); // the menu: calm
+    this.music.play(BAKERY_MUSIC, 0); // the menu: calm
   }
   start() {
-    this.music.play('bakery', 1); // a round: drums and chords join
+    this.music.play(BAKERY_MUSIC, 1); // a round: drums and chords join
   }
   onStreak() {
     this.music.intensity(2); // everything plays
@@ -37,7 +79,7 @@ export class MyGame {
 }
 ```
 
-- `win(stars)`: 0 is a "ta-da", 1 a short fanfare, 2 adds a long chord and bells, 3 adds a cheering, clapping crowd. `win(stars, 'resume')` brings the tune back afterwards, for a win inside a game (a wall built, a wave cleared).
+- `win(stars)`: 0 is a "ta-da", 1 a short fanfare, 2 adds a long chord and a harp, 3 adds a clapping crowd. `win(stars, 'resume')` brings the tune back afterwards, for a win inside a game (a wall built, a wave cleared).
 - `lose()` is the sad trombone, for a race or duel that was lost. `nearly()` is a gentle "aww" for a round that ended without a win. `timeUp()` rings an alarm bell.
 - `correct(streak)`, `wrong()`, `hurt()`, `magic()`, `streak(n)`, `count(go)`, `tick(urgent)`, `sparkle()`, `applause()` are there for games that have no sound of their own for that moment.
 - Music follows the music switch, everything else the effects switch. The sound button in a game header calls `PlaytestStore.toggleSound()`, which switches both.
@@ -63,4 +105,4 @@ export class MySounds extends SoundEffects {
 
 ## Hearing it
 
-The tunes are tested for shape, not sound. To listen while changing one, render it offline: bundle `Band` and `Synth` with esbuild into a page that creates an `OfflineAudioContext`, calls `band.cue(0, intensity)` and `band.scheduleUntil(seconds)`, and writes the rendered buffer to a WAV. The RMS per second of that render is also the quickest loudness check: the themes sit around 0.06–0.11 at intensity 1.
+The specs read the notes, they do not listen. To listen while changing a score, render it offline: bundle `createMixer` and `Ensemble` with esbuild into a page that creates an `OfflineAudioContext`, loads the instruments, calls `ensemble.cue(0, intensity)` and `ensemble.scheduleUntil(seconds)`, and writes the buffer to a WAV. The tunes sit around −18 LUFS at intensity 1, with the energy between 250 Hz and 2 kHz: anything strong above 4 kHz is the squeak nobody wants.

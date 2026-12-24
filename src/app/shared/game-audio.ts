@@ -1,9 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import type { ThemeName } from '../core/audio/themes';
 import { Locale } from '../core/messages';
 import { PlaytestStore } from '../core/playtest-store';
-import { GameMusic } from './game-music';
+import { GameMusic, type Tune } from './game-music';
 
 export type GameEffect = 'cast' | 'correct' | 'wrong' | 'damage' | 'complete' | 'lost';
 
@@ -18,7 +17,7 @@ export class GameAudio {
   private readonly music = inject(GameMusic);
   private started = false;
   private paused = false;
-  private theme: ThemeName = 'castle';
+  private tune: Tune = 'castle';
   private locale: Locale = 'en';
   readonly canSpeak = signal(false);
   private readonly voicesChanged = () => this.updateVoice(this.locale);
@@ -39,11 +38,11 @@ export class GameAudio {
       .find((voice) => voice.lang.toLowerCase().split('-')[0] === this.locale);
   }
   /** Starts (or resumes) the game's tune; call it from the Play tap. */
-  start(theme: ThemeName = this.theme) {
-    this.theme = theme;
+  start(tune: Tune = this.tune) {
+    this.tune = tune;
     this.started = true;
     this.paused = false;
-    this.music.play(theme, 1);
+    this.music.play(tune, 1);
     this.music.resume();
   }
   /** Applies changed sound switches. Music follows its switch by itself. */

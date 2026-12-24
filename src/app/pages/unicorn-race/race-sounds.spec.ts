@@ -40,16 +40,18 @@ describe('the race sounds', () => {
 
   it('chimes higher as the streak grows, in the race tune’s key of D', async () => {
     const note = vi.spyOn(Synth.prototype, 'note');
-    const glock = () =>
-      note.mock.calls.filter(([instrument]) => instrument === 'glock').map(([, , , midi]) => midi);
+    const chime = () =>
+      note.mock.calls
+        .filter(([instrument]) => instrument === 'marimba')
+        .map(([, , , midi]) => midi);
     sounds().play('gallop', 0);
-    await vi.waitFor(() => expect(glock()).toHaveLength(2));
-    const first = glock();
+    await vi.waitFor(() => expect(chime()).toHaveLength(2));
+    const first = chime();
     note.mockClear();
     sounds().play('gallop', 2);
-    await vi.waitFor(() => expect(glock()).toHaveLength(2));
+    await vi.waitFor(() => expect(chime()).toHaveLength(2));
     expect(first[0] % 12).toBe(62 % 12);
-    expect(glock()[0]).toBeGreaterThan(first[0]);
+    expect(chime()[0]).toBeGreaterThan(first[0]);
   });
 
   it('keeps a stumble soft and low', async () => {
