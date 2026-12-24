@@ -129,8 +129,14 @@
   stroke-width: 2.5;
   stroke-linecap: round;
 }
+/* Start stays at the bottom edge while the card is taller than the window. */
 .start-dock {
-  margin-top: 12px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 0;
+  padding: 12px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#fffdf500, var(--cream) 14px);
 }
 .start-dock .button {
   margin: 0 auto;
@@ -252,9 +258,6 @@
   .intro-side {
     gap: 8px;
   }
-  .start-dock {
-    margin-top: 10px;
-  }
 }
 /* A phone on its side: film and choices side by side, Start always in reach. */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -269,14 +272,6 @@
   }
   .trick-card {
     padding: 6px 12px;
-  }
-  .start-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-top: 6px;
-    padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(#fffdf500, var(--cream) 16px);
   }
 }
 

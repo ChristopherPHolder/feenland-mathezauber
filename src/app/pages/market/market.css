@@ -83,12 +83,18 @@
 .pace-art .sun {
   fill: var(--sun);
 }
+/* Start stays at the bottom edge while the card is taller than the window. */
 .start-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 0;
+  padding: 12px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#fffdf500, var(--cream) 14px);
 }
 .start-dock .button {
   margin: 0;
@@ -209,9 +215,6 @@
   .intro-side {
     gap: 8px;
   }
-  .start-dock {
-    margin-top: 10px;
-  }
   .start-dock .button.primary {
     flex: 1 0 100%;
   }
@@ -229,14 +232,6 @@
   }
   .tip-card {
     padding: 6px 12px;
-  }
-  .start-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-top: 6px;
-    padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(#fffdf500, var(--cream) 16px);
   }
 }
 

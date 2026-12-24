@@ -15,6 +15,8 @@
   margin: 0;
 }
 .story {
+  container-type: inline-size;
+  padding-bottom: 0;
   background: linear-gradient(var(--race-lilac), var(--cream) 45%);
 }
 .cup-tag {
@@ -234,9 +236,20 @@ button.lineup-racer:active {
   background: var(--race-sun);
   box-shadow: none;
 }
+/* The start button stays at the bottom edge while the card is taller than the window, as on an
+   iPad held sideways. */
+.start-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: -22px;
+  padding: 16px 22px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: linear-gradient(#fffdf500, var(--cream) 16px);
+}
 .start {
   width: min(100%, 360px);
-  margin: 16px auto 0;
+  margin: 0 auto;
   font-size: 20px;
 }
 .start ui-icon {
@@ -469,10 +482,14 @@ button.lineup-racer:active {
   color: var(--muted);
   font-weight: 600;
 }
-@media (max-width: 480px) {
+/* Six names side by side need a wide card. The card is narrow on a phone, and on an iPad held
+   sideways where the list of races stands beside it. */
+@container (max-width: 560px) {
   .heats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+@media (max-width: 480px) {
   /* Four paces do not fit one row on a phone: two rows of two, never three and a stray one. */
   .pace-options {
     display: grid;
