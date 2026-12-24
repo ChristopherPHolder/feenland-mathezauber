@@ -62,6 +62,7 @@ import { PotionScores } from './potion-scores';
 import { PotionShelf } from './potion-shelf';
 import { PotionSounds } from './potion-sounds';
 import { saved } from '../../core/saved';
+import { POTIONS_MUSIC } from './potions-music';
 
 /** A potion of the round; an encore names the missed potion it came back for. */
 type RoundPotion = PotionPuzzle & { readonly encoreOf?: number };
@@ -353,7 +354,7 @@ export class Potions {
     });
     // The brew tune tiptoes quietly on the level page.
     effect(() => {
-      if (!this.started()) untracked(() => this.music.play('potions', 0));
+      if (!this.started()) untracked(() => this.music.play(POTIONS_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -416,7 +417,7 @@ export class Potions {
     this.lastMix.set(null);
     this.coachOpen.set(false);
     this.started.set(true);
-    this.music.play('potions', 1);
+    this.music.play(POTIONS_MUSIC, 1);
     this.sounds.play('start');
     this.startSand();
     this.armIdle();

@@ -12,6 +12,7 @@ import { PotionScores } from './potion-scores';
 import { PotionSounds } from './potion-sounds';
 import { Potions } from './potions';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { POTIONS_MUSIC } from './potions-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -425,7 +426,7 @@ describe('the potion cauldron', () => {
     const win = vi.spyOn(music, 'win');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(PotionSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('potions', 1);
+    expect(play).toHaveBeenLastCalledWith(POTIONS_MUSIC, 1);
     brew(fixture);
     expect(sounds).toHaveBeenCalledWith('perfect', { pour: 0, stars: 3 });
     expect(sounds).toHaveBeenCalledWith('moon', { delay: 0.25 });
