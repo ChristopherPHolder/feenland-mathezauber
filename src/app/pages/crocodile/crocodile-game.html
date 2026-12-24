@@ -28,27 +28,19 @@
           }
         </ui-level-row>
       }
-      <h2 id="trick-title">{{ t('trick') }}</h2>
-      <div class="demo" aria-hidden="true">
-        <div class="demo-row">
-          <span class="demo-number">3</span>
-          <span class="demo-croc"><app-crocodile facing="right" [hat]="hat()" /></span>
-          <span class="demo-number big">8</span>
-        </div>
-        <div class="demo-row">
-          <span class="demo-number">6</span>
-          <span class="demo-croc"><app-crocodile kind="front" [hat]="hat()" /></span>
-          <span class="demo-number">6</span>
+      <div class="intro-grid">
+        <app-crocodile-demo class="intro-demo" [hat]="hat()" />
+        <div class="intro-copy">
+          <h2 id="trick-title">{{ t('trick') }}</h2>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ trick() }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
         </div>
       </div>
-      <p>{{ t('trickExample') }}</p>
-      <p>{{ t('trickEqual') }}</p>
-      @if (stage(); as stage) {
-        <p class="example">{{ i.t(helpKey(stage.stage)) }}</p>
-      }
-      @if (best() > 0) {
-        <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
-      }
       <ui-pace-chooser
         class="bubble-option"
         name="bubble-pace"

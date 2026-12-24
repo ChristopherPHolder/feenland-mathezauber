@@ -1,18 +1,38 @@
-/* Intro: level strip, the trick demo, the heron pace picker and a start button that stays in reach */
-.intro {
-  text-align: center;
+/* Intro: levels, the film beside today's trick, the heron pace picker and a start button that
+   stays in reach. */
+.intro-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  max-width: 860px;
+  margin: 0 auto;
 }
 .intro h2 {
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: clamp(22px, 2.6vw, 28px);
   line-height: 1.25;
-  margin: 0 0 20px;
+  margin: 0 0 12px;
 }
-.intro p {
-  max-width: 60ch;
-  margin: 10px auto;
+.trick-card {
+  padding: 14px 18px;
+  border: 2px solid var(--sun);
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
 }
-.example {
-  font-weight: 600;
+.trick-card h3 {
+  margin: 0;
+  color: var(--amber-ink);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.trick-card p {
+  margin: 4px 0 0;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.intro .best-line {
+  margin: 10px 0 0;
 }
 /* The start button stays in reach while the page scrolls, on a band of its own so the pace
    cards slide under the band instead of showing through around the button. */
@@ -28,33 +48,6 @@
   margin: 0 auto;
   max-width: 360px;
 }
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-  margin: 0 auto 16px;
-}
-.demo-row {
-  display: grid;
-  grid-template-columns: 70px 120px 70px;
-  align-items: center;
-  gap: 8px;
-}
-.demo-number {
-  font-size: 38px;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.demo-number.big {
-  color: var(--pink);
-}
-.demo-croc {
-  display: block;
-  width: 120px;
-}
-
 /* The heron pace picker */
 .bubble-option {
   margin: 28px auto 0;
@@ -72,40 +65,27 @@
   stroke: var(--success-strong);
 }
 @media (max-width: 640px) {
-  /* On a phone the heron cards come straight after the pictures, so they show above the sticky
-     start button instead of sliding under it; the words of the trick follow below. */
-  .intro {
-    display: flex;
-    flex-direction: column;
+  .intro-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
-  .intro > p {
-    order: 1;
-  }
-  .start-dock,
-  app-hat-wardrobe {
-    order: 2;
-  }
+  /* The film shows the rule; its words stay for screen readers. */
   .intro h2 {
-    margin-bottom: 12px;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .demo {
-    gap: 2px;
-    margin-bottom: 8px;
+  .trick-card {
+    padding: 8px 14px;
   }
-  .demo-row {
-    grid-template-columns: 54px 96px 54px;
-  }
-  .demo-number {
-    font-size: 30px;
-  }
-  .demo-croc {
-    width: 96px;
+  .trick-card p {
+    margin-top: 2px;
+    font-size: 16px;
   }
   .bubble-option {
-    margin-top: 4px;
-    width: 100%;
-  }
-  .intro .button {
-    margin-top: 14px;
+    margin-top: 12px;
   }
 }

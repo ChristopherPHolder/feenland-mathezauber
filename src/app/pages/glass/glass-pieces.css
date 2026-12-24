@@ -220,7 +220,7 @@
     padding: 3px;
   }
   .piece-actions {
-    --key: 40px;
+    --key: 44px;
     --mid: 52px;
     gap: 5px;
   }
@@ -232,6 +232,21 @@
 
 /* A phone held sideways: the same, a little smaller, five pieces a row. */
 @media (max-height: 520px) and (orientation: landscape) {
+  /* The window takes the whole wall, floor and all: every pane is one fingertip. */
+  [data-mode='window'] .board {
+    bottom: 0;
+    padding: 4px;
+  }
+  [data-mode='window'] .stage {
+    --board-h: 100cqh;
+  }
+  .mirror-board {
+    --cell: min(
+      calc((100cqw - 28px - var(--w) * 3px) / var(--w)),
+      calc((100cqh - 28px - var(--h) * 3px) / var(--h)),
+      70px
+    );
+  }
   .piece-bench {
     flex-wrap: nowrap;
     gap: 10px;
@@ -248,7 +263,7 @@
     padding: 3px;
   }
   .piece-actions {
-    --key: 36px;
+    --key: 44px;
     --mid: 48px;
     gap: 4px;
   }
