@@ -16,7 +16,24 @@ h2 {
 p {
   line-height: 1.6;
 }
+/* The header's real height, so a loading box can end exactly at the bottom of the screen and the
+   footer never peeks in while a page loads (#433). The start pages have no nav, so the header
+   keeps this height by itself. */
+:root {
+  --header-height: 92px;
+}
+@media (max-width: 540px) {
+  :root {
+    --header-height: 84px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --header-height: 62px;
+  }
+}
 .site-header {
+  min-height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -28,6 +45,7 @@ p {
 .wordmark {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   text-decoration: none;
   font-size: 27px;
@@ -84,10 +102,21 @@ footer {
   font-size: 13px;
 }
 footer a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 24px;
   color: inherit;
+}
+/* The small word keeps its line; a finger gets 44px around it. */
+footer a::after {
+  content: '';
+  position: absolute;
+  inset: -10px -4px;
+}
+/* While a page loads, the footer waits: it comes with the page instead of jumping to its place. */
+app-root:has(app-route-loader, app-route-blank, .is-route-tone:empty) > footer {
+  visibility: hidden;
 }
 /* On the old address only: reopens the "We've moved" notice (core/site/move-notice). */
 footer .move-link {
@@ -613,15 +642,6 @@ main.focused-game {
 /* Continue the opening's night sky behind the existing navigation. */
 app-root:has(app-treasure-opening) {
   background: linear-gradient(#07193e 0 110px, transparent 110px);
-  &:has(app-start) {
-    --opening-header: 84px;
-  }
-  @media (max-width: 540px) {
-    --opening-header: 84px;
-    &:has(app-start) {
-      --opening-header: 74px;
-    }
-  }
   .site-header .wordmark {
     color: white;
   }

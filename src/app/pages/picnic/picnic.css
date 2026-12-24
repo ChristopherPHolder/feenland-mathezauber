@@ -237,9 +237,23 @@
   :host {
     padding-top: 8px;
   }
-  .intro h2,
+  .intro .trick-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+  }
   .intro .trick-card h3 {
-    display: none;
+    font-size: 14px;
+  }
+  /* The header names the level; screen readers keep the heading. */
+  .intro h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .intro-grid {
     gap: 6px;

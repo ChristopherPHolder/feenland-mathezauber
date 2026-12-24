@@ -104,7 +104,7 @@
       [attr.aria-label]="t('done')"
     >
       <div class="note-card">
-        <p class="note-head">{{ t('noteHead', { name: customerName() }) }}</p>
+        <p class="note-head">{{ t('noteHead', { name: senderName() }) }}</p>
         @if (showpieceView(); as art) {
           <div class="note-art">
             @if (art.grid; as grid) {

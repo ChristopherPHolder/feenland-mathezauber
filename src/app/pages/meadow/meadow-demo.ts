@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { ChartKind } from './meadow-levels';
@@ -30,6 +31,7 @@ const CAPTIONS: Record<DemoStep, MeadowMessageKey> = {
  */
 @Component({
   selector: 'app-meadow-demo',
+  imports: [FilmCaption],
   template: `
     <svg class="film" viewBox="0 0 320 200" [attr.data-step]="step()" aria-hidden="true">
       <rect class="sky" width="320" height="200" rx="16" />
@@ -106,7 +108,9 @@ const CAPTIONS: Record<DemoStep, MeadowMessageKey> = {
       />
     </svg>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(caption())" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -139,6 +143,8 @@ export class MeadowDemo {
   private readonly film = demoFilm(() => this.steps().map((step) => STEP_MS[step]));
   protected readonly step = computed(() => this.steps()[this.film.step()]);
   protected readonly playing = this.film.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.steps().map((step) => this.t(CAPTIONS[step])));
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
 
   protected t(key: MeadowMessageKey) {

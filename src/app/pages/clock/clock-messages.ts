@@ -125,6 +125,7 @@ const en = {
   handsOn: 'The short hand points at the {h}.',
   handsBetween: 'The short hand is between the {h} and the {next}.',
   longAt: 'The long hand points at the {n}.',
+  longAfterOne: 'The long hand is 1 little mark after the {n}.',
   longAfter: 'The long hand is {k} little marks after the {n}.',
   right: 'Ding dong! {event} at {time}.',
   firstTryBonus: 'First try: +10.',
@@ -310,6 +311,7 @@ const de: Messages = {
   handsOn: 'Der kleine Zeiger zeigt auf die {h}.',
   handsBetween: 'Der kleine Zeiger steht zwischen der {h} und der {next}.',
   longAt: 'Der große Zeiger zeigt auf die {n}.',
+  longAfterOne: 'Der große Zeiger steht 1 kleinen Strich nach der {n}.',
   longAfter: 'Der große Zeiger steht {k} kleine Striche nach der {n}.',
   right: 'Ding dong! {event} um {time}.',
   firstTryBonus: 'Beim ersten Versuch: +10.',
@@ -355,7 +357,7 @@ const de: Messages = {
   oneStar: 'Ein Stern. Mit jedem Versuch liest du die Uhr leichter.',
   save: 'Deine Sterne konnten auf diesem Gerät nicht gespeichert werden.',
   nextLevel: 'Nächstes Level',
-  again: 'Nochmal spielen',
+  again: 'Noch einmal spielen',
   demoTitle: 'So wird gespielt',
   demoCard: 'Die Karte sagt, wann.',
   demoLong: 'Großer Zeiger +: 5 Minuten weiter. Der kleine wandert mit.',
@@ -493,6 +495,7 @@ const es: Messages = {
   handsOn: 'La aguja corta señala el {h}.',
   handsBetween: 'La aguja corta está entre el {h} y el {next}.',
   longAt: 'La aguja larga señala el {n}.',
+  longAfterOne: 'La aguja larga está 1 rayita después del {n}.',
   longAfter: 'La aguja larga está {k} rayitas después del {n}.',
   right: '¡Din don! {event} a las {time}.',
   firstTryBonus: 'A la primera: +10.',
@@ -676,6 +679,7 @@ const fr: Messages = {
   handsOn: 'La petite aiguille montre le {h}.',
   handsBetween: 'La petite aiguille est entre le {h} et le {next}.',
   longAt: 'La grande aiguille montre le {n}.',
+  longAfterOne: 'La grande aiguille est 1 petit trait après le {n}.',
   longAfter: 'La grande aiguille est {k} petits traits après le {n}.',
   right: 'Ding dong ! {event} à {time}.',
   firstTryBonus: 'Du premier coup : +10.',
@@ -742,4 +746,23 @@ export function clockText(
   return clockTranslations[locale][key].replace(/\{(\w+)\}/g, (match, name: string) =>
     name in values ? String(values[name]) : match,
   );
+}
+
+/** What the hands of `dial` (minutes after 12) show, as sentences for screen readers. */
+export function handParts(
+  dial: number,
+): { key: ClockMessageKey; values: Record<string, number> }[] {
+  const minute = dial % 60;
+  const hour = Math.floor(dial / 60) % 12 || 12;
+  const next = (hour % 12) + 1;
+  const n = Math.floor(minute / 5) || 12;
+  const k = minute % 5;
+  return [
+    minute === 0
+      ? { key: 'handsOn', values: { h: hour } }
+      : { key: 'handsBetween', values: { h: hour, next } },
+    k === 0
+      ? { key: 'longAt', values: { n } }
+      : { key: k === 1 ? 'longAfterOne' : 'longAfter', values: { n, k } },
+  ];
 }

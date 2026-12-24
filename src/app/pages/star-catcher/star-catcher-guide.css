@@ -193,6 +193,11 @@
 .picture-name {
   font-size: 13px;
 }
+@media (min-width: 701px) and (max-width: 1100px) {
+  .collection ul {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
 
 /* Shorter screens (an iPad held sideways): the film's caption already says the goal. */
 @media (max-height: 900px) {

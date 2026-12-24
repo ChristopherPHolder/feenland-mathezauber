@@ -130,7 +130,9 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
                 [spec]="player.avatar ?? fallback(player.colour)"
                 [picture]="(player.avatar ?? fallback(player.colour) | avatarPicture)()"
               />
-              <span class="name">{{ player.name || t('earlierStars') }}</span>
+              <!-- The space keeps the two apart when the card is read as one line of text. -->
+              <span class="name">{{ player.name || t('earlierStars') }}</span
+              >&ngsp;
               @if (player.id === players.active()) {
                 <span class="now">{{ t('playingNow') }}</span>
               }

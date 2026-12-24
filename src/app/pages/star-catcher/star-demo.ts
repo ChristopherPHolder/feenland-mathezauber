@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, Signal } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { starText, StarMessageKey } from './star-messages';
@@ -28,6 +29,7 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
  */
 @Component({
   selector: 'app-star-demo',
+  imports: [FilmCaption],
   template: `
     <div class="film" [attr.data-step]="step()" aria-hidden="true">
       <span class="picture-dot one"></span>
@@ -94,7 +96,9 @@ const CAPTIONS: Record<DemoStep, StarMessageKey> = {
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(caption())" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './star-demo.css',
@@ -107,6 +111,8 @@ export class StarDemo {
   private readonly film = demoFilm(() => STEP_MS);
   protected readonly step = this.film.step as Signal<DemoStep>;
   protected readonly playing = this.film.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   /** Which numbered step the caption is on: slide, catch, then the picture. */
   protected readonly stepNumber = computed(() => {

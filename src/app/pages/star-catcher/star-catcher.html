@@ -70,7 +70,7 @@
               [class.is-current]="id === stage().constellation"
             >
               <app-star-picture [id]="id" [complete]="true" [faint]="!collection().includes(id)" />
-              <span class="picture-name">{{ t(id) }}</span>
+              <span class="picture-name">{{ pictureName(id) }}</span>
             </li>
           }
         </ul>

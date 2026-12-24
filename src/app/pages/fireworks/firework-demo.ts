@@ -1,4 +1,5 @@
 import { Component, computed, inject, Signal } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { fireworkText, FireworkMessageKey } from './firework-messages';
@@ -26,6 +27,7 @@ const SPARKS = 7;
  */
 @Component({
   selector: 'app-firework-demo',
+  imports: [FilmCaption],
   template: `
     <div class="film" [attr.data-step]="step()" aria-hidden="true">
       <div class="sky">
@@ -54,7 +56,9 @@ const SPARKS = 7;
       </div>
     </div>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(caption())" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -80,6 +84,8 @@ export class FireworkDemo {
   private readonly film = demoFilm(() => STEP_MS);
   protected readonly step = this.film.step as Signal<DemoStep>;
   protected readonly playing = this.film.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   protected readonly cells = Array.from({ length: 10 }, (_, i) => i);
   protected readonly keys = Array.from({ length: 10 }, (_, i) => i + 1);

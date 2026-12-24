@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, Signal } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { gondolaText, GondolaMessageKey } from './gondola-messages';
@@ -30,6 +31,7 @@ const seatAt = (seat: number) => ({
  */
 @Component({
   selector: 'app-gondola-demo',
+  imports: [FilmCaption],
   template: `
     <svg class="film" viewBox="0 0 320 210" [attr.data-step]="step()" aria-hidden="true">
       <rect class="sky" width="320" height="210" rx="16" />
@@ -134,7 +136,9 @@ const seatAt = (seat: number) => ({
       </g>
     </svg>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(caption(), { n: fill() }) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(caption(), { n: fill() })" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -168,6 +172,10 @@ export class GondolaDemo {
   protected readonly cabinCount = computed(() => (this.alternate() ? 8 : 9));
   protected readonly group = computed(() => (this.alternate() ? 5 : 4));
   protected readonly fill = computed(() => 10 - this.cabinCount());
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() =>
+    Object.values(CAPTIONS).map((key) => this.t(key, { n: this.fill() })),
+  );
   protected readonly rest = computed(() => this.group() - this.fill());
   protected readonly cabin = CABIN;
   protected readonly queueX = QUEUE.x;
