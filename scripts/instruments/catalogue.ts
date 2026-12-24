@@ -486,12 +486,12 @@ export const CATALOGUE: Readonly<Record<string, InstrumentSpec>> = {
     short: 'hornstac',
     seconds: 3,
     release: 0.2,
-    every: 4,
+    every: 3,
     sources: [
       {
         from: 'VSCO',
         dir: 'Brass/F Horn/sus',
-        files: re('MOHorn_sus_@_v2_1'),
+        files: /^MOHorn_sus_([A-G]#?[12](?=_v2)|C3(?=_v2)|[DF]4(?=_v1))_v[12]_1$/,
         shift: 12,
       },
     ],
