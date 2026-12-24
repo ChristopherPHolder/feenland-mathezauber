@@ -162,12 +162,14 @@ export class PracticePage {
       const changed = this.kids().filter(
         (kid) => (drafts[kid.id] ?? []).join() !== kid.picks.map((pick) => pick.level).join(),
       );
-      this.answer.set(
-        await this.api.setPractice(
-          this.groupId(),
-          Object.fromEntries(changed.map((kid) => [kid.id, drafts[kid.id] ?? []])),
-        ),
+      const answer = await this.api.setPractice(
+        this.groupId(),
+        Object.fromEntries(changed.map((kid) => [kid.id, drafts[kid.id] ?? []])),
       );
+      // What was changed while the save was on its way stays, for the next save.
+      const newer = this.drafts();
+      this.answer.set(answer);
+      if (newer !== drafts) this.drafts.set(newer);
       this.who.set(who);
       this.saved.set(true);
     } catch (error) {

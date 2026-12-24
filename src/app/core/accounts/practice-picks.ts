@@ -48,22 +48,13 @@ export function parsePicksText(text: string | null): readonly PracticePick[] {
 
 export const isActive = (pick: PracticePick, now: number) => pick.at + PICK_MS > now;
 
-/**
- * The save after one group chose these levels: other groups' picks stay, and a level that was
- * picked already keeps its day. Picks whose week is over go.
- */
-export function changePicks(
+/** One group's picks after its grown-up chose these levels: one that stays keeps its day. */
+export function ownPicks(
   picks: readonly PracticePick[],
   by: string,
   levels: readonly string[],
   now: number,
 ): readonly PracticePick[] {
-  const active = picks.filter((pick) => isActive(pick, now));
-  return [
-    ...active.filter((pick) => pick.by !== by),
-    ...levels.map(
-      (level) =>
-        active.find((pick) => pick.by === by && pick.level === level) ?? { level, by, at: now },
-    ),
-  ];
+  const mine = picks.filter((pick) => pick.by === by && isActive(pick, now));
+  return levels.map((level) => mine.find((pick) => pick.level === level) ?? { level, by, at: now });
 }

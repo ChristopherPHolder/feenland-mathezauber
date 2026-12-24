@@ -1,6 +1,6 @@
 import {
-  changePicks,
   isActive,
+  ownPicks,
   parsePicksText,
   PICK_MS,
   type PracticePick,
@@ -36,9 +36,10 @@ export async function setPractice(context: Context, user: GrownUp) {
   if ([...change.keys()].some((id) => !members.has(id))) throw notFound();
   await writePicks(
     context.db,
+    group.id,
     [...change].map(([playerId, levels]) => ({
       playerId,
-      picks: changePicks(saved.get(playerId) ?? [], group.id, levels, context.now),
+      picks: ownPicks(saved.get(playerId) ?? [], group.id, levels, context.now),
     })),
     context.now,
   );

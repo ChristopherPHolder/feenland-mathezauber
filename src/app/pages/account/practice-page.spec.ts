@@ -103,6 +103,28 @@ describe('Practise this week', () => {
     });
   });
 
+  it('keeps what is changed while a save is on its way', async () => {
+    const { sent, harness, page } = await open([
+      { id: MIA, name: 'Mia', picks: [pick('clock-1'), pick('clock-2'), pick('clock-3')] },
+    ]);
+    const save = page.querySelector<HTMLButtonElement>('.save-bar .primary')!;
+    page.querySelector<HTMLButtonElement>('.chosen .drop')!.click();
+    harness.fixture.detectChanges();
+    save.click();
+    harness.fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('.chosen .drop')!.click();
+    await flush(harness);
+    expect(page.querySelectorAll('.chosen li')).toHaveLength(1);
+    expect(save.getAttribute('aria-disabled')).toBeNull();
+    save.click();
+    await flush(harness);
+    const puts = sent.filter((request) => request.method === 'PUT').map(({ body }) => body);
+    expect(puts).toEqual([
+      { kids: { [MIA]: ['clock-2', 'clock-3'] } },
+      { kids: { [MIA]: ['clock-3'] } },
+    ]);
+  });
+
   it('stops at six, and offers the school book by its pages', async () => {
     const six = ['clock-1', 'clock-2', 'clock-3', 'mine-1', 'mine-2', 'mine-3'];
     const { harness, page } = await open([

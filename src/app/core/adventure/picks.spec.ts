@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { worlds } from '../../game-catalog';
-import { changePicks, parsePicks, PICKS_KEY } from '../accounts/practice-picks';
+import { ownPicks, parsePicks, PICKS_KEY } from '../accounts/practice-picks';
 import { SavesSync } from '../accounts/saves-sync';
 import { WORLD_CATALOG } from '../catalog';
 import { AdventureStore } from './adventure-store';
@@ -115,14 +115,13 @@ describe('practice picks', () => {
       expect(parsePicks(bad)).toEqual([]);
   });
 
-  it('changes one group’s picks and nobody else’s', () => {
+  it('keeps the day of a group’s pick that stays', () => {
     const before = [
       { level: 'a', by: 'home', at: 100 },
       { level: 'b', by: 'class', at: 100 },
       { level: 'c', by: 'class', at: 100 },
     ];
-    expect(changePicks(before, 'class', ['c', 'd'], 200)).toEqual([
-      before[0],
+    expect(ownPicks(before, 'class', ['c', 'd'], 200)).toEqual([
       before[2],
       { level: 'd', by: 'class', at: 200 },
     ]);

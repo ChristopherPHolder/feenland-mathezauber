@@ -114,6 +114,34 @@ describe('Practise this week', () => {
     ]);
   });
 
+  it('keeps both when a parent and a teacher save at the same moment', async () => {
+    const { h, mia, pick, look, make } = await setUp();
+    const papa = await h.signUp('Papa', 'papa@example.com');
+    const family = await make(papa, 'family', ['Ben']);
+    h.db.sqlite
+      .prepare('INSERT INTO group_member (group_id, player_id, created_at) VALUES (?, ?, 0)')
+      .run(family.id, mia.id);
+    await Promise.all([
+      pick({ [mia.id]: ['clock-1'] }),
+      pick({ [mia.id]: ['mine-2'] }, papa, family.id),
+    ]);
+    expect((await look())[2].picks).toMatchObject([{ level: 'clock-1' }]);
+    const home = await look(papa, family.id);
+    expect(home.find((kid: { id: string }) => kid.id === mia.id).picks).toMatchObject([
+      { level: 'mine-2' },
+    ]);
+  });
+
+  it('writes over a save that is not readable', async () => {
+    const { h, mia, pick, look } = await setUp();
+    await pick({ [mia.id]: ['clock-1'] });
+    for (const value of ['not json', '{"picks":[7,"x"]}', '{"picks":3}', null]) {
+      h.db.sqlite.prepare('UPDATE save_doc SET value = ? WHERE key = ?').run(value, PICKS_KEY);
+      expect((await pick({ [mia.id]: ['clock-2'] })).status).toBe(200);
+      expect((await look())[2].picks).toMatchObject([{ level: 'clock-2' }]);
+    }
+  });
+
   it('lets only the grown-ups of a group pick, for its own children', async () => {
     const { h, klass, mia, pick, make } = await setUp();
     const papa = await h.signUp('Papa', 'papa@example.com');
