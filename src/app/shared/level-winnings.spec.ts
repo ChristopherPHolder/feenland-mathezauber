@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { routes } from '../app.routes';
 import { AdventureStore } from '../core/adventure/adventure-store';
 import { CompletionService } from '../core/completion';
-import { en } from '../core/messages';
+import { en } from '../core/messages/en';
 import { bookChapters } from '../core/schoolbook/book-stops';
 import { worlds } from '../game-catalog';
 import { LevelWinnings } from './level-winnings';

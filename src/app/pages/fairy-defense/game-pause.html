@@ -28,7 +28,7 @@
   </fieldset>
   <label class="language-label"
     >{{ t('language')
-    }}<select #languageSelect [value]="i.locale()" (change)="selectLanguage(languageSelect.value)">
+    }}<select #languageSelect [value]="i.locale()" (change)="selectLanguage(languageSelect)">
       @for (language of languages; track language.id) {
         <option [value]="language.id">{{ language.name }}</option>
       }

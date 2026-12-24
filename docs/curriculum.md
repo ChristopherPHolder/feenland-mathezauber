@@ -331,7 +331,7 @@ The one game that is not maths (issue #616). It trains remembering things in ord
 1. Give it a new id. Never reuse or renumber an existing one.
 2. Put it in the game's list where its difficulty belongs, with a `group` (topic).
 3. Size its round so it lasts about two to four minutes, using the table above.
-4. Add its title and help in all four languages in `core/curriculum-messages.ts`.
+4. Add its title and help in all four languages in `core/messages/curriculum-<locale>.ts`.
 5. If the game's route matches ids with a pattern (`app.routes.ts`), widen the pattern.
 
 ### The Mushroom Drums: 12 levels (`pages/drums/drum-patterns.ts`)

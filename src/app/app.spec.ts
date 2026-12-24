@@ -4,7 +4,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ProgressService } from './core/progress';
 import { worlds } from './game-catalog';
-import { translations, Locale } from './core/messages';
+import type { Locale } from './core/messages';
+import { translations } from './core/messages/all';
 import { freshProfile, writeRegistry } from './core/players/player-storage';
 import { navigate, openRoute } from './testing/route-harness';
 describe('Scoluna navigation', () => {
