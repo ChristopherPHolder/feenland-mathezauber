@@ -7,6 +7,11 @@
       } @else {
         <h1 id="games-title">{{ i.t('gamesTitle') }}</h1>
         <p class="lead">{{ i.t('gamesHelp') }}</p>
+        @if (choice.mapAvailable) {
+          <button type="button" class="button secondary map-button" (click)="choice.show('map')">
+            <ui-icon kind="map" />{{ mapLabel() }}
+          </button>
+        }
       }
     </div>
     @if (shelf === 'book') {

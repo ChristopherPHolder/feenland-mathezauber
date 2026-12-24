@@ -214,6 +214,10 @@
     inset 5px 0 #f0d09a,
     inset -5px 0 #f0d09a;
 }
+/* The whole log over a cut that Benno is still gnawing at; a still picture shows the cut. */
+.cover {
+  opacity: 0;
+}
 .film[data-piece='fit'] .piece {
   translate: var(--tx) var(--ty);
 }
@@ -330,6 +334,14 @@
 }
 
 /* ---- Movement: the film plays only where motion is welcome; otherwise it is stills. ---- */
+@keyframes uncover {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
 @keyframes toss {
   from {
     translate: 0 0;
@@ -417,10 +429,18 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cut,
   .finger,
   .benno {
     transition: translate 0.9s ease-in-out;
+  }
+  /* The cut mark stays on the log until the gnawing is over. */
+  .cut {
+    transition:
+      translate 0.9s ease-in-out,
+      opacity 0.1s linear var(--wait, 0s);
+  }
+  .cover {
+    animation: uncover 0.05s linear var(--wait, 0s) both;
   }
   .gap-ruler,
   .post,

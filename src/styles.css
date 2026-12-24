@@ -643,3 +643,15 @@ app-root:has(app-treasure-opening) {
     background: #07193e;
   }
 }
+
+/* The games map fills the whole screen behind the header, and has no footer. */
+app-root:has(app-games-map) {
+  > footer {
+    display: none;
+  }
+  .site-header nav,
+  .site-header .grown-ups-chip,
+  .site-header .player-chip:not(.is-trying) {
+    background: var(--paper);
+  }
+}

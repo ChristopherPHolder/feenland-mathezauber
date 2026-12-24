@@ -180,3 +180,50 @@ export function crossShare(k: number, index: number): number {
   const run = 1 - stagger * (FRIENDS - 1);
   return Math.max(0, Math.min(1, (k - index * stagger) / run));
 }
+
+const smoothStep = (k: number) => {
+  const t = Math.max(0, Math.min(1, k));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Calm motion: nothing flies. A piece grows in where it comes to rest instead, over the time the
+ * toss would take, so it has "landed" at the same moment. Its size at share `k` of that time.
+ */
+export function settleIn(k: number): number {
+  return Math.max(0.001, smoothStep(k));
+}
+
+/** Calm motion: a piece that does not fit shrinks away where it lies. Its size at share `k`. */
+export function settleOut(k: number): number {
+  return Math.max(0.001, 1 - smoothStep(k));
+}
+
+/**
+ * Calm motion: a friend does not run over the gap. It shrinks where it waits and grows again on
+ * the far side: which side it is on at share `k` of its crossing, and how big it is.
+ */
+export function calmCross(k: number): { over: boolean; size: number } {
+  const t = Math.max(0, Math.min(1, k));
+  return { over: t >= 0.5, size: Math.max(0.001, smoothStep(Math.abs(1 - 2 * t))) };
+}
+
+/** How far the rain cloud's puffs reach above and below its middle, at full size. */
+export const CLOUD_REACH = { up: 0.64, down: 0.42, bob: 0.05, gap: 0.08 } as const;
+/** The cloud never hangs higher than this, however much sky there is. */
+const CLOUD_HIGH = 3.7;
+/** It is never smaller than this share of itself. */
+const CLOUD_SMALLEST = 0.5;
+
+/**
+ * Where the rain cloud hangs and how big it is, for a picture whose top edge is at height `top`
+ * (at the cloud's depth) over friends that reach up to `heads`. It always stays inside the
+ * picture: where the sky is too low for all of it, it shrinks, and only then comes down over
+ * the friends' heads.
+ */
+export function cloudFit(top: number, heads: number): { y: number; scale: number } {
+  const ceiling = top - CLOUD_REACH.gap - CLOUD_REACH.bob;
+  const room = ceiling - heads;
+  const scale = Math.max(CLOUD_SMALLEST, Math.min(1, room / (CLOUD_REACH.up + CLOUD_REACH.down)));
+  return { y: Math.min(CLOUD_HIGH, ceiling - CLOUD_REACH.up * scale), scale };
+}

@@ -181,6 +181,30 @@
   background: linear-gradient(90deg, #a9713d 78%, #e9c58e 78%);
   box-shadow: inset 0 0 0 2px #6b4420;
 }
+/* The second chance at this kind of gap, on the gap's own line. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 2px dashed var(--violet);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.back.won {
+  border-style: solid;
+  background: var(--paper);
+}
+.back svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
 .tick {
   color: var(--success-strong);
   font-size: 18px;
@@ -278,6 +302,77 @@
   }
   .game {
     gap: 8px;
+  }
+  /* A phone on its side: the film and the tip fit over the Start button, which stays in reach. */
+  .panel.intro {
+    padding: 10px 16px 0;
+  }
+  .intro-grid {
+    gap: 16px;
+  }
+  .intro-demo {
+    max-width: 290px;
+  }
+  .intro h2,
+  .intro .trick-card h3,
+  .intro .best-line {
+    display: none;
+  }
+  .intro .trick-card {
+    margin: 0;
+    padding: 6px 14px;
+  }
+  .intro .trick-card p {
+    margin: 4px 0;
+  }
+  .intro .start-dock {
+    margin-top: 0;
+    padding-top: 10px;
+  }
+  /* The finished bridge beside its stars, on one screen. */
+  .panel.outcome {
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px;
+  }
+  .bridge-card {
+    padding: 6px 14px;
+  }
+  .bridge-card h2 {
+    margin-bottom: 2px;
+    font-size: 20px;
+  }
+  .gap-lines {
+    gap: 1px;
+  }
+  .gap-lines li {
+    font-size: 14px;
+    padding-bottom: 1px;
+  }
+  .star {
+    width: 32px;
+    height: 32px;
+  }
+  .stars {
+    margin-bottom: 2px;
+  }
+  .score-line {
+    font-size: 20px;
+  }
+  .outcome-copy p {
+    margin: 4px 0;
+  }
+  .tiles {
+    margin: 4px 0;
+  }
+  .tiles li {
+    padding: 2px 4px;
+  }
+  .tiles strong {
+    font-size: 20px;
+  }
+  .outcome-actions {
+    margin-top: 6px;
   }
 }
 @media (max-width: 700px) {

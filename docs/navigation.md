@@ -4,14 +4,14 @@ Scoluna has one rule for getting around: **every game and every level is open, a
 
 ## Screens
 
-| Route                   | Screen      | What it does                                                                                                                                                                                                                                             |
-| ----------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                     | Home        | Hero with Continue/Start (the catalog recommendation), an **All games** button, one card per game with its own Play button and an "All levels" link, and the cumulative journey counts.                                                                  |
-| `/games`                | Games hub   | Every game as a section, every level as a card that links straight into play. Sections carry the chapter id (`#compare-crocodile`), cards carry the level id (`#crocodile-3`), so links from games, completion and old bookmarks land on the right spot. |
-| `/book`                 | School book | The Zahlenreise 2 school book, chapter by chapter (the hub's page with only the book; the hub leaves it out). Games opened from it lead back to it and on to its next card; see `docs/schoolbook.md`.                                                    |
-| `/adventure/<level-id>` | A game      | The game itself. Each game opens with the shared game header (see below).                                                                                                                                                                                |
-| `/complete/<level-id>`  | Completion  | Shown only after a game recorded a real result; today only the fairy castle links here, as its campaign finale. Offers Next adventure, Play again, All games and Home.                                                                                   |
-| `/settings`             | Settings    | Language and notes. Its back link returns to the screen it was opened from.                                                                                                                                                                              |
+| Route                   | Screen      | What it does                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                     | Home        | Hero with Continue/Start (the catalog recommendation), an **All games** button, one card per game with its own Play button and an "All levels" link, and the cumulative journey counts.                                                                                                                                                          |
+| `/games`                | Games map   | A 3D archipelago with one island per game (see [The games map](#the-games-map)); `/games?game=<chapter-id>` is that game's level map. The same games can be shown as a list, one section per game and one card per level. Either way a chapter id (`#compare-crocodile`) or a level id (`#crocodile-3`) as the fragment lands on the right spot. |
+| `/book`                 | School book | The Zahlenreise 2 school book, chapter by chapter (the hub's page with only the book; the hub leaves it out). Games opened from it lead back to it and on to its next card; see `docs/schoolbook.md`.                                                                                                                                            |
+| `/adventure/<level-id>` | A game      | The game itself. Each game opens with the shared game header (see below).                                                                                                                                                                                                                                                                        |
+| `/complete/<level-id>`  | Completion  | Shown only after a game recorded a real result; today only the fairy castle links here, as its campaign finale. Offers Next adventure, Play again, All games and Home.                                                                                                                                                                           |
+| `/settings`             | Settings    | Language and notes. Its back link returns to the screen it was opened from.                                                                                                                                                                                                                                                                      |
 
 ## How a level ends
 
@@ -25,9 +25,20 @@ Hiding the header must not move the page. The header, `<main>` and the footer sh
 
 The earlier world map and its drill-down (`/worlds`, `/worlds/:id`, `/worlds/:worldId/chapters/:chapterId`) are gone. Those URLs redirect to the hub: a world link lands on that world's first game, a chapter link on that chapter's section. Bookmarks keep working and nothing has to be re-learned.
 
+## The games map
+
+`/games` opens a map (`src/app/pages/games/map`, issue #612): every game is an island with its own landmark, and the School book and the dragons have an island too. A tap picks an island, and the panel (at the bottom, or at the right side on wide screens) says what it is and offers Play and its levels. "All levels", or a second tap on the island, dives into the game's level map: one island per topic, a stone per level with its number and stars, and a treasure at the end of the path. The player's own avatar flies to whatever is picked.
+
+- **Nothing needs dragging.** Drag, flick, pinch, mouse wheel and the + and − buttons move the map; the arrows beside Play walk through every island or level without touching it.
+- **The buttons are real.** The 3D world (`map-world.ts`) only draws. `MapView` is the camera without Three.js: the world copies it and the page places its buttons with the same numbers, so names, stones and stars are DOM text that a screen reader, a keyboard and AXE can use. A button that gets the keyboard focus is flown into view.
+- **The address.** Opening a level map is a navigation, so the browser's back button climbs out of it. Picking an island or a stone only rewrites the current address, so coming back from a game lands on the same spot.
+- **The list** (`games.ts`) is one tap away for anyone who prefers it, is remembered per device (`GamesViewChoice`), and shows wherever WebGL is missing. `/book` always uses it. Both draw the same `GameCards`.
+- **A new game** appears on the map by itself, on a free island at the front with a signpost. Give it its place in `world-layout.ts`, its colours and plants in `climates.ts` and its landmark in `landmarks.ts`; `layouts.spec.ts` fails until it has a landmark.
+- **Cost.** Each island is one mesh and the shadows are drawn once per map, so a frame stays light on an old tablet. Calm motion stops the water, the boat, the clouds and every flight.
+
 ## Topics inside a game
 
-Each game's levels are grouped into topics (`Level.group` in the catalog, a message key such as `castleAdding` or `crocTimes`). The hub shows them as a row of tabs (`role="tablist"`) above the level cards:
+Each game's levels are grouped into topics (`Level.group` in the catalog, a message key such as `castleAdding` or `crocTimes`). The list shows them as a row of tabs (`role="tablist"`) above the level cards:
 
 - The selected topic is the one holding the recommended level, else the first topic with an unplayed level, else the first topic. Tapping a tab changes it; arrow keys, Home and End move along the row and select as they go.
 - Every topic's cards are rendered. Unselected panels are `hidden="until-found"`, so find-in-page still finds them and opens their tab (`beforematch`).

@@ -172,7 +172,11 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
                   [attr.aria-describedby]="'game-' + game.chapter.id"
                   >{{ i.t(game.play) }}<ui-icon kind="arrow"
                 /></a>
-                <a class="levels-link" routerLink="/games" [fragment]="game.chapter.id"
+                <a
+                  class="levels-link"
+                  [routerLink]="game.shelf"
+                  [queryParams]="game.query"
+                  [fragment]="game.chapter.id"
                   >{{ i.t('allLevelsCount', { n: game.levels }) }}<ui-icon kind="arrow"
                 /></a>
               </div>
@@ -248,6 +252,9 @@ export class Welcome {
           entry: entryLevel(chapter, this.p.progress())?.id ?? chapter.levels[0]?.id,
           play:
             chapterPlayLabels[chapter.id] ?? playLabels[chapter.levels[0]?.format ?? ''] ?? 'play',
+          // A game's levels are a map of their own on the hub; the school book is its own page.
+          shelf: world.id === 'school' ? '/book' : '/games',
+          query: world.id === 'school' ? null : { game: chapter.id },
           levels,
           total: levels * 3,
           stars,
