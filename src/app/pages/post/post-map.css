@@ -55,10 +55,15 @@ svg {
   stroke: #5a4632;
   stroke-width: 2.5;
 }
+/* The field the letter goes to lights up as a whole. */
 .wanted {
-  fill: #fff3b8;
-  stroke: #f0b429;
-  stroke-width: 5;
+  fill: #ffe14d;
+  stroke: #e08a00;
+  stroke-width: 7;
+}
+/* Where the cards laid so far lead. */
+.ghost {
+  opacity: 0.55;
 }
 .hut {
   fill: #b98a5a;

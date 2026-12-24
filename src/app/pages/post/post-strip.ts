@@ -65,6 +65,9 @@ interface Place {
           (click)="tap.emit(null)"
         ></button>
       </li>
+      @if (hint() && !tokens().length) {
+        <li class="hint">{{ hint() }}</li>
+      }
     }
   </ol>`,
   styleUrl: './post-strip.css',
@@ -75,6 +78,8 @@ export class PostStrip {
   readonly names = input.required<readonly string[]>();
   readonly label = input.required<string>();
   readonly endLabel = input('');
+  /** What the empty strip is for. */
+  readonly hint = input('');
   readonly mark = input<number | null>(null);
   /** The card that is being flown. */
   readonly lit = input<number | null>(null);

@@ -203,6 +203,50 @@ describe('The Dragon Post', () => {
     expect(page.querySelector('.sky-chip')).toBeNull();
   });
 
+  it('shows at once where every card of a first letter leads', () => {
+    const { game, page, start, card, click, route, until } = setup('post-1');
+    start();
+    expect(game.frame().ghost).toBeNull();
+    expect(page.querySelector('.strip .hint')!.textContent).toBe(en.routeHint);
+    const { start: from } = game.letter();
+    expect(from.heading).toBe(0);
+    card('ahead');
+    expect(game.frame().ghost!.pose).toEqual({ ...from, y: from.y - 1 });
+    expect(game.frame().trail).toHaveLength(2);
+    expect(page.querySelector('.strip .hint')).toBeNull();
+    card('right');
+    expect(game.frame().ghost!.pose).toEqual({ ...from, y: from.y - 1, heading: 1 });
+    // The real dragon has not moved, and the goal stays lit.
+    expect(game.frame().pose).toEqual(from);
+    expect(game.frame().to).toBe(game.letter().to);
+    click('.tool', 3);
+    expect(game.frame().ghost).toBeNull();
+    for (const one of route()) card(one);
+    click('.fly');
+    expect(game.frame().ghost).toBeNull();
+    until('home');
+  });
+
+  it('hides the way where it is planned in the head, until a letter went wrong twice', () => {
+    const { game, start, card, click, until } = setup('post-4');
+    start();
+    const { village, letters } = game.round();
+    const { start: from } = letters[0]!;
+    // Out of the village, or against whatever is in the way: never home without the letter.
+    const wrong = (['left', 'right'] as const).find(
+      (one) => fly(village, from, [one, 'ahead'], from).landing !== 'home',
+    )!;
+    for (let miss = 0; miss < 2; miss++) {
+      if (miss === 0) card(wrong);
+      expect(game.frame().ghost).toBeNull();
+      click('.fly');
+      until('miss');
+      until('lay');
+    }
+    expect(game.frame().ghost!.pose.x).toBe(from.x);
+    expect(game.frame().ghost!.pose.heading).not.toBe(from.heading);
+  });
+
   it('flies exactly what was laid, and lights the card that is flown', () => {
     const { fixture, page, start, lay, route, click, game, until } = setup('post-2');
     start();
