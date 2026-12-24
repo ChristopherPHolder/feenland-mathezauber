@@ -4,7 +4,7 @@ import { Parts, type Xyz } from './parts';
 import type { Kit } from '../three/toy-kit';
 
 /**
- * The map's builder with rounder shapes, for a game's own world seen from close by: balls keep
+ * The map's builder with rounder shapes, for a world that is seen from close by: balls keep
  * their outline, and there are blocks with soft edges and slabs cut from an outline.
  */
 export class SoftParts extends Parts {

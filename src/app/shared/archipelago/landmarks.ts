@@ -3,6 +3,7 @@ import type { Kit } from '../three/toy-kit';
 import { GOLD, INK } from './figures';
 import { Parts } from './parts';
 import { addPlant } from './plants';
+import { CALENDAR_LANDS } from './scenes/calendar-lands';
 import { CASTLE_LANDS } from './scenes/castle-lands';
 import { NIGHT_LANDS } from './scenes/night-lands';
 import { PASTURE_LANDS } from './scenes/pasture-lands';
@@ -36,6 +37,7 @@ export interface Landmark {
 
 /** Every game's own world, by the game's id. */
 const SCENES: Readonly<Record<string, Scene>> = {
+  ...CALENDAR_LANDS,
   ...CASTLE_LANDS,
   ...NIGHT_LANDS,
   ...PASTURE_LANDS,

@@ -181,6 +181,21 @@ export const bookLinks: readonly BookLink[] = [
   link(6, '122–125', 'theatre-9'),
   // "Welches Rechenzeichen passt?" on page 111: the same numbers, plus or times.
   link(6, '111, 125', 'theatre-10'),
+  // The year calendar: its 12 months in order, and how many days each has.
+  link(6, '126', 'calendar-4'),
+  link(6, '126', 'calendar-7'),
+  // "Welcher Wochentag ist der 1. Mai?": find a date on its page, then read its weekday.
+  link(6, '126', 'calendar-8'),
+  link(6, '126', 'calendar-9'),
+  // The family's week plan: the day before, the day after, "5 Tage später".
+  link(6, '127', 'calendar-1'),
+  link(6, '127', 'calendar-2'),
+  // The 3rd month is März.
+  link(6, '127', 'calendar-5'),
+  // Skiing for 3 days from 3 Jänner: counting on on the page.
+  link(6, '127', 'calendar-11'),
+  // "Hat Severin am 31. Juni Namenstag?": dates no calendar has.
+  link(6, '126–127', 'calendar-13'),
   // Full hours, then half hours ("halb 3" is 2:30), then quarter hours.
   link(6, '128', 'clock-1'),
   link(6, '130', 'clock-2'),
@@ -247,6 +262,9 @@ export const bookLinks: readonly BookLink[] = [
   link(9, '174–175', 'bakery-8'),
   // ×7 as ×5 and ×2.
   link(9, '176', 'bakery-9'),
+  // The calendar page of the 7 times table: whole weeks and some days, the dates of a weekday.
+  link(9, '176', 'calendar-3'),
+  link(9, '176', 'calendar-10'),
   // "Kopfnüsse: Rechenmauern": where to start, hidden bricks up and down.
   link(9, '179', 'number-wall-4'),
   link(9, '179', 'number-wall-10'),

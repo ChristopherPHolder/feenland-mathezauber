@@ -36,6 +36,7 @@ import { PastureRoute } from './pages/pasture/pasture-route';
 import { SuitcaseRoute } from './pages/suitcase/suitcase-route';
 import { PostRoute } from './pages/post/post-route';
 import { ExpressRoute } from './pages/express/express-route';
+import { CalendarRoute } from './pages/calendar/calendar-route';
 import { TheatreRoute } from './pages/theatre/theatre-route';
 import { RaceRoute } from './pages/unicorn-race/race-route';
 import { WelcomeRoute } from './pages/welcome/welcome-route';
@@ -426,6 +427,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: ExpressRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^calendar-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: CalendarRoute,
   },
   {
     path: 'adventure/market-room',

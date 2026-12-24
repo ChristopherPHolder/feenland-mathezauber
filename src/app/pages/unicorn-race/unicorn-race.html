@@ -81,12 +81,14 @@
               }
             </div>
           }
-          <button type="button" class="button primary start" (click)="start()">
-            <ui-icon kind="play" />{{ t('start') }}
-            @if (!lesson()) {
-              · {{ t('heatLabel', { n: heat() }) }}
-            }
-          </button>
+          <div class="start-dock">
+            <button type="button" class="button primary start" (click)="start()">
+              <ui-icon kind="play" />{{ t('start') }}
+              @if (!lesson()) {
+                · {{ t('heatLabel', { n: heat() }) }}
+              }
+            </button>
+          </div>
         </div>
         <fieldset class="pace">
           <legend>{{ t('paceTitle') }}</legend>

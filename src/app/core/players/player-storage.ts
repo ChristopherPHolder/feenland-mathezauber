@@ -38,6 +38,12 @@ const DEVICE_KEYS = new Set([
 ]);
 const DEVICE_PREFIXES = [BUNDLE_PREFIX, 'feenland.playtest.', 'feenland.device.'];
 
+/**
+ * What a player keeps for this device only, like the birthday in the Calendar House. It moves
+ * with its player from bundle to bundle, but never to the server, even for a linked player.
+ */
+const THIS_DEVICE_PREFIX = 'feenland.this-device.';
+
 /** Session keys that survive a player switch: the trial mark and the stale-build guard. */
 const KEPT_SESSION_KEYS = new Set([TRIAL_MARK, 'feenland.stale-build-reload']);
 
@@ -126,6 +132,11 @@ export function isPlayerKey(key: string): boolean {
     !DEVICE_KEYS.has(key) &&
     !DEVICE_PREFIXES.some((prefix) => key.startsWith(prefix))
   );
+}
+
+/** A player's key that may leave the device: everything but what is kept for this device only. */
+export function isSyncedKey(key: string): boolean {
+  return isPlayerKey(key) && !key.startsWith(THIS_DEVICE_PREFIX);
 }
 
 /**

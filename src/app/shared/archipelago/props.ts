@@ -416,6 +416,47 @@ const PROPS = {
     p.cone('#d9ccb4', at(0, 0.67, 0.05), 0.3 * s, 0.26 * s, [Math.PI - 0.2, 0, 0.06]);
     p.ball('#d3283a', at(0, 0.58, 0.1), 0.09 * s);
   }),
+  /** The same round tree in spring, summer, autumn or under snow. */
+  seasonTree: prop(1.9, (p, at, s, pick) => {
+    const [low, high, dots] = pick([
+      ['#f48fb8', '#ffc3d9', '#ffffff'],
+      ['#55b757', '#7acb62', '#f0483e'],
+      ['#e07a35', '#f6be4b', '#c9432c'],
+      ['#cfe3f2', '#ffffff', '#9fc6e6'],
+    ] as const);
+    p.rod('#8a5a33', at(0, 0, 0), at(0, 0.9, 0), 0.13 * s, 0.1 * s);
+    p.ball(low, at(0, 1.2, 0), [0.68 * s, 0.56 * s, 0.62 * s]);
+    p.ball(high, at(0.1, 1.5, 0.05), [0.46 * s, 0.36 * s, 0.44 * s]);
+    for (const [x, y, z] of [
+      [-0.36, 1.16, 0.5],
+      [0.1, 1.02, 0.6],
+      [0.44, 1.26, 0.42],
+    ] as const)
+      p.ball(dots, at(x, y, z), 0.09 * s);
+  }),
+  /** One small door standing in the grass, ajar, with light behind it. */
+  tinyDoor: prop(1, (p, at, s, pick) => {
+    const c = pick(['#8fc3ea', '#f3a273', '#a3d592', '#f7a3bd', '#b58cf0']);
+    p.box('#b5733f', at(0, 0.44, 0), [0.66 * s, 0.88 * s, 0.12 * s]);
+    p.box('#ffe489', at(0, 0.42, 0.05), [0.5 * s, 0.74 * s, 0.06 * s]);
+    p.box(c, at(-0.13, 0.42, 0.24), [0.5 * s, 0.74 * s, 0.05 * s], [0, -0.95, 0]);
+    p.ball(GOLD, at(0.02, 0.42, 0.42), 0.05 * s);
+    p.star('#ffffff', at(0.1, 0.46, 0.1), 0.13 * s);
+  }),
+  /** A leaf torn off a calendar, on a stick. */
+  leafPage: prop(1.1, (p, at, s, pick) => {
+    const c = pick(['#d8433b', '#4f86d9', '#3f9d62', '#8a63c9']);
+    p.rod(WOOD, at(0, 0, 0), at(0, 0.4, 0), 0.045 * s);
+    p.box('#fffaf0', at(0, 0.7, 0), [0.7 * s, 0.68 * s, 0.07 * s], [-0.12, 0, 0.05]);
+    p.box(c, at(-0.01, 0.95, 0.01), [0.72 * s, 0.17 * s, 0.1 * s], [-0.12, 0, 0.05]);
+    for (let day = 0; day < 6; day++)
+      p.box(
+        day === 4 ? GOLD : '#9fb4cc',
+        at(-0.2 + (day % 3) * 0.2, 0.74 - Math.floor(day / 3) * 0.2, 0.05),
+        [0.12 * s, 0.12 * s, 0.04 * s],
+        [-0.12, 0, 0.05],
+      );
+  }),
   /** A tiny house with a bright roof, far off. */
   cottage: prop(1.1, (p, at, s, pick) => {
     const roof = pick(['#d8433b', '#3f7fd0', '#8a5fc4', '#f08a2c']);

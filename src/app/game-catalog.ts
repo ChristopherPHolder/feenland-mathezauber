@@ -22,6 +22,7 @@ import { WeaverScores } from './pages/weaver/weaver-scores';
 import { FairScores } from './pages/fair/fair-scores';
 import { PastureScores } from './pages/pasture/pasture-scores';
 import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
+import { CalendarScores } from './pages/calendar/calendar-scores';
 import { PostScores } from './pages/post/post-scores';
 import { ExpressScores } from './pages/express/express-scores';
 import { TheatreScores } from './pages/theatre/theatre-scores';
@@ -48,6 +49,7 @@ import { weaverLevels } from './pages/weaver/weaver-levels';
 import { fairLevels } from './pages/fair/fair-levels';
 import { pastureLevels } from './pages/pasture/pasture-levels';
 import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
+import { calendarLevels } from './pages/calendar/calendar-levels';
 import { postLevels } from './pages/post/post-levels';
 import { expressLevels } from './pages/express/express-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
@@ -225,6 +227,13 @@ export const worlds: readonly World[] = [
         levels: clockLevels,
       },
       {
+        id: 'calendar-house',
+        title: 'calChapter',
+        description: 'calChapterHelp',
+        emblem: '🗓️',
+        levels: calendarLevels,
+      },
+      {
         id: 'dragon-duel',
         title: 'duelChapter',
         description: 'duelChapterHelp',
@@ -367,6 +376,7 @@ export function provideLevelBests(): Provider {
       inject(TheatreScores).best,
       inject(PostScores).best,
       inject(ExpressScores).best,
+      inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
   };
