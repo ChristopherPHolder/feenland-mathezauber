@@ -160,8 +160,20 @@
       @if (comet()) {
         <p class="comet-chip">{{ t('comet') }}</p>
       }
+      @if (sharp()) {
+        <!-- After a miss, or on a star to name, it rests; it stays so the row keeps its shape. -->
+        <p class="net-chip" [class.is-off]="!smallNet()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <ellipse cx="12" cy="8" rx="8" ry="3.4" />
+            <path d="M4 8q2 9 8 12 6-3 8-12" />
+            <path class="mesh" d="M9 11.2 14.6 18M15 11.2 9.4 18M6 14.6h12" />
+          </svg>
+          <span class="net-name">{{ t('smallNet') }}</span>
+          <strong>+5</strong>
+        </p>
+      }
       @if (timed()) {
-        <p class="stardust" [class.is-empty]="stardustLeft() === 0">
+        <p class="stardust" [class.is-empty]="stardustLeft() === 0" [class.is-low]="low()">
           <span class="stardust-label">{{ t('stardust') }}</span>
           <span class="stardust-bar" aria-hidden="true"
             ><span [style.--left]="stardustLeft() / 15"></span

@@ -477,10 +477,23 @@ export function share(line: StarLine, value: number): number {
 }
 
 /**
+ * How much smaller Nova's small net is than her big one. She takes it on levels the child
+ * already has three stars on, where the big one has become too easy to miss with.
+ */
+export const SMALL_NET = 0.65;
+
+/** The small net is only for the first try: after a miss Nova catches with the big one. */
+export function hasSmallNet(sharp: boolean, misses: number): boolean {
+  return sharp && misses === 0;
+}
+
+/**
  * Half the catch window after `misses` misses on this star. From the third miss on it widens a
  * little each time, so a child is never stuck; it never covers more than a quarter each way.
+ * With `sharp` the first try is made with the small net.
  */
-export function catchWindow(stage: StarStage, misses: number): number {
+export function catchWindow(stage: StarStage, misses: number, sharp = false): number {
+  if (hasSmallNet(sharp, misses)) return stage.window * SMALL_NET;
   return Math.min(0.25, stage.window * (1 + 0.5 * Math.max(0, misses - 2)));
 }
 
@@ -498,13 +511,15 @@ export function tryCatch(
   target: number,
   net: number,
   misses: number,
+  sharp = false,
 ): CatchResult {
   const off = net - share(line, target);
-  const window = catchWindow(stage, misses);
+  const window = catchWindow(stage, misses, sharp);
+  const golden = stage.golden * (hasSmallNet(sharp, misses) ? SMALL_NET : 1);
   if (Math.abs(off) <= window + 1e-9) {
     return {
       caught: true,
-      golden: Math.abs(off) <= stage.golden + 1e-9,
+      golden: Math.abs(off) <= golden + 1e-9,
       closeness: 1 - Math.abs(off) / window,
     };
   }
@@ -534,11 +549,18 @@ export interface Catch {
   readonly finale: boolean;
   /** Stardust left on the star when it was caught. */
   readonly stardust: number;
+  /** Caught with the small net: worth more. */
+  readonly small?: boolean;
 }
+
+/** What a catch with the small net adds before the doublings. */
+export const SMALL_NET_POINTS = 5;
 
 /** Points for one caught star. */
 export function catchPoints(caught: Catch): number {
-  const base = caught.firstTry ? 10 + Math.round(10 * caught.closeness) : 5;
+  const base =
+    (caught.firstTry ? 10 + Math.round(10 * caught.closeness) : 5) +
+    (caught.small ? SMALL_NET_POINTS : 0);
   const multiplier = (caught.golden ? 2 : 1) * (caught.comet ? 2 : 1) * (caught.finale ? 2 : 1);
   return base * multiplier + caught.stardust;
 }

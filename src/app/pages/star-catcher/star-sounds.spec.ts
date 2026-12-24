@@ -13,6 +13,7 @@ const KINDS: readonly StarSound[] = [
   'golden',
   'bounce',
   'drain',
+  'low',
   'comet',
   'finale',
   'constellation',

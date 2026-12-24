@@ -35,7 +35,15 @@ import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import type { ConstellationId } from './star-constellations';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
-import { buildNova, glowTexture, GlowKind, HOOP_Y, Nova, NOVA_HEIGHT } from './star-nova';
+import {
+  buildNova,
+  glowTexture,
+  GlowKind,
+  HOOP_RADIUS,
+  HOOP_Y,
+  Nova,
+  NOVA_HEIGHT,
+} from './star-nova';
 import { NightSky } from './star-sky';
 import { beamTexture, PictureTextures, SkyPicture, softTexture } from './star-sky-picture';
 
@@ -45,6 +53,8 @@ const LENGTH = 10;
 const PITCH = 6 * DEG;
 /** Falling stars fly a little in front of the bridge, so they drop into Nova's net. */
 const STAR_Z = 0.35;
+/** The small net's hoop next to the big one's. Smaller than this it hides behind the lantern. */
+const SMALL_HOOP = 0.62;
 /** A caught star swoops into the net, rests, then arcs up into its constellation. */
 const SWOOP = 0.5;
 const REST = 0.3;
@@ -1057,7 +1067,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     const speed = Math.abs(this.novaX - this.lastNovaX) / Math.max(dt, 1e-3);
     const nova = this.nova;
     nova.group.position.set(this.alignX(this.novaX, 0, -0.12), 0, -0.12);
-    this.animateNova(frame, t, speed, calm);
+    this.animateNova(frame, t, dt, speed, calm);
 
     // The falling star, a landed star, or a pair.
     this.updateStars(frame, t, dt, calm);
@@ -1074,7 +1084,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     this.sparks.update(dt);
   }
 
-  private animateNova(frame: StarFrame, t: number, speed: number, calm: boolean) {
+  private animateNova(frame: StarFrame, t: number, dt: number, speed: number, calm: boolean) {
     const nova = this.nova;
     const moving = speed > 0.3;
     nova.wings.forEach((wing, index) => {
@@ -1111,6 +1121,15 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     const dim = t - this.dimAt < 0.7 ? 0.25 + 0.75 * ((t - this.dimAt) / 0.7) : 1;
     const glow = (1.1 + 1.6 * near + 4 * flare) * dim;
     nova.lantern.emissiveIntensity = glow;
+    // The small net is a smaller hoop; it swaps with a quick shrink.
+    const net = calm
+      ? frame.small
+        ? SMALL_HOOP
+        : 1
+      : approach(nova.net.scale.x, frame.small ? SMALL_HOOP : 1, 9, dt);
+    nova.net.scale.setScalar(net);
+    // It keeps to the pole on its right.
+    nova.net.position.x = HOOP_RADIUS * (1 - net);
     nova.hoopMaterial.emissiveIntensity = 0.5 + 1.2 * flare + (frame.comet ? 0.4 : 0);
     nova.light.intensity = glow * 1.6;
     (this.marker.material as MeshBasicMaterial).opacity = 0.45 + 0.25 * near * dim;
@@ -1193,7 +1212,7 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       const pop = t - this.bornAt;
       star.group.scale.setScalar(pop < 0.45 ? Math.max(0.001, easeOutBack(pop / 0.45)) : 1);
       star.sprite.material.rotation = calm ? 0 : t * 0.6;
-      this.shapeTrail(star, frame.stardust, frame.finale, calm, t);
+      this.shapeTrail(star, frame.stardust, frame.finale, calm, t, frame.low);
     }
 
     // A landed star glows on the walkway, waiting for its number.
@@ -1239,13 +1258,25 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     });
   }
 
-  private shapeTrail(view: StarView, stardust: number, finale: boolean, calm: boolean, t: number) {
+  private shapeTrail(
+    view: StarView,
+    stardust: number,
+    finale: boolean,
+    calm: boolean,
+    t: number,
+    low = false,
+  ) {
     const share = clamp(stardust, 0, 1);
     view.trail.visible = share > 0.01;
     const longest = this.starD * (finale ? 5 : 3.2);
     view.trail.scale.set(this.starD * (finale ? 0.7 : 0.55), Math.max(0.001, longest * share), 1);
     view.trail.rotation.z = finale ? 0.55 : 0.12;
-    const flicker = calm ? 1 : 0.9 + 0.1 * Math.sin(t * 9);
+    // Nearly spent, the trail sputters: two slow waves out of step, never a hard blink.
+    const flicker = calm
+      ? 1
+      : low
+        ? 0.65 + 0.2 * Math.sin(t * 8) + 0.15 * Math.sin(t * 5.3)
+        : 0.9 + 0.1 * Math.sin(t * 9);
     (view.trail.material as MeshBasicMaterial).opacity = (0.25 + 0.75 * share) * flicker;
   }
 
