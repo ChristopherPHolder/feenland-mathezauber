@@ -75,6 +75,7 @@ import { FireworkCoach } from './firework-coach';
 import { FireworkDemo } from './firework-demo';
 import { FireworkFuse } from './firework-fuse';
 import { GUIDE_KEY, GUIDED_FIREWORKS } from './firework-guide';
+import { FIREWORKS_MUSIC } from './fireworks-music';
 
 interface Round {
   readonly patterns: readonly Pattern[];
@@ -270,7 +271,7 @@ export class Fireworks {
     });
     // The festival band plays softly on the level page.
     effect(() => {
-      if (!this.started()) untracked(() => this.music.play('fireworks', 0));
+      if (!this.started()) untracked(() => this.music.play(FIREWORKS_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -323,7 +324,7 @@ export class Fireworks {
     this.newBest.set(false);
     this.newShape.set(false);
     this.started.set(true);
-    this.music.play('fireworks', 1);
+    this.music.play(FIREWORKS_MUSIC, 1);
     this.sounds.play('start');
     this.whenSceneShows(() => this.launch());
   }
@@ -352,7 +353,8 @@ export class Fireworks {
     this.round.set({ ...round, phase: 'look', lookNow, bursts: round.bursts + 1 });
     this.sounds.play('pop');
     if (round.misses === 0 && !round.peeked && round.phase === 'launch')
-      this.status.set({ key: 'look' });
+      // The question comes with the sparks, not after them: the pad takes answers from now on.
+      this.status.set({ key: this.makeTen() ? 'askEmpty' : 'ask' });
     this.later(() => this.fadeAway(), lookNow * 1000);
     this.focusPad();
   }

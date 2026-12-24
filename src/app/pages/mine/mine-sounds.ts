@@ -32,11 +32,12 @@ const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.
 /** A gem: a hard, bright ping with a sparkle of overtones. */
 function gem(s: SoundOut, at: number, midi: number, volume = 1) {
   const { synth, out } = s;
-  const f = midiToHz(midi);
+  // An octave below where the game asks: just as clear and never piercing.
+  const f = midiToHz(midi - 12);
   synth.partial(out, at, f, 0.07 * volume, 0.001, 0.3);
   synth.partial(out, at, f * 2.76, 0.025 * volume, 0.001, 0.12);
   synth.partial(out, at, f * 5.4, 0.012 * volume, 0.001, 0.05);
-  synth.hiss(out, at, 0.01, 6500, 0.03 * volume, 'highpass');
+  synth.hiss(out, at, 0.01, 4000, 0.03 * volume, 'bandpass');
 }
 
 /** A gold bar or a pickaxe: metal ringing with clangy, inharmonic partials. */

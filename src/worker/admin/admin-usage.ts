@@ -39,7 +39,7 @@ export async function accountCounts(
   dates: readonly string[],
 ): Promise<UsageAccounts> {
   const fromIso = new Date(from).toISOString();
-  const [users, signUps, kids, groups, synced] = await Promise.all([
+  const [users, signUps, kids, groups, synced, played] = await Promise.all([
     row<{ n: number }>(db, 'SELECT count(*) AS n FROM "user"'),
     rows<{ createdAt: string }>(
       db,
@@ -62,6 +62,12 @@ export async function accountCounts(
          FROM play_event WHERE started_at >= ?`,
       from,
     ),
+    rows<{ player_id: string; hour: number }>(
+      db,
+      `SELECT DISTINCT player_id, started_at / 3600000 AS hour
+         FROM play_event WHERE started_at >= ?`,
+      from,
+    ),
   ]);
   const index = new Map(dates.map((date, i) => [date, i]));
   const signUpsDaily = dates.map(() => 0);
@@ -69,6 +75,11 @@ export async function accountCounts(
     const at = Date.parse(createdAt);
     const day = Number.isFinite(at) ? index.get(wallClock(at).date) : undefined;
     if (day !== undefined) signUpsDaily[day] += 1;
+  }
+  const playersByDay = dates.map(() => new Set<string>());
+  for (const { player_id, hour } of played) {
+    const day = index.get(wallClock(hour * 3_600_000).date);
+    if (day !== undefined) playersByDay[day].add(player_id);
   }
   return {
     grownUps: users?.n ?? 0,
@@ -79,6 +90,7 @@ export async function accountCounts(
     newGroups: groups?.fresh ?? 0,
     syncedRounds: synced?.rounds ?? 0,
     syncedPlayers: synced?.players ?? 0,
+    playersDaily: playersByDay.map((players) => players.size),
     signUpsDaily,
   };
 }

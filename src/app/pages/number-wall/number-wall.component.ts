@@ -77,6 +77,7 @@ import { wallText } from './wall-text';
 import { WallReward } from './wall-reward';
 import { WallDemoKind, WallStartDemo } from './wall-start-demo';
 import { WallTrollFace } from './wall-troll-face';
+import { WALL_MUSIC } from './wall-music';
 type Feedback =
   | { readonly kind: 'idle' }
   | { readonly kind: 'correct'; readonly value: number; readonly streak: number }
@@ -443,7 +444,7 @@ export class NumberWallComponent {
     this.chosen.set(level);
   }
   protected start(level: WallLevel) {
-    this.audio.start('wall');
+    this.audio.start(WALL_MUSIC);
     this.analytics.roundStarted();
     this.level.set(level);
     this.walls.set(generateWorld(level));

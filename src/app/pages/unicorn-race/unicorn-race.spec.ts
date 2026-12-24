@@ -22,6 +22,7 @@ import { RaceQuestion, raceTracks, stageFor } from './race-questions';
 import { NO_FORM, planRace } from './race-form';
 import { RaceState } from './race';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { RACE_MUSIC } from './race-music';
 
 describe('Unicorn race game', () => {
   const sounds = { play: vi.fn(), toggle: vi.fn(), unlock: vi.fn(), enabled: true };
@@ -384,9 +385,9 @@ describe('Unicorn race game', () => {
   });
   it('plays the race tune calmly on the intro, with the band in once the race starts', () => {
     const { start } = setup();
-    expect(music.play).toHaveBeenLastCalledWith('race', 0);
+    expect(music.play).toHaveBeenLastCalledWith(RACE_MUSIC, 0);
     start();
-    expect(music.play).toHaveBeenLastCalledWith('race', 1);
+    expect(music.play).toHaveBeenLastCalledWith(RACE_MUSIC, 1);
   });
   it('plays the sad trombone when every friend gets home first', async () => {
     const { component, wait, start } = setup();

@@ -25,9 +25,18 @@ export function niceTicks(max: number, aim = 4): number[] {
     @if (day) {
       <p class="readout" aria-hidden="true">
         <strong>{{ label(day, true) }}</strong>
+        @if (day.visitors !== null) {
+          <span
+            ><b>{{ n(day.visitors) }}</b> unique
+            {{ day.visitors === 1 ? 'visitor' : 'visitors' }}</span
+          >
+        }
         <span
-          ><b>{{ n(day.visits) }}</b> visits</span
+          ><b>{{ n(day.visits) }}</b> {{ day.visits === 1 ? 'visit' : 'visits' }}</span
         >
+        @if (players()[selected()]; as signedIn) {
+          <span>{{ n(signedIn) }} signed-in {{ signedIn === 1 ? 'player' : 'players' }}</span>
+        }
         <span><i class="key is-played"></i>{{ n(day.playingVisits) }} played a level</span>
         <span><i class="key is-looked"></i>{{ n(looked(day)) }} only looked</span>
         <span>{{ n(day.finished) }} rounds finished</span>
@@ -101,7 +110,11 @@ export function niceTicks(max: number, aim = 4): number[] {
           <thead>
             <tr>
               <th scope="col">Day</th>
+              <th scope="col">Unique visitors</th>
               <th scope="col">Visits</th>
+              @if (players().length) {
+                <th scope="col">Signed-in players</th>
+              }
               <th scope="col">Played a level</th>
               <th scope="col">Finished</th>
               <th scope="col">Lost</th>
@@ -113,7 +126,11 @@ export function niceTicks(max: number, aim = 4): number[] {
             @for (d of days(); track d.date) {
               <tr [class.is-weekend]="weekend(d)">
                 <th scope="row">{{ label(d) }}</th>
+                <td>{{ d.visitors === null ? '–' : n(d.visitors) }}</td>
                 <td>{{ n(d.visits) }}</td>
+                @if (players().length) {
+                  <td>{{ n(players()[$index] ?? 0) }}</td>
+                }
                 <td>{{ n(d.playingVisits) }}</td>
                 <td>{{ n(d.finished) }}</td>
                 <td>{{ n(d.lost) }}</td>
@@ -130,6 +147,8 @@ export function niceTicks(max: number, aim = 4): number[] {
 })
 export class DailyChart {
   readonly days = input.required<readonly UsageDay[]>();
+  /** Signed-in players who finished a round, per day; empty without the accounts database. */
+  readonly players = input<readonly number[]>([]);
   /** The day whose numbers show above the chart: the latest until another is picked. */
   protected readonly selected = linkedSignal(() => Math.max(0, this.days().length - 1));
   protected readonly ticks = computed(() =>
@@ -145,7 +164,8 @@ export class DailyChart {
   protected readonly label = (day: UsageDay, long = false) => dayLabel(day.date, day.weekday, long);
 
   protected describe(day: UsageDay) {
-    return `${dayLabel(day.date, day.weekday, true)}: ${count(day.visits)} visits, ${count(day.playingVisits)} played a level, ${count(day.finished)} rounds finished.`;
+    const visitors = day.visitors === null ? '' : `${count(day.visitors)} unique visitors, `;
+    return `${dayLabel(day.date, day.weekday, true)}: ${visitors}${count(day.visits)} visits, ${count(day.playingVisits)} played a level, ${count(day.finished)} rounds finished.`;
   }
 
   /** Every day when there are few; otherwise every few days, always including the last. */

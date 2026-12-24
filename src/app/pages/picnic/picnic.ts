@@ -95,6 +95,7 @@ import {
   toggleCut,
 } from './picnic-task';
 import { saved } from '../../core/saved';
+import { PICNIC_MUSIC } from './picnic-music';
 
 type Values = Record<string, string | number>;
 type Note = {
@@ -641,7 +642,7 @@ export class Picnic {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('picnic', 0);
+        if (level === 0) this.music.play(PICNIC_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -709,7 +710,7 @@ export class Picnic {
     this.newBest.set(false);
     this.newFriend.set(null);
     this.started.set(true);
-    this.music.play('picnic', 1);
+    this.music.play(PICNIC_MUSIC, 1);
     this.sounds.play('start');
     this.beginShare();
     this.armIdle();

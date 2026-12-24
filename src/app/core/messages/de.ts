@@ -316,7 +316,7 @@ export const de: Messages = {
   wallBrickEmpty: 'Leerer Stein, Reihe {r}, Stein {c}',
   wallBrickValue: 'Stein mit {n}',
   wallEntry: 'Deine Zahl: {n}',
-  wallEntryEmpty: 'Tippe auf die Zahlen, um den leuchtenden Stein zu füllen.',
+  wallEntryEmpty: 'Zwei nebeneinander ergeben den Stein darüber. Welche Zahl fehlt?',
   wallPad: 'Zahlenfeld',
   wallDelete: 'Löschen',
   wallCheck: 'Prüfen',

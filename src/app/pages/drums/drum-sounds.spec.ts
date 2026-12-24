@@ -1,32 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { TestBed } from '@angular/core/testing';
 import { PlaytestStore } from '../../core/playtest-store';
-import { ClockAnchor, drumTune, DrumSounds, PENTATONIC } from './drum-sounds';
-
-describe('the drum tunes', () => {
-  it('gives every level the same song on every visit', () => {
-    expect(drumTune(4)).toEqual(drumTune(4));
-  });
-
-  it('gives different levels different songs', () => {
-    const melodies = new Set(
-      Array.from({ length: 12 }, (_, index) => JSON.stringify(drumTune(index + 1).melody)),
-    );
-    expect(melodies.size).toBe(12);
-  });
-
-  it('keeps the melody in the major pentatonic of the key, and plays more notes than rests', () => {
-    for (let level = 1; level <= 12; level++) {
-      const tune = drumTune(level);
-      const notes = tune.melody.filter((note): note is number => note !== null);
-      expect(notes.length).toBeGreaterThan(tune.melody.length / 2);
-      for (const note of notes) expect(PENTATONIC).toContain((((note - tune.root) % 12) + 12) % 12);
-      expect(tune.chords).toHaveLength(4);
-      expect(tune.bass).toHaveLength(4);
-      expect(tune.melody).toHaveLength(32);
-    }
-  });
-});
+import { fakeAudio, recordingFiles } from '../../core/audio/fake-audio';
+import { ClockAnchor, DrumSounds } from './drum-sounds';
 
 describe('the game clock anchor', () => {
   it('starts on the wall clock and follows it', () => {
@@ -119,5 +95,91 @@ describe('the drum sounds without Web Audio', () => {
     expect(store.audio()).toMatchObject({ music: false, effects: false });
     sounds.toggle();
     expect(store.audio()).toMatchObject({ music: true, effects: true });
+  });
+});
+
+describe('the band on the log', () => {
+  const PERIOD = 0.6;
+  let audio: ReturnType<typeof fakeAudio>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    audio = fakeAudio({ recordings: true });
+    vi.stubGlobal('AudioContext', audio.AudioContext);
+    vi.stubGlobal('fetch', recordingFiles);
+    TestBed.configureTestingModule({ providers: [DrumSounds] });
+  });
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  /** Lets the clocks run and says how many sounds started meanwhile. */
+  const listen = async (seconds: number) => {
+    const before = audio.started().length;
+    for (let passed = 0; passed < seconds; passed += 0.025) {
+      await vi.advanceTimersByTimeAsync(25);
+      for (const context of audio.contexts)
+        if (context.state === 'running') context.currentTime += 0.025;
+    }
+    return audio.started().slice(before);
+  };
+
+  const start = async () => {
+    const sounds = TestBed.inject(DrumSounds);
+    sounds.unlock();
+    await listen(0.1);
+    sounds.song({ level: 1, origin: sounds.now(), period: PERIOD });
+    return sounds;
+  };
+
+  it('plays recordings, and more of them with every layer and extra', async () => {
+    const sounds = await start();
+    const bars = 2 * 4 * PERIOD;
+    const drums = await listen(bars);
+    expect(drums.length).toBeGreaterThan(20);
+    expect(drums.every((sound) => sound.kind === 'buffer')).toBe(true);
+    sounds.setLayers(5);
+    const band = await listen(bars);
+    expect(band.length).toBeGreaterThan(drums.length * 1.5);
+    sounds.setExtras(6);
+    expect((await listen(bars)).length).toBeGreaterThan(band.length);
+  });
+
+  it('swells one long chord while the beat waits, then plays on', async () => {
+    const sounds = await start();
+    await listen(1);
+    sounds.hold(true);
+    expect(await listen(1)).toHaveLength(6);
+    sounds.hold(false);
+    expect((await listen(2.4)).length).toBeGreaterThan(6);
+  });
+
+  it('is silent while paused, after the song and with the sound off', async () => {
+    const sounds = await start();
+    sounds.pause();
+    expect(await listen(1)).toHaveLength(0);
+    sounds.resume();
+    expect((await listen(1)).length).toBeGreaterThan(0);
+    sounds.toggle();
+    expect(await listen(1)).toHaveLength(0);
+    sounds.toggle();
+    sounds.stopSong();
+    expect(await listen(1)).toHaveLength(0);
+  });
+
+  it('counts in with four sticks and gives a landing its drum and its note', async () => {
+    const sounds = TestBed.inject(DrumSounds);
+    sounds.unlock();
+    await listen(0.1);
+    sounds.countIn(sounds.now() + 0.1, PERIOD);
+    const [first, ...others] = audio.started();
+    expect(others.map((stick) => stick.time - first.time)).toEqual(
+      [1, 2, 3].map((beat) => expect.closeTo(beat * PERIOD)),
+    );
+    sounds.hit(24);
+    expect(audio.started()).toHaveLength(6);
   });
 });

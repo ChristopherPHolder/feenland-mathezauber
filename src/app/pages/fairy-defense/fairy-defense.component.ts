@@ -61,6 +61,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { gameText, GameMessageKey } from './game-messages';
 import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
+import { CASTLE_MUSIC } from './castle-music';
 
 /**
  * A long sum may wrap only in front of a sign, so a "+" starts the next line instead of dangling
@@ -431,7 +432,7 @@ export class FairyDefenseComponent {
     this.fullExplanation.set(number === 1 && !this.hasPlayed());
     this.hasPlayed.set(true);
     this.store.write('tutorial-seen', 'true');
-    this.audio.start('castle');
+    this.audio.start(CASTLE_MUSIC);
     this.audio.speak(this.message());
     this.showSlip(training ? 'practice' : this.battle().wave.boss ? 'boss' : 'wave');
     this.focusSpells();
@@ -609,7 +610,7 @@ export class FairyDefenseComponent {
     this.paused.set(false);
     if (this.pausedAt) this.turnStarted += Date.now() - this.pausedAt;
     this.pausedAt = 0;
-    if (this.started()) this.audio.start('castle');
+    if (this.started()) this.audio.start(CASTLE_MUSIC);
     if (this.pending) this.armTimer();
     this.returnFocus?.focus();
   }

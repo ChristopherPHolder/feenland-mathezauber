@@ -20,6 +20,7 @@ import { GardenScores } from './pages/garden/garden-scores';
 import { BridgeScores } from './pages/bridge/bridge-scores';
 import { WeaverScores } from './pages/weaver/weaver-scores';
 import { FairScores } from './pages/fair/fair-scores';
+import { PastureScores } from './pages/pasture/pasture-scores';
 import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
 import { PostScores } from './pages/post/post-scores';
 import { TheatreScores } from './pages/theatre/theatre-scores';
@@ -44,6 +45,7 @@ import { gardenLevels } from './pages/garden/garden-math';
 import { bridgeLevels } from './pages/bridge/bridge-levels';
 import { weaverLevels } from './pages/weaver/weaver-levels';
 import { fairLevels } from './pages/fair/fair-levels';
+import { pastureLevels } from './pages/pasture/pasture-levels';
 import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
 import { postLevels } from './pages/post/post-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
@@ -248,6 +250,13 @@ export const worlds: readonly World[] = [
         emblem: '🎡',
         levels: fairLevels,
       },
+      {
+        id: 'dragon-meadows',
+        title: 'pastureChapter',
+        description: 'pastureChapterHelp',
+        emblem: '🌿',
+        levels: pastureLevels,
+      },
     ],
   },
   {
@@ -344,6 +353,7 @@ export function provideLevelBests(): Provider {
       inject(BridgeScores).best,
       inject(WeaverScores).best,
       inject(FairScores).best,
+      inject(PastureScores).best,
       inject(SuitcaseScores).best,
       inject(TheatreScores).best,
       inject(PostScores).best,

@@ -4,6 +4,7 @@ import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { ClockSounds, type ClockSound } from './clock-sounds';
+import { CLOCK_MUSIC } from './clock-music';
 
 const KINDS: readonly ClockSound[] = [
   'start',
@@ -31,7 +32,7 @@ describe("the clock tower's sounds", () => {
     vi.stubGlobal('AudioContext', audio.AudioContext);
     TestBed.configureTestingModule({ providers: [GameMusic, ClockSounds] });
     // The game's tune sets the key its sounds play in.
-    TestBed.inject(GameMusic).play('clock', 0);
+    TestBed.inject(GameMusic).play(CLOCK_MUSIC, 0);
     TestBed.inject(GameMusic).stop(0);
   });
   afterEach(() => {

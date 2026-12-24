@@ -12,6 +12,7 @@ import { PotionScores } from './potion-scores';
 import { PotionSounds } from './potion-sounds';
 import { Potions } from './potions';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { POTIONS_MUSIC } from './potions-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -163,6 +164,21 @@ describe('the potion cauldron', () => {
       expect(TestBed.inject(PotionScores).best()[`potion-${stage.stage}`]).toBeGreaterThan(0);
     },
   );
+
+  it('says what to brew and what to tap next, for everyone to see', () => {
+    const fixture = setup('potion-1');
+    start(fixture);
+    usePotion(fixture, [6, 11], 5);
+    const line = () => element(fixture).querySelector('.task-line')!.textContent;
+    expect(line()).toContain('Brew a 5 potion');
+    expect(line()).toContain(en.pickFirst);
+    bottles(fixture)[1].click();
+    fixture.detectChanges();
+    expect(line()).toContain('Now pick a spell for 11.');
+    spell(fixture, '−').click();
+    fixture.detectChanges();
+    expect(line()).toContain('Which bottle goes in? 11 − …');
+  });
 
   it('walks the child through a mix on the mix line', () => {
     const fixture = setup('potion-2');
@@ -410,7 +426,7 @@ describe('the potion cauldron', () => {
     const win = vi.spyOn(music, 'win');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(PotionSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('potions', 1);
+    expect(play).toHaveBeenLastCalledWith(POTIONS_MUSIC, 1);
     brew(fixture);
     expect(sounds).toHaveBeenCalledWith('perfect', { pour: 0, stars: 3 });
     expect(sounds).toHaveBeenCalledWith('moon', { delay: 0.25 });

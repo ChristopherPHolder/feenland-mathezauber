@@ -16,6 +16,7 @@ import { FireworkSounds } from './firework-sounds';
 import { Fireworks } from './fireworks';
 import { behindLoader } from '../../testing/loading-scene';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { FIREWORKS_MUSIC } from './fireworks-music';
 
 const en = fireworkTranslations.en;
 
@@ -119,6 +120,8 @@ describe('the firework show', () => {
     expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(true);
     tick(fixture, RISE + 0.01);
     expect(internals(fixture).frame().phase).toBe('look');
+    // The pad is open, so the question is there already.
+    expect(status(fixture)).toBe(en.ask);
     expect(key(fixture, 1).closest('fieldset')!.disabled).toBe(false);
     tick(fixture, internals(fixture).frame().look + FADE_OUT + 0.1);
     expect(internals(fixture).frame().phase).toBe('gone');
@@ -400,7 +403,7 @@ describe('the firework show', () => {
     const win = vi.spyOn(music, 'win');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(FireworkSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('fireworks', 1);
+    expect(play).toHaveBeenLastCalledWith(FIREWORKS_MUSIC, 1);
     expect(sounds).toHaveBeenCalledWith('whoosh');
     for (let index = 0; index < ROUND_LENGTH; index++) {
       watch(fixture);

@@ -6,6 +6,7 @@ import { Synth } from '../../core/audio/synth';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { RaceSounds } from './race-sounds';
+import { RACE_MUSIC } from './race-music';
 
 describe('the race sounds', () => {
   let audio: FakeAudio;
@@ -21,7 +22,7 @@ describe('the race sounds', () => {
       TestBed.inject(EnvironmentInjector),
     );
     // The race plays its tune, so its sounds are in the tune's key.
-    injector.get(GameMusic).play('race', 0);
+    injector.get(GameMusic).play(RACE_MUSIC, 0);
   });
   afterEach(() => {
     TestBed.resetTestingModule();
