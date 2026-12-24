@@ -86,7 +86,7 @@ export class ScalesSounds extends SoundEffects {
       case 'lift':
         // The weight lifts off with a little tink.
         synth.slide(out, t, 0.08, 500, 800, 0.06, 'triangle');
-        synth.partial(out, t + 0.05, 1900, 0.04, 0.001, 0.2);
+        synth.partial(out, t + 0.05, 1200, 0.04, 0.001, 0.2);
         break;
       case 'creak':
         // The beam tips over: a wooden ratchet creak and a soft bump. Not a mistake buzzer.

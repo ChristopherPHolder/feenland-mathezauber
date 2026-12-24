@@ -14,6 +14,7 @@ import { scalesTranslations } from './scales-messages';
 import { ScalesScores } from './scales-scores';
 import { ScalesSounds } from './scales-sounds';
 import { recordedRounds } from '../../testing/recorded-rounds';
+import { SCALES_MUSIC } from './scales-music';
 
 /** Moves time on in quarter seconds, letting the page and its effects catch up at each step. */
 function step(fixture: ComponentFixture<unknown>, ms: number) {
@@ -333,11 +334,11 @@ describe('The Giant’s Scales', () => {
     const intensity = vi.spyOn(GameMusic.prototype, 'intensity');
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('scales-5');
-    expect(play).toHaveBeenLastCalledWith('scales', 0);
+    expect(play).toHaveBeenLastCalledWith(SCALES_MUSIC, 0);
     const warm = vi.spyOn(TestBed.inject(HatcheryStore), 'warm');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(ScalesSounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('scales', 1);
+    expect(play).toHaveBeenLastCalledWith(SCALES_MUSIC, 1);
     for (let line = 0; line < 7; line++) {
       solve(fixture);
       click(fixture, '.after-cook .button');
