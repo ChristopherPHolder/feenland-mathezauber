@@ -361,17 +361,28 @@ const BUILD: Record<TreasureId, (group: Group, lean: number) => void> = {
     });
     group.add(ring(paint('#4f9a52', { roughness: 0.8 }), 0.2, 0.026));
   },
-  cape(group) {
+  cape(group, lean) {
     const cloth = soft('#e2364f');
+    // A hatchling is wide and low, so it gets a short one that stays off the ground.
+    const length = lean > 0.3 ? 0.33 : 0.62;
     // A sheet from the shoulders down the back, wider at the hem and a little wavy.
     const sheet = shaped(
-      new CylinderGeometry(0.2, 0.4, 0.62, 28, 6, true, Math.PI * 0.62, Math.PI * 0.76),
+      new CylinderGeometry(
+        0.2,
+        0.2 + length * 0.32,
+        length,
+        28,
+        6,
+        true,
+        Math.PI * 0.62,
+        Math.PI * 0.76,
+      ),
       cloth,
-      -0.29,
+      0.02 - length / 2,
     );
     const at = sheet.geometry.attributes['position']!;
     for (let i = 0; i < at.count; i++) {
-      const down = 0.31 - at.getY(i);
+      const down = length / 2 - at.getY(i);
       const angle = Math.atan2(at.getX(i), at.getZ(i));
       const wave = 1 + Math.sin(angle * 9) * 0.07 * down * 2;
       at.setX(i, at.getX(i) * wave);

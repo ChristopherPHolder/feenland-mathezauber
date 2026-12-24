@@ -158,9 +158,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
             }
           }
           @if (hatchery.chests()) {
-            <strong class="hatchery-chest"
-              ><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</strong
-            >
+            <span><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</span>
           }
         </span>
         <span class="hatchery-go">{{ h('homeAction') }}<ui-icon kind="arrow" /></span>
