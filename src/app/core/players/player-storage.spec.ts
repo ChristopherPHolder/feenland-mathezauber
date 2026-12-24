@@ -5,6 +5,7 @@ import {
   bootPlayers,
   freshProfile,
   isPlayerKey,
+  isSyncedKey,
   parseRegistry,
   type PlayerRegistry,
   readRegistry,
@@ -68,6 +69,16 @@ describe('player keys', () => {
     expect(isPlayerKey(REGISTRY_KEY)).toBe(false);
     expect(isPlayerKey(BUNDLE_PREFIX + 'abc')).toBe(false);
     expect(isPlayerKey('other-site')).toBe(false);
+  });
+});
+
+describe('keys that stay on this device', () => {
+  it('belong to the player and never sync', () => {
+    const days = 'feenland.this-device.calendar-days.v1';
+    expect(isPlayerKey(days)).toBe(true);
+    expect(isSyncedKey(days)).toBe(false);
+    expect(isSyncedKey('feenland.calendar.v1')).toBe(true);
+    expect(isSyncedKey('feenland.locale')).toBe(false);
   });
 });
 

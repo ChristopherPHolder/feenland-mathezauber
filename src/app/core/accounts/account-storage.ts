@@ -1,6 +1,6 @@
 import {
   accountKey,
-  isPlayerKey,
+  isSyncedKey,
   parseAvatar,
   type PlayerRegistry,
   readRegistry,
@@ -122,13 +122,13 @@ export function parseAccountRecord(stored: unknown, playerId: string): AccountRe
     rev: typeof stored['rev'] === 'number' && stored['rev'] >= 0 ? stored['rev'] : 0,
     synced: Object.fromEntries(
       Object.entries(synced).filter(
-        (entry): entry is [string, string] => isPlayerKey(entry[0]) && typeof entry[1] === 'string',
+        (entry): entry is [string, string] => isSyncedKey(entry[0]) && typeof entry[1] === 'string',
       ),
     ),
     changed: Object.fromEntries(
       Object.entries(changed).filter(
         (entry): entry is [string, Change] =>
-          isPlayerKey(entry[0]) &&
+          isSyncedKey(entry[0]) &&
           isRecord(entry[1]) &&
           typeof entry[1]['at'] === 'number' &&
           typeof entry[1]['print'] === 'string',
@@ -181,7 +181,7 @@ function playerKeys(local: Storage): string[] {
   const keys: string[] = [];
   for (let index = 0; index < local.length; index++) {
     const key = local.key(index);
-    if (key !== null && isPlayerKey(key) && SAVE_KEY_PATTERN.test(key)) keys.push(key);
+    if (key !== null && isSyncedKey(key) && SAVE_KEY_PATTERN.test(key)) keys.push(key);
   }
   return keys;
 }
@@ -239,7 +239,7 @@ export function stashPull(
 ): AccountRecord {
   const inbox = new Map(record.inbox.map((doc) => [doc.key, doc]));
   for (const doc of docs) {
-    if (!isPlayerKey(doc.key) || !SAVE_KEY_PATTERN.test(doc.key)) continue;
+    if (!isSyncedKey(doc.key) || !SAVE_KEY_PATTERN.test(doc.key)) continue;
     const updatedAt = Date.parse(doc.updatedAt);
     inbox.set(doc.key, {
       key: doc.key,
