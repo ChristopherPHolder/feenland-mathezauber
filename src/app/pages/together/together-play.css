@@ -46,7 +46,7 @@
 .pip {
   width: 18px;
   height: 18px;
-  border: 3px solid #b9b3a2;
+  border: 3px solid var(--star-empty);
   border-radius: 50%;
   background: var(--paper);
 }
