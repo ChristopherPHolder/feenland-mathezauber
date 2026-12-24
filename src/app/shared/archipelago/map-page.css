@@ -1,0 +1,225 @@
+/* The frame of a page that is a map: the sea behind everything, what floats over it, the panel. */
+:host {
+  --top: calc(84px + env(safe-area-inset-top, 0px));
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: var(--top) auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  background: #2cb1d6;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: map-in 320ms ease-out;
+}
+@keyframes map-in {
+  from {
+    opacity: 0;
+  }
+}
+.stage,
+.spots,
+.veil {
+  position: absolute;
+  inset: 0;
+}
+.layer {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clear {
+  grid-area: 3 / 1;
+  pointer-events: none;
+}
+
+/* Mist over the far sea, so the header stays readable over islands and names. */
+.mist {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--top) + 34px);
+  background: linear-gradient(#d3f3f5f2 45%, #d3f3f500);
+  pointer-events: none;
+}
+
+/* What floats over the top of the map. */
+.top {
+  position: relative;
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 1400px;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px))
+    max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+.top > * {
+  pointer-events: auto;
+}
+.top .ui-pill,
+.zoom .ui-pill {
+  background: var(--paper);
+  box-shadow: var(--shadow-float);
+}
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  max-width: calc(100% - 60px);
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: var(--radius-button);
+  background: var(--paper);
+  font-size: 20px;
+  line-height: 1.1;
+  box-shadow: var(--shadow-float);
+}
+.title:focus {
+  outline: none;
+}
+.title ui-emblem {
+  font-size: 28px;
+}
+/* The panel: what is picked, and the way to play it. */
+.panel {
+  position: relative;
+  grid-area: 4 / 1;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 16px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: var(--cream);
+  box-shadow: 0 -8px 30px #0f3c5233;
+}
+.picked {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.panel p,
+.panel h2 {
+  margin: 0;
+}
+.panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.panel h2 ui-emblem {
+  font-size: 34px;
+}
+.kicker {
+  color: var(--pink-deep);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.help {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.won {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.won .star {
+  width: 22px;
+  height: 22px;
+  color: var(--star-ink);
+  fill: var(--star-fill);
+}
+.go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.go .button {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px 8px;
+  white-space: nowrap;
+}
+/* White clouds close over the map while one map changes into another. */
+.veil {
+  background: radial-gradient(circle, #f4fdff, #bfeef4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease-out;
+}
+:host(.is-veiled) .veil {
+  opacity: 1;
+  transition: opacity 300ms 100ms ease-in;
+}
+
+@media (max-width: 540px) {
+  .title {
+    padding-inline: 14px;
+    font-size: 17px;
+  }
+}
+
+/* Wide screens: the panel is a card at the right side, and the map keeps its full height. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 600px) {
+  :host {
+    grid-template: var(--top) auto minmax(0, 1fr) / minmax(0, 1fr) min(400px, 46vw);
+  }
+  .panel {
+    grid-area: 2 / 2 / 4 / 3;
+    align-self: end;
+    width: auto;
+    margin: 0 20px calc(20px + env(safe-area-inset-bottom, 0px)) 0;
+    padding: 20px;
+    border-radius: 28px;
+    box-shadow: 0 10px 34px #0f3c5244;
+  }
+  .panel h2 {
+    font-size: 26px;
+  }
+  .top {
+    padding-inline: max(40px, env(safe-area-inset-left, 0px)) 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host {
+    --top: calc(62px + env(safe-area-inset-top, 0px));
+  }
+  .panel {
+    gap: 8px;
+    margin: 0 max(12px, env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px)) 0;
+    padding: 14px;
+  }
+  .panel h2 {
+    font-size: 20px;
+  }
+  .top .ui-pill-label {
+    display: none;
+  }
+  .go .button {
+    min-height: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .veil {
+    animation: none;
+    transition: none;
+  }
+}

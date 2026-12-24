@@ -2,11 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
-import { LocaleService } from './core/locale';
 import { ProgressService } from './core/progress';
-import { WORLD_CATALOG } from './core/catalog';
 import { worlds } from './game-catalog';
 import { translations, Locale } from './core/messages';
+import { freshProfile, writeRegistry } from './core/players/player-storage';
 import { navigate, openRoute } from './testing/route-harness';
 describe('Scoluna navigation', () => {
   beforeEach(() => {
@@ -102,7 +101,8 @@ describe('Scoluna navigation', () => {
       }),
     );
     const h = await openRoute('/');
-    expect(h.routeNativeElement?.textContent).toContain(TestBed.inject(LocaleService).t('caught'));
+    // Someone who has mastered everything still gets an adventure.
+    expect(h.routeNativeElement?.querySelector('a[href="/today"]')).toBeTruthy();
     expect([...h.routeNativeElement!.querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
       String(mastered.length),
       '1',
@@ -117,21 +117,28 @@ describe('Scoluna navigation', () => {
     await navigate(h, '/adventure/missing-number-add-to-30');
     expect(h.routeNativeElement?.textContent).toContain(translations.fr.welcome);
   });
+  it('opens the book for a lesson it does not have, not an empty page', async () => {
+    const h = await openRoute('/lesson/zr2-31');
+    expect(h.routeNativeElement?.querySelector('h1')).toBeTruthy();
+    await navigate(h, '/lesson/zr2-9999');
+    expect(TestBed.inject(Router).url).toBe('/book');
+  });
+  it('shows a face on the player chip before the player has made an avatar', async () => {
+    writeRegistry(localStorage, {
+      version: 2,
+      active: 'mia',
+      players: [freshProfile('mia', 1, { name: 'Mia', colour: 'blue' })],
+      trialAvatar: null,
+    });
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/games');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.player-chip ui-avatar')).toBeTruthy();
+  });
   it('keeps navigation usable with corrupt progress', async () => {
     localStorage.setItem('feenland.progress', 'broken');
     const h = await openRoute('/');
     expect(h.routeNativeElement?.querySelector('h1')).toBeTruthy();
-  });
-  it('derives the Home recommendation label from the configured world', async () => {
-    TestBed.overrideProvider(WORLD_CATALOG, {
-      useValue: [
-        { ...worlds.find((world) => world.id === 'numbers')!, id: 'new-world', title: 'tens' },
-      ],
-    });
-    const h = await openRoute('/');
-    expect(h.routeNativeElement?.querySelector('.adventure-actions small')?.textContent).toBe(
-      TestBed.inject(LocaleService).t('tens'),
-    );
   });
   it('has identical message keys for every language', () => {
     for (const locale of Object.keys(translations) as Locale[])

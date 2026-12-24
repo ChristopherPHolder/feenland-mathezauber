@@ -122,6 +122,8 @@ describe('design tokens', () => {
         !path.startsWith(`${ui}/`)
       )
         continue;
+      // A TypeScript file without a component has no styles: 3D models can't read a var().
+      if (path.endsWith('.ts') && !text.includes('@Component(')) continue;
       for (const match of text.matchAll(/#[0-9a-f]{6}(?![0-9a-f])/gi)) {
         if (colours.has(match[0].toLowerCase())) {
           throw new Error(`${path} repeats token colour ${match[0]}; use its var() instead`);

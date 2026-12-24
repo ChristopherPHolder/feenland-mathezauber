@@ -9,6 +9,7 @@ import {
   readRegistry,
   writeRegistry,
 } from '../players/player-storage';
+import { PlayLog } from '../play-log';
 import { Players, RESTART_APP } from '../players/players';
 import {
   bootAccounts,
@@ -317,7 +318,12 @@ describe('play history', () => {
     history.record(round);
     history.record(round);
     await sync.flush();
-    expect(api.calls).toEqual([
+    // The device's own log goes along with the other saves, before the round itself.
+    expect(api.calls.map((call) => call.path)).toEqual([
+      '/api/players/me/saves',
+      '/api/players/me/events',
+    ]);
+    expect(api.calls.slice(1)).toEqual([
       expect.objectContaining({
         path: '/api/players/me/events',
         body: {
@@ -338,10 +344,22 @@ describe('play history', () => {
     expect(readAccount(localStorage, 'kid-1')?.events).toEqual([]);
   });
 
-  it('keeps no history for a guest', () => {
-    setUp({ active: 'mia', players: [mia] });
-    TestBed.inject(PlayHistory).record({ levelId: 'bakery-2', stars: 1, startedAt: 1, endedAt: 2 });
+  it('keeps a guest’s rounds on the device only', async () => {
+    const { sync, api } = setUp({ active: 'mia', players: [mia] });
+    TestBed.inject(PlayHistory).record({
+      levelId: 'bakery-2',
+      stars: 1,
+      startedAt: 1000,
+      endedAt: 61_000,
+      correct: 4,
+      mistakes: 3,
+    });
+    expect(TestBed.inject(PlayLog).rounds()).toEqual([
+      { level: 'bakery-2', startedAt: 1000, seconds: 60, correct: 4, mistakes: 3, stars: 1 },
+    ]);
     expect(localStorage.getItem(accountKey('mia'))).toBeNull();
+    await sync.flush();
+    expect(api.calls).toEqual([]);
   });
 });
 

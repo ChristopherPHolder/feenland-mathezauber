@@ -1,0 +1,60 @@
+/* A stop's board at the shore of its island: its number (or a check) and the game's name. */
+.stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: max(170px, calc(var(--size, 20) * 9px));
+  min-height: 48px;
+  padding: 6px 16px 6px 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: clamp(15px, calc(var(--size, 20) * 0.62px), 20px);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: left;
+  text-wrap: balance;
+  box-shadow:
+    0 3px 0 #1b5b7526,
+    0 6px 14px #0f3c5230;
+  translate: -50% -40%;
+}
+.stop ui-emblem {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 72px;
+}
+.badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 20px;
+}
+.badge ui-icon {
+  width: 24px;
+  height: 24px;
+}
+.is-done .badge {
+  background: var(--success-strong);
+  color: var(--paper);
+}
+.is-story {
+  padding-left: 16px;
+}
+.stop.is-picked {
+  background: var(--pink);
+  color: var(--paper);
+  z-index: 1;
+}

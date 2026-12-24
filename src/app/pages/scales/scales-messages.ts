@@ -406,7 +406,7 @@ const de: Messages = {
   oneStar: 'Ein Stern. Schau auf den Balken und versuch es noch einmal.',
   save: 'Dieses Ergebnis konnte auf diesem Gerät nicht gespeichert werden.',
   nextLevel: 'Nächstes Level',
-  again: 'Noch mal kochen',
+  again: 'Noch einmal kochen',
   blocksOne: '{n} Klotz',
   blocksMany: '{n} Klötze',
   pumpkin: 'Kürbis',

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
-import { FilmControls } from '@feenland/ui';
+import { FilmCaption, FilmControls } from '@feenland/ui';
 import { demoFilm } from '../../shared/demo-film';
 
 /**
@@ -57,7 +57,7 @@ const FILMS: Readonly<Record<WallDemoKind, Film>> = {
  */
 @Component({
   selector: 'app-wall-start-demo',
-  imports: [FilmControls],
+  imports: [FilmCaption, FilmControls],
   template: `
     <div class="film" [attr.data-kind]="kind()" [attr.data-step]="step()" aria-hidden="true">
       <div class="wall">
@@ -88,7 +88,9 @@ const FILMS: Readonly<Record<WallDemoKind, Film>> = {
         />
       </svg>
     </div>
-    <p class="caption" aria-hidden="true">{{ i.t(caption()) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="i.t(caption())" [all]="captions()" />
+    </p>
     <ui-film-controls
       class="controls"
       [count]="shots()"
@@ -112,6 +114,8 @@ export class WallStartDemo {
   protected readonly caption = computed(
     () => this.film().captions[this.step()] ?? this.film().captions[0]!,
   );
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.film().captions.map((key) => this.i.t(key)));
   /** One numbered dot per shot after the opening rest. */
   protected readonly shots = computed(() => this.film().steps.length - 1);
 

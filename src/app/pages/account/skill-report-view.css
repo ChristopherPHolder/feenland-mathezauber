@@ -1,0 +1,112 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+.week {
+  margin: 0 0 var(--space-medium);
+  font-size: 18px;
+}
+.groups {
+  display: grid;
+  gap: var(--space-medium);
+  align-items: start;
+}
+.group {
+  padding: var(--space-medium);
+  border-radius: var(--radius-surface);
+  background: var(--group-ground);
+}
+.is-can {
+  --group-ground: var(--success-ground);
+  --group-mark: var(--success-strong);
+}
+.is-almost {
+  --group-ground: var(--warm-ground);
+  --group-mark: var(--amber-ink);
+}
+.is-tricky {
+  --group-ground: var(--lagoon-ground);
+  --group-mark: var(--lagoon);
+}
+.group-title {
+  display: flex;
+  gap: var(--space-small);
+  align-items: center;
+  margin-bottom: var(--space-compact);
+  font-size: 19px;
+  font-weight: 600;
+}
+.group-title ui-icon {
+  color: var(--group-mark);
+}
+ul {
+  display: grid;
+  gap: var(--space-small);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+}
+.skill {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bar {
+  overflow: hidden;
+  block-size: 8px;
+  border-radius: 4px;
+  background: var(--group-ground);
+}
+.bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--group-mark);
+}
+.detail,
+.note {
+  color: var(--muted);
+  font-size: 16px;
+}
+.practise {
+  display: flex;
+  gap: var(--space-small);
+  align-items: center;
+  min-height: 48px;
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.practise ui-icon {
+  color: var(--pink);
+}
+.practise:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.note {
+  margin: var(--space-medium) 0 0;
+  line-height: 1.5;
+}
+.empty {
+  padding: var(--space-medium) var(--space-large);
+  border-radius: var(--radius-surface);
+  background: var(--cream);
+  font-size: 18px;
+}
+.empty p {
+  margin: 4px 0 0;
+}
+@container (width >= 680px) {
+  .groups {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}

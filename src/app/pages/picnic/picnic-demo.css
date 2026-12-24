@@ -174,8 +174,8 @@
 .replay {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 2px solid var(--pink);
   border-radius: 50%;

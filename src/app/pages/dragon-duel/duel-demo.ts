@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, Signal } from '@angular/core';
-import { DragonFace } from '@feenland/ui';
+import { DragonFace, FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { DAY_DRAGONS } from '../../core/dragons/dragons';
@@ -35,7 +35,7 @@ const FILMS = [
  */
 @Component({
   selector: 'app-duel-demo',
-  imports: [DragonFace],
+  imports: [FilmCaption, DragonFace],
   template: `
     <div class="film" [attr.data-step]="step()" aria-hidden="true">
       <div class="arena">
@@ -98,7 +98,9 @@ const FILMS = [
         </svg>
       </button>
     </div>
-    <p class="caption" aria-hidden="true">{{ t(caption()) }}</p>
+    <p class="caption" aria-hidden="true">
+      <ui-film-caption [text]="t(caption())" [all]="captions()" />
+    </p>
     <p class="sr-only">{{ t('demoSummary') }}</p>
   `,
   styleUrl: './duel-demo.css',
@@ -114,6 +116,8 @@ export class DuelDemo {
   private readonly player = demoFilm(() => STEP_MS);
   protected readonly step = this.player.step as Signal<DemoStep>;
   protected readonly playing = this.player.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => Object.values(CAPTIONS).map((key) => this.t(key)));
   protected readonly caption = computed(() => CAPTIONS[this.step()]);
   /** 1 while answering and attacking, 2 while the sprite charges and zaps, 3 for the win. */
   protected readonly stepNumber = computed(() => {

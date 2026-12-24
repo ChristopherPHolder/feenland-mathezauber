@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { DISHES, PanThing, ScalesFrame } from './scales-frame';
@@ -98,7 +99,7 @@ const BASE: ScalesFrame = {
  */
 @Component({
   selector: 'app-scales-demo',
-  imports: [ScalesScene],
+  imports: [FilmCaption, ScalesScene],
   template: `
     <div class="film" aria-hidden="true">
       <app-scales-scene [frame]="frame()" [quick]="true" />
@@ -138,7 +139,9 @@ const BASE: ScalesFrame = {
           }
         </svg>
       </button>
-      <p class="caption" aria-hidden="true">{{ t(steps()[step()].caption) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(steps()[step()].caption)" [all]="captions()" />
+      </p>
     </div>
     <p class="sr-only">{{ t(summary()) }}</p>
   `,
@@ -150,6 +153,8 @@ export class ScalesDemo {
 
   protected readonly steps = computed(() => demoSteps(this.kind()));
   private readonly film = demoFilm(() => this.steps().map((s) => s.ms));
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.steps().map((step) => this.t(step.caption)));
   protected readonly step = this.film.step;
   protected readonly playing = this.film.playing;
   protected readonly numbers = computed(() =>

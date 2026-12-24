@@ -995,7 +995,7 @@ const fr: Record<AccountMessageKey, string> = {
   colMistakes: 'Erreurs',
   colBest: 'Meilleures étoiles',
   noRounds: 'Pas encore de manches',
-  starsOf: '{n} étoiles sur 3',
+  starsOf: 'Étoiles : {n} sur 3',
   inviteAcceptTitle: 'Rejoindre une famille ou une classe',
   sun: 'Soleil',
   moon: 'Lune',

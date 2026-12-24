@@ -398,6 +398,23 @@ import { Component, input } from '@angular/core';
         <path d="m53 2 1.4 3.6L58 7l-3.6 1.4L53 12l-1.4-3.6L48 7l3.6-1.4z" class="gold" />
       </svg>
     }
+    @case ('dragons') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 5c-11 0-20 17-20 31a20 20 0 0 0 40 0C52 22 43 5 32 5Z" fill="#8fd3b4" />
+        <path d="M22 20c3-5 7-8 10-8" stroke="#e9fbf2" stroke-width="3" />
+        <circle cx="40" cy="25" r="4.5" fill="#f4a0c0" />
+        <circle cx="23" cy="33" r="3.5" class="gold" />
+        <path d="m13 42 8-5 6 6 7-6 6 6 6-6 5 4" stroke-width="2.4" />
+      </svg>
+    }
+    @case ('sleeping-moon') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M40 7a26 26 0 1 0 17 38A22 22 0 0 1 40 7Z" class="gold" />
+        <path d="M17 34q3 3 6 0M27 40q3 3 6 0" stroke-width="2.4" />
+        <path d="M22 46q3 2 5 1" />
+        <path d="M43 17h7l-7 8h7M53 7h5l-5 6h5" stroke="#6c74c9" stroke-width="2.4" />
+      </svg>
+    }
     @case ('school') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M14 10h34a4 4 0 0 1 4 4v40H18a4 4 0 0 1-4-4z" fill="#3c64b4" />

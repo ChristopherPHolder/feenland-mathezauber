@@ -613,8 +613,11 @@ export function buildTree(kind: 'round' | 'cypress', seed: number): Group {
     return tree;
   }
   const leaf = new IcosahedronGeometry(0.8, 0);
+  // A tree left of the castle has a negative seed; its shade still has to come out of the list.
+  const shades = COLOURS.leaf.length;
+  const shade = ((seed % shades) + shades) % shades;
   for (let i = 0; i < 3; i++) {
-    const clump = new Mesh(leaf, lambert(COLOURS.leaf[(seed + i) % COLOURS.leaf.length]));
+    const clump = new Mesh(leaf, lambert(COLOURS.leaf[(shade + i) % shades]));
     const a = seed * 1.7 + i * 2.1;
     clump.position.set(Math.cos(a) * 0.45, 1.6 + i * 0.35, Math.sin(a) * 0.35);
     clump.scale.setScalar(1 - i * 0.18);

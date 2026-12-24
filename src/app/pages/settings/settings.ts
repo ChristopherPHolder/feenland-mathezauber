@@ -8,6 +8,7 @@ import { MotionPreference } from '../../core/motion';
 import { PlaytestStore } from '../../core/playtest-store';
 import { UsageAnalytics } from '../../core/analytics/usage-analytics';
 import { Players } from '../../core/players/players';
+import { skillText } from '../../core/skills/skill-messages';
 @Component({
   selector: 'app-settings',
   imports: [RouterLink, Icon],
@@ -25,6 +26,7 @@ export class Settings {
   /** A player linked to an account has their progress saved online, not only on this device. */
   private readonly players = inject(Players);
   protected readonly linked = computed(() => !!this.players.current()?.account);
+  protected readonly skillReport = computed(() => skillText(this.i.locale(), 'linkPlain'));
   private readonly router = inject(Router);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly backTarget = computed(() => {

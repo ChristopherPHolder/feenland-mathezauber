@@ -112,10 +112,16 @@ describe('unicorn race engine', () => {
     race = answer(run(race, 1500), false);
     expect(race.stumbleMs).toBe(STUMBLE_MS);
     expect(race.mistakes).toBe(2);
+    // Two wrong taps on one sum are one sum missed, and it is not right on the first try later.
+    expect(race.tally).toEqual({ correct: 6, mistakes: 1 });
     expect(racer(race, 'player').target).toBeCloseTo(before * 0.55);
     // The next sum starts fresh: a slip there cuts the gallop again.
     race = answer(race, true);
     expect(race.slipped).toBe(false);
+    expect(race.tally).toEqual({ correct: 6, mistakes: 1 });
+    // The missed sum comes back later in the race: it was counted already.
+    expect(answer(race, true, true).tally).toEqual(race.tally);
+    expect(answer(race, false, true).tally).toEqual(race.tally);
     const target = racer(race, 'player').target;
     expect(racer(answer(race, false), 'player').target).toBeCloseTo(target * 0.55);
   });

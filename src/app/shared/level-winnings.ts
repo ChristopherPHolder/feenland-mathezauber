@@ -1,6 +1,17 @@
-import { Component, computed, ElementRef, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Emblem, WinningsAward, WinningsDialog } from '@feenland/ui';
+import { adventureText } from '../core/adventure/adventure-messages';
+import { AdventureStore } from '../core/adventure/adventure-store';
 import { findLevel, WORLD_CATALOG } from '../core/catalog';
 import { CompletionService } from '../core/completion';
 import { LocaleService } from '../core/locale';
@@ -21,6 +32,8 @@ import { Players } from '../core/players/players';
  *
  * A game played from the school book leads on instead: its button goes to the book's next card
  * (or back to the book after the chapter's last), and a second button stays on the finish card.
+ * A stop of today's adventure does the same: back to the trail, or straight to the page of the
+ * story its last stop found.
  */
 @Component({
   selector: 'app-level-winnings',
@@ -33,7 +46,7 @@ import { Players } from '../core/players/players';
       [starsLabel]="starsLabel()"
       [awards]="players.trying() ? [] : awards()"
       [goLabel]="goLabel()"
-      [stayLabel]="book.onward() ? i.t('bookStay') : ''"
+      [stayLabel]="book.onward() || stop() ? i.t('bookStay') : ''"
       (done)="goOn()"
       (stay)="close()"
     >
@@ -103,12 +116,18 @@ export class LevelWinnings {
     return this.players.trying() ? this.notKept() : this.i.t('starsOf', { n: stars });
   });
   protected readonly open = signal(true);
+  private readonly adventure = inject(AdventureStore);
+  /** One of today's stops, unless the child came here from the school book. */
+  protected readonly stop = computed(
+    () => !this.book.onward() && this.adventure.has(this.levelId()),
+  );
+  private readonly foundPage = signal(false);
   protected readonly goLabel = computed(() =>
-    !this.book.onward()
-      ? this.i.t('winningsGo')
-      : this.book.next()
-        ? this.i.t('bookNext')
-        : this.i.t('bookBack'),
+    this.book.onward()
+      ? this.i.t(this.book.next() ? 'bookNext' : 'bookBack')
+      : this.stop()
+        ? adventureText(this.i.locale(), this.foundPage() ? 'openPage' : 'onward')
+        : this.i.t('winningsGo'),
   );
   protected readonly result = computed(() => {
     const result = this.completion.result();
@@ -134,9 +153,23 @@ export class LevelWinnings {
     ];
   });
 
-  /** Continue: on to the book's next card when played from the book, else back to the card. */
+  constructor() {
+    effect(() => {
+      const result = this.result();
+      if (result)
+        untracked(() => this.adventure.finish(result.levelId) && this.foundPage.set(true));
+    });
+  }
+
+  /** Continue: on along the book or the adventure when played from there, else back to the card. */
   protected goOn() {
     const onward = this.book.onward();
+    if (this.stop()) {
+      void this.router.navigate(['/today'], {
+        queryParams: this.foundPage() ? { page: this.adventure.pages() } : {},
+      });
+      return;
+    }
     if (!onward) return this.close();
     void this.router.navigate([...onward.link], {
       queryParams: onward.query ?? {},

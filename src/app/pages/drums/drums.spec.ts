@@ -7,9 +7,11 @@ import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
 import { drumTranslations } from './drum-messages';
+import { verseQuestions } from './drum-patterns';
 import { DrumPlay } from './drum-round';
 import { DrumScores } from './drum-scores';
 import { Drums } from './drums';
+import { recordedRounds } from '../../testing/recorded-rounds';
 
 const en = drumTranslations.en;
 
@@ -82,6 +84,7 @@ describe('the mushroom drums', () => {
   });
 
   it('offers twelve levels and free play first, then plays a whole song to three stars', () => {
+    const rounds = recordedRounds();
     const fixture = setup('drums-4');
     expect(element(fixture).textContent).toContain('Level 4 of 12');
     expect(element(fixture).querySelectorAll('.ui-level').length).toBe(12);
@@ -123,6 +126,8 @@ describe('the mushroom drums', () => {
     const progress = TestBed.inject(ProgressService).progress();
     expect(progress.stars?.['drums-4']).toBe(3);
     expect(progress.mastered).toContain('drums-4');
+    const asked = verseQuestions(internals(fixture).play()!.mushrooms);
+    expect(rounds()).toEqual([{ levelId: 'drums-4', stars: 3, correct: asked, mistakes: 0 }]);
     expect(TestBed.inject(DrumScores).best()['drums-4']).toBeGreaterThan(0);
     expect(TestBed.inject(DrumScores).gallery()['drums-4'].step).toBe(10);
   });

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
 import { clockText, ClockMessageKey } from './clock-messages';
@@ -37,6 +38,7 @@ function shots(target: number): Shot[] {
  */
 @Component({
   selector: 'app-clock-demo',
+  imports: [FilmCaption],
   template: `
     <svg class="film" viewBox="0 0 320 200" [attr.data-press]="shot().press" aria-hidden="true">
       <rect class="sky" width="320" height="200" rx="16" />
@@ -82,7 +84,9 @@ function shots(target: number): Shot[] {
       />
     </svg>
     <div class="controls">
-      <p class="caption" aria-hidden="true">{{ t(shot().caption) }}</p>
+      <p class="caption" aria-hidden="true">
+        <ui-film-caption [text]="t(shot().caption)" [all]="captions()" />
+      </p>
       <button
         type="button"
         class="replay"
@@ -246,6 +250,8 @@ export class ClockDemo {
   private readonly player = demoFilm(() => this.film().map((shot) => shot.ms));
   private readonly index = this.player.step;
   protected readonly playing = this.player.playing;
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => this.film().map((shot) => this.t(shot.caption)));
   protected readonly shot = computed(
     () => this.film()[Math.min(this.index(), this.film().length - 1)],
   );

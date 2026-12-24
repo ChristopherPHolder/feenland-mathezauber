@@ -206,7 +206,9 @@ GET /api/groups/:id/overview?days=7          // days 1–90, default 7
                           "lastPlayedAt": "…" }] }] }      // most recent first
 ```
 
-Every child of the group is listed, also with no rounds in the window.
+Every child of the group is listed, also with no rounds in the window. With `&stars=1` each kid also
+has `savedStars`, the best stars per level from their saved progress (`{ "bakery-2": 3 }`), whenever
+they were won. The skill report uses them where the history has no counted answers.
 
 ### Kids
 
@@ -324,9 +326,10 @@ with nobody playing, and the app header hides the game nav there, as on the star
 | `/account/groups/:group/add`           | One kid with optional details, or (classroom) a pasted list of names     |
 | `/account/groups/:group/kids/:kid`     | Change details, new pattern lock, pairing code, devices, export          |
 | `/account/groups/:group/cards`         | Printable login cards (`?new=<id>,<id>` for just the kids added)         |
-| `/account/groups/:group/overview`      | Progress table per kid (7, 30 or 90 days), levels per kid                |
+| `/account/groups/:group/overview`      | Progress table (7, 30 or 90 days), skill report and levels per kid       |
+| `/account/progress`                    | Skill report of the player on this device; needs no sign-in              |
 
-Every other page shows the sign-in form in its place until a grown-up is signed in, then
+Every other page (except `/account/progress`) shows the sign-in form in its place until a grown-up is signed in, then
 carries on.
 
 - **Session**: `core/accounts/grown-ups.ts` (`GrownUps`) calls Better Auth's REST endpoints with

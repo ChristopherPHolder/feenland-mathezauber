@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { FilmControls } from '@feenland/ui';
+import { FilmCaption, FilmControls } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { Hero } from '../../core/players/hero';
 import { demoFilm } from '../../shared/demo-film';
@@ -94,7 +94,7 @@ const trackX = (n: number) => 30 + n * 26;
  */
 @Component({
   selector: 'app-market-demo',
-  imports: [FilmControls],
+  imports: [FilmCaption, FilmControls],
   template: `
     <svg class="film" viewBox="0 0 320 200" aria-hidden="true" [attr.data-step]="step()">
       <rect class="wall" width="320" height="200" rx="16" />
@@ -218,7 +218,7 @@ const trackX = (n: number) => 30 + n * 26;
       [pauseLabel]="t('demoPause')"
       (toggle)="player.toggle()"
     />
-    <p class="caption">{{ caption() }}</p>
+    <p class="caption"><ui-film-caption [text]="caption()" [all]="captions()" /></p>
   `,
   styles: `
     :host {
@@ -366,11 +366,14 @@ export class MarketDemo {
       ? this.t('demoLeftResult', { amount: this.money(this.left().purse - this.left().price) })
       : this.t('demoTotalResult', { amount: this.money(this.total().a + this.total().b) }),
   );
-  protected readonly caption = computed(() => {
-    const key = CAPTIONS[this.film()][this.step()];
+  /** Every caption, so the box can hold the tallest one and the page never moves. */
+  protected readonly captions = computed(() => CAPTIONS[this.film()].map((key) => this.say(key)));
+  protected readonly caption = computed(() => this.say(CAPTIONS[this.film()][this.step()]));
+
+  private say(key: MarketMessageKey) {
     const other = Math.min(this.total().a, this.total().b);
     return this.t(key, { n: this.money(other) });
-  });
+  }
 
   protected t(key: MarketMessageKey, values: Record<string, string | number> = {}) {
     return marketText(this.i.locale(), this.hero(), key, values);

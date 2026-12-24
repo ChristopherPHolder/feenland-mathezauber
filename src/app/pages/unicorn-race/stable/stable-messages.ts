@@ -113,7 +113,7 @@ const de: Messages = {
   coatCaramel: 'Karamell',
   coatCocoa: 'Schokolade',
   coatMidnight: 'Mitternacht',
-  tabMarking: 'Abzeichen',
+  tabMarking: 'Muster',
   tabDress: 'Anziehen',
   markingNone: 'Keine',
   markingStar: 'Stern',

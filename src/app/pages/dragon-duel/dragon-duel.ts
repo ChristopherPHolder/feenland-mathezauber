@@ -247,6 +247,7 @@ export class DragonDuel {
   private readonly levelCompletion = levelCompletion(this.levelId, () => ({
     stars: this.stars(),
     mastered: this.stars() === 3,
+    ...this.duel().tally,
   }));
   protected readonly saveFailed = this.levelCompletion.saveFailed;
   protected readonly coachOpen = signal(false);
@@ -512,6 +513,8 @@ export class DragonDuel {
     this.sounds.play(next.phase === 'napping' ? 'nap' : 'zap');
     if (next.phase === 'napping') {
       this.stopClock();
+      // A lost duel earns no stars, but its sums were practice.
+      this.levelCompletion.recordPlay();
       // The duel is lost: once the dragon has yawned, the (comic) sad trombone.
       this.later(() => this.music.lose(), NAP_MS - 300);
       this.later(() => this.finish(), NAP_MS);

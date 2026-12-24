@@ -393,6 +393,8 @@ describe('Players', () => {
       cookie: teacher,
     });
     expect(month.body.kids.find((k: { id: string }) => k.id === mia.id).rounds).toBe(4);
+    // Without `stars=1` the answer is the one older apps know.
+    expect(month.body.kids.some((k: object) => 'savedStars' in k)).toBe(false);
     const tooLong = await h.call('GET', `/api/groups/${groupId}/overview?days=365`, {
       cookie: teacher,
     });
@@ -402,6 +404,29 @@ describe('Players', () => {
       body: { events: Array.from({ length: 101 }, () => round(h.now)) },
     });
     expect(tooMany.status).toBe(400);
+  });
+
+  it('adds the saved stars of each child when the skill report asks for them', async () => {
+    const { h, teacher, groupId, kids, login } = await classroom();
+    const [mia, leo] = kids as [Kid, Kid];
+    const save = async (kid: Kid, value: string) =>
+      h.call('PUT', '/api/players/me/saves', {
+        token: await login(kid),
+        body: { docs: [{ key: 'feenland.progress', value }] },
+      });
+    const stars = { 'bakery-1': 3, 'clock-2': 1, 'bakery-3': 0, 'bakery-4': 9, 'bad id!': 2 };
+    const saved = await save(mia, JSON.stringify({ version: 1, mastered: [], stars }));
+    expect(saved.status).toBe(200);
+    await save(leo, 'not JSON');
+    const overview = await h.call('GET', `/api/groups/${groupId}/overview?days=30&stars=1`, {
+      cookie: teacher,
+    });
+    expect(overview.status).toBe(200);
+    const starsOf = (name: string) =>
+      overview.body.kids.find((k: { name: string }) => k.name === name).savedStars;
+    expect(starsOf('Mia')).toEqual({ 'bakery-1': 3, 'clock-2': 1 });
+    expect(starsOf('Leo')).toEqual({});
+    expect(starsOf('Ida')).toEqual({});
   });
 
   it('gives a classroom device the roster and nothing else', async () => {

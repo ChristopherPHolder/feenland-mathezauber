@@ -36,6 +36,7 @@ import { Icon } from '@feenland/ui';
 import {
   advance,
   Battle,
+  battleCounts,
   cast,
   freshBattle,
   resolveSpell,
@@ -51,6 +52,7 @@ import { LostProgress } from './lost-progress';
 import { ruleHint } from './rule-hint';
 import { GameAudio } from '../../shared/game-audio';
 import { GameMusic } from '../../shared/game-music';
+import { levelCompletion } from '../../shared/level-completion';
 import { gameText, GameMessageKey } from './game-messages';
 import { AudioSettings, PlaytestStore } from '../../core/playtest-store';
 
@@ -216,6 +218,15 @@ export class FairyDefenseComponent {
   /** Stars for the wave just won, from the gems in the pouch. */
   protected readonly earnedStars = computed(() =>
     waveStars(this.battle().wave.encounters.length, this.battle().gems),
+  );
+  /** A finished stage, wave or lost battle. Waves and losses only go into the play history. */
+  private readonly levelCompletion = levelCompletion(
+    () => this.stageId() ?? 'defend-fairy-castle',
+    () => {
+      // Stars come from first tries, like a campaign wave; two or more master the stage.
+      const stars = this.battle().phase === 'lost' ? 0 : this.earnedStars();
+      return { stars, mastered: stars >= 2, ...battleCounts(this.battle()) };
+    },
   );
   /**
    * The level a finished round counts for: the practice stage, or the castle once every wave
@@ -406,6 +417,7 @@ export class FairyDefenseComponent {
     );
     this.thinkingTime.set(this.thinkingTotal());
     this.turnStarted = Date.now();
+    this.levelCompletion.reset();
     this.started.set(true);
     this.fullExplanation.set(number === 1 && !this.hasPlayed());
     this.hasPlayed.set(true);
@@ -475,6 +487,8 @@ export class FairyDefenseComponent {
     else if (resolved.phase !== 'lost')
       this.showSlip(resolved.damaged ? 'heart' : this.timedOut() ? 'time' : 'wrong');
     if (resolved.phase === 'lost') {
+      // A lost battle wins no stars, but its sums were practice.
+      this.levelCompletion.recordPlay();
       this.focusOutcome();
       return;
     }
@@ -494,7 +508,11 @@ export class FairyDefenseComponent {
           this.audio.speak(
             this.t(this.outcomeTitle(), { n: state.wave.number }) + ' ' + this.t('restored'),
           );
-          if (this.training() || this.campaign.finished()) this.recordCompletion();
+          if (this.training()) this.levelCompletion.record();
+          else {
+            this.levelCompletion.recordPlay();
+            if (this.campaign.finished()) this.recordCampaign();
+          }
           this.focusOutcome();
         } else {
           if (resolved.phase === 'transforming') this.turnStarted = Date.now();
@@ -591,18 +609,9 @@ export class FairyDefenseComponent {
     this.started.set(false);
     this.audio.pause();
   }
-  private recordCompletion() {
-    const stage = this.stageId();
-    if (stage) {
-      // Stars come from first tries, like a campaign wave; two or more master the stage.
-      const stars = this.earnedStars();
-      return this.completion.finish({
-        levelId: stage,
-        completed: true,
-        mastered: stars >= 2,
-        stars,
-      });
-    }
+  /** The castle itself, once its campaign is won. */
+  private recordCampaign() {
+    // The waves won so far decide the castle's own stars; each wave is already in the history.
     const stars = this.campaign.stars();
     return (
       stars > 0 &&
@@ -616,7 +625,7 @@ export class FairyDefenseComponent {
   }
   /** The castle's own celebration page once the whole campaign is won. */
   protected celebrate() {
-    if (this.recordCompletion()) void this.router.navigate(['/complete', 'defend-fairy-castle']);
+    if (this.recordCampaign()) void this.router.navigate(['/complete', 'defend-fairy-castle']);
   }
   protected visibilityChanged() {
     if (this.document.hidden && this.started() && !this.paused()) this.openPause();
