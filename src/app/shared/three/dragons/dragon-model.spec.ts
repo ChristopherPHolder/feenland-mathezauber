@@ -61,6 +61,21 @@ describe('dragon treasures', () => {
       }
   });
 
+  it('lets the tail keep its flame, fin or leaf under a hat', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const hat = TREASURES.find(({ slot }) => slot === 'head')!;
+    for (const id of ['ember', 'splash', 'fern', 'puff', 'prism'])
+      for (let stage = 0; stage <= GRAND; stage++) {
+        const back = (head?: typeof hat.id) => {
+          const model = new DragonModel(dragonById(id)!, stage, head ? { head } : {});
+          model.update(0.3, false, true);
+          return new Box3().setFromObject(model.root, true).min.z;
+        };
+        // A flame flickers by a hair at another moment; a missing one is ten times that.
+        expect(back(hat.id), `${id}, form ${stage}`).toBeLessThan(back() + 0.03);
+      }
+  });
+
   it('merges what a dragon wears into its body, so a hat costs few draw calls', () => {
     const dragon = dragonById('fern')!;
     const dressed = new DragonModel(dragon, 0, { head: 'pirate', neck: 'garland' });

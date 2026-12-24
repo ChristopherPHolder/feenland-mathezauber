@@ -330,8 +330,6 @@ export function buildFamilyFeatures(rig: DragonRig, paints: DragonPaints, head: 
 export function buildTailTip(rig: DragonRig, paints: DragonPaints, tip: Group) {
   const { element } = rig.dragon;
   const { accent, belly } = paints;
-  // A hat takes the crest's place; the star on the forehead shows below its brim.
-  if (rig.covered && element !== 'star') return;
   if (element === 'fire') {
     const outer = cone(glow('#ff7a2f', '#ff5a1f', 0.5), 0.11, 0.3);
     const inner = cone(glow('#ffe066', '#ffd43f', 0.7), 0.06, 0.2);
