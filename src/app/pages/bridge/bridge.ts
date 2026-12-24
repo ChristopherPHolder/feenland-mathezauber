@@ -32,7 +32,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { BridgeCut } from './bridge-cut';
 import { BridgeDemo } from './bridge-demo';
 import {
@@ -411,8 +411,9 @@ export class Bridge {
       ...round.counters,
     };
   });
-  protected readonly loadWorld: WorldLoader<BridgeFrame> = () =>
-    import('./bridge-world').then((m) => m.BridgeWorld);
+  protected readonly loadWorld = earlyWorld<BridgeFrame>(() =>
+    import('./bridge-world').then((m) => m.BridgeWorld),
+  );
 
   /** A length in the units the log's ruler counts, like "7 cm" or "1 m 30 cm". */
   protected lengthText(steps: number, ruler: Ruler = this.ruler()): string {

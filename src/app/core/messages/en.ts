@@ -393,4 +393,6 @@ export const en = {
   wallStarsHelp: 'More gems mean more stars. Try again for three!',
   wallThreeStars: 'Three stars! A perfect magic wall!',
   loading: 'Loading…',
+  loadingSlow: 'This is taking longer than usual.',
+  loadAgain: 'Load again',
 } as const;

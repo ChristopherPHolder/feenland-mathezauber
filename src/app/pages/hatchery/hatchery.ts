@@ -16,7 +16,7 @@ import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { HatcheryMessageKey, hatcheryText } from '../../core/dragons/hatchery-messages';
 import type { NestFrame } from './hatchery-world';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { ProgressService } from '../../core/progress';
 
 /** Taps that crack a ready egg open, or help a ready dragon evolve. */
@@ -115,8 +115,9 @@ export class Hatchery {
     return ['/adventure', level ?? 'dragon-duel-1'];
   });
   /** Three.js only downloads when the hatchery opens. */
-  protected readonly loadWorld: WorldLoader<NestFrame> = () =>
-    import('./hatchery-world').then((m) => m.HatcheryWorld);
+  protected readonly loadWorld = earlyWorld<NestFrame>(() =>
+    import('./hatchery-world').then((m) => m.HatcheryWorld),
+  );
   protected readonly tapHint = computed(() => {
     const left = CRACK_TAPS - this.cracks();
     const dragon = this.homeDragon();

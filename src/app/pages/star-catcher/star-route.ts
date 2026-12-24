@@ -27,5 +27,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'star' },
 })
 export class StarRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./star-catcher');
   protected readonly loaderScene = loaderScene;
 }

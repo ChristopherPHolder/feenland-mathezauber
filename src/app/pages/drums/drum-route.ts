@@ -27,5 +27,7 @@ const loaderScene: WorldLoader<null> | undefined = () =>
   host: { class: 'is-route-tone', 'data-tone': 'drums' },
 })
 export class DrumRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./drums');
   protected readonly loaderScene = loaderScene;
 }

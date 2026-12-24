@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Avatar, Icon } from '@feenland/ui';
+import { Avatar, Icon, Loader } from '@feenland/ui';
 import type { GroupKind } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { needsName } from '../../core/accounts/guest-saves';
@@ -43,7 +43,7 @@ const MAX_GROUP_NAME = 40;
  */
 @Component({
   selector: 'app-keep-progress',
-  imports: [AvatarPicturePipe, Avatar, Icon, PatternPicture, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, Icon, PatternPicture, RouterLink, Loader],
   template: `@if (kept().length === 0) {
       <h1 id="keep-title">{{ title() }}</h1>
       <p class="lead">{{ t('keepLead') }}</p>
@@ -92,7 +92,7 @@ const MAX_GROUP_NAME = 40;
           <fieldset class="field">
             <legend>{{ t('keepWhere') }}</legend>
             @if (groups.isLoading() && !groups.hasValue()) {
-              <p class="loading" role="status">{{ t('loading') }}</p>
+              <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
             }
             <ul class="choices">
               @for (group of groups.value() ?? []; track group.id) {

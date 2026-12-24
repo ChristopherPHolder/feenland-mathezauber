@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Avatar } from '@feenland/ui';
+import { Avatar, Loader } from '@feenland/ui';
 import type { Kid } from '../../core/accounts/accounts-api';
 import { GrownUpApi } from '../../core/accounts/grown-up-api';
 import { loginCardUrl } from '../../core/accounts/login-card';
@@ -24,7 +24,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
  */
 @Component({
   selector: 'app-login-cards',
-  imports: [AvatarPicturePipe, Avatar, PatternPicture, QrCode, RouterLink],
+  imports: [AvatarPicturePipe, Avatar, PatternPicture, QrCode, RouterLink, Loader],
   templateUrl: './login-cards.html',
   styleUrl: './login-cards.css',
 })

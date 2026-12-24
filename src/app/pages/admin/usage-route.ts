@@ -22,4 +22,7 @@ import { UsageDashboard } from './usage-dashboard';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class UsageRoute {}
+export class UsageRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./usage-dashboard');
+}

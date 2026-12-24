@@ -35,7 +35,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { GardenDemo } from './garden-demo';
 import { GardenFrame, RUN_HOP } from './garden-frame';
 import { GUIDE_KEY, GUIDED_TIMES } from './garden-guide';
@@ -351,8 +351,9 @@ export class Garden {
       runs: round.runs,
     };
   });
-  protected readonly loadWorld: WorldLoader<GardenFrame> = () =>
-    import('./garden-world').then((m) => m.GardenWorld);
+  protected readonly loadWorld = earlyWorld<GardenFrame>(() =>
+    import('./garden-world').then((m) => m.GardenWorld),
+  );
 
   protected readonly turnName = computed(() => {
     const round = this.round();

@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
-import { Avatar } from '@feenland/ui';
+import { Avatar, Loader } from '@feenland/ui';
 import { findLevel, WORLD_CATALOG } from '../../core/catalog';
 import { GrownUpApi, type KidOverview, type LevelPlay } from '../../core/accounts/grown-up-api';
 import { LocaleService } from '../../core/locale';
@@ -25,7 +25,7 @@ const OPEN_REPORTS = 3;
  */
 @Component({
   selector: 'app-progress-overview',
-  imports: [AvatarPicturePipe, Avatar, SkillReportView],
+  imports: [AvatarPicturePipe, Avatar, SkillReportView, Loader],
   templateUrl: './progress-overview.html',
   styleUrl: './progress-overview.css',
 })

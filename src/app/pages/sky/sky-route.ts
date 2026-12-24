@@ -21,4 +21,7 @@ import { FactSky } from './fact-sky';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class SkyRoute {}
+export class SkyRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./fact-sky');
+}

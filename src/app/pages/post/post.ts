@@ -33,7 +33,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { PostCard } from './post-card';
 import { PostDemo } from './post-demo';
 import {
@@ -435,8 +435,9 @@ export class Post {
     };
   });
   protected readonly planMark = computed(() => (this.mode() === 'spot' ? this.home().at : null));
-  protected readonly loadWorld: WorldLoader<PostFrame> = () =>
-    import('./post-world').then((m) => m.PostWorld);
+  protected readonly loadWorld = earlyWorld<PostFrame>(() =>
+    import('./post-world').then((m) => m.PostWorld),
+  );
   private readonly scene = viewChild<ThreeStage<PostFrame>>('scene');
 
   /** The village in words, field by field. */

@@ -24,7 +24,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
 import {
@@ -332,8 +332,9 @@ export class Potions {
       brews: round.brews,
     };
   });
-  protected readonly loadWorld: WorldLoader<PotionFrame> = () =>
-    import('./potion-world').then((m) => m.PotionWorld);
+  protected readonly loadWorld = earlyWorld<PotionFrame>(() =>
+    import('./potion-world').then((m) => m.PotionWorld),
+  );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

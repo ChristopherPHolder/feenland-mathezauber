@@ -34,7 +34,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { ClockFrame, CRITTERS } from './clock-frame';
@@ -305,8 +305,9 @@ export class Clock {
     complete: true,
     candle: -1,
   }));
-  protected readonly loadWorld: WorldLoader<ClockFrame> = () =>
-    import('./clock-world').then((m) => m.ClockWorld);
+  protected readonly loadWorld = earlyWorld<ClockFrame>(() =>
+    import('./clock-world').then((m) => m.ClockWorld),
+  );
 
   /** What the event card says about the time. */
   protected readonly cardTime = computed(() => {

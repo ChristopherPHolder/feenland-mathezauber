@@ -2,7 +2,6 @@ import {
   Component,
   computed,
   DestroyRef,
-  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -35,7 +34,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
-import { preloadWorld, ThreeStage, type WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { SuitcaseDemo } from './suitcase-demo';
 import {
   CLOSE_SECONDS,
@@ -371,8 +370,9 @@ export class Suitcase {
       closes: round.closes,
     };
   });
-  protected readonly loadWorld: WorldLoader<SuitcaseFrame> = () =>
-    import('./suitcase-world').then((m) => m.SuitcaseWorld);
+  protected readonly loadWorld = earlyWorld<SuitcaseFrame>(() =>
+    import('./suitcase-world').then((m) => m.SuitcaseWorld),
+  );
 
   protected readonly reward = computed(() => {
     const round = this.round();
@@ -408,7 +408,6 @@ export class Suitcase {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
-    preloadWorld(inject(DOCUMENT), this.loadWorld);
     this.music.follow(this.balloon, {
       hurry: (total) => Math.min(HURRY_SECONDS, total / 3),
       tick: (left) => this.sounds.play('tick', left),
@@ -425,7 +424,7 @@ export class Suitcase {
     });
     // The first thing must not go by unseen: the trip waits while the scene is still hidden.
     effect(() => {
-      if (this.stageView()?.holding()) this.script.hold('scene');
+      if (this.stageView()?.covered()) this.script.hold('scene');
       else this.script.release('scene');
     });
     // The buttons over the things follow the scene's size, like the camera does.

@@ -385,7 +385,7 @@ export class CrocodileGame {
   /** The pond is on screen and not holding back for the 3D world, so the snack can be read. */
   private readonly pondShown = computed(() => {
     const stage = this.pondStage();
-    return !!stage && !stage.holding();
+    return !!stage && !stage.covered();
   });
   /** The first snack waits, heron and all, until its numbers can be seen. */
   private snackWaitsForPond = false;

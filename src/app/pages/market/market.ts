@@ -37,7 +37,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { GOOD_EMOJI, MarketFrame, stillFrame } from './market-frame';
 import {
   affordable,
@@ -500,8 +500,9 @@ export class Market {
       hero: this.heroLook(),
     }),
   );
-  protected readonly loadWorld: WorldLoader<MarketFrame> = () =>
-    import('./market-world').then((m) => m.MarketWorld);
+  protected readonly loadWorld = earlyWorld<MarketFrame>(() =>
+    import('./market-world').then((m) => m.MarketWorld),
+  );
 
   protected readonly reward = computed(() => {
     const round = this.round();

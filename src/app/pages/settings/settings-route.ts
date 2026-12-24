@@ -21,4 +21,7 @@ import { Settings } from './settings';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class SettingsRoute {}
+export class SettingsRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./settings');
+}

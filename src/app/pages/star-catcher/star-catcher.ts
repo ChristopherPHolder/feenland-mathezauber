@@ -23,7 +23,8 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import { StarBridge } from './star-bridge';
 import { type ConstellationId, CONSTELLATIONS } from './star-constellations';
 import { BRIDGE, FrameTick, StarFrame } from './star-frame';
@@ -364,8 +365,9 @@ export class StarCatcher {
       completes: round.completes,
     };
   });
-  protected readonly loadWorld: WorldLoader<StarFrame> = () =>
-    import('./star-world').then((m) => m.StarWorld);
+  protected readonly loadWorld = earlyWorld<StarFrame>(() =>
+    import('./star-world').then((m) => m.StarWorld),
+  );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -376,6 +378,8 @@ export class StarCatcher {
   private fallFrom = 0;
   private dragging = false;
   private idleTimer?: ReturnType<typeof setTimeout>;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     effect(() => {
@@ -435,7 +439,7 @@ export class StarCatcher {
     this.started.set(true);
     this.music.play('stars', 1);
     this.sounds.play('start');
-    this.startFall(true);
+    this.whenSceneShows(() => this.startFall(true));
     this.restartIdle();
     this.focusControl();
   }

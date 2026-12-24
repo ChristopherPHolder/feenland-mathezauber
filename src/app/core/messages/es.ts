@@ -401,4 +401,6 @@ export const es: Messages = {
   wallStarsHelp: 'Más gemas, más estrellas. ¡Inténtalo otra vez para conseguir tres!',
   wallThreeStars: '¡Tres estrellas! ¡Un muro mágico perfecto!',
   loading: 'Cargando…',
+  loadingSlow: 'Está tardando más de lo normal.',
+  loadAgain: 'Cargar otra vez',
 };

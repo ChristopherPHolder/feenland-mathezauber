@@ -21,4 +21,7 @@ import { MovePage } from './move-page';
   styles: routeShellStyles,
   host: { class: 'is-route-tone' },
 })
-export class MoveRoute {}
+export class MoveRoute {
+  /** Fetches the page ahead of the tap (core/page-preload). */
+  static readonly load = () => import('./move-page');
+}

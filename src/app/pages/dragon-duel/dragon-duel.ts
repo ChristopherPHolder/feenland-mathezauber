@@ -24,7 +24,8 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { SceneLoading } from '../../shared/three/scene-loading';
 import { DragonPortraits } from '../../shared/dragon-portraits';
 import { Dragon, DragonElement, dragonById, DRAGONS } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -317,8 +318,9 @@ export class DragonDuel {
       rematch: duel.rematch,
     };
   });
-  protected readonly loadWorld: WorldLoader<ArenaFrame> = () =>
-    import('./duel-world').then((m) => m.DuelWorld);
+  protected readonly loadWorld = earlyWorld<ArenaFrame>(() =>
+    import('./duel-world').then((m) => m.DuelWorld),
+  );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private shownAt = 0;
@@ -329,6 +331,7 @@ export class DragonDuel {
   private timers: ReturnType<typeof setTimeout>[] = [];
   /** Hits in a row since the last slip, for the climbing chime and the band. */
   private streak = 0;
+  private readonly scenes = inject(SceneLoading);
 
   constructor() {
     this.portraits.load();
@@ -493,7 +496,7 @@ export class DragonDuel {
 
   private onTick() {
     if (!this.fighting() || this.answered() || this.coachOpen()) return;
-    if (this.document.visibilityState === 'hidden') return;
+    if (this.document.visibilityState === 'hidden' || this.scenes.active()) return;
     const before = this.duel();
     const next = charge(before, TICK_MS / 1000, this.pace());
     if (next === before) return;

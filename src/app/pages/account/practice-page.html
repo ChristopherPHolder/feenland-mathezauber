@@ -4,7 +4,7 @@
 @if (practice.error(); as error) {
   <p class="alert" role="alert">{{ t(errorKey(error)) }}</p>
 } @else if (!practice.hasValue()) {
-  <p class="loading" role="status">{{ t('loading') }}</p>
+  <p class="loading" role="status"><ui-loader />{{ t('loading') }}</p>
 } @else if (kids().length === 0) {
   <p class="note">{{ p('noKids') }}</p>
 } @else {

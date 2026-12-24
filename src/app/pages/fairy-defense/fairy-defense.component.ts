@@ -20,6 +20,7 @@ import { Router } from '@angular/router';
 import { GamePause } from './game-pause';
 import { SpellBar } from './spell-bar';
 import { BattleScene } from './battle-scene';
+import { SceneLoading } from '../../shared/three/scene-loading';
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -325,6 +326,8 @@ export class FairyDefenseComponent {
       })
     );
   });
+  private readonly scenes = inject(SceneLoading);
+
   constructor() {
     try {
       const range = this.document.defaultView?.localStorage.getItem('feenland.campaign-math');
@@ -361,7 +364,8 @@ export class FairyDefenseComponent {
         !this.started() ||
         this.paused() ||
         this.battle().phase !== 'ready' ||
-        this.settingsModel().pace === 'relaxed'
+        this.settingsModel().pace === 'relaxed' ||
+        this.scenes.active()
       )
         return;
       const timer = setInterval(() => {

@@ -24,7 +24,8 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { CollectionRow, Icon, LevelRow, NumberPad, PaceChooser, PlayBar } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
-import { ThreeStage, WorldLoader } from '../../shared/three/three-stage';
+import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { whenSceneShows } from '../../shared/three/scene-loading';
 import { GondolaCard } from './gondola-card';
 import { GondolaCoach } from './gondola-coach';
 import { GondolaDemo } from './gondola-demo';
@@ -344,8 +345,9 @@ export class Gondola {
     cloud: 0,
     cocoa: 'none',
   }));
-  protected readonly loadWorld: WorldLoader<GondolaFrame> = () =>
-    import('./gondola-world').then((m) => m.GondolaWorld);
+  protected readonly loadWorld = earlyWorld<GondolaFrame>(() =>
+    import('./gondola-world').then((m) => m.GondolaWorld),
+  );
 
   /** The reward card while a delivered cabin stands ready. */
   protected readonly reward = computed(() => {
@@ -383,6 +385,8 @@ export class Gondola {
   private tarpTimer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private splitStarted = 0;
+  /** The round's first moment waits until the 3D scene is out from behind its loader. */
+  private readonly whenSceneShows = whenSceneShows();
 
   constructor() {
     // The cloud's last stretch: the tune hurries.
@@ -488,10 +492,12 @@ export class Gondola {
     this.startCloud();
     clearTimeout(this.tarpTimer);
     if (round.tarpDue) {
-      this.tarpTimer = setTimeout(
-        () => this.round.update((r) => (r.tarpDue ? { ...r, tarpDown: true } : r)),
-        TARP_DELAY,
-      );
+      this.whenSceneShows(() => {
+        this.tarpTimer = setTimeout(
+          () => this.round.update((r) => (r.tarpDue ? { ...r, tarpDown: true } : r)),
+          TARP_DELAY,
+        );
+      });
     }
     if (round.golden && round.index > 0) this.sounds.play('whistle');
     this.armIdle();

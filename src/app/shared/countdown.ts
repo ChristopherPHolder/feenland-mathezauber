@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, DestroyRef, inject, Signal, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Signal, signal, untracked } from '@angular/core';
+import { SceneLoading } from './three/scene-loading';
 
 /**
  * A game's round timer: the candle, the kiln, the lantern's oil. It counts down in real time,
- * holds while the tab is hidden or while anything else holds it (a help film, a pause menu),
+ * holds while the tab is hidden, while a 3D scene is still behind its loader, or while anything else holds it (a help film, a pause menu),
  * and calls `onEnd` once when it runs out. Games choose what running out means.
  */
 export interface Countdown {
@@ -28,6 +29,8 @@ export interface Countdown {
 
 /** How often the time left is refreshed. */
 const TICK_MS = 250;
+/** The hold of a 3D scene that is still loading. */
+const SCENE = 'scene-loading';
 
 /** Creates a countdown in an injection context; it stops when the component is destroyed. */
 export function countdown(onEnd: () => void): Countdown {
@@ -76,6 +79,19 @@ export function countdown(onEnd: () => void): Countdown {
     document.removeEventListener('visibilitychange', onVisibility);
   });
 
+  const hold = (reason: string) => {
+    holds.add(reason);
+    freeze();
+  };
+  const release = (reason: string) => {
+    if (holds.delete(reason)) arm();
+  };
+  const scenes = inject(SceneLoading);
+  effect(() => {
+    const loading = scenes.active();
+    untracked(() => (loading ? hold(SCENE) : release(SCENE)));
+  });
+
   return {
     total: total.asReadonly(),
     secondsLeft: computed(() => Math.ceil(left() / 1000)),
@@ -96,13 +112,7 @@ export function countdown(onEnd: () => void): Countdown {
       total.set(0);
       left.set(0);
     },
-    hold(reason: string) {
-      holds.add(reason);
-      freeze();
-    },
-    release(reason: string) {
-      holds.delete(reason);
-      arm();
-    },
+    hold,
+    release,
   };
 }

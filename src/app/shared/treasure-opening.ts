@@ -13,7 +13,7 @@ import { ThreeStage } from './three/three-stage';
     <div class="stage">
       <div class="art">
         <img ngSrc="/images/treasure-dragons.webp" fill priority alt="" />
-        <app-three-stage #stage [world]="load" [state]="paused()" />
+        <app-three-stage #stage [world]="load" [state]="paused()" [hold]="0" />
       </div>
       @if (stage.ready() && !motion.calm()) {
         <button
