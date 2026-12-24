@@ -663,7 +663,8 @@ export const MAX_COMEBACKS = 2;
 /**
  * The sack after letter `index` took more than one try: another letter of the same kind goes in
  * just before the last one. The last one, a second chance itself and a letter past the limit get
- * none, and neither does one the village has no other letter for.
+ * none. A small village may have no new letter left: then one like an earlier letter comes, or the
+ * missed one itself, so a slip can always be made good.
  */
 export function withComeback(
   stage: PostStage,
@@ -683,8 +684,13 @@ export function withComeback(
   )
     return sack;
   const from = houseOf(village, letters[last - 1]!.to).at;
-  const letter = makeLetter(random, stage, village, letters[index]!.slot, { from, used: letters });
-  if (!letter) return sack;
+  const missed = letters[index]!;
+  const another = (used: readonly Letter[]) =>
+    makeLetter(random, stage, village, missed.slot, { from, used });
+  const letter = another(letters) ?? {
+    ...(another([missed, letters[last]!]) ?? missed),
+    key: `${missed.key}|again`,
+  };
   return {
     village,
     letters: [...letters.slice(0, last), letter, letters[last]!],
