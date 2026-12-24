@@ -17,6 +17,9 @@ export type IconKind =
   | 'globe'
   | 'sound'
   | 'plus'
+  | 'minus'
+  | 'list'
+  | 'map'
   | 'swap';
 
 /** A line icon in the current text colour, 1.6em square unless the caller sizes it. */
@@ -65,6 +68,9 @@ export class Icon {
       'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9',
     sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11',
     plus: 'M12 5v14M5 12h14',
+    minus: 'M5 12h14',
+    list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+    map: 'm3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
     swap: 'M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4',
     egg: 'M12 2.5C8 2.5 4.5 9 4.5 14a7.5 7.5 0 0 0 15 0c0-5-3.5-11.5-7.5-11.5zM9 11.5l1.5 1.5 1.5-1.5 1.5 1.5 1.5-1.5',
   };
