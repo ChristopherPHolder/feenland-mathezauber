@@ -289,6 +289,12 @@ export class Suitcase {
     });
   });
 
+  /** On a phone a long list gets a row of its own; it depends on the trip, so nothing jumps. */
+  protected readonly crowded = computed(() => {
+    const { to, endless } = this.stage();
+    return endless || to > 6 || (this.timed() && to > 4);
+  });
+
   // ---- The scene and what lies over it --------------------------------------------------------
 
   private readonly sceneBox = viewChild<unknown, ElementRef<HTMLElement>>('scene', {
@@ -756,7 +762,7 @@ export class Suitcase {
   private focusShelf(only = false) {
     const active = this.host.nativeElement.ownerDocument.activeElement;
     if (only && !active?.classList.contains('thing')) return;
-    this.focus('.thing:not([disabled])');
+    this.focus('button.thing:not([disabled])');
   }
 
   private focus(selector: string) {

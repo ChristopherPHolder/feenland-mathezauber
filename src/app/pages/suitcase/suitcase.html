@@ -190,6 +190,7 @@
   } @else {
     <ui-play-bar
       class="hud"
+      [class.is-crowded]="crowded()"
       [score]="i.format(round().score)"
       [scoreLabel]="t('points')"
       [bump]="!!reward()"

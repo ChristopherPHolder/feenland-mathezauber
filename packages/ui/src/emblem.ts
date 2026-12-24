@@ -369,6 +369,20 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('memory') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path
+          d="M17 41a12 12 0 0 1-3-23 13 13 0 0 1 22-8 12 12 0 0 1 17 10 11 11 0 0 1-4 21z"
+          fill="#fbe9d6"
+        />
+        <circle cx="20" cy="49" r="4.5" fill="#fbe9d6" />
+        <circle cx="12" cy="57" r="3" fill="#fbe9d6" />
+        <path
+          d="m32 13 3.6 8 8.4 1-6.2 5.8 1.7 8.7-7.5-4.3-7.5 4.3 1.7-8.7-6.2-5.8 8.4-1z"
+          class="gold"
+        />
+      </svg>
+    }
     @case ('pack-my-suitcase') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <circle cx="19" cy="17" r="10" fill="#ff7a6b" />

@@ -65,22 +65,26 @@ export interface SuitcaseLayout {
 
 /** Room for a thing's name under it, in pixels. */
 export function labelHeight(cellWidth: number): number {
-  return cellWidth < 104 ? 30 : 34;
+  return cellWidth < 104 ? 28 : 34;
 }
 
 /** A thing's round bottom hangs a little lower than its foot: keep the name clear of it. */
 const labelGap = (cellHeight: number) => Math.max(5, cellHeight * 0.045);
 
+const NAME_WIDTH = 86;
+
 /** The grid whose cells show the things biggest. */
 function grid(count: number, w: number, h: number): readonly [columns: number, rows: number] {
   let best: readonly [number, number] = [count, 1];
-  let size = 0;
+  let size = -Infinity;
   for (let columns = 2; columns <= Math.min(6, count); columns++) {
     const rows = Math.ceil(count / columns);
     const cellWidth = w / columns;
     const fit = Math.min(cellWidth, h / rows - labelHeight(cellWidth));
     // Fewer gaps in the last row win a tie.
-    const score = fit - (columns * rows - count) * 0.5;
+    // Narrower than this and a name like Taschenlampe no longer fits under its thing.
+    const cramped = Math.max(0, NAME_WIDTH - cellWidth);
+    const score = fit - (columns * rows - count) * 0.5 - cramped * 2;
     if (score > size) {
       size = score;
       best = [columns, rows];
@@ -90,6 +94,12 @@ function grid(count: number, w: number, h: number): readonly [columns: number, r
 }
 
 const DEFAULT = { width: 800, height: 520 };
+
+/** How much of an upright screen the room may take: less of it for three rows of things. */
+function roomShare(count: number, h: number): number {
+  if (h < 460) return count > 6 ? 0.36 : 0.45;
+  return count > 9 ? 0.46 : 0.52;
+}
 
 export function suitcaseLayout(count: number, width: number, height: number): SuitcaseLayout {
   const w = width || DEFAULT.width;
@@ -108,7 +118,7 @@ export function suitcaseLayout(count: number, width: number, height: number): Su
     shelf = { x: roomWidth, y: top, w: w - roomWidth - gap * 1.6, h: h - top - gap };
   } else {
     const wanted = (w * (ROOM.above + ROOM.below)) / ROOM.width;
-    const roomHeight = Math.min(h * 0.52, wanted);
+    const roomHeight = Math.min(h * roomShare(count, h), wanted);
     room = { x: 0, y: 0, w, h: roomHeight };
     shelf = { x: gap, y: roomHeight, w: w - gap * 2, h: h - roomHeight - gap };
   }

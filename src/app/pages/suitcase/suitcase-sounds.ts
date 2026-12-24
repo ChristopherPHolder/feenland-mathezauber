@@ -111,7 +111,8 @@ const VOICES: Record<SuitcaseSound, Voice> = {
     synth.note('clarinet', out, at + 0.17, key + (s.minor ? 3 : 4), 0.3, 0.45);
   },
   peek: (s, at, key, level) => {
-    s.synth.note('celesta', s.out, at, key + 12 + degree(s, level), 0.6, 0.7);
+    // The longest list has twelve things; higher than that no instrument speaks.
+    s.synth.note('celesta', s.out, at, key + 12 + degree(s, Math.min(level, 11)), 0.6, 0.7);
   },
   close: (s, at) => {
     bump(s, at + 0.22, 1.4, 110);

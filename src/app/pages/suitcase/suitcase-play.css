@@ -385,21 +385,35 @@
     font-size: 15px;
   }
   .slots.is-long .slot {
-    font-size: 11px;
-  }
-  .golden-chip {
-    padding: 4px 8px;
     font-size: 13px;
   }
-  .ticket {
-    width: 20px;
+  /* The list takes the full width and the rest wraps under it. */
+  .hud.is-crowded {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 6px;
+  }
+  .hud.is-crowded .slots {
+    width: calc(100vw - 24px);
+  }
+  .hud.is-crowded .tickets {
+    margin-right: auto;
+  }
+  /* The golden rim round the room says it already. */
+  .golden-chip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 18px);
   }
   .name {
-    padding: 0 4px;
-    font-size: 12.5px;
+    padding: 0 3px;
+    font-size: 12px;
   }
 }
 /* A narrow phone with a timer: the seconds alone say how long is left. */
