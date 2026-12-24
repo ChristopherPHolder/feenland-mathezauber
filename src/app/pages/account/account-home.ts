@@ -9,9 +9,9 @@ import { GuestUpgrade } from '../../core/accounts/guest-upgrade';
 import { LocaleService } from '../../core/locale';
 import { Players } from '../../core/players/players';
 import { defaultAvatar } from '../../core/players/player-colours';
-import { loadable } from './loadable';
+import { loadable } from '../../shared/loadable';
 import { accountTranslator, errorMessage } from './account-text';
-import { ConfirmDialog } from './confirm-dialog';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
 
 /**
@@ -157,12 +157,17 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
     </section>
 
     @if (admin.value()) {
-      <section class="panel" aria-labelledby="usage-title">
-        <h2 id="usage-title">{{ t('usageStats') }}</h2>
-        <p class="help">{{ t('usageStatsHelp') }}</p>
-        <a class="button secondary small usage" routerLink="/admin/usage"
-          ><ui-icon kind="grid" />{{ t('usageStatsOpen') }}</a
-        >
+      <section class="panel" aria-labelledby="admin-title">
+        <h2 id="admin-title">{{ t('adminTitle') }}</h2>
+        <p class="help">{{ t('adminHelp') }}</p>
+        <div class="row admin">
+          <a class="button secondary small" routerLink="/admin/usage"
+            ><ui-icon kind="grid" />{{ t('usageStatsOpen') }}</a
+          >
+          <a class="button secondary small" routerLink="/admin/people"
+            ><ui-icon kind="list" />{{ t('adminPeopleOpen') }}</a
+          >
+        </div>
       </section>
     }
     <section class="panel" aria-labelledby="me-title">
@@ -308,8 +313,7 @@ import { AvatarPicturePipe } from '../../shared/three/hero/avatar-picture.pipe';
     .own p {
       margin: 0;
     }
-    .usage {
-      width: fit-content;
+    .admin {
       margin-top: var(--space-medium);
     }
     .own-name {
@@ -329,7 +333,7 @@ export class AccountHome {
   protected readonly guestAvatar = defaultAvatar;
 
   protected readonly groups = loadable({ loader: () => this.api.groups() });
-  /** Only the owner (`ADMIN_USER_IDS`) is offered the private usage dashboard (issue #608). */
+  /** Only the owner (`ADMIN_USER_IDS`) is offered the private admin pages (issue #608). */
   protected readonly admin = loadable({ loader: () => this.api.isAdmin() });
   /** Guests playing on this device, whose progress the grown-up can keep in a group. */
   protected readonly deviceGuests = inject(GuestUpgrade).ready;

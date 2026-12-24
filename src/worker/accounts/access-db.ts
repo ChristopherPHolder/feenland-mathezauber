@@ -113,11 +113,17 @@ export async function createPairingCode(
   return changed > 0;
 }
 
-/** Uses a pairing code once; returns its player id, or null when unknown, used or expired. */
+/**
+ * Uses a pairing code once; returns its player id, or null when unknown, used or expired. The
+ * grown-up who made it must still run a group the child is in, so a code never outlives their
+ * access (their account deleted, or either of the two taken out of the group).
+ */
 export async function usePairingCode(db: D1Database, code: string, now: number) {
   const used = await row<{ player_id: string }>(
     db,
     `UPDATE pairing_code SET used_at = ? WHERE code = ? AND used_at IS NULL AND expires_at > ?
+     AND EXISTS (SELECT 1 FROM group_member m JOIN group_owner o ON o.group_id = m.group_id
+       WHERE m.player_id = pairing_code.player_id AND o.user_id = pairing_code.created_by)
      RETURNING player_id`,
     now,
     code,

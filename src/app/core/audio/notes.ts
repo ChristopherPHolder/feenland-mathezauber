@@ -65,6 +65,16 @@ const QUALITIES: Readonly<Record<string, readonly number[]>> = {
   add9: [0, 4, 7, 14],
   '9': [0, 4, 7, 10, 14],
   m9: [0, 3, 7, 10, 14],
+  maj9: [0, 4, 7, 11, 14],
+  '69': [0, 4, 7, 9, 14],
+  m11: [0, 3, 7, 10, 17],
+  '13': [0, 4, 10, 14, 21],
+  '7sus4': [0, 5, 7, 10],
+  '9sus4': [0, 5, 7, 10, 14],
+  '7b9': [0, 4, 7, 10, 13],
+  m7b5: [0, 3, 6, 10],
+  mmaj7: [0, 3, 7, 11],
+  madd9: [0, 3, 7, 14],
 };
 
 export interface Chord {
@@ -72,11 +82,15 @@ export interface Chord {
   readonly root: number;
   /** Intervals above the root. */
   readonly intervals: readonly number[];
+  /** Pitch class in the bass when it is not the root: `C/E`. */
+  readonly bass?: number;
 }
 
-/** `Am`, `G7`, `Fmaj7`, `Bb`, `F#dim`… Throws on an unknown symbol so a typo fails the specs. */
+/** `Am`, `G7`, `Fmaj7`, `C/E`, `F#dim`… Throws on an unknown symbol so a typo fails the specs. */
 export function parseChord(symbol: string): Chord {
-  const match = /^([A-G])([#b]?)(.*)$/.exec(symbol);
+  const [name, below] = symbol.split('/');
+  if (below) return { ...parseChord(name), bass: parseChord(below).root };
+  const match = /^([A-G])([#b]?)(.*)$/.exec(name);
   const intervals = match ? QUALITIES[match[3]] : undefined;
   if (!match || !intervals) throw new Error(`Unknown chord "${symbol}"`);
   const accidental = match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0;

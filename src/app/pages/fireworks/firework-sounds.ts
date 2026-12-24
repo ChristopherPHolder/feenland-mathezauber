@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { Buses } from '../../core/audio/audio-engine';
-import { applause, cheer } from '../../core/audio/stingers';
+import { applause } from '../../core/audio/stingers';
 import { SoundEffects, type SoundOut } from '../../shared/sound-effects';
 import { RISE } from './firework-frame';
 
@@ -103,7 +103,7 @@ export class FireworkSounds extends SoundEffects {
         synth.note('brass', out, t + 0.66, tonic + 12, 0.5, 0.7);
         synth.drum('crash', out, t + 0.66, 0.6);
         synth.drum('kick', out, t + 0.66, 0.8);
-        cheer(this.buses(s), t + 0.7, 4);
+        applause(this.buses(s), t + 0.7, 1.8);
         break;
       case 'finale':
         // The finale: timpani rolling up to a held brass chord.
@@ -136,7 +136,7 @@ export class FireworkSounds extends SoundEffects {
           synth.note('bell', out, t + i * 0.1, tonic + 19 + step, 0.3, 0.55, i / 4 - 0.5),
         );
         synth.drum('triangle', out, t + 0.4, 0.8);
-        cheer(this.buses(s), t + 0.4, 4);
+        applause(this.buses(s), t + 0.4, 1.8);
         break;
     }
   }

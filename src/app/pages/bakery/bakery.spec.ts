@@ -9,6 +9,7 @@ import { ProgressService } from '../../core/progress';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { GameMusic } from '../../shared/game-music';
 import { en as app } from '../../core/messages/en';
+import { BAKERY_MUSIC } from './bakery-music';
 import { Bakery } from './bakery';
 import { Fact, factText } from './bakery-levels';
 import { bakeryTranslations } from './bakery-messages';
@@ -367,10 +368,10 @@ describe('the fairy bakery', () => {
     const win = vi.spyOn(GameMusic.prototype, 'win');
     const fixture = setup('bakery-1');
     // The level card plays the tune calmly; the round plays it properly.
-    expect(play).toHaveBeenLastCalledWith('bakery', 0);
+    expect(play).toHaveBeenLastCalledWith(BAKERY_MUSIC, 0);
     const sounds = vi.spyOn(fixture.debugElement.injector.get(BakerySounds), 'play');
     start(fixture);
-    expect(play).toHaveBeenLastCalledWith('bakery', 1);
+    expect(play).toHaveBeenLastCalledWith(BAKERY_MUSIC, 1);
     for (let order = 0; order < 7; order++) {
       const [, a, b] = /(\d+) × (\d+)/.exec(
         el(fixture).querySelector('.question strong')!.textContent!,

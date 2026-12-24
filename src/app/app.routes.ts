@@ -45,6 +45,7 @@ import {
   StartRoute,
 } from './pages/start/start-route';
 import { accountRoutes } from './pages/account/account-routes';
+import { peopleRoutes } from './pages/admin/people-route';
 import { UsageRoute } from './pages/admin/usage-route';
 import { playerGuard } from './core/players/player-guard';
 import { LessonPage } from './pages/lesson/lesson-page';
@@ -116,8 +117,10 @@ const pages: Routes = [
   { path: 'start/device', component: ClassDeviceRoute },
   // The grown-up pages (issue #514): sign-up and sign-in, families and classrooms, kids.
   ...accountRoutes,
-  // The owner's private usage dashboard (issue #591); nothing links here.
+  // The owner's private admin pages: the usage dashboard (issue #591) and people.
+  { path: 'admin', pathMatch: 'full', redirectTo: 'admin/usage' },
   { path: 'admin/usage', component: UsageRoute },
+  ...peopleRoutes,
   { path: 'settings', component: SettingsRoute },
   { path: 'privacy', component: PrivacyRoute },
   // Progress brought over from the old address (issue #597); open before anyone plays.
