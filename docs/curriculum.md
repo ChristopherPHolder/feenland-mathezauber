@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 326 selectable levels across twenty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 358 selectable levels across twenty-seven games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -44,6 +44,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again             | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)  |
 | The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)    |
 | The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again         | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)     |
+| Dragon Meadows       | 4–7 dragons and the big order, plus up to 2 kinds again              | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)     |
 | Pack My Suitcase     | 4–5 lists, each one thing longer (up to 12 on the endless trip)      | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min             |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -383,6 +384,26 @@ The game about directions, plans and first programs (issue #645). The child lays
 The usual slips are counting the square the dragon starts on, forgetting that a turn does not move it, and mixing up left and right when it flies towards the child. `flightHint` knows them by trying them on the way that was laid, and says where to look, never which card is wrong. After a wrong house the hint does not point at the right one either.
 
 A letter that needed more than one try brings another one of its kind back before the express letter (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The rain (`POST_PACES`: 80, 50 or 32 s for a middling letter) only ends the bonus of 15 points. Each letter delivered brings a stamp for the album, five from each of the eight villagers.
+
+### Dragon Meadows: 14 levels (`pages/pasture/pasture-levels.ts`)
+
+| Topic                              | Levels, easiest first                                                                                                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laying grass (area)                | cover a plot and count · whole rows, also under a cloud · a rectangle of 6 to 20 tiles, and another one · round the pond, the rock and the tree                              |
+| Once all the way round (perimeter) | build the fence piece by piece · how many pieces are missing? · say it before the fence stands                                                                               |
+| Inside and around                  | the same tiles, another fence · the same fence, more or fewer tiles · which is bigger, which fence is longer?                                                                |
+| Big orders                         | meadows with a corner missing · a lawn with numbers instead of tiles, cut in two · the shortest (and once the longest) fence · tiles, fence and a wish at once (three stars) |
+
+The game about area and perimeter (issue #651). The child lays square tiles on a hillside and the fence goes round, so the space inside and the way around are two things to look at, one after the other and then together. A tile is moved with one or two taps and nothing starts over.
+
+`pasture-shapes.ts` holds the geometry: tiles, sides, parts, holes, the walk along a fence. `pasture-tasks.ts` makes the orders from a level's recipes and judges what was laid (`judge`); every shape that fits is right. Its spec solves thousands of generated rounds: every order can be built on its ground with the tiles in the cart, wrong numbers are wrong, and no order comes twice in a round.
+
+- **What counts as fence:** one piece on every side where the grass ends. Sides at the pond stay open, because the dragon drinks there, and no order with a pond says anything about fence. Shapes that are shown never have a hole.
+- **Running numbers** of tiles and fence stand under the order only in the riddles (levels 8, 9, 13 and 14), where trying a shape and seeing both numbers move is the point. In levels 1 to 7 and 10 to 12 the child counts.
+- **Wrong numbers are real slips:** tiles instead of fence, corners counted twice or left out, only two sides added, a row too few, the part of the fence that stands instead of the missing one. Each has its own rule as a hint (`Help`), which never names a number, a side or a tile.
+- An empty cart, bare earth that is left or grass still in the cart is "not finished yet" and no slip.
+
+An order that needed more than one try brings another of its kind back before the big order (`MAX_COMEBACKS` 2). A second chance won counts for the stars and is left out of the skill report. The evening sun (`PASTURE_PACES`: 60, 36 or 22 s for a middling order) only ends the bonus of 15 points. The meadow of the big order stays on the child's hillside, one plot per level, with the dragon that lives there; free building has no order, no points and no stars.
 
 ### Pack My Suitcase: 10 levels (`pages/suitcase/suitcase-levels.ts`)
 

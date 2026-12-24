@@ -22,10 +22,13 @@ import { project } from './pasture-layout';
 import { pastureStages } from './pasture-levels';
 import { pastureText, type PastureMessageKey } from './pasture-messages';
 import { nameOf } from './pasture-names';
-import { drawLand, drawMeadow } from './pasture-scene';
+import { drawFreePlot, drawLand, drawMeadow } from './pasture-scene';
 import { PastureScores } from './pasture-scores';
 import { homeFence } from './pasture-shapes';
 import { PastureSounds } from './pasture-sounds';
+
+/** How big a patch of a free plot is, in slots: as in the 3D hillside. */
+const FREE_TILE = 0.2;
 
 /**
  * The child's own hillside: the meadow it built last in every level, with the dragon that lives
@@ -184,7 +187,7 @@ export class PastureHill {
               ...at.slots[n],
               size: tileSize(home.meadow),
             })
-          : [],
+          : drawFreePlot(at, at.slots[n].x, at.slots[n].z, FREE_TILE),
       ),
     ];
   });

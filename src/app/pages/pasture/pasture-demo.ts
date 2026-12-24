@@ -54,6 +54,8 @@ export interface DemoStep {
 const SMALL: Grid = { cols: 4, rows: 3 };
 const WIDE: Grid = { cols: 5, rows: 3 };
 const LONG: Grid = { cols: 6, rows: 3 };
+// The numbers along the sides need a patch of ground round the lawn.
+const RIMMED: Grid = { cols: 5, rows: 4 };
 const PAIR: Grid = { cols: 9, rows: 3 };
 const ANY: Order = {
   tiles: null,
@@ -164,7 +166,10 @@ export const DEMO_TASKS: Readonly<Record<DemoKind, Task>> = {
     right: [13, 14, 15, 16, 17],
     what: 'tiles',
   },
-  signs: count('measure', [0, 1, 2, 4, 5, 6], ask('tiles', 6, 5, 6, 8, 10), { signs: true }),
+  signs: count('measure', [6, 7, 8, 11, 12, 13], ask('tiles', 6, 5, 6, 8, 10), {
+    grid: RIMMED,
+    signs: true,
+  }),
   best: lay(
     'best',
     SMALL,
@@ -288,8 +293,8 @@ export function demoSteps(kind: DemoKind): readonly DemoStep[] {
       ];
     case 'signs':
       return [
-        step('capAcross', 2200, { cell: 1 }),
-        step('capDown', 2200, { cell: 6 }),
+        step('capAcross', 2200, { cell: 7 }),
+        step('capDown', 2200, { cell: 13 }),
         step('capDown', 2000, { tool: 1 }),
         step('capDown', 2800, 'rest', { solved: true }),
       ];

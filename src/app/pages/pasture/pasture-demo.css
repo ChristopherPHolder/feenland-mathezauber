@@ -32,6 +32,11 @@ app-pasture-scene {
   width: 400px;
   height: 190px;
 }
+/* The film is a small picture: its running numbers are too, so the order stays on its rows. */
+app-pasture-order {
+  --now-least: 11px;
+  --now-pad: 4px;
+}
 .tools {
   position: absolute;
   inset: 190px 0 0;

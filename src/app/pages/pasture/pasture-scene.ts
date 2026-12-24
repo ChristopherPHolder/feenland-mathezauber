@@ -147,6 +147,27 @@ export function drawMeadow(
   return [...drawn, ...fence.flatMap((one) => one.drawn)];
 }
 
+/** A free plot on the hillside: four patches of bare earth, where a meadow is still to come. */
+export function drawFreePlot(at: Layout, x: number, z: number, size: number): readonly Drawn[] {
+  return [-1, 0].flatMap((col) =>
+    [-1, 0].map((row): Drawn => {
+      const [l, b] = [x + (col + 0.05) * size, z + (row + 0.05) * size];
+      const [r, f] = [l + size * 0.9, b + size * 0.9];
+      return {
+        d: path([
+          project(at, l, 0, b),
+          project(at, r, 0, b),
+          project(at, r, 0, f),
+          project(at, l, 0, f),
+        ]),
+        fill: PAINT.soil,
+        line: PAINT.soilDark,
+        width: Math.max(0.8, at.scale * size * 0.05),
+      };
+    }),
+  );
+}
+
 /** Sky, sun or moon, far hills and the slope. */
 export function drawLand(
   { width, height, crest, scale: s }: Layout,

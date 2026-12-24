@@ -89,11 +89,11 @@ app-pasture-icon,
   justify-self: center;
   min-width: 1.7em;
   margin-top: 4px;
-  padding: 1px 8px;
+  padding: 1px var(--now-pad, 8px);
   border-radius: var(--radius-pill);
   background: #f3e3c4;
   color: #5a3512;
-  font-size: max(15px, calc(var(--s) * 0.42));
+  font-size: max(var(--now-least, 15px), calc(var(--s) * 0.42));
   font-weight: 700;
   line-height: 1.25;
   text-align: center;
