@@ -71,6 +71,7 @@ import { GondolaScores } from './gondola-scores';
 import { GondolaSounds } from './gondola-sounds';
 import { GondolaCherry, GondolaSplit } from './gondola-split';
 import { saved } from '../../core/saved';
+import { GONDOLA_MUSIC } from './gondola-music';
 
 interface Round {
   readonly items: readonly GondolaItem[];
@@ -394,7 +395,7 @@ export class Gondola {
     effect(() => {
       if (this.started()) this.p.explore('tens');
       // The level picker: the mountain tune, calm.
-      else untracked(() => this.music.play('gondola', 0));
+      else untracked(() => this.music.play(GONDOLA_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -477,7 +478,7 @@ export class Gondola {
     this.newBest.set(false);
     this.newBuilding.set(null);
     this.started.set(true);
-    this.music.play('gondola', 1);
+    this.music.play(GONDOLA_MUSIC, 1);
     this.sounds.play('start');
     this.beginTurn();
   }

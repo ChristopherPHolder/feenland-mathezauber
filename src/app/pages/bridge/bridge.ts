@@ -79,6 +79,7 @@ import { BridgeRuler, RULER_CAP } from './bridge-ruler';
 import { BridgeScene } from './bridge-scene';
 import { BridgeScores } from './bridge-scores';
 import { BridgeSounds } from './bridge-sounds';
+import { BRIDGE_MUSIC } from './bridge-music';
 
 type RewardKind = 'fit' | 'first' | 'golden' | 'finale';
 
@@ -531,7 +532,7 @@ export class Bridge {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('bridge', 0);
+        if (level === 0) this.music.play(BRIDGE_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -584,7 +585,7 @@ export class Bridge {
     this.newBest.set(false);
     this.lanternAdded.set(false);
     this.started.set(true);
-    this.music.play('bridge', 1);
+    this.music.play(BRIDGE_MUSIC, 1);
     this.sounds.play('start');
     this.beginGap();
     this.armIdle();

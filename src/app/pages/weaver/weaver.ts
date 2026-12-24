@@ -79,6 +79,7 @@ import { WeaverScene } from './weaver-scene';
 import { WeaverScores } from './weaver-scores';
 import { WeaverSounds } from './weaver-sounds';
 import { WeaverStudio } from './weaver-studio';
+import { WEAVER_MUSIC } from './weaver-music';
 
 type RewardKind = 'done' | 'first' | 'stamp' | 'golden' | 'finale';
 
@@ -516,7 +517,7 @@ export class Weaver {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('weaver', 0);
+        if (level === 0) this.music.play(WEAVER_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -569,7 +570,7 @@ export class Weaver {
     this.blanketHung.set(false);
     this.place.set('level');
     this.started.set(true);
-    this.music.play('weaver', 1);
+    this.music.play(WEAVER_MUSIC, 1);
     this.sounds.play('start');
     this.beginTurn();
     this.armIdle();

@@ -372,6 +372,15 @@ ui-number-pad.is-guided {
 }
 
 /* Wide screens: the station on the left, the controls in a column beside it. */
+/* A small upright tablet: the mountain gives a little, so Gusti's trick is in view as well. */
+@media (orientation: portrait) and (min-width: 521px) and (max-height: 1000px) {
+  .play-area {
+    grid-template-rows: minmax(170px, 1fr) auto;
+  }
+  .board {
+    min-height: 170px;
+  }
+}
 @media (orientation: landscape) and (min-width: 640px) {
   .game.playing {
     height: calc(100dvh - var(--safe-y) - 32px);

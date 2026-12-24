@@ -97,6 +97,7 @@ import {
   type Villager,
   waySoFar,
 } from './post-village';
+import { POST_MUSIC } from './post-music';
 
 /** The child thinks, the dragon flies, the village makes something of a miss, the letter is there. */
 type Phase = 'lay' | 'fly' | 'miss' | 'home';
@@ -635,7 +636,7 @@ export class Post {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('post', 0);
+        if (level === 0) this.music.play(POST_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -676,7 +677,7 @@ export class Post {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('post', 1);
+    this.music.play(POST_MUSIC, 1);
     this.sounds.play('start');
     this.begin(900);
   }

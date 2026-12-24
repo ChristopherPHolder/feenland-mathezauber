@@ -30,11 +30,12 @@ const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.
  */
 function tink(s: SoundOut, at: number, midi: number, volume = 1, ring = 1) {
   const { synth, out } = s;
-  const f = midiToHz(midi);
+  // An octave below where the game asks: just as clear and never piercing.
+  const f = midiToHz(midi - 12);
   synth.partial(out, at, f, 0.08 * volume, 0.002, 0.35 * ring);
   synth.partial(out, at, f * 2.32, 0.03 * volume, 0.001, 0.16 * ring);
   synth.partial(out, at, f * 4.25, 0.014 * volume, 0.001, 0.07 * ring);
-  synth.hiss(out, at, 0.012, 7000, 0.025 * volume, 'highpass');
+  synth.hiss(out, at, 0.012, 4000, 0.025 * volume, 'bandpass');
 }
 
 /** Wind chimes: a run of glass up the pentatonic. */

@@ -56,6 +56,7 @@ import { PastureOrder } from './pasture-order';
 import { PastureScene } from './pasture-scene';
 import { PastureScores } from './pasture-scores';
 import { homeFence, rowOf, trimmed } from './pasture-shapes';
+import { PASTURE_MUSIC } from './pasture-music';
 import { PastureSounds } from './pasture-sounds';
 import {
   answerOf,
@@ -431,7 +432,7 @@ export class Pasture {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('pasture', 0);
+        if (level === 0) this.music.play(PASTURE_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -486,7 +487,7 @@ export class Pasture {
     this.banner.set(null);
     this.place.set('level');
     this.started.set(true);
-    this.music.play('pasture', 1);
+    this.music.play(PASTURE_MUSIC, 1);
     this.sounds.play('start');
     this.beginTurn();
     this.armIdle();

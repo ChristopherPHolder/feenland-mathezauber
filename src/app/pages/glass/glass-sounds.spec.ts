@@ -4,6 +4,7 @@ import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { GlassSounds, type GlassSound } from './glass-sounds';
+import { GLASS_MUSIC } from './glass-music';
 
 const KINDS: readonly GlassSound[] = [
   'start',
@@ -32,7 +33,7 @@ describe("the glass workshop's sounds", () => {
     vi.stubGlobal('AudioContext', audio.AudioContext);
     TestBed.configureTestingModule({ providers: [GameMusic, GlassSounds] });
     // The game's tune sets the key its sounds play in.
-    TestBed.inject(GameMusic).play('glass', 0);
+    TestBed.inject(GameMusic).play(GLASS_MUSIC, 0);
     TestBed.inject(GameMusic).stop(0);
   });
   afterEach(() => {

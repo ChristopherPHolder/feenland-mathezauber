@@ -4,6 +4,7 @@ import { fakeAudio, type FakeAudio } from '../../core/audio/fake-audio';
 import { PlaytestStore } from '../../core/playtest-store';
 import { GameMusic } from '../../shared/game-music';
 import { GondolaSounds, type GondolaSound } from './gondola-sounds';
+import { GONDOLA_MUSIC } from './gondola-music';
 
 const KINDS: readonly GondolaSound[] = [
   'start',
@@ -34,7 +35,7 @@ describe("the gondola's sounds", () => {
     vi.stubGlobal('AudioContext', audio.AudioContext);
     TestBed.configureTestingModule({ providers: [GameMusic, GondolaSounds] });
     // The game's tune sets the key its sounds play in.
-    TestBed.inject(GameMusic).play('gondola', 0);
+    TestBed.inject(GameMusic).play(GONDOLA_MUSIC, 0);
     TestBed.inject(GameMusic).stop(0);
   });
   afterEach(() => {

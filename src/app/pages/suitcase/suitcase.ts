@@ -84,6 +84,7 @@ import { thingName, thingPhrase } from './suitcase-names';
 import { type Thing } from './suitcase-things';
 import { ThingPicture } from './suitcase-thing-picture';
 import { SuitcaseVoice } from './suitcase-voice';
+import { SUITCASE_MUSIC } from './suitcase-music';
 
 /**
  * Where a turn stands. On some trips the dragon first takes a thing off the list (`home`). A new
@@ -449,7 +450,7 @@ export class Suitcase {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('suitcase', 0);
+        if (level === 0) this.music.play(SUITCASE_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -516,7 +517,7 @@ export class Suitcase {
     this.newLongest.set(false);
     this.stickerAdded.set(false);
     this.started.set(true);
-    this.music.play('suitcase', 1);
+    this.music.play(SUITCASE_MUSIC, 1);
     this.sounds.play('start');
     this.script.play([{ after: OPENING_PAUSE, run: () => this.addNext() }]);
   }

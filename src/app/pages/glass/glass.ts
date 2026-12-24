@@ -95,6 +95,7 @@ import { PieceIcon } from './piece-icon';
 import { TowerPicture } from './tower-picture';
 import { TowerSketch } from './tower-sketch';
 import { saved } from '../../core/saved';
+import { GLASS_MUSIC } from './glass-music';
 
 /** A piece drawn on its own on screen: where, how big, and its outline in a 40-unit cell. */
 interface Floating {
@@ -590,7 +591,7 @@ export class Glass {
     effect(() => {
       if (this.started()) this.p.explore('shapes');
       // The level picker: the workshop tune, calm.
-      else untracked(() => this.music.play('glass', 0));
+      else untracked(() => this.music.play(GLASS_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
@@ -636,7 +637,7 @@ export class Glass {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('glass', 1);
+    this.music.play(GLASS_MUSIC, 1);
     this.sounds.play('start');
     this.beginTask();
     this.armIdle();

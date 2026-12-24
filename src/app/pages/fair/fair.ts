@@ -90,6 +90,7 @@ import { bagSize, FAIR_PARTS, GUESTS, type Bag, type Guest } from './fair-things
 import { FairTryout } from './fair-tryout';
 import { FairWish } from './fair-wish';
 import { FairWords } from './fair-words';
+import { FAIR_MUSIC } from './fair-music';
 
 type RewardKind = 'done' | 'first' | 'ways' | 'finale';
 
@@ -508,7 +509,7 @@ export class Fair {
     effect(() => {
       const level = this.musicLevel();
       untracked(() => {
-        if (level === 0) this.music.play('fair', 0);
+        if (level === 0) this.music.play(FAIR_MUSIC, 0);
         else if (level !== null) this.music.intensity(level);
       });
     });
@@ -565,7 +566,7 @@ export class Fair {
     this.banner.set(null);
     this.place.set('level');
     this.started.set(true);
-    this.music.play('fair', 1);
+    this.music.play(FAIR_MUSIC, 1);
     this.sounds.play('start');
     this.beginTurn();
     this.armIdle();
