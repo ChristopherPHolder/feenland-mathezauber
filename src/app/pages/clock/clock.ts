@@ -95,6 +95,7 @@ import {
   tapHop,
 } from './clock-hops';
 import { saved } from '../../core/saved';
+import { CLOCK_MUSIC } from './clock-music';
 
 type Phase = 'play' | 'solved' | 'complete';
 
@@ -416,7 +417,7 @@ export class Clock {
     effect(() => {
       if (this.started()) this.p.explore('tens');
       // The level picker: the clock tower tune, calm.
-      else untracked(() => this.music.play('clock', 0));
+      else untracked(() => this.music.play(CLOCK_MUSIC, 0));
     });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
@@ -486,7 +487,7 @@ export class Clock {
     this.levelCompletion.reset();
     this.newBest.set(false);
     this.started.set(true);
-    this.music.play('clock', 1);
+    this.music.play(CLOCK_MUSIC, 1);
     this.sounds.play('start');
     this.beginTurn();
   }

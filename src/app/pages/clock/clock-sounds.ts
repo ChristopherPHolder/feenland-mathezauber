@@ -45,12 +45,11 @@ function towerBell(s: SoundOut, at: number, midi: number, volume = 1) {
   synth.hiss(out, at, 0.08, 3200, 0.05 * volume, 'bandpass', 1.2);
 }
 
-/** The escapement: a sharp click with a hint of brass ringing in the works. */
+/** The escapement: a small wooden click with a hint of brass in the works. */
 function escapement(s: SoundOut, at: number, high: boolean, volume = 1) {
   const { synth, out } = s;
-  synth.hiss(out, at, 0.03, high ? 2800 : 1500, 0.22 * volume, 'bandpass', 9);
-  synth.partial(out, at, high ? 2350 : 1180, 0.05 * volume, 0.001, 0.04);
-  synth.partial(out, at, high ? 4100 : 2900, 0.015 * volume, 0.001, 0.08);
+  synth.hiss(out, at, 0.03, high ? 1900 : 1200, 0.2 * volume, 'bandpass', 5);
+  synth.partial(out, at, high ? 1180 : 790, 0.05 * volume, 0.001, 0.04);
 }
 
 /** A cuckoo popping out: the little door, then "cuck-oo" a third apart. */
@@ -87,14 +86,13 @@ const VOICES: Record<ClockSound, Voice> = {
     );
     if (streak >= 2) synth.drum('triangle', out, at + 0.3, Math.min(1, 0.3 + streak * 0.1));
   },
-  // A new friend flies up: fluttering wings, a rising whistle and twinkles.
+  // A new friend flies up: fluttering wings and twinkles.
   flutter: (s, at, key) => {
     const { synth, out } = s;
     for (let n = 0; n < 9; n++)
       synth.hiss(out, at + n * 0.045, 0.03, 1100 + n * 90, 0.08, 'bandpass', 1.6);
-    synth.slide(out, at + 0.05, 0.4, 900, 1900, 0.03, 'sine', 30);
     for (let n = 0; n < 4; n++)
-      synth.note('celesta', out, at + 0.35 + n * 0.07, key + 24 + degree(n * 2), 0.2, 0.5);
+      synth.note('celesta', out, at + 0.35 + n * 0.07, key + 12 + degree(n * 2), 0.2, 0.5);
   },
   // Not that time: a soft sproing of a clock spring and a music-box "hmm". Never harsh.
   slip: (s, at, key) => {
