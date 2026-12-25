@@ -16,6 +16,7 @@ function draw(play: PlayId, numbers: StoryNumbers, at: 'ask' | 'end', asked = '?
     asked,
     curtain: false,
     patience: null,
+    timed: false,
     restless: false,
     golden: false,
     finale: false,

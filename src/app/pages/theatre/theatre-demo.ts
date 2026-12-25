@@ -244,6 +244,7 @@ export class TheatreDemo {
       asked: '?',
       curtain: step.curtain,
       patience: null,
+      timed: false,
       restless: false,
       golden: false,
       finale: false,

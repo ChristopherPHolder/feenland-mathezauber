@@ -21,6 +21,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { factKey, isChartFact } from '../../core/facts/fact-key';
 import { FactMemory } from '../../core/facts/fact-memory';
@@ -146,6 +147,7 @@ const PLAN_NAMES: Readonly<Record<Happening, TheatreMessageKey>> = {
     TheatreScene,
     TheatreStrips,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, TheatreSounds],
   templateUrl: './theatre.html',
@@ -199,6 +201,7 @@ export class Theatre {
   protected readonly secondsLeft = this.patience.secondsLeft;
   protected readonly patienceTotal = this.patience.total;
   protected readonly patienceShare = this.patience.share;
+  protected readonly inTime = computed(() => this.round().tags.includes('inTimeBonus'));
   protected readonly banner = signal<TheatreMessageKey | null>(null);
   protected readonly newBest = signal(false);
   protected readonly newPoster = signal<'new' | 'gold' | null>(null);
@@ -252,6 +255,7 @@ export class Theatre {
       curtain: this.curtain() || round.complete,
       patience:
         this.timed() && this.patienceTotal() > 0 && !this.ended() ? this.patienceShare() : null,
+      timed: this.timed(),
       restless: round.restless && !this.ended(),
       golden: this.golden(),
       finale: this.finale(),
@@ -810,6 +814,7 @@ export class Theatre {
       asked: '?',
       curtain: false,
       patience: null,
+      timed: false,
       restless: false,
       golden: false,
       finale: false,

@@ -23,6 +23,15 @@
   .controls {
     flex: none;
   }
+  /* The audience shows it on the stage: the line does not push the stage smaller. */
+  .status.murmur {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 @media (orientation: portrait) and (min-width: 600px) {
   .board-wrap {
