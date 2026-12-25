@@ -518,6 +518,17 @@ import { Component, input } from '@angular/core';
         <circle cx="49" cy="54" r="1.8" class="gold" stroke-width="1" />
       </svg>
     }
+    @case ('flying-carpets') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M8 52q4-9 13-6 5-8 14-3 9-6 14 3 9 0 8 8H10z" fill="#fff" />
+        <path d="M5 30q13-11 27-3t27-3v13q-13 11-27 3T5 43z" fill="#e8623f" />
+        <path d="M5 33q13-11 27-3t27-3v7q-13 11-27 3T5 40z" fill="#ffc04a" stroke="none" />
+        <path d="M14 27v13M23 25v12M32 27v13M41 30v13M50 28v13" />
+        <path d="M27 24V14q5-6 10 0v12z" fill="#ffe9a8" />
+        <path d="M25 14q7-9 14 0z" fill="#7a5bb5" />
+        <path d="M32 17q3 3 0 6-3-3 0-6z" fill="#ff8a2e" stroke="none" />
+      </svg>
+    }
     @case ('penguin-ferry') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M4 46q7-6 14 0t14 0 14 0 14 0v12H4z" fill="#4fa9dc" />

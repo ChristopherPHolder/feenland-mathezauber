@@ -1,0 +1,241 @@
+:host {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+button {
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 20px var(--font-sans);
+  box-shadow:
+    inset 0 0 0 2px #d9bfe6,
+    0 4px 0 #b593c9;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active:not([disabled]) {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 2px #d9bfe6;
+}
+button[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The two pieces wear the same colours here, on the answer cards and on the frame. */
+.half {
+  padding: 4px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.half.first {
+  background: #ffe39a;
+  box-shadow: inset 0 0 0 2px #c98a16;
+}
+.half.second {
+  background: #cfe6ff;
+  box-shadow: inset 0 0 0 2px #3f7fc4;
+}
+
+.folding {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 10px;
+}
+.nudge {
+  min-height: 56px;
+}
+.halves {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: clamp(18px, 5.4vw, 26px);
+  font-weight: 700;
+}
+.fold {
+  grid-column: 1 / -1;
+  min-height: 60px;
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 23px;
+  box-shadow: 0 4px 0 #7d0e3b;
+}
+.fold:active:not([disabled]) {
+  box-shadow: none;
+}
+
+.pairs {
+  display: grid;
+  gap: 9px;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 6px;
+  font-size: 23px;
+}
+.chunks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.chunk {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 84px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.chunk strong {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+/* What the typed number stands for, and the number itself. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.typed {
+  min-width: 2.6em;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px #b593c9;
+  line-height: 42px;
+  text-align: center;
+}
+.typed.empty {
+  color: var(--muted);
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  :host {
+    gap: 8px;
+  }
+  .line {
+    font-size: 23px;
+  }
+  .typed {
+    line-height: 36px;
+  }
+  .pair {
+    min-height: 52px;
+    font-size: 21px;
+  }
+}
+@media (max-width: 520px) and (max-height: 740px) and (orientation: portrait) {
+  .fold {
+    min-height: 52px;
+  }
+  .nudge {
+    min-height: 48px;
+  }
+  .pair {
+    min-height: 48px;
+  }
+  .chunk {
+    min-height: 68px;
+  }
+  .typed {
+    line-height: 32px;
+  }
+}
+/* A tablet on its side: the desk is one low row, the line stands beside the pad. */
+@media (orientation: landscape) and (min-height: 521px) {
+  :host([data-ask]):has(ui-number-pad) {
+    grid-template-columns: minmax(170px, auto) minmax(280px, 1fr);
+    align-items: center;
+    gap: 18px;
+  }
+  .line {
+    flex-wrap: wrap;
+  }
+}
+/* A phone on its side: everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :host {
+    gap: 6px;
+  }
+  .folding {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 6px;
+  }
+  .nudge {
+    min-height: 46px;
+  }
+  .halves {
+    flex-wrap: wrap;
+    gap: 2px 5px;
+    font-size: 17px;
+  }
+  .half {
+    padding: 2px 8px;
+  }
+  .fold {
+    min-height: 48px;
+    font-size: 19px;
+  }
+  .pairs {
+    gap: 7px;
+  }
+  .pair {
+    gap: 5px;
+    min-height: 46px;
+    font-size: 17px;
+  }
+  .chunks {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 6px;
+  }
+  .chunk {
+    min-height: 56px;
+    font-size: 13px;
+  }
+  .chunk strong {
+    font-size: 22px;
+  }
+  .line {
+    gap: 6px;
+    font-size: 19px;
+  }
+  .typed {
+    line-height: 28px;
+  }
+}

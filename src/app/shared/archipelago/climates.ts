@@ -369,6 +369,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#2a78bd',
     plants: ['igloo', 'snowPine', 'iceBlocks', 'buoy', 'snowPine'],
   },
+  /** A cushion of evening clouds, with the sunset under it. */
+  'flying-carpets': {
+    grass: '#fbe3ea',
+    lip: '#ffffff',
+    earth: '#c89ad0',
+    sand: '#fff3ea',
+    path: '#f3c9a8',
+    shallow: '#ffd9c4',
+    deep: '#8a6fc4',
+    plants: ['cloud', 'yarn', 'cloud', 'paperLantern', 'yarn'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

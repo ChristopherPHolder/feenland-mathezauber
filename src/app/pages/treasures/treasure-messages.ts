@@ -95,6 +95,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'riddle-express': 'Your railway line',
     'lantern-lake': 'Lights you have won',
     'penguin-ferry': 'Your passengers',
+    'flying-carpets': 'Your carpets',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -128,6 +129,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'riddle-express': 'Deine Bahnstrecke',
     'lantern-lake': 'Deine gewonnenen Lichter',
     'penguin-ferry': 'Deine Fahrgäste',
+    'flying-carpets': 'Deine Teppiche',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -161,6 +163,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'riddle-express': 'Tu línea de tren',
     'lantern-lake': 'Las luces que has ganado',
     'penguin-ferry': 'Tus pasajeros',
+    'flying-carpets': 'Tus alfombras',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -194,6 +197,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'riddle-express': 'Ta ligne de train',
     'lantern-lake': 'Les lumières gagnées',
     'penguin-ferry': 'Tes passagers',
+    'flying-carpets': 'Tes tapis',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };
