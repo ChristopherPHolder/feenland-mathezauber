@@ -272,6 +272,40 @@ let nextChooser = 0;
         white-space: nowrap;
       }
     }
+    /* Hardly any room, beside the film on the smallest phones: two by two, or words break up. */
+    @container (max-width: 215px) {
+      .ui-pace-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: row;
+        gap: 4px;
+      }
+      .ui-pace-card {
+        min-height: 44px;
+        padding: 3px;
+        gap: 0;
+      }
+      .ui-pace-icon {
+        height: 18px;
+      }
+    }
+    @media (max-height: 360px) and (orientation: landscape) {
+      .ui-pace-heading {
+        margin-bottom: 2px;
+        font-size: 15px;
+      }
+    }
+    /* There the start button counts more than the line that explains the choice. */
+    @media (max-height: 360px) and (max-width: 600px) and (orientation: landscape) {
+      .ui-pace-help {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
   `,
 })
 export class PaceChooser<T extends string = string> {

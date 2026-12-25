@@ -136,6 +136,21 @@ import { Component, ViewEncapsulation, input } from '@angular/core';
         height: 15px;
       }
     }
+    /*
+     * A small phone on its side, in a browser with its bars: up to 16 levels stay on one line, or
+     * the start button slips below the edge.
+     */
+    @media (max-height: 360px) and (orientation: landscape) {
+      .ui-level-lines {
+        margin: -2px;
+      }
+      .ui-level {
+        --ui-level-size: 32px;
+        --ui-level-gap: 4px;
+        margin: calc(var(--ui-level-gap) / 2);
+        font-size: 15px;
+      }
+    }
   `,
 })
 export class LevelRow {
