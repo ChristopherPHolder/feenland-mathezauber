@@ -36,6 +36,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { FairAnswers } from './fair-answers';
 import { balloonArt, LAMP_ART, PARK_ART } from './fair-art';
 import { FairArt } from './fair-art-view';
@@ -79,7 +80,6 @@ import {
   mostDraws,
   newsOf,
   parseFairPace,
-  POINTS,
   roundStars,
   sameCombo,
   withComeback,
@@ -188,6 +188,8 @@ const HURRY_SECONDS = 5;
   },
 })
 export class Fair {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(FairSounds);
@@ -237,7 +239,6 @@ export class Fair {
   protected readonly secondsLeft = this.lantern.secondsLeft;
   protected readonly lanternTotal = this.lantern.total;
   protected readonly lanternShare = this.lantern.share;
-  protected readonly prize = `+${POINTS.spark}`;
   /** The time track over the stall: until the guest is served, and until the bonus is paid. */
   protected readonly track = computed<TimeTrackState | null>(() => {
     const { gone, solved, complete } = this.round();
@@ -568,6 +569,7 @@ export class Fair {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.nextAfterCoach = false;
     this.lantern.stop();
@@ -725,7 +727,7 @@ export class Fair {
     this.banner.set(null);
     const finale = this.finale();
     const ordered = task.kind === 'ways' && inOrder(round.found);
-    const gain = fairPoints({ firstTry, inTime, ordered, finale });
+    const gain = fairPoints({ firstTry, inTime, ordered, finale }) + this.chain.add(inTime);
     const tags: FairMessageKey[] = [];
     if (firstTry) tags.push(this.comeback() ? 'comebackTag' : 'firstTryTag');
     if (ordered) tags.push('orderTag');

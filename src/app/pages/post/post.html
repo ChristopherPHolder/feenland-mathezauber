@@ -244,7 +244,8 @@
           @if (timed() && skyTotal() && (!ended() || !round().rain)) {
             <ui-time-track
               figure="cloud"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="skyShare()"
               [state]="ended() ? 'won' : round().rain ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().rain ? 0 : secondsLeft() })"

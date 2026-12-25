@@ -37,6 +37,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { MineColumn } from './mine-column';
 import { filmFor, MineDemo } from './mine-demo';
 import { MineFrame, MineHelp, MinePhase, NO_HELP } from './mine-frame';
@@ -214,6 +215,8 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
   },
 })
 export class Mine {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(MineSounds);
@@ -553,6 +556,7 @@ export class Mine {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
@@ -972,7 +976,9 @@ export class Mine {
     this.guided.set(this.guidedOrders.add() < GUIDED_ORDERS);
     const firstTry = round.slips === 0;
     const lantern = round.lantern === 'lit';
-    const gain = orderPoints({ firstTry, lantern, lode: round.lode, royal: order.royal });
+    const gain =
+      orderPoints({ firstTry, lantern, lode: round.lode, royal: order.royal }) +
+      this.chain.add(lantern);
     const streak = firstTry ? round.streak + 1 : 0;
     const lodeStarts = !round.lode && streak >= LODE_STREAK;
     const badges = (

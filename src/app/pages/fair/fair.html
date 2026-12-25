@@ -298,7 +298,8 @@
           @if (track(); as state) {
             <ui-time-track
               figure="candle"
-              [prize]="prize"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="lanternShare()"
               [state]="state"
               [secondsText]="t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })"

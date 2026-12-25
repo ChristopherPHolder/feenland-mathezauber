@@ -78,6 +78,7 @@ import {
 } from './post-rounds';
 import { ALL_STAMPS, PostScores, SERIES, type Stamp } from './post-scores';
 import { Sequence } from '../../shared/sequence';
+import { TimeChain } from '../../shared/time-chain';
 import { PostSounds } from './post-sounds';
 import { PostStamp } from './post-stamp';
 import { PostStrip } from './post-strip';
@@ -208,6 +209,8 @@ const WAYS = ['way0', 'way1', 'way2', 'way3'] as const;
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Post {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(PostSounds);
@@ -673,6 +676,7 @@ export class Post {
   // ---- The round ------------------------------------------------------------------------------------
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.clouds.clear();
     this.clouds.release('flight');
@@ -1003,7 +1007,8 @@ export class Post {
     this.clouds.stop();
     const tailwind = round.streak >= TAILWIND_STREAK && firstTry;
     const express = this.express();
-    const gain = letterPoints({ firstTry, inTime, shortest, tailwind, express });
+    const gain =
+      letterPoints({ firstTry, inTime, shortest, tailwind, express }) + this.chain.add(inTime);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: PostMessageKey[] = [];
     if (firstTry && this.comeback()) tags.push('comebackTag');

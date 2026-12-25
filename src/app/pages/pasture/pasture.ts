@@ -37,6 +37,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { PastureAnswers } from './pasture-answers';
 import { PastureDemo } from './pasture-demo';
 import { castFor, dwellerOf } from './pasture-dragons';
@@ -167,6 +168,8 @@ const HURRY_SECONDS = 5;
   },
 })
 export class Pasture {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(PastureSounds);
@@ -479,6 +482,7 @@ export class Pasture {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.nextAfterCoach = false;
     this.sun.stop();
@@ -597,7 +601,7 @@ export class Pasture {
     this.sun.release('miss');
     this.banner.set(null);
     const finale = this.finale();
-    const gain = pasturePoints({ firstTry, inTime, finale });
+    const gain = pasturePoints({ firstTry, inTime, finale }) + this.chain.add(inTime);
     const tags: PastureMessageKey[] = [];
     if (firstTry) tags.push(this.comeback() ? 'comebackTag' : 'firstTryTag');
     if (inTime) tags.push('sparkTag');

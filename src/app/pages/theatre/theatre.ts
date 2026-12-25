@@ -38,6 +38,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { whenSceneShows } from '../../shared/three/scene-loading';
+import { TimeChain } from '../../shared/time-chain';
 import { TheatreDemo } from './theatre-demo';
 import { CURTAIN_SECONDS, TheatreFrame } from './theatre-frame';
 import { GUIDE_KEY, GUIDED_STORIES, IDLE_GUIDE } from './theatre-guide';
@@ -160,6 +161,8 @@ const PLAN_NAMES: Readonly<Record<Happening, TheatreMessageKey>> = {
   host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Theatre {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly facts = inject(FactMemory);
@@ -485,6 +488,7 @@ export class Theatre {
   // ---- The show -------------------------------------------------------------------------------
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.patience.stop();
     this.patience.release('act');
@@ -684,7 +688,7 @@ export class Theatre {
     this.patience.stop();
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const finale = this.finale();
-    const gain = storyPoints({ firstTry, inTime, golden, finale });
+    const gain = storyPoints({ firstTry, inTime, golden, finale }) + this.chain.add(inTime);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: TheatreMessageKey[] = [];
     if (firstTry && this.comeback()) tags.push('comebackTag');

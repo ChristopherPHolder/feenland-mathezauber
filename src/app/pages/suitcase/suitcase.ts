@@ -37,6 +37,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { SuitcaseDemo } from './suitcase-demo';
 import {
   CLOSE_SECONDS,
@@ -177,6 +178,8 @@ const seconds = (value: number) => value * 1000;
   styleUrls: ['./suitcase.css', './suitcase-play.css', './suitcase-motion.css'],
 })
 export class Suitcase {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hero = inject(Hero);
@@ -523,6 +526,7 @@ export class Suitcase {
   // ---- A trip, turn by turn -------------------------------------------------------------------
 
   protected play() {
+    this.chain.reset();
     this.script.stop();
     this.balloon.clear();
     this.round.set(this.fresh());
@@ -703,13 +707,14 @@ export class Suitcase {
     const lastTurn =
       round.target >= this.stage().to ||
       (!!this.stage().endless && turns.filter((one) => !one).length >= TICKETS);
-    const gain = turnPoints({
-      length: round.list.length,
-      byHeart,
-      inTime,
-      golden,
-      finale: lastTurn,
-    });
+    const gain =
+      turnPoints({
+        length: round.list.length,
+        byHeart,
+        inTime,
+        golden,
+        finale: lastTurn,
+      }) + this.chain.add(inTime);
     const streak = byHeart ? round.streak + 1 : 0;
     const tags: string[] = [];
     if (byHeart) tags.push(this.t('listTag', { n: round.list.length }));

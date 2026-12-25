@@ -252,7 +252,8 @@
         ) {
           <ui-time-track
             figure="snow"
-            [prize]="'+' + i.format(cocoaPoints)"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="1 - cloud()"
             [state]="
               round().phase === 'solved' ? 'won' : round().cocoa === 'cold' ? 'over' : 'running'

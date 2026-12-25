@@ -345,7 +345,8 @@
         @if (started() && timed()) {
           <ui-time-track
             figure="moon"
-            [prize]="sunPrize"
+            [prize]="chain.prize(5)"
+            [chain]="chain.lit()"
             [share]="1 - sunset()"
             [state]="sunState()"
             [secondsText]="t('secondsLeft', { n: sunSeconds() })"

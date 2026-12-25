@@ -36,6 +36,7 @@ import {
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { dragonById } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { BakeryCard } from './bakery-card';
@@ -197,6 +198,8 @@ const NO_COUNTERS: Counters = {
   },
 })
 export class Bakery {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly hatchery = inject(HatcheryStore);
@@ -635,6 +638,7 @@ export class Bakery {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.oven.stop();
     this.round.set(this.fresh());
@@ -921,7 +925,8 @@ export class Bakery {
     const perfect = this.timed() && this.ovenTotal() > 0 && !round.crispy;
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const cake = this.cake();
-    const gain = bakePoints({ firstTry, trick, memory, perfect, golden, cake });
+    const gain =
+      bakePoints({ firstTry, trick, memory, perfect, golden, cake }) + this.chain.add(perfect);
     const streak = firstTry ? round.streak + 1 : 0;
     const squares = this.scores.bake(shown, trick || memory);
     let orders = round.orders;

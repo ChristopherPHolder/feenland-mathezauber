@@ -305,7 +305,8 @@
           @if (timed() && windTotal() && (!round().solved || !round().gone)) {
             <ui-time-track
               figure="wind"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="windShare()"
               [state]="round().solved ? 'won' : round().gone ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })"
