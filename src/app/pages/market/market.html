@@ -332,14 +332,14 @@
         }
       </ui-play-bar>
     }
-    <div class="play-area">
+    <div class="play-area stage-area">
       <section
-        class="board"
+        class="board stage-box"
         [class.big]="big()"
         [class.timed]="timed() && started()"
         [attr.aria-label]="t('boardLabel')"
       >
-        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-market-shop [frame]="frame()" />
         </app-three-stage>
         @if (started() && timed()) {
@@ -369,7 +369,7 @@
           />
         }
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="question" #questionHeading tabindex="-1">
           @if (freeTrip()) {
             <p class="counter-step">

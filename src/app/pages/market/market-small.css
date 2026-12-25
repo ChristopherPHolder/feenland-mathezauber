@@ -47,3 +47,28 @@
     display: none;
   }
 }
+/* The shortest phone of all: "Enough" and "Not enough" stay on the screen together, and a list
+   keeps its prices clear of the read-aloud button. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .controls:has(> .judge) > .purse > .purse-tag:not(:has(strong)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .judge {
+    gap: 4px;
+  }
+  .judge-button {
+    min-height: 46px;
+  }
+  .list {
+    padding-right: 34px;
+  }
+  .list li {
+    gap: 4px;
+    padding: 0 4px;
+  }
+}

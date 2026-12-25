@@ -222,15 +222,15 @@
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area">
+    <div class="play-area stage-area">
       <section
-        class="board"
+        class="board stage-box"
         [class.timed]="timed()"
         [class.is-finale]="finale()"
         [class.is-golden]="round().golden"
         [attr.aria-label]="t('boardLabel')"
       >
-        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-garden-scene [frame]="frame()" />
         </app-three-stage>
         <app-garden-stones
@@ -284,7 +284,7 @@
           />
         }
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div
           class="ask-card"
           [class.is-finale]="finale()"

@@ -99,3 +99,13 @@
     background: var(--cream);
   }
 }
+/* Sideways the play area is no box of its own, so the dial and the controls keep clear of the
+   screen's edges themselves. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game.on-stage > .play-area > .board {
+    margin-left: 8px;
+  }
+  .game.on-stage > .play-area > .controls {
+    margin: 0 8px 8px 0;
+  }
+}

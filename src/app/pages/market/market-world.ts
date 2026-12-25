@@ -58,6 +58,7 @@ import {
   CUSTOMER_LOOKS,
 } from './market-models';
 import { Denomination, isNote } from './market-money';
+import { buildStoreroom } from './market-storeroom';
 
 /** The counter's top surface. */
 const TOP = 1.07;
@@ -379,7 +380,7 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     rug.rotation.x = -Math.PI / 2;
     rug.position.set(0.6, 0.01, 2.3);
     rug.scale.set(1.5, 1, 1);
-    this.scene.add(wall, floor, rug);
+    this.scene.add(wall, floor, rug, buildStoreroom(kit, bark));
 
     // The round window with its sky, top left on the wall.
     const skyCanvas = document.createElement('canvas');
@@ -465,10 +466,11 @@ export class MarketWorld extends Stage implements StateWorld<MarketFrame> {
     this.scene.add(this.heroShelf);
 
     // A string of fairy lights along the top and two hanging lanterns.
-    const bulbs = 26;
+    const bulbs = 40;
     this.lights = new InstancedMesh(kit.smallBall, new MeshBasicMaterial(), bulbs);
     for (let index = 0; index < bulbs; index++) {
-      const t = index / (bulbs - 1);
+      // On past the shop's edge, for a wide screen.
+      const t = index / 25;
       const x = -3.4 + t * 7;
       const y = 3.95 - Math.sin(t * Math.PI) * 0.45 + Math.sin(t * Math.PI * 4) * 0.08;
       this.matrix

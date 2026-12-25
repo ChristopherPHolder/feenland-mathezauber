@@ -108,7 +108,7 @@ export class TreasureCave extends Group {
       rocks.setColorAt(index, tint.setHSL(0.72 + random() * 0.05, 0.2, 0.13 + random() * 0.07));
     });
     rocks.receiveShadow = true;
-    this.add(rocks);
+    this.add(rocks, this.farRocks(rockGeometry));
 
     // Stalagmites rising between the rocks.
     const spikes = new InstancedMesh(
@@ -272,6 +272,38 @@ export class TreasureCave extends Group {
       torch.glow.material.opacity = Math.max(0.08, 0.45 * fire + (f - fire) * 1.2);
       torch.light.intensity = torch.power * f;
     }
+  }
+
+  /** The cave goes on: higher rocks further out, for a screen that looks past the walls. */
+  private farRocks(geometry: BufferGeometry): InstancedMesh {
+    const random = seeded(19);
+    const dummy = new Object3D();
+    const tint = new Color();
+    const rows = 4;
+    const inRow = 26;
+    const rocks = new InstancedMesh(
+      geometry,
+      new MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, flatShading: true }),
+      rows * inRow,
+    );
+    for (let index = 0; index < rows * inRow; index++) {
+      const row = index % rows;
+      const angle = Math.PI * (0.28 + (1.44 * (index + random() * 0.6)) / (rows * inRow));
+      const radius = 11.2 + row * 1.5;
+      const size = 1.7 + random() * 1.1;
+      dummy.position.set(
+        Math.sin(angle) * radius,
+        FLOOR_Y + 0.4 + row * 1.9,
+        Math.cos(angle) * radius,
+      );
+      dummy.rotation.set(random() * 3, random() * 6, random() * 3);
+      dummy.scale.set(size, size * (0.9 + random() * 0.5), size);
+      dummy.updateMatrix();
+      rocks.setMatrixAt(index, dummy.matrix);
+      rocks.setColorAt(index, tint.setHSL(0.72 + random() * 0.05, 0.22, 0.09 + random() * 0.05));
+    }
+    rocks.frustumCulled = false;
+    return rocks;
   }
 }
 

@@ -55,6 +55,8 @@ import {
 } from './lock-motion';
 import { buildPip, PipModel } from '../../shared/three/pip';
 
+/** Where the cave goes on past the light. */
+const CAVE_DARK = '#1a1230';
 const RING = 3.2;
 /** Where the chest stands, a little toward the camera so the back tiles show. */
 const CHEST_Z = 0.35;
@@ -249,8 +251,8 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private readonly chestPose: ChestPose = { rock: 0, stretch: 1, lift: 0, popped: false };
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
-    super(canvas, host, { shadows: true, fov: 36, shadowSoftness: 3 });
-    this.scene.fog = new Fog('#1a1230', 18, 36);
+    super(canvas, host, { shadows: true, fov: 36, shadowSoftness: 3, background: CAVE_DARK });
+    this.scene.fog = new Fog(CAVE_DARK, 18, 36);
     // Cave light: a cool dim ambience, a warm beam from a crack overhead and two torches.
     this.fill.color.set('#8d7fd0');
     this.fill.intensity = 1.05;
