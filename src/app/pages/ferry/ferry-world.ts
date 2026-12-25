@@ -28,6 +28,7 @@ import {
   boardSeconds,
   SAIL,
   type FerryFrame,
+  type Harbour,
   HOP,
   hopAt,
   MISS_SECONDS,
@@ -51,16 +52,13 @@ import {
   DECK,
   Flock,
   makeCrab,
-  makeDrift,
   makeFerry,
-  makeFir,
-  makeIce,
-  makeIgloo,
   makePassenger,
   sandGeometry,
   seaTexture,
 } from './ferry-models';
 import { scarfOf } from './ferry-penguin';
+import { type Afloat, halfOf, Scenery } from './ferry-scenery';
 
 /** The most penguins in one crowd. */
 const MOST = 100;
@@ -68,7 +66,7 @@ const MOST = 100;
 const AROUND = 3.6;
 /** The sea lies this far below the ice. */
 const SEA = -0.16;
-const LAMPS = 24;
+const LAMPS = 48;
 /** How far the water falls until it is out, and how deep the sand lies (it is a little hilly). */
 const EBB = 0.5;
 const SAND = -0.46;
@@ -116,9 +114,9 @@ interface Bird {
  */
 export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
   private readonly kit = new Kit();
-  private readonly fx = new ParticleSystem({ capacity: 420, pinned: LAMPS });
+  private readonly fx = new ParticleSystem({ capacity: 460, pinned: LAMPS });
   private readonly flock = new Flock(this.kit, MOST, scarfOf);
-  private readonly land = new Group();
+  private readonly scenery = new Scenery(this.kit);
   private readonly fleet = new Group();
   private readonly sky = new HemisphereLight('#ffffff', '#a9d7ee', 1.15);
   private readonly seaMaterial = new MeshStandardMaterial({ map: seaTexture(), roughness: 0.55 });
@@ -154,8 +152,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
   private readonly noon = new Color('#fff4dc');
   private readonly moon = new Color('#a9b8f5');
   private readonly seaDay = new Color('#ffffff');
-  private readonly seaNight = new Color('#6f86c9');
-  private readonly doors: Vector3[] = [];
+  private readonly seaNight = new Color('#93a6dc');
   private boats: Boat[] = [];
   private berths: Boat[] = [];
   private special?: Mesh;
@@ -199,7 +196,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
       this.flats,
       this.sand,
       this.sea,
-      this.land,
+      this.scenery,
       this.fleet,
       this.fx,
       ...this.crabs,
@@ -253,7 +250,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
       },
       { pitch: PITCH, distance: DISTANCE },
     );
-    this.build(at);
+    this.build(at, frame.harbour, settled);
     this.fleet.clear();
     this.boats = frame.convoy.map((ferry, n) => {
       const lane = this.spot(at.lanes[n]!);
@@ -398,70 +395,13 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
 
   // ---- The land -------------------------------------------------------------------------------------
 
-  private build(at: Layout) {
-    const { kit, land } = this;
-    for (const child of [...land.children])
-      if (child instanceof SolidMesh && Array.isArray(child.material)) {
-        child.geometry.dispose();
-        for (const material of child.material as MeshStandardMaterial[]) material.dispose();
-      }
-    land.clear();
-    this.doors.length = 0;
+  private build(at: Layout, harbour: Harbour, settled: boolean) {
+    const { width, height } = at;
+    this.scenery.build(at, harbour, settled);
     const point = (x: number, y: number): Vector3 => {
       const spot = ground(at, { x, y } satisfies Point);
       return new Vector3(spot.x, 0, spot.z);
     };
-    const { width, height, quay, wide, shore } = at;
-    const unit = Math.min(width, height) / 100;
-    const wavy = (n: number) => (Math.sin(n * 1.9) + Math.sin(n * 3.1 + 1)) * unit * 0.9;
-    // The quay: snow, with an edge that is a little uneven.
-    const rim: Vector3[] = [];
-    if (wide) {
-      const step = (height - quay.y + 24 * unit) / 14;
-      const top = quay.y - 10 * unit;
-      for (let n = 0; n <= 26; n++) rim.push(point(quay.width + wavy(n), top + step * n));
-      rim.push(point(-width * 0.4, top + step * 26), point(-width * 0.4, top));
-    } else {
-      for (let n = 0; n <= 16; n++)
-        rim.push(point(-width * 0.06 + (width * 1.12 * n) / 16, quay.y + wavy(n)));
-      rim.push(point(width * 1.3, height * 2.4), point(-width * 0.3, height * 2.4));
-    }
-    land.add(makeIce(rim, 0.6));
-    // The far shore with the igloos.
-    const far: Vector3[] = [];
-    for (let n = 0; n <= 34; n++)
-      far.push(point(-width * 0.1 + (width * 1.2 * n) / 16, shore + wavy(n + 5) * 0.7));
-    far.push(point(width * 2.5, -height * 0.9), point(-width * 0.4, -height * 0.9));
-    land.add(makeIce(far, 0.6));
-    const put = (mesh: Mesh, x: number, y: number, size: number, turn = 0) => {
-      const spot = ground(at, { x, y });
-      mesh.position.set(spot.x, 0, spot.z);
-      mesh.scale.setScalar(size * spot.unit);
-      mesh.rotation.y = turn;
-      mesh.castShadow = mesh.receiveShadow = true;
-      land.add(mesh);
-      return mesh;
-    };
-    const homes = Math.max(3, Math.min(7, Math.round(width / (shore * 2.6))));
-    // Beside the box, behind the controls of a wide screen, the village goes on.
-    for (let n = 0; n < (wide ? homes * 2 : homes); n++) {
-      const x = width * ((n + 0.5) / homes) + (n % 2 ? 0.08 : -0.06) * shore;
-      // The sign with the number stands on this shore.
-      if (wide && x < at.sign.x * 2 + shore * 0.3) continue;
-      const y = shore * (n % 2 ? 0.86 : 0.74);
-      const igloo = put(makeIgloo(kit), x, y, shore * 0.4, (0.5 - Math.min(1, x / width)) * 0.5);
-      const { position, scale } = igloo;
-      this.doors.push(new Vector3(position.x, scale.x * 0.3, position.z + scale.x * 1.4));
-      put(makeFir(kit), x + shore * 0.86, shore * (n % 2 ? 0.42 : 0.58), shore * 0.42);
-      if (n % 2) put(makeFir(kit), x + shore * 1.16, shore * 0.66, shore * 0.32);
-    }
-    // Drifts on the quay, only where nobody stands.
-    if (wide) {
-      put(makeDrift(kit), width * 0.02, height * 0.99, 7 * unit);
-    } else {
-      put(makeDrift(kit), width * 0.02, height * 1.0, 6 * unit);
-      put(makeDrift(kit), width * 0.96, height * 1.0, 6 * unit, Math.PI);
-    }
     // The sea lies under everything.
     const middle = point(width / 2, height / 2);
     const wideBy = point(width, 0).x - point(0, 0).x;
@@ -502,9 +442,26 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     birds.instanceMatrix.needsUpdate = true;
     scarves.instanceMatrix.needsUpdate = true;
     this.glow(frame, t);
+    this.surround(dt, t);
     if (!calm)
       this.seaMaterial.map!.offset.set(Math.sin(t * 0.21) * 0.012, Math.sin(t * 0.05) * 0.1);
     this.fx.update(dt);
+  }
+
+  /** What drifts on the water makes way for the ferries. */
+  private surround(dt: number, t: number) {
+    const boats: Afloat[] = [];
+    for (const { root, x, z, s, seats } of [...this.berths, ...this.boats])
+      if (root.visible) boats.push({ x, z, ...halfOf(seats, s) });
+    const { sea, ebb } = this;
+    this.scenery.update(
+      dt,
+      t,
+      { y: sea.position.y, shown: sea.visible, ebb, bed: SAND + 0.06 },
+      boats,
+      this.calm,
+      this.fx,
+    );
   }
 
   /** Day, or the hour of the night ferry. */
@@ -623,6 +580,27 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
     root.scale.setScalar(boat.s);
     root.rotation.z = this.lean(n, t) + (this.calm ? 0 : Math.sin(t * 1.1 + n * 0.8) * 0.014);
     if (k > 0.05 && k < 0.9 && !this.calm && Math.random() < 0.5) this.foam(boat);
+    if (k > 0.02 && k < 1 && !this.calm && Math.random() < 0.16) this.smoke(boat);
+  }
+  /** A little white cloud out of the funnel. */
+  private smoke({ x, y, z, s, seats }: Boat) {
+    const spec = this.fx.spec.reset();
+    spec.shape = ParticleShape.Puff;
+    spec.life = 1.1;
+    spec.size = 0.3 * s;
+    spec.grow = 1.4;
+    spec.alpha = 0.85;
+    spec.cover = 0.6;
+    spec.color.copy(this.white);
+    const { width, height } = ferrySize(seats || 10);
+    this.fx.emit(
+      x - (width / 2 - 0.5) * s,
+      y + 1.2 * s,
+      z - height * 0.35 * s,
+      -0.3 * s,
+      0.7 * s,
+      0,
+    );
   }
   private foam({ x, z, s, seats }: Boat) {
     const spec = this.fx.spec.reset();
@@ -780,7 +758,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
       const beat = calm ? 1 : 0.92 + 0.08 * Math.sin(t * 6 + slot * 2.1);
       this.fx.pin(slot++, x, y, z, size, this.lamp, alpha * beat * dusk);
     };
-    for (const { x, y, z } of this.doors) light(x, y, z, 1.6, 0.75);
+    for (const { x, y, z } of this.scenery.lights) light(x, y, z, 1.6, 0.75);
     for (const { root, x, y, z, s, seats } of [...this.berths, ...this.boats]) {
       if (!root.visible) continue;
       const { width } = ferrySize(seats || 10);
@@ -790,6 +768,7 @@ export class FerryWorld extends Stage implements StateWorld<FerryFrame> {
   }
 
   override dispose() {
+    this.scenery.dispose();
     this.seaMaterial.map?.dispose();
     this.sand.geometry.dispose();
     this.sandMaterial.dispose();

@@ -46,7 +46,8 @@ export const ROW = 0.92;
 const GAP = 0.75;
 /** What a ferry needs round its seats, in seats: stern and bow, and the hull below. */
 const HULL = { across: 1.7, up: 1.35 } as const;
-const BIGGEST = 44;
+/** The biggest penguins and seats, in pixels: a small crowd fills its quay too. */
+const BIGGEST = 62;
 const DEFAULT = { width: 366, height: 400 };
 
 export const colsOf = (seats: number): number => (seats <= 3 ? seats : Math.ceil(seats / 2));
@@ -135,6 +136,11 @@ export function layoutFor(boxWidth: number, boxHeight: number, harbour: Harbour)
     }
   }
 
+  // A small crowd on a high quay stands a little further down, not right under the edge.
+  const rows = Math.ceil(tens / tensAcross);
+  const spare = crowd.height - ((2 * rows + (GAP / 2) * (rows - 1)) * ROW + 0.55) * p;
+  const down = wide ? spare * 0.3 : Math.min(spare * 0.3, p * 0.4);
+
   // ---- The ferries ----
   const water: Box = wide
     ? {
@@ -182,7 +188,7 @@ export function layoutFor(boxWidth: number, boxHeight: number, harbour: Harbour)
     wide,
     shore,
     quay,
-    crowd,
+    crowd: { ...crowd, y: crowd.y + down, height: crowd.height - down },
     p,
     tensAcross,
     berths,

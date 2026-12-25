@@ -51,13 +51,13 @@
     transform: none;
   }
   70% {
-    transform: translateY(-8px);
+    transform: translateY(-4px);
   }
   80% {
     transform: translateY(0);
   }
   88% {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
   }
 }
 @keyframes hint-in {
