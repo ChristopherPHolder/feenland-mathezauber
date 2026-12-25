@@ -145,6 +145,10 @@ import { Hat, HatId, hats } from './crocodile-score';
       box-shadow: 0 0 0 3px #e0457b;
     }
     .hat-name {
+      max-inline-size: 100%;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+      text-align: center;
       font-size: 12px;
       line-height: 1.2;
       color: var(--muted);

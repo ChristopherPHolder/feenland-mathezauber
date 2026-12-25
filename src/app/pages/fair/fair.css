@@ -324,8 +324,13 @@
   .intro .start-dock .button,
   .places .button {
     min-height: 46px;
-    padding-block: 4px;
-    font-size: 17px;
+    gap: 5px;
+    padding: 4px 8px;
+    font-size: 16px;
+  }
+  .place-icon {
+    width: 28px;
+    height: 28px;
   }
   .places {
     margin-top: 0;

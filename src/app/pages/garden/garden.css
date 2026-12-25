@@ -251,6 +251,8 @@
   border: 2px solid var(--garden-edge);
 }
 .tile dt {
+  hyphens: auto;
+  overflow-wrap: anywhere;
   font-size: 14px;
   color: var(--muted);
 }

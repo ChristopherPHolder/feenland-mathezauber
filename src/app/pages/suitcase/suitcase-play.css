@@ -317,8 +317,10 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  max-width: 100%;
-  padding: 0 7px;
+  /* A long name may reach a little into the gap beside its thing. */
+  max-width: calc(100% + 12px);
+  margin-inline: -6px;
+  padding: 0 5px;
   border-radius: 9px;
   background: #fffaf0f2;
   font-size: clamp(12px, 1.9vw, 16px);

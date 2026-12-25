@@ -436,6 +436,12 @@ main.focused-game {
     font-size: 16px;
   }
 }
+/* The narrowest phones have no room for both words side by side in every language. */
+@media (max-width: 359px) {
+  :root :is(.outcome-copy, .panel.outcome) > .outcome-actions {
+    flex-wrap: wrap;
+  }
+}
 /* On its side a phone is low: the picture and the words start at the top. */
 @media (orientation: landscape) and (max-height: 520px) {
   :root .panel.outcome:has(> .outcome-copy) {
