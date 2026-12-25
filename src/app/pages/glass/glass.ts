@@ -58,6 +58,7 @@ import {
   RAINBOW_STREAK,
   type Task,
   towerDone,
+  ownSquares,
   viewMismatches,
   withEncore,
 } from './glass-tasks';
@@ -192,6 +193,8 @@ interface Round {
 
 const PACE_KEY = 'feenland.glass-pace.v1';
 const ADVANCE_DELAY = 4200;
+/** Longer, to look at the gold squares and read why they are gold. */
+const OWN_DELAY = 6500;
 const BANNER_TIME = 2600;
 /** Orders that always show the next-tap hop on a new device; after that only after a wait. */
 const GUIDED = 3;
@@ -542,6 +545,14 @@ export class Glass {
     return task.kind === 'build' ? Math.max(...task.tower.heights) : 0;
   });
 
+  /** Where a right tower is the child's own idea. Never before it is right: that would be a hint. */
+  protected readonly own = computed<readonly number[]>(() => {
+    const task = this.task();
+    return task.kind === 'build' && this.phase() === 'fired'
+      ? ownSquares(task, this.work().heights)
+      : [];
+  });
+
   private readonly galleryArt = computed(() => this.scores.gallery().map((item) => item.art));
   protected readonly frame = computed<GlassFrame>(() => {
     const round = this.round();
@@ -555,6 +566,7 @@ export class Glass {
       lineGlow: round.lineGlow,
       tower: this.tower(),
       reach: this.reach(),
+      own: this.own(),
       turn: this.turn(),
       kiln: round.phase === 'fired' || round.cooled ? (round.cooled ? 0 : null) : timer,
       customer: this.customer(),
@@ -1268,6 +1280,8 @@ export class Glass {
     if (firstTry && (rainbow || showpiece)) tags.push('rewardFirst');
     if (hot) tags.push('hotBonus');
     if (rainbow) tags.push('rainbowBonus');
+    const own = task.kind === 'build' && ownSquares(task, round.work.heights).length > 0;
+    if (own) tags.push('ownBonus');
     this.scores.make();
     this.patch({
       phase: 'fired',
@@ -1286,9 +1300,11 @@ export class Glass {
       note: solved ?? {
         key:
           this.mode() === 'tower'
-            ? firstTry
-              ? 'builtFirst'
-              : 'built'
+            ? own
+              ? 'builtOwn'
+              : firstTry
+                ? 'builtFirst'
+                : 'built'
             : firstTry
               ? 'firedFirst'
               : 'fired',
@@ -1304,7 +1320,7 @@ export class Glass {
       this.showBanner('rainbowBanner');
     }
     this.mood();
-    this.timer = setTimeout(() => this.next(), ADVANCE_DELAY);
+    this.timer = setTimeout(() => this.next(), own ? OWN_DELAY : ADVANCE_DELAY);
     this.focus('.next-button');
   }
 
