@@ -1,6 +1,15 @@
 import { Component, computed, input } from '@angular/core';
 import { boardSeconds, hopAt, hullOf, seatsOf, whereIs, type FerryFrame } from './ferry-frame';
-import { colsOf, layoutFor, placeAt, rowsOf, ROW, seatAt, type Mooring } from './ferry-layout';
+import {
+  colsOf,
+  ferrySize,
+  layoutFor,
+  placeAt,
+  rowsOf,
+  ROW,
+  seatAt,
+  type Mooring,
+} from './ferry-layout';
 import { FerryPenguin, scarfOf } from './ferry-penguin';
 
 interface Boat extends Mooring {
@@ -49,6 +58,18 @@ function hullPath(cols: number, rows: number): string {
     @for (hill of hills(); track $index) {
       <path class="far" [attr.d]="hill" />
     }
+    @for (fir of firs(); track $index) {
+      <g [attr.transform]="fir">
+        <path class="fir" d="M0 -26L9 -12H5L12 2H-12L-5 -12H-9Z" />
+        <path class="fir-snow" d="M0 -26L5 -18H-5ZM-5 -12H5L8 -6H-8Z" />
+      </g>
+    }
+    @for (floe of floes(); track $index) {
+      <g [attr.transform]="floe">
+        <path class="floe-side" d="M-15 1L-8 -7L6 -8L15 -1L10 9L-6 10Z" />
+        <path class="floe" d="M-13 -1L-7 -7L6 -8L13 -2L9 5L-5 6Z" />
+      </g>
+    }
     @for (home of homes(); track $index) {
       <g [attr.transform]="home">
         <path class="igloo" d="M-14 0A14 12 0 0 1 14 0Z" />
@@ -57,6 +78,16 @@ function hullPath(cols: number, rows: number): string {
     }
     <path class="ice-side" [attr.d]="ice().side" />
     <path class="ice" [attr.d]="ice().top" />
+    @for (step of prints(); track $index) {
+      <ellipse class="print" rx="3" ry="2" [attr.cx]="step.x" [attr.cy]="step.y" />
+    }
+    <path class="jetty" [attr.d]="jetty().boards" [attr.stroke-width]="jetty().deep" />
+    <path
+      class="gaps"
+      [attr.d]="jetty().boards"
+      [attr.stroke-width]="jetty().deep"
+      [attr.stroke-dasharray]="'2 ' + jetty().board"
+    />
     @for (boat of boats(); track boat.key) {
       <g
         class="boat"
@@ -122,6 +153,29 @@ function hullPath(cols: number, rows: number): string {
     }
     .ice {
       fill: #f2faff;
+    }
+    .floe {
+      fill: #ffffff;
+    }
+    .floe-side {
+      fill: #a9dcf0;
+    }
+    .fir {
+      fill: #3f8a78;
+    }
+    .fir-snow {
+      fill: #f3fafe;
+    }
+    .print {
+      fill: #c6dcee;
+    }
+    .jetty {
+      fill: none;
+      stroke: #c79060;
+    }
+    .gaps {
+      fill: none;
+      stroke: #93613a;
     }
     .ice-side {
       fill: #a5d6ec;
@@ -199,6 +253,61 @@ export class FerryScene {
     return [0.14, 0.34, 0.55, 0.72, 0.9].map(
       (x, n) => `translate(${width * x} ${shore * (n % 2 ? 0.94 : 0.86)}) scale(${size})`,
     );
+  });
+
+  /** Firs between the igloos. */
+  protected readonly firs = computed(() => {
+    const { width, shore } = this.at();
+    const size = shore / 52;
+    return [0.05, 0.24, 0.29, 0.45, 0.64, 0.81, 0.97].map(
+      (x, n) =>
+        `translate(${width * x} ${shore * (n % 3 ? 0.9 : 0.74)}) scale(${size * (n % 2 ? 1 : 0.8)})`,
+    );
+  });
+  /** Floes where no ferry goes: between the lanes there is no room, so they lie at the edges. */
+  protected readonly floes = computed(() => {
+    const at = this.at();
+    const { width, height, quay, wide, shore, lanes, berths } = at;
+    const { harbour } = this.frame();
+    const x0 = wide ? quay.width : 0;
+    const low = wide ? height : quay.y;
+    const size = Math.min(width, height) / 330;
+    const spots: string[] = [];
+    for (let n = 0; n < 14 && spots.length < 6; n++) {
+      const x = x0 + (width - x0) * (0.08 + ((n * 0.37) % 0.88));
+      const y = shore + (low - shore) * (0.12 + ((n * 0.29) % 0.78));
+      const boats = [
+        ...lanes.map((lane) => ({ ...lane, seats: Math.max(...harbour.decks) })),
+        ...berths.map((berth, k) => ({ ...berth, seats: harbour.berths[k]! })),
+      ];
+      const clear = boats.every(({ x: bx, y: by, q, seats }) => {
+        const boat = ferrySize(seats);
+        return (
+          Math.abs(bx - x) > (boat.width * q) / 2 + 17 * size ||
+          Math.abs(by - y) > (boat.height * q) / 2 + 14 * size
+        );
+      });
+      if (clear) spots.push(`translate(${x} ${y}) scale(${size * (0.8 + (n % 3) * 0.25)})`);
+    }
+    return spots;
+  });
+  /** Footprints on the way to the ferries. */
+  protected readonly prints = computed(() => {
+    const { quay, height, wide } = this.at();
+    const step = Math.max(9, height * 0.03);
+    return Array.from({ length: 12 }, (_, n) => ({
+      x: quay.x + quay.width * (wide ? 0.12 : 0.2) + n * step * 0.9,
+      y: quay.y + quay.height * 0.97 - n * step * 0.55 + (n % 2) * 5,
+    }));
+  });
+  /** The boards along the edge: one thick line, and the gaps between them as its dashes. */
+  protected readonly jetty = computed(() => {
+    const { quay, wide, width, height } = this.at();
+    const deep = Math.min(width, height) * (wide ? 0.075 : 0.05);
+    const boards = wide
+      ? `M${quay.width - deep / 2} ${quay.y - 6}V${height + 9}`
+      : `M0 ${quay.y + deep / 2}H${width}`;
+    return { deep, boards, board: Math.max(6, deep * 0.35) };
   });
 
   /** The quay with its edge of blue ice, a little wavy. */

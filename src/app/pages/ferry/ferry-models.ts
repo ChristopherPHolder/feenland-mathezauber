@@ -15,6 +15,7 @@ import {
   Shape,
   SphereGeometry,
   SRGBColorSpace,
+  type Texture,
   TorusGeometry,
   Vector3,
 } from 'three';
@@ -305,6 +306,19 @@ export function makeFerry(kit: Kit, seats: number, open: boolean): Mesh {
     const back = (-rows / 2) * ROW_DEEP + 0.02;
     group.add(kit.can(kit.mat('#ffffff'), 0.15, 0.62, stern, DECK + 0.28, back));
     group.add(kit.can(kit.mat(hull), 0.158, 0.16, stern, DECK + 0.44, back));
+    // Its flag at the stern.
+    group.add(kit.can(kit.mat('#7d5636'), 0.028, 0.95, stern, DECK + 0.44, -back));
+    const flag = new Shape();
+    flag.moveTo(0, 0);
+    flag.lineTo(-0.52, 0.14);
+    flag.lineTo(0, 0.3);
+    flag.closePath();
+    const cloth = new Mesh(
+      new ExtrudeGeometry(flag, { depth: 0.03, bevelEnabled: false }),
+      kit.mat(hull),
+    );
+    cloth.position.set(stern, DECK + 0.6, -back);
+    group.add(cloth);
     // A lamp at the bow.
     const bow = cols / 2 + 0.55;
     group.add(kit.can(kit.mat('#7d5636'), 0.03, 0.5, bow, DECK + 0.2, 0));
@@ -366,12 +380,16 @@ export const makeDrift = (kit: Kit): Mesh =>
   });
 
 /** A slab of ice: snow on top, blue at the sides. `edge` is its outline as x and z. */
-export function makeIce(edge: readonly Vector3[], thick: number): Mesh {
+export function makeIce(edge: readonly Vector3[], thick: number, snow?: Texture): Mesh {
   const shape = new Shape();
   edge.forEach(({ x, z }, n) => (n ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
   shape.closePath();
   const mesh = new Mesh(new ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), [
-    new MeshStandardMaterial({ color: '#f4faff', roughness: 0.9 }),
+    new MeshStandardMaterial({
+      color: snow ? '#ffffff' : '#f4faff',
+      map: snow ?? null,
+      roughness: 0.9,
+    }),
     new MeshStandardMaterial({ color: '#8fd0ee', roughness: 0.4 }),
   ]);
   mesh.rotation.x = -Math.PI / 2;
