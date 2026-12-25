@@ -41,6 +41,8 @@ import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-levels';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { TOTAL_STAGES as MOSAICS } from './pages/dig/dig-levels';
 import { DigScores } from './pages/dig/dig-scores';
+import { TOTAL_STAGES as SNOW_DOGS } from './pages/snow/snow-levels';
+import { SnowScores } from './pages/snow/snow-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
 import { GOOD_IDS } from './pages/market/market-levels';
 import { MarketScores } from './pages/market/market-scores';
@@ -89,6 +91,7 @@ export function gameCollections(): readonly GameCollection[] {
   const globe = inject(GlobeScores);
   const robots = inject(RobotsScores);
   const mosaics = inject(DigScores);
+  const snowDogs = inject(SnowScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
@@ -156,6 +159,7 @@ export function gameCollections(): readonly GameCollection[] {
     'who-is-awake': { have: () => awake.found().length, total: STORIES },
     'sleepy-robots': { have: () => robots.found().length, total: ROBOTS },
     'meerkat-dig': { have: () => mosaics.found().length, total: MOSAICS },
+    'snow-dogs': { have: () => snowDogs.found().length, total: SNOW_DOGS },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },
     'around-the-world': { have: () => globe.found().length, total: TRAVEL_PHOTOS },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },

@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 577 selectable levels across forty-one games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 591 selectable levels across forty-two games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -59,6 +59,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Sleepy Robots    | 2–3 robots, each 2–7 parts to turn, flip and fit                                | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                |
 | The Meerkat Dig      | 2–3 walls of 16 to 64 squares, read from their numbers                          | 2–3 × 20–100 s ≈ 1–4 min (rules checked by `dig-stages.spec.ts`, seconds are an estimate)                                    |
 | Around the World     | 5–6 photos with a flight each, or 3 tours of three stops                        | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                 |
+| Snow Dogs            | 6 calls, 3 small finds, 2 fields of long things, 2 matches or 6 fences          | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)           |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -743,6 +744,25 @@ A game about the world, on a globe instead of a flat map (issue #834). The order
 - **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star.
 
 The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
+
+### Snow Dogs: 14 levels (`pages/snow/snow-stages.ts`)
+
+| Topic                     | Levels, easiest first                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Letter and number         | go where the radio calls, 4 × 4 · call the square with the flag, 5 × 5 · both in turn, 8 × 8                       |
+| Follow your nose          | the dog points on from every hole, 5 × 5 with 4 biscuits · 8 × 8 with 5                                            |
+| What lies under the snow? | a sledge, then skis and a shovel, 5 × 5 · up to three things, 6 × 6 · the ladder, 7 × 7 · up to five things, 8 × 8 |
+| Against Fips the fox      | turn by turn on one field, 6 × 6 · the fox thinks before it runs, 8 × 8                                            |
+| Two numbers               | go and call on the lines, from 0 to 5 · follow the nose from line to line, 0 to 7 · the missing post of a fence    |
+
+A search game on a grid, after Battleships and treasure hunts (issue #838). Finding and naming squares such as C4 is common in German primary schools with town maps, chessboards and "sink the ships" ([worksheets on plans and grid squares](https://www.school-scout.de/vorschau/80882/plaene-lesen-und-wege-beschreiben-wo-ist.pdf), [a grid game for primary maths](https://www.friedrich-verlag.de/friedrich-plus/grundschule/mathematik/geometrie/vierer-komplett-6786)). Pairs of numbers on the lines come after it, because they are read the same way: along first, then up.
+
+- **The mix-up can be seen.** Whoever swaps letter and number sees the dog run to the wrong square, and the game says which square that is.
+- **Every call tells something.** A nose rules out all but an area, a long thing goes on beside its first part, and no two things touch, not even at a corner. `snow-game.spec.ts` checks that whoever always goes to the middle of what the nose leaves keeps a biscuit, and plays the search levels as a child of eight: the tin mostly lasts, and not always.
+- **The whistle never names the square.** For a call it lights up squares in line with it, but no letter and no number, for a nose the area it leaves, and for a search the squares worth trying. The first one in a task is free, the second costs the clean star.
+- **The fox can be beaten.** It thinks before one run in four in level 10 and before six in ten in level 11, and an odd number of parts means there is always a winner.
+
+The optional snowstorm fills the last three empty holes again, so what the child found out there has to be remembered. Every level adds a dog to the child's team.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

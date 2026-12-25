@@ -29,7 +29,7 @@ export interface GamesForYouInput {
 export const SHELF = 8;
 /** So many of them at most go on with a game, so that there is always something new too. */
 export const GO_ON = 4;
-/** A second new game from the same world waits behind the first from another one. */
+/** Another game from a world that is on the shelf already waits behind the first from another one. */
 const SAME_WORLD = 0.6;
 /** How far luck moves a new game up or down the list, in school years. */
 const LUCK = 0.8;
@@ -90,9 +90,11 @@ export function gamesForYou(input: GamesForYouInput): readonly GameForYou[] {
   }));
   const news: Entry[] = [];
   const room = SHELF - Math.min(GO_ON, goOn.length);
+  // A game that was new this morning and is played now still counts for its world.
+  const shown = goOn.slice(0, GO_ON);
   while (news.length < room && left.length) {
     const price = ({ entry, cost }: (typeof left)[number]) =>
-      cost + SAME_WORLD * news.filter(({ world }) => world === entry.world).length;
+      cost + SAME_WORLD * [...shown, ...news].filter(({ world }) => world === entry.world).length;
     const best = left.reduce((a, b) => (price(b) < price(a) ? b : a));
     const first = fresh.find(({ game }) => game === best.entry.game)!;
     news.push(first.year >= year - TOO_EASY ? first : best.entry);

@@ -510,6 +510,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'snow-1',
+    'snowChapter',
+    ['Schneehunde', 'Snow Dogs', 'Les chiens des neiges', 'Perros de nieve'],
+    [
+      'Pläne lesen: Felder wie C4 benennen und finden, und Punkte im Koordinatensystem',
+      'reading a map: naming and finding squares such as C4, and points with two coordinates',
+      'lire un plan : nommer et trouver des cases comme C4, et des points avec deux coordonnées',
+      'leer un plano: nombrar y encontrar casillas como C4, y puntos con dos coordenadas',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],

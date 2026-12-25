@@ -468,6 +468,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3aa6d6',
     plants: ['signpost', 'roundTree', 'luggage', 'flowers', 'signpost'],
   },
+  /** A village after a night of snow: white all over, with cold blue shadows. */
+  'snow-dogs': {
+    grass: '#f4f9ff',
+    lip: '#cfe0f5',
+    earth: '#8f8aa8',
+    sand: '#e3edf9',
+    path: '#c6d9ef',
+    shallow: '#bfe4f5',
+    deep: '#4f8fcc',
+    plants: ['snowPine', 'snowPine', 'lantern', 'snowPine', 'rock'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',
