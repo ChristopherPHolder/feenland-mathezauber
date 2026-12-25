@@ -634,7 +634,7 @@ main.focused-game {
   --loader-ground: linear-gradient(#c9f1ea, #7fd8d8 45%, #37a3c6);
   --loader-orb: #ffe9a8;
   --loader-star: var(--paper);
-  --loader-dot: #fff;
+  --loader-dot: var(--paper);
   --loader-ink: var(--ink);
   --loader-pill: #fff8e9e6;
 }
