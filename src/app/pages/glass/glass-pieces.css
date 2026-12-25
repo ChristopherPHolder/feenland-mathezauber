@@ -201,7 +201,7 @@
     padding: 8px;
   }
   [data-mode='window'] .stage {
-    --board-h: 84cqh;
+    --board-h: calc(84cqh - var(--inset, 0px));
   }
   .piece-bench {
     flex-wrap: nowrap;
@@ -238,12 +238,12 @@
     padding: 4px;
   }
   [data-mode='window'] .stage {
-    --board-h: 100cqh;
+    --board-h: calc(100cqh - var(--inset, 0px));
   }
   .mirror-board {
     --cell: min(
       calc((100cqw - 28px - var(--w) * 3px) / var(--w)),
-      calc((100cqh - 28px - var(--h) * 3px) / var(--h)),
+      calc((var(--board-h) - 28px - var(--h) * 3px) / var(--h)),
       70px
     );
   }

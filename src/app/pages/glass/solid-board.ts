@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { trackInset } from './glass-frame';
 import { LocaleService } from '../../core/locale';
 import { PartIcon, SolidIcon } from './solid-icon';
 import { SolidMotion } from './solid-motion';
@@ -68,13 +69,19 @@ export class SolidBoard {
   /** The order is finished: the solid glows and nothing can be tapped. */
   readonly done = input(false);
   readonly guide = input<SolidGuide>(null);
+  /** The time track lies over the top of the stage. */
+  readonly timed = input(false);
 
   readonly part = output<{ kind: PartKind; index: number }>();
   readonly turned = output<{ quarter: number; below: boolean }>();
   readonly crate = output<Crate>();
   readonly solid = output<SolidId>();
 
-  private readonly size = signal<Size>({ width: 0, height: 0 });
+  private readonly box = signal({ width: 0, height: 0 });
+  private readonly size = computed<Size>(() => {
+    const box = this.box();
+    return { ...box, top: this.timed() ? trackInset(box.height) : 0 };
+  });
   protected readonly words = computed(() => solidWords(this.i.locale()));
   protected readonly live = this.motion.live;
   private readonly target = computed(() =>
@@ -86,7 +93,7 @@ export class SolidBoard {
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(([entry]) => {
         const { width, height } = entry!.contentRect;
-        this.size.set({ width, height });
+        this.box.set({ width, height });
       });
       observer.observe(this.host);
       inject(DestroyRef).onDestroy(() => observer.disconnect());
@@ -323,8 +330,8 @@ export class SolidBoard {
   protected readonly shelf = computed(() => {
     const task = this.task();
     if (task.kind !== 'print' && task.kind !== 'riddle') return null;
-    const { width, height } = this.size();
-    const { cells } = shelfLayout(width, height, task.solids);
+    const { width, height, top } = this.size();
+    const { cells } = shelfLayout(width, height, task.solids, top);
     const { found, tried } = this.work();
     const words = this.words();
     return {

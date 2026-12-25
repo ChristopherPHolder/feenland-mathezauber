@@ -414,19 +414,32 @@ describe('The Riddle Express', () => {
     const { fixture, page, start, solve, goOn, game } = setup('express-1', 'fast');
     start();
     expect(game.frame().clock).toBeGreaterThan(0.8);
+    const track = () => page.querySelector('ui-time-track')?.getAttribute('data-state');
+    expect(track()).toBe('running');
     for (let second = 0; second < 40; second++) {
       step(fixture, 1000);
       await browserTurn();
     }
     expect(game.round().late).toBe(true);
     expect(page.textContent).toContain(en.statusLate);
+    expect(track()).toBe('over');
     solve();
+    // Nothing to win any more: no prize flies.
+    expect(track()).toBeUndefined();
     expect(game.round().results).toEqual([true]);
     expect(game.round().score).toBe(20);
     goOn();
     expect(game.round().late).toBe(false);
     solve();
     expect(game.round().score).toBe(55);
+    expect(track()).toBe('won');
+  });
+
+  it('has no time track without a clock', () => {
+    const { page, start, game } = setup('express-1');
+    start();
+    expect(page.querySelector('ui-time-track')).toBeNull();
+    expect(game.frame().timed).toBe(false);
   });
 
   it('stands still while the help is open: clock and train wait', () => {

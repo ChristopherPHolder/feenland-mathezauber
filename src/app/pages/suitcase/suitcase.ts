@@ -20,6 +20,8 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
+  type TimeTrackState,
 } from '@feenland/ui';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { guideCounter } from '../../core/guide-counter';
@@ -168,6 +170,7 @@ const seconds = (value: number) => value * 1000;
     SuitcaseSticker,
     ThingPicture,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, SuitcaseSounds, SuitcaseVoice],
   templateUrl: './suitcase.html',
@@ -204,7 +207,7 @@ export class Suitcase {
   });
   protected readonly pace = saved(PACE_KEY, parseSuitcasePace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  /** The balloon that drifts past the window while the child packs. */
+  /** The balloon that waits outside the window while the child packs, and then flies off. */
   private readonly balloon = countdown(() => {
     this.patch({ late: true });
     this.sounds.play('late');
@@ -212,6 +215,13 @@ export class Suitcase {
   protected readonly secondsLeft = this.balloon.secondsLeft;
   protected readonly balloonTotal = this.balloon.total;
   protected readonly balloonShare = this.balloon.share;
+  /** The time track over the scene: while the list is packed, and until the points are paid. */
+  protected readonly track = computed<TimeTrackState | null>(() => {
+    const { phase, late } = this.round();
+    if (!this.timed() || !this.balloonTotal()) return null;
+    if (phase === 'pack' || phase === 'peek') return late ? 'over' : 'running';
+    return !late && (phase === 'close' || phase === 'leave') ? 'won' : null;
+  });
   /** The dragon's and the lid's beats: they wait while the help film or another tab is open. */
   private readonly script = sequence();
 
@@ -311,7 +321,7 @@ export class Suitcase {
   /** On a phone a long list gets a row of its own; it depends on the trip, so nothing jumps. */
   protected readonly crowded = computed(() => {
     const { to, endless } = this.stage();
-    return !!endless || to > 6 || (this.timed() && to > 4);
+    return !!endless || to > 6;
   });
 
   // ---- The scene and what lies over it --------------------------------------------------------
@@ -323,7 +333,7 @@ export class Suitcase {
   /** The scene's size in pixels; 0 until measured, which lays it out at the default size. */
   private readonly size = signal({ width: 0, height: 0 });
   protected readonly layout = computed(() =>
-    suitcaseLayout(this.stage().shelf, this.size().width, this.size().height),
+    suitcaseLayout(this.stage().shelf, this.size().width, this.size().height, this.timed()),
   );
   protected readonly labelHeight = computed(() => labelHeight(this.layout().cells[0].w));
 
@@ -372,8 +382,12 @@ export class Suitcase {
             : round.slip
               ? 'oops'
               : 'wait',
+      timed: this.timed(),
       timer:
-        this.timed() && this.balloonTotal() && round.phase === 'pack' ? this.balloonShare() : null,
+        this.timed() && this.balloonTotal() && (round.phase === 'pack' || round.phase === 'peek')
+          ? this.balloonShare()
+          : null,
+      packing: round.phase === 'pack',
       stickers: this.scores.stuck(),
       leaving: round.phase === 'leave',
       slip: round.slip,
@@ -683,7 +697,7 @@ export class Suitcase {
     const round = this.round();
     const { byHeart } = round;
     const inTime = this.timed() && this.balloonTotal() > 0 && !round.late;
-    this.balloon.clear();
+    this.balloon.stop();
     const golden = byHeart && round.streak >= GOLDEN_STREAK;
     const turns = [...round.turns, byHeart];
     const lastTurn =
@@ -729,6 +743,7 @@ export class Suitcase {
   private nextTurn() {
     const round = this.round();
     const { fresh, staysHome } = this.stage();
+    this.balloon.clear();
     this.patch({
       phase: 'add',
       list: fresh ? [] : round.list,

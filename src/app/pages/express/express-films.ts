@@ -300,6 +300,7 @@ export function filmFrame({ riddle }: Film, shot: Shot): ExpressFrame {
     riding: shot.riding,
     clock: null,
     late: false,
+    timed: false,
     steam: false,
     big: false,
     finished: false,

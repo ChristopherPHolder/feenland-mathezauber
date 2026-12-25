@@ -22,6 +22,12 @@ const HEAD = 0.95;
 /** The guests' strip in front of the counter. */
 const COUNTER = 1.75;
 
+/** The strip in pixels that the time track fills at the top of the scene. */
+export const trackRoom = (width: number, height: number) => (width < 480 || height < 330 ? 39 : 48);
+/** Under the track the rim of the awning still shows, with the string lights. A phone on its side
+ * can only spare a little of it: the wheel's fields need their size. */
+const lightsRoom = (height: number) => (height < 330 ? 2 : 26);
+
 export interface Stall {
   /** Upright scenes put the shelf over the counter, wide ones beside it. */
   readonly narrow: boolean;
@@ -39,14 +45,17 @@ export interface Stall {
   readonly scale: number;
 }
 
-/** The stall that fills a scene of this size. */
-export function stallFor(width: number, height: number): Stall {
+/** The stall that fills a scene of this size; `timed` keeps room for the time track. */
+export function stallFor(width: number, height: number, timed = false): Stall {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
   const narrow = w / h < 1.3;
   const inner = narrow ? 6.6 : 10;
-  const least = COUNTER + (narrow ? 4.5 : 3.45) + HEAD;
-  const scale = Math.min(w / (inner + 0.7), h / least);
+  const stands = COUNTER + (narrow ? 4.5 : 3.45);
+  const fit = (head: number) => Math.min(w / (inner + 0.7), h / (stands + head));
+  const head = timed ? Math.max(HEAD, (trackRoom(w, h) + lightsRoom(h)) / fit(HEAD)) : HEAD;
+  const least = stands + head;
+  const scale = fit(head);
   const visible = h / scale;
   const spare = visible - least;
   // Spare height lifts the counter a little; the rest goes to what stands on it.
@@ -58,7 +67,7 @@ export function stallFor(width: number, height: number): Stall {
     inner,
     shown: { width: w / scale, height: visible },
     counter,
-    top: Math.min(visible - HEAD, counter + (narrow ? 5.7 : 4.2)),
+    top: Math.min(visible - head, counter + (narrow ? 5.7 : 4.2)),
     camera: { distance: visible / (2 * HALF_FOV), y: visible / 2 },
     scale,
   };
@@ -351,3 +360,20 @@ export function placeLantern(stall: Stall, kind: FairFrame['kind']): Point {
   if (stall.narrow) return { x: kind === 'wheel' ? 3 : -2.95, y: stall.top - 0.55 };
   return { x: kind === 'wheel' ? 4.55 : -4.55, y: stall.top - 0.6 };
 }
+
+// ---- The string lights --------------------------------------------------------------------------------
+
+export const BULB_TONES = ['#ffd84a', '#ff7f9c', '#6cc4ff', '#7fe08a'] as const;
+/** The bulbs that are left flicker from this share of the time on. */
+export const RESTLESS_FROM = 0.72;
+/** The bulbs along the awning; the odd one is the middle one. */
+export const AWNING_BULBS = 23;
+
+/** When each bulb of a row goes out: 0 is first. From both ends to the middle, in turns. */
+export const bulbOrder = (count: number): readonly number[] =>
+  Array.from({ length: count }, (_, n) => (n < count / 2 ? n * 2 : (count - 1 - n) * 2 + 1)).map(
+    (rank) => Math.min(rank, count - 1),
+  );
+/** Whether the bulb with this place in the order still burns when this share of the time is gone. */
+export const isLit = (rank: number, count: number, gone: number): boolean =>
+  gone < (rank + 1) / count;

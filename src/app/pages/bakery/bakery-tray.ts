@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { BakeryFrame, cookieColor } from './bakery-frame';
-import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
+import { fitTray, trackRoom, trayGeometry, trayRegion } from './tray-geometry';
 
 /**
  * The bakery drawn flat: the wall with the oven, menu board and shop window, Bruno and the
@@ -11,7 +11,7 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
 @Component({
   selector: 'app-bakery-tray',
   styleUrl: './bakery-tray.css',
-  host: { '[class.is-baked]': "frame().phase === 'baked'" },
+  host: { '[class.is-baked]': "frame().phase === 'baked'", '[class.is-burnt]': 'gone() === 1' },
   template: `<svg [attr.viewBox]="'0 0 ' + size().width + ' ' + size().height" aria-hidden="true">
     <rect class="wall" [attr.width]="size().width" [attr.height]="size().height" />
     <g [attr.transform]="backdrop().transform">
@@ -38,6 +38,12 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
             pathLength="100"
             [attr.stroke-dasharray]="(1 - (frame().timer ?? 0)) * 100 + ' 100'"
           />
+          <g class="bell">
+            <circle cx="160" cy="16" r="5" />
+          </g>
+        }
+        @if (gone() === 1) {
+          <path class="hatch" d="M126 70h68l12 16h-92z" />
         }
       </g>
       <g class="shop">
@@ -47,11 +53,27 @@ import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
         }
       </g>
     </g>
+    @if (gone() > 0.55) {
+      <g class="smoke" [attr.transform]="backdrop().transform">
+        @for (puff of puffs(); track $index) {
+          <circle
+            [attr.cx]="puff[0]"
+            [attr.cy]="puff[1]"
+            [attr.r]="puff[2]"
+            [style.animation-delay.ms]="$index * -410"
+          />
+        }
+      </g>
+    }
     <g class="bear" [attr.transform]="bear().transform">
       <circle class="bear-ear" cx="-20" cy="-22" r="10" />
       <circle class="bear-ear" cx="20" cy="-22" r="10" />
       <ellipse class="bear-body" cx="0" cy="34" rx="30" ry="26" />
       <rect class="apron" x="-16" y="22" width="32" height="34" rx="8" />
+      @if (gone() === 1) {
+        <path class="towel" d="M26 20 40-14l30 6-14 34q-12-8-30-6z" />
+        <circle class="bear-head" cx="30" cy="18" r="8" />
+      }
       <circle class="bear-head" cx="0" cy="0" r="25" />
       <ellipse class="snout" cx="0" cy="8" rx="11" ry="8" />
       <ellipse class="nose" cx="0" cy="4" rx="4.5" ry="3" />
@@ -171,7 +193,30 @@ export class BakeryTray {
     return trayGeometry(frame);
   });
   protected readonly fit = computed(() =>
-    fitTray(this.size().width, this.size().height, this.geometry()),
+    fitTray(this.size().width, this.size().height, this.geometry(), this.inset()),
+  );
+  private readonly inset = computed(() =>
+    trackRoom(this.size().width, this.size().height, this.frame().timed),
+  );
+  /** The share of the oven time gone; at 1 the tray is burnt and the bakery full of smoke. */
+  protected readonly gone = computed(() => 1 - (this.frame().timer ?? 1));
+  /** Threads of smoke at the oven door first, then clouds across the whole wall. */
+  protected readonly puffs = computed(() =>
+    this.gone() < 1
+      ? [
+          [122, 22, 7],
+          [198, 20, 8],
+          [160, 4, 9],
+        ]
+      : [
+          [160, 40, 26],
+          [118, 22, 24],
+          [204, 20, 25],
+          [66, 8, 26],
+          [252, 6, 27],
+          [12, 12, 24],
+          [310, 14, 25],
+        ],
   );
   protected readonly color = computed(() => cookieColor(this.frame()));
   protected readonly showCookies = computed(
@@ -180,12 +225,14 @@ export class BakeryTray {
 
   /** The oven, menu board and shop window across the top, or beside a wide board's tray. */
   protected readonly backdrop = computed(() => {
-    const { width, height } = this.size();
-    const wide = width / height > 1.3;
-    const room = wide ? height * 0.3 : height * trayRegion(width, height).top;
+    const { width } = this.size();
+    const inset = this.inset();
+    const height = this.size().height - inset;
+    const wide = width / this.size().height > 1.3;
+    const room = wide ? height * 0.3 : height * trayRegion(width, this.size().height).top;
     const scale = Math.min((width * (wide ? 0.6 : 0.96)) / 320, (room * 0.92) / 96);
     const x = (width - 320 * scale) / 2;
-    return { transform: `translate(${x} ${wide ? 4 : 2}) scale(${scale})` };
+    return { transform: `translate(${x} ${inset + (wide ? 4 : 2)}) scale(${scale})` };
   });
   protected readonly bear = computed(() => this.side(-1));
   protected readonly guest = computed(() => this.side(1));

@@ -1,15 +1,29 @@
 import { Component, computed, input } from '@angular/core';
 import { AnimalFace } from '../../shared/animals/animal-face';
 import type { LakeFrame } from './lake-frame';
-import { LANTERN, layoutFor, PAD, padSpot, PITCH, project, rivalSize } from './lake-layout';
+import {
+  besideThePads,
+  LANTERN,
+  layoutFor,
+  PAD,
+  padSpot,
+  PITCH,
+  project,
+  rivalSize,
+} from './lake-layout';
 
 /** The lake as a flat picture: the film, and the game wherever 3D is missing. */
+let nextId = 0;
+
 @Component({
   selector: 'app-lake-scene',
   imports: [AnimalFace],
   template: `
     <svg [attr.viewBox]="'0 0 ' + at().width + ' ' + at().height" aria-hidden="true">
       <rect class="water" width="100%" height="100%" />
+      @if (gone() > 0) {
+        <rect width="100%" height="100%" fill="#120d38" [attr.opacity]="gone() * 0.5" />
+      }
       <rect class="shore" width="100%" [attr.height]="shore()" />
       <ellipse
         class="jetty"
@@ -61,8 +75,56 @@ import { LANTERN, layoutFor, PAD, padSpot, PITCH, project, rivalSize } from './l
           }
         </g>
       }
+      @if (frame().timed) {
+        <defs>
+          <radialGradient [attr.id]="mistId">
+            <stop offset="0.2" stop-color="#b9c6ee" />
+            <stop offset="1" stop-color="#b9c6ee" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        @for (bank of mist(); track $index) {
+          <ellipse
+            [attr.fill]="'url(#' + mistId + ')'"
+            [attr.cx]="bank.x"
+            [attr.cy]="bank.y"
+            [attr.rx]="bank.r"
+            [attr.ry]="bank.r * 0.8"
+            [attr.opacity]="gone() * 0.6"
+          />
+        }
+        <g [attr.transform]="candle().at">
+          <ellipse cy="4" rx="26" ry="9" fill="#7d5636" />
+          <ellipse cy="0" rx="19" ry="6" fill="#ffcf5a" />
+          <path [attr.d]="candle().wax" fill="#fff0cf" stroke="#d9b98a" stroke-width="1.5" />
+          @if (frame().candle !== 0) {
+            <g [attr.transform]="candle().top">
+              <circle cy="-10" r="34" fill="#ffab3d" opacity=".25" />
+              <path class="flame" d="M0-26q11 12 7 21-7 8-14 0-4-9 7-21z" fill="#ff9b2e" />
+              <path class="flame" d="M0-14q5 6 3 11-3 4-6 0-2-5 3-11z" fill="#fff2a8" />
+            </g>
+          } @else {
+            <g [attr.transform]="candle().top">
+              <path
+                class="smoke"
+                d="M0-4q-8-10 0-18t0-20q-5-7 1-14"
+                fill="none"
+                stroke="#cbd4f2"
+                stroke-width="5"
+                stroke-linecap="round"
+                opacity=".7"
+              />
+            </g>
+          }
+        </g>
+        @if (frame().candle === 0) {
+          <g class="gust">
+            <path [attr.d]="gust()" />
+          </g>
+        }
+      }
     </svg>
     <app-animal-face
+      [class.is-eager]="gone() > 0.6"
       [kind]="frame().guest"
       [style.left.px]="rival().x - rival().size / 2"
       [style.top.px]="rival().y - rival().size / 2"
@@ -118,6 +180,54 @@ import { LANTERN, layoutFor, PAD, padSpot, PITCH, project, rivalSize } from './l
     .glow.moon {
       fill: #9cc8ff;
     }
+    .gust {
+      fill: none;
+      stroke: #dfe7ff;
+      stroke-width: 7;
+      stroke-linecap: round;
+      opacity: 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .flame {
+        animation: lick 0.4s ease-in-out infinite alternate;
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+      }
+      .is-eager {
+        animation: eager 0.32s ease-in-out infinite alternate;
+      }
+      .gust {
+        animation: gust 1.3s ease-in-out;
+      }
+    }
+    :host-context(.calm-motion) .flame,
+    :host-context(.calm-motion) .is-eager,
+    :host-context(.calm-motion) .gust {
+      animation: none;
+    }
+    @keyframes lick {
+      to {
+        transform: scale(0.85, 1.12);
+      }
+    }
+    @keyframes eager {
+      to {
+        translate: 0 -9px;
+      }
+    }
+    @keyframes gust {
+      from {
+        opacity: 0;
+        transform: translateX(-70%);
+      }
+      50% {
+        opacity: 0.85;
+      }
+      to {
+        opacity: 0;
+        transform: translateX(80%);
+      }
+    }
     .is-line .glow {
       opacity: 0.75;
     }
@@ -151,13 +261,51 @@ export class LakeScene {
 
   protected readonly at = computed(() => {
     const { cols, rows } = this.frame();
-    return layoutFor(this.width(), this.height(), { cols, rows });
+    return layoutFor(this.width(), this.height(), { cols, rows }, this.frame().timed);
   });
   protected readonly rival = computed(() => {
     const at = this.at();
     const size = rivalSize(at.grid);
     const { x, y } = project(at, at.rival.x, 0.62 * size, at.rival.z);
     return { x, y, size: size * at.scale * 0.92 };
+  });
+  protected readonly mistId = `lake-mist-${nextId++}`;
+  /** How far the candle has burned down, 0 without one. */
+  protected readonly gone = computed(() => 1 - (this.frame().candle ?? 1));
+  protected readonly candle = computed(() => {
+    const at = this.at();
+    const { rival, grid } = at;
+    const size = rivalSize(grid);
+    const { x, y } = rival.aside
+      ? project(at, rival.x, 0, rival.z + 2.15 * size + 0.35)
+      : project(at, -1.42 * size, 0, rival.z + 0.1);
+    const tall = 12 + 50 * (1 - this.gone());
+    return {
+      at: `translate(${x} ${y}) scale(${(at.scale * size) / 62})`,
+      wax: `M-11 0v${-tall}q11-5 22 0v${tall}q-11 5-22 0z`,
+      top: `translate(0 ${-tall})`,
+    };
+  });
+  protected readonly mist = computed(() => {
+    const at = this.at();
+    const { rows } = at.grid;
+    const far = (1 - this.gone()) * 1.6;
+    return Array.from({ length: 14 }, (_, n) => {
+      const side = n % 2 ? 1 : -1;
+      const { pads, wide } = besideThePads(at, side);
+      const z = -rows / 2 + (Math.floor(n / 2) / 6) * rows;
+      const { x, y } = project(at, side * (pads + 0.75 + far + wide * ((n >> 1) % 3) * 0.5), 0, z);
+      return { x, y, r: at.scale * (1 + wide * 0.25 + (n % 3) * 0.14) };
+    });
+  });
+  protected readonly gust = computed(() => {
+    const { width, height } = this.at();
+    return [0.3, 0.48, 0.66, 0.84]
+      .map(
+        (y, n) =>
+          `M${width * (0.1 + (n % 2) * 0.16)} ${height * y}q${width * 0.17} -26 ${width * 0.34} 0t${width * 0.3} 0`,
+      )
+      .join('');
   });
   /** The far shore ends under the rival, or right above the pads. */
   protected readonly shore = computed(() => {

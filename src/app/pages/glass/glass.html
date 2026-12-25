@@ -224,37 +224,6 @@
       @if (rainbow()) {
         <p class="rainbow-chip">{{ t('rainbow') }}</p>
       }
-      @if (timed() && kilnTotal() && phase() !== 'fired') {
-        <div
-          class="kiln-chip"
-          [class.urgent]="!round().cooled && secondsLeft() <= 5"
-          [class.cooled]="round().cooled"
-        >
-          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
-            <circle class="ring-track" cx="18" cy="18" r="15" />
-            <circle
-              class="ring-fill"
-              cx="18"
-              cy="18"
-              r="15"
-              pathLength="100"
-              [attr.stroke-dasharray]="(round().cooled ? 0 : kilnShare() * 100) + ' 100'"
-            />
-          </svg>
-          <span class="sr-only">{{ t('kiln') }}</span>
-          <span class="seconds" role="timer" aria-live="off">{{
-            round().cooled ? '0' : t('secondsLeft', { n: secondsLeft() })
-          }}</span>
-          <button
-            type="button"
-            class="timer-off"
-            (click)="selectPace('off')"
-            [attr.aria-label]="t('timerOff')"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-      }
     </ui-play-bar>
 
     <div
@@ -263,7 +232,7 @@
       [attr.data-task]="task().kind"
       [attr.data-guide]="nextTap()"
     >
-      <section class="stage" [attr.aria-label]="t('stageLabel')">
+      <section class="stage" [class.timed]="timed()" [attr.aria-label]="t('stageLabel')">
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           @if (solidTask()) {
             <app-solid-scene />
@@ -278,9 +247,17 @@
             />
           }
         </app-three-stage>
+        @if (timed()) {
+          <app-glass-chill
+            [cold]="1 - (frame().kiln ?? 1)"
+            [out]="frame().kiln === 0"
+            [solid]="mode() === 'solid'"
+          />
+        }
 
         @if (solidTask(); as task) {
           <app-solid-board
+            [timed]="timed()"
             [task]="task"
             [work]="work().solid"
             [order]="round().index"
@@ -392,6 +369,20 @@
             />
           }
         </div>
+        @if (
+          timed() && kilnTotal() && !round().complete && (phase() !== 'fired' || !round().cooled)
+        ) {
+          <ui-time-track
+            figure="flame"
+            [prize]="hotPrize"
+            [share]="kilnShare()"
+            [state]="phase() === 'fired' ? 'won' : round().cooled ? 'over' : 'running'"
+            [secondsText]="t('secondsLeft', { n: round().cooled ? 0 : secondsLeft() })"
+            [label]="t('kiln')"
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (mode() === 'tower' && turn() === 0) {
           <p class="front-tag" aria-hidden="true">{{ t('frontTag') }}</p>
         }

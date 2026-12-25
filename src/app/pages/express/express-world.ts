@@ -1,5 +1,6 @@
 import {
   CanvasTexture,
+  Color,
   Group,
   InstancedMesh,
   Matrix4,
@@ -11,7 +12,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { storedHeroLook } from '../../core/players/hero';
 import { buildHero, type HeroModel } from '../../shared/three/hero/hero';
-import { approach, clamp01, EventCounter, shake, smooth } from '../../shared/three/motion';
+import { approach, clamp01, easeOut, EventCounter, shake, smooth } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
@@ -25,6 +26,7 @@ import {
   engineX,
   PLATFORM,
   RIDER,
+  trackInset,
   unproject,
   type View,
   viewFor,
@@ -52,6 +54,7 @@ import { buildCar, buildEngine, buildWagon, type EngineModel, type Rolling } fro
 
 /** The darker shade of each carriage, for its ends and wheels. */
 const CAR_SHADES = ['#8e2219', '#1f4d8c', '#9a6c00', '#1f6640', '#54358c'] as const;
+const SOOT = new Color('#6f6874');
 const CONFETTI = ['#ff6f91', '#ffd35c', '#6fc3e8', '#8fd46b', '#b98be0', '#ff9f4a'] as const;
 /** From the whistle to the first turn of a wheel. */
 const WHISTLE = 0.55;
@@ -66,6 +69,9 @@ const HOP = 0.42;
 const FIELD = 34;
 const SLEEPERS = 90;
 const SLEEPER = 0.5;
+/** Time runs from noon to dusk: this far the evening comes, in steps small enough not to show. */
+const DUSK_STEP = 0.03;
+const DUSK_SKY = ['#4a4690', '#ff9d63'] as const;
 
 /** Something on the meadow that comes round again. */
 interface Prop {
@@ -104,7 +110,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private readonly lawn: Mesh;
   private readonly sleepers: InstancedMesh;
   private readonly steam = buildSteamBank();
-  private readonly fx = new ParticleSystem({ capacity: 900 });
+  private readonly fx = new ParticleSystem({ capacity: 900, pinned: 2 });
   private hero?: HeroModel;
 
   private station?: StationModel;
@@ -130,6 +136,16 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private puffs = 0;
   private sparks = 0;
   private signal = 0;
+  /** The steam in the boiler: 0 at first, 1 when the train wants to go and may not. */
+  private press = 0;
+  private lateAt = -100;
+  private isLate = false;
+  private hissed = 0;
+  private skyKey = '';
+  private readonly sky = new CanvasTexture(this.canvas.ownerDocument.createElement('canvas'));
+  private readonly lamp = new Color('#ffc25a');
+  private readonly noon = new Color('#fff2d8');
+  private readonly evening = new Color('#ff9a5e');
   private readonly cheers = new EventCounter();
   private readonly slips = new EventCounter();
   private readonly probe = new Vector3();
@@ -206,6 +222,10 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     this.train.add(this.engine.root, this.wagon.root, ...this.cars.map((car) => car.root));
     this.clouds = [0, 1, 2].map(() => buildCloud(kit));
     this.steam.visible = false;
+    this.sky.colorSpace = SRGBColorSpace;
+    this.sky.image.width = 2;
+    this.sky.image.height = 128;
+    scene.background = this.sky;
     scene.add(
       this.hills,
       this.landmark,
@@ -259,6 +279,8 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     }
     const before = this.frame;
     this.frame = frame;
+    // Without the time track the train moves up into its place, and so do the buttons on it.
+    if (frame.timed !== before.timed) this.layout(this.width / this.height);
     if (frame.speaking && (frame.speaking !== before.speaking || frame.slips !== before.slips))
       this.spokeAt = now;
     if (this.slips.take(frame.slips)) this.slipAt = now;
@@ -274,6 +296,8 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
   private show(frame: ExpressFrame) {
     this.frame = frame;
     this.coming = undefined;
+    this.isLate = frame.late;
+    this.press = this.pressure(frame);
     this.speed = 0;
     this.stationAt = 0;
     this.signal = 0;
@@ -425,22 +449,22 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     }
   }
 
+  /** The sky of this land; `press` turns it from noon to dusk. */
   private paintSky({ sky }: Land) {
-    const canvas = this.host.ownerDocument.createElement('canvas');
-    canvas.width = 2;
-    canvas.height = 128;
-    const context = canvas.getContext('2d');
+    const dusk = Math.round(this.press / DUSK_STEP) * DUSK_STEP;
+    const key = `${sky[0]}${dusk}`;
+    if (key === this.skyKey) return;
+    this.skyKey = key;
+    const context = (this.sky.image as HTMLCanvasElement).getContext('2d');
     if (!context) return;
     const paint = context.createLinearGradient(0, 0, 0, 128);
-    paint.addColorStop(0, sky[0]);
-    paint.addColorStop(0.55, sky[1]);
+    const mix = (from: string, to: string) =>
+      `#${new Color(from).lerp(new Color(to), dusk * 0.9).getHexString()}`;
+    paint.addColorStop(0, mix(sky[0], DUSK_SKY[0]));
+    paint.addColorStop(0.55, mix(sky[1], DUSK_SKY[1]));
     context.fillStyle = paint;
     context.fillRect(0, 0, 2, 128);
-    const old = this.scene.background;
-    const texture = new CanvasTexture(canvas);
-    texture.colorSpace = SRGBColorSpace;
-    this.scene.background = texture;
-    if (old instanceof CanvasTexture) old.dispose();
+    this.sky.needsUpdate = true;
   }
 
   // ---- The camera --------------------------------------------------------------------------------------------
@@ -464,6 +488,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
       size: frame?.size ?? 3,
       side: frame?.side ?? 'left',
       bags: !!frame?.bags.length,
+      inset: frame?.timed ? trackInset(height) : 0,
     });
     const { x, y, z } = cameraPlace(this.view);
     camera.position.set(x, y, z);
@@ -515,6 +540,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     } else if (riding) this.stationAt += step * sign;
     this.way += step;
     this.moveLand(sign);
+    this.build(shown, dt, t);
 
     const roll = this.way;
     this.engine.roll(roll);
@@ -524,10 +550,25 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     // The engine breathes at the platform, chugs under way and coughs when a clue is not kept.
     const chug = this.speed / SPEED;
     const idle = calm ? 0 : Math.sin(t * 5.2) * 0.004;
+    const { press } = this;
+    // Under steam the boiler swells and trembles more and more; it wants to go.
+    const pant = calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * (4 + press * 9));
+    const swell = press * press * (0.05 + 0.05 * pant);
+    const tremble = calm ? 0 : Math.sin(t * 47) * 0.012 * Math.max(0, press - 0.45);
+    this.engine.boiler.scale.set(1, 1 + swell, 1 + swell);
     this.engine.boiler.position.y =
-      idle + (calm ? 0 : Math.abs(Math.sin(roll * 3.8)) * 0.018 * chug);
-    this.engine.root.position.y = calm ? 0 : shake(t, this.slipAt, 0.5, 0.025);
+      idle + tremble - swell * 0.5 + (calm ? 0 : Math.abs(Math.sin(roll * 3.8)) * 0.018 * chug);
+    this.engine.root.position.x = engineX(view) - sign * this.jolt(t, 0) * 0.4;
+    this.engine.root.position.y = calm
+      ? 0
+      : shake(t, this.slipAt, 0.5, 0.025) + Math.abs(this.jolt(t, 0)) * 0.05;
+    this.engine.root.rotation.z = calm
+      ? 0
+      : sign * this.jolt(t, 0) * 0.05 + Math.sin(t * 31) * 0.004 * Math.max(0, press - 0.6);
+    if (this.wagon.root.visible)
+      this.wagon.root.position.x = wagonX(view) - sign * this.jolt(t, 1) * 0.07;
     this.cars.forEach((car, index) => {
+      car.root.position.x = carX(view, index) - sign * this.jolt(t, index + 1) * 0.1;
       car.root.position.y = calm
         ? 0
         : Math.max(0, Math.sin(roll * 2.4 - index * 0.9)) * 0.022 * chug;
@@ -538,6 +579,41 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     this.moveStation(dt, t, shown);
     this.smoke(dt, t, shown);
     this.fx.update(dt);
+  }
+
+  /** How far the time is gone, 0 without a clock and as soon as the train may go. */
+  private pressure(frame: ExpressFrame): number {
+    return frame.late ? 1 : frame.clock === null ? 0 : 1 - frame.clock;
+  }
+
+  /** The time as steam in the boiler, and as the evening that comes. */
+  private build(frame: ExpressFrame, dt: number, t: number) {
+    const goal = this.pressure(frame);
+    this.press = this.calm ? goal : approach(this.press, goal, goal < this.press ? 2.4 : 3, dt);
+    if (frame.late && !this.isLate) this.lateAt = t;
+    this.isLate = frame.late;
+    const { press } = this;
+    this.sun.color.copy(this.noon).lerp(this.evening, press);
+    this.sun.intensity = 2.5 - press * 1.15;
+    this.fill.intensity = 0.75 - press * 0.25;
+    this.scene.environmentIntensity = 0.5 - press * 0.2;
+    // The lamps on the platform come on, and glow in the dusk.
+    const glow = clamp01((press - 0.35) * 2.2);
+    [-3, 3].forEach((x, slot) =>
+      this.fx.pin(slot, this.stationAt + x, 1.54, -0.95, 1.9, this.lamp, glow * 0.85),
+    );
+    this.paintSky(LANDS[this.shownLand] ?? LANDS[0]!);
+  }
+
+  /**
+   * The time is over and the train may not go: it jumps against its couplings and falls back,
+   * the engine first and one carriage after the other.
+   */
+  private jolt(t: number, place: number): number {
+    const since = t - this.lateAt - place * 0.07;
+    if (this.calm || since < 0 || since > 1.6) return 0;
+    if (since < 0.14) return easeOut(since / 0.14);
+    return Math.exp(-(since - 0.14) * 3) * Math.cos((since - 0.14) * 9);
   }
 
   /** The steam drifts past; when it hides everything, the next stop is built behind it. */
@@ -582,6 +658,14 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
       const share = calm ? 1 : clamp01((t - actor.since) / HOP);
       root.position.lerpVectors(from, to, smooth(share));
       if (share < 1) root.position.y += Math.sin(share * Math.PI) * 0.85;
+      // The jolt throws everybody up; later they stamp with cold feet, one after the other.
+      if (!calm && this.isLate) {
+        const jump = (t - this.lateAt - index * 0.06) / 0.5;
+        if (jump > 0 && jump < 1) root.position.y += Math.sin(jump * Math.PI) * 0.34;
+        const stamp = (t * 0.55 + index * 0.31) % 1;
+        if (jump > 2 && stamp < 0.3)
+          root.position.y += Math.abs(Math.sin(stamp * Math.PI * 6.67)) * 0.09;
+      }
       const picked = frame.picked === key;
       actor.lift = approach(actor.lift, picked ? 1 : 0, 14, 1 / 60);
       root.position.y += actor.lift * 0.13;
@@ -596,22 +680,27 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
         squash = 1 + Math.sin(t * 2.2 + index * 1.7) * 0.012;
         const landed = t - actor.since - HOP;
         if (landed > 0 && landed < 0.24) squash -= Math.sin((landed / 0.24) * Math.PI) * 0.14;
-        root.rotation.y = Math.sin(t * 0.7 + index * 2.1) * 0.16;
+        const fidget = Math.max(0, this.press - 0.4);
+        root.rotation.y = Math.sin(t * (0.7 + fidget * 0.6) + index * 2.1) * (0.16 + fidget * 0.7);
         root.rotation.z = actor.lift * Math.sin(t * 9) * 0.05;
       } else root.rotation.set(0, 0, 0);
       const size = root.userData['size'] as number;
       root.scale.set(size * (2 - squash), size * squash, size * (2 - squash));
       // Aboard, everybody rides along with their carriage.
       if (share === 1 && to.y > 0) {
-        const car = this.cars[this.carAt(to.x)];
-        if (car) root.position.y += car.root.position.y;
+        const at = this.carAt(to.x);
+        const car = this.cars[at];
+        if (car) {
+          root.position.y += car.root.position.y;
+          root.position.x += car.root.position.x - carX(this.view, at);
+        }
       }
     });
     this.hero?.animate(t, calm, t - this.cheerAt < 2 ? 1 : 0.2);
   }
   private carAt(x: number): number {
     return this.cars.findIndex(
-      (car) => car.root.visible && Math.abs(car.root.position.x - x) < 0.1,
+      (car, index) => car.root.visible && Math.abs(carX(this.view, index) - x) < 0.1,
     );
   }
 
@@ -625,8 +714,14 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     const front = this.view.side === 'left' ? -1 : 1;
     const nose = engineX(this.view) + front * 0.62;
     signal.position.x = nose;
-    station.arm.rotation.z = this.signal * 0.75;
-    station.red.scale.setScalar(0.055 * (1 - this.signal * 0.55));
+    // It twitches when the train wants to go, falls hard at the end, and its red lamp warns.
+    const { press } = this;
+    const twitch =
+      calm || this.isLate ? 0 : Math.max(0, press - 0.6) * Math.abs(Math.sin(t * 6)) * 0.7;
+    const clack = calm ? 0 : shake(t, this.lateAt, 1.1, 0.5);
+    station.arm.rotation.z = this.signal * 0.75 + twitch + clack;
+    const warn = press * (calm ? 0.6 : 0.6 + 0.6 * Math.sin(t * (this.isLate ? 9 : 4)));
+    station.red.scale.setScalar(0.055 * (1 - this.signal * 0.55 + warn * 0.9));
     station.green.scale.setScalar(0.055 * (0.45 + this.signal * 0.75));
     // With a clock, its hand goes round once; without one it shows a lazy ten past ten.
     const share = frame.clock;
@@ -646,30 +741,49 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     const { fx, speed } = this;
     const sign = this.view.side === 'left' ? 1 : -1;
     const chug = speed / SPEED;
-    this.puffs += dt * (1.5 + chug * 6.5 + (frame.steam ? 2 : 0));
+    const { press } = this;
+    const hot = press * press;
+    this.puffs += dt * (1.5 + chug * 6.5 + (frame.steam ? 2 : 0) + hot * 7);
     while (this.puffs > 1) {
       this.puffs--;
       const at = this.place(this.engine.chimney);
       const spec = fx.spec.reset();
       spec.shape = ParticleShape.Smoke;
-      spec.life = 1.3 + chug * 0.5;
-      spec.size = 0.2 + chug * 0.12;
+      spec.life = 1.3 + chug * 0.5 + hot * 0.4;
+      spec.size = 0.2 + chug * 0.12 + hot * 0.34;
       spec.grow = 2 + chug;
       spec.fall = -0.18;
       spec.drag = 0.8;
-      spec.alpha = 0.82;
+      spec.alpha = 0.82 + hot * 0.13;
       spec.fadeIn = 0.08;
       spec.cover = 1;
-      spec.color.set(frame.steam ? '#fff0b8' : '#ffffff');
+      spec.color.set(frame.steam ? '#fff0b8' : '#ffffff').lerp(SOOT, hot * 0.4);
       fx.emit(
         at.x + (Math.random() - 0.5) * 0.05,
         at.y,
         at.z,
         sign * (0.12 + speed * 0.42) + (Math.random() - 0.5) * 0.15,
-        0.75 + chug * 0.5,
+        0.75 + chug * 0.5 + hot * 0.7,
         0,
       );
     }
+    // Too much steam: it hisses out at the wheels and at the valve, and at the end all at once.
+    const burst = t - this.lateAt;
+    const blows = burst > 0 && burst < 1.5;
+    const hiss = blows ? 130 : press > 0.6 && !frame.riding ? (press - 0.6) * 38 : 0;
+    this.hissed += dt * hiss;
+    while (this.hissed > 1) {
+      this.hissed--;
+      const valve = Math.random() < 0.35;
+      this.jet(
+        valve ? this.engine.whistle : [Math.random() * (blows ? 2.6 : 1.7) - 0.95, 0.15, 0.46],
+        '#ffffff',
+        valve ? 0 : blows ? 1.5 : 0.7,
+        valve ? 1.9 : 0.2,
+        blows ? 3 : 1.5,
+      );
+    }
+    if (burst > 0 && burst < 0.75) this.jet(this.engine.whistle, '#ffffff', 0.1, 2.3, 1.6);
     // The whistle, long and white.
     const since = t - this.rideAt;
     if (frame.riding && since > 0.05 && since < WHISTLE + 0.25)
@@ -706,12 +820,18 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     }
   }
 
-  private jet(at: readonly [number, number, number], color: string, out: number, up: number) {
+  private jet(
+    at: readonly [number, number, number],
+    color: string,
+    out: number,
+    up: number,
+    big = 1,
+  ) {
     const from = this.place(at);
     const spec = this.fx.spec.reset();
     spec.shape = ParticleShape.Smoke;
-    spec.life = 0.65;
-    spec.size = 0.1;
+    spec.life = 0.65 * Math.sqrt(big);
+    spec.size = 0.1 * big;
     spec.grow = 4;
     spec.drag = 1.6;
     spec.alpha = 0.75;
@@ -721,7 +841,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
       from.x,
       from.y,
       from.z,
-      (Math.random() - 0.5) * 0.6,
+      (Math.random() - 0.5) * 0.6 * big,
       up + Math.random() * 0.4,
       out + Math.random() * 0.3,
     );
@@ -754,7 +874,7 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
 
   override dispose() {
     this.scene.environment?.dispose();
-    if (this.scene.background instanceof CanvasTexture) this.scene.background.dispose();
+    this.sky.dispose();
     this.hero?.dispose();
     super.dispose();
     this.kit.dispose();

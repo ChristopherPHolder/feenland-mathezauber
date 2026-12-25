@@ -30,6 +30,10 @@ export interface LakeFrame {
   readonly winner: Side | null;
   readonly guest: Guest;
   readonly mood: 'wait' | 'think' | 'happy' | 'glum';
+  /** The child plays by candlelight: the picture leaves room for the time track. */
+  readonly timed: boolean;
+  /** How much of the candle is left, 1 to 0 (out); null while none burns down. */
+  readonly candle: number | null;
 }
 
 /** From the firefly's start to the lantern on its pad, in seconds. */

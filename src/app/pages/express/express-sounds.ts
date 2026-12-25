@@ -152,7 +152,13 @@ const VOICES: Record<ExpressSound, Voice> = {
   tick: (s, at, _key, level) => {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
-  late: ({ synth, out }, at, key) => {
+  // The boiler cannot hold it any longer: a whistle, a cloud of steam, and the couplings clank.
+  late: (s, at, key) => {
+    const { synth, out } = s;
+    pipes(s, at, key + 4, 0.6, 0.8);
+    synth.hiss(out, at + 0.1, 1.3, 1500, 0.14, 'bandpass', 0.5, 0.05);
+    [0.12, 0.22, 0.31, 0.39].forEach((t) => synth.drum('tock', out, at + t, 0.4));
+    at += 1;
     synth.note('celesta', out, at, key + 4, 0.5, 0.5);
     synth.note('celesta', out, at + 0.35, key, 0.8, 0.5);
   },

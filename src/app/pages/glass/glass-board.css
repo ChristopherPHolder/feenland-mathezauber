@@ -2,7 +2,7 @@
    controls for each kind of work. Motion lives at the end, next to its keyframes. */
 .board {
   position: absolute;
-  inset: 0;
+  inset: var(--inset, 0px) 0 0;
   display: grid;
   place-items: center;
   padding: 14px;
@@ -13,7 +13,7 @@
   bottom: 26%;
 }
 [data-mode='window'] .stage {
-  --board-h: 74cqh;
+  --board-h: calc(74cqh - var(--inset, 0px));
 }
 .board > * {
   pointer-events: auto;
@@ -21,7 +21,7 @@
 .mirror-board {
   --cell: min(
     calc((100cqw - 44px) / var(--w)),
-    calc((var(--board-h, 100cqh) - 44px) / var(--h)),
+    calc((var(--board-h, calc(100cqh - var(--inset, 0px))) - 44px) / var(--h)),
     70px
   );
   position: relative;
@@ -107,18 +107,26 @@ button.cell:focus-visible {
 .spot-choice app-glass-pane,
 .line-window,
 .outline-board {
-  width: min(100%, calc(var(--board-h, 100cqh) * var(--ratio) * 0.86));
+  width: min(100%, calc(var(--board-h, calc(100cqh - var(--inset, 0px))) * var(--ratio) * 0.86));
   aspect-ratio: var(--ratio);
 }
 .spot-choice app-glass-pane {
-  width: min(100%, calc((var(--board-h, 100cqh) - 60px) * var(--ratio)));
+  width: min(100%, calc((var(--board-h, calc(100cqh - var(--inset, 0px))) - 60px) * var(--ratio)));
   margin-top: 14px;
 }
 .line-window {
-  width: min(calc(100cqw - 60px), calc((var(--board-h, 100cqh) - 60px) * var(--ratio)), 420px);
+  width: min(
+    calc(100cqw - 60px),
+    calc((var(--board-h, calc(100cqh - var(--inset, 0px))) - 60px) * var(--ratio)),
+    420px
+  );
 }
 .outline-board {
-  width: min(calc(100cqw - 28px), calc((var(--board-h, 100cqh) - 28px) * var(--ratio)), 520px);
+  width: min(
+    calc(100cqw - 28px),
+    calc((var(--board-h, calc(100cqh - var(--inset, 0px))) - 28px) * var(--ratio)),
+    520px
+  );
   border-radius: 12px;
   background: #fffdf5cc;
   box-shadow: 0 10px 30px #3a315044;

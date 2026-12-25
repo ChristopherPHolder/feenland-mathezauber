@@ -1,4 +1,4 @@
-import { Group, type Mesh, MeshBasicMaterial, PMREMGenerator, Vector3 } from 'three';
+import { Color, Group, type Mesh, MeshBasicMaterial, PMREMGenerator, Vector3 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { DRAGONS } from '../../core/dragons/dragons';
 import { DragonModel } from '../../shared/three/dragons/dragon-model';
@@ -40,7 +40,6 @@ import { TRIPS } from './suitcase-levels';
 import { Kit, middleOf, thingMesh } from './suitcase-models';
 import {
   BED_WIDTH,
-  buildBalloon,
   buildBed,
   buildCase,
   buildPillows,
@@ -53,6 +52,7 @@ import {
   WALL_Z,
   WINDOW,
 } from './suitcase-room';
+import { WaitingBalloon } from './suitcase-balloon';
 
 /** The case lies on the bed with its middle here. */
 const CASE_Z = -0.42;
@@ -124,8 +124,15 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
   private readonly room = new Group();
   private view?: Group;
   private trip = '';
-  private readonly balloon: Mesh;
-  private balloonX = -3;
+  private readonly balloon: WaitingBalloon;
+  private timed = false;
+  /** How late it is outside: 0 morning, 1 the balloon is gone. */
+  private dusk = 0;
+  private readonly morning = new Color('#fff0d8');
+  private readonly evening = new Color('#ffbd86');
+  private readonly blueHour = new Color('#c3c0f2');
+  private readonly skyLight = new Color('#ffffff');
+  private flutter = false;
   private readonly luggage: CaseModel;
   private readonly lid = new Spring(LID_OPEN, { frequency: 2.4, damping: 0.42 });
   private readonly squash = new Spring(1, { frequency: 3.4, damping: 0.32 });
@@ -185,10 +192,8 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     this.luggage = buildCase(kit);
     this.luggage.root.position.set(0, 0, CASE_Z);
     scene.add(this.luggage.root, this.room);
-    this.balloon = buildBalloon(kit);
-    this.balloon.scale.setScalar(0.92);
-    this.balloon.visible = false;
-    scene.add(this.balloon);
+    this.balloon = new WaitingBalloon(kit, this.fx);
+    scene.add(this.balloon.group);
 
     // Rays behind the thing that is held up.
     this.haloLight = new MeshBasicMaterial({
@@ -214,7 +219,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
   /** Lays the room out for the screen: the camera, the shelf, the bed and where things stand. */
   private arrange() {
     const { width, height, camera } = this;
-    const plan = suitcaseLayout(this.count, width, height);
+    const plan = suitcaseLayout(this.count, width, height, this.timed);
     this.plan = plan;
     const { lens } = plan;
     camera.fov = (2 * Math.atan(height / (2 * lens.focal)) * 180) / Math.PI;
@@ -247,7 +252,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     bed.position.x = beside ? shelfLeft - 0.12 - BED_WIDTH / 2 : 0;
     const pillows = kit.bake('pillows', () => buildPillows(kit));
     pillows.position.x = Math.min(wallLeft + 0.6, -2.35);
-    const boards = kit.bake(`shelf-${this.count}-${width}x${height}`, () =>
+    const boards = kit.bake(`shelf-${this.count}-${width}x${height}-${this.timed}`, () =>
       buildShelf(kit, {
         left: shelfLeft,
         right: shelfRight,
@@ -354,8 +359,9 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
 
     const ids = frame.things.map((one) => one.id).join();
     if (ids !== before?.things.map((one) => one.id).join()) this.stock(frame.things);
-    if (this.count !== frame.things.length) {
+    if (this.count !== frame.things.length || this.timed !== frame.timed) {
       this.count = frame.things.length;
+      this.timed = frame.timed;
       this.arrange();
       for (const item of this.items.values()) this.snap(item);
     }
@@ -484,11 +490,11 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
+    this.passTime(frame, dt, t, calm);
     this.moveCase(frame, dt, t, calm);
     this.moveThings(frame, dt, t, calm);
     this.moveDragon(dt, t, calm);
     this.moveHero(frame, dt, t, calm);
-    this.moveBalloon(frame, dt, t, calm);
     this.sparkle(frame, dt, t, calm);
     this.fx.update(dt);
   }
@@ -507,7 +513,10 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
         this.dust(calm);
       }
     } else this.lid.snap(0);
-    lid.rotation.x = Math.min(0, this.lid.value);
+    // The wind rattles the open lid, the harder the later it is.
+    const { fret, wind } = this.balloon;
+    const rattle = calm || !frame.open ? 0 : Math.sin(t * 31) * 0.045 * fret;
+    lid.rotation.x = Math.min(0, this.lid.value + rattle + (frame.open ? 0.05 * wind : 0));
 
     this.squash.step(dt, 1);
     const jolt = this.squash.value;
@@ -625,6 +634,10 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
         pivot.position.z += share * 0.3;
         if (!calm) pivot.rotation.z = Math.sin(slip * 34) * 0.22 * (1 - slip / 0.65);
       }
+      // The gust shakes everything alike, where it stands.
+      const gust = this.balloon.since;
+      if (gust > 0.1 && gust < 1.1 && !calm && k >= 1 && item.spot !== 'shown')
+        pivot.rotation.z += Math.sin(gust * 26 + item.cell) * 0.13 * (1.1 - gust);
       pivot.visible = item.spot !== 'packed' || (packedVisible && !leaving);
     }
     // The light behind what is held up.
@@ -643,6 +656,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     if (!dragon) return;
     const { root } = dragon;
     root.position.copy(DRAGON);
+    root.position.y += this.startled(0.12);
     root.rotation.set(0, -0.55, 0);
     let tall = DRAGON_SCALE;
     let wide = DRAGON_SCALE;
@@ -700,7 +714,9 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
   private moveHero(frame: SuitcaseFrame, dt: number, t: number, calm: boolean) {
     const { hero } = this;
     if (!hero) return;
-    const slip = t - this.slipAt;
+    const { since } = this.balloon;
+    // "Oh no": arms up when the balloon is off without them.
+    const slip = Math.min(t - this.slipAt, since >= 0 ? since : 100);
     const leave = t - this.leaveAt;
     const lifting = !!frame.shown && frame.by === 'hero';
     const proud = !frame.open && t - this.closeAt < 1.7;
@@ -719,10 +735,10 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     root.position.copy(HERO);
     root.rotation.y = 0.5;
     root.scale.setScalar(HERO_SCALE);
-    root.position.y += hero.flies ? 0.22 : 0.24;
+    root.position.y += (hero.flies ? 0.22 : 0.24) + this.startled(0.05);
     if (!calm)
       root.position.y += Math.sin(t * 1.9) * 0.045 + this.cheer * Math.abs(Math.sin(t * 7)) * 0.12;
-    const head = lifting || frame.shown ? 0.25 : 0;
+    const head = since >= 0 && since < 1.8 ? 0.75 : lifting || frame.shown ? 0.25 : 0;
     hero.head.rotation.y = approach(hero.head.rotation.y, head, 6, dt);
     const off = frame.leaving ? smooth((leave - TAKE_OFF - 0.12) / 1.3) : 0;
     if (off > 0) {
@@ -736,19 +752,45 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
     hero.animate(t, calm, Math.max(this.cheer, this.reach));
   }
 
-  /** The timer: a hot-air balloon drifts past the window and is gone when the time is up. */
-  private moveBalloon(frame: SuitcaseFrame, dt: number, t: number, calm: boolean) {
-    const share = frame.timer;
-    const target = share === null ? -2.6 : -1.15 + (1 - share) * 2.5;
-    this.balloonX =
-      share === null || share > 0.97 ? target : approach(this.balloonX, target, 4, dt);
-    this.balloon.visible = share !== null && share > 0;
-    this.balloon.position.set(
-      this.balloonX,
-      2.55 + (calm ? 0 : Math.sin(t * 1.3) * 0.07),
-      WALL_Z - 1.1,
+  /** The balloon waits, the wind gets up and the day goes by; then it is off without them. */
+  private passTime(frame: SuitcaseFrame, dt: number, t: number, calm: boolean) {
+    const { balloon } = this;
+    const gone = frame.timer === null ? 0 : 1 - frame.timer;
+    balloon.update(
+      {
+        timed: frame.timed,
+        gone,
+        packing: frame.packing,
+        leaving: frame.leaving && t - this.leaveAt > TAKE_OFF - 0.5,
+      },
+      dt,
+      t,
+      calm,
     );
-    this.balloon.rotation.z = calm ? 0 : Math.sin(t * 1.1) * 0.05;
+    if (balloon.since >= 0 !== this.flutter) {
+      this.flutter = balloon.since >= 0;
+      if (this.flutter && !calm) {
+        this.lid.kick(3);
+        this.dragon?.look(-0.7, -0.4, t, 1.6);
+      }
+    }
+    this.dusk = calm ? gone : approach(this.dusk, gone, 3, dt);
+    const { dusk } = this;
+    const { color } = this.sun;
+    if (balloon.since >= 0) color.lerpColors(this.evening, this.blueHour, dusk);
+    else color.lerpColors(this.morning, this.evening, dusk);
+    this.sun.intensity = 2.3 - 0.55 * dusk;
+    const sky = this.view?.children[0] as Mesh | undefined;
+    if (sky) {
+      this.skyLight.set('#ffffff').lerp(color, dusk * 0.8);
+      (sky.material as MeshBasicMaterial).color.copy(this.skyLight);
+    }
+  }
+
+  /** How high the hero and the dragon jump when the balloon is off without them. */
+  private startled(delay: number): number {
+    const k = (this.balloon.since - delay) / 0.5;
+    return this.calm || k <= 0 || k >= 1 ? 0 : Math.sin(k * Math.PI) * 0.32;
   }
 
   // ---- Sparks and puffs --------------------------------------------------------------------------
@@ -867,6 +909,7 @@ export class SuitcaseWorld extends Stage implements StateWorld<SuitcaseFrame> {
   override dispose() {
     this.hero?.dispose();
     this.luggage.dispose();
+    this.balloon.dispose();
     this.scene.environment?.dispose();
     super.dispose();
     this.kit.dispose();

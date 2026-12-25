@@ -176,6 +176,7 @@ export class LockDemo {
       big: false,
       fever: false,
       crystal: 'none',
+      time: null,
       hops: this.step(),
       pricks: 0,
       gems: 0,

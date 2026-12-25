@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { trackInset } from './glass-frame';
 import { heldAgainst } from './solid-picture';
-import { PART_KINDS, partCount, printsOf, SOLID_IDS, SOLIDS, type V3 } from './solid-shapes';
+import {
+  PART_KINDS,
+  partCount,
+  printsOf,
+  reachOf,
+  SOLID_IDS,
+  SOLIDS,
+  type V3,
+} from './solid-shapes';
 import { COUNTED } from './solid-tasks';
 import {
   DEG,
@@ -16,6 +25,7 @@ import {
   shelfLayout,
   SOLID_FOV,
   soloLayout,
+  sortLayout,
   solidParts,
 } from './solid-view';
 
@@ -162,5 +172,21 @@ describe('how a solid shows', () => {
         // The print and the solid held against it lie side by side.
         expect(right.x - left.x).toBeGreaterThan(0);
       }
+  });
+
+  it('moves everything down under the time track, and it still fits', () => {
+    for (const [width, height] of STAGES) {
+      const top = trackInset(height);
+      const shelf = shelfLayout(width, height, SOLID_IDS.slice(0, 4), top);
+      expect(shelf.left.y - shelf.left.room / 2).toBeGreaterThanOrEqual(top);
+      expect(shelf.left.y + shelf.left.room / 2).toBeLessThanOrEqual(shelf.cells[0]!.y + 1);
+      const sort = sortLayout(width, height, 'cube', top);
+      const tall = sort.size * reachOf('cube');
+      expect(sort.at.y - tall).toBeGreaterThanOrEqual(top);
+      expect(sort.at.y + tall).toBeLessThanOrEqual(height - sort.crates + 4);
+      const solo = soloLayout(width, height, 'cube', 1, top);
+      expect(solo.at.y - solo.size * reachOf('cube')).toBeGreaterThanOrEqual(top);
+      expect(solo.at.y + solo.size * reachOf('cube')).toBeLessThanOrEqual(height);
+    }
   });
 });

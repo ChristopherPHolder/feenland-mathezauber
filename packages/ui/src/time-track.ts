@@ -39,7 +39,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
             >{{ prize() }}</span
           >
         }
-        <ui-time-figure class="figure" [kind]="figure()" />
+        <ui-time-figure class="figure" [kind]="figure()" [out]="state() === 'over'" />
         @if (state() !== 'running') {
           <span class="burst">
             @for (bit of bits; track bit) {
@@ -49,7 +49,14 @@ export type TimeTrackState = 'running' | 'over' | 'won';
         }
       </div>
       @if (offLabel(); as label) {
-        <button type="button" class="off" [attr.aria-label]="label" (click)="off.emit()">
+        <!-- The board below may follow a finger (a knife, a brush): this tap is not for it. -->
+        <button
+          type="button"
+          class="off"
+          [attr.aria-label]="label"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="off.emit()"
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       }

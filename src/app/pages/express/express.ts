@@ -23,6 +23,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -70,6 +71,7 @@ import {
   frontSpot,
   plateBox,
   roofBox,
+  trackInset,
   viewFor,
   waitBox,
 } from './express-layout';
@@ -186,6 +188,7 @@ const MOST = 19;
     RewardBurst,
     RouterLink,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, ExpressSounds],
   templateUrl: './express.html',
@@ -239,6 +242,7 @@ export class Express {
   protected readonly secondsLeft = this.clock.secondsLeft;
   protected readonly clockTotal = this.clock.total;
   protected readonly clockShare = this.clock.share;
+  protected readonly onTime = computed(() => this.round().tags.includes('onTimeTag'));
   protected readonly banner = signal<ExpressMessageKey | null>(null);
   /** What the last tap did, for whoever does not see it. */
   protected readonly said = signal('');
@@ -334,6 +338,7 @@ export class Express {
       size: riddle.mode === 'seat' ? riddle.setting.size : 1,
       side: this.round().engine,
       bags: riddle.mode === 'seat' && riddle.theme === 'luggage',
+      inset: this.timed() ? trackInset(this.boxHeight()) : 0,
     });
   });
   protected readonly frontAt = computed(() => frontSpot(this.view()));
@@ -353,6 +358,7 @@ export class Express {
       riding: this.riding(),
       clock: this.timed() && this.clockTotal() > 0 && !this.riding() ? this.clockShare() : null,
       late: round.late && !this.riding(),
+      timed: this.timed(),
       steam: this.steam(),
       big: this.big(),
       finished: round.complete,

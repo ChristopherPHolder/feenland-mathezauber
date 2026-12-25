@@ -368,10 +368,10 @@ export const lensAt = (at: Point, height: number): Lens => ({
 });
 
 /** A solid on its own in the middle, as big as it can turn without leaving the stage. */
-export function soloLayout(width: number, height: number, id: ThingId, room = 1) {
+export function soloLayout(width: number, height: number, id: ThingId, room = 1, top = 0) {
   const [w, h] = [width || DEFAULT_SIZE.width, height || DEFAULT_SIZE.height];
-  const reach = Math.min(w * 0.44, h * 0.47, 250) * room;
-  const at = { x: w / 2, y: h * 0.5 };
+  const reach = Math.min(w * 0.44, (h - top) * 0.47, 250) * room;
+  const at = { x: w / 2, y: top + (h - top) * 0.5 };
   return { width: w, height: h, lens: lensAt(at, h), at, size: reach / reachOf(id) };
 }
 
@@ -388,11 +388,11 @@ export function solidParts(
 }
 
 /** The thing to sort, in the free room over the crates. */
-export function sortLayout(width: number, height: number, id: ThingId) {
+export function sortLayout(width: number, height: number, id: ThingId, top = 0) {
   const [w, h] = [width || DEFAULT_SIZE.width, height || DEFAULT_SIZE.height];
   const crates = Math.max(84, Math.min(140, h * 0.34));
-  const free = h - crates;
-  const at = { x: w / 2, y: free * 0.52 };
+  const free = h - crates - top;
+  const at = { x: w / 2, y: top + free * 0.52 };
   const size = Math.min(w * 0.3, free * 0.43, 190) / reachOf(id);
   return { width: w, height: h, lens: lensAt(at, h), at, size, crates };
 }
@@ -413,7 +413,13 @@ export interface ShelfLayout {
   readonly board: { readonly y: number; readonly size: number };
 }
 
-export function shelfLayout(width: number, height: number, ids: readonly SolidId[]): ShelfLayout {
+/** `inset` is what the time track takes off the top. */
+export function shelfLayout(
+  width: number,
+  height: number,
+  ids: readonly SolidId[],
+  inset = 0,
+): ShelfLayout {
   const [w, h] = [width || DEFAULT_SIZE.width, height || DEFAULT_SIZE.height];
   const pad = Math.max(6, Math.min(18, w * 0.02));
   const cell = Math.min((w - 2 * pad) / ids.length, 180);
@@ -425,9 +431,9 @@ export function shelfLayout(width: number, height: number, ids: readonly SolidId
   const size = Math.min((cell * 0.96) / (2 * widest), (tall - name - 10) / 1.75);
   const board = h - pad - name - 8;
   const start = (w - cell * ids.length) / 2;
-  const free = top - pad;
+  const free = top - pad - inset;
   const room = Math.min(free * 0.94, w * 0.4, 300);
-  const spot = (share: number) => ({ x: w * share, y: pad + free / 2, room });
+  const spot = (share: number) => ({ x: w * share, y: inset + pad + free / 2, room });
   const gap = Math.min(0.24, (room * 0.62) / w);
   return {
     width: w,

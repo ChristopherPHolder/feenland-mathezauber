@@ -15,6 +15,7 @@ import {
   project,
   roofBox,
   type Scenario,
+  trackInset,
   unproject,
   type View,
   viewFor,
@@ -42,9 +43,15 @@ const px = (view: View, box: Box) => ({
 });
 
 describe.each(SIZES)('the station on a %s', (_, width, height) => {
-  const views = TRAINS.map((scenario) => viewFor(width, height, scenario));
-  const freight = (['left', 'right'] as const).map((side) =>
-    viewFor(width, height, { mode: 'square', size: 1, side }),
+  // Without a timer, and with the time track over the top of the picture.
+  const insets = [0, trackInset(height)];
+  const views = insets.flatMap((inset) =>
+    TRAINS.map((scenario) => viewFor(width, height, { ...scenario, inset })),
+  );
+  const freight = insets.flatMap((inset) =>
+    (['left', 'right'] as const).map((side) =>
+      viewFor(width, height, { mode: 'square', size: 1, side, inset }),
+    ),
   );
   const inside = (view: View, box: Box) => {
     const { left, right, top, bottom } = px(view, box);
@@ -98,6 +105,17 @@ describe.each(SIZES)('the station on a %s', (_, width, height) => {
       for (let field = 0; field < 8; field++) inside(view, fieldBox(view, field));
   });
 
+  it('leaves the top free for the time track', () => {
+    // A fingertip's frame may reach a little under the strip; what it shows does not.
+    const top = trackInset(height) - 8;
+    for (const view of views.slice(TRAINS.length))
+      for (let car = 0; car < view.size; car++)
+        expect(px(view, (view.bags ? roofBox : carBox)(view, car)).top).toBeGreaterThanOrEqual(top);
+    for (const view of freight.slice(2))
+      for (let field = 0; field < 8; field++)
+        expect(px(view, fieldBox(view, field)).top).toBeGreaterThanOrEqual(top);
+  });
+
   it('puts neighbours side by side, not on top of each other', () => {
     for (const view of views) {
       const spots = view.bags ? 2 * view.size : view.size;
@@ -108,8 +126,11 @@ describe.each(SIZES)('the station on a %s', (_, width, height) => {
       for (const row of rows) {
         const sorted = [...row].map((box) => px(view, box)).sort((a, b) => a.left - b.left);
         sorted.slice(1).forEach((box, index) => {
-          // Five carriages on the smallest phone share a pixel or two of their fingertips.
-          expect(box.left).toBeGreaterThanOrEqual(sorted[index]!.right - 2);
+          // Five carriages on the smallest phone share a pixel or two of their fingertips, and a
+          // few more under the time track; what is left of each is still far over 24 pixels.
+          expect(box.left).toBeGreaterThanOrEqual(
+            sorted[index]!.right - (view.width < 350 ? 12 : 2),
+          );
         });
       }
     }

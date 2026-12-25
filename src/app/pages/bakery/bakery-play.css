@@ -1,4 +1,4 @@
-/* HUD: the seven orders, points, the golden oven and the oven timer, in one row */
+/* HUD: the seven orders, points and the golden oven, in one row */
 .hud {
   --play-bar-accent: var(--pink-deep);
 }
@@ -73,62 +73,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.oven-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #ffe9c4;
-  stroke: #f3d2a2;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #e88a1a;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.oven-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.oven-chip.crispy .ring-fill {
-  stroke: #8c5a2b;
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #e6cfae;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-
 /* Board and controls: stacked on a tall screen, side by side when there is width to spare */
 .play-area {
   display: grid;
@@ -237,6 +181,9 @@
   font-weight: 600;
   text-align: center;
   box-shadow: 0 6px 18px #0004;
+}
+.timed .banner {
+  top: 60px;
 }
 .banner.gold {
   background: linear-gradient(#ffe680, #ffc21a);
@@ -526,8 +473,7 @@
 .pad-key:focus-visible,
 .dir-button:focus-visible,
 .nudge:focus-visible,
-.piece-chip:focus-visible,
-.timer-off:focus-visible {
+.piece-chip:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -570,16 +516,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .oven-chip.urgent .ring {
-    animation: urgent 0.5s ease-in-out infinite alternate;
-  }
   .banner {
     animation: banner 2.6s ease-in-out both;
-  }
-}
-@keyframes urgent {
-  to {
-    opacity: 0.55;
   }
 }
 @keyframes banner {
@@ -596,7 +534,6 @@
     opacity: 0;
   }
 }
-:host-context(.calm-motion) .oven-chip.urgent .ring,
 :host-context(.calm-motion) .banner {
   animation: none;
 }

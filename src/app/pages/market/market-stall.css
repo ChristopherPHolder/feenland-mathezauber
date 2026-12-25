@@ -21,7 +21,7 @@ h3 {
   white-space: nowrap;
 }
 
-/* Play bar: the day's customers, the tip jar and patience hearts, points, read-aloud, help */
+/* Play bar: the day's customers, the tip jar, points, read-aloud, help */
 .hud {
   --play-bar-accent: var(--bronze);
 }
@@ -96,16 +96,6 @@ h3 {
   fill: var(--gold);
   stroke: var(--gold-deep);
 }
-.hearts svg {
-  width: 20px;
-  height: 20px;
-  fill: #f1d6dc;
-  transition: fill 0.3s;
-}
-.hearts svg.full {
-  fill: var(--pink-deep);
-}
-
 /* The stall and the controls. Upright, the stall grows to about half the screen and the
    controls take the rest, so the stall keeps its size from one step to the next. */
 .play-area {
@@ -178,6 +168,11 @@ h3 {
 .bubble img {
   width: 40px;
   height: 40px;
+}
+/* Under the time track. */
+.board.timed .bubble,
+.board.timed .reward {
+  margin-top: 46px;
 }
 .tick {
   position: absolute;
@@ -491,14 +486,27 @@ ui-number-pad.is-guided,
     display: none;
   }
   .controls {
-    gap: 6px;
-    padding: 8px 10px;
+    position: relative;
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  /* Beside the order and the hint, not above it: the till below stays on the screen. */
+  .controls .question:has(.say-again) {
+    min-height: 0;
+    padding-inline-end: 0;
+  }
+  .question:has(.say-again) .ask,
+  .question:has(.say-again) + .status {
+    padding-right: 50px;
   }
   .ask {
     font-size: 15px;
   }
   .ware {
-    min-height: 48px;
+    min-height: 44px;
+  }
+  .controls .status {
+    line-height: 1.25;
   }
   .ware img {
     width: 26px;

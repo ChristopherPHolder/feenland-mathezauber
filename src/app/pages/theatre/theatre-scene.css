@@ -40,7 +40,25 @@ svg {
 .curtain.closed .half {
   transform: none;
 }
+.curtain.slips .half.left {
+  transform: translateX(-505px);
+}
+.curtain.slips .half.right {
+  transform: translateX(505px);
+}
+.curtain.slips.closed .half {
+  transform: none;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .corn path {
+    animation: fly-in 0.7s cubic-bezier(0.3, 0, 0.7, 1) calc(var(--i) * 60ms) backwards;
+  }
+  .curtain.slips .half {
+    transition: transform 0.4s cubic-bezier(0.3, 1.9, 0.6, 1);
+  }
+  .guest.bored {
+    animation: sway 1.4s ease-in-out calc(var(--i) * -300ms) infinite alternate;
+  }
   :host(:not(.is-still)) .moves {
     transition: transform 0.75s cubic-bezier(0.35, 0.1, 0.25, 1);
   }
@@ -60,7 +78,17 @@ svg {
     animation: hop 0.34s ease-in-out calc(var(--i) * -90ms) infinite alternate;
   }
   .guest.restless {
-    animation: sway 0.9s ease-in-out calc(var(--i) * -200ms) infinite alternate;
+    animation: hop 0.4s ease-in-out calc(var(--i) * -130ms) infinite alternate;
+  }
+}
+@keyframes fly-in {
+  from {
+    opacity: 0;
+    translate: 40px 130px;
+  }
+  50% {
+    opacity: 1;
+    translate: 20px -190px;
   }
 }
 @keyframes hop {
@@ -85,6 +113,7 @@ svg {
   }
 }
 :host-context(.calm-motion) .body,
+:host-context(.calm-motion) .corn path,
 :host-context(.calm-motion) .guest {
   animation: none !important;
 }

@@ -15,6 +15,8 @@ export interface TheatreFrame {
   readonly curtain: boolean;
   /** Share of the audience's patience that is left, or null without a timer. */
   readonly patience: number | null;
+  /** The show runs against the audience's patience: the picture leaves room for the time track. */
+  readonly timed: boolean;
   readonly restless: boolean;
   readonly golden: boolean;
   readonly finale: boolean;

@@ -17,6 +17,8 @@ export interface PotionFrame {
   readonly big: boolean;
   readonly fever: boolean;
   readonly sparkle: 'none' | 'shining' | 'faded';
+  /** The share of the time left, 1 to 0, where the brew boils over; null without an hourglass. */
+  readonly time: number | null;
   /** Counters that go up once per event, so the scene can play a burst. */
   readonly mixes: number;
   readonly fizzles: number;

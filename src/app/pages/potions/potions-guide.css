@@ -12,6 +12,22 @@
   white-space: nowrap;
   transform: translateX(-50%);
 }
+/* The time track lies across the top of the board: the badge and the flat picture go below it. */
+.timed .big-badge {
+  top: 56px;
+}
+.timed app-potion-shelf {
+  box-sizing: border-box;
+  padding-top: 44px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .big-badge {
+    top: 44px;
+  }
+  .timed app-potion-shelf {
+    padding-top: 34px;
+  }
+}
 /* Olli whispers the trick in a speech bubble over the cauldron, so nothing below moves. */
 .hint {
   position: absolute;
@@ -281,8 +297,7 @@
   }
 }
 
-/* A phone on its side: the cauldron and the controls side by side, the HUD and the hourglass on
-   one row, so a whole mix happens without scrolling. */
+/* A phone on its side: the cauldron and the controls side by side, so a whole mix happens without scrolling. */
 @media (orientation: landscape) and (max-height: 520px) {
   :host {
     padding-top: 6px;
@@ -300,20 +315,6 @@
   }
   .playing > * {
     grid-column: 1 / -1;
-  }
-  .playing > .hud:has(+ .hourglass) {
-    grid-column: 1;
-  }
-  .playing > .hourglass {
-    grid-column: 2;
-    grid-template-columns: auto 1fr 3em auto;
-    padding: 2px 4px 2px 12px;
-  }
-  .hourglass-off {
-    grid-column: auto;
-    min-height: 36px;
-    padding: 4px 10px;
-    font-size: 13px;
   }
   .cauldrons {
     gap: 3px;

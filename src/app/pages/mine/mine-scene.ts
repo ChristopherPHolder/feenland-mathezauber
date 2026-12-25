@@ -37,7 +37,9 @@ const CRYSTALS = [
     'aria-hidden': 'true',
     '[class.is-lode]': 'frame().lode',
     '[class.is-sent]': "frame().phase === 'sent'",
-    '[class.is-out]': "frame().lantern !== 'none' && frame().oil <= 0",
+    '[class.is-timed]': 'frame().time !== null',
+    '[class.is-out]': 'gone() === 1',
+    '[class.is-flaring]': "frame().phase === 'sent' && frame().time === 0",
   },
   styleUrl: './mine-scene.css',
   template: `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid meet">
@@ -46,6 +48,15 @@ const CRYSTALS = [
         <stop offset="0" stop-color="#6b4a2e" />
         <stop offset="0.55" stop-color="#3b2a3f" />
         <stop offset="1" stop-color="#221a33" />
+      </radialGradient>
+      <radialGradient
+        id="mine-dark"
+        gradientUnits="userSpaceOnUse"
+        gradientTransform="translate(200 150) scale(1 0.7)"
+        r="250"
+      >
+        <stop offset="0.35" stop-color="#070414" stop-opacity="0" />
+        <stop offset="1" stop-color="#070414" />
       </radialGradient>
     </defs>
     <rect width="400" height="250" fill="url(#mine-glow)" />
@@ -68,6 +79,28 @@ const CRYSTALS = [
         <path d="M0 0-6 -14 0-26 6-14z" />
         <path d="M8 2 4-8 9-16 13-7z" />
       </g>
+    }
+    @if (frame().time !== null) {
+      <rect class="blue" x="-400" y="-400" width="1200" height="1050" />
+      <rect
+        class="dark"
+        x="-400"
+        y="-400"
+        width="1200"
+        height="1050"
+        fill="url(#mine-dark)"
+        [style.opacity]="gone()"
+      />
+      @for (eye of eyes; track $index) {
+        <g
+          class="eyes"
+          [class.is-open]="gone() > 0.3 + $index * 0.09"
+          [style.animation-delay.ms]="$index * -730"
+          [attr.transform]="'translate(' + eye[0] + ' ' + eye[1] + ')'"
+        >
+          <path d="M-7 0a3 4 0 1 1 6 0 3 4 0 1 1-6 0M2 0a3 4 0 1 1 6 0 3 4 0 1 1-6 0" />
+        </g>
+      }
     }
     <rect class="floor" y="214" width="400" height="36" />
     <path class="rail" d="M0 230h400M0 240h400" />
@@ -137,6 +170,17 @@ const CRYSTALS = [
       <rect class="frame" x="-9" y="-2" width="18" height="24" rx="4" />
       <rect class="flame" x="-5" y="3" width="10" height="14" rx="5" [style.opacity]="flame()" />
     </g>
+    @if (gone() === 1) {
+      @for (bat of bats; track $index) {
+        <path
+          class="bat"
+          [style.--y.px]="bat[0]"
+          [style.--size]="bat[1]"
+          [style.animation-delay.ms]="$index * 90"
+          d="M0-7-3-2-9-8-20-6-14-1-13 5-7 2 0 8 7 2 13 5 14-1 20-6 9-8 3-2z"
+        />
+      }
+    }
     @if (frame().phase === 'sent') {
       <g class="sparkles">
         @for (spark of sparks; track $index) {
@@ -240,6 +284,25 @@ export class MineScene {
   readonly frame = input.required<MineFrame>();
   protected readonly cart = CART;
   protected readonly crystals = CRYSTALS;
+  /** Where eyes look out of the dark, one pair after another. */
+  protected readonly eyes = [
+    [22, 104],
+    [376, 118],
+    [118, 34],
+    [286, 62],
+    [14, 160],
+    [388, 176],
+    [170, 40],
+  ] as const;
+  /** How high the bats cross, and how big they are. */
+  protected readonly bats = [
+    [70, 1],
+    [46, 0.7],
+    [92, 1.3],
+    [60, 0.9],
+    [104, 0.8],
+    [36, 1.1],
+  ] as const;
   protected readonly ties = Array.from({ length: 14 }, (_, index) => index * 30 + 4);
   protected readonly sparks = [
     [150, 90],
@@ -338,9 +401,13 @@ export class MineScene {
       x += (shelfX(frame.shelves.indexOf(frame.shelf), frame.shelves.length) - 200) * 0.4;
     return `translate(${x} 0)`;
   });
+  /** The share of the oil burnt; the light is back as soon as the cart is off. */
+  protected readonly gone = computed(() => {
+    const { time, phase } = this.frame();
+    return time === null || phase === 'sent' ? 0 : 1 - time;
+  });
   protected readonly flame = computed(() => {
-    const frame = this.frame();
-    if (frame.lantern === 'none') return 1;
-    return frame.oil <= 0 ? 0.1 : 0.35 + 0.65 * frame.oil;
+    const gone = this.gone();
+    return gone === 1 ? 0 : 1 - 0.55 * gone;
   });
 }

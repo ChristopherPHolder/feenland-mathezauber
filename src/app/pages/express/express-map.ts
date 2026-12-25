@@ -11,6 +11,7 @@ import {
   PITCH,
   PLATFORM,
   project,
+  trackInset,
   viewFor,
   WAGON,
   wagonX,
@@ -48,7 +49,33 @@ export const CAR_COLORS = ['#c8372d', '#2f6fc4', '#d99a00', '#2f8f5b', '#7a4fc4'
     <rect x="0" [attr.y]="ground()" width="100%" height="100%" fill="#7fbf63" />
     <path [attr.d]="bed()" fill="#b9a184" />
     <path [attr.d]="rail()" fill="none" stroke="#6a5a52" [attr.stroke-width]="unit() * 0.06" />
-    <g class="train" [class.is-off]="frame().riding">
+    @if (press() > 0) {
+      <rect width="100%" height="100%" fill="#ff7a3a" [attr.opacity]="press() * 0.34" />
+      <rect
+        width="100%"
+        [attr.height]="ground() * 0.6"
+        fill="#3d3a86"
+        [attr.opacity]="press() * 0.4"
+      />
+      @for (puff of puffs(); track $index) {
+        <circle
+          class="puff"
+          [style.--i]="$index"
+          [attr.cx]="puff.x"
+          [attr.cy]="puff.y"
+          [attr.r]="puff.r"
+          [attr.fill]="press() > 0.75 ? '#c9c3cf' : '#ffffff'"
+          opacity=".85"
+        />
+      }
+    }
+    <g
+      class="train"
+      [class.is-off]="frame().riding"
+      [class.is-hot]="press() > 0.6 && !frame().late"
+      [class.is-late]="frame().late"
+      [style.--jerk]="(view().side === 'left' ? -14 : 14) + 'px'"
+    >
       <g [attr.transform]="engine()">
         <path d="M-.95 .3H.85V.55H-.95z" fill="#5a2a20" />
         <path d="M-.78 .55H.28V1.24H-.78z" fill="#2f7f6a" />
@@ -108,6 +135,13 @@ export const CAR_COLORS = ['#c8372d', '#2f6fc4', '#d99a00', '#2f8f5b', '#7a4fc4'
         }
       }
     </g>
+    @if (frame().late) {
+      <g class="cloud" fill="#fff" opacity=".92">
+        @for (puff of cloud(); track $index) {
+          <circle [style.--i]="$index" [attr.cx]="puff.x" [attr.cy]="puff.y" [attr.r]="puff.r" />
+        }
+      </g>
+    }
     <path [attr.d]="platform().top" fill="#e2d3bd" />
     <path [attr.d]="platform().edge" fill="#fff6e0" />
     <path [attr.d]="platform().wall" fill="#b9866a" />
@@ -136,12 +170,51 @@ export const CAR_COLORS = ['#c8372d', '#2f6fc4', '#d99a00', '#2f8f5b', '#7a4fc4'
       .is-off {
         animation: chug 0.5s ease-in-out infinite alternate;
       }
+      .is-hot {
+        animation: chug 0.09s linear infinite alternate;
+      }
+      .is-late {
+        animation: jerk 0.9s ease-out;
+      }
+      .puff {
+        animation: rise 1.4s ease-in-out calc(var(--i) * -0.3s) infinite alternate;
+      }
+      .cloud circle {
+        animation: blow 0.6s ease-out calc(var(--i) * 50ms) backwards;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
     }
     :host-context(.calm-motion) .who {
       transition: none;
     }
-    :host-context(.calm-motion) .is-off {
+    :host-context(.calm-motion) .is-off,
+    :host-context(.calm-motion) .is-hot,
+    :host-context(.calm-motion) .is-late,
+    :host-context(.calm-motion) .puff,
+    :host-context(.calm-motion) .cloud circle {
       animation: none;
+    }
+    @keyframes jerk {
+      12% {
+        translate: var(--jerk) -3px;
+      }
+      30% {
+        translate: 0;
+      }
+      45% {
+        translate: calc(var(--jerk) * 0.4) -1px;
+      }
+    }
+    @keyframes rise {
+      to {
+        translate: 4px -9px;
+      }
+    }
+    @keyframes blow {
+      from {
+        scale: 0;
+      }
     }
     @keyframes chug {
       to {
@@ -157,8 +230,15 @@ export class ExpressMap {
   readonly height = input(0);
 
   protected readonly view = computed(() => {
-    const { mode, size, side, bags } = this.frame();
-    return viewFor(this.width(), this.height(), { mode, size, side, bags: bags.length > 0 });
+    const { mode, size, side, bags, timed } = this.frame();
+    const inset = timed ? trackInset(this.height()) : 0;
+    return viewFor(this.width(), this.height(), {
+      mode,
+      size,
+      side,
+      bags: bags.length > 0,
+      inset,
+    });
   });
   protected readonly unit = computed(() => project(this.view(), 0, 0.9, CAR_FRONT).scale);
   protected readonly land = computed(() => LANDS[this.frame().stop % LANDS.length]!);
@@ -189,6 +269,31 @@ export class ExpressMap {
   protected readonly engine = computed(() =>
     this.stand(along(this.view(), ENGINE / 2), CAR_FRONT, this.view().side === 'right'),
   );
+  /** The steam in the boiler: 0 without a clock, 1 when the time is over. */
+  protected readonly press = computed(() => {
+    const { late, clock } = this.frame();
+    return late ? 1 : clock === null ? 0 : 1 - clock;
+  });
+  /** More and more smoke over the chimney. */
+  protected readonly puffs = computed(() => {
+    const view = this.view();
+    const back = view.side === 'left' ? 1 : -1;
+    const from = project(view, along(view, ENGINE / 2 - 0.5), 1.9, 0);
+    const press = this.press();
+    return Array.from({ length: Math.ceil(press * 7) }, (_, n) => ({
+      x: from.x + back * from.scale * n * 0.22,
+      y: from.y - from.scale * (0.1 + n * 0.16),
+      r: from.scale * (0.09 + n * 0.035 + press * 0.08),
+    }));
+  });
+  /** What the boiler lets go at the end, low by the wheels of the engine. */
+  protected readonly cloud = computed(() => {
+    const view = this.view();
+    return Array.from({ length: 9 }, (_, n) => {
+      const at = project(view, along(view, -0.3 + n * 0.27), 0.1 + (n % 3) * 0.12, 0.6);
+      return { x: at.x, y: at.y, r: at.scale * (0.17 + ((n * 5) % 4) * 0.05) };
+    });
+  });
   protected readonly cars = computed(() =>
     Array.from({ length: this.view().size }, (_, car) => ({
       at: this.stand(carX(this.view(), car)),

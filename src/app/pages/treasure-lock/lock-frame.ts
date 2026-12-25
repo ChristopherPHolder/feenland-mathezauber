@@ -13,6 +13,8 @@ export interface LockFrame {
   readonly big: boolean;
   readonly fever: boolean;
   readonly crystal: 'none' | 'shining' | 'faded';
+  /** The share of the time left, 1 to 0, as sand falling into the cave; null without an hourglass. */
+  readonly time: number | null;
   /** Counters that go up once per event, so a scene can play a burst. */
   readonly hops: number;
   readonly pricks: number;
