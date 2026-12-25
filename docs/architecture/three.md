@@ -32,8 +32,10 @@ sit in a box. `behindPage` on `app-three-stage` does that for a game that has a 
 The world notices nothing. `width`, `height`, the camera and everything it projects onto the screen
 stay those of the box, so buttons laid over the scene keep their place; `Stage.spread` only widens
 the picture while it is drawn (`shared/three/spread.ts`). A game may set `--stage-gap` on `.game`
-when it lays its parts out in a grid. The Clock Tower, the Calendar House and the Giant's Scales
-work like this. The castle, the duels, the fireworks and the meadow came before it and lay their
+when it lays its parts out in a grid. On a phone on its side that is less than 350 pixels high, a
+`stage-card` that is too tall scrolls, because the page itself does not. The Clock Tower, the
+Calendar House, the Giant's Scales, the Fairy Bakery, the Mountain Gondola and the Gem Mine work
+like this. The castle, the duels, the fireworks and the meadow came before it and lay their
 worlds out themselves.
 
 ## What makes a world look good

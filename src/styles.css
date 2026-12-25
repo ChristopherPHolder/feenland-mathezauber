@@ -916,6 +916,24 @@ app-root:has(app-story-reader) {
     padding: 5px 8px 8px;
   }
 }
+/* The smallest phone on its side: the page itself does not scroll, so a card that is still too
+   tall does. The name of the level gives its line to the game; screen readers keep it. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .on-stage.on-stage > app-game-header {
+    padding-block: 2px;
+  }
+  .on-stage.on-stage > app-game-header .titles p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .on-stage.on-stage .stage-card {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 @media (max-width: 520px) {
   .on-stage.on-stage > ui-play-bar {
     margin-inline: 8px;

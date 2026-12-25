@@ -35,6 +35,7 @@ import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { dragonById, DAY_DRAGONS } from '../../core/dragons/dragons';
 import { Animal, AnimalKind, ball, Bruno, paint } from './bakery-characters';
 import { BakeryFrame, cookieColor, dragonCustomer } from './bakery-frame';
+import { BakeryShop, SHOP_WIDTH } from './bakery-shop';
 import { OvenAlarm } from './bakery-alarm';
 import { DustMotes, softTextures } from './bakery-fx';
 import {
@@ -317,6 +318,8 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   /** How much bigger the tray was before the last turn, so it turns without jumping in size. */
   private turnRatio = 1;
 
+  private readonly side = new BakeryShop();
+
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { shadows: false, fov: FOV, background: '#f8dfc0' });
     this.fill.color.set('#fff1dc');
@@ -332,6 +335,10 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const wainscot = new Mesh(new PlaneGeometry(200, 6), paint('#e7b98a', { roughness: 1 }));
     wainscot.position.set(0, -4.5, -BACK_DEPTH + 2.05);
     this.scene.add(wainscot);
+
+    // Below the panels the tiled floor comes forward, and beside the oven the shop goes on.
+    this.side.floor.position.set(0, -7.5, -BACK_DEPTH + 22);
+    this.scene.add(this.side.floor, this.side.shelf, this.side.baskets);
 
     // Sunlight slanting in from the shop window, with flour dust turning in it.
     this.shaftBeam = new Mesh(this.quad, this.shaftMaterial);
@@ -783,6 +790,10 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       );
       [shopU, shopV, beamTo] = [0.73, (band * 0.5) / height, [0.42, 0.9]];
     }
+    // Right of the board, where only a wide screen looks.
+    const beside = width * 0.78;
+    place(this.side.shelf, 1.46, 0.02, BACK_DEPTH - 1, beside, SHOP_WIDTH);
+    place(this.side.baskets, 1.46, 0.99, CAST_DEPTH, beside, SHOP_WIDTH);
     this.layoutShaft(shopU, below(shopV), beamTo[0], below(beamTo[1]));
     this.anchor(
       wide && !finished ? 1 - region.left / 2 : 0.78,
@@ -1780,6 +1791,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   override dispose() {
     this.fx.dispose();
     this.motes.dispose();
+    this.side.dispose();
     this.ringTexture.dispose();
     this.menuTexture.dispose();
     for (const texture of Object.values(this.textures) as Texture[]) texture.dispose();

@@ -236,14 +236,14 @@
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area" [class.is-down]="item().kind === 'sub'">
+    <div class="play-area stage-area" [class.is-down]="item().kind === 'sub'">
       <section
-        class="board"
+        class="board stage-box"
         [class.timed]="timed()"
         [class.big]="big()"
         [attr.aria-label]="t('boardLabel')"
       >
-        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-gondola-platform [frame]="frame()" />
         </app-three-stage>
         @if (
@@ -277,7 +277,7 @@
           />
         }
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="question">
           <p class="turn-name">
             {{
