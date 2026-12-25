@@ -312,3 +312,9 @@ ui-number-pad.is-guided {
     line-height: 1.4;
   }
 }
+/* A short upright phone: the garden gives some of its room up, so the last row of keys shows. */
+@media (orientation: portrait) and (max-height: 660px) {
+  .game.playing .play-area {
+    grid-template-rows: minmax(150px, 1fr) auto;
+  }
+}

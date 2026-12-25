@@ -16,9 +16,51 @@
   .paid-line {
     display: none;
   }
+  .price-line {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .ask,
+  .status {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .tray {
+    padding: 8px 10px;
+  }
+  .tray app-market-money {
+    zoom: 0.85;
+  }
+  .tray .pay {
+    flex: 0 1 auto;
+    max-width: 150px;
+    padding: 6px 14px;
+    font-size: 17px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  /* The money says what the box is, the words stay for screen readers. */
+  .purse .purse-tag:not(:has(strong)),
+  /* The plan's task already names the money to spend. */
+  .controls:has(> .plan) > .purse {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .typed {
+    font-size: 24px;
+  }
+  .plan,
+  .left-zone,
+  .wants {
+    gap: 5px;
+  }
 }
 @media (orientation: landscape) and (max-height: 400px) {
-  .purse:has(.coin-button) .purse-tag:not(:has(strong)) {
+  .purse .purse-tag:not(:has(strong)) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -33,16 +75,47 @@
   .controls:has(> .tray):has(.status:not(.is-tray, .is-empty)) .ask {
     display: none;
   }
+  .ask,
   .status {
-    line-height: 1.25;
+    line-height: 1.2;
+  }
+  .price-line {
+    line-height: 1.15;
+  }
+  /* The note is in the question and on the counter. */
+  .paid-line {
+    display: none;
+  }
+  .tray .pay {
+    padding-inline: 8px;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .purse-tag:has(strong) {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .judge-button {
+    min-height: 48px;
   }
   .tray-empty {
     font-size: 14px;
     line-height: 1.25;
   }
 }
+/* The question and the coins stand side by side: on a narrow phone they need the width more than
+   the shop does. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  .play-area {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+}
 /* Sideways, the coins and Next share a column: once a shopping trip is paid, only Next is left. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* The read-aloud button stands in this corner, not on the price. */
+  .question:has(.say-again) .list {
+    padding-right: 48px;
+  }
   .controls:has(> .next) > .purse:has(.coin-button) {
     display: none;
   }
@@ -63,9 +136,6 @@
   }
   .judge-button {
     min-height: 46px;
-  }
-  .list {
-    padding-right: 34px;
   }
   .list li {
     gap: 4px;

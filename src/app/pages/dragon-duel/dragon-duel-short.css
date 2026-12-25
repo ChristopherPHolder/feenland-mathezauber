@@ -56,7 +56,7 @@
   }
   .sum {
     padding: 4px 12px;
-    font-size: 32px;
+    font-size: clamp(26px, 4vw, 32px);
   }
   .meter-name {
     display: none;

@@ -64,3 +64,38 @@
     padding-block: 3px;
   }
 }
+/* The smallest phone on its side: the stage shows only the sum, so the three stories get the width
+   and stand under each other in view. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .play-area[data-step='card'] {
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
+  }
+  /* The boards on the stage and the hint say it: the way on stays in view. */
+  .play-area[data-step='plan'],
+  .play-area[data-step='sum'] {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .hint {
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  [data-step='plan'] .controls:has(.hint) .question {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-step='card'] .story-card {
+    grid-template-columns: 84px minmax(0, 1fr);
+    min-height: 0;
+    padding-block: 4px;
+    line-height: 1.15;
+  }
+  [data-step='card'] .question {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+}

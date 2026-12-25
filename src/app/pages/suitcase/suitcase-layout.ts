@@ -67,13 +67,17 @@ export interface SuitcaseLayout {
 
 /** Room for a thing's name under it, in pixels. */
 export function labelHeight(cellWidth: number): number {
-  return cellWidth < 104 ? 28 : 34;
+  return cellWidth < 74 ? 26 : cellWidth < 104 ? 28 : 34;
 }
 
 /** A thing's round bottom hangs a little lower than its foot: keep the name clear of it. */
 const labelGap = (cellHeight: number) => Math.max(5, cellHeight * 0.045);
 
 const NAME_WIDTH = 86;
+/** And in less than this the names lie on top of each other. */
+const SMALL_NAME = 62;
+/** Smaller than this and nobody sees what a thing is: then rather a name that is cut short. */
+const PICTURE_SIZE = 32;
 
 /** The grid whose cells show the things biggest. */
 function grid(count: number, w: number, h: number): readonly [columns: number, rows: number] {
@@ -85,8 +89,9 @@ function grid(count: number, w: number, h: number): readonly [columns: number, r
     const fit = Math.min(cellWidth, h / rows - labelHeight(cellWidth));
     // Fewer gaps in the last row win a tie.
     // Narrower than this and a name like Taschenlampe no longer fits under its thing.
-    const cramped = Math.max(0, NAME_WIDTH - cellWidth);
-    const score = fit - (columns * rows - count) * 0.5 - cramped * 2;
+    const cramped = Math.max(0, NAME_WIDTH - cellWidth) + Math.max(0, SMALL_NAME - cellWidth) * 3;
+    const hidden = Math.max(0, PICTURE_SIZE - fit);
+    const score = fit - (columns * rows - count) * 0.5 - cramped * 2 - hidden * 6;
     if (score > size) {
       size = score;
       best = [columns, rows];
@@ -133,7 +138,10 @@ function layoutBelow(count: number, w: number, h: number, beside: boolean): Suit
   if (beside) {
     // The room keeps its shape; the shelf takes what is left, at least 42 % of the width.
     const wanted = (h * ROOM.width) / (ROOM.above + ROOM.below);
-    const roomWidth = Math.min(w * 0.58, Math.max(w * 0.46, wanted));
+    // On a small phone held sideways a long list needs more of it, and the room gets smaller.
+    const least = w < 560 && h < 270 && count > 6 ? 0 : 0.46;
+    const most = least ? 0.58 : 0.38;
+    const roomWidth = Math.min(w * most, Math.max(w * least, wanted));
     room = { x: 0, y: 0, w: roomWidth, h };
     // Clear of the shelf's top board.
     const top = gap + h * 0.035;

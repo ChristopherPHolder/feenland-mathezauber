@@ -47,8 +47,8 @@
   }
 }
 
-/* A small upright phone. */
-@media (max-width: 520px) and (max-height: 720px) {
+/* A small upright phone, or an iPhone in its browser. */
+@media (max-width: 520px) and (max-height: 780px) {
   :host:has(.game.playing) {
     padding-top: 12px;
     padding-bottom: 12px;
@@ -82,7 +82,7 @@
 }
 
 @media ((max-height: 520px) and (orientation: landscape)),
-  ((max-width: 520px) and (max-height: 720px)) {
+  ((max-width: 520px) and (max-height: 780px)) {
   /* Bruno's hint stands in for the line above it; screen readers still get both. */
   .status:has(+ .hint) {
     position: absolute;
@@ -140,5 +140,22 @@
   }
   .cookie-toggle {
     min-height: 36px;
+  }
+}
+/* An iPad on its side with the browser bars: the hint stands in for the line here too. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 760px) {
+  .status:has(+ .hint) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* The smallest phone on its side. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .game.playing .controls {
+    padding-block: 5px;
   }
 }

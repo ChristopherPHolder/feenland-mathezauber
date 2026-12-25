@@ -609,15 +609,22 @@ ui-number-pad.is-guided {
    gives up a strip, so the big button stays on the screen with a hint showing. */
 @media (orientation: portrait) and (max-height: 700px) {
   .play-area {
-    grid-template-rows: minmax(170px, 1fr) auto;
+    grid-template-rows: minmax(146px, 1fr) auto;
   }
   .board {
-    min-height: 170px;
+    min-height: 146px;
+  }
+  .step {
+    line-height: 1.25;
   }
   .controls {
     position: relative;
     gap: 6px;
     padding: 10px 12px;
+  }
+  .status {
+    min-height: 2.5em;
+    line-height: 1.25;
   }
   .scroll.has-column {
     padding-block: 2px;
@@ -655,6 +662,12 @@ ui-number-pad.is-guided {
     min-height: 0;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .controls .status {
+    font-size: 14px;
+    line-height: 1.2;
   }
   .on-stage .controls {
     position: relative;

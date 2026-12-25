@@ -62,8 +62,12 @@
 
 /* Cutting */
 .cutter {
-  --cut-size: min(420px, 58cqh, 100cqw);
-  --strip-width: min(560px, 100cqw);
+  /* What the question, the buttons and the line below them need: the food gets the rest. */
+  --around: 210px;
+  --room: max(96px, 100cqh - var(--around));
+  --cut-size: min(420px, 58cqh, 100cqw, var(--room));
+  /* A bar is drawn 120 to 34, with a band of 26 pixels above and below it for the finger. */
+  --strip-width: min(560px, 100cqw, (var(--room) - 52px) * 3.5);
   flex: none;
 }
 .has-help .cutter {
@@ -455,6 +459,12 @@
   .has-help .ask {
     font-size: 16px;
   }
+  /* A line of its own: beside the two buttons it has no room and would push them apart. */
+  .piece-count {
+    flex: 1 0 100%;
+    font-size: 14px;
+    line-height: 1.2;
+  }
   .hint {
     padding: 8px 12px;
   }
@@ -495,7 +505,8 @@
     font-size: 17px;
   }
   .cutter {
-    --cut-size: min(46cqh, 100cqw);
+    --around: 162px;
+    --cut-size: min(46cqh, 100cqw, var(--room));
   }
   .cut-row .button {
     padding-inline: 12px;
@@ -514,8 +525,13 @@
   .ask {
     font-size: 16px;
   }
+  .status {
+    font-size: 13px;
+    line-height: 1.2;
+  }
   .cutter {
-    --cut-size: min(46cqh, 100cqw);
+    --around: 142px;
+    --cut-size: min(46cqh, 100cqw, var(--room));
   }
   .has-help .cutter {
     --cut-size: min(30cqh, 100cqw);
@@ -536,9 +552,22 @@
     gap: 10px;
     padding: 6px 10px;
   }
+  /* The pieces beside it never squeeze the sentence; strips lie under each other to compare. */
   .hint p {
-    flex: 1;
+    flex: 1 1 55%;
+    min-width: 55%;
     font-size: 15px;
+    line-height: 1.25;
+  }
+  .side-by-side:has(.strip) {
+    flex: 0 1 34%;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .side-by-side svg.strip {
+    width: 100%;
+    height: auto;
+    max-height: 34px;
   }
   .side-by-side,
   .finish-thought {

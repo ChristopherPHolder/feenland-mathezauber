@@ -54,6 +54,15 @@ describe('the packing room on every screen', () => {
         expect(size).toBeLessThan(plan.cells[0].footY - plan.cells[0].y);
       });
 
+  it('still shows what every thing is on the smallest phone held sideways', () => {
+    for (const count of [6, 8, 9, 10, 12])
+      for (const timed of [false, true]) {
+        const plan = suitcaseLayout(count, 473, 254, timed);
+        expect(plan.scale * plan.unit, `${count} things`).toBeGreaterThan(25);
+        for (const cell of plan.cells) expect(inside(cell, 473, 254)).toBe(true);
+      }
+  });
+
   it('puts the shelf under the bed on upright screens and beside it on wide ones', () => {
     expect(suitcaseLayout(8, 366, 636).beside).toBe(false);
     expect(suitcaseLayout(8, 796, 916).beside).toBe(false);

@@ -1,6 +1,6 @@
 /* Screens with little height: the station gives up a strip and the words that repeat the picture
    step back, so the split, every number to tap and the pad are on the screen. */
-@media (orientation: portrait) and (max-height: 700px) {
+@media (orientation: portrait) and (max-height: 780px) {
   .play-area {
     grid-template-rows: minmax(132px, 1fr) auto;
     gap: 8px;
@@ -19,9 +19,13 @@
   .answer-zone {
     gap: 7px;
   }
+  .status {
+    font-size: 15px;
+    line-height: 1.25;
+  }
   .hop,
   .next {
-    min-height: 46px;
+    min-height: 44px;
     padding-block: 6px;
   }
   .trick {
@@ -65,6 +69,9 @@
     }
     .cherry-row p {
       position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
       clip-path: inset(50%);
     }
   }
@@ -107,4 +114,36 @@
   .tap-button {
     min-height: 40px;
   }
+  /* The two ways to go on stand side by side. */
+  .tricks {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .trick {
+    flex-basis: 0;
+    padding: 3px 6px;
+    font-size: 14px;
+  }
+}
+/* Gusti's trick hangs in the sky over the station, so it is in view on every screen and takes no
+   room from the answers. A finger goes through it. */
+.rule {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  width: min(100% - 16px, 400px);
+  margin: 6px 8px 0;
+  padding: 6px 12px 8px;
+  border: 2px solid var(--sun);
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
+  box-shadow: var(--shadow-rest);
+  pointer-events: none;
+}
+.rule-lead {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
 }
