@@ -279,6 +279,8 @@ export class ExpressWorld extends Stage implements StateWorld<ExpressFrame> {
     }
     const before = this.frame;
     this.frame = frame;
+    // Without the time track the train moves up into its place, and so do the buttons on it.
+    if (frame.timed !== before.timed) this.layout(this.width / this.height);
     if (frame.speaking && (frame.speaking !== before.speaking || frame.slips !== before.slips))
       this.spokeAt = now;
     if (this.slips.take(frame.slips)) this.slipAt = now;
