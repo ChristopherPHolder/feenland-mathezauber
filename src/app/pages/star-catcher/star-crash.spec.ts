@@ -23,7 +23,8 @@ function bridge(calm = false) {
         thuds++;
         if (!calm) crash.thud(at, 0.9);
       }
-      crash.glow(at, 0.9, fall, 1 / 30, t, calm);
+      // As in the sky: a star without a timer hovers, and nothing glows round it.
+      if (!more.hover) crash.glow(at, 0.9, fall, 1 / 30, t, calm);
       crash.settle([at], true, 0.9, t, calm);
     }
     return thuds;
@@ -33,6 +34,14 @@ function bridge(calm = false) {
 }
 
 describe('the end of a fall', () => {
+  it('cools down when the timer is turned off in the middle of the fall', () => {
+    const { go, heat } = bridge();
+    go(1, 0.8);
+    expect(heat.visible).toBe(true);
+    go(0.1, 0.8, { hover: true });
+    expect(heat.visible).toBe(false);
+  });
+
   it.each([false, true])('thuds once, sits dazed, and is well again (calm: %s)', (calm) => {
     const { crash, scene, lamps, go, heat, ring, dazed, small } = bridge(calm);
     expect(go(1, 0.95)).toBe(0);

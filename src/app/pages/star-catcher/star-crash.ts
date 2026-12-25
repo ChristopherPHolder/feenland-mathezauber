@@ -156,6 +156,8 @@ export class StarCrash {
     if (over && !this.over) this.fellAt = t;
     this.over = over;
     this.falling = open && !hover && !over;
+    // The glow is only drawn round a falling star: turning the timer off ends the fall for good.
+    if (!this.falling) this.heat.visible = false;
     this.late = !open || hover || over || calm ? 0 : smooth(clamp01((fall - LATE) / 0.2));
     if (over) {
       const k = calm ? 1 : clamp01((t - this.fellAt) / PLUNGE);
