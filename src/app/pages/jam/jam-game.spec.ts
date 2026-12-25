@@ -48,6 +48,20 @@ describe('a round of Caterpillar Jam', () => {
     expect(movesOf(play)).toBe(1);
   });
 
+  it('counts as the shortest way does, also when somebody leaves in between', () => {
+    for (const { duo, jams } of jamStages.filter((stage) => stage.duo))
+      for (const [best, plans] of Object.entries(jams))
+        for (const plan of plans) {
+          const start = readLeaf(plan);
+          const end = solve(start)!.reduce(
+            (play, { id, to }) => crawl(play, id, to)!,
+            startOf(start),
+          );
+          expect(isFree(end), plan).toBe(duo);
+          expect(movesOf(end), plan).toBe(Number(best));
+        }
+  });
+
   it('lets nobody crawl through others', () => {
     const play = startOf(leaf);
     expect(crawl(play, 'A', 1)).toBe(null);

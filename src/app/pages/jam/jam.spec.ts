@@ -290,7 +290,7 @@ describe('Caterpillar Jam', () => {
   it('waits with the end while the film is open', async () => {
     const jam = setup('jam-5');
     jam.begin();
-    for (const _ of jam.game.round().tasks) {
+    for (let n = jam.game.round().tasks.length; n > 0; n--) {
       jam.clear();
       await jam.wait(3500);
     }

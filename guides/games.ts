@@ -429,6 +429,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'jam-1',
+    'jamChapter',
+    ['Raupenstau', 'Caterpillar Jam', 'Chenilles coincées', 'Atasco de orugas'],
+    [
+      'Schiebepuzzle: vorausdenken und Platz machen',
+      'a sliding puzzle: thinking ahead and making room',
+      'puzzle à glisser : prévoir et faire de la place',
+      'rompecabezas deslizante: pensar antes y hacer sitio',
+    ],
+  ),
+  game(
     'dragon-duel-1',
     'duelChapter',
     ['Drachenduelle', 'Dragon Duels', 'Duels de dragons', 'Duelos de dragones'],

@@ -166,6 +166,23 @@ import { jamText, type JamMessageKey } from './jam-messages';
         font-size: 13px;
       }
     }
+    @media (max-width: 350px) {
+      :host {
+        grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .count {
+        gap: 4px;
+        padding: 4px 2px;
+      }
+      button {
+        padding: 4px 2px;
+        font-size: 12px;
+      }
+      small {
+        font-size: 12px;
+      }
+    }
     @media (prefers-reduced-motion: no-preference) {
       :host([data-next='lamp']) .lamp {
         animation: hop 1.6s ease-in-out infinite;

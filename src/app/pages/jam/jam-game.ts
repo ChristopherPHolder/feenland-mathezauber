@@ -71,6 +71,7 @@ export const movesOf = ({ steps }: Play): number => steps.length;
 /**
  * A caterpillar crawls to another place in its lane. Crawling on with the same one is still the
  * same move, and back to where that move began is none at all. Null when it cannot get there.
+ * The moves are counted as "solve" counts them, so nobody can do it in fewer than the fewest.
  */
 export function crawl(play: Play, id: string, to: number): Play | null {
   const one = crawlerOf(play.leaf, id);
@@ -79,7 +80,9 @@ export function crawl(play: Play, id: string, to: number): Play | null {
   if (to < from || to > end) return null;
   const next = leave({ ...play, leaf: moved(play.leaf, id, to) });
   const last = play.steps.at(-1);
-  if (last?.id !== id) return { ...next, steps: [...play.steps, { before: play, id }] };
+  // Once somebody has left, whoever made room for them begins a new move.
+  if (last?.id !== id || play.out.length > last.before.out.length)
+    return { ...next, steps: [...play.steps, { before: play, id }] };
   const { before } = last;
   const back = crawlerOf(before.leaf, id)?.at === to && next.out.length === before.out.length;
   return back ? before : { ...next, steps: play.steps };
