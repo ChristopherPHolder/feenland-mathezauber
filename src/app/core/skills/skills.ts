@@ -74,6 +74,8 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'partial-products': { 'long-times': 'longTimes', 'long-share': 'longShare' },
   // Past a thousand: reading and placing numbers, and being nearly right on purpose.
   'large-numbers': { exact: 'bigNumbers', about: 'aboutNumbers' },
+  // Turtle Land counts the sums at the end of a land.
+  'land-tiles': { add: 'sums20', times: 'times' },
   money: 'money',
   'telling-time': 'time',
   calendar: 'calendar',
