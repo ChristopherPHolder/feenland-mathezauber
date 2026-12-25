@@ -134,6 +134,27 @@ describe('the clock tower', () => {
     expect(element(fixture).querySelectorAll('.ui-pace-card').length).toBe(4);
   });
 
+  it('says how long until or how long ago, never "at 35 min"', () => {
+    for (const [level, back, text] of [
+      ['clock-11', false, 'It starts in 35 min.'],
+      ['clock-13', true, 'It was 35 min ago.'],
+    ] as const) {
+      const fixture = setup(level);
+      start(fixture);
+      useItem(fixture, {
+        task: 'until',
+        show: 'digital',
+        back,
+        start: at(15, 40),
+        time: at(16, 15),
+      });
+      (fixture.componentInstance as unknown as { solve(): void }).solve();
+      fixture.detectChanges();
+      expect(status(fixture)).toContain(text);
+      TestBed.resetTestingModule();
+    }
+  });
+
   it('sets the hands with the buttons and rings a right time for points and a friend', () => {
     const fixture = setup('clock-2');
     start(fixture);

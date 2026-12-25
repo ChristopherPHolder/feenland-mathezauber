@@ -283,6 +283,8 @@ export class PipModel {
   readonly head = new Group();
   readonly lids: Mesh[] = [];
   readonly wings: Object3D[] = [];
+  /** Her nightcap, for when the candle has gone out. */
+  readonly cap = new Group();
 
   constructor(kit: Kit) {
     const feathers = kit.mat('#8a6bc8', { roughness: 0.85 });
@@ -316,6 +318,16 @@ export class PipModel {
       this.root.add(pivot);
       this.root.add(kit.blob(beak, 0.08, 0.04, 0.1, side * 0.14, 0.02, 0.18));
     }
+    const wool = kit.mat('#e2467c', { roughness: 0.95 });
+    const trim = kit.mat('#fff3e0', { roughness: 0.95 });
+    const hat = new Mesh(kit.cone, wool);
+    hat.scale.set(0.34, 0.5, 0.34);
+    hat.position.set(0.08, 0.5, 0);
+    hat.rotation.z = -0.35;
+    this.cap.add(hat, kit.blob(trim, 0.38, 0.09, 0.36, 0, 0.28, 0));
+    this.cap.add(kit.blob(trim, 0.1, 0.1, 0.1, 0.2, 0.74, 0));
+    this.cap.visible = false;
+    this.head.add(this.cap);
     const nose = new Mesh(kit.cone, beak);
     nose.scale.set(0.07, 0.14, 0.07);
     nose.rotation.x = Math.PI / 2 + 0.4;
