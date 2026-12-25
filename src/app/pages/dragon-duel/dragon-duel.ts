@@ -224,11 +224,11 @@ export class DragonDuel {
   protected readonly pace = saved(PACE_KEY, parseDuelPace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
 
-  /** Hatched dragons in book order; a guest Ember helps until the first egg hatches. */
+  /** The mixed dragons, newest first, then the book's in its order; a guest Ember helps until the first egg hatches. */
   protected readonly team = computed(() => {
     const hatched = this.hatchery.hatchery().hatched;
     const found = DRAGONS.filter((dragon) => hatched.includes(dragon.id));
-    return found.length ? found : [dragonById('ember')!];
+    return found.length ? [...this.hatchery.mixes(), ...found] : [dragonById('ember')!];
   });
   protected readonly guest = computed(() => !this.hatchery.hatchery().hatched.length);
   private readonly picked = signal<string | null>(null);
