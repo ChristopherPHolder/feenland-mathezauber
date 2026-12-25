@@ -244,6 +244,19 @@ describe('the hundred garden', () => {
     expect(internals(fixture).frame().shown).toEqual([45, 46]);
   });
 
+  it('leaves Enter to a link or button outside the garden', () => {
+    const fixture = setup('garden-1');
+    start(fixture);
+    typeKeys(fixture, '46');
+    for (const selector of ['app-game-header a', '.hud button']) {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      document.body.append(fixture.nativeElement);
+      fixture.nativeElement.querySelector(selector).dispatchEvent(event);
+      expect(event.defaultPrevented, selector).toBe(false);
+    }
+    expect(round(fixture).typed).toBe('46');
+  });
+
   it('types at most three digits and drops leading zeros', () => {
     const fixture = setup('garden-1');
     start(fixture);

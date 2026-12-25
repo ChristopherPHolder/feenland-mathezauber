@@ -918,7 +918,7 @@ export class Scales {
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       this.erase();
-    } else if (event.key === 'Enter' && !target?.closest('button')) {
+    } else if (event.key === 'Enter' && !target?.closest('button, a')) {
       event.preventDefault();
       this.submit();
     }

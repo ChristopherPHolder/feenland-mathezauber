@@ -115,7 +115,7 @@ Switching levels never requires leaving the game:
 - **The Penguin Ferry** has fourteen level routes (`/adventure/ferry-1` … `-14`); its intro has a level strip 1–14 (two rows on a phone) with the current level marked `aria-current="page"`, the film, the tide's pace and the album of special passengers, one per level, and the finish shows who came home and offers the next level.
 - **Pack My Suitcase** has eighteen level routes (`/adventure/suitcase-1` … `-18`); its intro has a level strip 1–18 with the current level marked `aria-current="page"`, the film, the balloon's pace, the longest list ever and the travel stickers, one per trip, and the finish shows the packing list and offers the next level.
 - **Defend the Fairy Castle** keeps its wave path (all twenty waves open) and the picture cards for the thirty practice stages, grouped under a heading per topic. Those stages belong to the castle chapter, so Home shows one castle card and the hub lists them under the castle section.
-- Finishing a round offers Next level, Play again and All games.
+- Finishing a round offers Next level, Play again and All games. On a phone the buttons stay at the bottom edge while the finish card is taller than the window (`.outcome-actions` in `src/styles.css`, one rule for every game), so the way on is never below the screen.
 
 ### After a deploy
 
