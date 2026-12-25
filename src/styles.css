@@ -405,6 +405,58 @@ main.focused-game {
   }
 }
 
+/* Finish cards on a phone: the way on stays at the bottom edge while the card is taller than the
+   window, as Start does on the start card. Every game's card has the same two parts: a picture,
+   then `.outcome-copy` with the buttons last. `:root` outranks the games' own rules. */
+@media (max-width: 700px), (max-height: 520px) {
+  :root .outcome-copy > .outcome-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0 -4px;
+    padding: 12px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(#fffdf500, var(--cream) 12px);
+  }
+  :root .outcome-copy > .outcome-actions > .button {
+    flex: 0 1 auto;
+    min-height: 50px;
+    padding: 6px 16px;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  :root .outcome-copy > .outcome-actions > .primary {
+    flex-shrink: 0;
+  }
+  :root .outcome-copy > .outcome-actions > .button:not(.primary) {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+}
+/* On its side a phone is low: the picture and the words start at the top. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root .panel.outcome:has(> .outcome-copy) {
+    align-items: start;
+    padding-block: 12px;
+  }
+  :root .panel.outcome > :first-child:not(.outcome-copy) {
+    align-self: start;
+    margin-block: 0;
+  }
+  :root .outcome-copy > h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+  }
+}
+/* On a small one the picture stands beside the stars, never above them. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 720px) {
+  :root .panel.outcome:has(> .outcome-copy:nth-child(2)) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 14px;
+  }
+}
+
 /* Loading views (shared/loading): each game's colours, picked from that game's own backdrop so
    the hand-over to the game feels like one place. Hosts carry `is-route-tone` and `data-tone`. */
 .is-route-tone {
