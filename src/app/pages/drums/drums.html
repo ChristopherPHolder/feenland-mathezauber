@@ -37,7 +37,7 @@
       (again)="begin()"
     />
   } @else {
-    <div class="hud">
+    <div class="hud stage-bar">
       <ol class="verses" [attr.aria-label]="t('versesLabel', { n: verse() + 1, total: 4 })">
         @for (slot of verseSlots; track slot) {
           <li
@@ -80,14 +80,14 @@
       </p>
     </div>
 
-    <div class="play-area" [class.with-help]="!!help()">
+    <div class="play-area stage-area stage-fill" [class.with-help]="!!help()">
       <section
-        class="board"
+        class="board stage-box"
         [class.full-band]="layers() === 5"
         [class.solo]="verse() === 3"
         [attr.aria-label]="t('boardLabel')"
       >
-        <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
+        <app-three-stage class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-drum-path [frame]="frame()" />
         </app-three-stage>
         <app-drum-chart
@@ -124,7 +124,7 @@
         }
       </section>
 
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="prompt">
           @if (prompt(); as prompt) {
             <p class="step-name">{{ prompt.step }}</p>

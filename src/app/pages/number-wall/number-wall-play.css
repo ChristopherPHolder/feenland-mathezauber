@@ -581,3 +581,28 @@ app-wall-reward {
     min-height: 150px;
   }
 }
+
+/* The world lies behind the whole page: no frame round it, and the keypad on one card. */
+.game.on-stage .scene app-three-stage {
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+}
+.game.on-stage .dock {
+  padding: 10px;
+  border-radius: var(--radius-panel);
+}
+.game.on-stage .status {
+  box-shadow: none;
+}
+/* Upright, the castle leaves room for the longest hint, so it stays still when one comes. */
+@media (orientation: portrait) and (min-height: 761px) {
+  .play-area {
+    --card-room: 310px;
+  }
+}
+@media (orientation: portrait) and (min-height: 761px) and (min-width: 700px) {
+  .play-area {
+    --card-room: 392px;
+  }
+}

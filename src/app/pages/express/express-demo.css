@@ -135,3 +135,10 @@
   font-weight: 600;
   line-height: 1.25;
 }
+/* A phone on its side: small enough for the whole film to show in the help dialog. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :host {
+    width: min(100%, 330px);
+    margin-inline: auto;
+  }
+}

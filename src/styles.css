@@ -862,6 +862,7 @@ app-root:has(app-story-reader) {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
+  flex: none;
   max-width: none;
   height: calc(100dvh - var(--safe-y, 0px));
   min-height: 0;
@@ -873,7 +874,8 @@ app-root:has(app-story-reader) {
   background: #fffdf5eb;
   box-shadow: 0 3px 14px #1b27482e;
 }
-.on-stage.on-stage > ui-play-bar {
+.on-stage.on-stage > ui-play-bar,
+.on-stage.on-stage .stage-bar {
   margin: 8px 12px 0;
 }
 .on-stage.on-stage .stage-area {
@@ -881,7 +883,9 @@ app-root:has(app-story-reader) {
 }
 /* A box that is a size container of its own keeps its canvas inside in some browsers: the bars and
    the controls lie in front of it all the same. */
-.on-stage.on-stage > :is(app-game-header, ui-play-bar),
+.on-stage.on-stage > app-game-header,
+.on-stage.on-stage .stage-bar,
+.on-stage.on-stage > ui-play-bar,
 .on-stage.on-stage .stage-card {
   z-index: 1;
 }
@@ -895,6 +899,12 @@ app-root:has(app-story-reader) {
 .on-stage.on-stage .stage-card {
   background: #fffdf5f2;
   box-shadow: 0 6px 24px #1b27484d;
+}
+/* The narrowest phones: a game with a button of its own up here gives the egg's place to its name. */
+@media (max-width: 359px) {
+  .on-stage.on-stage > app-game-header:has(.pause-button) app-egg-chip {
+    display: none;
+  }
 }
 /* The loader lies behind the page here, so what a game lays over its scene waits for the scene. */
 .on-stage app-three-stage.is-wide.is-covered ~ * {
@@ -915,7 +925,8 @@ app-root:has(app-story-reader) {
   .on-stage.on-stage > app-game-header {
     padding-block: 4px;
   }
-  .on-stage.on-stage > ui-play-bar {
+  .on-stage.on-stage > ui-play-bar,
+  .on-stage.on-stage .stage-bar {
     margin: 5px 8px 0;
   }
   .on-stage.on-stage .stage-area {
@@ -983,7 +994,8 @@ app-root:has(app-story-reader) {
   }
 }
 @media (max-width: 520px) {
-  .on-stage.on-stage > ui-play-bar {
+  .on-stage.on-stage > ui-play-bar,
+  .on-stage.on-stage .stage-bar {
     margin-inline: 8px;
   }
   .on-stage.on-stage .stage-area {

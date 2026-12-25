@@ -14,7 +14,7 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
   template: `<dialog #dialog aria-labelledby="ui-coach-title" (cancel)="cancel($event)">
     <div class="card">
       <h2 id="ui-coach-title">{{ heading() }}</h2>
-      <ng-content />
+      <div class="content"><ng-content /></div>
       <button class="button primary" type="button" (click)="done.emit()">
         {{ goLabel() }}
       </button>
@@ -68,6 +68,33 @@ import { afterNextRender, Component, ElementRef, input, output, viewChild } from
       width: 100%;
       max-width: 300px;
     }
+    /* The film gets the whole width: one that is a size container would shrink to nothing. */
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-self: stretch;
+      gap: 12px;
+    }
+    /* A phone on its side is too short for all of it in one column: the film stands on the left. */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .card {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 220px);
+        gap: 10px 18px;
+        max-width: 640px;
+        padding: 12px 16px;
+      }
+      .content {
+        grid-area: 1 / 1 / span 2;
+        align-self: center;
+      }
+      h2 {
+        align-self: end;
+        text-align: center;
+      }
+      .button {
+        align-self: start;
+      }
+    }
   `,
 })
 export class CoachDialog {
@@ -82,6 +109,8 @@ export class CoachDialog {
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
       dialog.querySelector<HTMLElement>('.button.primary')?.focus({ preventScroll: true });
+      // Opening focuses the film's first button, which may have scrolled a tall card down to it.
+      dialog.scrollTop = 0;
     });
   }
 

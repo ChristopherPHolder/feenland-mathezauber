@@ -20,7 +20,8 @@ describe('CoachDialog', () => {
     const heading = dialog.querySelector('h2')!;
     expect(heading.textContent).toContain('How to play');
     expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
-    expect(dialog.querySelector('.film')).not.toBeNull();
+    // The film's own box is what gives it the card's whole width.
+    expect(dialog.querySelector('.content > .film')).not.toBeNull();
   });
 
   it('closes from its button and from Escape', () => {

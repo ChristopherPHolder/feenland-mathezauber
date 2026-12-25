@@ -137,3 +137,10 @@ app-scales-scene {
 :host-context(.calm-motion) :is(.finger, .fake) {
   transition: none;
 }
+/* A phone on its side: small enough for the whole film to show in the help dialog. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :host {
+    width: min(100%, 290px);
+    margin-inline: auto;
+  }
+}
