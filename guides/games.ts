@@ -559,6 +559,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'xray-1',
+    'xrayChapter',
+    ['Die Röntgenklinik', 'The X-ray Clinic', 'La clinique des rayons X', 'La clínica de rayos X'],
+    [
+      'das Wissen über den Körper: Knochen und Organe finden, benennen und verstehen, wozu sie da sind',
+      'knowing the body: finding and naming bones and organs, and understanding what they are for',
+      'la connaissance du corps : trouver et nommer les os et les organes, et comprendre à quoi ils servent',
+      'el conocimiento del cuerpo: encontrar y nombrar huesos y órganos, y entender para qué sirven',
+    ],
+  ),
+  game(
     'picky-1',
     'pickyChapter',
     [

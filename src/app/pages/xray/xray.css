@@ -1,0 +1,477 @@
+:host {
+  --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  display: block;
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--safe-y));
+  background: linear-gradient(#dff3f1, #9ed5d3 45%, #4f9fa5);
+  padding: 12px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left));
+  color: var(--ink);
+}
+.game {
+  max-width: 1200px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.panel {
+  background: var(--cream);
+  border-radius: var(--radius-panel);
+  padding: 24px;
+  box-shadow: var(--shadow-panel);
+}
+.best-line {
+  color: var(--pink-deep);
+  font-weight: 600;
+}
+.intro-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 380px) 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.intro-demo {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+}
+.intro h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 0 8px;
+}
+.intro p {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.trick-card {
+  margin: 14px 0 6px;
+  padding: 14px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+}
+.trick-card h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--amber-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The collection: an X-ray photo per level, a number while it is not taken yet. It says something
+   when it is tapped. */
+.album {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.card {
+  display: grid;
+  min-width: 0;
+  aspect-ratio: 1;
+}
+.card button {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d2347;
+  cursor: pointer;
+}
+.card button:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+.card button[aria-expanded='true'] {
+  box-shadow: 0 0 0 4px var(--sun);
+}
+.waiting {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #d5e8ea;
+  color: #23505a;
+  font-size: 15px;
+  font-weight: 700;
+}
+.tells {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+
+.pace {
+  margin-top: 18px;
+}
+.pace-icon {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pace-light {
+  fill: #123a6b;
+  stroke: #ffc21a;
+}
+.pace-bone {
+  stroke: #ecf8ff;
+  stroke-width: 4;
+}
+.pace-ring {
+  stroke: #c9b26a;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 4;
+}
+.start-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 8px;
+  padding: 16px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(var(--cream) 00, var(--cream) 24px);
+}
+.start-dock .button {
+  margin: 0 auto;
+  max-width: 360px;
+}
+
+/* Outcome: the card beside the stars */
+.outcome {
+  display: grid;
+  grid-template-columns: minmax(240px, 360px) 1fr;
+  align-items: start;
+  gap: 24px;
+}
+.outcome:focus {
+  outline: none;
+}
+.won-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-surface);
+  background: var(--parchment);
+  box-shadow:
+    inset 0 0 0 3px var(--parchment-deep),
+    var(--shadow-rest);
+}
+.won-card h2 {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: clamp(22px, 3vw, 30px);
+}
+/* Never so big that the stars go off the screen. */
+.won-picture {
+  width: min(100%, 34dvh, 280px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.won-name {
+  margin: 10px 0 0;
+  font-weight: 600;
+  text-align: center;
+}
+.won-tells {
+  margin: 4px 0 0;
+  line-height: 1.35;
+  text-align: center;
+}
+.stars {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.star {
+  width: 52px;
+  height: 52px;
+  color: var(--star-empty);
+}
+.star ui-icon {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.star.earned {
+  color: var(--star-earned-big);
+}
+.score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 24px;
+}
+.new-best {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 16px;
+  font-weight: 600;
+}
+.outcome-help {
+  color: var(--muted);
+}
+.save-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-chip);
+  background: #fff2d2;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.tiles li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: var(--radius-chip);
+  background: var(--warm-ground);
+  border: 2px solid var(--sun);
+  text-align: center;
+}
+.tiles strong {
+  font-size: 26px;
+  color: var(--amber-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tiles span {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.outcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* A tablet on its side: the pace beside the film, the album below, all on one screen. */
+@media (min-height: 521px) and (min-width: 900px) and (orientation: landscape) {
+  .panel.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 470px) minmax(0, 1fr);
+    column-gap: 28px;
+    padding-block: 18px;
+  }
+  .intro ui-level-row,
+  .intro .start-dock {
+    grid-column: 1 / -1;
+  }
+  .intro-grid {
+    display: contents;
+  }
+  .intro-demo {
+    grid-row: 2 / span 2;
+    max-width: 470px;
+    margin: 0;
+  }
+  .intro .pace {
+    margin-top: 6px;
+    grid-column: 2;
+  }
+  .album-strip {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  /* The whole album in one row. */
+  .album {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  :host {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .game {
+    gap: 8px;
+  }
+  /* A phone on its side: the film (it says what the tip says) beside the pace and the
+     Start button, all on one screen. */
+  .panel.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: start;
+    padding: 2px 14px 4px;
+  }
+  .intro ui-level-row {
+    grid-column: 1 / -1;
+  }
+  .intro-grid {
+    display: contents;
+  }
+  .intro-demo {
+    grid-row: 2 / span 3;
+    max-width: 330px;
+  }
+  .album-strip {
+    display: none;
+  }
+  .intro-copy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro .pace {
+    margin-top: 0;
+  }
+  .intro .start-dock {
+    position: static;
+    margin-top: 0;
+    padding: 4px 0 8px;
+  }
+  /* The card beside the stars, on one screen. */
+  .panel.outcome {
+    grid-template-columns: minmax(170px, 230px) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px;
+  }
+  .won-card {
+    padding: 6px 14px;
+  }
+  .won-card h2 {
+    margin-bottom: 4px;
+    font-size: 20px;
+  }
+  .won-picture {
+    width: min(100%, 46dvh);
+  }
+  .star {
+    width: 32px;
+    height: 32px;
+  }
+  .stars {
+    margin-bottom: 2px;
+  }
+  .score-line {
+    font-size: 20px;
+  }
+  .outcome-copy p {
+    margin: 4px 0;
+  }
+  .tiles {
+    margin: 4px 0;
+  }
+  .tiles li {
+    padding: 2px 4px;
+  }
+  .tiles strong {
+    font-size: 20px;
+  }
+  .outcome-actions {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .intro-grid,
+  .outcome {
+    /* minmax(0, …) lets the column shrink to the screen instead of to its widest child. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    padding: 18px;
+  }
+}
+/* The phone intro fits one screen: the film, the pace, the start button and the album. */
+@media (max-width: 520px) {
+  /* The film says what the tip says. */
+  .intro-copy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .intro-grid {
+    gap: 6px;
+  }
+  .intro-demo {
+    max-width: 330px;
+  }
+  .pace {
+    margin-top: 4px;
+  }
+  .album {
+    gap: 4px;
+  }
+  .panel.intro {
+    padding: 10px 12px 0;
+  }
+  .intro .start-dock {
+    padding-top: 8px;
+    /* The page already sits above the home bar. */
+    padding-bottom: 6px;
+  }
+  :host {
+    padding-bottom: 6px;
+  }
+  /* The card and the stars share one phone screen. */
+  .outcome {
+    gap: 10px;
+  }
+  .won-card {
+    padding: 8px 14px;
+  }
+  .won-card h2 {
+    margin-bottom: 6px;
+  }
+  .star {
+    width: 42px;
+    height: 42px;
+  }
+  .stars {
+    margin-bottom: 4px;
+  }
+  .tiles {
+    margin: 6px 0;
+  }
+  .tiles li {
+    padding: 5px 4px;
+  }
+  .tiles strong {
+    font-size: 22px;
+  }
+  .outcome-actions {
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tiles li {
+    animation: star-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(0.4s + var(--i) * 120ms);
+  }
+  .star.earned {
+    animation: star-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(var(--i) * 160ms);
+  }
+}
+@keyframes star-pop {
+  from {
+    transform: scale(0);
+  }
+}
+:host-context(.calm-motion) .tiles li,
+:host-context(.calm-motion) .star.earned {
+  animation: none;
+}
+
+/* The start screen shares one width and gutter with every game, so the header stays put. */
+:host:has(.panel.intro) {
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left))
+    max(var(--page-gutter), env(safe-area-inset-right));
+}
+.game:has(.panel.intro) {
+  max-width: var(--start-width);
+}

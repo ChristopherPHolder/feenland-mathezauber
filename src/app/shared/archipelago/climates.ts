@@ -523,6 +523,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#4f86c9',
     plants: ['roundTree', 'flowers', 'bush', 'flowers', 'roundTree'],
   },
+  /** The clinic garden: mint and white, everything very clean. */
+  'xray-clinic': {
+    grass: '#a6dcc6',
+    lip: '#7dbd92',
+    earth: '#8fa6a8',
+    sand: '#f3faf7',
+    path: '#e3f1ee',
+    shallow: '#b9ece8',
+    deep: '#3f97a6',
+    plants: ['roundTree', 'lamp', 'tulip', 'roundTree', 'tulip'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

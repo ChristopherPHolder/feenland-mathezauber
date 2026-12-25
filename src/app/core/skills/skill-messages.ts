@@ -82,6 +82,7 @@ const en = {
   skill_features: 'Comparing several things at once',
   skill_rules: 'Finding out a rule',
   skill_spelling: 'Reading and spelling words',
+  skill_body: 'Bones, organs and the body',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -165,6 +166,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_features: 'Mehrere Merkmale vergleichen',
   skill_rules: 'Eine Regel herausfinden',
   skill_spelling: 'Wörter lesen und schreiben',
+  skill_body: 'Knochen, Organe und der Körper',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -246,6 +248,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_features: 'Comparar varias cosas a la vez',
   skill_rules: 'Descubrir una regla',
   skill_spelling: 'Leer y escribir palabras',
+  skill_body: 'Huesos, órganos y el cuerpo',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -327,6 +330,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_features: 'Comparer plusieurs choses à la fois',
   skill_rules: 'Découvrir une règle',
   skill_spelling: 'Lire et écrire des mots',
+  skill_body: 'Les os, les organes et le corps',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {

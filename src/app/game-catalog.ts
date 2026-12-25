@@ -83,6 +83,8 @@ import { pickyLevels } from './pages/picky/picky-levels';
 import { PickyScores } from './pages/picky/picky-scores';
 import { popupLevels } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';
+import { xrayLevels } from './pages/xray/xray-levels';
+import { XrayScores } from './pages/xray/xray-scores';
 import { snowLevels } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
@@ -488,6 +490,13 @@ export const worlds: readonly World[] = [
         emblem: '📖',
         levels: popupLevels,
       },
+      {
+        id: 'xray-clinic',
+        title: 'xrayChapter',
+        description: 'xrayChapterHelp',
+        emblem: '🩻',
+        levels: xrayLevels,
+      },
     ],
   },
   {
@@ -557,6 +566,7 @@ export function provideLevelBests(): Provider {
       inject(BallScores).best,
       inject(PickyScores).best,
       inject(PopupScores).best,
+      inject(XrayScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

@@ -49,6 +49,8 @@ import { TOTAL_STAGES as EATERS } from './pages/picky/picky-levels';
 import { PickyScores } from './pages/picky/picky-scores';
 import { TOTAL_STAGES as POPUP_PAGES } from './pages/popup/popup-levels';
 import { PopupScores } from './pages/popup/popup-scores';
+import { TOTAL_STAGES as XRAY_PHOTOS } from './pages/xray/xray-levels';
+import { XrayScores } from './pages/xray/xray-scores';
 import { TOTAL_STAGES as SNOW_DOGS } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
@@ -104,6 +106,7 @@ export function gameCollections(): readonly GameCollection[] {
   const ball = inject(BallScores);
   const picky = inject(PickyScores);
   const popup = inject(PopupScores);
+  const xray = inject(XrayScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
@@ -176,6 +179,7 @@ export function gameCollections(): readonly GameCollection[] {
     'butterfly-ball': { have: () => ball.found().length, total: BALL },
     'picky-monsters': { have: () => picky.found().length, total: EATERS },
     'popup-book': { have: () => popup.found().length, total: POPUP_PAGES },
+    'xray-clinic': { have: () => xray.found().length, total: XRAY_PHOTOS },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },
     'around-the-world': { have: () => globe.found().length, total: TRAVEL_PHOTOS },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },

@@ -1,0 +1,75 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .banner {
+    animation: banner 1.7s ease-in-out both;
+  }
+  .beads .done svg {
+    animation: bead-in 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .ask.calls {
+    animation: calls 1.6s ease-in-out infinite;
+  }
+  .shows {
+    animation: shows 2.6s ease-in-out infinite;
+  }
+  .card-who.right,
+  .tray .full {
+    animation: bead-in 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .card-who {
+    transition:
+      translate 0.12s,
+      opacity 0.3s;
+  }
+}
+@keyframes bead-in {
+  from {
+    scale: 0.3;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes shows {
+  0%,
+  12% {
+    translate: 0 0;
+  }
+  55%,
+  75% {
+    translate: var(--dx) var(--dy);
+  }
+}
+@keyframes calls {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+  86% {
+    transform: translateY(-2px);
+  }
+}
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .beads .done svg,
+:host-context(.calm-motion) .shows,
+:host-context(.calm-motion) .card-who,
+:host-context(.calm-motion) .tray .full,
+:host-context(.calm-motion) .ask.calls {
+  animation: none;
+}
