@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DragonFace, Icon, SoundToggle } from '@feenland/ui';
+import { DragonFace, Emblem, Icon, SoundToggle } from '@feenland/ui';
 import { type Dragon, dragonById } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { LocaleService } from '../../core/locale';
@@ -22,6 +22,7 @@ import { togetherText } from '../../core/together';
 import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { SpriteFace } from '../../shared/sprite-face';
+import { TogetherPicture } from '../../shared/together-picture';
 import { SceneLoading, whenSceneShows } from '../../shared/three/scene-loading';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import {
@@ -76,12 +77,14 @@ type Phase = 'setup' | 'ready' | 'pulling' | 'round-won' | 'finished';
   selector: 'app-together',
   imports: [
     DragonFace,
+    Emblem,
     GameHeader,
     Icon,
     RouterLink,
     SoundToggle,
     SpriteFace,
     ThreeStage,
+    TogetherPicture,
     TugPanel,
     TugScene,
   ],

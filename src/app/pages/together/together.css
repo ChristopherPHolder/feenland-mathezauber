@@ -28,9 +28,48 @@
   position: absolute;
   inset: 0;
 }
+/* The two games for two: this one is on, the other is one tap away. */
+.for-two {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--cream);
+  box-shadow: var(--shadow-float);
+  translate: -50% 0;
+}
+.for-two a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 16px 2px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-decoration: none;
+}
+.for-two a[aria-current] {
+  border-color: var(--success-strong);
+  background: var(--success-tint);
+}
+.for-two ui-emblem {
+  flex: none;
+  width: 32px;
+  font-size: 32px;
+}
 .intro {
   position: absolute;
-  top: 10px;
+  top: 72px;
   left: 50%;
   width: max-content;
   max-width: calc(100% - 20px);
@@ -234,6 +273,17 @@
   }
   .intro {
     font-size: 15px;
+  }
+  .for-two a {
+    gap: 6px;
+    padding-inline: 8px 10px;
+    font-size: 15px;
+  }
+}
+/* A low picture: the dragons on the rope say it all. */
+@media (max-height: 700px) {
+  .intro {
+    display: none;
   }
 }
 /* A phone on its side: everything in two rows under a low picture. */

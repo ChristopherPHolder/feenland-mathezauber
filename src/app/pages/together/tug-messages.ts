@@ -4,6 +4,8 @@ import { french } from '../../core/french';
 const en = {
   intro: 'Two children, one rope. Every right answer is a pull!',
   arena: 'The rope pull',
+  forTwo: 'Games for two',
+  ropeShort: 'Rope pull',
   left: 'Left side',
   right: 'Right side',
   dragonBefore: 'Another dragon for the {side}, back',
@@ -47,6 +49,8 @@ type Messages = Record<TugMessageKey, string>;
 const de: Messages = {
   intro: 'Zwei Kinder, ein Seil. Jede richtige Antwort ist ein Ruck!',
   arena: 'Das Seilziehen',
+  forTwo: 'Spiele für zwei',
+  ropeShort: 'Seilziehen',
   left: 'linke Seite',
   right: 'rechte Seite',
   dragonBefore: 'Ein anderer Drache, zurück: {side}',
@@ -88,6 +92,8 @@ const de: Messages = {
 const es: Messages = {
   intro: 'Dos niños, una cuerda. ¡Cada respuesta correcta es un tirón!',
   arena: 'El juego de la cuerda',
+  forTwo: 'Juegos para dos',
+  ropeShort: 'La cuerda',
   left: 'lado izquierdo',
   right: 'lado derecho',
   dragonBefore: 'Otro dragón, atrás: {side}',
@@ -129,6 +135,8 @@ const es: Messages = {
 const fr: Messages = {
   intro: 'Deux enfants, une corde. Chaque bonne réponse tire la corde !',
   arena: 'Le tir à la corde',
+  forTwo: 'Jeux à deux',
+  ropeShort: 'Tir à la corde',
   left: 'côté gauche',
   right: 'côté droit',
   dragonBefore: 'Un autre dragon, en arrière : {side}',

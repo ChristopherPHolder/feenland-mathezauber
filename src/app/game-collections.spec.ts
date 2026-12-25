@@ -114,7 +114,7 @@ describe('the collections of every game', () => {
     });
     save('feenland.progress', {
       version: 1,
-      completed: ['crocodile-1', 'dragon-duel-1', 'dragon-duel-2', 'potion-1'],
+      completed: ['crocodile-1', 'dragon-duel-1', 'dragon-duel-2', 'dragon-duel-3', 'potion-1'],
       stars: { 'crocodile-1': 3, 'dragon-duel-1': 1, 'dragon-duel-2': 2, 'potion-1': 2 },
       mastered: [],
       chapters: [],
@@ -124,7 +124,8 @@ describe('the collections of every game', () => {
     expect(have).toMatchObject({
       'lantern-lake': 3,
       'compare-crocodile': 1,
-      'dragon-duel': 2,
+      // The third was won before stars were saved.
+      'dragon-duel': 3,
       // No collection of its own: its stars.
       potions: 2,
       bakery: 0,

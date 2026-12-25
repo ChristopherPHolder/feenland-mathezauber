@@ -43,6 +43,8 @@ The earlier world map and its drill-down (`/worlds`, `/worlds/:id`, `/worlds/:wo
 
 `/together` (`src/app/pages/together`, issue #756) is for two children at one screen. Each picks a dragon and the sums that suit them, and pulls a rope with every right answer: against each other over a mud puddle, or side by side against Grumble. It is a screen of its own and not a level: two children share one player here, so it gives no stars, no eggs and no facts, and the play history hears nothing of it. The last setup stays on the device (`feenland.this-device.together.v1`, never synced). How the rope stays fair between a six and a nine year old is in [curriculum](curriculum.md#play-together-pagestogethertugts).
 
+Two pills over the picture name the games for two: the rope pull, and the Lantern Lake (`/adventure/lake-1?with=friend`), which opens with the friend already chosen. That choice lasts for the visit (`sessionStorage`), so the next day the child meets their own rival again and not both sides at once.
+
 ## My treasures
 
 `/treasures` (`src/app/pages/treasures`, issue #768) is a cabinet with a medallion for every game but the school book. Its ring fills up with the game's own collection (lights, stamps, hats, posters), named as on the game's start screen; a full one turns to gold. Up to three that are nearly full stand on top with what is still missing ("Only 2 more!"). Every medallion leads into its game. Collections that are still empty say how many there are to find.

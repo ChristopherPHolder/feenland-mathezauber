@@ -124,8 +124,13 @@ export function gameCollections(): readonly GameCollection[] {
       game: chapter.id,
       ...(chapter.id === 'dragon-duel'
         ? {
-            // The sprite book: a page for every sprite beaten.
-            have: () => chapter.levels.filter((level) => levelStars(level, progress()) > 0).length,
+            // The sprite book: a page for every sprite beaten. An old save may know a duel as won
+            // without its stars.
+            have: () =>
+              chapter.levels.filter(
+                (level) =>
+                  levelStars(level, progress()) > 0 || progress().completed?.includes(level.id),
+              ).length,
             total: chapter.levels.length,
           }
         : (shelves[chapter.id] ?? {

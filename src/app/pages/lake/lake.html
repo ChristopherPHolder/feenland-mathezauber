@@ -46,7 +46,7 @@
         [heading]="t('rivalTitle')"
         [options]="opponentOptions()"
         [value]="opponent()"
-        (valueChange)="opponent.set($event)"
+        (valueChange)="chooseOpponent($event)"
       >
         <ng-template let-option>
           @if (option.id === 'friend') {
