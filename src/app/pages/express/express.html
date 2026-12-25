@@ -215,14 +215,14 @@
       }
     </ui-play-bar>
     <div
-      class="play-area"
+      class="play-area stage-area stage-fill"
       [class.riding]="riding()"
       [attr.data-mode]="riddle().mode"
       [attr.data-guide]="nextTap()"
     >
-      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
-        <div #boardBox class="board" [class.golden]="steam()" [class.timed]="timed()">
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div #boardBox class="board stage-box" [class.golden]="steam()" [class.timed]="timed()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-express-map [frame]="frame()" [width]="boxWidth()" [height]="boxHeight()" />
           </app-three-stage>
           @for (stop of [frame().riddle]; track stop) {
@@ -405,7 +405,7 @@
           }
         </div>
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="ask">
           @if (freight() && round().note; as note) {
             <ng-container

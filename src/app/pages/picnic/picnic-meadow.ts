@@ -78,7 +78,7 @@ export class PicnicMeadow {
   }
 
   private buildGround() {
-    const grass = new Mesh(new CircleGeometry(30, 48), this.kit.mat('#8fd16a', { roughness: 1 }));
+    const grass = new Mesh(new CircleGeometry(60, 64), this.kit.mat('#8fd16a', { roughness: 1 }));
     grass.rotation.x = -Math.PI / 2;
     grass.receiveShadow = true;
     this.root.add(grass);
@@ -102,7 +102,7 @@ export class PicnicMeadow {
     const group = new Group();
     const trunk = kit.mat('#8a5a34');
     const hill = kit.blob(kit.mat('#6db653'), 24, 7, 7, 0, -3.4, -18);
-    group.add(hill);
+    group.add(hill, kit.blob(kit.mat('#6db653'), 26, 7.6, 7, 30, -3.4, -19));
     const tree = (x: number, z: number, size: number, look: number) => {
       const root = new Group();
       root.add(kit.can(trunk, 0.2, 1.7, 0, 0.85, 0));
@@ -139,11 +139,16 @@ export class PicnicMeadow {
       if (Math.abs(x) > 2 && Math.abs(Math.abs(x) - POSTS.x) > 1.3)
         tree(x, -8.9 - noise(n + 30), 1, n + 1);
     }
+    // Past the clearing the wood goes on: a wide screen looks there behind the work.
+    for (let n = 0; n < 11; n++) {
+      tree(12.4 + n * 2.6 + (noise(n + 90) - 0.5) * 0.8, -11 - noise(n + 93) * 1.4, 1.25, n + 2);
+      if (n % 2) tree(11 + n * 2.5 + noise(n + 97), -8.4 - noise(n + 99), 1, n);
+    }
     tree(-POSTS.x, POSTS.z, 1.05, 0);
     tree(POSTS.x, POSTS.z, 1.05, 2);
     tree(-8.2, -3.4, 0.9, 1);
     tree(8.4, -3, 0.95, 3);
-    for (let n = 0; n < 17; n++) {
+    for (let n = 0; n < 34; n++) {
       const x = (n - 8) * 1.25 + (noise(n + 60) - 0.5) * 0.8;
       const z = -8.1 - noise(n + 70) * 0.9;
       const size = 0.5 + noise(n + 80) * 0.35;
@@ -245,8 +250,9 @@ export class PicnicMeadow {
   /** Grass tufts and flowers, one draw each. */
   private buildPlants() {
     const spots: Vector3[] = [];
-    for (let n = 0; spots.length < 230 && n < 900; n++) {
-      const x = (noise(n) - 0.5) * 21;
+    for (let n = 0; spots.length < 330 && n < 1200; n++) {
+      // The first plants stand in the clearing, the last hundred beside it.
+      const x = spots.length < 230 ? (noise(n) - 0.5) * 21 : 10.5 + noise(n) * 14;
       const z = -7.6 + noise(n + 0.37) * 12.4;
       if (Math.abs(x) < CLEAR.x && z < CLEAR.front && z > CLEAR.back) continue;
       // The hamper, and the ants' trail to the front right.
@@ -256,8 +262,8 @@ export class PicnicMeadow {
     const at = new Object3D();
     const color = new Color();
     const white = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 });
-    const tufts = spots.slice(0, 130);
-    const flowers = spots.slice(130);
+    const tufts = spots.filter((_, n) => n < 130 || n >= 270);
+    const flowers = spots.slice(130, 270);
     const grass = new InstancedMesh(tuftGeometry(), white, tufts.length);
     tufts.forEach((spot, n) => {
       at.position.copy(spot);

@@ -220,15 +220,15 @@
         <p class="golden-chip">{{ t('golden') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area">
+    <div class="play-area stage-area">
       <section
-        class="board"
+        class="board stage-box"
         [class.timed]="timed()"
         [class.golden]="golden()"
         [class.cake]="cake()"
         [attr.aria-label]="t('sceneLabel')"
       >
-        <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+        <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-picnic-scene [frame]="frame()" />
         </app-three-stage>
         @if (timed() && antTotal() && (phase() !== 'done' || !round().antsCame)) {
@@ -260,7 +260,7 @@
         }
       </section>
       <div
-        class="work"
+        class="work stage-card"
         [class.has-help]="!!round().help"
         [attr.data-guide]="nextTap()"
         [attr.data-kind]="task().kind"
