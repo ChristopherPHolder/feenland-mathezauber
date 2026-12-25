@@ -13,7 +13,7 @@ const chunk = (fileName: string, source: string, rest: Partial<BuiltChunk> = {})
 });
 const build = [
   chunk('assets/index-1.js', '', { isEntry: true, css: ['assets/i.css'] }),
-  ...ALWAYS.map((source, n) => chunk(`assets/page${n}-1.js`, source.replace('src/app/pages/', ''))),
+  ...ALWAYS.map((source, n) => chunk(`assets/page${n}-1.js`, '', { sources: [`/app/${source}`] })),
   chunk('assets/clock-1.js', 'clock/clock.ts?x', {
     imports: ['assets/shared-1.js'],
     dynamicImports: ['assets/tower-1.js'],
@@ -83,6 +83,7 @@ describe('The list of files for offline play', () => {
       'today/today',
       'hatchery/hatchery',
       'sky/sky',
+      'treasures/treasures',
       'settings/settings',
       'completion/completion',
     ]) {

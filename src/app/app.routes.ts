@@ -25,6 +25,7 @@ import { GlassRoute } from './pages/glass/glass-route';
 import { ScalesRoute } from './pages/scales/scales-route';
 import { DragonDuelRoute } from './pages/dragon-duel/dragon-duel-route';
 import { TogetherRoute } from './pages/together/together-route';
+import { TreasuresRoute } from './pages/treasures/treasures-route';
 import { MarketRoute } from './pages/market/market-route';
 import { MarketRoomRoute } from './pages/market/market-room-route';
 import { ClockRoute } from './pages/clock/clock-route';
@@ -90,6 +91,8 @@ const pages: Routes = [
   { path: 'today', component: TodayRoute },
   // The starry sky: one star per fact to know by heart, gold once it sits (docs/facts.md).
   { path: 'sky', component: SkyRoute },
+  // My treasures: what the child has collected in every game.
+  { path: 'treasures', component: TreasuresRoute },
   // The school book: the hub's page showing only the book, so a child can stay in it all week.
   { path: 'book', component: GamesRoute, data: { shelf: 'book' } },
   // A school-book lesson and the games it can be played in.

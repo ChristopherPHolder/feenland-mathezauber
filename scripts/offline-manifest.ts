@@ -50,6 +50,9 @@ export const ALWAYS = [
   'src/app/pages/today/today.ts',
   'src/app/pages/hatchery/hatchery.ts',
   'src/app/pages/sky/fact-sky.ts',
+  'src/app/pages/treasures/treasures.ts',
+  // What the treasures are counted from. The start file loads it, so the page does not lead to it.
+  'src/app/game-collections.ts',
   'src/app/pages/settings/settings.ts',
   'src/app/pages/completion/completion.ts',
 ];
