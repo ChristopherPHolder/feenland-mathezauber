@@ -4,7 +4,7 @@ import { levelForFacts } from '../facts/fact-levels';
 import { FactMemory } from '../facts/fact-memory';
 import { Players } from '../players/players';
 import { ProgressService } from '../progress';
-import { seeded } from '../random';
+import { seeded, seedOf } from '../random';
 import { saved } from '../saved';
 import { adventureLevels, ageYear } from './level-years';
 import { Picks } from './picks';
@@ -104,7 +104,7 @@ export class AdventureStore {
       start: ageYear(this.players.current()?.age ?? null),
       recent,
       tricky: this.dueLevel(now),
-      random: seeded(hash(day + (this.players.current()?.id ?? ''))),
+      random: seeded(seedOf(day + (this.players.current()?.id ?? ''))),
     });
     this.state.set({
       ...save,
@@ -165,12 +165,6 @@ export class AdventureStore {
 export function localDay(now: Date): string {
   const two = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-}
-
-function hash(text: string): number {
-  let value = 7;
-  for (const letter of text) value = (value * 31 + letter.codePointAt(0)!) >>> 0;
-  return value;
 }
 
 export function parseAdventure(stored: unknown): AdventureSave {

@@ -66,111 +66,6 @@ h1 span {
   margin-top: 5px;
 }
 
-/* Games */
-.games {
-  margin-top: 32px;
-}
-.games h2 {
-  font-size: 23px;
-  margin: 0 0 16px;
-}
-.game-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.game-card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 18px;
-  padding: 22px 24px;
-  border-radius: var(--radius-panel);
-  background: var(--world-ground);
-  box-shadow: var(--shadow-panel);
-}
-.game-emblem {
-  font-size: 40px;
-  line-height: 1;
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-pill);
-  background: #ffffffb3;
-}
-.game-copy {
-  min-width: 0;
-}
-.game-copy h3 {
-  font-size: 23px;
-  line-height: 1.2;
-  margin: 0 0 6px;
-}
-.game-copy p {
-  margin: 0;
-  line-height: 1.5;
-}
-.game-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px !important;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--world-color);
-}
-.game-meta ui-icon {
-  width: 20px;
-  height: 20px;
-}
-.game-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-  margin-top: 8px;
-}
-.game-link {
-  flex: 1 1 220px;
-  justify-content: space-between;
-}
-.levels-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  font-weight: 600;
-}
-.levels-link ui-icon {
-  width: 18px;
-  height: 18px;
-}
-/* An odd game out takes the whole row, actions beside the copy, so no half-empty row is left. */
-@media (min-width: 701px) {
-  .game-card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    grid-template-columns: auto minmax(0, 1fr) minmax(240px, 0.6fr);
-    align-items: center;
-  }
-  .game-card:last-child:nth-child(odd) .game-actions {
-    grid-column: 3;
-    grid-row: 1;
-    flex-direction: column;
-    align-items: stretch;
-    margin-top: 0;
-  }
-  .game-card:last-child:nth-child(odd) .game-link {
-    flex-basis: auto;
-  }
-  .game-card:last-child:nth-child(odd) .levels-link {
-    align-self: center;
-  }
-}
-
 /* Journey */
 .journey {
   background: var(--cream);
@@ -238,25 +133,6 @@ dd {
   .intro {
     flex-basis: auto;
   }
-  .games {
-    margin-top: 28px;
-  }
-  .game-list {
-    grid-template-columns: 1fr;
-  }
-  .game-card {
-    padding: 18px;
-    gap: 6px 12px;
-  }
-  .game-emblem {
-    width: 52px;
-    height: 52px;
-    font-size: 32px;
-    border-radius: var(--radius-surface);
-  }
-  .game-link {
-    flex-basis: 100%;
-  }
   .journey {
     padding: 24px;
     margin-top: 28px;
@@ -275,7 +151,8 @@ dd {
   dl ui-icon {
     width: 30px;
     height: 30px;
-    grid-row: 1;
+    top: 50%;
+    translate: 0 -50%;
   }
   dt {
     grid-column: 1;
@@ -309,14 +186,23 @@ dd {
   }
 }
 
-/* Dragon hatchery */
+/* The valley, the hatchery and the other places to go: the valley has a row of its own. */
+.places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 28px;
+}
+.valley-card {
+  grid-column: 1 / -1;
+}
 .hatchery-card {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 18px;
-  margin-top: 28px;
-  padding: 16px 24px;
+  padding: 14px 20px;
   border-radius: var(--radius-panel);
   background: linear-gradient(100deg, #fbe2f1, #efe6ff 55%, #e0f4ea);
   box-shadow: var(--shadow-panel);
@@ -361,6 +247,8 @@ dd {
   }
 }
 .hatchery-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -394,9 +282,6 @@ dd {
 .valley-card {
   background: linear-gradient(100deg, #d3f0fb, #dff5cf 60%, #c4e8ae);
 }
-.valley-card + .hatchery-card {
-  margin-top: 16px;
-}
 .valley-card .hatchery-copy span {
   color: var(--success-strong);
 }
@@ -405,7 +290,6 @@ dd {
 }
 /* The starry sky, the same card at night. */
 .sky-card {
-  margin-top: 16px;
   background:
     radial-gradient(1.5px 1.5px at 18% 30%, #ffffffc0, transparent),
     radial-gradient(1.5px 1.5px at 46% 78%, #ffffffa0, transparent),
@@ -428,7 +312,6 @@ dd {
 }
 /* Three medallions, their rings a little fuller each. */
 .treasure-card {
-  margin-top: 16px;
   background: linear-gradient(100deg, #ffe9b0, #ffd9a1 60%, #f6c48c);
 }
 .treasure-card .hatchery-copy span {
@@ -461,7 +344,6 @@ dd {
   left: 44px;
 }
 .together-card {
-  margin-top: 16px;
   background: linear-gradient(100deg, #d9f3c9, #c9ecdf 55%, #cfe8fb);
 }
 .together-card .hatchery-copy span {
@@ -480,22 +362,56 @@ dd {
   fill: var(--star-fill);
   filter: drop-shadow(0 0 10px #ffc53d);
 }
+/* No room for a word beside the copy: the arrow alone says it, the word stays for readers. */
+@media (max-width: 1100px) {
+  .hatchery-go {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .hatchery-go span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @media (max-width: 700px) {
-  .sky-art {
-    width: 64px;
+  .places {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 24px;
   }
   .hatchery-card {
-    grid-template-columns: auto 1fr;
-    padding: 14px 16px;
     gap: 12px;
+    padding: 10px 14px;
   }
-  .hatchery-go {
-    grid-column: 1 / -1;
-    justify-content: center;
+  .hatchery-copy strong {
+    font-size: 19px;
   }
   .hatchery-art img {
     width: 64px;
     height: 64px;
+  }
+}
+@media (max-width: 360px) {
+  .contents {
+    padding-inline: 14px;
+  }
+  .hatchery-card {
+    padding-inline: 10px;
+  }
+  .valley-art,
+  .sky-art,
+  .together-art {
+    width: 60px;
+  }
+  .treasure-art {
+    zoom: 0.72;
   }
 }
 .hello {

@@ -86,8 +86,12 @@ a {
   box-shadow: var(--shadow-panel);
 }
 .cabinet ul {
-  /* Thirty games fill 3, 5 and 6 a row without a gap. */
-  grid-template-columns: repeat(6, 1fr);
+  --plank: 34px;
+  /* The plank goes on under the empty places of the last row. */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background:
+    linear-gradient(#d99a5b 0 3px, #a9693c 3px, #7a4a2a) bottom / 100% var(--plank) no-repeat,
+    linear-gradient(#5f371e, #5f371e);
 }
 .cabinet li {
   display: grid;
@@ -110,6 +114,11 @@ a {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
+  hyphens: auto;
+  -webkit-hyphenate-limit-before: 4;
+  -webkit-hyphenate-limit-after: 4;
+  hyphenate-limit-chars: 8 4 4;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .count {
@@ -145,7 +154,7 @@ a:focus-visible {
 }
 @media (max-width: 1000px) {
   .cabinet ul {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .cabinet a {
     --size: 92px;
@@ -159,7 +168,8 @@ a:focus-visible {
     border-width: 8px;
   }
   .cabinet ul {
-    grid-template-columns: repeat(3, 1fr);
+    --plank: 31px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .cabinet a {
     --size: 78px;
