@@ -1,0 +1,110 @@
+/* Screens with little height: the station gives up a strip and the words that repeat the picture
+   step back, so the split, every number to tap and the pad are on the screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .play-area {
+    grid-template-rows: minmax(132px, 1fr) auto;
+    gap: 8px;
+  }
+  .board {
+    min-height: 132px;
+  }
+  .controls {
+    gap: 6px;
+    padding: 8px 12px 10px;
+  }
+  .turn-name {
+    display: none;
+  }
+  .split-zone,
+  .answer-zone {
+    gap: 7px;
+  }
+  .hop,
+  .next {
+    min-height: 46px;
+    padding-block: 6px;
+  }
+  .trick {
+    min-height: 44px;
+  }
+  /* The express button stands beside the big one, as on a sideways phone. */
+  .split-zone:has(> .hop):has(> .tricks) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > * {
+      grid-column: 1 / -1;
+    }
+    > .hop {
+      grid-area: 2 / 1;
+    }
+    > .tricks {
+      grid-area: 2 / 2;
+    }
+  }
+  .hop,
+  .trick {
+    padding-inline: 8px;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+  .cherry-row app-gondola-cherry {
+    flex-basis: 84px;
+  }
+  .split-zone:has(.trick:nth-child(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > .taps {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    > .tricks {
+      display: contents;
+    }
+    .show {
+      grid-area: 1 / 2;
+      align-self: center;
+    }
+    .cherry-row p {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+}
+/* An iPad on its side with the browser bars: the step line says what to do; the long sentence
+   about the station stays for screen readers, as on phones. A hint takes the place of the help. */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 760px) {
+  .status.is-scene {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .controls:has(.status:not(.is-scene)) .split-help {
+    display: none;
+  }
+}
+/* The shortest sideways phones: smaller bunnies and gaps, so a hint pushes no number away. */
+@media (orientation: landscape) and (max-height: 400px) {
+  app-gondola-split {
+    --token: 34px;
+  }
+  .controls {
+    gap: 4px;
+    padding-block: 5px;
+  }
+  .split-zone {
+    gap: 3px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.15;
+    margin-bottom: 3px;
+  }
+  .hop,
+  .trick,
+  .tap-button {
+    min-height: 40px;
+  }
+}

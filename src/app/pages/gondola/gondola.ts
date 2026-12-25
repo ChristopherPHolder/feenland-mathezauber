@@ -169,7 +169,7 @@ const IDLE_MS = 6000;
   ],
   providers: [GameMusic, GondolaSounds],
   templateUrl: './gondola.html',
-  styleUrls: ['./gondola.css', './gondola-play.css', './gondola-motion.css'],
+  styleUrls: ['./gondola.css', './gondola-play.css', './gondola-small.css', './gondola-motion.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },
