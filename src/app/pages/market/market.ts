@@ -1043,6 +1043,7 @@ export class Market {
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, dialog')) return;
     if (this.round().phase === 'solved' && event.key === 'Enter') {
+      if (target?.closest('button, a')) return;
       event.preventDefault();
       this.advance();
       return;
@@ -1054,7 +1055,7 @@ export class Market {
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       this.eraseDigit();
-    } else if (event.key === 'Enter' && !target?.closest('button')) {
+    } else if (event.key === 'Enter' && !target?.closest('button, a')) {
       event.preventDefault();
       this.submitTyped();
     }

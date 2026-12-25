@@ -1134,7 +1134,7 @@ export class Bakery {
     } else if (key === 'backspace') {
       event.preventDefault();
       this.erase();
-    } else if (key === 'enter' && !target?.closest('button')) {
+    } else if (key === 'enter' && !target?.closest('button, a')) {
       event.preventDefault();
       this.submit();
     }

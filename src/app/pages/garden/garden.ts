@@ -1025,7 +1025,10 @@ export class Garden {
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       this.eraseDigit();
-    } else if (event.key === 'Enter' && !target?.closest('ui-number-pad button, .help, a')) {
+    } else if (
+      event.key === 'Enter' &&
+      !target?.closest('ui-number-pad button, .hud button, app-game-header button, a')
+    ) {
       event.preventDefault();
       this.submit();
     }

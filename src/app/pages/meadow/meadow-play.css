@@ -190,10 +190,12 @@
 .tally-who app-meadow-critter {
   font-size: 22px;
 }
+/* A long name breaks into two lines; cut off it would be no help to a child who reads slowly. */
 .tally-who span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
 }
 .tally-marks {
   display: flex;
@@ -371,7 +373,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .play-area[data-phase='count'] .tally-button {
-    grid-template-columns: 9em minmax(0, 1fr);
+    grid-template-columns: 10.5em minmax(0, 1fr);
     align-content: center;
     align-items: center;
     min-height: 80px;

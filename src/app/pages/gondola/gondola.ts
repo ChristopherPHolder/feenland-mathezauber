@@ -930,7 +930,7 @@ export class Gondola {
     } else if (event.key === 'Backspace') {
       event.preventDefault();
       this.eraseDigit();
-    } else if (event.key === 'Enter' && !target?.closest('button')) {
+    } else if (event.key === 'Enter' && !target?.closest('button, a')) {
       event.preventDefault();
       this.submitTyped();
     }

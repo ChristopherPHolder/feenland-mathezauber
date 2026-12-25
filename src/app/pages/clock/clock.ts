@@ -1114,7 +1114,7 @@ export class Clock {
     } else if (pad && event.key === 'Backspace') {
       event.preventDefault();
       this.eraseDigit();
-    } else if (event.key === 'Enter' && !target?.closest('button')) {
+    } else if (event.key === 'Enter' && !target?.closest('button, a')) {
       event.preventDefault();
       if (task === 'set') this.ring();
       else if (pad) this.submitTyped();
