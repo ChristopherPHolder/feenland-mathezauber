@@ -24,6 +24,8 @@ const CHEEK = '#ff9fbf';
 /** The groups a form fills in, so one `update` can animate every form alike. */
 export interface DragonRig {
   readonly dragon: Dragon;
+  /** The kind that shapes its wings, tail tip, crest and mane: a mixed dragon's second parent. */
+  readonly trim: DragonElement;
   /** Hops and breathes. */
   readonly body: Group;
   /** Tilts and nods. */
@@ -55,6 +57,8 @@ export interface DragonPaints {
   readonly ink: MeshStandardMaterial;
   readonly white: MeshStandardMaterial;
   readonly cheek: MeshStandardMaterial;
+  /** Puffs on the wings' side of the family: clouds are paler than a mixed dragon's belly. */
+  readonly puff: MeshStandardMaterial;
 }
 
 export function paint(
@@ -65,12 +69,14 @@ export function paint(
 }
 
 export function paints(dragon: Dragon): DragonPaints {
+  const belly = paint(dragon.belly);
   return {
     skin: paint(
       dragon.body,
       dragon.starlight ? { emissive: dragon.body, emissiveIntensity: 0.12 } : {},
     ),
-    belly: paint(dragon.belly),
+    belly,
+    puff: dragon.mix ? paint(dragon.mix.wings.belly) : belly,
     wing: paint(dragon.wing, { side: DoubleSide, roughness: 0.7 }),
     accent: paint(dragon.accent, { roughness: 0.4 }),
     ink: paint(INK, { roughness: 0.25 }),
@@ -176,7 +182,7 @@ function elementalWing(element: DragonElement): Shape {
 
 /** One wing in the family's style, hung on a hinge at the shoulder; `side` is -1 or 1. */
 export function buildWing(hinge: Group, rig: DragonRig, paints: DragonPaints, side: number) {
-  const { element } = rig.dragon;
+  const element = rig.trim;
   if (element === 'cloud') {
     // Cloud wings are fluffy puffs instead of skin.
     [
@@ -231,8 +237,8 @@ export function eye(rig: DragonRig, paints: DragonPaints, side: number, size = 1
 
 /** The family's crest on top of a baby-sized head (radius 0.44). */
 export function buildCrest(rig: DragonRig, paints: DragonPaints, head: Group) {
-  const { element } = rig.dragon;
-  const { accent, belly } = paints;
+  const element = rig.trim;
+  const { accent, puff } = paints;
   // A hat takes the crest's place; the star on the forehead shows below its brim.
   if (rig.covered && element !== 'star') return;
   if (element === 'fire') {
@@ -260,7 +266,7 @@ export function buildCrest(rig: DragonRig, paints: DragonPaints, head: Group) {
       [-0.1, 0.4, 0.08],
       [0.1, 0.4, 0.08],
     ])
-      head.add(ball(belly, r, x, y, 0));
+      head.add(ball(puff, r, x, y, 0));
   } else {
     RAINBOW.forEach((color, index) => {
       const spike = cone(paint(color), 0.045, 0.14);
@@ -328,8 +334,8 @@ export function buildFamilyFeatures(rig: DragonRig, paints: DragonPaints, head: 
 
 /** The tail tip that shows the family: a flame, a fin, a leaf, a star, a cloud or a tuft. */
 export function buildTailTip(rig: DragonRig, paints: DragonPaints, tip: Group) {
-  const { element } = rig.dragon;
-  const { accent, belly } = paints;
+  const element = rig.trim;
+  const { accent, puff } = paints;
   if (element === 'fire') {
     const outer = cone(glow('#ff7a2f', '#ff5a1f', 0.5), 0.11, 0.3);
     const inner = cone(glow('#ffe066', '#ffd43f', 0.7), 0.06, 0.2);
@@ -347,7 +353,7 @@ export function buildTailTip(rig: DragonRig, paints: DragonPaints, tip: Group) {
     const leaf = ball(accent, 0.16, 0, 0.1, -0.04, [0.55, 1.25, 0.12]);
     leaf.rotation.x = -0.5;
     tip.add(leaf);
-    const vein = ball(belly, 0.012, 0, 0.1, -0.02, [1, 12, 1], 6);
+    const vein = ball(puff, 0.012, 0, 0.1, -0.02, [1, 12, 1], 6);
     vein.rotation.x = -0.5;
     tip.add(vein);
   } else if (element === 'star') {
@@ -361,7 +367,7 @@ export function buildTailTip(rig: DragonRig, paints: DragonPaints, tip: Group) {
       [-0.08, 0.02, 0.07],
       [0.08, 0.02, 0.07],
     ])
-      tip.add(ball(belly, r, x, y, -0.03));
+      tip.add(ball(puff, r, x, y, -0.03));
   } else {
     RAINBOW.forEach((color, index) => {
       tip.add(

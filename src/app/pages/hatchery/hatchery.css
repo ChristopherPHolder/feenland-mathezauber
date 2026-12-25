@@ -362,6 +362,16 @@ button.dragon-card:hover {
   font-size: 14px;
   line-height: 1;
 }
+.is-mixes {
+  margin-top: 28px;
+}
+.is-mixes h3 {
+  margin: 0;
+}
+.dragon-card.is-new {
+  justify-content: center;
+  border: 3px dashed var(--pink);
+}
 .is-mystery {
   justify-content: center;
   background: #ffffff8c;

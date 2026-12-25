@@ -12,7 +12,8 @@ export const BUBBLE_MS = 4500;
 /**
  * The dragon egg in every game's header: it fills up and glows with new level stars, and
  * shines once it is ready to hatch, with a bubble saying so when that happens mid-game. Once every dragon has hatched, it shows the dragon growing
- * up inside a ring that fills instead, and at last the next treasure chest filling. A tap opens the hatchery at any time.
+ * up inside a ring that fills instead, and at last the next treasure chest filling. A mixed egg in
+ * the nest brings the egg back. A tap opens the hatchery at any time.
  */
 @Component({
   selector: 'app-egg-chip',
@@ -203,7 +204,7 @@ export class EggChip {
   );
   /** With the book complete: the dragon growing up, or the favourite once all are grand. */
   protected readonly dragon = computed(() =>
-    this.store.growing() ? (this.store.raising() ?? this.store.favorite()) : undefined,
+    this.store.hatching() ? undefined : (this.store.raising() ?? this.store.favorite()),
   );
   protected readonly label = computed(() => {
     const locale = this.i.locale();
@@ -211,7 +212,7 @@ export class EggChip {
     const name = raising ? this.store.name(raising) : '';
     const progress = this.store.chests()
       ? hatcheryText(locale, 'chestWaiting')
-      : !this.store.growing()
+      : this.store.hatching()
         ? this.store.ready()
           ? hatcheryText(locale, 'eggChipReady')
           : hatcheryText(locale, 'eggChip', {
@@ -261,7 +262,7 @@ export class EggChip {
         untracked(() => {
           const raising = this.store.raising();
           const locale = this.i.locale();
-          const evolving = this.store.growing() && !!raising;
+          const evolving = !this.store.hatching() && !!raising;
           const chest = this.store.chests() > 0;
           this.announcement.set(
             chest

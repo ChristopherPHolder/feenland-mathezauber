@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { CompletionService } from '../../core/completion';
 import { GameMusic } from '../../shared/game-music';
+import { DRAGONS } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
 import { Duel } from './duel';
 import { DragonDuel } from './dragon-duel';
@@ -123,6 +124,25 @@ describe('Dragon Duels', () => {
     picks[1].click();
     fixture.detectChanges();
     expect(picks[1].getAttribute('aria-pressed')).toBe('true');
+    start(fixture);
+    expect(duel(fixture)().element).toBe('water');
+  });
+
+  it('takes a mixed favourite into the duel, with its body’s element', () => {
+    localStorage.setItem(
+      'feenland.hatchery',
+      JSON.stringify({
+        version: 1,
+        hatched: DRAGONS.map(({ id }) => id),
+        hatches: 12,
+        mixes: ['mix:splash+ember'],
+        favorite: 'mix:splash+ember',
+      }),
+    );
+    const fixture = setup('dragon-duel-1');
+    const picks = [...el(fixture).querySelectorAll<HTMLButtonElement>('.team-pick')];
+    expect(picks).toHaveLength(13);
+    expect(picks[0].getAttribute('aria-pressed')).toBe('true');
     start(fixture);
     expect(duel(fixture)().element).toBe('water');
   });

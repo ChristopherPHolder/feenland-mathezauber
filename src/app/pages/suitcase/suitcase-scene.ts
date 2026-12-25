@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { DragonFace, TimeFigure } from '@feenland/ui';
-import { DRAGONS } from '../../core/dragons/dragons';
+import { dragonById, DRAGONS } from '../../core/dragons/dragons';
 import { SuitcaseCaseArt } from './suitcase-case-art';
 import type { SuitcaseFrame } from './suitcase-frame';
 import { project, type SuitcaseLayout } from './suitcase-layout';
@@ -224,9 +224,7 @@ export class SuitcaseScene {
   readonly frame = input.required<SuitcaseFrame>();
   readonly layout = input.required<SuitcaseLayout>();
 
-  protected readonly dragon = computed(
-    () => DRAGONS.find((one) => one.id === this.frame().dragon) ?? DRAGONS[0],
-  );
+  protected readonly dragon = computed(() => dragonById(this.frame().dragon) ?? DRAGONS[0]);
   protected readonly floor = computed(() => project(this.layout().lens, { x: 0, y: 0, z: 0 }));
   protected readonly roomRight = computed(() =>
     this.layout().beside ? this.layout().room.w : this.layout().width,

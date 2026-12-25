@@ -8,9 +8,11 @@ import {
   DAY_DRAGONS,
   Dragon,
   GRAND,
+  hasDragon,
   STAGES,
   STARLIGHT_DRAGONS,
   starlightAwake,
+  TOTAL_MIXES,
 } from '../../core/dragons/dragons';
 import { Treasure, treasureById, TreasureId } from '../../core/dragons/treasures';
 import { EggIcon } from '../../shared/egg-icon';
@@ -20,6 +22,8 @@ import type { NestFrame } from './hatchery-world';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { ProgressService } from '../../core/progress';
 import { ChestIcon } from './chest-icon';
+import { MixMessageKey, mixText } from './mix-messages';
+import { MixPicker, NO_PAIR, Pair, pairEgg } from './mix-picker';
 import { TreasureMessageKey, treasureText } from './treasure-messages';
 import { TreasureShelf } from './treasure-shelf';
 
@@ -31,17 +35,19 @@ export const DUEL_LEVELS = 8;
 
 /**
  * What the panel shows: the egg (or the dragon getting ready to evolve), a hatch, a dragon from
- * the book, a dragon that has just evolved, or an open treasure chest. A chest waiting to be opened
+ * the book, a dragon that has just evolved, an open treasure chest, or two dragons being mixed
+ * into a new egg. A chest waiting to be opened
  * comes before the egg at home.
  */
-type View = 'home' | 'reveal' | 'dragon' | 'grew' | 'treasure';
+type View = 'home' | 'reveal' | 'dragon' | 'grew' | 'treasure' | 'mix';
 
 /**
  * The hatchery: the egg in its nest, warmed by newly earned level stars. A ready egg
  * cracks open after a few taps, and the dragon book keeps every dragon found. Once the book is
  * complete, the same answers help one dragon at a time evolve, from its baby form into a young
  * form and then its final form, each with its own body and name. Along the way there are treasure
- * chests with things for the dragons to wear.
+ * chests with things for the dragons to wear. A complete book also lets the child mix two dragons
+ * into a new egg, again and again.
  */
 @Component({
   selector: 'app-hatchery',
@@ -54,6 +60,7 @@ type View = 'home' | 'reveal' | 'dragon' | 'grew' | 'treasure';
     DragonFace,
     ThreeStage,
     TreasureShelf,
+    MixPicker,
   ],
   templateUrl: './hatchery.html',
   styleUrl: './hatchery.css',
@@ -66,7 +73,7 @@ export class Hatchery {
   protected readonly dayDragons = DAY_DRAGONS;
   protected readonly starlightDragons = STARLIGHT_DRAGONS;
   protected readonly totalDragons = DAY_DRAGONS.length + STARLIGHT_DRAGONS.length;
-  protected readonly crackTaps = CRACK_TAPS;
+  protected readonly totalMixes = TOTAL_MIXES;
   protected readonly grand = GRAND;
   protected readonly stageDots = STAGES.map((_, index) => index);
   protected readonly view = signal<View>('home');
@@ -75,6 +82,8 @@ export class Hatchery {
   protected readonly cracks = signal(0);
   /** What the chest just opened held. */
   protected readonly treasure = signal<TreasureId | null>(null);
+  /** The two dragons picked for the next mixed egg. */
+  protected readonly pair = signal<Pair>(NO_PAIR);
   private readonly hatches = signal(0);
   private readonly growths = signal(0);
   /** The form the dragon in the 'grew' view has just reached, and its name before. */
@@ -101,7 +110,14 @@ export class Hatchery {
    * dragon is in its final form).
    */
   protected readonly homeDragon = computed(() =>
-    this.store.growing() ? (this.store.raising() ?? this.store.favorite() ?? null) : null,
+    this.store.hatching() ? null : (this.store.raising() ?? this.store.favorite() ?? null),
+  );
+  /** The child can make a mixed egg: the book is complete and the nest has none yet. */
+  protected readonly canMix = computed(
+    () =>
+      this.store.growing() &&
+      !this.store.hatchery().nest &&
+      this.store.mixes().length < TOTAL_MIXES,
   );
   /** A treasure chest waits in the nest; it is opened before the egg or dragon gets its turn. */
   protected readonly chestHome = computed(() => this.view() === 'home' && this.store.chests() > 0);
@@ -112,10 +128,18 @@ export class Hatchery {
   protected readonly frame = computed<NestFrame>(() => {
     const home = this.view() === 'home';
     const chest = this.chestHome() || this.view() === 'treasure';
-    const dragon = chest ? null : home ? this.homeDragon() : this.shown();
+    // While mixing, the nest shows the first dragon picked and then the egg the two make.
+    const mixing = this.view() === 'mix';
+    const mixed = mixing ? pairEgg(this.pair()) : null;
+    const guest = mixing
+      ? (this.pair().body ?? this.store.favorite() ?? null)
+      : home
+        ? this.homeDragon()
+        : this.shown();
+    const dragon = chest || mixed ? null : guest;
     return {
       view: this.chestHome() ? 'chest' : chest ? 'treasure' : dragon ? 'dragon' : 'egg',
-      egg: this.store.egg(),
+      egg: mixed ?? this.store.egg(),
       warmth: home ? this.fill() : 0,
       ready: this.tappable(),
       cracks: this.cracks(),
@@ -178,6 +202,11 @@ export class Hatchery {
     return treasureText(this.i.locale(), key, values);
   }
 
+  /** The texts for mixing eggs. */
+  protected m(key: MixMessageKey, values: Record<string, string | number> = {}) {
+    return mixText(this.i.locale(), key, values);
+  }
+
   protected treasureEmoji() {
     return treasureById(this.treasure())?.emoji ?? '';
   }
@@ -190,7 +219,18 @@ export class Hatchery {
     return this.store.name(dragon);
   }
 
+  /** "Ember + Puff": who a mixed dragon takes after. */
+  protected parents({ mix }: Dragon) {
+    return mix ? this.m('parents', { body: this.name(mix.body), wings: this.name(mix.wings) }) : '';
+  }
+
   protected meet(dragon: Dragon) {
+    if (dragon.mix)
+      return this.m('meet', {
+        name: this.name(dragon),
+        body: this.name(dragon.mix.body),
+        wings: this.name(dragon.mix.wings),
+      });
     return this.t('meet', { name: this.name(dragon), element: this.t(dragon.element) });
   }
 
@@ -199,7 +239,7 @@ export class Hatchery {
   }
 
   protected isFound(dragon: Dragon) {
-    return this.store.hatchery().hatched.includes(dragon.id);
+    return hasDragon(this.store.hatchery(), dragon.id);
   }
 
   /**
@@ -214,8 +254,26 @@ export class Hatchery {
       return;
     }
     if (this.chestHome()) this.openChest();
-    else if (this.store.growing()) this.evolve();
-    else this.hatch();
+    else if (this.store.hatching()) this.hatch();
+    else this.evolve();
+  }
+
+  /** Two dragons to pick for a new egg, next to the nest. */
+  protected openMix() {
+    this.pair.set(NO_PAIR);
+    this.cracks.set(0);
+    this.view.set('mix');
+    this.focusHeading();
+  }
+
+  /** The egg the two dragons make goes into the nest. */
+  protected lay() {
+    const { body, wings } = this.pair();
+    if (!body || !wings) return;
+    this.store.mix(body, wings);
+    this.backHome();
+    this.announcement.set(this.m('laid'));
+    this.scrollToNest();
   }
 
   private openChest() {
@@ -305,8 +363,9 @@ export class Hatchery {
    */
   private focusHeading() {
     setTimeout(() => {
-      this.heading()?.nativeElement.focus({ preventScroll: true });
       const panel = this.panel()?.nativeElement;
+      const heading = this.heading()?.nativeElement ?? panel?.querySelector<HTMLElement>('h2');
+      heading?.focus({ preventScroll: true });
       const view = panel?.ownerDocument.defaultView;
       const below = !!view && panel!.getBoundingClientRect().bottom > view.innerHeight;
       this.scrollToNest(below ? 'start' : 'nearest');

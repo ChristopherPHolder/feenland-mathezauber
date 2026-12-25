@@ -1,7 +1,8 @@
 /**
  * The dragon hatchery: one egg at a time, warmed by new level stars. Once every
  * dragon has hatched, points help one dragon at a time evolve into its next form instead, and once
- * every dragon is in its final form they fill treasure chests (see `treasures.ts`).
+ * every dragon is in its final form they fill treasure chests (see `treasures.ts`). From the
+ * complete book on, a child can also mix two dragons into a new egg, whenever they like.
  * Pure state and rules live here so the store, the page and the tests share them.
  */
 import {
@@ -31,6 +32,16 @@ export interface Dragon {
   /** The egg shell and its spots hint at the dragon inside. */
   readonly shell: string;
   readonly spots: string;
+  /** The two parents of a mixed dragon; the twelve in the book have none. */
+  readonly mix?: DragonMix;
+}
+
+/** Who a mixed dragon takes after. */
+export interface DragonMix {
+  /** Its body, face and colour. */
+  readonly body: Dragon;
+  /** Its wings, tail, crest and mane. */
+  readonly wings: Dragon;
 }
 
 const day: readonly Dragon[] = [
@@ -126,8 +137,44 @@ export const DRAGONS: readonly Dragon[] = [...day, ...starlight];
 export const DAY_DRAGONS = day;
 export const STARLIGHT_DRAGONS = starlight;
 
+const MIX = 'mix:';
+/** Every dragon can be mixed with the ten that are not of its own kind. */
+export const TOTAL_MIXES = DRAGONS.length * (DRAGONS.length - 2);
+
+/** Two dragons of the same kind (one everyday, one starlight) make no new one. */
+export function canMix(body: Dragon, wings: Dragon): boolean {
+  return !body.mix && !wings.mix && body.element !== wings.element;
+}
+
+/** Stable id of a mixed dragon: part of the save. */
+export function mixId(body: Dragon, wings: Dragon): string {
+  return `${MIX}${body.id}+${wings.id}`;
+}
+
+/** The dragon two others make: one gives the body and its colour, the other wings and tail. */
+export function mixDragon(body: Dragon, wings: Dragon): Dragon {
+  return {
+    id: mixId(body, wings),
+    element: body.element,
+    starlight: body.starlight || wings.starlight,
+    body: body.body,
+    belly: body.belly,
+    wing: wings.wing,
+    accent: wings.accent,
+    shell: body.shell,
+    spots: wings.spots,
+    mix: { body, wings },
+  };
+}
+
+function mixedById(id: string): Dragon | undefined {
+  const [body, wings, more] = id.slice(MIX.length).split('+').map(dragonById);
+  return body && wings && !more && canMix(body, wings) ? mixDragon(body, wings) : undefined;
+}
+
+/** A dragon of the book, or a mixed one. */
 export function dragonById(id: string | null | undefined): Dragon | undefined {
-  return DRAGONS.find((dragon) => dragon.id === id);
+  return id?.startsWith(MIX) ? mixedById(id) : DRAGONS.find((dragon) => dragon.id === id);
 }
 
 export interface Hatchery {
@@ -165,6 +212,16 @@ export interface Hatchery {
   readonly treasures: readonly TreasureId[];
   /** What each dragon wears, by dragon id. */
   readonly outfits: Readonly<Record<string, Outfit>>;
+  /** The mixed dragons found, in hatching order. */
+  readonly mixes: readonly string[];
+  /** The mixed egg in the nest, if the child has made one, and how warm it is. */
+  readonly nest: MixedEgg | null;
+}
+
+export interface MixedEgg {
+  /** The mixed dragon inside. */
+  readonly id: string;
+  readonly warmth: number;
 }
 
 /**
@@ -181,6 +238,11 @@ export const GRAND = STAGES.length - 1;
  */
 export function warmthNeeded(hatches: number): number {
   return [20, 30, 40][hatches] ?? 50;
+}
+
+/** Points a mixed egg needs, by how many have hatched: the first ones come quickly too. */
+export function mixNeeded(mixes: number): number {
+  return warmthNeeded(mixes);
 }
 
 export type Random = () => number;
@@ -211,7 +273,14 @@ export function freshHatchery(random: Random): Hatchery {
     chests: 0,
     treasures: [],
     outfits: {},
+    mixes: [],
+    nest: null,
   };
+}
+
+/** A dragon the child has, from the book or mixed. */
+export function hasDragon(state: Hatchery, id: string): boolean {
+  return state.hatched.includes(id) || state.mixes.includes(id);
 }
 
 /** Every dragon, starlight ones included, has hatched: from now on dragons evolve instead. */
@@ -263,11 +332,42 @@ export function canEvolve(state: Hatchery): boolean {
   return !!state.raising && bookComplete(state) && state.growth >= growthTarget(state);
 }
 
-/** Apply dragon points and keep any overflow for later eggs and forms. */
+/** The mixed egg is warm enough to hatch. */
+export function mixReady(state: Hatchery): boolean {
+  return !!state.nest && state.nest.warmth >= mixNeeded(state.mixes.length);
+}
+
+/**
+ * Apply dragon points and keep any overflow for later eggs and forms. A mixed egg in the nest
+ * takes them first; what it does not need goes on to the dragon being raised or the chests.
+ */
 export function warm(state: Hatchery, amount = 1): Hatchery {
   const step = Math.max(0, Math.floor(amount));
   const answers = state.answers + step;
-  return distributeWarmth({ ...state, answers }, state.spare + step);
+  const { nest } = state;
+  const taken = nest ? Math.min(step, mixNeeded(state.mixes.length) - nest.warmth) : 0;
+  const warmed = nest && { ...nest, warmth: nest.warmth + taken };
+  return distributeWarmth({ ...state, answers, nest: warmed }, state.spare + step - taken);
+}
+
+/** Lays the egg two dragons make in the nest: one at a time, and never the same mix twice. */
+export function layMix(state: Hatchery, bodyId: string, wingsId: string): Hatchery {
+  const body = dragonById(bodyId);
+  const wings = dragonById(wingsId);
+  if (!bookComplete(state) || state.nest || !body || !wings || !canMix(body, wings)) return state;
+  const id = mixId(body, wings);
+  return state.mixes.includes(id) ? state : { ...state, nest: { id, warmth: 0 } };
+}
+
+/** Hatches the mixed egg. The nest is free for the next one. */
+export function hatchMix(state: Hatchery): HatchResult | undefined {
+  const dragon = dragonById(state.nest?.id);
+  if (!dragon || !mixReady(state)) return undefined;
+  return {
+    dragon,
+    isNew: true,
+    state: { ...state, mixes: [...state.mixes, dragon.id], nest: null },
+  };
 }
 
 /** Keep unused points available even when several eggs or forms are ready in one visit. */
@@ -357,7 +457,7 @@ export function evolve(state: Hatchery): EvolveResult | undefined {
 }
 
 export function chooseFavorite(state: Hatchery, id: string): Hatchery {
-  return state.hatched.includes(id) ? { ...state, favorite: id } : state;
+  return hasDragon(state, id) ? { ...state, favorite: id } : state;
 }
 
 /** Picks the dragon to evolve next. Accumulated points carry over. */
@@ -392,7 +492,7 @@ export function outfitOf(state: Hatchery, id: string): Outfit {
 
 /** Puts a found treasure on a dragon, or takes it off when the dragon already wears it. */
 export function wear(state: Hatchery, id: string, treasure: TreasureId): Hatchery {
-  if (!state.hatched.includes(id) || !state.treasures.includes(treasure)) return state;
+  if (!hasDragon(state, id) || !state.treasures.includes(treasure)) return state;
   return {
     ...state,
     outfits: { ...state.outfits, [id]: dress(outfitOf(state, id), treasure) },
@@ -429,8 +529,9 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
     typeof raw['egg'] === 'string' && dragonById(raw['egg'])
       ? raw['egg']
       : nextEgg(hatched, random);
+  const mixes = parseMixes(raw['mixes'], hatched);
   const favorite =
-    typeof raw['favorite'] === 'string' && hatched.includes(raw['favorite'])
+    typeof raw['favorite'] === 'string' && [...hatched, ...mixes].includes(raw['favorite'])
       ? raw['favorite']
       : (hatched[0] ?? null);
   const stages: Record<string, number> = {};
@@ -462,7 +563,9 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
     spare: 0,
     chests: Math.min(POINT_CHESTS, count(raw['chests'])),
     treasures,
-    outfits: parseOutfits(raw['outfits'], hatched, treasures),
+    outfits: parseOutfits(raw['outfits'], [...hatched, ...mixes], treasures),
+    mixes,
+    nest: parseNest(raw['nest'], hatched, mixes),
   };
   const spare = count(raw['spare']);
   if (!bookComplete(base)) return { ...base, spare };
@@ -482,16 +585,36 @@ export function parseHatchery(value: unknown, random: Random): Hatchery {
   return { ...grown, growth: Math.min(growth, target), spare: target ? extra : 0 };
 }
 
+/** Only real mixes, each once, and only once every dragon of the book has hatched. */
+function parseMixes(value: unknown, hatched: readonly string[]): string[] {
+  if (!Array.isArray(value) || hatched.length < DRAGONS.length) return [];
+  return [
+    ...new Set(value.filter((id): id is string => typeof id === 'string' && !!dragonById(id)?.mix)),
+  ];
+}
+
+function parseNest(
+  value: unknown,
+  hatched: readonly string[],
+  mixes: readonly string[],
+): MixedEgg | null {
+  if (!value || typeof value !== 'object') return null;
+  const { id, warmth } = value as Record<string, unknown>;
+  const [egg] = parseMixes([id], hatched);
+  if (!egg || mixes.includes(egg)) return null;
+  return { id: egg, warmth: Math.min(count(warmth), mixNeeded(mixes.length)) };
+}
+
 /** Only treasures the child has found, each in its own slot. */
 function parseOutfits(
   value: unknown,
-  hatched: readonly string[],
+  dragons: readonly string[],
   treasures: readonly TreasureId[],
 ): Record<string, Outfit> {
   const outfits: Record<string, Outfit> = {};
   if (!value || typeof value !== 'object') return outfits;
   for (const [id, saved] of Object.entries(value)) {
-    if (!hatched.includes(id) || !saved || typeof saved !== 'object') continue;
+    if (!dragons.includes(id) || !saved || typeof saved !== 'object') continue;
     const worn = Object.values(saved).filter(
       (item): item is TreasureId => typeof item === 'string' && treasures.includes(item as never),
     );

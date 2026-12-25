@@ -14,8 +14,12 @@ import {
   EvolveResult,
   growthTarget,
   hatch,
+  hatchMix,
   HatchResult,
   isReady,
+  layMix,
+  mixNeeded,
+  mixReady,
   openChest,
   outfitOf,
   parseHatchery,
@@ -26,6 +30,7 @@ import {
 } from './dragons';
 import type { Outfit, TreasureId } from './treasures';
 import { HatcheryMessageKey, hatcheryText } from './hatchery-messages';
+import { mixedName } from './mixed-names';
 
 const KEY = 'feenland.hatchery';
 
@@ -42,19 +47,52 @@ export class HatcheryStore {
   readonly totalPoints = computed(() => this.state().answers);
   /** Every dragon has hatched: points now evolve dragons instead of warming eggs. */
   readonly growing = computed(() => bookComplete(this.state()));
-  /** Dragon points earned towards the egg, or towards the next stage of the dragon being raised, or the next chest. */
-  readonly progress = computed(() => (this.growing() ? this.state().growth : this.state().warmth));
+  /**
+   * The mixed egg has its turn in the nest. A dragon ready to evolve goes before an egg that
+   * still needs warmth, so nobody waits.
+   */
+  readonly mixing = computed(() => {
+    const state = this.state();
+    return !!state.nest && (mixReady(state) || !canEvolve(state));
+  });
+  /** The nest holds an egg: one of the book, or a mixed one. Otherwise it holds a dragon. */
+  readonly hatching = computed(() => !this.growing() || this.mixing());
+  /**
+   * Dragon points earned towards the egg, or towards the next stage of the dragon being raised,
+   * or the next chest.
+   */
+  readonly progress = computed(() => {
+    const state = this.state();
+    if (this.mixing()) return state.nest!.warmth;
+    return this.growing() ? state.growth : state.warmth;
+  });
   /** What `progress` counts up to; 0 once every dragon is grand and every treasure chest filled. */
-  readonly needed = computed(() =>
-    this.growing() ? growthTarget(this.state()) : warmthNeeded(this.state().hatches),
-  );
+  readonly needed = computed(() => {
+    const state = this.state();
+    if (this.mixing()) return mixNeeded(state.mixes.length);
+    return this.growing() ? growthTarget(state) : warmthNeeded(state.hatches);
+  });
   /** Something waits in the hatchery: an egg to crack, or a dragon ready to evolve. */
-  readonly ready = computed(() =>
-    this.growing() ? canEvolve(this.state()) : isReady(this.state()),
-  );
+  readonly ready = computed(() => {
+    const state = this.state();
+    if (this.mixing()) return mixReady(state);
+    return this.growing() ? canEvolve(state) : isReady(state);
+  });
   /** Dragon points earned while something waits in the hatchery, saved for the next egg or form. */
-  readonly spare = computed(() => (this.ready() ? this.state().spare : 0));
-  readonly egg = computed(() => dragonById(this.state().egg)!);
+  readonly spare = computed(() => (this.ready() && !this.mixing() ? this.state().spare : 0));
+  /** The dragon inside the egg in the nest. */
+  readonly egg = computed(() => {
+    const { nest, egg } = this.state();
+    return dragonById(nest && this.mixing() ? nest.id : egg)!;
+  });
+  /** The mixed dragons found, the newest first. */
+  readonly mixes = computed(() =>
+    this.state()
+      .mixes.map((id) => dragonById(id)!)
+      .reverse(),
+  );
+  /** Every dragon the child has, from the book and mixed. */
+  readonly found = computed(() => this.state().hatched.length + this.state().mixes.length);
   readonly favorite = computed(() => dragonById(this.state().favorite));
   readonly raising = computed(() => dragonById(this.state().raising));
 
@@ -66,11 +104,18 @@ export class HatcheryStore {
     this.state.update((state) => warm(state, amount));
   }
 
+  /** Hatches the egg in the nest, a mixed one when it has its turn. */
   hatch(): HatchResult | undefined {
-    const result = hatch(this.state(), Math.random);
+    const state = this.state();
+    const result = this.mixing() ? hatchMix(state) : hatch(state, Math.random);
     if (!result) return undefined;
     this.state.set(result.state);
     return result;
+  }
+
+  /** Lays the egg two dragons make in the nest. */
+  mix(body: Dragon, wings: Dragon) {
+    this.state.update((state) => layMix(state, body.id, wings.id));
   }
 
   /** The dragon being raised evolves into its next form. */
@@ -113,6 +158,7 @@ export class HatcheryStore {
   /** A dragon's name in the current language: each form has its own, `stage` defaults to its current one. */
   name(dragon: Dragon, stage = this.stage(dragon)): string {
     const locale = this.locale.locale();
+    if (dragon.mix) return mixedName(locale, dragon.mix);
     const family = dragon.id.replace('-starlight', '');
     const base = hatcheryText(locale, `${family}${stage || ''}` as HatcheryMessageKey);
     return dragon.starlight ? hatcheryText(locale, 'starlightName', { name: base }) : base;
