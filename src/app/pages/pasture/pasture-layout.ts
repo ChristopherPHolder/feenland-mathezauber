@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import {
   allCells,
   boxOf,
@@ -100,17 +101,11 @@ function outline(grid: Grid) {
 
 const DEFAULT = { width: 366, height: 434 };
 
-/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
-export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
-  if (!timed) return 0;
-  return width < 440 || height < 330 ? 41 : 52;
-}
-
 /** Places the plot, the bubble and the dragon in a box of so many pixels, under the time track. */
 export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid, timed = false): Layout {
   const width = boxWidth || DEFAULT.width;
   const height = boxHeight || DEFAULT.height;
-  const top = trackRoom(timed, width, height);
+  const top = timeTrackRoom(timed, width, height);
   const at = place(width, height - top, grid);
   if (!top) return at;
   return {
@@ -280,7 +275,7 @@ export function restSpots(at: Layout, count: number): readonly RestSpot[] {
   const plot = cellsBox(at, allCells(grid));
   const rim = Math.max(5, scale * RIM);
   const taken: Rect[] = [
-    { x: 0, y: -999, width, height: 999 + trackRoom(true, width, height) + 2 },
+    { x: 0, y: -999, width, height: 999 + timeTrackRoom(true, width, height) + 2 },
     {
       x: plot.x - rim,
       y: plot.y - rim * 2,

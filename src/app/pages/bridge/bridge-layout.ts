@@ -1,3 +1,5 @@
+import { timeTrackRoom } from '@feenland/ui';
+
 /**
  * Where the river scene's camera stands and where its parts land on screen. The 3D world sets
  * its camera from `viewFor`, the flat fallback draws with `project`, and the page lays its DOM
@@ -75,12 +77,6 @@ export function signHeight(width: number): number {
   return width < 520 ? 40 : 50;
 }
 
-/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
-export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
-  if (!timed) return 0;
-  return width < 440 || height < 330 ? 41 : 52;
-}
-
 /** World x of a step on a ruler `span` steps long. */
 export function stepX(span: number, step: number): number {
   return -RULER_WIDTH / 2 + (RULER_WIDTH * step) / span;
@@ -125,7 +121,7 @@ export function viewFor(
   const h = height || DEFAULT_SIZE.height;
   const pad = {
     side: 4,
-    top: signHeight(w) + 6 + trackRoom(timed, w, h),
+    top: signHeight(w) + 6 + timeTrackRoom(timed, w, h),
     bottom: rulerHeight(w) + 8,
   };
   const shown = (view: BridgeView) => ({

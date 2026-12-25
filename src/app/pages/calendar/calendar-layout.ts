@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { MONTHS, WEEKDAYS } from './calendar-dates';
 import {
   type Answer,
@@ -59,12 +60,6 @@ export const DEFAULT_SIZE = { width: 720, height: 640 } as const;
 const clamp = (value: number, least: number, most: number) =>
   Math.max(least, Math.min(most, value));
 
-/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
-export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
-  if (!timed) return 0;
-  return width < 440 || height < 400 ? 41 : 52;
-}
-
 export function layoutFor(
   board: Board,
   page: Pick<Page, 'year' | 'month' | 'turn' | 'tall'> | null,
@@ -74,7 +69,7 @@ export function layoutFor(
 ): SceneLayout {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
-  const top = trackRoom(timed, w, h);
+  const top = timeTrackRoom(timed, w, h);
   return top ? lower(place(board, page, w, h - top), top) : place(board, page, w, h);
 }
 

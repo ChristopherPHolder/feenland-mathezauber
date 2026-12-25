@@ -539,6 +539,16 @@
     height: 30px;
   }
 }
+/* A small phone on its side: the words get the whole button. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .go {
+    padding-inline: 4px;
+    font-size: 16px;
+  }
+  .count {
+    display: none;
+  }
+}
 @media (max-width: 520px) {
   .controls {
     gap: 6px;

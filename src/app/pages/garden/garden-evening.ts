@@ -215,7 +215,7 @@ export class GardenEvening {
       );
       // They sit up a little, so their faces show from above.
       root.rotation.set(-0.45, -side * 0.45 + (go > 0 ? side * 1.4 : 0), 0);
-      root.scale.setScalar(1.25 * (calm ? 1 : Math.max(0.001, easeOutBack(Math.min(1, here * 2)))));
+      root.scale.setScalar(0.95 * (calm ? 1 : Math.max(0.001, easeOutBack(Math.min(1, here * 2)))));
       cricket.body.scale.y = calm ? 1 : impactSquash(t, this.cameAt + index * AFTER + HOP, 0.3);
       // They sing in turns: the wings whirr and the body bobs.
       const song = !calm && here > 1.4 && Math.sin(t * 2.6 + index * 2.1) > 0.1;
@@ -261,8 +261,7 @@ function buildCricket(kit: GardenKit): Cricket {
   for (const side of [-1, 1]) {
     body.add(kit.blob(white, 0.082, 0.09, 0.06, side * 0.095, 0.38, 0.27));
     body.add(kit.blob(dark, 0.045, 0.052, 0.03, side * 0.085, 0.39, 0.32));
-    const thigh = new Mesh(kit.cylinder, green);
-    thigh.scale.set(0.045, 0.34, 0.045);
+    const thigh = kit.blob(green, 0.055, 0.19, 0.075, 0, 0, 0);
     thigh.position.set(side * 0.2, 0.22, -0.14);
     thigh.rotation.set(-0.75, 0, side * -0.25);
     const shin = new Mesh(kit.cylinder, dark);

@@ -1,3 +1,5 @@
+import { timeTrackRoom } from '@feenland/ui';
+
 /**
  * Where everything stands, on the screen and in the 3D room. One pinhole camera is shared by the
  * Three.js world, the flat scene and the buttons over the things, so a button always lies on the
@@ -101,9 +103,6 @@ function roomShare(count: number, h: number): number {
   return count > 9 ? 0.46 : 0.52;
 }
 
-/** The time track across the top of the scene takes this much of it. */
-const trackRoom = (w: number, h: number) => (w < 500 || h < 330 ? 38 : 48);
-
 /** With `timed` the room and the shelf start below the time track. */
 export function suitcaseLayout(
   count: number,
@@ -113,7 +112,7 @@ export function suitcaseLayout(
 ): SuitcaseLayout {
   const w = width || DEFAULT.width;
   const full = height || DEFAULT.height;
-  const inset = timed ? trackRoom(w, full) : 0;
+  const inset = timeTrackRoom(timed, w, full);
   const plan = layoutBelow(count, w, full - inset, w / full > 1.25);
   if (!inset) return plan;
   const down = <B extends Box>(box: B): B => ({ ...box, y: box.y + inset });

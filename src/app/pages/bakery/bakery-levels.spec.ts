@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   bakePoints,
@@ -34,7 +35,7 @@ import {
   usedTrick,
   useKnife,
 } from './bakery-order';
-import { fitTray, nearestGap, pieceAt, trackRoom, trayGeometry } from './tray-geometry';
+import { fitTray, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 
 const stage = (n: number) => bakeryStage(`bakery-${n}`)!;
 const seeded = (seed: number) => () => {
@@ -390,12 +391,12 @@ describe('tray geometry', () => {
       [640, 262],
       [700, 540],
     ] as const) {
-      const inset = trackRoom(width, height, true);
+      const inset = timeTrackRoom(true, width, height);
       const fit = fitTray(width, height, geometry, inset);
       expect(fit.y).toBeGreaterThan(inset);
       expect(fit.y + fit.height).toBeLessThanOrEqual(height);
     }
-    expect(trackRoom(700, 540, false)).toBe(0);
+    expect(timeTrackRoom(false, 700, 540)).toBe(0);
   });
 });
 

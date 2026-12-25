@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import type { EventId } from './clock-levels';
 import { hourOf, minuteOf, wrapDay } from './clock-time';
 
@@ -71,12 +72,6 @@ const RIM = 1.16;
 /** A face smaller than this (in pixels) can't be read. */
 const SMALLEST = 26;
 
-/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
-export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
-  if (!timed) return 0;
-  return width < 440 || height < 330 ? 41 : 52;
-}
-
 export interface DialBox {
   readonly left: number;
   readonly top: number;
@@ -106,7 +101,7 @@ export function dialPlace(
   if (!height) return { radius: 0, cy: DIAL.cy };
   if (foot) {
     const usual = dialPlace(width, height);
-    const top = trackRoom(timed, width, height);
+    const top = timeTrackRoom(timed, width, height);
     const free = height - foot - top;
     const radius = Math.min((free - 2 * ROOF_GAP) / (2 * RIM), width * 0.3);
     // On a very short board the line needs all the room: the tower stands behind it.

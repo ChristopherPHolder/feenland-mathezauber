@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -46,14 +47,7 @@ import {
   popIn,
   turnLeft,
 } from './bakery-motion';
-import {
-  fitTray,
-  trackRoom,
-  trayGeometry,
-  TrayGeometry,
-  trayRegion,
-  WIDE_BOARD,
-} from './tray-geometry';
+import { fitTray, trayGeometry, TrayGeometry, trayRegion, WIDE_BOARD } from './tray-geometry';
 
 const FOV = 36;
 /** How far in front of the camera the tray stands, facing it square on. */
@@ -714,7 +708,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     if (!this.shape) return;
     // With a timer everything hangs below the time track: `height` is the room that is left.
     const { width } = this;
-    const inset = trackRoom(width, this.height, !!this.frame?.timed);
+    const inset = timeTrackRoom(this.frame?.timed, width, this.height);
     const height = this.height - inset;
     const below = (v: number) => (inset + v * height) / this.height;
     const fit = fitTray(width, this.height, this.shape, inset);

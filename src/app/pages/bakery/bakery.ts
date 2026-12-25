@@ -32,6 +32,7 @@ import {
   PlayBar,
   TimeTrack,
   type TimeTrackState,
+  timeTrackRoom,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
@@ -102,7 +103,7 @@ import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
-import { fitTray, lineAt, nearestGap, pieceAt, trackRoom, trayGeometry } from './tray-geometry';
+import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
 import { saved } from '../../core/saved';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
@@ -390,7 +391,7 @@ export class Bakery {
       this.boardSize().width,
       this.boardSize().height,
       this.geometry(),
-      trackRoom(this.boardSize().width, this.boardSize().height, this.timed()),
+      timeTrackRoom(this.timed(), this.boardSize().width, this.boardSize().height),
     ),
   );
   /** Where the child's finger or pointer is over the tray, in tray units. */

@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   ALL_STONES,
@@ -9,7 +10,6 @@ import {
   project,
   stoneBox,
   stonePlace,
-  trackRoom,
   type GardenPose,
 } from './garden-layout';
 import { stoneTarget } from './garden-stones';
@@ -161,7 +161,7 @@ it('keeps the whole garden below the time track', () => {
     const pose = poseFor(ALL_STONES, width, height, true);
     for (let stone = 1; stone <= 10; stone++)
       expect(stoneBox(pose, stone, width, height).top, name).toBeGreaterThanOrEqual(
-        trackRoom(true, width, height) - 1,
+        timeTrackRoom(true, width, height) - 1,
       );
   }
 });

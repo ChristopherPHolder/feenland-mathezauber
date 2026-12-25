@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   allEdges,
@@ -12,7 +13,6 @@ import {
   project,
   restSpots,
   stand,
-  trackRoom,
   unproject,
 } from './pasture-layout';
 import { allCells, type Grid } from './pasture-shapes';
@@ -103,7 +103,7 @@ it('keeps the bubble and the plot below the time track, and everything as it was
   const grid = { cols: 5, rows: 4 };
   for (const [width, height] of Object.values(SCREENS)) {
     const at = layoutFor(width, height, grid, true);
-    const track = trackRoom(true, width, height);
+    const track = timeTrackRoom(true, width, height);
     expect(at.bubble.y).toBeGreaterThanOrEqual(track);
     for (const cell of allCells(grid)) {
       const { x, z } = cellMiddle(grid, cell);
@@ -133,7 +133,7 @@ describe.each(Object.entries(SCREENS))('the animals on a %s', (_, [width, height
       boxes.forEach((box, nr) => {
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
-        expect(box.y).toBeGreaterThanOrEqual(trackRoom(true, width, height));
+        expect(box.y).toBeGreaterThanOrEqual(timeTrackRoom(true, width, height));
         expect(box.y + box.height).toBeLessThan(height);
         for (const other of [...others, ...boxes.slice(0, nr)]) {
           const apart =

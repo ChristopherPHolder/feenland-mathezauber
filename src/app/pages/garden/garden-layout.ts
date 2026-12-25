@@ -1,3 +1,4 @@
+import { timeTrackRoom } from '@feenland/ui';
 import type { GardenFrame } from './garden-frame';
 import { colOf, rowOf, SIDE } from './garden-math';
 
@@ -54,12 +55,6 @@ export const DEFAULT_SIZE = { width: 800, height: 600 } as const;
 const PAD = { side: 0.05, top: 0.08, bottom: 0.06 } as const;
 /** The whole garden is tapped stone by stone, so it takes nearly all of the scene. */
 const BOARD_PAD = { side: 0.015, top: 0.02, bottom: 0.02 } as const;
-
-/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
-export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
-  if (!timed) return 0;
-  return width < 440 || height < 330 ? 41 : 52;
-}
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const HALF_FOV = Math.tan((CAMERA.fov * Math.PI) / 360);
@@ -141,7 +136,7 @@ export function poseFor(
   const free = {
     left: w * pad.side,
     right: w * (1 - pad.side),
-    top: Math.max(h * pad.top, trackRoom(timed, w, h)),
+    top: Math.max(h * pad.top, timeTrackRoom(timed, w, h)),
     bottom: h * (1 - pad.bottom),
   };
   const nearest = h / (2 * HALF_FOV * largestStone(w, h));

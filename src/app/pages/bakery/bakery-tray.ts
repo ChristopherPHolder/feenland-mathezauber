@@ -1,6 +1,7 @@
+import { timeTrackRoom } from '@feenland/ui';
 import { Component, computed, input } from '@angular/core';
 import { BakeryFrame, cookieColor } from './bakery-frame';
-import { fitTray, trackRoom, trayGeometry, trayRegion } from './tray-geometry';
+import { fitTray, trayGeometry, trayRegion } from './tray-geometry';
 
 /**
  * The bakery drawn flat: the wall with the oven, menu board and shop window, Bruno and the
@@ -196,7 +197,7 @@ export class BakeryTray {
     fitTray(this.size().width, this.size().height, this.geometry(), this.inset()),
   );
   private readonly inset = computed(() =>
-    trackRoom(this.size().width, this.size().height, this.frame().timed),
+    timeTrackRoom(this.frame().timed, this.size().width, this.size().height),
   );
   /** The share of the oven time gone; at 1 the tray is burnt and the bakery full of smoke. */
   protected readonly gone = computed(() => 1 - (this.frame().timer ?? 1));
