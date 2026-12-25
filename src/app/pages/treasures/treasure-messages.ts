@@ -100,6 +100,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'turtle-land': 'Your turtle lands',
     'caterpillar-jam': 'Your butterflies',
     'washing-day': 'Wilma’s socks',
+    'who-is-awake': 'Flora’s bedtime stories',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -138,6 +139,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'turtle-land': 'Deine Schildkrötenländer',
     'caterpillar-jam': 'Deine Schmetterlinge',
     'washing-day': 'Wilmas Socken',
+    'who-is-awake': 'Floras Gutenachtgeschichten',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -176,6 +178,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'turtle-land': 'Tus tierras tortuga',
     'caterpillar-jam': 'Tus mariposas',
     'washing-day': 'Los calcetines de Wilma',
+    'who-is-awake': 'Los cuentos de Flora',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -214,6 +217,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'turtle-land': 'Tes îles-tortues',
     'caterpillar-jam': 'Tes papillons',
     'washing-day': 'Les chaussettes de Wilma',
+    'who-is-awake': 'Les histoires de Flora',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

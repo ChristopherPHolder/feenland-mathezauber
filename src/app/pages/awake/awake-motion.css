@@ -1,0 +1,47 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .banner {
+    animation: banner 1.7s ease-in-out both;
+  }
+  .reply {
+    animation: reply-in 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .asked .done {
+    animation: bead-in 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .beads .done svg {
+    animation: bead-in 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+}
+@keyframes bead-in {
+  from {
+    scale: 0.3;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes reply-in {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .reply,
+:host-context(.calm-motion) .asked .done,
+:host-context(.calm-motion) .beads .done svg {
+  animation: none;
+}

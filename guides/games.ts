@@ -451,6 +451,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'awake-1',
+    'awakeChapter',
+    [
+      'Wer ist noch wach?',
+      'Who Is Still Awake?',
+      'Qui ne dort pas\u00a0?',
+      '¿Quién sigue despierto?',
+    ],
+    [
+      'logisch schließen mit Ja-Nein-Fragen, Mengen halbieren',
+      'logical deduction with yes-or-no questions, halving a set',
+      'déduire par des questions oui ou non, partager en deux',
+      'deducir con preguntas de sí o no, dividir por la mitad',
+    ],
+  ),
+  game(
     'dragon-duel-1',
     'duelChapter',
     ['Drachenduelle', 'Dragon Duels', 'Duels de dragons', 'Duelos de dragones'],

@@ -15,6 +15,7 @@ import { DARK_WOOD, type MoverKind, type Scene, WOOD } from './scenes/scene';
 import { TURTLE_LANDS } from './scenes/turtle-lands';
 import { VILLAGE_LANDS } from './scenes/village-lands';
 import { WASH_LANDS } from './scenes/wash-lands';
+import { AWAKE_LANDS } from './scenes/awake-lands';
 import { WATER_LANDS } from './scenes/water-lands';
 import { hashOf } from './island';
 import { seeded } from '../../core/random';
@@ -54,6 +55,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...TURTLE_LANDS,
   ...VILLAGE_LANDS,
   ...WASH_LANDS,
+  ...AWAKE_LANDS,
   ...WATER_LANDS,
 };
 
