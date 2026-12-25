@@ -16,6 +16,7 @@ import type { PicnicFrame } from './picnic-frame';
     'aria-hidden': 'true',
     '[class.golden]': 'frame().golden',
     '[class.served]': 'frame().served',
+    '[class.close]': '!!frame().close',
     '[class.finished]': 'frame().finished',
   },
   template: `
@@ -38,7 +39,8 @@ import type { PicnicFrame } from './picnic-frame';
         @for (food of frame().foods; track $index) {
           @if (food.covered) {
             <span class="cloth"></span>
-          } @else {
+          } @else if (!frame().close) {
+            <!-- Close up the game lays the food here itself, with the marks to cut at. -->
             <app-picnic-food
               class="food"
               [class.strip]="food.food === 'bar' || food.food === 'ribbon'"

@@ -120,7 +120,7 @@
   transform: scale(1.25);
 }
 :host(:not(.round)) .mark.aimed .notch,
-.mark.cut .notch {
+:host(:not(.round)) .mark.cut .notch {
   width: 5px;
   background: var(--pink-deep);
   transform: none;
@@ -164,4 +164,16 @@
 }
 :host-context(.calm-motion) .food {
   animation: none;
+}
+
+/* On the food in the 3D picture: the marks stand out from the cloth behind them. */
+:host(.over) .notch {
+  box-shadow: 0 0 0 2px #fff;
+}
+:host(.over.round) .notch {
+  width: 20px;
+  height: 20px;
+}
+:host(.over) .given {
+  stroke: #5e3510;
 }

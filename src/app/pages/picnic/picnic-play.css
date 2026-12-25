@@ -192,7 +192,88 @@
   align-self: stretch;
 }
 @media (orientation: portrait) and (max-height: 600px) {
-  .game.on-stage.on-stage.on-stage .play-area {
+  .game.on-stage.on-stage.on-stage .play-area:not(.close) {
     grid-template-rows: minmax(110px, 26%) minmax(0, 1fr);
   }
+}
+
+/* One food on the blanket: the scene takes the room, with the marks to cut at on the food itself,
+   and the card holds the question and the answers. */
+.on-food {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.on-food .cutter {
+  --cut-size: 100%;
+  --strip-width: 100%;
+}
+.close.play-area {
+  grid-template-rows: minmax(0, 1fr) minmax(var(--card-room, 0), auto);
+}
+.close .work {
+  container-type: normal;
+}
+.game.on-stage .close .work {
+  align-self: end;
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .close.play-area {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
+  }
+  .game.on-stage .close .work {
+    align-self: center;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .close.play-area {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .game.on-stage .close .work {
+    align-self: center;
+  }
+}
+/* Small phones: the two buttons share a line and the line below them is only read out, so the
+   food keeps the room. */
+@media (max-width: 520px) and (max-height: 700px),
+  (max-height: 520px) and (orientation: landscape) {
+  .close .cut-row {
+    flex-wrap: nowrap;
+  }
+  .close .cut-row .button {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .close .cut-row .share-button {
+    flex: 1 0 auto;
+    font-size: 17px;
+  }
+  .close .work:not(:has(.after)) .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The camera arrives first, then the marks. */
+  .on-food:not(.is-flat) {
+    animation: marks-in 0.3s 0.4s ease-out backwards;
+  }
+}
+@keyframes marks-in {
+  from {
+    opacity: 0;
+  }
+}
+:host-context(.calm-motion) .on-food {
+  animation: none;
 }

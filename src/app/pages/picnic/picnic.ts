@@ -81,6 +81,7 @@ import { fractionWords, picnicText, PicnicMessageKey } from './picnic-messages';
 import { PicnicScene } from './picnic-scene';
 import { PicnicScores } from './picnic-scores';
 import { PicnicSounds } from './picnic-sounds';
+import { closeView, type Laid, layFlat, layOnFood } from './picnic-view';
 import {
   answerCompare,
   answerDeal,
@@ -482,6 +483,10 @@ export class Picnic {
     ),
   );
 
+  protected foodName(food: Food): PicnicMessageKey {
+    return foodKey(food);
+  }
+
   /** A drawn food's description for screen readers. */
   protected drawingLabel(drawing: {
     food: Food;
@@ -500,20 +505,65 @@ export class Picnic {
     return `${this.t('plateLabel', { n: index + 1 })}: ${this.t(equal ? 'plateEqual' : 'plateUneven', values)}`;
   }
 
-  protected readonly nameDrawing = computed(() => {
+  /** The one food of this share, when it is on the blanket for a child to cut or to read. */
+  protected readonly onBlanket = computed<Food | null>(() => {
     const task = this.task();
-    if (task.kind !== 'name') return null;
-    const sizes = equalSizes(task.share.d);
-    return { food: task.food, sizes, shaded: sizes.map((_, i) => i < task.share.n) };
+    const { kind } = task;
+    return kind === 'cut' || kind === 'fair' || kind === 'name' || kind === 'parts'
+      ? task.food
+      : null;
   });
+  /** The camera stays close to it until it is shared. */
+  private readonly closeFood = computed(() =>
+    this.served() || this.round().complete ? null : this.onBlanket(),
+  );
+  /** The scene's size in pixels; 0 until measured, which lays it out at a default size. */
+  private readonly size = signal({ width: 0, height: 0 });
+  /** What lies over the food on the blanket, exactly on it: the cut marks, or its description. */
+  protected readonly laid = computed<Laid | null>(() => {
+    const food = this.closeFood();
+    if (!food) return null;
+    const { width, height } = this.size();
+    const board = this.task().kind === 'cut';
+    const timed = this.trackShows();
+    return this.in3d()
+      ? layOnFood(closeView(food, this.guests().length, width, height, timed), food, board)
+      : layFlat(food, board, width, height, timed);
+  });
+  protected readonly in3d = computed(() => !!this.scene()?.ready());
+  protected readonly trackShows = computed(
+    () => this.timed() && !!this.antTotal() && (this.phase() !== 'done' || !this.round().antsCame),
+  );
+  /** Where a point of the window is on the food's cutting board. */
+  protected readonly locate = (x: number, y: number) => {
+    const box = this.board()?.nativeElement.getBoundingClientRect();
+    return this.laid()!.locate(x - (box?.left ?? 0), y - (box?.top ?? 0));
+  };
 
-  /** What is left of a food, or two friends' pieces in it. */
-  protected readonly partsDrawing = computed(() => {
+  /** What a child reads on the food: its description, and what the 3D picture leaves out. */
+  protected readonly shownFood = computed(() => {
     const task = this.task();
-    if (task.kind !== 'parts') return null;
-    return { food: task.food, ...partsPieces(task), covered: task.covered && !this.served() };
+    const plain = { shaded: [], second: [], gone: [], covered: false } as const;
+    if (task.kind === 'fair') {
+      const drawing = { ...plain, food: task.food, sizes: task.sizes };
+      return { ...drawing, label: this.drawingLabel(drawing) };
+    }
+    if (task.kind === 'name') {
+      const sizes = equalSizes(task.share.d);
+      const shaded = sizes.map((_, i) => i < task.share.n);
+      const drawing = { ...plain, food: task.food, sizes, shaded };
+      return { ...drawing, label: this.drawingLabel(drawing) };
+    }
+    if (task.kind === 'parts')
+      return {
+        ...partsPieces(task),
+        food: task.food,
+        covered: task.covered,
+        label: this.partsLabel(task),
+      };
+    return null;
   });
-  protected partsLabel(task: PartsTask) {
+  private partsLabel(task: PartsTask) {
     const values = { food: this.t(foodKey(task.food)), d: task.share.d, k: task.first.n };
     if (task.covered && !this.served()) return this.t('coveredLabel');
     return task.second
@@ -526,12 +576,6 @@ export class Picnic {
   protected measureSign(task: MeasureTask) {
     return MEASURES[task.unit].sign;
   }
-
-  protected readonly fairDrawing = computed(() => {
-    const task = this.task();
-    if (task.kind !== 'fair') return null;
-    return { food: task.food, sizes: task.sizes, shaded: task.sizes.map(() => false) };
-  });
 
   /** The two blankets of a comparison, left and right. */
   protected readonly blankets = computed(() => {
@@ -661,6 +705,8 @@ export class Picnic {
     return {
       share: round.index,
       kind: task.kind,
+      close: this.closeFood(),
+      timed: this.trackShows(),
       foods,
       berries,
       measure,
@@ -712,6 +758,8 @@ export class Picnic {
   });
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly scene = viewChild<ThreeStage<PicnicFrame>>('scene');
+  private readonly board = viewChild<ElementRef<HTMLElement>>('board');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
@@ -722,6 +770,18 @@ export class Picnic {
     this.music.follow(this.ants, {
       hurry: (total) => Math.min(HURRY_MS / 1000, total / 3),
       tick: (seconds) => this.sounds.play('tick', seconds),
+    });
+    // The marks on the food follow the scene's size, like the camera does.
+    effect((onCleanup) => {
+      const box = this.board()?.nativeElement;
+      if (!box || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        // Hidden for a moment: keep the last size.
+        if (width && height) this.size.set({ width, height });
+      });
+      observer.observe(box);
+      onCleanup(() => observer.disconnect());
     });
     effect(() => {
       if (this.started()) this.p.explore('tens');

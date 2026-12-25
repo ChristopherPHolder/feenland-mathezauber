@@ -14,9 +14,7 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
 }
-.cutter,
 .work > .work-food,
-.name-row,
 .choices.plates,
 .choices.blankets {
   margin-block: auto;
@@ -43,6 +41,12 @@
   font-size: clamp(18px, 2.4vw, 23px);
   line-height: 1.35;
 }
+.ask-face {
+  display: inline-block;
+  width: 1.9em;
+  height: 1.9em;
+  vertical-align: middle;
+}
 .fraction {
   white-space: nowrap;
 }
@@ -61,18 +65,6 @@
 }
 
 /* Cutting */
-.cutter {
-  /* What the question, the buttons and the line below them need: the food gets the rest. */
-  --around: 210px;
-  --room: max(96px, 100cqh - var(--around));
-  --cut-size: min(420px, 58cqh, 100cqw, var(--room));
-  /* A bar is drawn 120 to 34, with a band of 26 pixels above and below it for the finger. */
-  --strip-width: min(560px, 100cqw, (var(--room) - 52px) * 3.5);
-  flex: none;
-}
-.has-help .cutter {
-  --cut-size: min(300px, 32cqh, 100cqw);
-}
 .has-help .work-food {
   width: min(40%, 22cqh, 200px);
 }
@@ -122,29 +114,18 @@
 .work-food.strip {
   width: min(100%, 520px);
 }
-.name-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-.name-row .work-food {
-  margin: 0;
-}
-.name-row .hero {
-  width: 52px;
-  height: 52px;
-}
-
 /* Answers */
 .choices {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
+}
+.close .choices {
+  margin-top: 8px;
 }
 .choices.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -269,7 +250,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 14px;
 }
 .handful {
   width: auto;
@@ -504,10 +485,6 @@
   .ask {
     font-size: 17px;
   }
-  .cutter {
-    --around: 162px;
-    --cut-size: min(46cqh, 100cqw, var(--room));
-  }
   .cut-row .button {
     padding-inline: 12px;
   }
@@ -528,13 +505,6 @@
   .status {
     font-size: 13px;
     line-height: 1.2;
-  }
-  .cutter {
-    --around: 142px;
-    --cut-size: min(46cqh, 100cqw, var(--room));
-  }
-  .has-help .cutter {
-    --cut-size: min(30cqh, 100cqw);
   }
   /* With help, the hint sits in one row beside its pieces or buttons, and the status steps
      aside, so nothing scrolls (still read out, so the piece counts are heard). */

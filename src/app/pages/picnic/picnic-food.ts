@@ -9,6 +9,7 @@ import { roundFood } from './picnic-levels';
  */
 @Component({
   selector: 'app-picnic-food',
+  host: { '[class.over]': 'over()' },
   template: `<svg
     [attr.viewBox]="'0 0 ' + box().width + ' ' + box().height"
     aria-hidden="true"
@@ -112,6 +113,22 @@ import { roundFood } from './picnic-levels';
     .piece.biggest {
       stroke-width: 3.4;
     }
+    /* Laid over the food in the 3D picture: only what that cannot show, so the dots on jam, the
+       rings, the empty places and the marked pieces. */
+    :host(.over) .dish,
+    :host(.over) .cherry {
+      display: none;
+    }
+    :host(.over) [data-food] .piece:not(.gone) {
+      fill: transparent;
+    }
+    :host(.over) [data-food] .piece:not(.gone, .smallest, .biggest) {
+      stroke: none;
+    }
+    :host(.over) .piece.smallest {
+      stroke: #fff;
+      fill: #ffffff80;
+    }
     .berry {
       fill: #fff0f3;
       opacity: 0.8;
@@ -130,6 +147,8 @@ export class PicnicFood {
   /** Pieces already eaten. */
   readonly gone = input<readonly boolean[]>([]);
   readonly apart = input(true);
+  /** The food itself is seen in the 3D picture under this drawing. */
+  readonly over = input(false);
   /** The smallest and the biggest piece (indexes), marked after an uneven share. */
   readonly marked = input<readonly [number, number] | null>(null);
   protected readonly round = computed(() => roundFood(this.food()));

@@ -27,9 +27,10 @@ import type { FoodOnBlanket, PicnicFrame } from './picnic-frame';
 import { FRIENDS, type FriendKind } from './picnic-friends';
 import { PicnicMeadow } from './picnic-meadow';
 import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';
+import { roundFood } from './picnic-levels';
 import { SEAT_OVAL, seatsRound } from './picnic-seats';
+import { closeView, FOOD_Z, FOV, PIE_RADIUS, STRIP_LENGTH } from './picnic-view';
 
-const FOV = 38;
 /** The main blanket, centred on the origin. */
 const BLANKET = { width: 6.4, depth: 4.2 };
 /** The back blanket where the friends who joined the picnic stay. */
@@ -38,7 +39,6 @@ const MAX_BERRIES = 64;
 const SERVE_TIME = 0.8;
 /** Where the two pies of a comparison sit, left and right of the middle. */
 const SIDE_X = 1.85;
-const FOOD_Z = 0.45;
 /** Friends round a pie of a comparison: how far out they sit and their plates lie. */
 const RING_SEAT = 1.5;
 const RING_PLATE = 1.08;
@@ -98,6 +98,15 @@ interface Piece {
   readonly turn: number;
 }
 
+/** Where the camera is, what it looks at, and how far the picture is moved up, in pixels. */
+interface Pose {
+  eyeY: number;
+  eyeZ: number;
+  lookY: number;
+  lookZ: number;
+  offset: number;
+}
+
 /** How small a piece is once it sits on a plate. */
 const ON_PLATE = 0.65;
 
@@ -116,6 +125,11 @@ interface Heart {
  */
 export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private frame?: PicnicFrame;
+  /** Everybody in the picture, and the camera on its way between that and the food close up. */
+  private wide: Pose = { eyeY: 8, eyeZ: 8, lookY: 0.35, lookZ: -0.9, offset: 0 };
+  private pose: Pose = { ...this.wide };
+  private wanted: Pose = this.wide;
+  private closeKey = '';
   private shareIndex = -1;
   private foodKey = '';
   private guestKey = '';
@@ -292,11 +306,13 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       this.servedAt = -10;
       this.crumbAt = -10;
     }
-    const guestKey = JSON.stringify(frame.sides ?? frame.guests);
+    // Round a pie or a cake alone they sit closer than round a bar, a basket or a jug.
+    const round = frame.foods.length === 1 && roundFood(frame.foods[0].food);
+    const guestKey = JSON.stringify(frame.sides ?? frame.guests) + round;
     if (guestKey !== this.guestKey) {
       this.guestKey = guestKey;
       if (frame.sides) this.buildSides(frame.sides);
-      else this.buildGuests(frame.guests);
+      else this.buildGuests(frame.guests, round);
       this.mats.visible = !!frame.sides;
       // New plates: the food is laid again so its pieces know where to go.
       this.foodKey = '';
@@ -330,6 +346,13 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       if (cuts) this.cutAt = this.elapsed;
     }
     this.layoutBerries();
+    const closeKey = frame.close ? `${frame.close} ${frame.guests.length} ${frame.timed}` : '';
+    if (closeKey !== this.closeKey) {
+      // Glides close and back; between two close views the marks are already in their new place.
+      const still = !!closeKey && !!this.closeKey;
+      this.closeKey = closeKey;
+      this.takeAim(first || still);
+    }
     if (frame.finished) this.burstHearts();
     this.draw();
   }
@@ -340,13 +363,13 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
    * The guests sit round the food, each facing it with a plate of its own in front of it, so
    * "everyone gets one piece" is a plate per friend.
    */
-  private buildGuests(kinds: readonly FriendKind[]) {
+  private buildGuests(kinds: readonly FriendKind[], round: boolean) {
     this.clear(this.guests, true);
     this.clear(this.plates);
     this.critters = [];
     this.plateSpots = [];
     this.sideSpots = [];
-    const seats = seatsRound(kinds.length, FOOD_Z);
+    const seats = seatsRound(kinds.length, FOOD_Z, round);
     kinds.forEach((kind, index) => {
       const seat = seats[index];
       const critter = new Critter(kind, index);
@@ -466,8 +489,8 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       }
       const made =
         food.food === 'pie' || food.food === 'cake'
-          ? this.roundPieces(food, centre, foods.length > 1 ? 0.85 : 1.15)
-          : this.stripPieces(food, centre, foods.length > 1 ? 2.5 : 3.8);
+          ? this.roundPieces(food, centre, foods.length > 1 ? 0.85 : PIE_RADIUS)
+          : this.stripPieces(food, centre, foods.length > 1 ? 2.5 : STRIP_LENGTH);
       // On a comparison with friends round each pie, every friend gets a slice of their own pie.
       const spots = this.sideSpots[foodIndex];
       made.forEach((piece, index) => {
@@ -715,14 +738,57 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
       bottom = Math.min(bottom, p.y);
     }
     const middle = (top + bottom) / 2 + 0.08;
-    const { width, height } = this;
-    this.camera.setViewOffset(width, height, 0, (-middle * height) / 2, width, height);
+    const { y, z } = this.camera.position;
+    this.wide = { ...this.wide, eyeY: y, eyeZ: z, offset: (-middle * this.height) / 2 };
+    this.takeAim(true);
   }
 
   private aim(distance: number, pitch: number) {
     this.camera.position.set(0, 0.2 + Math.sin(pitch) * distance, 0.2 + Math.cos(pitch) * distance);
-    this.camera.lookAt(0, 0.35, -0.9);
+    this.camera.lookAt(0, this.wide.lookY, this.wide.lookZ);
     this.camera.updateMatrixWorld();
+  }
+
+  /** Close to the food while a child cuts or reads it, back to everybody once it is shared. */
+  private takeAim(now: boolean) {
+    const food = this.frame?.close;
+    if (food) {
+      const view = closeView(
+        food,
+        this.frame!.guests.length,
+        this.width,
+        this.height,
+        this.frame!.timed,
+      );
+      this.wanted = {
+        eyeY: view.eye.y,
+        eyeZ: view.eye.z,
+        lookY: view.look.y,
+        lookZ: view.look.z,
+        offset: -view.shift,
+      };
+    } else this.wanted = this.wide;
+    if (now || this.calm) this.pose = { ...this.wanted };
+    this.point();
+  }
+
+  private point() {
+    const { width, height } = this;
+    this.camera.position.set(0, this.pose.eyeY, this.pose.eyeZ);
+    this.camera.lookAt(0, this.pose.lookY, this.pose.lookZ);
+    this.camera.setViewOffset(width, height, 0, this.pose.offset, width, height);
+    this.camera.updateMatrixWorld();
+  }
+
+  private follow(dt: number) {
+    let away = 0;
+    for (const key of ['eyeY', 'eyeZ', 'lookY', 'lookZ', 'offset'] as const) {
+      away = Math.max(away, Math.abs(this.wanted[key] - this.pose[key]));
+      this.pose[key] = approach(this.pose[key], this.wanted[key], 7, dt);
+    }
+    if (!away) return;
+    if (away < 0.004) this.pose = { ...this.wanted };
+    this.point();
   }
 
   // ---- Every frame ------------------------------------------------------------------------------
@@ -732,6 +798,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     if (!frame) return;
     const calm = this.calm;
     this.meadow.update(t, calm);
+    this.follow(dt);
     // Pieces: parted while cutting, carried to the plates once served.
     const served = this.servedAt >= 0 ? smooth((t - this.servedAt) / SERVE_TIME) : 0;
     const cutPop = t - this.cutAt < 0.3 ? Math.sin(((t - this.cutAt) / 0.3) * Math.PI) * 0.05 : 0;
