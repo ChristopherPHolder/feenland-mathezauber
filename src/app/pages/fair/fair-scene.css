@@ -32,7 +32,41 @@ svg {
 .flame {
   fill: #ff8a2a;
 }
+.dusk {
+  fill: #0b1038;
+}
+.fly {
+  fill: #e6ff8a;
+}
+.bulb .glass {
+  fill: #2c2748;
+  stroke: #6a5f92;
+  transition: inherit;
+}
+.bulb .halo {
+  fill: var(--tone);
+  opacity: 0;
+  transition: inherit;
+}
+.bulb.on .glass {
+  fill: var(--tone);
+  stroke: #fff6d8;
+}
+.bulb.on .halo {
+  opacity: 0.4;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .bulb {
+    transition:
+      fill 0.2s,
+      opacity 0.2s;
+  }
+  .dusk {
+    transition: opacity 0.4s;
+  }
+  .fly {
+    animation: drift 3.4s ease-in-out infinite alternate;
+  }
   .prop.is-in,
   .guest.is-in {
     animation: pop 0.4s ease-out both;
@@ -43,6 +77,10 @@ svg {
   .prop.is-happy,
   .guest.is-served {
     animation: jump 0.36s ease-in-out 2 alternate;
+  }
+  .prop.startled,
+  .guest.startled {
+    animation: jump 0.16s ease-out 2 alternate;
   }
 }
 @keyframes pop {
@@ -61,12 +99,26 @@ svg {
     rotate: 9deg;
   }
 }
+@keyframes drift {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+    translate: 9px -12px;
+  }
+}
 @keyframes jump {
   to {
     translate: 0 -9px;
   }
 }
 :host-context(.calm-motion) .prop,
-:host-context(.calm-motion) .guest {
+:host-context(.calm-motion) .guest,
+:host-context(.calm-motion) .fly {
   animation: none;
+}
+:host-context(.calm-motion) .bulb,
+:host-context(.calm-motion) .dusk {
+  transition: none;
 }
