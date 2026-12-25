@@ -395,11 +395,34 @@ describe('Pack My Suitcase', () => {
     until(page, 'pack');
     wait(page, 500);
     expect(inner(page).frame().timer).toBeGreaterThan(0.5);
+    const track = () => el(page).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('running');
     wait(page, 12_000);
     expect(round(page).phase).toBe('pack');
+    expect(track()!.dataset['state']).toBe('over');
+    expect(el(page).querySelector('.balloon.is-off')).toBeTruthy();
     expect(text(page, '.status')).toBe(en.statusLate);
     pack(page);
     expect(round(page).turns).toEqual([true]);
+    // Packed late: no bonus flies off, and the balloon is back for the next list.
+    expect(track()).toBeNull();
+    expect(el(page).querySelector('.balloon.is-off')).toBeNull();
+  });
+
+  it('sends the bonus off for a case packed in time, and shows no track without a balloon', () => {
+    localStorage.setItem('feenland.suitcase-pace.v1', 'fast');
+    const page = open('suitcase-2');
+    start(page);
+    until(page, 'pack');
+    pack(page);
+    const track = () => el(page).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('won');
+    until(page, 'pack');
+    expect(track()!.dataset['state']).toBe('running');
+    track()!.querySelector<HTMLButtonElement>('.off')!.click();
+    page.detectChanges();
+    expect(track()).toBeNull();
+    expect(el(page).querySelector('.balloon')).toBeNull();
   });
 
   it('waits for the help film', () => {
