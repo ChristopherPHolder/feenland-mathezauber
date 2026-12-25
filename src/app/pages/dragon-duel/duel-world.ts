@@ -61,6 +61,8 @@ const PUNCH_FROM = new Vector3(-0.3, 0.6, 3.2);
 const OPEN: ArenaRoom = { top: 0, right: 0, bottom: 0 };
 /** The camera looks down on the floor by this angle. */
 const PITCH = (9 * Math.PI) / 180;
+/** So much faster the rest of a skipped entrance plays. */
+const SKIP_SPEED = 8;
 
 const WHITE = new Color('#ffffff');
 
@@ -154,8 +156,8 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
   private shakeAt = -10;
   private shakeStrength = 0;
   private punchAt = -10;
-  /** Real seconds of the last entrance. */
-  private enterAt = -10;
+  /** Seconds of the entrance played so far; a skipped one runs out at once. */
+  private entered: number = ENTRANCE_SECONDS;
   private entering = false;
   /** The sprite changed size: frame the camera again. */
   private relayout = false;
@@ -264,7 +266,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     }
     if (!previous || previous.sprite !== frame.sprite || previous.storm !== frame.storm)
       this.setLight(frame.storm);
-    if (frame.entering && !this.entering) this.enterAt = this.elapsed;
+    if (frame.entering && !this.entering) this.entered = 0;
     this.entering = !!frame.entering;
     const hits = this.hits.take(frame.hits);
     if (frame.phase !== this.phase) {
@@ -498,6 +500,8 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     if (!frame || !dragon || !sprite) return;
     const calm = this.calm;
     this.follow(dt, calm);
+    // Tapped away, both are on their spots before the first attack has crossed the floor.
+    this.entered = Math.min(ENTRANCE_SECONDS, this.entered + dt * (this.entering ? 1 : SKIP_SPEED));
     // Hit-stop: the world's clock nearly halts for a beat after a hit; the shake keeps going.
     const step = now < this.stopUntil ? dt * this.stopSlow : dt;
     this.clock += step;
@@ -697,7 +701,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
 
   /** How far the two have come in from the sides at the start of a duel, from 0 to 1. */
   private entry(calm: boolean) {
-    return calm ? 1 : clamp01((this.elapsed - this.enterAt) / (ENTRANCE_SECONDS * 0.62));
+    return calm ? 1 : clamp01(this.entered / (ENTRANCE_SECONDS * 0.62));
   }
 
   private updateAttack(t: number, step: number) {
@@ -774,7 +778,7 @@ export class DuelWorld extends Stage implements StateWorld<ArenaFrame> {
     this.look.copy(this.lookBase);
     if (!calm) {
       // The entrance: from high over the place down to the two on their spots.
-      const enter = (now - this.enterAt) / ENTRANCE_SECONDS;
+      const enter = this.entered / ENTRANCE_SECONDS;
       if (enter < 1) {
         const far = 1 - smooth(enter);
         camera.position.add(this.tmp.set(-1.6 * far, 1.5 * far, 1.8 * far));
