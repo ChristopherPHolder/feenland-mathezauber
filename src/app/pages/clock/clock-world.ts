@@ -35,6 +35,7 @@ import {
 } from './clock-frame';
 import type { EventId } from './clock-levels';
 import { CritterModel, Kit, PIP_LID, PipModel } from './clock-models';
+import { Moment } from './clock-moments';
 import { handAngles } from './clock-time';
 
 const FOV = 38;
@@ -50,6 +51,15 @@ const NIGHT_FILL = new Color('#8a8fe0');
 /** The candle on its little shelf left of the face, below the bell. */
 const CANDLE = new Vector3(-1.34, -0.66, 0.3);
 const WAX_HEIGHT = 0.46;
+/** The firework show: when each burst goes off after the bell, where, and in what colour. */
+const FIREWORKS = [
+  [0.7, 1.85, 0.9, '#ff6f9c'],
+  [1.05, -1.9, 1.15, '#6fc3ff'],
+  [1.4, 2.0, 1.5, '#ffe066'],
+  [1.75, -1.75, 0.55, '#8dff9a'],
+  [2.1, 1.75, 0.35, '#d9a8ff'],
+  [2.5, -1.95, 1.6, '#ffb347'],
+] as const;
 const FLAME_NEW = new Color('#ffb347');
 const FLAME_LOW = new Color('#ff5a36');
 
@@ -121,6 +131,13 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     size: 0.12,
     gravity: -2.5,
   });
+  /** The firework show's bursts: solid colours, so they show on a sunset sky too. */
+  private readonly rockets = new ParticleBurst({
+    capacity: 240,
+    size: 0.15,
+    gravity: -0.9,
+    drag: 1.6,
+  });
   private readonly smoke = new ParticleBurst({ capacity: 40, size: 0.26, gravity: 1.4, drag: 2.2 });
   private readonly dialMaterial: MeshStandardMaterial;
   private readonly candle = new Group();
@@ -136,6 +153,11 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   private hourAngle = 0;
   private minuteAngle = 0;
   private ringAt = -10;
+  /** What the village does for the last right time, and the one before while it sinks. */
+  private moment?: Moment;
+  private readonly leaving: Moment[] = [];
+  private momentTurn = -1;
+  private fired = 0;
   private wobbleAt = -10;
   private moveAt = -10;
   private lastDial = -1;
@@ -245,7 +267,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.scene.add(this.candle);
 
     // Sparkles for a right time, and the curl of smoke when the candle goes out.
-    this.scene.add(this.sparkles, this.smoke);
+    this.scene.add(this.sparkles, this.smoke, this.rockets);
   }
 
   setState(frame: ClockFrame) {
@@ -261,6 +283,8 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       }
     }
     if (wobbles) this.wobbleAt = this.elapsed;
+    if (this.moment && (frame.turn !== this.momentTurn || frame.complete)) this.endMoment();
+    if (rings && !first) this.startMoment(frame);
     // The candle goes out: a puff of smoke from the wick.
     if (frame.candle >= 1 && this.lastCandle >= 0 && this.lastCandle < 1 && !first && !this.calm)
       this.smoke.burst({ x: CANDLE.x, y: CANDLE.y + 0.1, z: CANDLE.z }, '#c9c4d6', 14, {
@@ -287,7 +311,11 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     this.syncFriends(frame, first);
     this.paintSky(frame.sky);
     this.windows.forEach((material, index) => {
-      const lit = index < frame.lights || frame.complete;
+      // The midnight bell lights every window at once.
+      const lit =
+        index < frame.lights ||
+        frame.complete ||
+        (!!this.moment && this.moment.event === 'midnight');
       material.emissiveIntensity = lit ? 1.2 : 0;
       material.color.set(lit ? '#ffd84a' : '#5a5560');
     });
@@ -366,8 +394,10 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     const ringAge = t - this.ringAt;
     this.bell.rotation.z =
       ringAge < 2.4 && !calm ? Math.sin(ringAge * 9) * 0.5 * Math.exp(-ringAge * 1.6) : 0;
+    this.updateMoment(dt, ringAge, calm);
     this.sparkles.update(dt);
     this.smoke.update(dt);
+    this.rockets.update(dt);
     this.updateCandle(dt, t, calm);
 
     // Gears turn a little all the time, hurry while the hands move and race in Golden Hour.
@@ -382,6 +412,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
     const dozing = frame.candle >= 1 && ringAge > 0.8;
     const blink = calm ? 0 : t % 4.2 > 4.05 ? 1 : 0;
     for (const lid of this.pip.lids) lid.scale.y = blink || dozing ? PIP_LID : 0.001;
+    this.pip.cap.visible = dozing;
     const hop = ringAge < 0.8 && !calm ? Math.sin((ringAge / 0.8) * Math.PI) * 0.22 : 0;
     this.pip.root.position.y = -0.42 + hop;
     this.pip.head.rotation.z = calm
@@ -619,6 +650,39 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
       house.add(pane);
       this.windows.push(material);
       this.scene.add(house);
+    }
+  }
+
+  // ---- The village's moments ---------------------------------------------------------------
+
+  private startMoment(frame: ClockFrame) {
+    this.endMoment();
+    this.moment = new Moment(this.kit, frame.event);
+    this.momentTurn = frame.turn;
+    this.fired = 0;
+    this.scene.add(this.moment.root);
+  }
+
+  private endMoment() {
+    if (!this.moment) return;
+    this.moment.leave();
+    this.leaving.push(this.moment);
+    this.moment = undefined;
+  }
+
+  private updateMoment(dt: number, age: number, calm: boolean) {
+    this.moment?.update(age, dt, calm);
+    for (let index = this.leaving.length - 1; index >= 0; index--) {
+      const moment = this.leaving[index];
+      if (moment.update(10, dt, calm)) continue;
+      moment.root.removeFromParent();
+      moment.dispose();
+      this.leaving.splice(index, 1);
+    }
+    if (this.moment?.event !== 'fireworks' || calm) return;
+    while (this.fired < FIREWORKS.length && age >= FIREWORKS[this.fired][0]) {
+      const [, x, y, color] = FIREWORKS[this.fired++];
+      this.rockets.burst({ x, y, z: -0.4 }, color, 40, { speed: 1.6, life: 1.4 });
     }
   }
 
