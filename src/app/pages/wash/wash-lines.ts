@@ -44,9 +44,12 @@ export function stateOf(line: Line, step: number): LineState {
   if (!line.length) return 'empty';
   if (isRow(line, step) || isSet(line)) return 'good';
   const [first] = line;
+  const numbers = line.map(({ n }) => n);
   const row =
     line.every(({ hue, n }) => hue === first!.hue && (n - first!.n) % step === 0) &&
-    distinct(line.map(({ n }) => n));
+    distinct(numbers) &&
+    // The whole row has to fit on the line.
+    Math.max(...numbers) - Math.min(...numbers) < MOST * step;
   const set = line.every(({ n }) => n === first!.n) && distinct(line.map(({ hue }) => hue));
   return row || set ? 'open' : 'clash';
 }

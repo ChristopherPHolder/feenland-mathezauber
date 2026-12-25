@@ -50,6 +50,11 @@ describe('the rules of a washing line', () => {
     // In steps of two, a three and a six never meet.
     expect(stateOf(read('r3 r6'), 2)).toBe('clash');
     expect(stateOf(read('r3 r7'), 2)).toBe('open');
+    // The row between them would be longer than the line.
+    expect(stateOf(read('r4 r9'), 1)).toBe('open');
+    expect(stateOf(read('r4 r10'), 1)).toBe('clash');
+    expect(stateOf(read('r5 r30'), 5)).toBe('open');
+    expect(stateOf(read('r5 r35'), 5)).toBe('clash');
   });
 
   it('hangs the socks by number, and those with one number by colour', () => {
