@@ -9,17 +9,24 @@ import {
   WORLD_CATALOG,
 } from './catalog';
 import { HatcheryStore } from './dragons/hatchery-store';
+import { ValleyStore } from './valley/valley-store';
 import { applyResult, LevelResult } from './results';
 const WARMTH_PER_STAR = 5;
+
+const starTotal = (progress: Progress) =>
+  Object.values(progress.stars ?? {}).reduce((sum, stars) => sum + stars, 0);
 
 @Service()
 export class ProgressService {
   private readonly hatchery = inject(HatcheryStore);
+  private readonly valley = inject(ValleyStore);
   private readonly catalog = inject(WORLD_CATALOG);
   private readonly document = inject(DOCUMENT);
   private readonly state = signal<Progress>(this.load());
   readonly progress = this.state.asReadonly();
   readonly saveFailed = signal(false);
+  /** Level stars earned in all; playing a level again never lowers it. */
+  readonly totalStars = computed(() => starTotal(this.state()));
   readonly next = computed(() => nextLevel(this.catalog, this.progress()));
   readonly nextWorld = computed(() => findLevel(this.catalog, this.next()?.id ?? null)?.world);
   explore(worldId: string) {
@@ -40,6 +47,8 @@ export class ProgressService {
     const newStars =
       (progress.stars?.[result.levelId] ?? 0) - (previous.stars?.[result.levelId] ?? 0);
     if (newStars > 0) this.hatchery.warm(newStars * WARMTH_PER_STAR);
+    // A replay is told too: it won nothing, and the dialog after it says so by saying nothing.
+    this.valley.earn(Math.max(0, newStars), starTotal(previous));
     return true;
   }
   private save(progress: Progress) {

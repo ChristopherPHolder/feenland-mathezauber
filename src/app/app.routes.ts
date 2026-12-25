@@ -5,6 +5,7 @@ import { CompletionRoute } from './pages/completion/completion-route';
 import { CrocodileRoute } from './pages/crocodile/crocodile-route';
 import { CastleRoute, PracticeCastleRoute } from './pages/fairy-defense/castle-route';
 import { GamesRoute } from './pages/games/games-route';
+import { ValleyRoute } from './pages/valley/valley-route';
 import { HatcheryRoute } from './pages/hatchery/hatchery-route';
 import { WallRoute } from './pages/number-wall/wall-route';
 import { SettingsRoute } from './pages/settings/settings-route';
@@ -124,6 +125,8 @@ const pages: Routes = [
   // A rope pull for two children on one device (issue #756): no levels, stars or records.
   { path: 'together', data: { focusedGame: true }, component: TogetherRoute },
   { path: 'hatchery', component: HatcheryRoute },
+  // The Dragon Valley, where star seeds grow.
+  { path: 'valley', component: ValleyRoute, data: { focusedGame: true } },
   { path: 'start', component: StartRoute },
   { path: 'start/new', component: NewPlayerRoute },
   { path: 'start/me', component: MyPlayerRoute },

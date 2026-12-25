@@ -1,0 +1,210 @@
+<section class="game valley" aria-labelledby="valley-title">
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('detail')"
+    titleId="valley-title"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  <div class="land stage-area">
+    <div #box class="scene stage-box" (click)="tapScene($event, box)">
+      <app-three-stage behindPage [world]="loadWorld" [state]="frame()">
+        <div class="flat"></div>
+      </app-three-stage>
+      <div class="patches" role="group" [attr.aria-label]="t('patches')">
+        @for (spot of spots; track $index) {
+          @let thing = patches()[$index];
+          <button
+            class="patch"
+            type="button"
+            [class.is-free]="!thing"
+            [class.is-target]="moving() && selected() !== $index"
+            [style.left.%]="spot.left"
+            [style.top.%]="spot.top"
+            [attr.aria-label]="patchLabel($index)"
+            [attr.aria-pressed]="selected() === $index"
+            (click)="tapPatch($index)"
+          >
+            @if (!thing) {
+              <span class="plus" aria-hidden="true">+</span>
+            } @else if (!is3d()) {
+              <app-valley-picture [of]="thing" />
+            }
+          </button>
+        }
+      </div>
+      @if (!is3d()) {
+        @for (friend of friends(); track friend) {
+          <app-valley-picture class="flat-friend" [of]="friend" />
+        }
+      }
+      @for (one of waiting(); track one.friend) {
+        <button
+          class="who"
+          type="button"
+          [style.left.%]="one.left"
+          [style.top.%]="one.top"
+          [attr.aria-label]="t('whoLabel')"
+          (click)="find(one.friend)"
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+      }
+    </div>
+
+    <aside class="panel stage-card" [attr.aria-label]="t('title')">
+      <div class="purse">
+        <span class="seeds" [title]="t('seedsHelp')"
+          ><span class="seed" aria-hidden="true">🌱</span
+          ><strong aria-hidden="true">{{ n(store.seeds()) }}</strong
+          ><span class="sr-only">{{ seedText() }}</span></span
+        >
+        <button
+          class="friends"
+          type="button"
+          [attr.aria-pressed]="panel() === 'album'"
+          (click)="toggleAlbum()"
+        >
+          <span aria-hidden="true">🐾</span>
+          {{ t('friends', { n: n(friends().length), total: n(landTotal()) }) }}
+        </button>
+      </div>
+
+      @if (met(); as friend) {
+        <div class="met">
+          <app-valley-picture [of]="friend" />
+          <div>
+            <p class="badge">{{ t(friend.endsWith('-gold') ? 'metGold' : 'met') }}</p>
+            <h2 #heading tabindex="-1">{{ friendName(friend) }}</h2>
+            <p>{{ t('lives', { name: friendName(friend) }) }}</p>
+          </div>
+        </div>
+        <button class="button primary" type="button" (click)="close()">{{ t('onward') }}</button>
+      } @else if (panel() === 'album') {
+        <h2 #heading tabindex="-1">{{ t('albumTitle') }}</h2>
+        <p class="help" [class.is-news]="notice()">{{ notice() || t('albumHelp') }}</p>
+        <ul class="album">
+          @for (friend of friends(); track friend) {
+            <li>
+              <button type="button" (click)="pet(friend, friendName(friend))">
+                <app-valley-picture [of]="friend" /><span>{{ friendName(friend) }}</span>
+              </button>
+            </li>
+          }
+          @for (index of unknown(); track index) {
+            <li class="unknown">
+              <span aria-hidden="true">?</span><span class="sr-only">{{ t('unknown') }}</span>
+            </li>
+          }
+        </ul>
+        <button class="button secondary" type="button" (click)="close()">{{ t('close') }}</button>
+      } @else if (planted(); as thing) {
+        <div class="met is-thing">
+          <app-valley-picture [of]="thing" />
+          <div>
+            <h2 #heading tabindex="-1">{{ t(thing) }}</h2>
+            @if (moving()) {
+              <p class="help">{{ t('moveHint') }}</p>
+            }
+          </div>
+        </div>
+        <div class="actions">
+          @if (!moving()) {
+            <button class="button primary" type="button" (click)="startMove()">
+              {{ t('move') }}
+            </button>
+            <button class="button secondary" type="button" (click)="putAway()">
+              {{ t('away') }}
+            </button>
+          }
+          <button class="button secondary" type="button" (click)="close()">{{ t('close') }}</button>
+        </div>
+      } @else if (selected() !== null) {
+        <div class="title-row">
+          <h2 #heading tabindex="-1">{{ t('trayTitle') }}</h2>
+          <button class="shut" type="button" [attr.aria-label]="t('close')" (click)="close()">
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
+        <ul class="tray">
+          @for (thing of things(); track thing) {
+            <li>
+              <button
+                type="button"
+                [class.is-dear]="!affordable(thing)"
+                [attr.aria-label]="plantLabel(thing)"
+                (click)="plant(thing)"
+              >
+                <app-valley-picture [of]="thing" />
+                <span class="name" aria-hidden="true">{{ t(thing) }}</span>
+                <span class="price" aria-hidden="true">
+                  @if (stored(thing); as many) {
+                    {{ t('inBox', { n: many }) }}
+                  } @else {
+                    🌱 {{ price(thing) }}
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (notice()) {
+          <p class="help is-news">{{ notice() }}</p>
+        }
+      } @else {
+        <h2 #heading tabindex="-1">{{ t(wishes().length ? 'wishTitle' : 'allHere') }}</h2>
+        <ul class="wishes">
+          @for (wish of wishes(); track wish.friend) {
+            <li class="wish" [class.is-golden]="wish.golden" [class.is-waiting]="wish.waiting">
+              <app-valley-picture class="shape" [of]="wish.friend" [dark]="!wish.golden" />
+              @if (wish.waiting) {
+                <button class="button primary find" type="button" (click)="find(wish.friend)">
+                  {{ t('who') }}
+                </button>
+              } @else {
+                <span class="sr-only">{{ wishText(wish) }}</span>
+                <ul class="needs">
+                  @for (need of wish.needs; track $index) {
+                    <li>
+                      @if (need.met) {
+                        <span class="need is-met">
+                          <app-valley-picture [of]="need.thing" />
+                          <span class="tick" aria-hidden="true">✓</span>
+                          <span class="sr-only">{{ t('has', { thing: t(need.thing) }) }}</span>
+                        </span>
+                      } @else {
+                        <button
+                          class="need"
+                          type="button"
+                          [class.is-dear]="!affordable(need.thing)"
+                          [class.is-missed]="missed()?.thing === need.thing"
+                          [attr.aria-label]="plantLabel(need.thing)"
+                          (click)="plant(need.thing)"
+                        >
+                          <app-valley-picture [of]="need.thing" />
+                          <span class="price" aria-hidden="true">{{
+                            stored(need.thing) ? '📦' : '🌱 ' + price(need.thing)
+                          }}</span>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+        <div class="foot">
+          <p class="help" [class.is-news]="notice()">
+            {{ notice() || t(store.seeds() ? 'wishHelp' : 'seedsHelp') }}
+          </p>
+          <a class="button secondary" routerLink="/games"
+            >{{ t('getSeeds') }}<ui-icon kind="arrow"
+          /></a>
+        </div>
+      }
+    </aside>
+  </div>
+  <p class="sr-only" role="status">{{ notice() }}</p>
+</section>

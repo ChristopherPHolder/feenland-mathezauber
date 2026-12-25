@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { LANDS } from '../../core/valley/lands';
+import { ValleyStore } from '../../core/valley/valley-store';
+import { ValleyPage } from './valley';
+import { VALLEY_EMOJI, valleyTranslations } from './valley-messages';
+
+const seed = (valley: object) =>
+  localStorage.setItem(
+    'feenland.valley.v1',
+    JSON.stringify({
+      version: 1,
+      started: true,
+      seeds: 0,
+      lands: {},
+      box: {},
+      friends: [],
+      ...valley,
+    }),
+  );
+const patches = (...things: (string | null)[]) =>
+  Array.from({ length: 10 }, (_, index) => things[index] ?? null);
+
+describe('the Dragon Valley page', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('feenland.locale', 'en');
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+  afterEach(() => TestBed.resetTestingModule());
+
+  function open() {
+    const fixture = TestBed.createComponent(ValleyPage);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const button = (label: string | RegExp) => {
+      const found = [...element.querySelectorAll('button')].find((one) => {
+        const name = one.getAttribute('aria-label') ?? one.textContent.trim();
+        return typeof label === 'string' ? name === label : label.test(name);
+      });
+      if (!found) throw new Error(`no button ${label}`);
+      return found;
+    };
+    const tap = (label: string | RegExp) => {
+      button(label).click();
+      fixture.detectChanges();
+    };
+    return { element, button, tap, store: TestBed.inject(ValleyStore) };
+  }
+
+  it('gives a new child seeds to start with', () => {
+    const { store } = open();
+    expect(store.seeds()).toBeGreaterThan(0);
+  });
+
+  it('plants what a friend wishes for with one tap, and the friend moves in', () => {
+    seed({ seeds: 5 });
+    const { element, tap, store } = open();
+    tap('Plant: Flowers. 2 star seeds.');
+    tap('Plant: Berry bush. 3 star seeds.');
+    expect(store.seeds()).toBe(0);
+    tap('Somebody is hiding here. Who is it?');
+    expect(store.friends()).toEqual(['bunny']);
+    expect(element.textContent).toContain('Bunny lives in your valley now.');
+    tap('Lovely!');
+    expect(element.textContent).toContain('1 of 16 friends');
+  });
+
+  it('says how many seeds are missing, and takes none', () => {
+    seed({ seeds: 1 });
+    const { element, tap, store } = open();
+    tap('Free place 1');
+    tap('Plant: Beehive. 6 star seeds.');
+    expect(store.seeds()).toBe(1);
+    expect(element.querySelector('[role="status"]')!.textContent).toContain('5 more star seeds');
+  });
+
+  it('moves a thing and puts it into the box, from where it grows again for nothing', () => {
+    seed({ lands: { meadow: patches('pond') } });
+    const { tap, store } = open();
+    tap('Pond, place 1');
+    tap('Move');
+    tap('Free place 6');
+    expect(store.valley().lands.meadow![5]).toBe('pond');
+    tap('Pond, place 6');
+    tap('Put in the box');
+    expect(store.valley().box.pond).toBe(1);
+    tap('Free place 2');
+    tap('Plant: Pond. From your box.');
+    expect(store.valley().lands.meadow![1]).toBe('pond');
+    expect(store.seeds()).toBe(0);
+  });
+
+  it('says hello to the friends from the album', () => {
+    seed({ friends: ['frog', 'frog-gold'] });
+    const { element, tap } = open();
+    tap(/2 of 16 friends/);
+    tap(/Golden Frog/);
+    expect(element.textContent).toContain('Golden Frog is happy to see you!');
+  });
+
+  it('has a name in every language and an emoji for every thing and creature', () => {
+    for (const land of LANDS)
+      for (const { id } of [...land.things, ...land.creatures]) {
+        expect(VALLEY_EMOJI[id], id).toBeTruthy();
+        for (const texts of Object.values(valleyTranslations)) expect(texts[id], id).toBeTruthy();
+      }
+  });
+});

@@ -32,6 +32,7 @@ describe('LevelWinnings', () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
   it('opens by itself with the stars and awards the level just recorded', () => {
@@ -48,6 +49,20 @@ describe('LevelWinnings', () => {
     expect(dialog.textContent).toContain(en.completedLabel);
     expect(dialog.textContent).toContain(en.masteryEarned);
     expect(dialog.textContent).toContain(en.gondolaChapter);
+  });
+
+  it('says what the new stars bring for the valley, and nothing after a replay', () => {
+    const finish = () => {
+      TestBed.inject(CompletionService).finish({
+        levelId: 'gondola-1',
+        completed: true,
+        mastered: false,
+        stars: 2,
+      });
+      return render().element.querySelector('.seeds')?.textContent.trim();
+    };
+    expect(finish()).toContain('New for your Dragon Valley: +2');
+    expect(finish()).toBeUndefined();
   });
 
   it('names the facts that turned to gold in the round, once', () => {

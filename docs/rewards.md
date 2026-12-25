@@ -37,3 +37,19 @@ two different dragons: 120 in all.
 - Its name is made of its parents' names (`mixed-names.ts`), different for all 120 in every language.
 - `DragonRig.trim` is the kind that shapes the parts from the second parent. A new part of the
   model has to choose between `dragon.element` (body, face) and `trim` (wings, tail, crest, mane).
+
+## The Dragon Valley
+
+`core/valley` holds the rules (`lands.ts`, `valley.ts`) and the store; `pages/valley` shows them.
+Every new level star is also one star seed. `ProgressService.record` hands them out, next to the
+dragon points.
+
+1. Seeds buy things to plant on ten patches of earth. A thing can move, or go into the box and come
+   out again for nothing: no seed is ever wasted.
+2. Every creature likes two or three things. When they all stand, it waits at the edge of the
+   valley as a dark shape until the child finds it, and from then on it lives there for good, even
+   when its things go back into the box.
+3. A creature's golden twin comes next and wishes for two of everything.
+
+The wish cards show the three friends nearest to moving in and what each still misses; one tap
+plants it. A child who starts gets a few seeds as a gift, and a few more for stars won before.
