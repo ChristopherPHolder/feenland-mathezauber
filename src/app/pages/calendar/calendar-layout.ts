@@ -59,14 +59,49 @@ export const DEFAULT_SIZE = { width: 720, height: 640 } as const;
 const clamp = (value: number, least: number, most: number) =>
   Math.max(least, Math.min(most, value));
 
+/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
+export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
+  if (!timed) return 0;
+  return width < 440 || height < 400 ? 41 : 52;
+}
+
 export function layoutFor(
   board: Board,
   page: Pick<Page, 'year' | 'month' | 'turn' | 'tall'> | null,
   width: number,
   height: number,
+  timed = false,
 ): SceneLayout {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
+  const top = trackRoom(timed, w, h);
+  return top ? lower(place(board, page, w, h - top), top) : place(board, page, w, h);
+}
+
+/** The same picture so many pixels further down, in a scene that is higher by as much. */
+function lower(at: SceneLayout, by: number): SceneLayout {
+  const down = <T extends { readonly y: number }>(one: T): T => ({ ...one, y: one.y + by });
+  return {
+    ...at,
+    height: at.height + by,
+    cells: new Map([...at.cells].map(([answer, box]) => [answer, down(box)])),
+    heads: at.heads.map(down),
+    title: at.title && down(at.title),
+    foot: at.foot && down(at.foot),
+    wall: down(at.wall),
+    wheel: at.wheel && down(at.wheel),
+    ground: at.ground + by,
+    host: down(at.host),
+    guest: down(at.guest),
+  };
+}
+
+function place(
+  board: Board,
+  page: Pick<Page, 'year' | 'month' | 'turn' | 'tall'> | null,
+  w: number,
+  h: number,
+): SceneLayout {
   switch (board) {
     case 'wheel':
       return wheelLayout(w, h);

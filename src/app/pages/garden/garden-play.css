@@ -109,6 +109,15 @@
   white-space: nowrap;
   pointer-events: none;
 }
+/* Under the time track. */
+.timed .finale-banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .finale-banner {
+    top: 45px;
+  }
+}
 .controls {
   display: flex;
   flex-direction: column;

@@ -190,8 +190,12 @@ export class PastureOrder {
   readonly tight = input(false);
   readonly width = input(0);
   readonly height = input(0);
+  /** The time track lies across the top. */
+  readonly timed = input(false);
 
-  protected readonly at = computed(() => layoutFor(this.width(), this.height(), this.task().grid));
+  protected readonly at = computed(() =>
+    layoutFor(this.width(), this.height(), this.task().grid, this.timed()),
+  );
   protected readonly signs = computed(() => orderSigns(this.task(), this.laid(), this.asking()));
   /** As big as the bubble allows, by how much stands in it. */
   protected readonly sign = computed(() => signSize(this.signs(), this.at().bubble, this.tight()));

@@ -368,6 +368,7 @@ export class StarCatcher {
       net: round.net,
       fall: round.fall,
       hover: !this.timed(),
+      timed: this.timed(),
       stardust: this.timed() ? Math.max(0, 1 - round.fall) : 0.35,
       phase: round.phase,
       golden: round.golden,

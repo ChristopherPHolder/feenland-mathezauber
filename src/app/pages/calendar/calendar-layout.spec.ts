@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { type Box, layoutFor } from './calendar-layout';
+import { type Box, layoutFor, trackRoom } from './calendar-layout';
 import type { Board, Page } from './calendar-tasks';
 
 /** The boxes the page gives the scene on a phone (upright and on its side) and a tablet. */
@@ -87,4 +87,14 @@ describe('the layout of the Calendar House', () => {
         }
       }
   });
+});
+
+it('keeps every door and the name of the month below the time track', () => {
+  for (const [w, h] of Object.values(SCREENS))
+    for (const [board, page] of cases) {
+      const { cells, title } = layoutFor(board, page, w, h, true);
+      const track = trackRoom(true, w, h);
+      for (const box of [...cells.values(), ...(title ? [title] : [])])
+        expect(box.y).toBeGreaterThanOrEqual(track);
+    }
 });

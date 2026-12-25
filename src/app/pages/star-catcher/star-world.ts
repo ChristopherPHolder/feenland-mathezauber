@@ -139,6 +139,8 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
   private postH = 0.5;
   private novaScale = 1;
   private yTop = 4;
+  /** On a short board with a timer the falling star wears its number beside it, not above. */
+  private beside = false;
   private yBottom = 2.5;
   private readonly tex: Record<GlowKind, CanvasTexture>;
   private readonly sky: CanvasTexture;
@@ -378,7 +380,9 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
 
   setState(frame: StarFrame) {
     const first = !this.frame;
+    const moved = !!frame.timed !== !!this.frame?.timed;
     this.frame = frame;
+    if (moved && this.height) this.layout(this.width / this.height);
     if (first) {
       this.novaX = this.lastNovaX = this.starX = this.atX(frame.net);
     }
@@ -432,10 +436,13 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     const px = (n: number) => n / this.ppu;
     this.tickH = px(clamp(h * 0.048, 18, 30));
     this.labelH = px(clamp(h * 0.08, 30, 52));
-    this.starD = px(clamp(h * 0.11, 40, 76));
+    // The time track takes this much of the sky; on a short board everybody shrinks a little.
+    const track = this.frame?.timed ? (w < 440 || h < 330 ? 38 : 48) : 0;
+    const tight = track > 0 && h < 330;
+    this.starD = px(clamp(h * 0.11, tight ? 32 : 40, 76));
     this.thick = px(clamp(h * 0.03, 10, 20));
     this.postH = px(clamp(h * 0.07, 22, 44));
-    this.novaScale = clamp(px(clamp(h * 0.19, 78, 150)) / NOVA_HEIGHT, 0.4, 3);
+    this.novaScale = clamp(px(clamp(h * 0.19, tight ? 60 : 78, 150)) / NOVA_HEIGHT, 0.4, 3);
 
     // The walkway's top is y = 0; its body hangs below.
     this.walkway.scale.y = this.thick;
@@ -453,12 +460,17 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
     if (this.frame) this.syncTicks(this.frame.ticks);
 
     // The star falls from just under the top (its label still showing) to just above the hoop.
-    const topPx = 8 + this.labelH * this.ppu + 6 + (this.starD * this.ppu) / 2;
+    const topPx = track + 8 + this.labelH * this.ppu + 6 + (this.starD * this.ppu) / 2;
     this.yTop = this.rayY(1 - (2 * topPx) / h, STAR_Z);
     this.yBottom = HOOP_Y * this.novaScale + this.starD * 0.45;
     // On a short board (a sideways phone) the fall gets shorter rather than pushing the label
     // off the top; the hoop end never moves.
-    if (this.yTop < this.yBottom + this.starD * 0.25) this.yTop = this.yBottom + this.starD * 0.25;
+    const least = this.yBottom + this.starD * 0.25;
+    // Under the time track there is no room left above it: the number goes beside the star.
+    this.beside = track > 0 && this.yTop < least;
+    if (this.beside)
+      this.yTop = this.rayY(1 - (2 * (track + 10 + (this.starD * this.ppu) / 2)) / h, STAR_Z);
+    if (this.yTop < least) this.yTop = least;
     for (const view of [this.star, ...this.pair]) this.sizeStar(view);
     this.landed.scale.setScalar(this.starD * 0.85);
 
@@ -1208,7 +1220,10 @@ export class StarWorld extends Stage implements StateWorld<StarFrame> {
       // Keep the number fully on screen when Nova stands near either end of the bridge.
       const half = this.width / 2 / this.ppu;
       const room = half - (this.labelH * (320 / 144)) / 2 - 28 / this.ppu;
-      star.tag.position.x = Math.max(-room - rest.x, Math.min(room - rest.x, 0));
+      if (this.beside) {
+        const off = this.starD * 0.55 + (this.labelH * (320 / 144)) / 2;
+        star.tag.position.set(rest.x + off > room ? -off : off, 0, 0.05);
+      } else star.tag.position.x = Math.max(-room - rest.x, Math.min(room - rest.x, 0));
       const pop = t - this.bornAt;
       star.group.scale.setScalar(pop < 0.45 ? Math.max(0.001, easeOutBack(pop / 0.45)) : 1);
       star.sprite.material.rotation = calm ? 0 : t * 0.6;

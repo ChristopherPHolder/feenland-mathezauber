@@ -536,6 +536,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   setState(frame: BridgeFrame) {
     const before = this.frame;
     this.frame = frame;
+    if (!!frame.timed !== !!before?.timed && this.height) this.layout(this.width / this.height);
     this.invite(frame.friend);
     const now = this.elapsed;
     const key = siteKey(frame);
@@ -733,7 +734,7 @@ export class BridgeWorld extends Stage implements StateWorld<BridgeFrame> {
   protected override layout(aspect: number) {
     super.layout(aspect);
     // Exactly the camera the page's DOM rulers are laid out for.
-    const view = viewFor(this.width, this.height);
+    const view = viewFor(this.width, this.height, this.frame?.timed);
     const at = cameraPlace(view);
     this.camera.position.set(at.x, at.y, at.z);
     this.camera.lookAt(0, view.y, 0);

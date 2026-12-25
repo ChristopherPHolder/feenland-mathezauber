@@ -135,7 +135,7 @@ export class BridgeScene {
   protected readonly g = computed(() => {
     const frame = this.frame();
     const { width: w, height: h } = this.size();
-    const view = viewFor(w, h);
+    const view = viewFor(w, h, frame.timed);
     const at = (x: number, y: number, z: number) => project(view, x, y, z, w, h);
     const span = Math.max(1, frame.span);
     const stepAt = (step: number, y: number, z: number) => at(stepX(span, step), y, z);

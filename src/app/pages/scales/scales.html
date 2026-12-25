@@ -230,7 +230,12 @@
     </ui-play-bar>
     <div class="play-area">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
-        <div class="board" [class.golden]="golden()" [class.feast]="feast()">
+        <div
+          class="board"
+          [class.timed]="timed()"
+          [class.golden]="golden()"
+          [class.feast]="feast()"
+        >
           <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
             <app-scales-scene [frame]="frame()" />
           </app-three-stage>

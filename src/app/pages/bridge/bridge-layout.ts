@@ -75,6 +75,12 @@ export function signHeight(width: number): number {
   return width < 520 ? 40 : 50;
 }
 
+/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
+export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
+  if (!timed) return 0;
+  return width < 440 || height < 330 ? 41 : 52;
+}
+
 /** World x of a step on a ruler `span` steps long. */
 export function stepX(span: number, step: number): number {
   return -RULER_WIDTH / 2 + (RULER_WIDTH * step) / span;
@@ -113,10 +119,15 @@ export function project(
 export function viewFor(
   width: number = DEFAULT_SIZE.width,
   height: number = DEFAULT_SIZE.height,
+  timed = false,
 ): BridgeView {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
-  const pad = { side: 4, top: signHeight(w) + 6, bottom: rulerHeight(w) + 8 };
+  const pad = {
+    side: 4,
+    top: signHeight(w) + 6 + trackRoom(timed, w, h),
+    bottom: rulerHeight(w) + 8,
+  };
   const shown = (view: BridgeView) => ({
     right: project(view, HALF_WIDTH, LOG.y, LOG.z, w, h).x,
     top: project(view, 0, SIGN.y, SIGN.z, w, h).y,
@@ -188,10 +199,11 @@ export function overlayFor(
   place: GapPlace,
   width: number = DEFAULT_SIZE.width,
   height: number = DEFAULT_SIZE.height,
+  timed = false,
 ): Overlay {
   const w = width || DEFAULT_SIZE.width;
   const h = height || DEFAULT_SIZE.height;
-  const view = viewFor(w, h);
+  const view = viewFor(w, h, timed);
   const at = (step: number, y: number, z: number) =>
     project(view, stepX(place.span, step), y, z, w, h);
   const logZero = at(0, LOG_RULER.y, LOG_RULER.z);

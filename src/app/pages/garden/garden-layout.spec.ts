@@ -8,6 +8,7 @@ import {
   project,
   stoneBox,
   stonePlace,
+  trackRoom,
   type GardenPose,
 } from './garden-layout';
 import { stoneTarget } from './garden-stones';
@@ -152,4 +153,14 @@ describe('framing the whole garden', () => {
       expect(back.width).toBeGreaterThanOrEqual(least);
       expect(back.height).toBeGreaterThanOrEqual(least);
     });
+});
+
+it('keeps the whole garden below the time track', () => {
+  for (const { name, width, height } of SIZES) {
+    const pose = poseFor(ALL_STONES, width, height, true);
+    for (let stone = 1; stone <= 10; stone++)
+      expect(stoneBox(pose, stone, width, height).top, name).toBeGreaterThanOrEqual(
+        trackRoom(true, width, height) - 1,
+      );
+  }
 });

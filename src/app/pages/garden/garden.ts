@@ -389,6 +389,7 @@ export class Garden {
       arrows: way && !!item.ground,
       poked: find && play ? round.poked : null,
       golden: round.golden,
+      timed: this.timed() && !complete,
       finale: !complete && item.finale,
       fireflies: !this.flyTotal() || complete ? -1 : this.hovering(),
       jar: round.jar,

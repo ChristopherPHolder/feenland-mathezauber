@@ -343,7 +343,7 @@ export class Pasture {
   /** The dragon and its order stand beside the plot; the reward card comes there too. */
   protected readonly wide = computed(() => {
     const { width, height } = this.size();
-    return layoutFor(width, height, this.task().grid).wide;
+    return layoutFor(width, height, this.task().grid, this.timed()).wide;
   });
 
   protected readonly frame = computed<PastureFrame>(() => {
@@ -361,6 +361,7 @@ export class Pasture {
             ? 0
             : this.sunShare()
           : null,
+      timed: this.timed(),
       misses: round.misses,
     };
   });
@@ -373,7 +374,7 @@ export class Pasture {
     const task = this.task();
     if (task.kind !== 'compare' || this.round().solved) return [];
     const { width, height } = this.size();
-    const at = layoutFor(width, height, task.grid);
+    const at = layoutFor(width, height, task.grid, this.timed());
     return (['left', 'right'] as const).map((side) => ({ side, ...cellsBox(at, task[side]) }));
   });
 

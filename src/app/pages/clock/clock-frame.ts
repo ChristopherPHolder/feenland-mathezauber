@@ -39,6 +39,8 @@ export interface ClockFrame {
   readonly candle: number;
   /** Pixels at the foot of the board the "how long?" time line covers (0 without one). */
   readonly foot?: number;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
 }
 
 /** The time line's card with its gap below, in pixels. */
@@ -67,14 +69,20 @@ const RIM = 1.16;
 /** A face smaller than this (in pixels) can't be read. */
 const SMALLEST = 26;
 
+/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
+export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
+  if (!timed) return 0;
+  return width < 440 || height < 330 ? 41 : 52;
+}
+
 export interface DialBox {
   readonly left: number;
   readonly top: number;
   readonly size: number;
 }
 
-export function dialBox(width: number, height: number, foot = 0): DialBox {
-  const { radius, cy } = dialPlace(width, height, foot);
+export function dialBox(width: number, height: number, foot = 0, timed = false): DialBox {
+  const { radius, cy } = dialPlace(width, height, foot, timed);
   const size = 2 * radius;
   return { left: DIAL.cx * width - radius, top: cy * height - radius, size };
 }
@@ -87,15 +95,24 @@ export function dialBox(width: number, height: number, foot = 0): DialBox {
  * With a time line over the `foot` of the board, the whole face stays in view above it: where
  * the usual place would be covered, the picture moves in on the face and lets the roof go.
  */
-export function dialPlace(width: number, height: number, foot = 0): { radius: number; cy: number } {
+export function dialPlace(
+  width: number,
+  height: number,
+  foot = 0,
+  timed = false,
+): { radius: number; cy: number } {
   if (!height) return { radius: 0, cy: DIAL.cy };
   if (foot) {
     const usual = dialPlace(width, height);
-    const free = height - foot;
+    const top = trackRoom(timed, width, height);
+    const free = height - foot - top;
     const radius = Math.min((free - 2 * ROOF_GAP) / (2 * RIM), width * 0.3);
     // On a very short board the line needs all the room: the tower stands behind it.
-    if (usual.cy * height + usual.radius * RIM <= free || radius < SMALLEST) return usual;
-    return { radius, cy: free / 2 / height };
+    const reach = usual.radius * RIM;
+    const middle = usual.cy * height;
+    if (radius < SMALLEST || (middle - reach >= top && middle + reach <= height - foot))
+      return usual;
+    return { radius, cy: (top + free / 2) / height };
   }
   let radius = Math.min(DIAL.r * Math.min(width, height), DIAL.maxShare * width);
   let cy = Math.max(DIAL.cy, (DIAL.roof * radius + ROOF_GAP) / height);

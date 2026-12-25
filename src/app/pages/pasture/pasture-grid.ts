@@ -125,10 +125,14 @@ export class PastureGrid {
   readonly disabled = input(false);
   readonly width = input(0);
   readonly height = input(0);
+  /** The time track lies across the top. */
+  readonly timed = input(false);
   /** One tile, row or piece changes. */
   readonly stroke = output<Stroke>();
 
-  private readonly at = computed(() => layoutFor(this.width(), this.height(), this.grid()));
+  private readonly at = computed(() =>
+    layoutFor(this.width(), this.height(), this.grid(), this.timed()),
+  );
   private readonly words = computed(() => new PastureWords(this.i.locale()));
   private readonly edges = computed(() =>
     walkOrder(this.grid(), fenceOf(this.grid(), this.plot())),

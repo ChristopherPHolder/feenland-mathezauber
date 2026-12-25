@@ -225,6 +225,7 @@
     <div class="play-area">
       <section
         class="board"
+        [class.timed]="timed()"
         [class.is-finale]="finale()"
         [class.is-golden]="round().golden"
         [attr.aria-label]="t('boardLabel')"
@@ -240,6 +241,7 @@
           [disabled]="!playing()"
           [guided]="guideStones()"
           [roving]="whole()"
+          [timed]="timed()"
           [label]="t(whole() ? 'findLabel' : 'pieceLabel')"
           [stoneName]="stoneName()"
           (pick)="select($event)"

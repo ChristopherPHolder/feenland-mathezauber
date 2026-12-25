@@ -39,6 +39,8 @@ export interface BridgeFrame {
   readonly finale: boolean;
   /** Share of the rain cloud's way left (1 far off, 0 overhead), or null with no timer. */
   readonly timer: number | null;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
   /** The cloud arrived before this gap was mended: it rains until the gap is done. */
   readonly raining: boolean;
   /** One lantern per level on the lodge, lit once that level was finished. */

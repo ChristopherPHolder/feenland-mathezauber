@@ -250,6 +250,7 @@
         <div
           #board
           class="board"
+          [class.timed]="timed()"
           [class.golden]="golden()"
           [class.finale]="finale()"
           [attr.data-guide]="nextTap()"

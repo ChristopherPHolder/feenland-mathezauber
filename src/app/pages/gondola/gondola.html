@@ -237,7 +237,12 @@
       }
     </ui-play-bar>
     <div class="play-area" [class.is-down]="item().kind === 'sub'">
-      <section class="board" [class.big]="big()" [attr.aria-label]="t('boardLabel')">
+      <section
+        class="board"
+        [class.timed]="timed()"
+        [class.big]="big()"
+        [attr.aria-label]="t('boardLabel')"
+      >
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-gondola-platform [frame]="frame()" />
         </app-three-stage>

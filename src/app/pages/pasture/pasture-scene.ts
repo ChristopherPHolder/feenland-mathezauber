@@ -418,7 +418,9 @@ export class PastureScene {
   readonly frame = input.required<PastureFrame>();
   readonly width = input(0);
   readonly height = input(0);
-  protected readonly at = computed(() => layoutFor(this.width(), this.height(), this.frame().grid));
+  protected readonly at = computed(() =>
+    layoutFor(this.width(), this.height(), this.frame().grid, this.frame().timed),
+  );
   protected readonly shapes = computed(() => drawHill(this.frame(), this.at()));
   protected readonly box = computed(() => dragonBox(this.frame(), this.at()));
 }

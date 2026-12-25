@@ -349,6 +349,7 @@ export class Clock {
       complete: round.phase === 'complete',
       candle: this.candleBurn(),
       foot: item.task === 'until' ? LINE_FOOT : 0,
+      timed: this.timed(),
     };
   });
   /** How far the candle has burnt (0 … 1, 1 once out), or -1 with no candle. */

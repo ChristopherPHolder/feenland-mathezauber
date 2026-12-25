@@ -245,6 +245,15 @@
   background: linear-gradient(#ffe680, #ffc21a);
   color: var(--ink);
 }
+/* Under the time track. */
+.timed .banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .banner {
+    top: 45px;
+  }
+}
 
 .controls {
   display: flex;

@@ -395,6 +395,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
   setState(frame: PostFrame) {
     const before = this.frame;
     this.frame = frame;
+    if (!!frame.timed !== !!before?.timed && this.height) this.layout(this.width / this.height);
     if (!before || before.village.seed !== frame.village.seed) this.build(frame.village);
     const newLetter = !before || before.letter !== frame.letter;
     if (newLetter) {
@@ -489,7 +490,9 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
     this.camera.clearViewOffset();
     super.layout(aspect);
     const { width, height } = this;
-    const room = { x: width * 0.965, y: height * 0.955 };
+    // The time track lies across the top: the village keeps below it.
+    const track = !this.frame?.timed ? 0 : width < 440 || height < 330 ? 38 : 48;
+    const room = { x: width * 0.965, y: (height - track) * 0.955 };
     let distance = 14;
     let box = this.aim(distance);
     while ((box.right - box.left > room.x || box.bottom - box.top > room.y) && distance < 120) {
@@ -500,7 +503,7 @@ export class PostWorld extends Stage implements StateWorld<PostFrame> {
       width,
       height,
       (box.left + box.right) / 2 - width / 2,
-      (box.top + box.bottom) / 2 - height / 2,
+      (box.top + box.bottom - height - track) / 2,
       width,
       height,
     );

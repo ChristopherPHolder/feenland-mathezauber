@@ -241,6 +241,7 @@
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
         <div
           class="board"
+          [class.timed]="timed()"
           [class.wide]="wide()"
           [class.finale]="finale()"
           [attr.data-guide]="nextTap()"
@@ -254,6 +255,7 @@
               [solved]="round().solved"
               [width]="size().width"
               [height]="size().height"
+              [timed]="timed()"
             />
             @if (!round().solved) {
               <app-pasture-order
@@ -262,6 +264,7 @@
                 [asking]="round().asking"
                 [width]="size().width"
                 [height]="size().height"
+                [timed]="timed()"
               />
             }
             @if (plot(); as plot) {
@@ -274,6 +277,7 @@
                 [disabled]="round().busy"
                 [width]="size().width"
                 [height]="size().height"
+                [timed]="timed()"
                 (stroke)="stroke($event)"
               />
             }

@@ -1133,10 +1133,15 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
 
   /** Heads the camera for the frame's focus: a swoop, or at once the first time and when calm. */
   private aim(frame: GardenFrame, first: boolean) {
-    const key = frame.focus.join(',');
+    const key = frame.focus.join(',') + (frame.timed ? '|timed' : '');
     if (key === this.focusKey) return;
     this.focusKey = key;
-    this.poseTo = poseFor(frame.focus.length ? frame.focus : ALL_STONES, this.width, this.height);
+    this.poseTo = poseFor(
+      frame.focus.length ? frame.focus : ALL_STONES,
+      this.width,
+      this.height,
+      frame.timed,
+    );
     if (first || !this.sized || this.calm) {
       this.pose = this.poseTo;
       this.swoop = 1;
@@ -1157,7 +1162,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
    */
   private findBeside() {
     const { width, height } = this;
-    const pose = poseFor(ALL_STONES, width, height);
+    const pose = poseFor(ALL_STONES, width, height, this.frame?.timed);
     let z = 0.5;
     for (; z > -4.5; z -= 1) {
       const middle = project(pose, 0, 0.3, z, width, height).x;
@@ -1177,7 +1182,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     super.layout(aspect);
     this.findBeside();
     const focus = this.frame?.focus.length ? this.frame.focus : ALL_STONES;
-    this.poseTo = poseFor(focus, this.width, this.height);
+    this.poseTo = poseFor(focus, this.width, this.height, this.frame?.timed);
     this.sized = true;
     // A resize is not a flight: the tap targets move at once, so the camera does too.
     this.pose = this.poseTo;

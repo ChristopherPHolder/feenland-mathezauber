@@ -262,6 +262,7 @@ export class Calendar {
       golden: this.golden(),
       feast: this.feast(),
       cheers: round.cheers,
+      timed: this.timed(),
     };
   });
   private readonly board = viewChild(CalendarBoard);

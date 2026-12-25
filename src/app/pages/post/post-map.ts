@@ -195,7 +195,11 @@ const standing = ({ x, y }: Field, spin: number) =>
     }
   </svg>`,
   styleUrl: './post-map.css',
-  host: { '[class.is-plan]': 'plan()', '[class.is-still]': 'still()' },
+  host: {
+    '[class.is-plan]': 'plan()',
+    '[class.is-still]': 'still()',
+    '[class.is-timed]': 'frame().timed && !plan()',
+  },
 })
 export class PostMap {
   readonly frame = input.required<PostFrame>();

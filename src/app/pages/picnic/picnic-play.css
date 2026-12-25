@@ -122,6 +122,15 @@
   color: var(--ink);
   border: 2px solid var(--gold-deep);
 }
+/* Under the time track. */
+.timed .banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .banner {
+    top: 45px;
+  }
+}
 
 /* Wide screens: the picnic on the left, the work on the right. */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {

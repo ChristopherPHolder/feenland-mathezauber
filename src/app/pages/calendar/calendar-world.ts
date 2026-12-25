@@ -262,6 +262,7 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
       this.width,
       this.height,
       frame.task,
+      frame.timed,
       page?.turn,
       signs,
       start,
@@ -271,7 +272,7 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     ]);
     if (key === this.built && !fresh) return;
     this.built = key;
-    const place = layoutFor(frame.board, page, this.width, this.height);
+    const place = layoutFor(frame.board, page, this.width, this.height, frame.timed);
     this.place = place;
     const was = new Map([...this.openings].map(([answer, one]) => [answer, one.swing.value]));
     this.openings.clear();

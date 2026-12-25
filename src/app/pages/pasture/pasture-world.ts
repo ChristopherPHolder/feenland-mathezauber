@@ -143,7 +143,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
 
   protected override layout() {
     const grid = this.frame?.grid ?? this.at.grid;
-    this.at = layoutFor(this.width, this.height, grid);
+    this.at = layoutFor(this.width, this.height, grid, this.frame?.timed);
     // The backdrop hangs on the camera, so the camera is aimed first.
     aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     this.land.layout(this.at, this.camera);
@@ -157,9 +157,10 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
   setState(frame: PastureFrame) {
     const first = !this.frame;
     const { grid } = this.at;
+    const moved = !!frame.timed !== !!this.frame?.timed;
     this.frame = frame;
     if (!this.sized) return;
-    if (frame.grid.cols !== grid.cols || frame.grid.rows !== grid.rows) {
+    if (moved || frame.grid.cols !== grid.cols || frame.grid.rows !== grid.rows) {
       this.layout();
       return;
     }

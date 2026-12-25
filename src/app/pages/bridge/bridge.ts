@@ -324,6 +324,7 @@ export class Bridge {
       },
       this.size().width,
       this.size().height,
+      this.timed(),
     );
   });
   protected readonly rulerPx = computed(() => rulerHeight(this.size().width || 800));
@@ -449,6 +450,7 @@ export class Bridge {
       mended: round.mended,
       golden: this.golden(),
       finale: this.finale(),
+      timed: this.timed(),
       timer: this.timed() && this.cloudTotal() && !round.mended ? this.cloudShare() : null,
       raining: round.raining && !round.mended,
       lanterns: this.scores.lit(),

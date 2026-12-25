@@ -36,6 +36,8 @@ export interface PostFrame {
   /** Share of the time before the rain, or null without a timer. */
   readonly sky: number | null;
   readonly rain: boolean;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
   readonly tailwind: boolean;
   readonly express: boolean;
   readonly finished: boolean;

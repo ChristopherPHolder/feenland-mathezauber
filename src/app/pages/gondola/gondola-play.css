@@ -137,6 +137,15 @@ ui-number-pad.is-guided {
   white-space: nowrap;
   box-shadow: 0 4px 0 #8a5a00;
 }
+/* Under the time track. */
+.timed .big-banner {
+  top: 56px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .big-banner {
+    top: 45px;
+  }
+}
 .controls {
   display: flex;
   flex-direction: column;

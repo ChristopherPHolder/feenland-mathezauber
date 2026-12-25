@@ -3,6 +3,10 @@
   height: 100%;
   background: #8fcb6a;
 }
+:host(.is-timed) {
+  box-sizing: border-box;
+  padding-top: 48px;
+}
 :host(.is-plan) {
   background: none;
 }

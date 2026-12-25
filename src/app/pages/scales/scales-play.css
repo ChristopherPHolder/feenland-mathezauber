@@ -195,6 +195,30 @@
   background: linear-gradient(#ffe680, #ffc21a);
   color: var(--ink);
 }
+/* Under the time track. */
+.timed .recipe-chip,
+.timed .equation {
+  top: 58px;
+}
+.timed .banner {
+  top: 104px;
+}
+@media (max-width: 540px), (max-height: 520px) {
+  .timed .recipe-chip,
+  .timed .equation {
+    top: 45px;
+  }
+  .timed .banner {
+    top: 88px;
+  }
+}
+/* Sideways the cook would look out from behind the sum. */
+@media (max-height: 520px) {
+  .timed .equation {
+    left: 10px;
+    translate: none;
+  }
+}
 .controls {
   display: flex;
   flex-direction: column;

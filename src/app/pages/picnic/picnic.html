@@ -223,6 +223,7 @@
     <div class="play-area">
       <section
         class="board"
+        [class.timed]="timed()"
         [class.golden]="golden()"
         [class.cake]="cake()"
         [attr.aria-label]="t('sceneLabel')"

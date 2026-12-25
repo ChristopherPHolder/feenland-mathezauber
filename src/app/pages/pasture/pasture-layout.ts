@@ -100,10 +100,30 @@ function outline(grid: Grid) {
 
 const DEFAULT = { width: 366, height: 434 };
 
-/** Places the plot, the bubble and the dragon in a box of so many pixels. */
-export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid): Layout {
+/** The height the time track takes at the top of the scene, in pixels; 0 without a timer. */
+export function trackRoom(timed: boolean | undefined, width: number, height: number): number {
+  if (!timed) return 0;
+  return width < 440 || height < 330 ? 41 : 52;
+}
+
+/** Places the plot, the bubble and the dragon in a box of so many pixels, under the time track. */
+export function layoutFor(boxWidth: number, boxHeight: number, grid: Grid, timed = false): Layout {
   const width = boxWidth || DEFAULT.width;
   const height = boxHeight || DEFAULT.height;
+  const top = trackRoom(timed, width, height);
+  const at = place(width, height - top, grid);
+  if (!top) return at;
+  return {
+    ...at,
+    height,
+    cy: at.cy + top,
+    crest: at.crest + top,
+    bubble: { ...at.bubble, y: at.bubble.y + top },
+    dragon: { ...at.dragon, y: at.dragon.y + top },
+  };
+}
+
+function place(width: number, height: number, grid: Grid): Layout {
   const wide = width > height * 1.35;
   const low = height < 330;
   const pad = wide && low ? 5 : Math.min(14, height * 0.03);

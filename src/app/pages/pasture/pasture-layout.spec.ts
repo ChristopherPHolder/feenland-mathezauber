@@ -10,6 +10,7 @@ import {
   pegsOf,
   project,
   stand,
+  trackRoom,
   unproject,
 } from './pasture-layout';
 import { allCells, type Grid } from './pasture-shapes';
@@ -94,4 +95,18 @@ describe.each(Object.entries(SCREENS))('the hillside on a %s', (_, [width, heigh
 
 it('puts a peg on every corner once', () => {
   expect(pegsOf({ cols: 5, rows: 4 }, [0, 1])).toHaveLength(6);
+});
+
+it('keeps the bubble and the plot below the time track, and everything as it was without one', () => {
+  const grid = { cols: 5, rows: 4 };
+  for (const [width, height] of Object.values(SCREENS)) {
+    const at = layoutFor(width, height, grid, true);
+    const track = trackRoom(true, width, height);
+    expect(at.bubble.y).toBeGreaterThanOrEqual(track);
+    for (const cell of allCells(grid)) {
+      const { x, z } = cellMiddle(grid, cell);
+      expect(project(at, x - 0.5, 0, z - 0.5).y).toBeGreaterThanOrEqual(track);
+    }
+    expect(layoutFor(width, height, grid, false)).toEqual(layoutFor(width, height, grid));
+  }
 });

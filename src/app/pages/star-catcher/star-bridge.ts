@@ -4,6 +4,8 @@ import { StarPicture } from './star-picture';
 
 /** Where the falling star's top edge is, as a share of the board: high up, then above Nova. */
 const SKY_TOP = 0.08;
+/** With a timer the star starts below the time track. */
+const SKY_TOP_TIMED = 0.18;
 const SKY_LOW = 0.5;
 const HOVER = 0.35;
 
@@ -50,7 +52,8 @@ export class StarBridge {
   protected readonly starTop = computed(() => {
     const frame = this.frame();
     const fall = frame.hover ? HOVER : frame.fall;
-    return (SKY_TOP + (SKY_LOW - SKY_TOP) * fall) * 100;
+    const top = frame.timed ? SKY_TOP_TIMED : SKY_TOP;
+    return (top + (SKY_LOW - top) * fall) * 100;
   });
   protected readonly trail = computed(() => Math.max(0.12, this.frame().stardust));
   protected readonly pairSpots = computed(() => {

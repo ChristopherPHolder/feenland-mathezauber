@@ -61,6 +61,8 @@ export interface GardenFrame {
    * (it is in `shown` from then on), so the child can steer from it.
    */
   readonly poked: number | null;
+  /** The time track lies across the top: the scene leaves it free. */
+  readonly timed?: boolean;
   /** Moonlight: three clean cut-outs in a row, the stones glow gold. */
   readonly golden: boolean;
   /** The moon piece, the round's last turn: the moon hangs full over the garden. */

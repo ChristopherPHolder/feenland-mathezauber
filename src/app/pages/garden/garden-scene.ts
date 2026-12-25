@@ -334,7 +334,9 @@ export class GardenScene {
   private readonly size = signal<{ width: number; height: number }>(DEFAULT_SIZE);
   protected readonly w = computed(() => this.size().width);
   protected readonly h = computed(() => this.size().height);
-  private readonly pose = computed(() => poseFor(this.frame().focus, this.w(), this.h()));
+  private readonly pose = computed(() =>
+    poseFor(this.frame().focus, this.w(), this.h(), this.frame().timed),
+  );
   /** How many pixels wide a stone is at the middle of the view: the scene's ruler. */
   private readonly unit = computed(() => {
     const pose = this.pose();

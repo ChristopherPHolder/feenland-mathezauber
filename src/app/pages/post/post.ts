@@ -450,6 +450,7 @@ export class Post {
       names: letter.named,
       sky: this.timed() && this.skyTotal() > 0 && phase !== 'home' ? this.skyShare() : null,
       rain: round.rain && phase !== 'home',
+      timed: this.timed(),
       tailwind: this.tailwind(),
       express: this.express(),
       finished: round.complete,
