@@ -9,6 +9,7 @@ import { translations } from './app/core/messages/all';
 import { provideLevelBests, worlds } from './app/game-catalog';
 import { freshProfile, REGISTRY_KEY, writeRegistry } from './app/core/players/player-storage';
 import { Players } from './app/core/players/players';
+import { seeded } from './app/core/random';
 
 // The app downloads one language at a time; specs have them all, so `select` works at once.
 for (const locale of locales) addMessages(locale, translations[locale]);
@@ -28,6 +29,11 @@ beforeEach(() =>
   }),
 );
 afterEach(() => getTestBed().resetTestingModule());
+// Rounds are built with `Math.random`. Every spec starts with the same numbers, so it plays the same
+// round each time: a round that comes up once in a hundred runs stopped a deploy now and then.
+beforeEach(() => {
+  Math.random = seeded(1);
+});
 
 function playingPlayers() {
   if (!localStorage.getItem(REGISTRY_KEY)) {

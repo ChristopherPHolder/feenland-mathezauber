@@ -1,0 +1,179 @@
+/* What lies on the desk: the animals to choose from, the tray, or the names of what was tapped. */
+.who {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 168px));
+  justify-content: center;
+  gap: 10px;
+}
+.card-who {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  height: calc(100% - 4px);
+  padding: 5px 3px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 2px #58a9a6,
+    0 4px 0 #58a9a6;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(14px, 2.2vw, 19px);
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* The height counts: the pictures are as wide as they are high. */
+.card-who app-xray-picture {
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.card-who:active:not([aria-disabled='true']) {
+  translate: 0 3px;
+}
+.card-who:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+.card-who.gone {
+  background: #e9ebe6;
+  box-shadow: inset 0 0 0 2px #b9c2bd;
+  color: #5c6663;
+  cursor: default;
+}
+.card-who.gone app-xray-picture {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+.card-who.right {
+  background: #dff2da;
+  box-shadow: inset 0 0 0 4px #2f8f4c;
+}
+.waits .card-who {
+  cursor: default;
+}
+.tray,
+.notes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tray {
+  gap: 12px;
+}
+.tray li {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  aspect-ratio: 1.25;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 14px;
+  background: #e3efef;
+  box-shadow: inset 0 0 0 2px #8bb5b6;
+}
+.tray .full {
+  background: #dff2da;
+  box-shadow: inset 0 0 0 3px #2f8f4c;
+}
+.tray app-toy-picture {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+.empty {
+  color: #35686b;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+.notes {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px 8px;
+}
+.notes li {
+  padding: 4px 13px;
+  border-radius: var(--radius-pill);
+  background: #eceff0;
+  box-shadow: inset 0 0 0 2px #b6c2c4;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.notes .right {
+  background: #dff2da;
+  box-shadow: inset 0 0 0 2px #2f8f4c;
+}
+.how {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #e3f3f2;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+/* Beside the patient. */
+@media (orientation: landscape) {
+  .who {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 170px);
+    align-content: center;
+  }
+  .tray {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .tray li {
+    height: min(100%, 110px);
+  }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .who {
+    gap: 7px;
+  }
+  .notes {
+    gap: 4px 6px;
+  }
+  .notes li {
+    padding: 2px 9px;
+    font-size: 14px;
+  }
+  .how {
+    padding: 0 8px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+}
+/* A phone on its side has little height: the name stands beside the picture. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .who {
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .card-who {
+    grid-template: minmax(0, 1fr) / minmax(30px, 1fr) auto;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 6px 4px 4px;
+    font-size: 13px;
+  }
+  .card-who app-xray-picture {
+    align-self: stretch;
+  }
+  .tray li {
+    height: min(100%, 76px);
+  }
+}

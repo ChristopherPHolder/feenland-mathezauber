@@ -704,6 +704,23 @@ import { Component, input } from '@angular/core';
         <path d="M3 54q8-9 15-3 7-7 14 0 7-7 14 0 8-6 15 3v8H3z" fill="#2a6153" />
       </svg>
     }
+    @case ('xray-clinic') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path
+          d="M6 40q0-14 14-14h16l6-14 14 4 4 8-10 6-2 12v14h-8V44H20v12h-8V46z"
+          fill="#c98a4b"
+        />
+        <circle cx="29" cy="33" r="19" fill="#0f2c57" />
+        <path
+          d="M14 30h30M20 31q-3 5 0 10M27 31q-3 6 0 12M34 31q-3 5 0 10"
+          fill="none"
+          stroke="#eef9ff"
+          stroke-width="4"
+        />
+        <path d="M43 46l13 13" fill="none" stroke="#2f8f8c" stroke-width="7" />
+        <circle cx="29" cy="33" r="19" fill="none" stroke="#ffd23e" stroke-width="4" />
+      </svg>
+    }
     @case ('popup-book') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M6 8h52v32H6z" fill="#8e2f4b" />
