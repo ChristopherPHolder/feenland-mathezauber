@@ -43,8 +43,8 @@ Mountain Gondola, the Gem Mine, the Fairy Market, the Treasure Castle, the Magic
 Hundred Garden, the Riddle Express, the Wishing Fair, the Penguin Ferry, the Lantern Lake, the
 Fairy Picnic, the Dragon Post, the Beaver Bridge, the Dragon Meadows, the Pattern Weaver, the
 Suitcase, the Story Theatre, the Glass Workshop, the Star Catcher, the Mushroom Drums, the Magic
-Walls, the Hungry Crocodile, the Flying Carpets, the Deep Dive, Turtle Land, Caterpillar Jam and
-Washing Day work like this. The castle, the duels, the fireworks and the meadow came before it and lay their worlds
+Walls, the Hungry Crocodile, the Flying Carpets, the Deep Dive, Turtle Land, Caterpillar Jam,
+Washing Day and Who Is Still Awake? work like this. The castle, the duels, the fireworks and the meadow came before it and lay their worlds
 out themselves.
 
 ## What makes a world look good

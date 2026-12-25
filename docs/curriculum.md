@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 507 selectable levels across thirty-six games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 521 selectable levels across thirty-seven games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -54,6 +54,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Turtle Land          | one land of 3–12 tiles, then 1–6 sums; from level 12 in turns with a neighbour  | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate) |
 | Caterpillar Jam      | 3–4 leaves, each solved in 1–13 moves                                           | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                       |
 | Washing Day          | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang             | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                   |
+| Who Is Still Awake?  | 2–3 searches, each 4–7 questions and up to 19 lights to put out                 | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                   |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -639,6 +640,26 @@ A sorting game after tile games like Rummikub (issue #815), with a story, pictur
 - **The lamp thinks along.** It first shows one sock that is needed on another line, or one from the basket that is easy to place, and asked again before the next move all who belong on one line. After the second time the wash counts for the stars only when the child starts it again.
 
 The optional cloud brings rain when time is up. Only the bonus goes with it, and the socks hang as they hung.
+
+### Who Is Still Awake?: 14 levels (`pages/awake/awake-stages.ts`)
+
+| Topic             | Levels, easiest first                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Look closely      | 6–8 windows, animals and hats · 8–12, glasses and what somebody holds · 12, pyjamas too, up to five features at once |
+| Ask cleverly      | 12–15 windows · 16 · 16–20, no question to spare                                                                     |
+| House numbers     | even, bigger than, table of five, up to 20 · tens and ones up to 50 · tables of 3, 4, 5 and 10 up to 40              |
+| Bigger or smaller | 10 and 20 windows in order · 20 and 50 · 50 and 100, the child sets the number itself                                |
+| The race          | against a sleepy, then a careful magpie · against a careful, then a clever one (needs all three stars)               |
+
+A questioning game after games like Guess Who (issue #818), with a story, pictures and houses of our own and for one child alone. It trains two things no other game here has: to work out what a yes or a no says about everybody else, and to choose the question that helps most whatever the answer. With house numbers the same thinking meets even and odd, tens and ones and the times tables, and in a street of numbers it becomes the search by halves: seven questions find one of a hundred.
+
+- **Everybody can be found.** `openSearch` takes only houses in which the questions tell everybody apart, and no card lies there that tells nobody apart.
+- **The goal is what a clever head needs with bad luck.** `cleverNeeds` always halves as well as possible; the first levels allow one or two questions more. Within the goal a search counts for the stars, and two lights tried too early are forgiven.
+- **The child puts the lights out itself.** The game never does it by itself, because that is the thinking. A light that has to stay on stays on, and the child looks at the answer again.
+- **The lamp counts, it does not choose.** It shows on every card how many windows say yes and how many no; while an answer is open it says in words whom it sends to sleep.
+- **The race is fair.** A simulated child that asks one of the better third of the questions beats the sleepy magpie more than three times in four and the clever one about as often as not or better (`awake-game.spec.ts`). Losing the race costs its bonus only.
+
+The optional sunrise only takes its bonus with it.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

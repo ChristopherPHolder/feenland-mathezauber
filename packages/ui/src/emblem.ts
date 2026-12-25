@@ -572,6 +572,17 @@ import { Component, input } from '@angular/core';
         <path d="M15 31q3-3 6 0-1 3-6 9 4 1 7 0M43 29l4-2v11" fill="none" />
       </svg>
     }
+    @case ('who-is-awake') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M46 4a10 10 0 1 0 14 13A12 12 0 0 1 46 4z" fill="#ffd95e" />
+        <path d="M11 27h34l-3 33H14z" fill="#8a7bd8" />
+        <path d="M5 29 26 8l25 21z" fill="#4b3f9e" />
+        <path d="M18 33h8v9h-8zM31 47h8v13h-8z" fill="#3a3275" />
+        <path d="M31 33h8v9h-8z" fill="#ffd95e" />
+        <path d="M18 48h7v7h-7z" fill="#3a3275" />
+        <path d="M35 33v9M31 37h8" fill="none" />
+      </svg>
+    }
     @case ('flying-carpets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M8 52q4-9 13-6 5-8 14-3 9-6 14 3 9 0 8 8H10z" fill="#fff" />

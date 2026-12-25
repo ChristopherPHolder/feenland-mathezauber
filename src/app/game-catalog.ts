@@ -65,6 +65,8 @@ import { jamLevels } from './pages/jam/jam-levels';
 import { JamScores } from './pages/jam/jam-scores';
 import { washLevels } from './pages/wash/wash-levels';
 import { WashScores } from './pages/wash/wash-scores';
+import { awakeLevels } from './pages/awake/awake-levels';
+import { AwakeScores } from './pages/awake/awake-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -144,6 +146,13 @@ export const worlds: readonly World[] = [
         description: 'washChapterHelp',
         emblem: '🧦',
         levels: washLevels,
+      },
+      {
+        id: 'who-is-awake',
+        title: 'awakeChapter',
+        description: 'awakeChapterHelp',
+        emblem: '🦇',
+        levels: awakeLevels,
       },
     ],
   },
@@ -446,6 +455,7 @@ export function provideLevelBests(): Provider {
       inject(TurtleScores).best,
       inject(JamScores).best,
       inject(WashScores).best,
+      inject(AwakeScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

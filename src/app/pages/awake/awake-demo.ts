@@ -1,0 +1,423 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { FilmCaption, FilmControls } from '@feenland/ui';
+import { LocaleService } from '../../core/locale';
+import { MotionPreference } from '../../core/motion';
+import { demoFilm } from '../../shared/demo-film';
+import { AwakeAsk } from './awake-art';
+import type { AwakeFrame } from './awake-frame';
+import { ask, lastReply, type Play, putOut, sleepersOf, startOf } from './awake-game';
+import { type Question, questionId, type Resident } from './awake-house';
+import { layoutFor, project, windowAt } from './awake-layout';
+import { awakeText, type AwakeMessageKey } from './awake-messages';
+import { AwakeScene } from './awake-scene';
+import type { AwakeStage, Search } from './awake-stages';
+
+/** The films: put out the lights, ask for half of them, look at the numbers, cut the house in two. */
+export type DemoKind = 'look' | 'half' | 'number' | 'dial';
+export function demoOf({ stage, searches }: Pick<AwakeStage, 'stage' | 'searches'>): DemoKind {
+  if (searches.some(({ dial }) => dial)) return 'dial';
+  if (searches[0]!.numbers !== 'none') return 'number';
+  return stage < 4 ? 'look' : 'half';
+}
+
+/** One picture of a film. */
+export interface DemoStep {
+  readonly caption: AwakeMessageKey;
+  readonly ms: number;
+  readonly play: Play;
+  /** The number on the dial. */
+  readonly cut?: number;
+  /** The finger is on a card, on a window, or on the button of the dial. */
+  readonly finger?: { readonly card: Question } | { readonly window: number } | 'dial' | 'go';
+}
+
+const PLAIN = {
+  animal: 'bear',
+  hat: 'none',
+  glasses: false,
+  pyjamas: 'stripes',
+  thing: 'teddy',
+} as const;
+const living = (list: readonly Partial<Resident>[]): readonly Resident[] =>
+  list.map((one, id) => ({ ...PLAIN, n: id + 1, ...one, id }));
+const CROWN: Question = { kind: 'hat', is: 'crown' };
+const CAP: Question = { kind: 'hat', is: 'cap' };
+const GLASSES: Question = { kind: 'glasses' };
+const BOOK: Question = { kind: 'thing', is: 'book' };
+const MUG: Question = { kind: 'thing', is: 'mug' };
+const EVEN: Question = { kind: 'even' };
+const OVER: Question = { kind: 'over', n: 10 };
+
+const house = (
+  cols: number,
+  awake: number,
+  residents: readonly Resident[],
+  rules: Partial<Search>,
+): Search => ({
+  floors: 2,
+  cols,
+  features: [],
+  numbers: 'none',
+  residents,
+  awake,
+  questions: [],
+  dial: false,
+  to: residents.length,
+  goal: 4,
+  magpie: null,
+  magpieSeeks: 0,
+  ...rules,
+});
+/** The small houses of the films. Each film plays the game itself on one of them. */
+const HOUSES: Readonly<Record<DemoKind, Search>> = {
+  look: house(
+    3,
+    2,
+    living([
+      { animal: 'fox', hat: 'cap', glasses: true },
+      { hat: 'crown', glasses: true },
+      { animal: 'bunny', hat: 'crown' },
+      { animal: 'frog' },
+      { animal: 'cat', glasses: true },
+      { animal: 'fox', hat: 'crown', glasses: true },
+    ]),
+    { questions: [CROWN, GLASSES, CAP] },
+  ),
+  half: house(
+    4,
+    5,
+    living([
+      { animal: 'cat', glasses: true, thing: 'mug' },
+      { hat: 'cap' },
+      { animal: 'fox', glasses: true, thing: 'mug' },
+      { animal: 'frog', hat: 'crown' },
+      { animal: 'bunny' },
+      { animal: 'bear', glasses: true, hat: 'crown' },
+      { animal: 'fox', thing: 'book' },
+      { animal: 'frog', glasses: true },
+    ]),
+    { questions: [BOOK, GLASSES, MUG] },
+  ),
+  number: house(4, 2, living([3, 8, 12, 5, 14, 9, 6, 11].map((n) => ({ n, animal: 'bunny' }))), {
+    numbers: 'mixed',
+    to: 14,
+    questions: [EVEN, OVER],
+  }),
+  dial: house(5, 2, living(Array.from({ length: 10 }, () => ({ animal: 'cat' }))), {
+    numbers: 'inOrder',
+    dial: true,
+  }),
+};
+
+export function demoSteps(kind: DemoKind): readonly DemoStep[] {
+  const steps: DemoStep[] = [];
+  let play = startOf(HOUSES[kind]);
+  const show = (caption: AwakeMessageKey, ms: number, more: Partial<DemoStep> = {}) =>
+    steps.push({ caption, ms, play, ...more });
+  const asks = (question: Question) => {
+    play = ask(play, question);
+  };
+  /** One light after the other, the finger always on the next. */
+  const sleep = (caption: AwakeMessageKey) => {
+    for (const id of sleepersOf(play)) {
+      show(caption, 520, { finger: { window: id } });
+      play = putOut(play, id);
+    }
+    show(caption, 700);
+  };
+  switch (kind) {
+    case 'look':
+      show('capAwake', 1900);
+      show('capAsk', 1500, { finger: { card: CROWN } });
+      asks(CROWN);
+      show('capCrownYes', 1700);
+      sleep('capCrownOut');
+      show('capAsk', 1200, { finger: { card: GLASSES } });
+      asks(GLASSES);
+      show('capGlassesNo', 1700);
+      sleep('capGlassesOut');
+      show('capFound', 2600);
+      break;
+    case 'half':
+      show('capOne', 2600, { finger: { card: BOOK } });
+      show('capHalf', 2600, { finger: { card: GLASSES } });
+      asks(GLASSES);
+      show('capHalf', 900);
+      sleep('capGone');
+      show('capGone', 2000);
+      break;
+    case 'number':
+      show('capEven', 2000, { finger: { card: EVEN } });
+      asks(EVEN);
+      show('capOddOut', 1700);
+      sleep('capOddOut');
+      show('capGone', 2200);
+      break;
+    case 'dial':
+      show('capMiddle', 1300, { cut: 1, finger: 'dial' });
+      show('capMiddle', 500, { cut: 3, finger: 'dial' });
+      show('capMiddle', 1500, { cut: 5, finger: 'dial' });
+      show('capMiddle', 700, { cut: 5, finger: 'go' });
+      asks({ kind: 'over', n: 5 });
+      show('capOver', 1900, { cut: 5 });
+      show('capSide', 1300, { cut: 5, finger: { window: 7 } });
+      play = putOut(play, 7);
+      show('capGone', 2400, { cut: 5 });
+      break;
+  }
+  return steps;
+}
+
+/** The film's own units: everything is laid out for this size and scaled to the box it gets. */
+export const STAGE = { width: 400, height: 300 } as const;
+/** The house takes the upper part; the questions lie below, over the lower end of its lawn. */
+export const HOUSE_HIGH = 228;
+export const SCENE_HIGH = 258;
+const CARD_GAP = 76;
+
+export function demoFrame({ play, cut }: DemoStep): AwakeFrame {
+  const { search, lit, open } = play;
+  const found = lit.length === 1 ? search.awake : null;
+  return {
+    game: 3,
+    floors: search.floors,
+    cols: search.cols,
+    fixed: true,
+    residents: search.residents,
+    plates: search.numbers !== 'none',
+    lit,
+    origin: null,
+    cut: cut ?? null,
+    asks: play.asked.length,
+    slips: 0,
+    slip: null,
+    taps: open,
+    found,
+    dawn: null,
+    magpie: null,
+    story: 1,
+    mood: found === null ? 'play' : 'found',
+  };
+}
+
+const SUMMARY: Readonly<Record<DemoKind, AwakeMessageKey>> = {
+  look: 'summaryLook',
+  half: 'summaryHalf',
+  number: 'summaryNumber',
+  dial: 'summaryDial',
+};
+
+/**
+ * A tiny "how to play" film on the game's own flat scene, so a child sees the move instead of
+ * reading about it. It plays once by itself and waits on the last picture; the round button pauses
+ * it or plays it again, and it holds while it is scrolled out of view. Under calm motion it does
+ * not play: the button shows the next still picture.
+ */
+@Component({
+  selector: 'app-awake-demo',
+  imports: [AwakeAsk, AwakeScene, FilmCaption, FilmControls],
+  template: `
+    <div #film class="film" aria-hidden="true" [attr.data-kind]="kind()" [attr.data-step]="shown()">
+      <div class="stage" [style.--k]="scale()">
+        <app-awake-scene [frame]="frame()" [width]="stage.width" [height]="sceneHigh" />
+        @if (reply(); as reply) {
+          <span class="reply" [class.yes]="reply.yes">{{ t(reply.yes ? 'yes' : 'no') }}</span>
+        }
+        <div class="desk">
+          @if (step().cut; as cut) {
+            <span class="number">&gt;&#8202;{{ cut }}<i>?</i></span>
+            <span class="track"><i [style.left.%]="(cut - 1) * 12.5"></i></span>
+            <span class="go">{{ t('askIt') }}</span>
+          } @else {
+            @for (card of cards(); track card.id) {
+              <span class="card" [class.now]="card.now" [style.left.px]="card.x">
+                <app-awake-ask [question]="card.question" />
+              </span>
+            }
+          }
+        </div>
+        <svg class="finger" viewBox="0 0 28 37" [style.translate]="finger()">
+          <path
+            d="M10 18V4a3.5 3.5 0 0 1 7 0v10l7 1.6a4 4 0 0 1 2.8 4.5L25.4 30a7 7 0 0 1-7 5.8H12a7 7 0 0 1-5.6-3L1 26a3 3 0 0 1 4.6-3.9L10 26z"
+          />
+        </svg>
+      </div>
+    </div>
+    <div class="controls">
+      <ui-film-caption
+        class="caption"
+        aria-hidden="true"
+        [all]="captions()"
+        [text]="t(step().caption)"
+      />
+      <ui-film-controls
+        [count]="shot(steps().length - 1)"
+        [current]="shot(shown())"
+        [playing]="playing()"
+        [playLabel]="t(calm() ? 'demoNext' : 'demoReplay')"
+        [pauseLabel]="t('demoPause')"
+        (toggle)="toggle()"
+      />
+    </div>
+    <p class="sr-only">{{ t(summary()) }}</p>
+  `,
+  styleUrl: './awake-demo.css',
+})
+export class AwakeDemo {
+  private readonly i = inject(LocaleService);
+  private readonly motion = inject(MotionPreference);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly kind = input.required<DemoKind>();
+
+  protected readonly stage = STAGE;
+  protected readonly sceneHigh = SCENE_HIGH;
+  protected readonly steps = computed(() => demoSteps(this.kind()));
+  protected readonly summary = computed(() => SUMMARY[this.kind()]);
+  protected readonly captions = computed(() => [
+    ...new Set(this.steps().map(({ caption }) => this.t(caption))),
+  ]);
+
+  /** The device asks for less motion (the Settings switch is `MotionPreference`). */
+  private readonly reduced = signal(false);
+  protected readonly calm = computed(() => this.motion.calm() || this.reduced());
+  private readonly player = demoFilm(() => this.steps().map((step) => step.ms), {
+    autoplay: false,
+  });
+  /** Under calm motion the film is a row of stills: this is the one on screen. */
+  private readonly still = signal(0);
+  protected readonly playing = computed(() => !this.calm() && this.player.playing());
+  protected readonly shown = computed(() =>
+    Math.min(this.calm() ? this.still() : this.player.step(), this.steps().length - 1),
+  );
+  protected readonly step = computed(() => this.steps()[this.shown()]!);
+  protected readonly frame = computed(() => demoFrame(this.step()));
+
+  /** The film's box in the page, as a share of the size it is drawn for. */
+  protected readonly scale = signal(1);
+  private readonly film = viewChild.required<ElementRef<HTMLElement>>('film');
+
+  protected readonly cards = computed(() => {
+    const { play } = this.step();
+    const now = play.open ? questionId(lastReply(play)!.question) : null;
+    const { questions } = play.search;
+    return questions.map((question, n) => ({
+      question,
+      id: questionId(question),
+      now: questionId(question) === now,
+      x: STAGE.width / 2 + (n - (questions.length - 1) / 2) * CARD_GAP,
+    }));
+  });
+  protected readonly reply = computed(() => {
+    const { play } = this.step();
+    return play.open ? lastReply(play) : null;
+  });
+  protected readonly finger = computed(() => {
+    const { finger, play, cut } = this.step();
+    const place = (x: number, y: number) => `${x - 8}px ${y}px`;
+    if (!finger) return place(372, STAGE.height + 30);
+    if (finger === 'go') return place(338, HOUSE_HIGH + 40);
+    if (finger === 'dial') return place(126 + ((cut ?? 1) - 1) * 18, HOUSE_HIGH + 42);
+    if ('card' in finger) {
+      const card = this.cards().find(({ id }) => id === questionId(finger.card));
+      return place(card!.x + 6, HOUSE_HIGH + 34);
+    }
+    const at = layoutFor(STAGE.width, SCENE_HIGH, demoFrame(this.step()));
+    const { x, y } = windowAt(at, play.search.residents[finger.window]!.id);
+    const point = project(at, x + 0.1, y - 0.05);
+    return place(point.x, point.y);
+  });
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    // Another kind of level: its film starts from the first picture.
+    let seen: DemoKind | null = null;
+    effect(() => {
+      const kind = this.kind();
+      if (seen !== null && seen !== kind) {
+        this.still.set(0);
+        untracked(() => {
+          if (!this.calm()) this.player.replayFrom(0);
+        });
+      }
+      seen = kind;
+    });
+    // Calm motion switched on while the film runs: it stops where it is, as a still.
+    effect(() => {
+      if (!this.calm()) return;
+      untracked(() => {
+        this.still.set(this.player.step());
+        if (this.player.playing()) this.player.toggle();
+      });
+    });
+    afterNextRender(() => {
+      const element = this.film().nativeElement;
+      const view = element.ownerDocument.defaultView;
+      const query = view?.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reduced.set(!!query?.matches);
+      const onMotion = () => this.reduced.set(!!query?.matches);
+      query?.addEventListener?.('change', onMotion);
+
+      const measure = (width: number) => {
+        if (width > 0) this.scale.set(width / STAGE.width);
+      };
+      measure(element.getBoundingClientRect().width);
+      const sizes =
+        typeof ResizeObserver === 'undefined'
+          ? undefined
+          : new ResizeObserver(([entry]) => measure(entry?.contentRect.width ?? 0));
+      sizes?.observe(element);
+
+      // Scrolled out of view the film holds, and plays on when it is back.
+      let held = false;
+      const views =
+        typeof IntersectionObserver === 'undefined'
+          ? undefined
+          : new IntersectionObserver(([entry]) => {
+              const visible = entry?.isIntersecting ?? true;
+              if (!visible && this.player.playing()) {
+                held = true;
+                this.player.toggle();
+              } else if (visible && held) {
+                held = false;
+                if (!this.calm()) this.player.play();
+              }
+            });
+      views?.observe(this.host.nativeElement);
+
+      if (!this.calm()) this.player.play();
+      destroyRef.onDestroy(() => {
+        query?.removeEventListener?.('change', onMotion);
+        sizes?.disconnect();
+        views?.disconnect();
+      });
+    });
+  }
+
+  /** What happens under one caption is one dot, however many lights go out. */
+  protected shot(step: number) {
+    const steps = this.steps();
+    return steps.filter(({ caption }, n) => n && n <= step && caption !== steps[n - 1]!.caption)
+      .length;
+  }
+  protected t(key: AwakeMessageKey) {
+    return awakeText(this.i.locale(), key);
+  }
+
+  /** Pauses or plays the film; under calm motion, shows the next still (and starts over). */
+  protected toggle() {
+    if (this.calm()) this.still.update((step) => (step + 1) % this.steps().length);
+    else this.player.toggle();
+  }
+}
