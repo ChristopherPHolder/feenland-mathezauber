@@ -2,6 +2,7 @@ import { Component, computed, inject, input, Signal } from '@angular/core';
 import { FilmCaption } from '@feenland/ui';
 import { LocaleService } from '../../core/locale';
 import { demoFilm } from '../../shared/demo-film';
+import { LIQUIDS } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
 import type { PotionOp } from './potion-puzzles';
 
@@ -30,15 +31,16 @@ const CAPTIONS: Record<DemoStep, PotionMessageKey> = {
   template: `
     <div class="film" [attr.data-step]="step()" [style.--n]="shownOps().length" aria-hidden="true">
       <div class="bottles">
-        <span class="bottle first" style="--liquid: #e0457b"
-          ><span class="neck"></span><span class="body">3</span></span
-        >
-        <span class="bottle second" style="--liquid: #3d8fe0"
-          ><span class="neck"></span><span class="body">4</span></span
-        >
-        <span class="bottle made" style="--liquid: #3fa65a"
-          ><span class="neck"></span><span class="body">7</span></span
-        >
+        @for (one of flasks; track one.kind) {
+          <svg class="bottle {{ one.kind }}" viewBox="-30 -46 60 80">
+            <path class="ring" d="M-7-34h14v14q20 8 20 26a27 27 0 0 1-54 0q0-18 20-26z" />
+            <path class="glass" d="M-7-34h14v14q20 8 20 26a27 27 0 0 1-54 0q0-18 20-26z" />
+            <path [attr.fill]="one.color" d="M-24 4h48a24 22 0 0 1-48 0z" />
+            <rect class="cork" x="-8" y="-42" width="16" height="9" rx="3" />
+            <rect class="tag" x="-19" y="-14" width="38" height="26" rx="8" />
+            <text y="6">{{ one.n }}</text>
+          </svg>
+        }
       </div>
       <div class="spells">
         @for (op of shownOps(); track op) {
@@ -99,6 +101,12 @@ export class PotionDemo {
   /** The level's spells, so the demo shows the same buttons the child will see. */
   readonly ops = input<readonly PotionOp[]>(['+', '−']);
 
+  /** The same flasks as on the shelf. */
+  protected readonly flasks = [
+    { kind: 'first', n: 3, color: LIQUIDS[0] },
+    { kind: 'second', n: 4, color: LIQUIDS[1] },
+    { kind: 'made', n: 7, color: LIQUIDS[2] },
+  ] as const;
   private readonly film = demoFilm(() => STEP_MS);
   protected readonly step = this.film.step as Signal<DemoStep>;
   protected readonly playing = this.film.playing;

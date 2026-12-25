@@ -12,36 +12,27 @@
   white-space: nowrap;
   transform: translateX(-50%);
 }
-/* The time track lies across the top of the board: the badge and the flat picture go below it. */
+/* The time track lies across the top of the board: the badge goes below it. */
 .timed .big-badge {
   top: 56px;
 }
-.timed app-potion-shelf {
+app-potion-shelf {
   box-sizing: border-box;
-  padding-top: 44px;
 }
 @media (max-width: 540px), (max-height: 520px) {
   .timed .big-badge {
     top: 44px;
   }
-  .timed app-potion-shelf {
-    padding-top: 34px;
-  }
 }
-/* Olli whispers the trick in a speech bubble over the cauldron, so nothing below moves. */
+/* What to brew, and below it what to tap next, or Olli's trick after two fizzles. The room for the
+   trick is always there, so nothing moves when it comes. */
+.task {
+  min-block-size: 4.2em;
+}
 .hint {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  left: 10px;
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 10px 14px;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--paper);
-  box-shadow: var(--shadow-float);
-  font-size: 15px;
-  line-height: 1.4;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
 }
 
 /* The mix line: [first bottle] [spell] [second bottle] = [result], and the cauldron's number. */
@@ -128,12 +119,17 @@
 }
 
 /* "Tap one of these": a gold halo, and a little hop while motion is welcome. */
-[data-guide='bottle'] .bottle:not([disabled]) .bottle-body,
-[data-guide='second'] .bottle:not([disabled], .picked) .bottle-body {
-  border-color: var(--gold-deep);
-  box-shadow:
-    0 0 0 4px var(--sun),
-    0 5px 0 #4b2c7833;
+[data-guide='bottle'] .bottle::after,
+[data-guide='second'] .bottle:not([disabled], .picked)::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  width: 22px;
+  height: 20px;
+  margin-left: -11px;
+  background: var(--sun);
+  clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 50% 100%, 0 45%, 30% 45%);
 }
 [data-guide='spell'] .spell {
   box-shadow:
@@ -145,23 +141,23 @@
   background: var(--warm-ground);
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-guide='bottle'] .bottle:not([disabled]),
-  [data-guide='second'] .bottle:not([disabled], .picked),
+  [data-guide='bottle'] .bottle::after,
+  [data-guide='second'] .bottle:not([disabled], .picked)::after,
   [data-guide='spell'] .spell {
     animation: tap-me 1.6s ease-in-out infinite;
   }
   .slot.next {
     animation: slot-pulse 1.6s ease-in-out infinite;
   }
-  .bottle:nth-child(3),
+  .bottle:nth-child(3)::after,
   .spell:nth-child(3) {
     animation-delay: 0.12s;
   }
-  .bottle:nth-child(4),
+  .bottle:nth-child(4)::after,
   .spell:nth-child(4) {
     animation-delay: 0.24s;
   }
-  .bottle:nth-child(5),
+  .bottle:nth-child(5)::after,
   .spell:nth-child(5) {
     animation-delay: 0.36s;
   }
@@ -187,7 +183,7 @@
     transform: scale(1.08);
   }
 }
-:host-context(.calm-motion) [data-guide] .bottle,
+:host-context(.calm-motion) [data-guide] .bottle::after,
 :host-context(.calm-motion) [data-guide] .spell,
 :host-context(.calm-motion) .slot.next {
   animation: none;
@@ -199,16 +195,18 @@
   --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
   min-height: calc(100dvh - var(--safe-y));
 }
-/* What to brew, and what to tap next. */
 .task-line {
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
   margin: 0;
-  /* The step is gone while a potion pours; nothing below may move. */
-  min-block-size: 1.4em;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.4;
+}
+.task-line strong {
+  inline-size: 100%;
+  font-size: 1.25em;
+  line-height: 1.25;
 }
 @media (max-width: 860px) {
   :host:has(.game.playing) {
@@ -240,9 +238,23 @@
     padding: 12px;
   }
   .task-line {
-    min-block-size: 2.6em;
     font-size: 16px;
     line-height: 1.3;
+  }
+  /* The owl in the scene looks over: who whispers is clear without words. */
+  .hint {
+    font-size: 15px;
+  }
+  .hint strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .task {
+    min-block-size: 5.1em;
   }
   .slot {
     min-width: 40px;
@@ -265,16 +277,34 @@
     padding-inline: 10px;
   }
 }
-/* A small phone: one line with what to brew, the halos show the next step. */
+/* A small phone: everything a little lower, so Undo is there without scrolling. */
 @media (max-width: 520px) and (max-height: 700px) {
-  .task-line {
-    min-block-size: 1.3em;
+  .playing .controls {
+    gap: 6px;
+    padding: 8px 10px;
   }
-  .task-line span {
-    display: none;
+  .task {
+    min-block-size: 4.4em;
   }
-  .playing .board {
-    min-height: 130px;
+  .task-line strong {
+    font-size: 1.1em;
+  }
+  .hint {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .spell {
+    min-height: 46px;
+  }
+  .mix-line {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  .slot {
+    height: 36px;
+  }
+  .potion-actions .button {
+    min-height: 44px;
   }
 }
 /* A phone keeps the six cauldrons, the coins and the ? button on one row. */
@@ -344,24 +374,10 @@
     padding: 8px 12px;
     overflow-y: auto;
   }
-  .task-line {
-    min-block-size: 1.3em;
+  .task-line,
+  .hint {
     font-size: 15px;
     line-height: 1.3;
-  }
-  /* One line: the halos show the next step. */
-  .task-line span {
-    display: none;
-  }
-  .bottles {
-    min-height: 0;
-  }
-  .bottle-neck {
-    height: 10px;
-  }
-  .bottle-body {
-    min-height: 50px;
-    font-size: 22px;
   }
   .spell {
     min-height: 44px;
@@ -404,4 +420,21 @@
   .playing .controls {
     justify-content: space-between;
   }
+}
+/* The smallest windows: one line with what to brew, the arrows and halos show the next step. */
+@media (orientation: landscape) and (max-height: 350px),
+  (max-width: 520px) and (max-height: 520px) {
+  .playing .controls {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  .task {
+    min-block-size: 0;
+  }
+  .task-line span {
+    display: none;
+  }
+}
+.controls > * {
+  flex-shrink: 0;
 }

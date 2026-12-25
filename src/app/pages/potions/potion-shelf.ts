@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { liquid, PotionFrame, shelfSpot } from './potion-frame';
+import { liquid, PotionFrame } from './potion-frame';
+import { flatX } from './potion-view';
 
 /** Foam on the brew: x, y, size, and the share of the heat it starts at. */
 const HEAD = [
@@ -105,6 +106,7 @@ const SPILL = [
       <g
         class="bottle"
         [class.picked]="bottle.id === frame().picked"
+        [class.blocked]="frame().blocked.includes(bottle.id)"
         [attr.transform]="
           'translate(' + bottle.x + ' ' + (bottle.id === frame().picked ? 200 : 214) + ')'
         "
@@ -145,7 +147,7 @@ export class PotionShelf {
     const bottles = this.frame().bottles;
     return bottles.map((bottle, index) => ({
       ...bottle,
-      x: 30 + 300 * shelfSpot(index, bottles.length),
+      x: flatX(index, bottles.length),
       color: liquid(bottle.id),
     }));
   });

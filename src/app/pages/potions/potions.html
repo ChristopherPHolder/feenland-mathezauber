@@ -177,7 +177,7 @@
         >
       }
     </ui-play-bar>
-    <div class="play-area stage-area">
+    <div class="play-area stage-area" [attr.data-guide]="halo()">
       <section
         class="board stage-box"
         [class.brewed]="round().phase === 'brewed'"
@@ -186,8 +186,31 @@
         [attr.aria-label]="t('boardLabel')"
       >
         <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
-          <app-potion-shelf [frame]="frame()" />
+          <app-potion-shelf [frame]="frame()" [style.padding-top.px]="inset()" />
         </app-three-stage>
+        @if (round().phase !== 'brewed') {
+          <fieldset class="bottles" [attr.aria-busy]="round().phase !== 'ready'">
+            <legend class="sr-only">{{ t('bottlesLabel') }}</legend>
+            @for (one of shelf(); track one.bottle.id) {
+              <button
+                type="button"
+                class="bottle"
+                [class.picked]="one.bottle.id === round().picked"
+                [style.left.px]="one.x"
+                [style.top.px]="one.y"
+                [style.width.px]="one.w"
+                [style.height.px]="one.h"
+                [attr.aria-pressed]="one.bottle.id === round().picked"
+                [attr.aria-label]="t('bottleLabel', { n: one.bottle.value })"
+                [disabled]="!!blockedText(one.bottle)"
+                [title]="blockedText(one.bottle)"
+                (click)="tapBottle(one.bottle.id)"
+              >
+                <span class="sr-only">{{ one.bottle.value }}</span>
+              </button>
+            }
+          </fieldset>
+        }
         @if (frame().time !== null && (round().phase !== 'brewed' || inTime())) {
           <ui-time-track
             figure="bubble"
@@ -210,11 +233,6 @@
         } @else if (encore() && round().phase === 'ready') {
           <p class="big-badge encore-badge" aria-hidden="true">{{ t('encoreBadge') }}</p>
         }
-        @if (showHint() && round().phase === 'ready') {
-          <p class="hint">
-            <strong>{{ t('hintLead') }}</strong> {{ t(stage().trick) }}
-          </p>
-        }
         @if (reward(); as reward) {
           <app-potion-reward
             [kind]="reward.kind"
@@ -225,7 +243,7 @@
           />
         }
       </section>
-      <div class="controls stage-card" [attr.data-guide]="halo()">
+      <div class="controls stage-card">
         <p class="sr-only">
           {{
             (big()
@@ -237,33 +255,25 @@
               t('goal', { target: potion().target })
           }}
         </p>
-        <!-- The status below says the same to a screen reader. -->
-        <p class="task-line" aria-hidden="true">
-          <strong>{{ t('goal', { target: potion().target }) }}</strong>
-          @if (round().phase === 'ready') {
-            <span>{{ stepText() }}</span>
+        <div class="task">
+          <!-- The status below says the same to a screen reader. -->
+          <p class="task-line" aria-hidden="true">
+            <strong>{{ t('goal', { target: potion().target }) }}</strong>
+            @if (round().phase === 'ready' && !showHint()) {
+              <span>{{ stepText() }}</span>
+            }
+          </p>
+          @if (showHint() && round().phase === 'ready') {
+            <p class="hint">
+              <strong>{{ t('hintLead') }}</strong> {{ t(stage().trick) }}
+            </p>
           }
-        </p>
-        <fieldset class="bottles" [attr.aria-busy]="round().phase !== 'ready'">
-          <legend class="sr-only">{{ t('bottlesLabel') }}</legend>
-          @for (bottle of round().bottles; track bottle.id) {
-            <button
-              type="button"
-              class="bottle"
-              [class.picked]="bottle.id === round().picked"
-              [style.--liquid]="color(bottle)"
-              [attr.aria-pressed]="bottle.id === round().picked"
-              [attr.aria-label]="t('bottleLabel', { n: bottle.value })"
-              [disabled]="!!blockedText(bottle)"
-              [title]="blockedText(bottle)"
-              (click)="tapBottle(bottle.id)"
-            >
-              <span class="bottle-neck" aria-hidden="true"></span>
-              <span class="bottle-body" aria-hidden="true">{{ bottle.value }}</span>
-            </button>
-          }
-        </fieldset>
-        <fieldset class="spells" [disabled]="!first() || round().phase !== 'ready'">
+        </div>
+        <fieldset
+          class="spells"
+          [style.--n]="potion().ops.length"
+          [disabled]="!first() || round().phase !== 'ready'"
+        >
           <legend class="sr-only">{{ t('spellsLabel') }}</legend>
           @for (op of potion().ops; track op) {
             <button

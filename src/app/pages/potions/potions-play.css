@@ -97,7 +97,6 @@
 .scene {
   position: absolute;
   inset: 0;
-  padding: 3%;
 }
 .controls {
   display: flex;
@@ -109,81 +108,38 @@
   box-shadow: var(--shadow-panel);
 }
 
-/* Bottles: tap one, pick a spell, tap the one to pour in */
-.bottles,
-.spells {
-  display: grid;
-  gap: 10px;
+/* The bottles stand on the shelf of the scene: a button lies over every one of them. */
+.bottles {
+  position: absolute;
+  inset: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  min-width: 0;
-}
-.bottles {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  min-height: 112px;
+  pointer-events: none;
 }
 .bottle {
-  flex: 0 1 25%;
-  max-width: 140px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 0 0;
+  position: absolute;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-tile);
+  border-radius: 45% 45% 40% 40%;
   background: none;
-  color: var(--ink);
   cursor: pointer;
-  transition: transform 0.15s;
-}
-.bottle-neck {
-  width: 26%;
-  height: 16px;
-  border: 3px solid #b9a9e0;
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
-  background: #f4f0ff;
-}
-.bottle-body {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 84px;
-  border: 3px solid #b9a9e0;
-  border-radius: 40% 40% 24px 24px;
-  background: linear-gradient(#f8f6ff 38%, var(--liquid) 38%);
-  font-size: 30px;
-  font-weight: 600;
-  text-shadow:
-    0 0 4px var(--paper),
-    0 0 8px var(--paper);
-  box-shadow: 0 5px 0 #4b2c7833;
-}
-.bottle.picked {
-  transform: translateY(-8px);
-}
-.bottle.picked .bottle-body,
-.bottle.picked .bottle-neck {
-  border-color: var(--gold-deep);
-}
-.bottle.picked .bottle-body {
-  box-shadow:
-    0 0 0 4px var(--gold),
-    0 8px 0 #4b2c7833;
-}
-/* Five bottles keep a gap, so their gold rings don't run into each other. */
-.bottles:has(> .bottle:nth-of-type(5)) {
-  gap: 10px;
+  pointer-events: auto;
+  translate: -50% -50%;
 }
 .bottle[disabled] {
   cursor: not-allowed;
-  opacity: 0.45;
 }
 .spells {
-  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.spells {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 }
 .spell {
   min-height: 64px;
@@ -258,19 +214,8 @@
     gap: 10px;
     padding: 16px;
   }
-  .bottles {
-    gap: 8px;
-    min-height: 100px;
-  }
-  .bottle-body {
-    min-height: 72px;
-    font-size: 26px;
-  }
   .spell {
     min-height: 56px;
     font-size: 28px;
   }
-}
-:host-context(.calm-motion) .bottle {
-  transition: none;
 }

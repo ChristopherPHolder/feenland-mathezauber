@@ -22,10 +22,10 @@
 }
 .bottle {
   grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 62px;
+  z-index: 1;
+  width: 60px;
+  height: 76px;
+  margin-bottom: 2px;
   transition:
     transform 0.3s,
     opacity 0.3s;
@@ -37,27 +37,36 @@
 .made {
   grid-column: 2;
 }
-.neck {
-  width: 16px;
-  height: 10px;
-  border: 3px solid #b9a9e0;
-  border-bottom: 0;
-  border-radius: 5px 5px 0 0;
-  background: #f4f0ff;
+.glass {
+  fill: #e8f4ff;
+  stroke: #b9a9e0;
+  stroke-width: 2.5;
 }
-.body {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 56px;
-  border: 3px solid #b9a9e0;
-  border-radius: 40% 40% 18px 18px;
-  background: linear-gradient(#f8f6ff 38%, var(--liquid) 38%);
-  font-size: 24px;
+.ring {
+  fill: none;
+}
+.cork {
+  fill: #b98a5a;
+}
+.tag {
+  fill: var(--paper);
+  stroke: #d8cbe9;
+  stroke-width: 2;
+}
+.bottle text {
+  fill: var(--ink);
+  font-size: 21px;
   font-weight: 600;
-  text-shadow:
-    0 0 4px var(--paper),
-    0 0 8px var(--paper);
+  text-anchor: middle;
+}
+/* The shelf they stand on. */
+.bottles::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 9px;
+  border-radius: 5px;
+  background: #8b5a2b;
 }
 .spells {
   display: grid;
@@ -150,7 +159,7 @@
 /* 1: tap the first bottle */
 [data-step='1'] .finger,
 [data-step='3'] .finger {
-  top: 64px;
+  top: 48px;
   left: 25%;
   opacity: 1;
 }
@@ -165,10 +174,10 @@
 :is([data-step='1'], [data-step='2'], [data-step='3']) .first {
   transform: translateY(-6px);
 }
-:is([data-step='1'], [data-step='2'], [data-step='3']) .first .body,
-[data-step='3'] .second .body {
-  border-color: var(--gold-deep);
-  box-shadow: 0 0 0 4px var(--gold);
+:is([data-step='1'], [data-step='2'], [data-step='3']) .first .ring,
+[data-step='3'] .second .ring {
+  stroke: var(--gold);
+  stroke-width: 9;
 }
 /* 2: the + spell lights up and stays pressed */
 :is([data-step='2'], [data-step='3'], [data-step='4'], [data-step='5']) .spell {
@@ -229,7 +238,10 @@
 [data-step='5'] .made {
   transform: translateY(-4px);
 }
-[data-step='5'] .made .body,
+[data-step='5'] .made .ring {
+  stroke: var(--success-strong);
+  stroke-width: 9;
+}
 [data-step='5'] .cauldron {
   box-shadow:
     0 0 0 4px var(--paper),

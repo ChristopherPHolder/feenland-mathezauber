@@ -26,7 +26,7 @@ import { Icon, LevelRow, PaceChooser, PlayBar, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { TimeChain } from '../../shared/time-chain';
-import { FrameBottle, liquid, PotionFrame } from './potion-frame';
+import { FrameBottle, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
 import {
   blockReason,
@@ -62,6 +62,7 @@ import { PotionReward, PotionRewardKind } from './potion-reward';
 import { PotionScores } from './potion-scores';
 import { PotionShelf } from './potion-shelf';
 import { PotionSounds } from './potion-sounds';
+import { bottleButton, flatButton, potionView, trackInset } from './potion-view';
 import { saved } from '../../core/saved';
 import { POTIONS_MUSIC } from './potions-music';
 
@@ -326,6 +327,7 @@ export class Potions {
       target: this.potion().target,
       bottles: round.bottles,
       picked: round.picked,
+      blocked: round.bottles.flatMap((bottle) => (this.blocked(bottle) ? [bottle.id] : [])),
       brewed: round.phase === 'brewed' || round.phase === 'complete',
       fizzing: round.phase === 'fizzing',
       big: this.big(),
@@ -346,6 +348,28 @@ export class Potions {
     import('./potion-world').then((m) => m.PotionWorld),
   );
 
+  private readonly sceneBox = viewChild<unknown, ElementRef<HTMLElement>>('scene', {
+    read: ElementRef,
+  });
+  /** The scene's size in pixels; 0 until measured, which lays it out at the default size. */
+  private readonly size = signal({ width: 0, height: 0 });
+  protected readonly inset = computed(() =>
+    this.frame().time === null ? 0 : trackInset(this.size().width, this.size().height),
+  );
+  /** A button on every bottle of the shelf, in 3D or in the flat picture. */
+  protected readonly shelf = computed(() => {
+    const { width, height } = this.size();
+    const { bottles } = this.round();
+    const timed = this.frame().time !== null;
+    const view = this.sceneStage()?.ready() ? potionView(width, height, timed) : null;
+    return bottles.map((bottle, n) => ({
+      bottle,
+      ...(view
+        ? bottleButton(view, n, bottles.length)
+        : flatButton(width, height, timed, n, bottles.length)),
+    }));
+  });
+
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
@@ -361,6 +385,17 @@ export class Potions {
     });
     effect(() => {
       if (this.started()) this.p.explore('tens');
+    });
+    // The buttons on the bottles follow the scene's size, like the camera does.
+    effect((onCleanup) => {
+      const box = this.sceneBox()?.nativeElement;
+      if (!box || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry)
+          this.size.set({ width: entry.contentRect.width, height: entry.contentRect.height });
+      });
+      observer.observe(box);
+      onCleanup(() => observer.disconnect());
     });
     // The brew tune tiptoes quietly on the level page.
     effect(() => {
@@ -381,9 +416,6 @@ export class Potions {
   /** The spell's sign as the child's school writes it. */
   protected sign(op: PotionOp) {
     return op === '÷' ? this.i.t('divide') : op;
-  }
-  protected color(bottle: FrameBottle) {
-    return liquid(bottle.id);
   }
   /** Why a bottle cannot be poured in with the chosen spell, or null when it can. */
   private blocked(bottle: FrameBottle) {
