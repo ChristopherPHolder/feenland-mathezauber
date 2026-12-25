@@ -61,6 +61,13 @@ export interface GardenFrame {
    * (it is in `shown` from then on), so the child can steer from it.
    */
   readonly poked: number | null;
+  /**
+   * How much of the evening is gone while the fireflies wait, 0 to 1: a golden sun sinks and the
+   * trees' shadow creeps over the garden. Null or missing without a timer.
+   */
+  readonly evening?: number | null;
+  /** The last firefly has left: it is night, and the crickets sing until the turn is solved. */
+  readonly dark?: boolean;
   /** The time track lies across the top: the scene leaves it free. */
   readonly timed?: boolean;
   /** Moonlight: three clean cut-outs in a row, the stones glow gold. */

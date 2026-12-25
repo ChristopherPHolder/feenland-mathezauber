@@ -45,6 +45,57 @@
   fill: #5f7a84;
   stroke: #5f7a84;
 }
+/* The fireflies' evening: a golden sun that sinks into the night. Numbers keep their light. */
+.evening {
+  display: none;
+  opacity: 0.62;
+}
+:host(.is-evening) .evening {
+  display: block;
+  fill: color-mix(in srgb, #0d1440 calc(var(--late) * 100%), #a8862e);
+}
+:host(.is-evening) .stone.blank .top {
+  fill: color-mix(in srgb, #2c3766 calc(var(--late) * 100%), #a89a5c);
+  stroke: color-mix(in srgb, #2c3766 calc(var(--late) * 100%), #a89a5c);
+}
+:host(.is-evening) .stone.blank .side {
+  fill: color-mix(in srgb, #1b2348 calc(var(--late) * 100%), #6d6136);
+  stroke: color-mix(in srgb, #1b2348 calc(var(--late) * 100%), #6d6136);
+}
+:host(.is-dark) .evening {
+  opacity: 0.82;
+}
+.cricket-body {
+  fill: #9ad64a;
+}
+.cricket-belly {
+  fill: #ddf5a0;
+}
+.cricket-leg,
+.cricket-feeler,
+.cricket-smile {
+  fill: none;
+  stroke: #4f8a1f;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cricket-feeler,
+.cricket-smile {
+  stroke-width: 1.4;
+}
+.cricket-white {
+  fill: var(--paper);
+}
+.cricket-eye {
+  fill: #23304f;
+}
+.cricket-note {
+  fill: none;
+  stroke: #e4ffa0;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
 /* The cut-out: pale moonstone, a thicker slab with its top level with the others. */
 .stone.cell {
   --was: #dfe6f5;
@@ -281,6 +332,35 @@
   .lantern.glowing {
     animation: sway 3.4s ease-in-out infinite;
   }
+  .cricket-jump {
+    animation: cricket-in 0.6s ease-out backwards;
+    animation-delay: calc(var(--i) * 0.2s);
+  }
+  .cricket-note {
+    animation: chirp 1.3s ease-out infinite;
+    animation-delay: calc(var(--i) * 0.4s);
+  }
+}
+@keyframes cricket-in {
+  from {
+    translate: 0 90px;
+  }
+  60% {
+    translate: 0 -26px;
+  }
+}
+@keyframes chirp {
+  from {
+    opacity: 0;
+    translate: -4px 6px;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 5px -14px;
+  }
 }
 @keyframes ask {
   50% {
@@ -365,6 +445,8 @@
 :host-context(.calm-motion) .momo.hop-b .momo-jump,
 :host-context(.calm-motion) .firefly,
 :host-context(.calm-motion) .lantern.glowing,
+:host-context(.calm-motion) .cricket-jump,
+:host-context(.calm-motion) .cricket-note,
 :host-context(.calm-motion) .stone.cell .top,
 :host-context(.calm-motion) .stone.wave .top,
 :host-context(.calm-motion) .stone.run .top,

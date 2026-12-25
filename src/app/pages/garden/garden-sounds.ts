@@ -13,6 +13,7 @@ export type GardenSound =
   | 'solve'
   | 'firefly'
   | 'away'
+  | 'night'
   | 'golden'
   | 'finale'
   | 'best';
@@ -150,6 +151,24 @@ const VOICES: Record<GardenSound, Voice> = {
     const from = midiToHz(key + 28);
     synth.slide(out, at, 0.5, from, from * 0.7, 0.022, 'sine', 22);
     synth.hiss(out, at + 0.05, 0.3, 5200, 0.008, 'highpass');
+  },
+  // Night falls: a soft low swell, then three crickets take turns.
+  night: (s, at, key) => {
+    const { synth, out } = s;
+    synth.whoosh(out, at, 0.9, 900, 220, 0.05);
+    synth.note('kalimba', out, at + 0.1, key - 5, 0.8, 0.5);
+    synth.note('kalimba', out, at + 0.34, key - 12, 1, 0.5);
+    for (let call = 0; call < 4; call++)
+      for (let n = 0; n < 4; n++)
+        synth.hiss(
+          out,
+          at + 0.8 + call * 0.42 + n * 0.05,
+          0.022,
+          4300 + (call % 3) * 260,
+          0.04,
+          'bandpass',
+          10,
+        );
   },
   // Moonlight: a harp sweep over two octaves, a triangle and a ring of glass.
   golden: (s, at, key) => {

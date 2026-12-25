@@ -400,6 +400,7 @@ describe('the hundred garden', () => {
     start(fixture);
     expect(element(fixture).querySelector('ui-time-track')).toBeNull();
     expect(internals(fixture).frame().fireflies).toBe(-1);
+    expect(internals(fixture).frame()).toMatchObject({ evening: null, dark: false });
     solve(fixture);
     expect(internals(fixture).frame().jar).toBe(0);
   });
@@ -444,14 +445,18 @@ describe('the hundred garden', () => {
     vi.advanceTimersByTime(28 * 800);
     fixture.detectChanges();
     expect(internals(fixture).frame().fireflies).toBe(1);
+    expect(internals(fixture).frame()).toMatchObject({ evening: 0.8, dark: false });
     expect(hurry).toHaveBeenLastCalledWith(true);
     vi.advanceTimersByTime(28 * 200 + 1000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.firefliesGone);
     expect(internals(fixture).frame().fireflies).toBe(0);
     expect(element(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
+    expect(internals(fixture).frame().dark).toBe(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
     solve(fixture);
+    // The light comes back with the right answer.
+    expect(internals(fixture).frame()).toMatchObject({ evening: 0, dark: false });
     expect(element(fixture).querySelector('ui-time-track')).toBeNull();
     expect(points(fixture)).toBe('20');
     expect(internals(fixture).frame().jar).toBe(0);

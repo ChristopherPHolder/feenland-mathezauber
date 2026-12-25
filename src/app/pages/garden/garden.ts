@@ -242,6 +242,7 @@ export class Garden {
   protected readonly timed = computed(() => this.pace() !== 'off');
   private readonly flies = countdown(() => {
     this.round.update((round) => ({ ...round, fireflies: 'gone' }));
+    this.sounds.play('night', 0, 0.35);
     this.status.set({ key: 'firefliesGone' });
   });
   /** Fireflies still hovering over the cut-out. */
@@ -390,6 +391,14 @@ export class Garden {
       poked: find && play ? round.poked : null,
       golden: round.golden,
       timed: this.timed() && !complete,
+      // In fortieths, so the scene is not handed a new frame for every tick of the clock.
+      evening:
+        !this.flyTotal() || complete
+          ? null
+          : play
+            ? Math.round((1 - this.flyShare()) * 40) / 40
+            : 0,
+      dark: play && round.fireflies === 'gone',
       finale: !complete && item.finale,
       fireflies: !this.flyTotal() || complete ? -1 : this.hovering(),
       jar: round.jar,

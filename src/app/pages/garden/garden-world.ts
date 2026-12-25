@@ -16,12 +16,15 @@ import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { ArrowShapes, GroundArrow, WayArrows } from './garden-arrows';
+import { GardenEvening } from './garden-evening';
 import { RUN_HOP, type GardenFrame } from './garden-frame';
 import {
   ALL_STONES,
   CAMERA,
   cameraPlace,
+  cricketSpots,
   GardenPose,
+  halfWidth,
   poseFor,
   project,
   STONE_TOP,
@@ -202,6 +205,8 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   private readonly moonbeam: FlatMesh;
   private readonly momo: MomoModel;
   private readonly fx = new ParticleSystem({ capacity: 300, pinned: PINNED });
+  private readonly evening: GardenEvening;
+  private readonly night = { gone: null as number | null, dark: false };
   private readonly plan: Stop[] = [];
   private wait = 0;
   private restFacing = 0;
@@ -277,12 +282,13 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
   private readonly fireflyBody = new Color('#b9e62a');
   private readonly ringColor = new Color(TINT.ring);
   private readonly slipColor = new Color(TINT.slip);
+  private readonly sunCalm = new Color('#e4ecff');
   private readonly fillCalm = new Color('#b9c8ff');
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: CAMERA.fov, background: TINT.night });
     const kit = this.kit;
-    this.sun.color.set('#e4ecff');
+    this.sun.color.copy(this.sunCalm);
     this.sun.intensity = 2;
     this.sun.position.set(-4, 10, 5);
     this.fill.color.copy(this.fillCalm);
@@ -318,6 +324,7 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       this.halos.setMatrixAt(stone - 1, this.matrix);
       this.halos.setColorAt(stone - 1, this.color.setRGB(0, 0, 0));
     }
+    this.evening = new GardenEvening(kit, this.scene, this.fx);
     this.writeStones(0);
     this.scene.add(this.halos, this.stones);
 
@@ -466,6 +473,18 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
 
     this.planMomo(frame, before, { first, hopped, solved, ran, crossing, newTurn });
     this.phase = frame.phase;
+    const fell = !!frame.dark && !this.night.dark;
+    const rose = !frame.dark && this.night.dark;
+    this.night.gone = frame.evening ?? null;
+    this.night.dark = !!frame.dark;
+    if (fell) {
+      this.evening.fall(cricketSpots(frame, this.pose, this.width / this.height), t);
+      if (!calm && !first) this.momo.shake();
+    }
+    if (rose) {
+      this.evening.clear(t);
+      if (solved && !calm) this.swarm();
+    }
     this.lanterns.show(frame.lanterns);
   }
 
@@ -571,7 +590,8 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       }
       this.matrix.compose(this.position, this.quaternion, this.scale);
       this.stones.setMatrixAt(stone - 1, this.matrix);
-      const bright = 1 + pulse * 0.25;
+      const shines = this.glow[i]! + this.glow[i + 1]! + this.glow[i + 2]! > 0.12;
+      const bright = (1 + pulse * 0.25) * (shines ? 1 + this.evening.darkness * 0.75 : 1);
       this.color.setRGB(
         this.tint[i]! * bright,
         this.tint[i + 1]! * bright,
@@ -1003,6 +1023,37 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     }
   }
 
+  /** Solved in the dark after all: a swarm of fireflies comes back and lights the garden. */
+  private swarm() {
+    const spec = this.fx.spec.reset();
+    const far = this.pose.distance * 0.5;
+    for (let k = 0; k < 34; k++) {
+      const turn = hash(k, 81) * Math.PI * 2;
+      const out = far * (0.55 + hash(k, 82) * 0.5);
+      spec.life = 1.5 + hash(k, 83) * 0.7;
+      spec.delay = hash(k, 84) * 0.35;
+      spec.size = 0.3 + hash(k, 85) * 0.22;
+      spec.hold = 0.55;
+      spec.fadeIn = 0.2;
+      spec.twinkle = 0.35;
+      spec.curl = 0.9;
+      spec.curlRate = 5;
+      spec.fall = -0.5;
+      spec.cover = 0.35;
+      spec.shape = k % 3 ? ParticleShape.Glow : ParticleShape.Sparkle;
+      spec.color.copy(this.fireflyGlow);
+      const [dx, dz] = [Math.cos(turn), Math.sin(turn)];
+      this.fx.emit(
+        this.centreX + dx * out,
+        0.5,
+        this.centreZ + dz * out * 0.7,
+        -dx * out * 0.55,
+        0.5,
+        -dz * out * 0.4,
+      );
+    }
+  }
+
   /** A puff of sparkles where Momo lands. */
   private puff(x: number, y: number, z: number) {
     const spec = this.fx.spec.reset();
@@ -1190,6 +1241,14 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     this.place();
   }
 
+  /** The lawn in view: its middle, and half its width there. */
+  private readonly seen = { x: 0, z: 0, distance: 1, tilt: 0, half: 1 };
+  private view() {
+    return Object.assign(this.seen, this.pose, {
+      half: halfWidth(this.pose, this.width / this.height),
+    });
+  }
+
   private place() {
     const at = cameraPlace(this.pose);
     this.camera.position.set(at.x, at.y, at.z);
@@ -1247,7 +1306,8 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
     // around a cut-out; a find turn has none and keeps its stones easy to read.
     const staged = !!frame && frame.cells.length > 0 && frame.phase !== 'complete';
     const moonlit = !!frame?.finale && (staged || frame.task === 'find');
-    this.moonlight = approach(this.moonlight, moonlit ? 1 : 0, 3, dt);
+    const night = this.night.dark && staged;
+    this.moonlight = approach(this.moonlight, moonlit ? 1 : night ? 0.8 : 0, 3, dt);
     const beam = this.moonbeam;
     beam.visible = this.moonlight > 0.01 && staged;
     if (beam.visible) {
@@ -1257,12 +1317,17 @@ export class GardenWorld extends Stage implements StateWorld<GardenFrame> {
       beam.scale.set(size, 1, size);
       beam.material.opacity = this.moonlight * 0.55;
     }
+    this.sun.color.copy(this.sunCalm);
+    this.sun.intensity = 2;
+    this.fill.color.copy(this.fillCalm);
     this.fill.intensity = 1.75 + this.moonlight * 0.45;
+    this.evening.update(dt, t, this.calm, this.night, this.view(), this.sun, this.fill);
     this.lanterns.moon(this.moonlight);
   }
 
   override dispose() {
     super.dispose();
+    this.evening.dispose();
     this.kit.dispose();
     this.arrowShapes.dispose();
     for (const label of this.labelled) label.label.texture.dispose();
