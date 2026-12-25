@@ -231,3 +231,12 @@
 :host-context(.calm-motion) .munch {
   animation: none;
 }
+/* Close up: a bigger blanket, with the friends along its far side. */
+:host(.close) .blanket {
+  width: min(96%, 640px);
+  height: 64%;
+  bottom: 5%;
+}
+:host(.close) .guests {
+  bottom: 71%;
+}

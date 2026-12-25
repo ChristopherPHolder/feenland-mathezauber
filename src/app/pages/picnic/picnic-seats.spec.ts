@@ -44,12 +44,24 @@ describe('picnic seats', () => {
       }
   });
 
-  it('gives neighbours room to sit', () => {
+  it('sits closer round a pie, still with the plates clear of its cut marks', () => {
+    for (let count = 1; count <= 10; count++)
+      for (const seat of seatsRound(count, CENTRE_Z, true)) {
+        expect(Math.hypot(seat.x - seat.plateX, seat.z - seat.plateZ)).toBeGreaterThan(
+          0.7 * seat.scale,
+        );
+        expect(Math.hypot(seat.plateX, seat.plateZ - CENTRE_Z)).toBeGreaterThan(
+          1.15 + 0.4 * seat.scale,
+        );
+      }
+  });
+
+  it.each([false, true])('gives neighbours room to sit (round a pie: %s)', (pie) => {
     for (let count = 2; count <= 10; count++) {
-      const seats = seatsRound(count, CENTRE_Z);
+      const seats = seatsRound(count, CENTRE_Z, pie);
       for (let i = 1; i < count; i++) {
         const gap = Math.hypot(seats[i].x - seats[i - 1].x, seats[i].z - seats[i - 1].z);
-        expect(gap).toBeGreaterThan(0.85 * seats[i].scale);
+        expect(gap).toBeGreaterThan(0.8 * seats[i].scale);
       }
     }
   });

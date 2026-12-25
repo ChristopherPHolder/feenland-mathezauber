@@ -19,6 +19,13 @@ export interface PicnicFrame {
   /** Which share of the round this is, so the scene sets the blanket afresh. */
   readonly share: number;
   readonly kind: TaskKind;
+  /**
+   * The one food a child cuts or reads: the camera is close to it until it is shared. On a
+   * comparison it is close to the two blankets.
+   */
+  readonly close: Food | 'pair' | null;
+  /** The time track lies over the top of the picture. */
+  readonly timed: boolean;
   /** The food in the middle; two on a comparison (left and right); none for berries. */
   readonly foods: readonly FoodOnBlanket[];
   /** Berries: in the basket, on each plate, and how many of the last plates are for later. */

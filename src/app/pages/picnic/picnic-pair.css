@@ -1,0 +1,151 @@
+/* "Who gets more?" is answered on the two blankets in the scene. In 3D the button is a clear pane
+   over its blanket with the fraction on the front edge; without 3D it draws the blanket itself. */
+.pair {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+.blanket-choice {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  pointer-events: auto;
+}
+.blanket-choice:active {
+  box-shadow: none;
+}
+.blanket-fraction {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  padding: 5px 14px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 #c8b496;
+  font-size: clamp(24px, 3.4vw, 34px);
+}
+.blanket-choice:hover .blanket-fraction {
+  background: var(--warm-ground);
+}
+/* The answer already tried steps back; when the share is made both stay clear to compare. */
+.pair:not([disabled]) .blanket-choice[disabled] {
+  opacity: 0.45;
+}
+.pair[disabled] .blanket-choice {
+  opacity: 1;
+}
+[data-guide='pair'] .blanket-choice:not([disabled]) .blanket-fraction {
+  box-shadow:
+    0 0 0 4px var(--sun),
+    0 5px 0 #4f2f12;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-guide='pair'] .blanket-choice:not([disabled]) .blanket-fraction {
+    animation: pair-hop 1.6s ease-in-out infinite;
+  }
+  .pair:not(.is-flat) .blanket-choice {
+    animation: pair-in 0.3s 0.4s ease-out backwards;
+  }
+}
+@keyframes pair-hop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-9px);
+  }
+  80% {
+    transform: none;
+  }
+  88% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes pair-in {
+  from {
+    opacity: 0;
+  }
+}
+:host-context(.calm-motion) .blanket-choice,
+:host-context(.calm-motion) .blanket-fraction {
+  animation: none;
+}
+
+/* Without 3D */
+.pair.is-flat .blanket-choice {
+  align-content: center;
+  gap: 8px;
+  container-type: size;
+  border: 4px solid #d6c3a8;
+  background:
+    repeating-linear-gradient(90deg, #e2526e1f 0 14px, transparent 14px 28px),
+    repeating-linear-gradient(0deg, #e2526e1f 0 14px, transparent 14px 28px), #fffaf3;
+}
+.blanket-friends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.blanket-friends app-animal-face {
+  width: 22px;
+  height: 22px;
+}
+.blanket-food {
+  width: min(80%, 48cqh, 180px);
+}
+.blanket-food.strip {
+  width: 92%;
+}
+.cloth {
+  width: min(70%, 44cqh, 150px);
+  aspect-ratio: 1.2;
+  border-radius: 50% 50% 14px 14px;
+  background: repeating-linear-gradient(45deg, #7fb5e8 0 8px, #a9cff2 8px 16px);
+  box-shadow: inset 0 -6px 0 #5a8fc4;
+}
+
+@media (max-width: 520px), (max-height: 520px) {
+  .blanket-fraction {
+    min-width: 52px;
+    padding: 3px 12px;
+    font-size: 22px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* The two words to choose from stand under the sentence they finish. */
+  .hint:has(.finish-thought) {
+    flex-wrap: wrap;
+  }
+  .hint .finish-thought,
+  .hint .thought {
+    flex: 1 0 100%;
+  }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .finish-thought .button {
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+}
+@media (max-width: 340px), (max-height: 340px) {
+  .finish-thought .button {
+    font-size: 14px;
+  }
+}

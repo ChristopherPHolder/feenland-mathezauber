@@ -162,7 +162,10 @@ describe('Picnic', () => {
       covered: false,
       same: false,
     });
-    expect(el(fixture).querySelector('[data-guide]')!.getAttribute('data-guide')).toBe('choices');
+    expect(el(fixture).querySelector('.work')!.getAttribute('data-guide')).toBe('choices');
+    // The blankets themselves are the answers, so the card does not draw them again.
+    expect(el(fixture).querySelector('.pair')!.getAttribute('data-guide')).toBe('pair');
+    expect(el(fixture).querySelector('.work app-picnic-food')).toBeNull();
     click(fixture, '.blanket-choice', 1);
     expect(el(fixture).querySelector('.hint')!.textContent).toContain(en.helpMoreFriends);
     // Only the answer is left, so the "tap here" halo must not ring it.
@@ -235,7 +238,7 @@ describe('Picnic', () => {
       choices: [frac(3, 8), frac(5, 8), frac(6, 8), frac(5, 9)],
       covered: false,
     });
-    expect(el(fixture).querySelectorAll('.work .piece.gone')).toHaveLength(3);
+    expect(el(fixture).querySelectorAll('.on-food .piece.gone')).toHaveLength(3);
     click(fixture, '.fraction-choice', 0);
     const hint = el(fixture).querySelector('.hint')!.textContent!;
     expect(hint).toContain('still there');
@@ -258,16 +261,17 @@ describe('Picnic', () => {
       covered: false,
     } as const;
     useTask(fixture, task);
-    expect(el(fixture).querySelectorAll('.work .piece.jam')).toHaveLength(2);
-    expect(el(fixture).querySelectorAll('.work .piece.cream')).toHaveLength(1);
+    expect(el(fixture).querySelectorAll('.on-food .piece.jam')).toHaveLength(2);
+    expect(el(fixture).querySelectorAll('.on-food .piece.cream')).toHaveLength(1);
     useTask(fixture, { ...task, covered: true });
-    expect(el(fixture).querySelector('.work .piece')).toBeNull();
+    expect(el(fixture).querySelector('.on-food .piece')).toBeNull();
     click(fixture, '.fraction-choice', 0);
     expect(el(fixture).querySelector('.hint')!.textContent).toContain('stay the same size');
     click(fixture, '.fraction-choice', 1);
     expect(status(fixture)).toContain('three fifths');
-    // The cloth comes off once it is right.
-    expect(el(fixture).querySelectorAll('.work .piece')).toHaveLength(5);
+    // The cloth comes off once it is right, and the camera goes back to everybody.
+    expect(el(fixture).querySelector('.on-food')).toBeNull();
+    expect(el(fixture).querySelectorAll('app-picnic-scene .food .piece')).toHaveLength(5);
   });
 
   it('works out a fraction of an hour, which has 60 minutes', async () => {
