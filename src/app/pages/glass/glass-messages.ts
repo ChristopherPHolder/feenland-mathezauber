@@ -53,6 +53,8 @@ const en = {
   orderTower: 'Tower {n} of {total} for {name}',
   built: 'Done! The crystal tower sparkles.',
   builtFirst: 'Perfect, first try! The crystal tower sparkles.',
+  builtOwn: 'Right! Another tower that matches both pictures. The gold squares are your own idea.',
+  ownBonus: 'Your own way',
   square_left: 'Left',
   square_middle: 'Middle',
   square_right: 'Right',
@@ -294,6 +296,9 @@ const de: Messages = {
   orderTower: 'Turm {n} von {total} für {name}',
   built: 'Fertig! Der Kristallturm funkelt.',
   builtFirst: 'Perfekt, beim ersten Mal! Der Kristallturm funkelt.',
+  builtOwn:
+    'Richtig! Noch ein Turm, der zu beiden Bildern passt. Die goldenen Felder sind deine eigene Idee.',
+  ownBonus: 'Eigener Weg',
   square_left: 'Links',
   square_middle: 'Mitte',
   square_right: 'Rechts',
@@ -533,6 +538,9 @@ const es: Messages = {
   orderTower: 'Torre {n} de {total} para {name}',
   built: '¡Hecho! La torre de cristal brilla.',
   builtFirst: '¡Perfecto, a la primera! La torre de cristal brilla.',
+  builtOwn:
+    '¡Correcto! Otra torre que encaja con las dos imágenes. Las casillas doradas son idea tuya.',
+  ownBonus: 'A tu manera',
   square_left: 'Izquierda',
   square_middle: 'En el medio',
   square_right: 'Derecha',
@@ -770,6 +778,9 @@ const fr: Messages = {
   orderTower: 'Tour {n} sur {total} pour {name}',
   built: 'Fini ! La tour de cristal scintille.',
   builtFirst: 'Parfait, du premier coup ! La tour de cristal scintille.',
+  builtOwn:
+    'Juste ! Une autre tour qui correspond aux deux images. Les cases dorées sont ton idée à toi.',
+  ownBonus: 'À ta façon',
   square_left: 'À gauche',
   square_middle: 'Au milieu',
   square_right: 'À droite',

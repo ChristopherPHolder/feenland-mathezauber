@@ -30,7 +30,13 @@ import { TowerSketch } from './tower-sketch';
       <path class="hair" d="M21 20a9 9 0 0 1 18 0c-4-4-13-4-18 0z" />
     </svg>
     @if (mode() === 'tower' && tower(); as tower) {
-      <app-tower-sketch class="tower" [tower]="tower" [turn]="turn()" [glow]="fired()" />
+      <app-tower-sketch
+        class="tower"
+        [tower]="tower"
+        [turn]="turn()"
+        [own]="own()"
+        [glow]="fired()"
+      />
     }`,
   styles: `
     :host {
@@ -118,6 +124,8 @@ export class GlassScene {
   readonly mode = input<'window' | 'tower'>('window');
   readonly tower = input<Tower | null>(null);
   readonly turn = input(0);
+  /** Squares of a right tower that are the child's own idea, in gold. */
+  readonly own = input<readonly number[]>([]);
   readonly fired = input(false);
   /** Share of the kiln's heat left, or null with no timer. */
   readonly kiln = input<number | null>(null);

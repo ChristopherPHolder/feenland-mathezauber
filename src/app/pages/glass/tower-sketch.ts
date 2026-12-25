@@ -7,21 +7,35 @@ const S = 0.5;
 interface Face {
   readonly d: string;
   readonly kind: 'top' | 'left' | 'right';
+  /** On a square where the tower is the child's own idea. */
+  readonly own: boolean;
 }
 
 /**
  * The crystal tower drawn flat in three-quarter view, for devices without 3D (and the tests):
  * cubes on a plate seen from the front right, turned by quarter turns like the 3D turntable,
- * with a gold marker at the plate's front edge.
+ * with a gold marker at the plate's front edge and a faint square for every square of the plan.
+ * A finished tower throws its light on the table.
  */
 @Component({
   selector: 'app-tower-sketch',
   host: { 'aria-hidden': 'true' },
   template: `<svg [attr.viewBox]="box().view">
+    <ellipse
+      class="table"
+      [class.lit]="glow()"
+      [attr.cx]="table().x"
+      [attr.cy]="table().y"
+      [attr.rx]="table().r"
+      [attr.ry]="table().r * 0.5"
+    />
     <path class="plate" [attr.d]="plate()" />
+    @for (square of squares(); track $index) {
+      <path class="square" [class.own]="square.own" [attr.d]="square.d" />
+    }
     <path class="front" [attr.d]="front()" />
     @for (face of faces(); track $index) {
-      <path [class]="face.kind" [class.glow]="glow()" [attr.d]="face.d" />
+      <path [class]="face.kind" [class.glow]="glow()" [class.own]="face.own" [attr.d]="face.d" />
     }
   </svg>`,
   styles: `
@@ -32,6 +46,19 @@ interface Face {
       display: block;
       width: 100%;
       height: 100%;
+    }
+    .table {
+      fill: #a97a4c;
+      transition: fill 0.8s ease;
+    }
+    .table.lit {
+      fill: #ffe9a8;
+    }
+    .square {
+      fill: #f3ecdc;
+    }
+    .square.own {
+      fill: #ffd34d;
     }
     .plate {
       fill: #d9cdb4;
@@ -60,6 +87,15 @@ interface Face {
     .glow.top {
       fill: #fffbe0;
     }
+    .own.top {
+      fill: #ffe48a;
+    }
+    .own.left {
+      fill: #ffce4a;
+    }
+    .own.right {
+      fill: #eeb02c;
+    }
   `,
 })
 export class TowerSketch {
@@ -67,12 +103,24 @@ export class TowerSketch {
   /** Quarter turns clockwise, seen from above. */
   readonly turn = input(0);
   readonly glow = input(false);
+  /** Squares to show in gold, by their place in the tower before it turned. */
+  readonly own = input<readonly number[]>([]);
 
   private readonly shown = computed(() => {
-    let tower = this.tower();
-    for (let i = 0; i < ((this.turn() % 4) + 4) % 4; i++) tower = turnTower(tower);
-    return tower;
+    return this.turned(this.tower());
   });
+  /** The gold squares as a little tower of ones, so they turn with the cubes. */
+  private readonly gold = computed(() => {
+    const { w, d, heights } = this.tower();
+    const own = new Set(this.own());
+    return this.turned({ w, d, heights: heights.map((_, index) => (own.has(index) ? 1 : 0)) });
+  });
+
+  private turned(tower: Tower) {
+    let turned = tower;
+    for (let i = 0; i < ((this.turn() % 4) + 4) % 4; i++) turned = turnTower(turned);
+    return turned;
+  }
 
   /** A point on the plate (x across, z towards the front, y up) on the page. */
   private point(x: number, y: number, z: number): [number, number] {
@@ -115,6 +163,33 @@ export class TowerSketch {
     ]);
   });
 
+  /** The table the plate stands on. */
+  protected readonly table = computed(() => {
+    const { w, d } = this.shown();
+    const [x, y] = this.point(w / 2, 0, d / 2);
+    return { x, y: y + 0.12, r: Math.hypot(w, d) * 0.62 + 0.35 };
+  });
+
+  protected readonly squares = computed(() => {
+    const { w, d } = this.shown();
+    const gold = this.gold();
+    return Array.from({ length: w * d }, (_, index) => {
+      const x = index % w;
+      const z = Math.floor(index / w);
+      const own = gold.heights[index] > 0;
+      const m = own ? 0.02 : 0.08;
+      return {
+        own,
+        d: this.path([
+          this.point(x + m, 0, z + m),
+          this.point(x + 1 - m, 0, z + m),
+          this.point(x + 1 - m, 0, z + 1 - m),
+          this.point(x + m, 0, z + 1 - m),
+        ]),
+      };
+    });
+  });
+
   /** The marker sits on the edge that was the front before turning. */
   protected readonly front = computed(() => {
     const { w, d } = this.shown();
@@ -142,6 +217,7 @@ export class TowerSketch {
 
   protected readonly faces = computed(() => {
     const { w, d, heights } = this.shown();
+    const gold = this.gold();
     const at = (x: number, z: number) => heights[z * w + x] ?? 0;
     const cubes: [number, number, number][] = [];
     for (let z = 0; z < d; z++)
@@ -150,10 +226,23 @@ export class TowerSketch {
     cubes.sort((a, b) => a[0] + a[2] - (b[0] + b[2]) || a[1] - b[1]);
     const faces: Face[] = [];
     for (const [x, y, z] of cubes) {
+      const own = gold.heights[z * w + x] > 0;
       const p = (dx: number, dy: number, dz: number) => this.point(x + dx, y + dy, z + dz);
-      faces.push({ kind: 'left', d: this.path([p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)]) });
-      faces.push({ kind: 'right', d: this.path([p(1, 0, 0), p(1, 0, 1), p(1, 1, 1), p(1, 1, 0)]) });
-      faces.push({ kind: 'top', d: this.path([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)]) });
+      faces.push({
+        kind: 'left',
+        own,
+        d: this.path([p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)]),
+      });
+      faces.push({
+        kind: 'right',
+        own,
+        d: this.path([p(1, 0, 0), p(1, 0, 1), p(1, 1, 1), p(1, 1, 0)]),
+      });
+      faces.push({
+        kind: 'top',
+        own,
+        d: this.path([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)]),
+      });
     }
     return faces;
   });
