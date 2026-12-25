@@ -1,7 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { AnimalFace } from '../../shared/animals/animal-face';
 import { PicnicFood } from './picnic-food';
-import { PicnicMeasure } from './picnic-measure';
 import type { PicnicFrame } from './picnic-frame';
 
 /**
@@ -11,12 +10,13 @@ import type { PicnicFrame } from './picnic-frame';
  */
 @Component({
   selector: 'app-picnic-scene',
-  imports: [AnimalFace, PicnicFood, PicnicMeasure],
+  imports: [AnimalFace, PicnicFood],
   host: {
     'aria-hidden': 'true',
     '[class.golden]': 'frame().golden',
     '[class.served]': 'frame().served',
     '[class.close]': '!!frame().close',
+    '[class.table]': "frame().close === 'deal'",
     '[class.finished]': 'frame().finished',
   },
   template: `
@@ -29,13 +29,15 @@ import type { PicnicFrame } from './picnic-frame';
         }
       </div>
     }
-    <!-- The two blankets of a comparison are the game's own answers, drawn over this. -->
+    <!-- The game lays its two blankets, or its plates of berries, over this itself. -->
     @if (frame().close !== 'pair') {
-      <div class="guests">
-        @for (guest of frame().guests; track $index) {
-          <app-animal-face [kind]="guest" [class.munch]="frame().served" [style.--i]="$index" />
-        }
-      </div>
+      @if (frame().close !== 'deal') {
+        <div class="guests">
+          @for (guest of frame().guests; track $index) {
+            <app-animal-face [kind]="guest" [class.munch]="frame().served" [style.--i]="$index" />
+          }
+        </div>
+      }
       <div class="blanket">
         <div class="foods">
           @for (food of frame().foods; track $index) {
@@ -54,17 +56,6 @@ import type { PicnicFrame } from './picnic-frame';
                 [apart]="frame().served"
               />
             }
-          }
-          @if (frame().measure; as measure) {
-            <app-picnic-measure class="food" [unit]="measure.unit" [share]="measure.share" />
-          }
-          @if (frame().berries; as berries) {
-            <svg class="basket" viewBox="0 0 60 40">
-              <path d="M4 14h52l-6 24H10z" />
-              @for (b of berryDots(); track $index) {
-                <circle [attr.cx]="b.x" [attr.cy]="b.y" r="3" />
-              }
-            </svg>
           }
         </div>
       </div>
@@ -114,11 +105,4 @@ import type { PicnicFrame } from './picnic-frame';
 export class PicnicScene {
   readonly frame = input.required<PicnicFrame>();
   protected readonly antSlots = [0, 1, 2, 3, 4];
-  protected readonly berryDots = computed(() => {
-    const left = Math.min(30, this.frame().berries?.basket ?? 0);
-    return Array.from({ length: left }, (_, index) => ({
-      x: 10 + (index % 10) * 4.4,
-      y: 32 - Math.floor(index / 10) * 6,
-    }));
-  });
 }

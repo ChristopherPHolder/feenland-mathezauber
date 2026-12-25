@@ -283,6 +283,9 @@ describe('Picnic', () => {
       share: frac(3, 4),
       choices: [15, 30, 45, 50],
     });
+    expect(el(fixture).querySelector('.board .on-vessel')!.getAttribute('aria-label')).toContain(
+      '4 equal parts',
+    );
     click(fixture, '.number-choice', 1);
     expect(el(fixture).querySelector('.hint')!.textContent).toContain('not 100');
     click(fixture, '.number-choice', 0);
@@ -303,6 +306,9 @@ describe('Picnic', () => {
     });
     expect(el(fixture).querySelectorAll('.plate')).toHaveLength(4);
     expect(el(fixture).querySelectorAll('.plate.later')).toHaveLength(1);
+    // They stand on the scene, not a second time on the card.
+    expect(el(fixture).querySelectorAll('.board app-picnic-deal')).toHaveLength(1);
+    expect(el(fixture).querySelector('.work app-picnic-deal')).toBeNull();
     click(fixture, '.handful', 1);
     expect(el(fixture).querySelector<HTMLButtonElement>('.handful:nth-child(2)')!.disabled).toBe(
       true,

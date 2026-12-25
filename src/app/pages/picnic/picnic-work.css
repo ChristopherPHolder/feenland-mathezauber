@@ -14,7 +14,6 @@
   box-shadow: var(--shadow-panel);
   overflow: auto;
 }
-.work > .work-food,
 .choices.plates {
   margin-block: auto;
 }
@@ -64,12 +63,6 @@
 }
 
 /* Cutting */
-.has-help .work-food {
-  width: min(40%, 22cqh, 200px);
-}
-.has-help .work-food.strip {
-  width: min(100%, 78cqh, 420px);
-}
 .cut-row {
   display: flex;
   flex-wrap: wrap;
@@ -93,15 +86,6 @@
 }
 .button[disabled] {
   opacity: 0.5;
-}
-
-/* The food for judging and naming */
-.work-food {
-  width: min(60%, 38cqh, 320px);
-  margin: 0 auto;
-}
-.work-food.strip {
-  width: min(100%, 520px);
 }
 /* Answers */
 .choices {
@@ -197,10 +181,6 @@
 }
 
 /* Berries */
-.dealer {
-  flex: 1 1 auto;
-  min-height: 0;
-}
 .handfuls {
   display: flex;
   flex-wrap: wrap;
@@ -208,10 +188,12 @@
   gap: 14px;
 }
 .handful {
+  flex: 0 1 auto;
   width: auto;
   min-width: 96px;
   min-height: 52px;
   font-size: 19px;
+  white-space: nowrap;
 }
 .number-choice {
   font-size: 30px;
@@ -222,12 +204,6 @@
 }
 .measure-choice small {
   font-size: 0.62em;
-}
-.parts-cloth {
-  display: block;
-  width: auto;
-  max-width: 130px;
-  margin-inline: auto;
 }
 
 /* Help: never the answer */
@@ -411,6 +387,21 @@
   .choices.plates {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* All the handfuls on one line. */
+  .handfuls {
+    gap: 12px;
+  }
+  .handful {
+    min-width: 0;
+    padding-inline: 11px;
+    font-size: 17px;
+  }
+}
+/* Beside the picnic the card is narrow: numbers with their unit get two to a line. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .choices:has(.measure-choice) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 /* Small upright phones: a smaller cake and no extra lines, so Share stays in view. */
 @media (max-width: 520px) and (max-height: 700px) {
@@ -503,9 +494,6 @@
   }
   .fraction-choice ui-fraction {
     font-size: 24px;
-  }
-  .work-food {
-    width: min(40%, 34cqh);
   }
   .plate-choice app-picnic-food {
     width: min(100%, 18cqh);
