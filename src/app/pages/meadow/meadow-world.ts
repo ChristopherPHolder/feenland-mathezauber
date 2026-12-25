@@ -3,18 +3,16 @@ import {
   BufferAttribute,
   BufferGeometry,
   CircleGeometry,
-  ConeGeometry,
-  CylinderGeometry,
   DoubleSide,
   Fog,
   Group,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { TextLabel } from '../../shared/three/labels';
@@ -22,7 +20,7 @@ import { approach, clamp01, EventCounter } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
-import { framedProgress, FrameWalker, MeadowFrame, pathPoint } from './meadow-frame';
+import { framedProgress, FrameWalker, MeadowFrame, MeadowRoom, pathPoint } from './meadow-frame';
 import { pictureCount, tallyGroups } from './meadow-levels';
 import {
   buildCritter,
@@ -34,6 +32,7 @@ import {
   pose,
   showOnBoard,
 } from './meadow-models';
+import { MeadowScenery } from './meadow-scenery';
 
 const DEG = Math.PI / 180;
 /** World units from the left edge of the path to the right, along its even way (see `pathPoint`). */
@@ -45,6 +44,7 @@ const PAPER = { width: 4.6, height: 2.5 };
 const PLOT = { left: -1.85, right: 2.15, bottom: -0.78, top: 1.05 };
 const FERN = { x: 4.6, z: -1.3 };
 const FIREFLIES = 26;
+const OPEN: MeadowRoom = { top: 0, right: 0, bottom: 0, left: 0 };
 /** Seconds Fern writes a tally, scratches her head and cheers. */
 const WRITE = 0.55;
 const SCRATCH = 1.3;
@@ -107,6 +107,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
   private readonly fireflies: InstancedMesh;
   private readonly fireflyMaterial: MeshBasicMaterial;
   private fireflyGlow = 0;
+  private readonly scenery = new MeadowScenery();
   private readonly fx = new ParticleSystem({ capacity: 260 });
   private lit = false;
   private armTurn: number = ARM.rest[0];
@@ -124,15 +125,19 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
   private readonly eyeTarget = new Vector3(0, 5, 10);
   private readonly dummy = new Object3D();
   private readonly at = new Vector3();
+  /** How far the free part's middle lies from the canvas's, in pixels, and where it glides to. */
+  private readonly shift = new Vector2();
+  private readonly shiftTarget = new Vector2();
   private placed = false;
 
   constructor(canvas: HTMLCanvasElement, host: HTMLElement) {
     super(canvas, host, { fov: 38, shadows: true, background: '#cdeaff' });
-    this.scene.fog = new Fog('#cdeaff', 18, 40);
+    this.scene.fog = new Fog('#cdeaff', 26, 70);
     this.fill.intensity = 1.45;
     this.sun.position.set(-5, 11, 7);
-    this.sun.shadow.camera.left = -10;
-    this.sun.shadow.camera.right = 10;
+    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.camera.left = -12;
+    this.sun.shadow.camera.right = 12;
     this.sun.shadow.camera.top = 8;
     this.sun.shadow.camera.bottom = -6;
     this.buildMeadow();
@@ -168,16 +173,19 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     this.lit = frame.fireflies;
     this.syncWalkers(frame);
     this.syncChart(frame);
-    if (!previous || previous.phase !== frame.phase) this.aimCamera();
+    if (!previous || previous.phase !== frame.phase || previous.room !== frame.room)
+      this.aimCamera();
     if (!this.placed) {
       this.eye.copy(this.eyeTarget);
       this.look.copy(this.lookTarget);
+      this.shift.copy(this.shiftTarget);
       this.placed = true;
     }
   }
 
   override dispose() {
     for (const label of this.labels) label.texture.dispose();
+    this.scenery.dispose();
     super.dispose();
     forgetPaint();
   }
@@ -185,90 +193,17 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
   // ---- The meadow ---------------------------------------------------------------------------
 
   private buildMeadow() {
-    const ground = new Mesh(new PlaneGeometry(80, 60), paint('#8fd07a', { roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-    for (const [x, z, r, color] of [
-      [-12, -16, 9, '#a5dc8c'],
-      [6, -20, 12, '#9ad482'],
-      [20, -14, 8, '#b2e29a'],
-    ] as const) {
-      const hill = new Mesh(new SphereGeometry(r, 32, 16), paint(color, { roughness: 1 }));
-      hill.scale.y = 0.35;
-      hill.position.set(x, 0, z);
-      this.scene.add(hill);
-    }
+    this.scene.add(this.scenery.root);
     this.scene.add(this.ribbon(1.5, '#c9a66b', 0.01), this.ribbon(1.15, '#ecd7a6', 0.02));
-    // Trees at the back of the meadow.
-    for (const [x, z, size] of [
-      [-6.5, -5.5, 1.1],
-      [-3.5, -7, 1.4],
-      [6.8, -5, 1.2],
-      [9, -7.5, 1.5],
-      [-9.5, -4, 1],
-    ] as const) {
-      const trunk = new Mesh(
-        new CylinderGeometry(0.16 * size, 0.22 * size, 1.4 * size, 10),
-        paint('#8a5a33'),
-      );
-      trunk.position.set(x, 0.7 * size, z);
-      const crown = new Mesh(new SphereGeometry(1 * size, 18, 14), paint('#5aa848'));
-      crown.position.set(x, 1.9 * size, z);
-      crown.scale.set(1, 0.9, 1);
-      trunk.castShadow = crown.castShadow = true;
-      this.scene.add(trunk, crown);
-    }
-    // Flowers and grass tufts, kept off the path.
-    const petals = ['#f4a0c0', '#ffd23f', '#fffaf0', '#b9a3e3', '#ff9a6a'];
-    let seed = 7;
-    const random = () => {
-      seed = (seed * 9301 + 49297) % 233280;
-      return seed / 233280;
-    };
-    const flowerGeometry = new SphereGeometry(0.09, 8, 6);
-    const flowers = new InstancedMesh(
-      flowerGeometry,
-      new MeshStandardMaterial({ roughness: 0.8 }),
-      90,
-    );
-    const tufts = new InstancedMesh(new ConeGeometry(0.06, 0.32, 5), paint('#5aa848'), 160);
-    let f = 0;
-    let g = 0;
-    for (let i = 0; i < 400 && (f < 90 || g < 160); i++) {
-      const x = -11 + random() * 22;
-      const z = -4.5 + random() * 9;
-      const onPath = Math.abs(z - pathPoint((x + 7.2) / 14.4).z) < 1.1;
-      const underBoard = Math.abs(x - BOARD.x) < 2.8 && Math.abs(z - BOARD.z) < 0.5;
-      if (onPath || underBoard) continue;
-      this.dummy.rotation.set(0, random() * 6, (random() - 0.5) * 0.4);
-      if (f < 90 && random() < 0.4) {
-        this.dummy.position.set(x, 0.12, z);
-        this.dummy.scale.setScalar(0.7 + random() * 0.6);
-        this.dummy.updateMatrix();
-        flowers.setMatrixAt(f, this.dummy.matrix);
-        flowers.setColorAt(f, paint(petals[f % petals.length]).color);
-        f++;
-      } else if (g < 160) {
-        this.dummy.position.set(x, 0.14, z);
-        this.dummy.scale.setScalar(0.8 + random() * 0.8);
-        this.dummy.updateMatrix();
-        tufts.setMatrixAt(g, this.dummy.matrix);
-        g++;
-      }
-    }
-    flowers.count = f;
-    tufts.count = g;
-    this.scene.add(flowers, tufts);
   }
 
   /** A flat strip along the path, `width` wide. */
   private ribbon(width: number, color: string, y: number) {
-    const steps = 60;
+    const steps = 160;
     const positions: number[] = [];
     const index: number[] = [];
     for (let i = 0; i <= steps; i++) {
-      const p = -0.15 + (i / steps) * 1.3;
+      const p = -1.2 + (i / steps) * 3.4;
       const { x, z, heading } = pathPoint(p);
       const nx = -Math.sin(heading) * (width / 2);
       const nz = Math.cos(heading) * (width / 2);
@@ -595,8 +530,9 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     const since = this.elapsed - walking.cheer;
     if (since < 0.6 && !calm)
       walking.critter.body.position.y += Math.sin((since / 0.6) * Math.PI) * 0.3;
-    const fade = p > 1 ? Math.max(0, 1 - (p - 1) / 0.25) : p < 0 ? Math.max(0, 1 + p / 0.1) : 1;
-    root.scale.setScalar(size * Math.max(0.001, fade));
+    // It comes out of one leafy tunnel and is gone inside the other.
+    const fade = p > 1.05 ? 1 - (p - 1.05) / 0.08 : p < 0 ? 1 + p / 0.1 : 1;
+    root.scale.setScalar(size * Math.max(0.001, Math.min(1, fade)));
     if (walker.kind === 'moth' && fade > 0.5) this.mothLight(walking, calm);
   }
 
@@ -660,6 +596,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
     if (!this.placed) {
       this.eye.copy(this.eyeTarget);
       this.look.copy(this.lookTarget);
+      this.shift.copy(this.shiftTarget);
     }
   }
 
@@ -668,17 +605,24 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
    * stay big); for the chart and questions it moves in on Fern and her signboard.
    */
   private aimCamera() {
-    const aspect = this.width / this.height;
+    const { width, height } = this;
+    const room = this.frame?.room ?? OPEN;
+    const freeWidth = Math.max(80, width - room.left - room.right);
+    const freeHeight = Math.max(80, height - room.top - room.bottom);
+    const aspect = freeWidth / freeHeight;
     const counting = !this.frame || this.frame.phase === 'count';
-    const narrow = aspect < 0.85;
-    const vertical = Math.tan((this.camera.fov / 2) * DEG);
-    const horizontal = vertical * aspect;
-    const pitch = (counting ? 27 : 14) * DEG;
+    const tan = Math.tan((this.camera.fov / 2) * DEG);
+    const vertical = (tan * freeHeight) / height;
+    const horizontal = (tan * freeWidth) / height;
+    const pitch = (counting ? (aspect < 0.85 ? 25 : 20) : 13) * DEG;
     const want = counting
-      ? narrow
-        ? { width: 7.8, height: 5.4, x: 1.1, y: 2.1, z: -1.2 }
-        : { width: aspect < 1.3 ? 10.5 : 14.5, height: 5.4, x: aspect < 1.3 ? 0.6 : 0, y: 1, z: 0 }
-      : { width: aspect < 1.6 ? 7.6 : 9.4, height: 3.4, x: 2.3, y: 1.9, z: -2.2 };
+      ? aspect < 0.85
+        ? { width: 8.6, height: 5.6, x: 1.35, y: 1.7, z: -1 }
+        : aspect < 1.3
+          ? { width: 10.5, height: 5.6, x: 0.6, y: 1.2, z: -0.2 }
+          : // Wider than the path is long: the creatures walk in from the edge of the picture.
+            { width: 12, height: 4.9, x: 0.4, y: 1.15, z: 0 }
+      : { width: aspect < 1.6 ? 7.6 : 9.4, height: 3.6, x: 2.3, y: 1.95, z: -2.2 };
     const distance = Math.max(want.width / 2 / horizontal, want.height / 2 / vertical) + 1;
     this.lookTarget.set(want.x, want.y, want.z);
     this.eyeTarget.set(
@@ -686,6 +630,13 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       want.y + Math.sin(pitch) * distance,
       want.z + Math.cos(pitch) * distance,
     );
+    this.shiftTarget.set((room.right - room.left) / 2, (room.bottom - room.top) / 2);
+  }
+
+  /** Moves the picture's middle to the middle of what the page leaves free. */
+  private applyShift() {
+    const { width, height } = this;
+    this.camera.setViewOffset(width, height, this.shift.x, this.shift.y, width, height);
   }
 
   // ---- Frame loop ---------------------------------------------------------------------------
@@ -703,6 +654,11 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       approach(this.look.y, this.lookTarget.y, 2.5, dt),
       approach(this.look.z, this.lookTarget.z, 2.5, dt),
     );
+    this.shift.set(
+      approach(this.shift.x, this.shiftTarget.x, 4, dt),
+      approach(this.shift.y, this.shiftTarget.y, 4, dt),
+    );
+    this.applyShift();
     this.camera.position.copy(this.eye);
     this.camera.lookAt(this.look);
     if (!frame) return;
@@ -732,6 +688,7 @@ export class MeadowWorld extends Stage implements StateWorld<MeadowFrame> {
       }
     }
     this.moveFern(t, dt, calm);
+    this.scenery.update(t, calm);
     this.fx.update(dt);
     this.moveFireflies(frame.fireflies, dt, t, calm);
   }

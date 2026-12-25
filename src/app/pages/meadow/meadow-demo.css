@@ -50,9 +50,9 @@
   }
 }
 .button-box {
-  fill: var(--paper);
-  stroke: #b9cde0;
-  stroke-width: 2;
+  fill: var(--cream);
+  stroke: #a06a38;
+  stroke-width: 3;
 }
 .frog-button {
   transition:

@@ -135,6 +135,21 @@ describe('The Meadow Count', () => {
     vi.restoreAllMocks();
   });
 
+  it('fills the screen while a round is on, and tells the scene what the page covers', () => {
+    const fixture = setup('meadow-1');
+    const host = element(fixture);
+    expect(host.classList).not.toContain('showing');
+    start(fixture);
+    expect(host.classList).toContain('showing');
+    const { room, frame } = fixture.componentInstance as unknown as {
+      room: WritableSignal<object>;
+      frame: () => { room?: object };
+    };
+    const covered = { top: 120, right: 0, bottom: 200, left: 0 };
+    room.set(covered);
+    expect(frame().room).toEqual(covered);
+  });
+
   it('opens on a level card with every level, the pace choice and the field guide', () => {
     const fixture = setup('meadow-3');
     const pills = element(fixture).querySelectorAll('.ui-level');

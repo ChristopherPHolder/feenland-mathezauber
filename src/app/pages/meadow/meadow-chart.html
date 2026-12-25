@@ -122,7 +122,7 @@
         </div>
       }
       @case ('picture') {
-        <ul class="rows" [style.--slots]="slots()">
+        <ul class="rows" [style.--slots]="slots()" [style.--rows]="rows().length">
           @for (row of rows(); track row.kind) {
             <li class="row" [class.lit]="row.lit" [class.wrong]="row.wrong">
               <span class="who"

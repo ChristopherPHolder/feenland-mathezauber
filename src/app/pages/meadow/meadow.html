@@ -1,4 +1,12 @@
-<section class="game" [class.playing]="started() && !round().complete" aria-labelledby="game-title">
+<section
+  class="game"
+  [class.playing]="playing()"
+  [style.--top.px]="room().top"
+  [style.--right.px]="room().right"
+  [style.--bottom.px]="room().bottom"
+  [style.--left.px]="room().left"
+  aria-labelledby="game-title"
+>
   <app-game-header
     [title]="t('title')"
     [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(stage().stage))"
@@ -208,18 +216,20 @@
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-meadow-scene [frame]="frame()" />
         </app-three-stage>
-        @if (banner(); as banner) {
-          <p class="banner" aria-hidden="true">{{ t(banner) }}</p>
-        }
-        @if (reward(); as reward) {
-          <ui-reward-burst
-            class="reward"
-            [kind]="reward.kind"
-            [cheer]="reward.cheer"
-            [points]="reward.points"
-            [badges]="reward.badges"
-          />
-        }
+        <div #field class="field">
+          @if (banner(); as banner) {
+            <p class="banner" aria-hidden="true">{{ t(banner) }}</p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              class="reward"
+              [kind]="reward.kind"
+              [cheer]="reward.cheer"
+              [points]="reward.points"
+              [badges]="reward.badges"
+            />
+          }
+        </div>
       </section>
       <div class="controls" [attr.data-guide]="nextTap()">
         <p class="sheet-title">
