@@ -1,8 +1,8 @@
 import type { Locale } from '../../core/messages';
-import type { Names } from './picky-things';
+import type { ToyNames } from './toy-list';
 
-/** The word under every thing. Its first letter counts in some levels, so there is no article. */
-export const NAMES: Readonly<Record<Locale, Names>> = {
+/** The word for every toy thing. Some games count its first letter, so there is no article. */
+export const TOY_NAMES: Readonly<Record<Locale, ToyNames>> = {
   en: {
     firetruck: 'fire engine',
     bus: 'bus',

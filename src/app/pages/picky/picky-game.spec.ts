@@ -22,7 +22,7 @@ import {
   startPlay,
   whoEats,
 } from './picky-game';
-import { NAMES } from './picky-names';
+import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
 import { openRound, pickyStages } from './picky-stages';
 import { likes, ruleKey } from './picky-things';
 

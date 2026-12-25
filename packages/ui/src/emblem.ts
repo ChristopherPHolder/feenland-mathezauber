@@ -704,6 +704,19 @@ import { Component, input } from '@angular/core';
         <path d="M3 54q8-9 15-3 7-7 14 0 7-7 14 0 8-6 15 3v8H3z" fill="#2a6153" />
       </svg>
     }
+    @case ('popup-book') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M6 8h52v32H6z" fill="#8e2f4b" />
+        <path d="M10 5h44v33H10z" fill="#bfe6ff" />
+        <circle cx="43" cy="14" r="5" fill="#ffd23e" stroke="none" />
+        <path d="M10 38q9-15 20-6 11-9 24 1v5z" fill="#6cc070" />
+        <path d="M22 34V21l9-8 9 8v13z" fill="#ffe3a3" />
+        <path d="M19 22l12-11 12 11z" fill="#e2574c" />
+        <path d="M28 34v-8h6v8z" fill="#8a5232" />
+        <path d="M4 38h56l3 20H1z" fill="#fff8e7" />
+        <path d="M10 43h12v10H9zM26 43h12v10H26zM42 43h12l1 10H42z" fill="#c9efc4" />
+      </svg>
+    }
     @case ('picky-monsters') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M14 17Q8 9 11 4q9 1 12 9zM50 17q6-8 3-13-9 1-12 9z" fill="#ffe3a3" />

@@ -7,7 +7,7 @@ import { demoSteps, PickyDemo } from './picky-demo';
 import { FLY } from './picky-frame';
 import { clear, feed, name, type PickyPlay, possible, startPlay } from './picky-game';
 import { pickyTranslations } from './picky-messages';
-import { NAMES } from './picky-names';
+import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
 import { type PickyFilm, pickyStages } from './picky-stages';
 import { likes } from './picky-things';
 

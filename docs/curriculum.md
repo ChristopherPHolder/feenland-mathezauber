@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 633 selectable levels across forty-five games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 647 selectable levels across forty-six games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -63,6 +63,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | The Nut Machine      | 4–8 nuts to catch, 4 ways to build, or 3 machines for 4 to 8 nuts               | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                     |
 | The Butterfly Ball   | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios          | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)         |
 | The Picky Monsters   | 5 monsters with 6–9 things each, 5–6 with 2–3 test bites, or 3 pairs            | 5 × 25–50 s or 3 × 45–80 s ≈ 2–4 min (rules checked by `picky-stages.spec.ts`, seconds are an estimate)                      |
+| The Pop-up Book      | 5 words, 3–4 crosswords of 2–4 words, or 3 pages of 4–5 words to fit in         | 5 × 15–30 s, 3–4 × 40–80 s or 3 × 40–60 s ≈ 1.5–5 min (rules checked by `popup-game.spec.ts`, seconds are an estimate)       |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -747,6 +748,27 @@ A game about the world, on a globe instead of a flat map (issue #834). The order
 - **The tour is a route puzzle.** `globe-stages.spec.ts` holds every tour to it: the best order fits the tank, and another one does not. Whoever runs out of gas starts again with a full tank, and only that tour loses its star.
 
 The optional night takes only its bonus with it. Every level ends with a photo for the child's travel album.
+
+### The Pop-up Book: 14 levels (`pages/popup/popup-stages.ts`)
+
+| Topic                   | Levels, easiest first                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Write the word          | a short word from exactly its letters · 3 letters too many · letters that are easily mixed up (B, D, P) · long words |
+| Words that cross        | 2 words · 3 words · 3 words, and one picture is an ink blot · 4 words with letters too many                          |
+| Find the mistake        | one wrong letter in each of 3 words · in each of 4 words that cross                                                  |
+| Everything in its place | 4 words are there, where do they go? · 5 words                                                                       |
+| Read and write          | a sentence to read instead of a picture · one page of everything                                                     |
+
+The first game about letters (issue #852), after picture crosswords, games with one shared pool of letters and Kriss-Kross puzzles. The words, pictures, riddles and levels are our own. Practising spelling on purpose helps more than spelling by the way, and it helps reading too: that is the result of a [review of 53 studies](https://link.springer.com/article/10.1007/s11145-014-9517-0) by Graham and Santangelo (2014). Those studies were about lessons with a teacher; that a game does the same is our hope and not a finding.
+
+- **The pool is a clue.** All words of a page share the letters on the desk, so what is left over tells something about the words that are missing.
+- **One letter for two words.** Whoever knows one word has a letter of the next. The ink blot can be found only like that.
+- **Wrong letters look or sound like the right ones.** The letters too many and the misprints come from a table for each language (`popup-words.ts`), because what is easily mixed up is not the same in German and in Spanish. A misprint never makes another word of the game, and it is never where two words cross.
+- **Words are capital letters, as in every crossword.** So there is no ß, and French and Spanish have no accents in the squares (Ñ stays). When a word is right, it is shown as it is written, with its accents and small letters.
+- **No answer is given away.** The first miss says that something is wrong, the second takes the wrong letters out. The lamp shows letters without their order, which costs the star of that word.
+- **There is only one way to fit the words in.** `popup-game.spec.ts` checks it, and that counting the squares alone is not enough.
+
+The optional bookworm eats the bookmark when the time is up. That costs the bonus and not the star. Every level puts a landscape with a tongue twister into the child's book.
 
 ### Snow Dogs: 14 levels (`pages/snow/snow-stages.ts`)
 

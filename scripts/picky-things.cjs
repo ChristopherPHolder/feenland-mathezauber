@@ -1,7 +1,7 @@
 /*
  * Draws `public/images/picky-things.webp`, the picture sheet of The Picky Monsters, from the
  * game's own 3D models (`src/app/pages/picky/picky-models.ts`). Run it again after a model
- * or the order of `FACTS` changes.
+ * or the order of `TOYS` (`src/app/shared/toys/toy-list.ts`) changes.
  *
  * Playwright is not a dependency of this repository. With a dev server running (`npm run dev`):
  *

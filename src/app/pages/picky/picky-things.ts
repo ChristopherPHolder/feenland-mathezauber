@@ -1,7 +1,6 @@
-/**
- * Everything that can be on the table, and what is surely true of it. The order is the order of the
- * picture sheet (`public/images/picky-things.webp`), so new things go at the end.
- */
+import { type ToyId, type ToyNames, TOYS } from '../../shared/toys/toy-list';
+
+/** What is surely true of everything that can be on the table (`shared/toys`). */
 export const TASTES = [
   'red',
   'yellow',
@@ -93,15 +92,15 @@ const FACTS = {
   hat: { yes: ['wear'], maybe: ['round', 'blue'] },
   socks: { yes: ['blue', 'wear'] },
   leaf: { yes: ['green'], maybe: ['flies', 'food', 'legs'] },
-} as const satisfies Readonly<Record<string, Facts>>;
+} as const satisfies Readonly<Record<ToyId, Facts>>;
 
-export type ThingId = keyof typeof FACTS;
-export const THINGS = Object.keys(FACTS) as readonly ThingId[];
+export type ThingId = ToyId;
+export const THINGS: readonly ThingId[] = TOYS;
 
 /** The first letter of a word, without its accent. */
 export const firstLetter = (name: string): string =>
   name.normalize('NFD').charAt(0).toLocaleUpperCase('en');
-export type Names = Readonly<Record<ThingId, string>>;
+export type Names = ToyNames;
 
 /** Whether this is true of a thing. Null: nobody could say for sure. */
 export function isIt(id: ThingId, taste: Taste, names: Names): boolean | null {
@@ -121,14 +120,3 @@ export function likes(rule: Rule, id: ThingId, names: Names): boolean | null {
   const all = rule.map((taste) => isIt(id, taste, names));
   return all.includes(false) ? false : all.includes(null) ? null : true;
 }
-
-// ---- Pictures ---------------------------------------------------------------------------------------
-
-export const SHEET_COLUMNS = 9;
-export const SHEET_ROWS = Math.ceil(THINGS.length / SHEET_COLUMNS);
-export const SHEET_URL = 'images/picky-things.webp';
-/** Where a thing's picture lies on the sheet, as column and row. */
-export const sheetPlace = (id: ThingId): readonly [column: number, row: number] => {
-  const n = THINGS.indexOf(id);
-  return [n % SHEET_COLUMNS, Math.floor(n / SHEET_COLUMNS)];
-};

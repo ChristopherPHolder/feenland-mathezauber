@@ -81,7 +81,7 @@ import { TOTAL_STAGES } from './picky-levels';
 import { LOOKS } from './picky-looks';
 import { pickyText, type PickyMessageKey } from './picky-messages';
 import { PICKY_MUSIC } from './picky-music';
-import { NAMES } from './picky-names';
+import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
 import { PickyPlate, type PlateKind } from './picky-plate';
 import { PickyScene } from './picky-scene';
 import { PickyScores } from './picky-scores';

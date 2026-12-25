@@ -715,6 +715,14 @@ main.focused-game {
   --loader-ink: var(--cream);
   --loader-pill: #1e1f4acc;
 }
+.is-route-tone[data-tone='popup'] {
+  --loader-ground: linear-gradient(#f6e3c4, #d9a878 60%, #a9683c);
+  --loader-orb: #ffe9a6;
+  --loader-star: #fffaf0;
+  --loader-dot: #8e2f4b;
+  --loader-ink: var(--cream);
+  --loader-pill: #4a2418cc;
+}
 .is-route-tone[data-tone='picky'] {
   --loader-ground: linear-gradient(#a9dccf, #cdeee2 60%, #f5c9a8);
   --loader-orb: #ffe9a6;
@@ -984,7 +992,10 @@ app-root:has(app-story-reader) {
   height: calc(100dvh - var(--safe-y, 0px));
   min-height: 0;
   gap: var(--stage-gap, 0);
+  /* Clipped and not only hidden: nothing may scroll the page sideways, not even a focus or a tap
+     on something near its edge. */
   overflow: hidden;
+  overflow: clip;
 }
 .on-stage.on-stage > app-game-header {
   padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));

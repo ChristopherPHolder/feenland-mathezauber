@@ -512,6 +512,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#46b3b8',
     plants: ['mushroom', 'bush', 'flowers', 'mushroom', 'roundTree'],
   },
+  /** The land of paper: green card, cream pages for a shore, and a lake of blue ink. */
+  'popup-book': {
+    grass: '#b8dc8c',
+    lip: '#8fbd63',
+    earth: '#b5834f',
+    sand: '#fff3d6',
+    path: '#fff8e7',
+    shallow: '#bfe0f5',
+    deep: '#4f86c9',
+    plants: ['roundTree', 'flowers', 'bush', 'flowers', 'roundTree'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

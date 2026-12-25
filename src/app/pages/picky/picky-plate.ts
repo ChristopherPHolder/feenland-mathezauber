@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
-import { PickyFace, PickyThing } from './picky-art';
+import { ToyPicture } from '../../shared/toys/toy-picture';
+import { PickyFace } from './picky-art';
 import type { ThingId } from './picky-things';
 
 /** What a plate in the desk is for: what was eaten, what was not, or whose it is. */
@@ -15,7 +16,7 @@ export interface PlateThing {
  */
 @Component({
   selector: 'app-picky-plate',
-  imports: [PickyFace, PickyThing],
+  imports: [PickyFace, ToyPicture],
   template: `
     <span class="whose" aria-hidden="true">
       @switch (kind()) {
@@ -49,7 +50,7 @@ export interface PlateThing {
     <span class="pile" [class.words]="words()" [style.--s]="size()" aria-hidden="true">
       @for (thing of things(); track thing.id) {
         <span class="thing" [class.lit]="lit().includes(thing.id)">
-          <app-picky-thing [thing]="thing.id" />
+          <app-toy-picture [toy]="thing.id" />
           @if (words()) {
             <span class="word" [attr.data-text]="thing.name"></span>
           }

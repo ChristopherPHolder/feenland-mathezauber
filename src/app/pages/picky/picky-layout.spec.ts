@@ -3,7 +3,7 @@ import { seeded } from '../../core/random';
 import { FLY, type Meal, needsOfTask, SERVES } from './picky-frame';
 import { flight, mouthOf, pickyLayout, project, trackInset } from './picky-layout';
 import { awayAt, biteAt, faceAt } from './picky-meal';
-import { NAMES } from './picky-names';
+import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
 import { openRound, pickyStages } from './picky-stages';
 
 /** The box of the scene on the windows that children play in. */

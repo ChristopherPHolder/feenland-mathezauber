@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Locale } from '../../core/messages';
 import { seeded } from '../../core/random';
-import { NAMES } from './picky-names';
+import { TOY_NAMES as NAMES } from '../../shared/toys/toy-names';
 import { doubles, eatersOf, enough, letters, openRound, pickyStages } from './picky-stages';
 import { likes, ruleKey, THINGS } from './picky-things';
 
