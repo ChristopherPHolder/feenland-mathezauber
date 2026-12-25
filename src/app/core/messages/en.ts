@@ -89,7 +89,6 @@ export const en = {
   dragons: 'Dragons',
   gamesTitle: 'Pick a game',
   gamesHelp: 'Every game and every level is open. Tap one and play.',
-  jumpToGame: 'Jump to a game',
   homeForYou: 'For you',
   homeKeepPlaying: 'Keep playing',
   homeNewGame: 'New',

@@ -91,7 +91,6 @@ export const fr: Messages = french({
   dragons: 'Dragons',
   gamesTitle: 'Choisis un jeu',
   gamesHelp: 'Tous les jeux et tous les niveaux sont ouverts. Touche-en un et joue.',
-  jumpToGame: 'Aller à un jeu',
   homeForYou: 'Pour toi',
   homeKeepPlaying: 'Continuer',
   homeNewGame: 'Nouveau',
