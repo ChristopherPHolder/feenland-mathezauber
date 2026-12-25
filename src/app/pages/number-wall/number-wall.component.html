@@ -113,7 +113,8 @@
               <span aria-hidden="true">🔁</span> {{ i.t('wallFixUpTag') }} ·
               {{ t('wallLevelLabel', { n: position(level()) }) }}
             } @else {
-              {{ t('wallLevelLabel', { n: position(level()) }) }} · {{ i.t(levelTitle(level())) }}
+              {{ t('wallLevelLabel', { n: position(level()) })
+              }}<span class="level-name"> · {{ i.t(levelTitle(level())) }}</span>
             }
             @if (findsStart()) {
               <button
