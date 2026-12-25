@@ -1,6 +1,6 @@
 ---
 title: Jeux de maths gratuits CP, CE1, CE2, CM1, sans pub
-description: 33 jeux de maths gratuits et des fiches à imprimer du CP au CM1. Sans pub, sans inscription. Tables, heure, monnaie, compléments à 10 et bien plus.
+description: {count} jeux de maths gratuits et des fiches à imprimer du CP au CM1. Sans pub, sans inscription. Tables, heure, monnaie, compléments à 10 et bien plus.
 short: Jeux de maths gratuits
 teaser: Tous les jeux, les guides et les fiches
 updated: 2026-12-25
@@ -8,7 +8,7 @@ updated: 2026-12-25
 
 # Jeux de maths gratuits, sans pub et sans inscription
 
-Scoluna est un monde au clair de lune avec 33 jeux pour les enfants de 6 à 10 ans environ, du CP au CM1. Chaque jeu travaille une seule idée : un téléphérique qui remplit ses cabines montre le passage de la dizaine, un ferry de manchots montre la division avec reste, une balance de géant montre ce que veut dire le signe égal.
+Scoluna est un monde au clair de lune avec {count} jeux pour les enfants de 6 à 10 ans environ, du CP au CM1. Chaque jeu travaille une seule idée : un téléphérique qui remplit ses cabines montre le passage de la dizaine, un ferry de manchots montre la division avec reste, une balance de géant montre ce que veut dire le signe égal.
 
 Tout se passe dans le navigateur. Il n’y a rien à installer, rien à payer et pas de publicité. Un enfant peut commencer comme invité. Le compte ne sert qu’à garder les progrès sur plusieurs appareils ou à suivre une classe.
 
@@ -18,7 +18,7 @@ Chaque page explique l’idée en quelques minutes, propose une **fiche à impri
 
 {{topics}}
 
-## Les 33 jeux
+## Les {count} jeux
 
 Rien n’est verrouillé. Tous les niveaux de tous les jeux s’ouvrent tout de suite.
 

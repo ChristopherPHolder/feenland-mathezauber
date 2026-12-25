@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
 import type { Plugin } from 'vite-plus';
+import { GAMES } from './games';
 import { guideInfos, type ReadGuide, renderGuide, sitemap } from './render';
 
 /**
@@ -16,7 +17,8 @@ export function guideFiles(root: string): Map<string, string | Buffer> {
   const text = (...path: string[]) => readFileSync(join(...path), 'utf8');
   const read: ReadGuide = (locale, id) => {
     const file = join(guides, 'content', locale, `${id}.md`);
-    return existsSync(file) ? text(file) : undefined;
+    // `{count}`: how many games there are, so a new game changes no text.
+    return existsSync(file) ? text(file).replaceAll('{count}', String(GAMES.length)) : undefined;
   };
   const css = [text(root, 'packages/ui/styles/tokens.css'), text(guides, 'style.css')]
     .join('\n')

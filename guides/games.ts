@@ -418,6 +418,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'turtle-1',
+    'turtleChapter',
+    ['Schildkrötenland', 'Turtle Land', 'L’Île-Tortue', 'Tierra Tortuga'],
+    [
+      'Felder mal Häuser: Malnehmen und Vorausplanen',
+      'spaces times houses: multiplying and planning ahead',
+      'cases fois maisons : multiplier et prévoir',
+      'casillas por casas: multiplicar y planear',
+    ],
+  ),
+  game(
     'dragon-duel-1',
     'duelChapter',
     ['Drachenduelle', 'Dragon Duels', 'Duels de dragons', 'Duelos de dragones'],

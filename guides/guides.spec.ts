@@ -103,6 +103,7 @@ describe('the list of games', () => {
   it('is counted right on every home page', () => {
     for (const locale of GUIDE_LOCALES)
       expect(String(files.get(`${locale}/index.html`))).toContain(`${GAMES.length} `);
+    for (const { path, html } of pages) expect(html, path).not.toMatch(/\{\w+\}/);
   });
 });
 

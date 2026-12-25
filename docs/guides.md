@@ -69,7 +69,7 @@ A link into the game carries `?lang=` (the app opens in the language of the guid
 3. Do not change a `slug` once it is live. If you must, redirect the old one in `public/_redirects`.
 4. Run `vp test run guides`, look at the page on a phone, and print its worksheet.
 
-A new **game** needs its line in `games.ts` (the spec fails without it). The home pages say how many games there are, and the spec checks that too.
+A new **game** needs its line in `games.ts` (the spec fails without it). `{count}` in a text becomes the number of games.
 
 ## After a deploy with new pages
 
