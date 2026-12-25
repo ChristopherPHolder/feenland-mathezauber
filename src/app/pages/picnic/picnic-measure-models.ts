@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { Fraction } from './fractions';
 import { ball, paint } from '../../shared/three/animals/critter';
+import { CLOCK, JUG } from './picnic-vessels';
 
 /** A measure on the blanket: a jug or a clock that fills to its fraction. */
 export interface MeasureModel {
@@ -18,29 +19,27 @@ export interface MeasureModel {
   readonly fill: (amount: number) => void;
 }
 
-const JUG = { radius: 0.62, floor: 0.1, height: 1.5 } as const;
-
 /** A glass lemonade jug that holds one litre, with a ring at every equal part. */
 export function buildJug({ n, d }: Fraction): MeasureModel {
   const root = new Group();
-  const { radius, floor, height } = JUG;
+  const { radius, floor, height, lip: rimAt } = JUG;
   const juice = new Mesh(
     new CylinderGeometry(radius * 0.94, radius * 0.94, 1, 32),
     paint('#ffd23f', { roughness: 0.25, emissive: '#7a5200', emissiveIntensity: 0.18 }),
   );
   juice.castShadow = true;
   const glass = new Mesh(
-    new CylinderGeometry(radius, radius, height + 0.22, 32, 1, true),
+    new CylinderGeometry(radius, radius, height + rimAt, 32, 1, true),
     paint('#d8f0ff', { transparent: true, opacity: 0.28, roughness: 0.08, depthWrite: false }),
   );
-  glass.position.y = floor + (height + 0.22) / 2;
+  glass.position.y = floor + (height + rimAt) / 2;
   glass.renderOrder = 2;
   const rim = paint('#8fc6ec', { roughness: 0.2 });
   const foot = new Mesh(new CylinderGeometry(radius * 1.02, radius * 1.08, floor, 32), rim);
   foot.position.y = floor / 2;
   const lip = new Mesh(new TorusGeometry(radius, 0.035, 8, 36), rim);
   lip.rotation.x = Math.PI / 2;
-  lip.position.y = floor + height + 0.22;
+  lip.position.y = floor + height + rimAt;
   const handle = new Mesh(new TorusGeometry(0.42, 0.07, 10, 24, Math.PI), rim);
   handle.rotation.z = -Math.PI / 2;
   handle.position.set(radius, floor + height * 0.55, 0);
@@ -70,7 +69,7 @@ export function buildJug({ n, d }: Fraction): MeasureModel {
 export function buildClock({ n, d }: Fraction): MeasureModel {
   const root = new Group();
   const face = new Group();
-  const radius = 0.95;
+  const { radius } = CLOCK;
   const wood = paint('#8a5a34');
   const back = new Mesh(new CylinderGeometry(radius + 0.1, radius + 0.1, 0.14, 40), wood);
   back.rotation.x = Math.PI / 2;
@@ -83,25 +82,27 @@ export function buildClock({ n, d }: Fraction): MeasureModel {
   face.add(back, dial, time);
   const ink = paint('#5b4a2c');
   for (let hour = 0; hour < 12; hour++) {
+    // The four quarters have their numbers written on them.
+    if (hour % 3 === 0) continue;
     const angle = (hour / 12) * Math.PI * 2;
-    const dot = ball(ink, hour % 3 ? 0.03 : 0.055, 0, 0, 0.03, [1, 1, 0.4], 10);
+    const dot = ball(ink, 0.035, 0, 0, 0.03, [1, 1, 0.4], 10);
     dot.position.set(Math.sin(angle) * radius * 0.86, Math.cos(angle) * radius * 0.86, 0.03);
     face.add(dot);
   }
   for (let part = 0; part < d; part++) {
     const angle = (part / d) * Math.PI * 2;
-    const spoke = new Mesh(new BoxGeometry(0.022, radius * 0.74, 0.012), ink);
-    spoke.geometry.translate(0, radius * 0.37, 0);
+    const spoke = new Mesh(new BoxGeometry(0.022, radius * 0.66, 0.012), ink);
+    spoke.geometry.translate(0, radius * 0.33, 0);
     spoke.rotation.z = -angle;
     spoke.position.z = 0.022;
     face.add(spoke);
   }
-  const hand = new Mesh(new BoxGeometry(0.06, radius * 0.8, 0.03), paint('#c0325a'));
-  hand.geometry.translate(0, radius * 0.4, 0);
+  const hand = new Mesh(new BoxGeometry(0.06, radius * 0.6, 0.03), paint('#c0325a'));
+  hand.geometry.translate(0, radius * 0.3, 0);
   hand.position.z = 0.05;
   face.add(hand, ball(paint('#c0325a'), 0.08, 0, 0, 0.05, [1, 1, 0.5], 12));
-  face.rotation.x = -0.42;
-  face.position.y = radius + 0.08;
+  face.rotation.x = -CLOCK.lean;
+  face.position.y = CLOCK.middle;
   const stand = new Mesh(new BoxGeometry(0.7, 0.1, 0.8), wood);
   stand.position.set(0, 0.05, -0.1);
   root.add(face, stand);

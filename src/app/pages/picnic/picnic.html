@@ -220,7 +220,7 @@
         <p class="golden-chip">{{ t('golden') }}</p>
       }
     </ui-play-bar>
-    <div class="play-area stage-area" [class.close]="onBlanket() || pair()">
+    <div class="play-area stage-area" [class.close]="onBlanket()">
       <section
         #board
         class="board stage-box"
@@ -275,10 +275,74 @@
                     [marked]="marked()"
                     [over]="in3d()"
                   />
+                  @if (task.kind === 'measure') {
+                    <span class="ribbon-end" aria-hidden="true">0</span>
+                    <span class="ribbon-end is-far" aria-hidden="true">1 m</span>
+                    @if (phase() === 'done') {
+                      <span
+                        class="written is-answer on-ribbon"
+                        aria-hidden="true"
+                        [style.left.%]="(4 + (112 * task.share.n) / task.share.d) / 1.2"
+                        >{{ i.format(measureAnswer(task)) }} {{ measureSign(task) }}</span
+                      >
+                    }
+                  }
                 }
               }
             }
           </div>
+        }
+        <!-- The jug or the clock: its numbers, or without 3D all of it. -->
+        @if (vessel(); as vessel) {
+          <div class="on-vessel" role="img" [attr.aria-label]="vessel.label">
+            @if (vessel.flat; as place) {
+              <app-picnic-measure
+                class="flat-vessel"
+                [unit]="vessel.unit"
+                [share]="vessel.share"
+                [style.left.px]="place.left"
+                [style.top.px]="place.top"
+                [style.width.px]="place.width"
+              />
+            }
+            @for (word of vessel.words; track word.text) {
+              <span
+                class="written"
+                [class.on-glass]="vessel.unit === 'litre'"
+                aria-hidden="true"
+                [style.left.px]="word.x"
+                [style.top.px]="word.y"
+                [style.font-size.px]="word.size"
+                >{{ word.text }}</span
+              >
+            }
+            @if (vessel.answer; as answer) {
+              <span
+                class="written is-answer"
+                [class.beside]="vessel.unit === 'litre'"
+                aria-hidden="true"
+                [style.left.px]="answer.x"
+                [style.top.px]="answer.y"
+                >{{ answer.text }}</span
+              >
+            }
+          </div>
+        }
+        <!-- The plates and the basket: their names, or without 3D all of them. -->
+        @if (dealPlates(); as deal) {
+          @if (dealPlaces(); as places) {
+            <app-picnic-deal
+              [total]="deal.total"
+              [dealt]="deal.dealt"
+              [before]="deal.before"
+              [guests]="deal.guests"
+              [later]="deal.later"
+              [basketLabel]="deal.basketLabel"
+              [plateLabels]="deal.plateLabels"
+              [places]="places"
+              [over]="in3d()"
+            />
+          }
         }
         <!-- "Who gets more?": the two blankets themselves are the answers. -->
         @if (pair()) {
@@ -480,14 +544,6 @@
           @case ('measure') {
             @if (task(); as measure) {
               @if (measure.kind === 'measure') {
-                <app-picnic-measure
-                  class="work-food"
-                  [class.strip]="measure.unit === 'metre'"
-                  role="img"
-                  [attr.aria-label]="measureLabel(measure)"
-                  [unit]="measure.unit"
-                  [share]="measure.share"
-                />
                 <fieldset class="choices" [disabled]="phase() === 'done'">
                   <legend class="sr-only">{{ t('choicesLabel') }}</legend>
                   @for (choice of measure.choices; track choice) {
@@ -545,16 +601,6 @@
           }
           @case ('deal') {
             @if (dealPlates(); as deal) {
-              <app-picnic-deal
-                class="dealer"
-                [total]="deal.total"
-                [dealt]="deal.dealt"
-                [before]="deal.before"
-                [guests]="deal.guests"
-                [later]="deal.later"
-                [basketLabel]="deal.basketLabel"
-                [plateLabels]="deal.plateLabels"
-              />
               @if (phase() === 'work') {
                 <div class="handfuls" role="group" [attr.aria-label]="deal.basketLabel">
                   @for (option of deal.handfuls; track option.handful) {
