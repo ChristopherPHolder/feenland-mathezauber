@@ -80,6 +80,7 @@ const en = {
   skill_coordinates: 'Naming squares and points',
   skill_machines: 'Thinking a machine through',
   skill_features: 'Comparing several things at once',
+  skill_rules: 'Finding out a rule',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -161,6 +162,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_coordinates: 'Felder und Punkte benennen',
   skill_machines: 'Eine Maschine durchdenken',
   skill_features: 'Mehrere Merkmale vergleichen',
+  skill_rules: 'Eine Regel herausfinden',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -240,6 +242,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_coordinates: 'Nombrar casillas y puntos',
   skill_machines: 'Entender una máquina paso a paso',
   skill_features: 'Comparar varias cosas a la vez',
+  skill_rules: 'Descubrir una regla',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -319,6 +322,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_coordinates: 'Nommer des cases et des points',
   skill_machines: 'Comprendre une machine pas à pas',
   skill_features: 'Comparer plusieurs choses à la fois',
+  skill_rules: 'Découvrir une règle',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {

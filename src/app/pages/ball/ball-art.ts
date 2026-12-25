@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
-import { ball, type Bit, box, type Corner, line, shape } from '../../shared/bits/bits';
+import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
 import { Bits } from '../../shared/bits/bits-art';
 import { LIGHT, WING } from './ball-looks';
-import { curve, hatBits, noxBody, noxWing, outlineBits } from './ball-things';
+import { hatBits, noxBody, noxWing, outlineBits } from './ball-things';
 import { type Feature, type Match, type Value, valueOf, type Wing } from './ball-wings';
 
 // ---- The butterfly book ----------------------------------------------------------------------------------

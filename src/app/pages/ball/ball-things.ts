@@ -1,27 +1,10 @@
 import { seeded } from '../../core/random';
-import { ball, type Bit, box, type Corner, line, shape } from '../../shared/bits/bits';
+import { ball, type Bit, box, type Corner, curve, line, shape } from '../../shared/bits/bits';
 import { BODY, DOT, FLOWER, HAT, HEDGE, INK, LAMP, MOONLIGHT, NOX, WING } from './ball-looks';
 import type { Value, Wing } from './ball-wings';
 
 // Everything at the ball as simple shapes, one unit a cell, for the 3D world and the flat scene.
 
-/** A smooth outline through these corners. */
-export function curve(corners: readonly Corner[], steps = 5): readonly Corner[] {
-  const at = (n: number) => corners[(n + corners.length) % corners.length]!;
-  return corners.flatMap((_, n) => {
-    const [a, b, c, d] = [at(n - 1), at(n), at(n + 1), at(n + 2)];
-    return Array.from({ length: steps }, (_, k): Corner => {
-      const t = k / steps;
-      const one = (i: 0 | 1) =>
-        0.5 *
-        (2 * b[i] +
-          (c[i] - a[i]) * t +
-          (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t +
-          (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t * t * t);
-      return [one(0), one(1)];
-    });
-  });
-}
 /** The right half of a pair of wings: the upper one and the lower one. */
 const OUTLINE: Readonly<
   Record<Value, { readonly upper: readonly Corner[]; readonly lower: readonly Corner[] }>

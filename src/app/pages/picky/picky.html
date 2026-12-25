@@ -1,0 +1,407 @@
+<section
+  class="game"
+  [class.playing]="started() && !round().complete"
+  [attr.data-phase]="round().phase"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-picky-demo [kind]="film()" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(position())) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="picky-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            <path class="pace-bell" d="M16 6q8 1 9 14H7Q8 7 16 6z" />
+            <path class="pace-line" d="M5 21h22M16 6V3" />
+            @if (option.id === 'off') {
+              <path class="pace-line" d="M20 26h6l-6 4h6" />
+            } @else {
+              <circle class="pace-clapper" cx="16" cy="25" r="2.500" />
+              @if (option.id !== 'relaxed') {
+                <path class="pace-line" d="M27 9q3 3 3 7M5 9q-3 3-3 7" />
+              }
+              @if (option.id === 'fast') {
+                <path class="pace-line" d="M25 3q2 1 3 3M7 3Q5 4 4 6" />
+              }
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="begin()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="album-strip"
+        [heading]="t('albumRow')"
+        [count]="t('albumProgress', { n: scores.found().length, total: total })"
+      >
+        <ul class="album">
+          @for (one of album(); track one.stage) {
+            <li class="card">
+              @if (one.mine) {
+                <button
+                  type="button"
+                  [attr.aria-label]="one.label"
+                  [attr.aria-expanded]="openCard() === one.stage"
+                  aria-controls="picky-card-tells"
+                  (click)="tellCard(one.stage)"
+                >
+                  <app-picky-animal [animal]="one.stage" />
+                </button>
+              } @else {
+                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="sr-only">{{ one.label }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <p id="picky-card-tells" class="tells" role="status">
+          @if (openCard(); as open) {
+            <strong>{{ bookName(open) }}:</strong> {{ tells(open) }}
+          }
+        </p>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    @let done = result();
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="won-card">
+        <h2>{{ t(done.title) }}</h2>
+        <app-picky-animal class="won-picture" [animal]="position()" />
+        <p class="won-name">
+          {{ newOne() ? t('newOne', { name: bookName(position()) }) : bookName(position()) }}
+        </p>
+        <p class="won-tells">{{ tells(position()) }}</p>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ done.clean }}</strong
+            ><span>{{ t('tileClean') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ round().fed }}</strong
+            ><span>{{ t('tileFed') }}</span>
+          </li>
+          @if (round().quick) {
+            <li [style.--i]="3">
+              <strong>{{ round().quick }}</strong
+              ><span>{{ t('tileClock') }}</span>
+            </li>
+          }
+        </ul>
+        <p class="outcome-help">{{ t(done.help) }}</p>
+        @if (saveFailed() || scores.saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="begin()"
+          >
+            {{ t('onceMore') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'guessed'"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <div
+        uiPlayBarProgress
+        class="beads"
+        [style.--n]="beads().length"
+        role="img"
+        [attr.aria-label]="t('taskOf', { n: round().clean.length, total: beads().length })"
+      >
+        @for (bead of beads(); track $index) {
+          <span [class.done]="bead.done" [class.clean]="bead.clean" [class.now]="bead.now">
+            <svg viewBox="0 0 32 32">
+              <path class="block" d="M4 23h24l-3 4H7z" />
+              <path class="dome" d="M6 21a10 10 0 0 1 20 0z" />
+              <path class="block" d="M14.500 8.500a1.500 1.500 0 1 1 3 0v2h-3z" />
+              @if (bead.done) {
+                <path class="tick" d="M11 17l3.500 3L21 13" />
+              }
+            </svg>
+          </span>
+        }
+      </div>
+    </ui-play-bar>
+    <div class="play-area stage-area stage-fill">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div class="board stage-box" [class.timed]="timed()" [style.--beads]="beads().length">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
+            <app-picky-scene
+              [frame]="frame()"
+              [timed]="tracked()"
+              [width]="size().width"
+              [height]="size().height"
+            />
+          </app-three-stage>
+          @if (round().phase !== 'party') {
+            <div
+              class="things"
+              role="group"
+              [class.waits]="locked()"
+              [class.opens]="opens()"
+              [attr.aria-label]="t('boardLabel')"
+              (pointerleave)="over(null)"
+            >
+              @for (one of things(); track one.n) {
+                @if (one.id) {
+                  <button
+                    type="button"
+                    class="thing"
+                    [class.chosen]="one.chosen"
+                    [attr.data-n]="one.n"
+                    [attr.aria-pressed]="giving() ? one.chosen : null"
+                    [attr.aria-label]="one.label"
+                    [style.left.px]="one.x"
+                    [style.top.px]="one.y"
+                    [style.width.px]="layout().cell * 0.98"
+                    [style.height.px]="layout().cell * 0.98"
+                    [style.--n]="one.n"
+                    (pointerenter)="over(one.n, $event)"
+                    (click)="tap(one.n)"
+                  >
+                    @if (task().words) {
+                      <span class="word" [attr.data-text]="one.label"></span>
+                    }
+                  </button>
+                }
+              }
+            </div>
+          }
+          @if (answering()) {
+            <div class="answers" role="group" [attr.aria-label]="t('answersLabel')">
+              @for (one of answers(); track one.words) {
+                <button
+                  type="button"
+                  class="answer"
+                  [class.out]="one.out"
+                  [class.right]="one.right"
+                  [class.long]="one.words.length > 16"
+                  [attr.data-n]="one.n"
+                  [attr.aria-disabled]="one.out || locked()"
+                  [attr.aria-label]="one.label"
+                  [style.left.px]="one.x"
+                  [style.top.px]="one.y"
+                  [style.width.px]="one.w"
+                  [style.height.px]="one.h"
+                  [style.--n]="one.n"
+                  (click)="answer(one.rule)"
+                >
+                  <span class="signs">
+                    @for (taste of one.rule; track taste) {
+                      <app-picky-sign [taste]="taste" />
+                    }
+                  </span>
+                  <span class="words" [attr.data-text]="one.words"></span>
+                </button>
+              }
+            </div>
+          }
+          @if (showsTrack()) {
+            <ui-time-track
+              figure="bell"
+              [prize]="chain.prize(clockBase)"
+              [chain]="chain.lit()"
+              [share]="timeShare()"
+              [state]="round().late ? 'over' : round().phase === 'guessed' ? 'won' : 'running'"
+              [secondsText]="t('secondsLeft', { n: round().late ? 0 : secondsLeft() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
+          }
+          @if (banner(); as banner) {
+            <p
+              class="banner"
+              [class.gold]="banner !== 'bellBanner'"
+              [class.growl]="banner === 'bellBanner'"
+              aria-hidden="true"
+            >
+              {{ t(banner) }}
+            </p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="reward.stars === 3 ? 'big' : 'plain'"
+              [cheer]="reward.cheer"
+              [badges]="[]"
+              [points]="reward.points"
+              [wait]="0.9"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls stage-card">
+        <div class="says">
+          @let look = askedLook();
+          @if (look !== null) {
+            <app-picky-face class="asked" [look]="look" />
+          }
+          <p
+            class="status"
+            [class.long]="statusText().length > 52"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {{ statusText() }}
+          </p>
+          @if (round().phase !== 'party') {
+            <button
+              type="button"
+              class="cook"
+              [class.on]="round().help"
+              [class.calls]="nextTap()"
+              [attr.aria-label]="t('cookLong')"
+              [attr.aria-disabled]="locked()"
+              (click)="ask()"
+            >
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path
+                  class="hat"
+                  d="M9 20.500A6 6 0 0 1 9.500 9 7 7 0 0 1 22.500 9 6 6 0 0 1 23 20.500V24H9z"
+                />
+                <path class="band" d="M9 24h14v4H9z" />
+              </svg>
+              <span [attr.data-text]="t('cook')"></span>
+            </button>
+          }
+        </div>
+        @if (round().phase === 'party') {
+          <div class="cards after">
+            <button type="button" class="button primary" (click)="finish()">
+              {{ t('seeEnd') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else {
+          <div class="cards plates" [class.four]="plates().length > 2">
+            @for (one of plates(); track one.kind) {
+              @if (plates().length > 2) {
+                <button
+                  type="button"
+                  class="plate"
+                  [class.gives]="giving() && !locked()"
+                  [attr.data-who]="one.who"
+                  [attr.aria-disabled]="!giving() || locked()"
+                  [attr.aria-label]="one.label"
+                  (click)="give(one.who)"
+                >
+                  <app-picky-plate
+                    [kind]="one.kind"
+                    [looks]="guests()"
+                    [name]="one.name"
+                    [things]="one.things"
+                    [lit]="one.lit"
+                  />
+                </button>
+              } @else {
+                <div class="plate" role="img" [attr.aria-label]="one.label">
+                  <app-picky-plate
+                    [kind]="one.kind"
+                    [looks]="guests()"
+                    [name]="one.name"
+                    [things]="one.things"
+                    [lit]="one.lit"
+                    [words]="task().words"
+                  />
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-picky-demo [kind]="film()" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

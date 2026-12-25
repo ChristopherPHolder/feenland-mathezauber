@@ -45,6 +45,8 @@ import { TOTAL_STAGES as NUTS } from './pages/nuts/nuts-levels';
 import { NutsScores } from './pages/nuts/nuts-scores';
 import { TOTAL_STAGES as BALL } from './pages/ball/ball-levels';
 import { BallScores } from './pages/ball/ball-scores';
+import { TOTAL_STAGES as EATERS } from './pages/picky/picky-levels';
+import { PickyScores } from './pages/picky/picky-scores';
 import { TOTAL_STAGES as SNOW_DOGS } from './pages/snow/snow-levels';
 import { SnowScores } from './pages/snow/snow-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
@@ -98,6 +100,7 @@ export function gameCollections(): readonly GameCollection[] {
   const snowDogs = inject(SnowScores);
   const nuts = inject(NutsScores);
   const ball = inject(BallScores);
+  const picky = inject(PickyScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
@@ -168,6 +171,7 @@ export function gameCollections(): readonly GameCollection[] {
     'snow-dogs': { have: () => snowDogs.found().length, total: SNOW_DOGS },
     'nut-machine': { have: () => nuts.found().length, total: NUTS },
     'butterfly-ball': { have: () => ball.found().length, total: BALL },
+    'picky-monsters': { have: () => picky.found().length, total: EATERS },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },
     'around-the-world': { have: () => globe.found().length, total: TRAVEL_PHOTOS },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },

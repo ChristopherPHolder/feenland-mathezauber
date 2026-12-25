@@ -15,7 +15,16 @@ import {
 } from 'three';
 import { TRIPS, type TripId } from './suitcase-levels';
 import type { Kit } from './suitcase-models';
-import { box, hoop, outline, put, slab, starShape, tube, turned } from './suitcase-shapes';
+import {
+  box,
+  hoop,
+  outline,
+  put,
+  slab,
+  starShape,
+  tube,
+  turned,
+} from '../../shared/three/toy-shapes';
 import { stickerUrl } from './suitcase-stickers';
 
 /** The wall stands this far behind the bed's front edge. */

@@ -501,6 +501,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3f57b0',
     plants: ['bush', 'glowMushroom', 'flowers', 'bush', 'flowers'],
   },
+  /** A picnic meadow in mint and peach, like the dining room of the game. */
+  'picky-monsters': {
+    grass: '#a9dca0',
+    lip: '#7fbf86',
+    earth: '#d58a63',
+    sand: '#ffe9cf',
+    path: '#fbd9b4',
+    shallow: '#b5efe2',
+    deep: '#46b3b8',
+    plants: ['mushroom', 'bush', 'flowers', 'mushroom', 'roundTree'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

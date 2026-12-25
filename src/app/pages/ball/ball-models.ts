@@ -1,26 +1,10 @@
-import { CircleGeometry, Group, Mesh, SphereGeometry } from 'three';
-import type { Bit } from '../../shared/bits/bits';
-import { solids } from '../../shared/bits/bits-solid';
+import { CircleGeometry, Group, Mesh } from 'three';
+import { made, solids } from '../../shared/bits/bits-solid';
 import type { Kit } from '../../shared/three/toy-kit';
 import { bodyBits, hatBits, moonBits, noxBody, noxWing, wingBits } from './ball-things';
 import type { Wing } from './ball-wings';
 
-/** Baked into one mesh. */
-export function made(kit: Kit, key: string, bits: () => readonly Bit[], shade = false): Mesh {
-  const mesh = kit.bake(key, () => {
-    const root = solids(kit, bits());
-    // Small round things need no fine ball.
-    const lump = kit.shape('lump', () => new SphereGeometry(1, 14, 9));
-    root.traverse((one) => {
-      if (one instanceof Mesh && one.geometry === kit.ball && one.scale.x < 0.3)
-        one.geometry = lump;
-    });
-    return root;
-  });
-  mesh.castShadow = shade;
-  mesh.receiveShadow = shade;
-  return mesh;
-}
+export { made };
 
 /** The moon is as round as it gets, however big it is. */
 export const makeMoon = (kit: Kit): Mesh =>

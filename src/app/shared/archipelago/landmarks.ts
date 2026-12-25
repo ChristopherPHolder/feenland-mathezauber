@@ -22,6 +22,7 @@ import { ROBOTS_LANDS } from './scenes/robots-lands';
 import { DIG_LANDS } from './scenes/dig-lands';
 import { NUTS_LANDS } from './scenes/nuts-lands';
 import { BALL_LANDS } from './scenes/ball-lands';
+import { PICKY_LANDS } from './scenes/picky-lands';
 import { SNOW_LANDS } from './scenes/snow-lands';
 import { WATER_LANDS } from './scenes/water-lands';
 import { hashOf } from './island';
@@ -70,6 +71,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...SNOW_LANDS,
   ...NUTS_LANDS,
   ...BALL_LANDS,
+  ...PICKY_LANDS,
   ...WATER_LANDS,
 };
 
