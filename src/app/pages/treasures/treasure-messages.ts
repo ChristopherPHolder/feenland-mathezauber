@@ -94,6 +94,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dragon-post': 'Stamp album',
     'riddle-express': 'Your railway line',
     'lantern-lake': 'Lights you have won',
+    'penguin-ferry': 'Your passengers',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -126,6 +127,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dragon-post': 'Briefmarkenalbum',
     'riddle-express': 'Deine Bahnstrecke',
     'lantern-lake': 'Deine gewonnenen Lichter',
+    'penguin-ferry': 'Deine Fahrgäste',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -158,6 +160,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dragon-post': 'Álbum de sellos',
     'riddle-express': 'Tu línea de tren',
     'lantern-lake': 'Las luces que has ganado',
+    'penguin-ferry': 'Tus pasajeros',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -190,6 +193,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'dragon-post': 'Album de timbres',
     'riddle-express': 'Ta ligne de train',
     'lantern-lake': 'Les lumières gagnées',
+    'penguin-ferry': 'Tes passagers',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

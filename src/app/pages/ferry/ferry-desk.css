@@ -1,0 +1,187 @@
+:host {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+button {
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 19px var(--font-sans);
+  box-shadow:
+    inset 0 0 0 2px #a9cfe3,
+    0 4px 0 #7fb0cc;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active:not([disabled]) {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 2px #a9cfe3;
+}
+button[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px 8px;
+}
+.number {
+  min-height: 54px;
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+}
+/* The second five: a cooler tint, paired with the row break itself. */
+.number:nth-child(n + 6) {
+  background: #eef8ff;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.big {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 112px;
+  padding: 8px;
+  line-height: 1.15;
+}
+.big app-ferry-icon,
+.big svg {
+  width: 74px;
+  height: 54px;
+}
+.big app-ferry-icon {
+  height: 51px;
+}
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.boat {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 6px;
+}
+.boat app-ferry-icon {
+  width: min(92px, 100%);
+}
+.back {
+  font-size: 15px;
+  line-height: 1.15;
+  background: #eef8ff;
+}
+.back svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The number stands between Delete and OK, where the pad's last row has room for it. */
+.typed {
+  position: absolute;
+  bottom: 4px;
+  left: calc(40% + 6px);
+  right: calc(40% + 6px);
+  margin: 0;
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px #7fb0cc;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 40px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.typed.empty {
+  color: var(--muted);
+}
+
+@media (max-height: 760px) and (orientation: portrait) {
+  .number {
+    min-height: 48px;
+  }
+  .big {
+    min-height: 94px;
+  }
+  .boat {
+    min-height: 74px;
+  }
+}
+/* A tablet on its side: the desk is one low row. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .big {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 10px;
+    min-height: 104px;
+  }
+  .number {
+    min-height: 52px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .numbers {
+    gap: 7px 6px;
+  }
+  .number {
+    min-height: 46px;
+    font-size: 23px;
+  }
+  .two {
+    gap: 8px;
+  }
+  .big {
+    min-height: 84px;
+    padding: 4px;
+    font-size: 16px;
+  }
+  .big app-ferry-icon,
+  .big svg {
+    width: 56px;
+    height: 40px;
+  }
+  .boat {
+    min-height: 62px;
+    padding: 4px;
+  }
+  .row:has(.back) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .back {
+    font-size: 14px;
+  }
+  .back svg {
+    width: 22px;
+    height: 22px;
+  }
+  .typed {
+    padding: 0 12px;
+    font-size: 20px;
+    line-height: 1.3;
+  }
+}
+@media (max-width: 520px) {
+  .boat.back {
+    font-size: 14px;
+  }
+}

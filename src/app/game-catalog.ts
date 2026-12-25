@@ -25,6 +25,8 @@ import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
 import { CalendarScores } from './pages/calendar/calendar-scores';
 import { PostScores } from './pages/post/post-scores';
 import { ExpressScores } from './pages/express/express-scores';
+import { ferryLevels } from './pages/ferry/ferry-levels';
+import { FerryScores } from './pages/ferry/ferry-scores';
 import { LakeScores } from './pages/lake/lake-scores';
 import { TheatreScores } from './pages/theatre/theatre-scores';
 import { practiceLevels } from './core/practice';
@@ -315,6 +317,13 @@ export const worlds: readonly World[] = [
         emblem: '🏮',
         levels: lakeLevels,
       },
+      {
+        id: 'penguin-ferry',
+        title: 'ferryChapter',
+        description: 'ferryChapterHelp',
+        emblem: '🐧',
+        levels: ferryLevels,
+      },
     ],
   },
   {
@@ -386,6 +395,7 @@ export function provideLevelBests(): Provider {
       inject(PostScores).best,
       inject(ExpressScores).best,
       inject(LakeScores).best,
+      inject(FerryScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

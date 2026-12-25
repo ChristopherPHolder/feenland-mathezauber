@@ -1,14 +1,15 @@
 import { Group, Mesh, type BufferGeometry, type Material } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dragon } from '../../core/dragons/dragons';
+import { aimFarCamera } from '../../shared/three/far-camera';
 import { approach, EventCounter } from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Dweller, type Spot } from './pasture-dweller';
 import { hillLayout, tileSize, type HillLayout, type Slot } from './pasture-hill-layout';
-import { aimCamera, Land } from './pasture-land';
-import { cellMiddle, worldX, worldZ } from './pasture-layout';
+import { Land } from './pasture-land';
+import { cellMiddle, DISTANCE, PITCH, worldX, worldZ } from './pasture-layout';
 import {
   Kit,
   makePanel,
@@ -78,7 +79,7 @@ export class PastureHillWorld extends Stage implements StateWorld<HillState> {
 
   protected override layout() {
     this.at = hillLayout(this.width, this.height, this.state?.homes.length ?? 14);
-    aimCamera(this.camera, this.at);
+    aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     this.land.layout(this.at, this.camera);
     this.homes = undefined;
     if (this.state) this.setState(this.state);

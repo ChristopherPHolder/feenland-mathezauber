@@ -12,6 +12,8 @@ import { EXTRA_IDS, extrasJoined, finishedLevels } from './pages/drums/drum-band
 import { ExpressScores, LINE_PIECES } from './pages/express/express-scores';
 import { FairScores } from './pages/fair/fair-scores';
 import { FAIR_PARTS } from './pages/fair/fair-things';
+import { PASSENGERS } from './pages/ferry/ferry-passengers';
+import { FerryScores } from './pages/ferry/ferry-scores';
 import { FireworkScores } from './pages/fireworks/firework-scores';
 import { BOOK_SHAPES } from './pages/fireworks/firework-shapes';
 import { GardenScores } from './pages/garden/garden-scores';
@@ -60,6 +62,7 @@ export function gameCollections(): readonly GameCollection[] {
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
+  const ferry = inject(FerryScores);
   const fireworks = inject(FireworkScores);
   const garden = inject(GardenScores);
   const glass = inject(GlassScores);
@@ -114,6 +117,7 @@ export function gameCollections(): readonly GameCollection[] {
     'dragon-post': { have: post.stamps, total: ALL_STAMPS },
     'riddle-express': { have: express.line, total: LINE_PIECES },
     'lantern-lake': { have: lake.lit, total: ALL_LIGHTS },
+    'penguin-ferry': { have: () => ferry.passengers().length, total: PASSENGERS.length },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },
   };
 

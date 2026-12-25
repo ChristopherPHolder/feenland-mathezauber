@@ -19,6 +19,7 @@ const ROWS: Readonly<Record<string, readonly [game: string, heading: string | nu
   drums: ['mushroom-drums', 'bandTitle'],
   express: ['riddle-express', 'lineRow'],
   fair: ['wishing-fair', 'parkRow'],
+  ferry: ['penguin-ferry', 'albumRow'],
   fireworks: ['fireworks', 'bookTitle'],
   // Its row holds more than the jar; the treasures page counts the jar.
   garden: ['hundred-garden', null],

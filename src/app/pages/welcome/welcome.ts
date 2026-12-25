@@ -54,6 +54,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   theatre: 'theatrePlay',
   post: 'postPlay',
   express: 'expressPlay',
+  'penguin-ferry': 'ferryPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };

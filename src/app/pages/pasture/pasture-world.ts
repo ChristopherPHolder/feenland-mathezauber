@@ -7,16 +7,19 @@ import {
   EventCounter,
   smooth,
 } from '../../shared/three/motion';
+import { aimFarCamera } from '../../shared/three/far-camera';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { Dweller, type Spot } from './pasture-dweller';
 import { PIECE_SECONDS, type PastureFrame } from './pasture-frame';
-import { aimCamera, Land } from './pasture-land';
+import { Land } from './pasture-land';
 import {
   cellMiddle,
+  DISTANCE,
   layoutFor,
   pegsOf,
+  PITCH,
   unproject,
   worldX,
   worldZ,
@@ -142,7 +145,7 @@ export class PastureWorld extends Stage implements StateWorld<PastureFrame> {
     const grid = this.frame?.grid ?? this.at.grid;
     this.at = layoutFor(this.width, this.height, grid);
     // The backdrop hangs on the camera, so the camera is aimed first.
-    aimCamera(this.camera, this.at);
+    aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     this.land.layout(this.at, this.camera);
     this.sized = true;
     if (this.frame) {

@@ -556,6 +556,12 @@ main.focused-game {
   --loader-star: #a8321f;
   --loader-dot: var(--gold);
 }
+.is-route-tone[data-tone='ferry'] {
+  --loader-ground: linear-gradient(#dff2fb, #f2faff 55%, #b9e0f2);
+  --loader-orb: var(--paper);
+  --loader-star: #f2a93b;
+  --loader-dot: #4eb0dc;
+}
 .is-route-tone[data-tone='lake'] {
   --loader-ground: linear-gradient(#26386c, #3f5a9c 60%, #2a4486);
   --loader-orb: #35497f;
