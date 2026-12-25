@@ -677,9 +677,12 @@ export function makeHills(kit: Kit): Mesh {
       [-9, 14, '#322f66'],
       [10, 12, '#2c2a5c'],
       [27, 13, '#322f66'],
+      [46, 12, '#2c2a5c'],
+      [63, 14, '#322f66'],
+      [82, 12, '#2c2a5c'],
     ] as const)
       group.add(kit.blob(kit.mat(tone), r, 3.2, 4, x, 0, 0));
-    for (let n = 0; n < 15; n++) {
+    for (let n = 0; n < 28; n++) {
       const x = -30 + n * 4.3 + (n % 3);
       const h = 2 + (n % 4) * 0.5;
       const tree = new Mesh(new ConeGeometry(0.9, h, 9), kit.mat('#25285a'));

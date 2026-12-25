@@ -256,15 +256,15 @@
         </span>
       </div>
     </ui-play-bar>
-    <div class="play-area">
-      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+    <div class="play-area stage-area stage-fill">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
         <div
-          class="board"
+          class="board stage-box"
           [class.timed]="timed()"
           [attr.data-guide]="nextTap()"
           [style.--number.px]="numberSize()"
         >
-          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="frame()">
             <app-lake-scene [frame]="frame()" [width]="size().width" [height]="size().height" />
           </app-three-stage>
           @for (pad of pads(); track pad.pad) {
@@ -322,7 +322,7 @@
           }
         </div>
       </section>
-      <div class="controls" [attr.data-guide]="nextTap()">
+      <div class="controls stage-card" [attr.data-guide]="nextTap()">
         <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
         @if (match().end) {
           <div class="after">

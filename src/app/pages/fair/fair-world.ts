@@ -176,7 +176,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
   private readonly fx = new ParticleSystem({ capacity: 420 });
   private readonly rosa = new Rosa(this.kit);
   private readonly sky = makeNight();
-  private readonly stars = makeStars(90, 1, 1);
+  private readonly stars = makeStars(290, 1, 1);
   private readonly moon = new Group();
   private readonly hills = makeHills(this.kit);
   private readonly ground: Mesh;
@@ -252,7 +252,7 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
       shadows: true,
       shadowSoftness: 3,
       toneMapping: 'neutral',
-      background: '#2b2350',
+      background: '#181338',
     });
     const { kit, scene } = this;
     this.camera.far = 220;
@@ -367,15 +367,16 @@ export class FairWorld extends Stage implements StateWorld<FairFrame> {
 
     const back = this.depth(Z.sky);
     this.sky.position.copy(this.at(0, middle, Z.sky));
-    this.sky.scale.set(shown.width * back * 1.15, shown.height * back * 1.3, 1);
+    // Wide enough for a page that shows the night beside the stall too.
+    this.sky.scale.set(shown.width * back * 3.8, shown.height * back * 1.3, 1);
     this.stars.position.copy(this.at(0, counter + 0.6, Z.sky + 1));
-    this.stars.scale.set(shown.width * back * 1.1, (top - counter - 0.4) * back, 1);
+    this.stars.scale.set(shown.width * back * 3.5, (top - counter - 0.4) * back, 1);
     this.put(this.moon, stall.narrow ? spread * 0.55 : spread * 0.12, top - 0.75, 0.42, Z.sky + 2);
 
     const near = this.groundAt(counter - 0.05);
     const far = this.groundAt(counter + 0.35);
     const edge = this.groundAt(counter + 0.6);
-    const wide = Math.max(30, spread * this.depth(edge) * 1.6);
+    const wide = Math.max(60, spread * this.depth(edge) * 4);
     this.ground.position.set(0, 0, edge + wide * 0.5);
     this.ground.scale.set(wide, wide * 0.5, 1);
     this.put(this.hills, 0, counter + 0.42, 0.42, edge - 3);

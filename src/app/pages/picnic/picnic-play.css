@@ -187,3 +187,12 @@
     gap: 8px;
   }
 }
+/* What is cut and counted sizes itself by the card, so over the world the card keeps its height. */
+.game.on-stage .work {
+  align-self: stretch;
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .game.on-stage.on-stage.on-stage .play-area {
+    grid-template-rows: minmax(110px, 26%) minmax(0, 1fr);
+  }
+}

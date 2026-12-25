@@ -23,7 +23,8 @@ sit in a box. `behindPage` on `app-three-stage` does that for a game that has a 
 2. Give the play area the class `stage-area`, the box round the stage `stage-box` and the panel
    with the controls `stage-card`. `src/styles.css` styles them, but only while the game's root
    (`.game`) wears `on-stage`, which the stage sets. Without WebGL it does not, and the flat scene
-   keeps its box.
+   keeps its box. Add `stage-fill` beside `stage-area` when the scene should take all the height an
+   upright screen has left over the controls; without it the box keeps its own shape.
 3. No element between `.game` and the stage may clip (`overflow: hidden`), have a ground of its
    own or make a stacking context: the canvas lies behind them all.
 4. Build scenery past the edges. On a sideways iPad nearly half of the picture is beside the box,
@@ -32,11 +33,13 @@ sit in a box. `behindPage` on `app-three-stage` does that for a game that has a 
 The world notices nothing. `width`, `height`, the camera and everything it projects onto the screen
 stay those of the box, so buttons laid over the scene keep their place; `Stage.spread` only widens
 the picture while it is drawn (`shared/three/spread.ts`). A game may set `--stage-gap` on `.game`
-when it lays its parts out in a grid. On a phone on its side that is less than 350 pixels high, and in an upright window of less than
-600, a `stage-card` that is too tall scrolls, because the page itself does not. The Clock Tower,
-the Calendar House, the Giant's Scales, the Fairy Bakery, the Mountain Gondola, the Gem Mine, the
-Fairy Market, the Treasure Castle, the Magic Cauldron and the Hundred Garden work like this. The castle, the duels, the fireworks and the meadow came before it and lay their
-worlds out themselves.
+when it lays its parts out in a grid. On a phone on its side that is less than 350 pixels high, and
+in an upright window of less than 600, a `stage-card` that is too tall scrolls, because the page
+itself does not. The Clock Tower, the Calendar House, the Giant's Scales, the Fairy Bakery, the
+Mountain Gondola, the Gem Mine, the Fairy Market, the Treasure Castle, the Magic Cauldron, the
+Hundred Garden, the Riddle Express, the Wishing Fair, the Penguin Ferry, the Lantern Lake, the
+Fairy Picnic and the Dragon Post work like this. The castle, the duels, the fireworks and the
+meadow came before it and lay their worlds out themselves.
 
 ## What makes a world look good
 

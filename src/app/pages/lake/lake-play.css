@@ -375,3 +375,13 @@
     --tall: 32px;
   }
 }
+/* There is no box to light then: every free pad does. */
+.game.on-stage .board[data-guide='lake'] {
+  outline: none;
+  box-shadow: none;
+}
+.game.on-stage .board[data-guide='lake'] .pad:not([aria-disabled]) {
+  box-shadow:
+    0 0 0 3px var(--sun),
+    0 0 14px 2px #ffe28a99;
+}
