@@ -80,13 +80,12 @@ import {
   startPiles,
   target,
   TOTAL_LEVELS,
-  TREASURES,
-  TreasureKind,
   typicalOil,
   unfused,
   wrongPile,
   writtenColumns,
 } from './mine-math';
+import { TREASURES, TreasureKind } from './mine-levels';
 import { mineText, MineMessageKey } from './mine-messages';
 import {
   checkCarry,

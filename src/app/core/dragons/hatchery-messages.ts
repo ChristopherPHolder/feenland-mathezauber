@@ -1,3 +1,4 @@
+import { type DragonNameKey, dragonNames } from './dragon-names';
 import { Locale } from '../messages';
 import { french } from '../french';
 
@@ -46,13 +47,6 @@ const en = {
   star: 'star dragon',
   cloud: 'cloud dragon',
   rainbow: 'rainbow dragon',
-  ember: 'Ember',
-  splash: 'Splash',
-  fern: 'Fern',
-  twinkle: 'Twinkle',
-  puff: 'Puff',
-  prism: 'Prism',
-  starlightName: 'Starlight {name}',
   baby: 'Baby form',
   young: 'Young form',
   grand: 'Final form',
@@ -82,18 +76,6 @@ const en = {
   backToNest: 'Back to the nest',
   evolved: '{old} evolved into {name}!',
   growIntro: 'Each new level star helps your dragons evolve into new forms.',
-  ember1: 'Flare',
-  ember2: 'Blazewing',
-  splash1: 'Riptide',
-  splash2: 'Tidecrest',
-  fern1: 'Bramble',
-  fern2: 'Oakheart',
-  twinkle1: 'Comet',
-  twinkle2: 'Galaxia',
-  puff1: 'Nimbus',
-  puff2: 'Stratos',
-  prism1: 'Spectra',
-  prism2: 'Aurora',
   spareEgg: '{n} more dragon points are already saved for your next egg!',
   spareGrow: '{n} more dragon points are already saved for the next evolution!',
   growBubble: 'Ready to evolve!',
@@ -104,8 +86,8 @@ const en = {
   saveFailed: 'Your dragons could not be saved on this device, but you can keep hatching.',
 } as const;
 
-export type HatcheryMessageKey = keyof typeof en;
-type Messages = Record<HatcheryMessageKey, string>;
+export type HatcheryMessageKey = keyof typeof en | DragonNameKey;
+type Messages = Record<keyof typeof en, string>;
 
 const de: Messages = {
   homeMix: 'Misch zwei Drachen zu einem neuen Ei!',
@@ -152,13 +134,6 @@ const de: Messages = {
   star: 'Sterndrache',
   cloud: 'Wolkendrache',
   rainbow: 'Regenbogendrache',
-  ember: 'Funki',
-  splash: 'Plitsch',
-  fern: 'Farni',
-  twinkle: 'Glitzer',
-  puff: 'Wolki',
-  prism: 'Prisma',
-  starlightName: 'Sternen-{name}',
   baby: 'Babyform',
   young: 'Jugendform',
   grand: 'Endform',
@@ -189,18 +164,6 @@ const de: Messages = {
   bookHelpGrowing:
     'Tippe auf einen Drachen, um ihn zu sehen, als Liebling zu wählen oder als Nächstes zu verwandeln.',
   growIntro: 'Jeder neue Levelstern hilft deinen Drachen, sich in neue Formen zu verwandeln.',
-  ember1: 'Flacker',
-  ember2: 'Glutschwinge',
-  splash1: 'Strudel',
-  splash2: 'Flutkrone',
-  fern1: 'Dorni',
-  fern2: 'Eichenherz',
-  twinkle1: 'Komet',
-  twinkle2: 'Galaxia',
-  puff1: 'Nimbus',
-  puff2: 'Stratos',
-  prism1: 'Spektra',
-  prism2: 'Aurora',
   spareEgg: 'Schon {n} Drachenpunkte für dein nächstes Ei gespart!',
   spareGrow: 'Schon {n} Drachenpunkte für die nächste Verwandlung gespart!',
   growBubble: 'Bereit zur Verwandlung!',
@@ -258,13 +221,6 @@ const es: Messages = {
   star: 'dragón de estrellas',
   cloud: 'dragón de nubes',
   rainbow: 'dragón arcoíris',
-  ember: 'Chispa',
-  splash: 'Chapo',
-  fern: 'Hojita',
-  twinkle: 'Brillo',
-  puff: 'Nubi',
-  prism: 'Prisma',
-  starlightName: '{name} Estelar',
   baby: 'Forma bebé',
   young: 'Forma joven',
   grand: 'Forma final',
@@ -295,18 +251,6 @@ const es: Messages = {
   backToNest: 'Volver al nido',
   evolved: '¡{old} ha evolucionado a {name}!',
   growIntro: 'Cada estrella nueva de un nivel ayuda a tus dragones a evolucionar a nuevas formas.',
-  ember1: 'Llamarada',
-  ember2: 'Alafuego',
-  splash1: 'Remolino',
-  splash2: 'Coronamar',
-  fern1: 'Zarza',
-  fern2: 'Robledo',
-  twinkle1: 'Cometa',
-  twinkle2: 'Galaxia',
-  puff1: 'Nimbo',
-  puff2: 'Estratos',
-  prism1: 'Espectra',
-  prism2: 'Aurora',
   spareEgg: '¡Ya tienes {n} puntos de dragón guardados para tu próximo huevo!',
   spareGrow: '¡Ya tienes {n} puntos de dragón guardados para la próxima evolución!',
   growBubble: '¡Listo para evolucionar!',
@@ -364,13 +308,6 @@ const fr: Messages = {
   star: 'dragon des étoiles',
   cloud: 'dragon des nuages',
   rainbow: 'dragon arc-en-ciel',
-  ember: 'Braise',
-  splash: 'Plouf',
-  fern: 'Feuillu',
-  twinkle: 'Scintille',
-  puff: 'Pouf',
-  prism: 'Prisme',
-  starlightName: '{name} Étoilé',
   baby: 'Forme bébé',
   young: 'Forme jeune',
   grand: 'Forme finale',
@@ -402,18 +339,6 @@ const fr: Messages = {
   evolved: '{old} a évolué en {name} !',
   growIntro:
     'Chaque nouvelle étoile de niveau aide tes dragons à évoluer vers de nouvelles formes.',
-  ember1: 'Brasier',
-  ember2: 'Ailardente',
-  splash1: 'Remous',
-  splash2: 'Crêtemarine',
-  fern1: 'Ronce',
-  fern2: 'Cœur-de-Chêne',
-  twinkle1: 'Comète',
-  twinkle2: 'Galaxia',
-  puff1: 'Nimbus',
-  puff2: 'Stratos',
-  prism1: 'Irisé',
-  prism2: 'Aurore',
   spareEgg: 'Déjà {n} points de dragon gardés pour ton prochain œuf !',
   spareGrow: 'Déjà {n} points de dragon gardés pour la prochaine évolution !',
   growBubble: 'Prêt à évoluer !',
@@ -425,7 +350,12 @@ const fr: Messages = {
     'Tes dragons n’ont pas pu être enregistrés sur cet appareil, mais tu peux continuer à les faire éclore.',
 };
 
-export const hatcheryTranslations: Record<Locale, Messages> = { en, de, es, fr: french(fr) };
+export const hatcheryTranslations: Record<Locale, Record<HatcheryMessageKey, string>> = {
+  en: { ...dragonNames.en, ...en },
+  de: { ...dragonNames.de, ...de },
+  es: { ...dragonNames.es, ...es },
+  fr: { ...dragonNames.fr, ...french(fr) },
+};
 
 export function hatcheryText(
   locale: Locale,

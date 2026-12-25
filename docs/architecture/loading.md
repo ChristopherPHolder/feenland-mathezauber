@@ -69,6 +69,16 @@ store import the first. Where the two were one file, the puzzle file re-exports 
 game itself still imports from one place: `garden-levels.ts` and `garden-math.ts`,
 `race-levels.ts` and `race-questions.ts`, `firework-stages.ts` and `firework-levels.ts`,
 `star-stages.ts` and `star-levels.ts`, `clock-stages.ts` and `clock-levels.ts`,
-`comparison-levels.ts` and `comparison.ts`, `duel-levels.ts` and `duel.ts`.
+`comparison-levels.ts` and `comparison.ts`, `duel-levels.ts` and `duel.ts`. In the Gem Mine, the
+Mushroom Drums, the Potion Cauldron and the Treasure Lock (`mine-levels.ts` and `mine-math.ts` and so
+on) the puzzle file adds its rules to each level's card with `...card(3)`, so no name stands twice.
+
+A page that is in `app.routes.ts` without a route shell comes with everything it shows. The lesson
+page alone once brought the drawings of all games, 54 kB. `page-preload.spec.ts` now fails for a
+route without a shell. The dragons' names are apart from the hatchery's other words for the same
+reason (`dragon-names.ts`).
+
+To see what is in there: `vp build --sourcemap --outDir <somewhere else>`, and add up the sources of
+the files that `index.html` asks for.
 
 The school book has [the same split](../schoolbook.md#what-the-start-download-holds).

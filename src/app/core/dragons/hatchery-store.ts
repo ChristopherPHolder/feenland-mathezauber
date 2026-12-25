@@ -29,7 +29,7 @@ import {
   wear,
 } from './dragons';
 import type { Outfit, TreasureId } from './treasures';
-import { HatcheryMessageKey, hatcheryText } from './hatchery-messages';
+import { type DragonNameKey, dragonNames } from './dragon-names';
 import { mixedName } from './mixed-names';
 
 const KEY = 'feenland.hatchery';
@@ -158,9 +158,10 @@ export class HatcheryStore {
   /** A dragon's name in the current language: each form has its own, `stage` defaults to its current one. */
   name(dragon: Dragon, stage = this.stage(dragon)): string {
     const locale = this.locale.locale();
+    const names = dragonNames[locale];
     if (dragon.mix) return mixedName(locale, dragon.mix);
     const family = dragon.id.replace('-starlight', '');
-    const base = hatcheryText(locale, `${family}${stage || ''}` as HatcheryMessageKey);
-    return dragon.starlight ? hatcheryText(locale, 'starlightName', { name: base }) : base;
+    const base = names[`${family}${stage || ''}` as DragonNameKey];
+    return dragon.starlight ? names.starlightName.replace('{name}', base) : base;
   }
 }

@@ -1,6 +1,5 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
 import { pick, Random, randomInt } from '../../core/random';
+import { type LockCard, lockCard as card } from './lock-levels';
 
 /** A hop spell: Pip jumps along the dial by adding, taking away, doubling or halving. */
 export interface Spell {
@@ -9,14 +8,7 @@ export interface Spell {
 }
 
 /** One level of the treasure lock: the dial, the spells, and how many hops a lock should take. */
-export interface LockStage {
-  readonly stage: number;
-  /** The topic the level sits in on the games hub. */
-  readonly group: MessageKey;
-  /** The mental maths trick the level practises; also picks its hint. */
-  readonly trick: LockTrick;
-  /** The worked example on the level card, in hops: "+5 +5 −1 → 9". */
-  readonly example: string;
+export interface LockStage extends LockCard {
   readonly max: number;
   readonly start: number;
   readonly spells: readonly Spell[];
@@ -29,17 +21,6 @@ export interface LockStage {
   /** The child plans the hops on a scroll first and then casts them all in one go. */
   readonly plan?: boolean;
 }
-
-export type LockTrick =
-  | 'fives'
-  | 'partitions'
-  | 'tens'
-  | 'nines'
-  | 'back'
-  | 'doubles'
-  | 'halving'
-  | 'mixed'
-  | 'doubleHalve';
 
 export const ROUND_LENGTH = 6;
 
@@ -75,10 +56,7 @@ const doubleHalveSpells = [times(2), half, plus(10), minus(1)];
 
 export const lockStages: readonly LockStage[] = [
   {
-    stage: 1,
-    group: 'lockTwenty',
-    trick: 'fives',
-    example: '+5 +5 −1 → 9',
+    ...card(1),
     max: 20,
     start: 0,
     spells: [plus(5), plus(1), minus(1)],
@@ -86,10 +64,7 @@ export const lockStages: readonly LockStage[] = [
     thorns: 0,
   },
   {
-    stage: 2,
-    group: 'lockTwenty',
-    trick: 'partitions',
-    example: '+3 +3 +2 → 8',
+    ...card(2),
     max: 20,
     start: 0,
     spells: [plus(2), plus(3)],
@@ -97,10 +72,7 @@ export const lockStages: readonly LockStage[] = [
     thorns: 0,
   },
   {
-    stage: 3,
-    group: 'lockTens',
-    trick: 'tens',
-    example: '+10 +10 +1 → 21',
+    ...card(3),
     max: 50,
     start: 0,
     spells: [plus(10), plus(1)],
@@ -109,10 +81,7 @@ export const lockStages: readonly LockStage[] = [
     fits: (target) => ones(target) >= 1 && ones(target) <= 4,
   },
   {
-    stage: 4,
-    group: 'lockTens',
-    trick: 'nines',
-    example: '+10 +10 −1 → 19',
+    ...card(4),
     max: 50,
     start: 0,
     spells: [plus(10), plus(1), minus(1)],
@@ -121,10 +90,7 @@ export const lockStages: readonly LockStage[] = [
     fits: (target) => ones(target) >= 7,
   },
   {
-    stage: 5,
-    group: 'lockTens',
-    trick: 'back',
-    example: '50 −10 −1 → 39',
+    ...card(5),
     max: 50,
     start: 50,
     spells: [minus(10), minus(1), plus(1)],
@@ -132,10 +98,7 @@ export const lockStages: readonly LockStage[] = [
     thorns: 1,
   },
   {
-    stage: 6,
-    group: 'lockDoubles',
-    trick: 'doubles',
-    example: '1 +1 ×2 ×2 → 8',
+    ...card(6),
     max: 40,
     start: 1,
     spells: [times(2), plus(1), minus(1)],
@@ -145,10 +108,7 @@ export const lockStages: readonly LockStage[] = [
     fits: (target) => target >= 6,
   },
   {
-    stage: 8,
-    group: 'lockDoubles',
-    trick: 'halving',
-    example: '40 ÷2 ÷2 → 10',
+    ...card(8),
     max: 50,
     start: 40,
     spells: halvingBackSpells,
@@ -158,10 +118,7 @@ export const lockStages: readonly LockStage[] = [
     fits: halvingHelps(40, 50, halvingBackSpells),
   },
   {
-    stage: 7,
-    group: 'lockDoubles',
-    trick: 'mixed',
-    example: '+10 ×2 ×2 −1 → 39',
+    ...card(7),
     max: 100,
     start: 0,
     spells: [plus(10), times(2), plus(1), minus(1)],
@@ -170,10 +127,7 @@ export const lockStages: readonly LockStage[] = [
     plan: true,
   },
   {
-    stage: 9,
-    group: 'lockDoubles',
-    trick: 'doubleHalve',
-    example: '40 ×2 +10 ÷2 → 45',
+    ...card(9),
     max: 100,
     start: 40,
     spells: doubleHalveSpells,
@@ -185,16 +139,6 @@ export const lockStages: readonly LockStage[] = [
 ];
 
 export const TOTAL_STAGES = lockStages.length;
-
-export const lockLevels: readonly Level[] = lockStages.map((stage) => ({
-  id: `treasure-lock-${stage.stage}`,
-  example: stage.example,
-  title: `lock${stage.stage}` as MessageKey,
-  description: `lock${stage.stage}Help` as MessageKey,
-  skills: ['mental-strategies', stage.trick],
-  format: 'treasure-lock',
-  group: stage.group,
-}));
 
 export function lockStage(id: string | null | undefined): LockStage | undefined {
   const match = /^treasure-lock-([1-9]\d*)$/.exec(id ?? '');

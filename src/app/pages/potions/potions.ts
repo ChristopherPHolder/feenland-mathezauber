@@ -35,7 +35,6 @@ import {
   FEVER_STREAK,
   hourglassSeconds,
   isMastered,
-  localOps,
   MAX_ENCORES,
   mendedStars,
   mix,
@@ -55,6 +54,7 @@ import {
   solve,
   TOTAL_STAGES,
 } from './potion-puzzles';
+import { localOps } from './potion-levels';
 import { PotionCoach } from './potion-coach';
 import { PotionDemo } from './potion-demo';
 import { GUIDE_KEY, GUIDED_BREWS } from './potion-guide';

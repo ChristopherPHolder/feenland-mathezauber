@@ -36,7 +36,7 @@ import { GOOD_IDS } from './pages/market/market-levels';
 import { MarketScores } from './pages/market/market-scores';
 import { STICKERS } from './pages/meadow/meadow-levels';
 import { MeadowScores } from './pages/meadow/meadow-scores';
-import { TREASURES } from './pages/mine/mine-math';
+import { TREASURES } from './pages/mine/mine-levels';
 import { MineScores } from './pages/mine/mine-scores';
 import { levels as WALLS } from './pages/number-wall/number-wall';
 import { NumberWallStore } from './pages/number-wall/number-wall-store';

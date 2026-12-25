@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { DrumTempo, parseDrumTempo } from './drum-patterns';
+import { DrumTempo, parseDrumTempo } from './drum-levels';
 
 const KEY = 'feenland.drum-scores.v1';
 

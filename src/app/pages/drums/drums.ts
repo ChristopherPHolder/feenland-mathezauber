@@ -40,19 +40,18 @@ import {
   drumStage,
   drumStages,
   drumStars,
-  DrumTempo,
   encoreSolo,
   FREE_BPM,
   GRACE_SECONDS,
   greyedOut,
   isMastered,
-  parseDrumTempo,
   ruleFor,
   ruleRun,
   TOTAL_STAGES,
   VERSES,
   verseQuestions,
 } from './drum-patterns';
+import { DrumTempo, parseDrumTempo } from './drum-levels';
 import {
   answer,
   asking,

@@ -10,7 +10,6 @@ import {
   hopDistances,
   hourglassSeconds,
   isMastered,
-  lockLevels,
   lockPosition,
   lockStage,
   lockStages,
@@ -24,6 +23,7 @@ import {
   Spell,
   unsplittable,
 } from './lock-puzzles';
+import { lockLevels } from './lock-levels';
 
 const half: Spell = { op: '÷', n: 2 };
 
