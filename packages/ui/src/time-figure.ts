@@ -18,6 +18,7 @@ export type TimeFigureKind =
   | 'snail'
   | 'snow'
   | 'steps'
+  | 'storm'
   | 'train'
   | 'wave'
   | 'wind'
@@ -210,6 +211,23 @@ export type TimeFigureKind =
           stroke-width="2.4"
           stroke-linecap="round"
         />
+      }
+      @case ('storm') {
+        <g class="gust">
+          <path
+            d="M4 6q16-5 32 0-2 5-7 7 2 4-3 7 1 4-3 6 0 5-5 11-2-6-1-11-5-1-4-6-5-2-3-7-5-2-6-7z"
+            fill="#d9a45e"
+          />
+          <path
+            d="M7 9q13 4 26 0M13 17q7 3 14 0M16 25q4 2 8 0"
+            fill="none"
+            stroke="#a5673a"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+        </g>
+        <circle cx="16" cy="13" r="2" fill="#3a2a20" />
+        <circle cx="24" cy="13" r="2" fill="#3a2a20" />
       }
       @case ('train') {
         <path d="M3 15h13v17H3z" fill="#c33a4c" />

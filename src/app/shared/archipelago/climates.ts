@@ -457,6 +457,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#4a45a8',
     plants: ['crystal', 'rock', 'glowMushroom', 'crystal', 'rock'],
   },
+  /** The desert: sand up to the water, red rock below it, and cactuses. */
+  'meerkat-dig': {
+    grass: '#f2cd86',
+    lip: '#dca654',
+    earth: '#b8663c',
+    sand: '#fae6b6',
+    path: '#fff0cc',
+    shallow: '#9fe8dc',
+    deep: '#2f9fb0',
+    plants: ['cactus', 'rock', 'cactus', 'palm', 'rock'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

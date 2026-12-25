@@ -483,6 +483,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'dig-1',
+    'digChapter',
+    [
+      'Die Erdmännchen graben',
+      'The Meerkat Dig',
+      'Les suricates fouillent',
+      'Las suricatas excavan',
+    ],
+    [
+      'logisches Schließen: aus Zahlen herausfinden, wo etwas sein muss',
+      'deduction: working out from numbers where something must be',
+      'la déduction : trouver avec des nombres où il y a forcément quelque chose',
+      'deducción: averiguar con números dónde tiene que haber algo',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],
