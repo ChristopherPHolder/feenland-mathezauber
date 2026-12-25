@@ -534,9 +534,30 @@ app-wall-reward {
     padding-block: 4px;
   }
 }
+/* A phone on its side, also the narrowest: the wall beside the keys and everything on the screen. */
 @media (orientation: landscape) and (max-height: 500px) {
+  .hud {
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+  }
+  /* The page header already names the level. */
+  .level-name {
+    display: none;
+  }
+  .progress {
+    grid-column: auto;
+  }
   .play-area {
     grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 1fr clamp(260px, 36vw, 400px);
+  }
+  .status {
+    padding: 6px 12px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .pad {
+    gap: 6px;
   }
   .scene {
     min-height: 0;
