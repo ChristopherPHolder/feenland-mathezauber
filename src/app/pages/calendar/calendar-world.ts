@@ -27,6 +27,7 @@ import { GAGS, thingArt } from './calendar-art';
 import { type Season, SEASONS, seasonOf } from './calendar-dates';
 import { buildTree, buildVisitor, floats, Tilo, type TreeKind } from './calendar-folk';
 import type { CalendarFrame } from './calendar-frame';
+import { bubbleAt, CalendarNight } from './calendar-night';
 import { type Box, layoutFor, type SceneLayout, SIGN_SHARE, type Stand } from './calendar-layout';
 import {
   INK,
@@ -109,6 +110,8 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
   private readonly gag: Mesh;
   private readonly prize: Mesh;
   private readonly fx = new ParticleSystem({ capacity: 520 });
+  private readonly night: CalendarNight;
+  private sleptAt = -100;
   private readonly guests = new Map<Visitor, Mesh>();
 
   private place?: SceneLayout;
@@ -176,6 +179,8 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     this.sky.scale.set(130, 34, 1);
 
     this.tilo = new Tilo(kit);
+    this.night = new CalendarNight(kit, scene, this.sun, this.fill, this.sky.material, this.fx);
+    this.tilo.head.add(this.night.bubble);
     this.hostSpot.add(this.tilo.root);
     for (const who of VISITORS) this.guests.set(who, buildVisitor(kit, who));
     for (const who of VISITORS) this.crowd.add(buildVisitor(kit, who));
@@ -186,6 +191,7 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     this.prize.renderOrder = 5;
     scene.add(
       this.sky,
+      this.night.root,
       this.land,
       this.board,
       this.hostSpot,
@@ -206,6 +212,7 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
       this.wonAt = this.slipAt = -100;
       this.hopped = 0;
       this.openings.clear();
+      this.night.settle();
       this.guestSpot.clear();
       this.guestSpot.add(this.guests.get(frame.visitor)!);
     }
@@ -685,7 +692,12 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
       const goal = right || slipped ? 1 : 0;
       if (calm) swing.snap(goal);
       else swing.step(dt, goal);
-      const open = Math.max(0, swing.value);
+      // The little doors rattle with every snore, and stay shut.
+      const rattle =
+        calm || frame.doze < 1 || frame.happy
+          ? 0
+          : bubbleAt(t - this.sleptAt) * Math.max(0, Math.sin(t * 31 + one.wave * 2)) * 0.024;
+      const open = Math.max(0, swing.value) + (goal ? 0 : rattle);
       for (const { hinge, side } of leaves) hinge.rotation.y = side * open * WIDE;
       inside.visible = open > 0.03 && leaves.length > 0;
       if (inside.visible && right && inside.userData['shown'] !== frame.thing) {
@@ -789,13 +801,25 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
     const jump = tilo.animate(
       dt,
       t,
-      { doze: frame.doze >= 1 ? 1 : this.doze, happy: frame.happy },
+      {
+        doze: frame.doze >= 1 ? 1 : this.doze,
+        happy: frame.happy,
+        fight: frame.doze < 1 ? clamp01((this.doze - 0.75) / 0.1) : 0,
+      },
       frame.cheers,
       frame.slip?.nr ?? 0,
       calm,
     );
     tilo.root.position.y = jump;
     this.breathe(dt, frame, calm);
+    const asleep = frame.doze >= 1 && !frame.happy;
+    if (!asleep) this.sleptAt = t;
+    this.night.update(dt, t, calm, {
+      doze: frame.doze,
+      asleep,
+      wide: (HIGH / 2) * (this.width / this.height),
+      ground: this.y(this.place!.ground),
+    });
 
     const guest = guestSpot.children[0];
     if (!guest) return;
@@ -948,6 +972,7 @@ export class CalendarWorld extends Stage implements StateWorld<CalendarFrame> {
   }
 
   override dispose() {
+    this.night.dispose();
     this.scene.environment?.dispose();
     super.dispose();
     this.prints.dispose();

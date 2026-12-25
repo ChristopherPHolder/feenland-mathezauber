@@ -66,6 +66,20 @@ const inside = ({ x, y, w, h }: Box, share = 0.86) => {
       [attr.height]="layout().height"
       [attr.fill]="look().ground"
     />
+    @if (dusk(); as dark) {
+      <!-- The evening lies over the land and under the board, which stays as bright as by day. -->
+      <rect
+        class="dusk"
+        [class.night]="asleep()"
+        [attr.width]="layout().width"
+        [attr.height]="layout().height"
+        [attr.opacity]="dark"
+      />
+    }
+    @if (asleep()) {
+      <path class="stars" [attr.d]="stars()" />
+      <path class="loose" [attr.d]="sheets()" />
+    }
     @switch (layout().board) {
       @case ('wheel') {
         @if (layout().wheel; as wheel) {
@@ -243,6 +257,12 @@ const inside = ({ x, y, w, h }: Box, share = 0.86) => {
         }
       </g>
     }
+    @if (asleep()) {
+      <g [attr.transform]="snore()">
+        <circle class="bubble" cx="0" cy="0" r="9" />
+        <path class="zs" d="M9-14h6l-6 7h6M15-29h9l-9 11h9" />
+      </g>
+    }
   </svg>`,
   styleUrl: './calendar-scene.css',
 })
@@ -254,6 +274,39 @@ export class CalendarScene {
   protected readonly look = computed(() => {
     const { board, month } = this.frame();
     return board === 'page' ? lookOf(month) : MILD;
+  });
+
+  protected readonly asleep = computed(() => this.frame().doze >= 1 && !this.frame().happy);
+  /** How dark the land is. */
+  protected readonly dusk = computed(() => {
+    const { doze, timed } = this.frame();
+    if (!timed) return 0;
+    return this.asleep() ? 0.62 : Math.round(Math.max(0, doze - 0.35) * 50) / 100;
+  });
+  /** A moon with a bite out of it, and stars. */
+  protected readonly stars = computed(() => {
+    const { width: w, ground: g } = this.layout();
+    const stars = Array.from({ length: 14 }, (_, nr) => {
+      const [x, y] = [((nr * 0.618 + 0.04) % 1) * w, ((nr * 0.755 + 0.1) % 1) * g * 0.8];
+      return `M${x.toFixed(1)} ${(y - 4).toFixed(1)}l1.200 2.800 2.800 1.200-2.800 1.200-1.200 2.800-1.200-2.800-2.800-1.200 2.800-1.200z`;
+    });
+    const r = Math.min(26, g * 0.09);
+    const [x, y] = [w * 0.94, g * 0.24];
+    return `${stars.join('')}M${x} ${y - r}a${r} ${r} 0 1 0 ${r * 0.9} ${r * 1.4}a${r * 0.86} ${r * 0.86} 0 0 1-${r * 0.9}-${r * 1.4}z`;
+  });
+  /** Loose calendar leaves on the grass, with nothing written on them. */
+  protected readonly sheets = computed(() => {
+    const { width: w, height: h, ground: g } = this.layout();
+    return [0.05, 0.22, 0.47, 0.63, 0.79, 0.95]
+      .map((share, nr) => {
+        const [x, y] = [share * w, g + (h - g) * (0.2 + ((nr * 0.37) % 0.6))];
+        return `M${x} ${y}l20-5 7 13-20 6z`;
+      })
+      .join('');
+  });
+  protected readonly snore = computed(() => {
+    const { x, y, size } = this.layout().host;
+    return at(x + size * 0.1, y - size * 0.47, size / 64);
   });
 
   protected readonly hills = computed(() => {
