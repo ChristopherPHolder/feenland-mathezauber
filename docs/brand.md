@@ -51,7 +51,7 @@ Mathezauber until December 2026 (issue #597). In copy, Scoluna is also the world
 happen in ("the hungriest crocodile in Scoluna"). The welcome heading colours "luna" gold.
 
 Shared links show `public/images/share/scoluna-share.jpg` (1200 × 630), rendered by
-`node scripts/build-share-image.cjs` from the logo, Fredoka and the start-screen painting.
+`node scripts/build-share-image.cjs` from the logo, Fredoka and the older fairyland painting.
 Every page sets `<link rel="canonical">` to its scoluna.com address (`core/site`), and
 `public/robots.txt` keeps the account, admin, API and move pages out of search results.
 
@@ -62,12 +62,16 @@ The old name stays only where changing it would break something or rewrite histo
 
 - internal identifiers: the `@feenland/ui` package, `feenland.*` storage keys (renaming them
   would lose every saved game), the `__FEENLAND_BUILD__` define, the `fun-math` Worker, D1
-  database and Analytics Engine dataset, and the GitHub repository (so the privacy page's
-  contact link still reads `github.com/ChristopherPHolder/feenland-mathezauber`);
+  database and Analytics Engine dataset, and the `fun-math` package name in the root
+  `package.json`;
 - the `feenland-player` format tag inside a grown-up's player export (old exports must still
   read); the downloaded file itself is named `scoluna-<username>.json`;
 - `public/images/feenland.webp` and the image-generation prompts in `public/images/**`;
 - history: `docs/history/` and older screenshots.
+
+The GitHub repository is `ChristopherPHolder/scoluna` since 25 December 2026; it was
+`feenland-mathezauber`. GitHub redirects the old address for links, issues and `git`, as long as
+no new repository takes the old name. Never create one.
 
 ## The move to scoluna.com
 
