@@ -518,6 +518,20 @@ import { Component, input } from '@angular/core';
         <circle cx="49" cy="54" r="1.8" class="gold" stroke-width="1" />
       </svg>
     }
+    @case ('deep-dive') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M4 12h56v46H4z" fill="#2f6fae" stroke="none" />
+        <path d="M4 12q7-6 14 0t14 0 14 0 14 0v14H4z" fill="#7fd0e8" stroke="none" />
+        <path d="M31 24v-9h9" fill="none" />
+        <path d="M25 31v-7h14v7z" fill="#ffd257" />
+        <path d="M54 34v14l-9-4v-6z" fill="#e8573f" />
+        <ellipse cx="30" cy="41" rx="19" ry="12" fill="#ffc22e" />
+        <circle cx="22" cy="41" r="5.500" fill="#dff6ff" />
+        <circle cx="36" cy="41" r="4" fill="#dff6ff" />
+        <circle cx="10" cy="24" r="2.500" fill="#fff" stroke="none" />
+        <circle cx="14" cy="18" r="1.600" fill="#fff" stroke="none" />
+      </svg>
+    }
     @case ('flying-carpets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M8 52q4-9 13-6 5-8 14-3 9-6 14 3 9 0 8 8H10z" fill="#fff" />

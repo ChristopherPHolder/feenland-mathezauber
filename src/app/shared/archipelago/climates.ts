@@ -380,6 +380,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#8a6fc4',
     plants: ['cloud', 'yarn', 'cloud', 'paperLantern', 'yarn'],
   },
+  /** A coral reef that looks out of the water: white sand, sea grass and corals. */
+  'deep-dive': {
+    grass: '#ffe7b0',
+    lip: '#ff9d8a',
+    earth: '#e0728c',
+    sand: '#fff4d2',
+    path: '#f6d79a',
+    shallow: '#7fe8e4',
+    deep: '#125a94',
+    plants: ['coral', 'seaGrass', 'coral', 'seaShell', 'seaGrass'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

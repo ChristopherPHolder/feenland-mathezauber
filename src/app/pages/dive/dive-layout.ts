@@ -1,0 +1,120 @@
+import type { DiveFrame, Swimmer } from './dive-frame';
+import type { Rope } from './dive-tasks';
+
+/**
+ * Where everything lies, in pixels of the scene's box. The flat scene and the labels use the
+ * pixels as they are; the 3D world hangs its things at the same places.
+ */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+export interface Layout {
+  readonly width: number;
+  readonly height: number;
+  /** The rope hangs here, from `top` to `bottom`. */
+  readonly rope: { readonly x: number; readonly top: number; readonly bottom: number };
+  /** The boat hangs beside the rope: this far to the right of it. */
+  readonly boat: number;
+  /** The animal in the dark. */
+  readonly creature: Point;
+  /** The sign that asks for a depth. */
+  readonly goal: Point;
+  /** One size for the boat and the animals. */
+  readonly unit: number;
+}
+
+const DEFAULT = { width: 366, height: 380 };
+
+export function layoutFor(boxWidth: number, boxHeight: number, timed = false): Layout {
+  const width = boxWidth || DEFAULT.width;
+  const height = boxHeight || DEFAULT.height;
+  const small = height < 330;
+  const unit = Math.max(20, Math.min(52, Math.min(width * 0.1, height * 0.115)));
+  // The time track lies across the top.
+  const over = timed ? (small ? 42 : 52) : small ? 6 : 10;
+  const top = over + unit * (small ? 0.55 : 0.8);
+  const bottom = height - unit * (small ? 0.55 : 0.8);
+  // Wide pictures keep rope and boat together, not at the far edge.
+  const x = Math.max(78, Math.min(width * 0.25, width / 2 - unit * 4.2));
+  const boat = x + unit * 2.5;
+  const right = Math.min(width - unit * 1.7, x + unit * 9);
+  return {
+    width,
+    height,
+    rope: { x, top, bottom },
+    boat,
+    creature: { x: Math.max(boat + unit * 2.6, right), y: (top + bottom) / 2 + unit * 0.6 },
+    goal: {
+      // On a narrow screen it keeps clear of the boat and its handle.
+      x: Math.max(
+        Math.min(width - 60, boat + unit * 4.6),
+        (boat + unit + Math.min(width, x + unit * 10.5)) / 2,
+      ),
+      y: over + unit * 0.75,
+    },
+    unit,
+  };
+}
+
+/** Where a depth lies on the rope. Depths past the ends stay at the ends. */
+export function depthY({ rope }: Pick<Layout, 'rope'>, { from, to }: Rope, depth: number): number {
+  const share = Math.max(0, Math.min(1, (depth - from) / (to - from)));
+  return rope.top + share * (rope.bottom - rope.top);
+}
+/** The depth at a height in the picture. */
+export function depthAt({ rope }: Pick<Layout, 'rope'>, { from, to }: Rope, y: number): number {
+  const share = Math.max(0, Math.min(1, (y - rope.top) / (rope.bottom - rope.top)));
+  return from + share * (to - from);
+}
+
+/** The middle of the boat. Without a depth it waits at the top, out of the way of the animals. */
+export function boatPlace(at: Layout, frame: Pick<DiveFrame, 'boat' | 'rope' | 'kind'>): Point {
+  if (frame.kind === 'order') return { x: at.rope.x + at.unit * 5, y: at.rope.top };
+  if (frame.boat === null) return { x: at.boat, y: at.rope.top };
+  return { x: at.boat, y: depthY(at, frame.rope, frame.boat) };
+}
+
+/** The boat makes room for the animals that have to find their place. */
+export const boatSize = ({ kind }: Pick<DiveFrame, 'kind'>): number =>
+  kind === 'order' ? 0.62 : 1;
+
+/** The boat's light shines past here; the animal comes to the boat when it is found. */
+export function creaturePlace(
+  at: Layout,
+  frame: Pick<DiveFrame, 'boat' | 'rope' | 'mood' | 'kind'>,
+): Point {
+  if (frame.mood !== 'happy') return at.creature;
+  const { y } = boatPlace(at, frame);
+  const room = at.unit * 1.2;
+  return {
+    x: at.creature.x,
+    y: Math.max(at.rope.top + room, Math.min(at.rope.bottom - room, y)),
+  };
+}
+
+/** The animals to bring into order wait on the right, and then hang on the rope at their depth. */
+export function swimmerPlace(
+  at: Layout,
+  rope: Rope,
+  swimmers: readonly Pick<Swimmer, 'depth' | 'home'>[],
+  index: number,
+): Point {
+  const { depth, home } = swimmers[index]!;
+  const { unit } = at;
+  if (home) {
+    // Neighbours on the rope stand aside, so that both can be seen.
+    const rank = swimmers.filter((other) => other.home && other.depth < depth).length;
+    return { x: at.rope.x + unit * (rank % 2 ? 3.7 : 1.5), y: depthY(at, rope, depth) };
+  }
+  const { top, bottom } = at.rope;
+  const each = (bottom - top - unit * 0.6) / swimmers.length;
+  return {
+    x: at.creature.x - (index % 2) * unit * 0.8,
+    y: top + unit * 0.5 + each * (index + 0.5),
+  };
+}
+
+/** Pixels to one unit of the world. */
+export const scaleOf = ({ width, height }: Pick<Layout, 'width' | 'height'>): number =>
+  Math.min(width, height * 1.3) / 10;

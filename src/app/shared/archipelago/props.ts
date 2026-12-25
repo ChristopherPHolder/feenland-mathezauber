@@ -552,6 +552,35 @@ const PROPS = {
       p.can('#8fd47a', at(x, 0.07, z), r * s, 0.05 * s);
     p.gem('#ffb3d0', at(-0.24, 0.19, 0.06), 0.13 * s);
   }),
+  /** A branching coral, pink, orange or violet. */
+  coral: prop(1.1, (p, at, s, pick) => {
+    const color = pick(['#ff6f8f', '#ff9a4d', '#b07cf0']);
+    for (const [x, y, r, dx, dy] of [
+      [0, 0, 0.13, 0, 0.6],
+      [0, 0.45, 0.1, -0.32, 0.4],
+      [0, 0.5, 0.1, 0.3, 0.5],
+      [0, 0.25, 0.09, 0.42, 0.22],
+    ] as const) {
+      p.rod(color, at(x, y, 0), at(x + dx, y + dy, 0), r * s, r * 0.8 * s);
+      p.ball(color, at(x + dx, y + dy, 0), r * 1.25 * s);
+    }
+  }),
+  /** Long leaves of sea grass. */
+  seaGrass: prop(1, (p, at, s) => {
+    for (const [x, z, h, lean] of [
+      [-0.2, 0.05, 0.7, -0.14],
+      [0, -0.05, 1, 0.1],
+      [0.2, 0.08, 0.8, 0.18],
+      [0.08, 0.2, 0.5, -0.08],
+    ] as const)
+      p.rod(x < 0.1 ? '#2fa88a' : '#57c78f', at(x, 0, z), at(x + lean, h, z), 0.08 * s, 0.03 * s);
+  }),
+  /** An open shell with its pearl. */
+  seaShell: prop(0.6, (p, at, s) => {
+    p.ball('#ffd3e4', at(0, 0.1, 0.08), [0.36 * s, 0.1 * s, 0.28 * s]);
+    p.ball('#ffb3cf', at(0, 0.34, -0.18), [0.38 * s, 0.32 * s, 0.09 * s], [-0.35, 0, 0]);
+    p.ball('#ffffff', at(0, 0.24, 0.08), 0.12 * s);
+  }),
   beads: prop(1.3, (p, at, s) => {
     p.rod(WOOD, at(0, 0, 0), at(0, 1.25, 0), 0.05 * s);
     for (let bead = 0; bead < 5; bead++)
