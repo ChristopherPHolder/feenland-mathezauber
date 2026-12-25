@@ -464,6 +464,9 @@ button.need {
     block-size: 32px;
     font-size: 21px;
   }
+  .who {
+    block-size: 58px;
+  }
   .name,
   .album button span {
     font-size: 12px;
@@ -481,6 +484,9 @@ button.need {
   }
   .panel h2 {
     font-size: 17px;
+  }
+  .who {
+    block-size: 60px;
   }
   .plus {
     inline-size: 26px;
