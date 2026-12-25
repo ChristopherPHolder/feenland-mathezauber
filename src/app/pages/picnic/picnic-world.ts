@@ -2,7 +2,6 @@ import {
   BoxGeometry,
   CanvasTexture,
   CircleGeometry,
-  ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
@@ -26,6 +25,7 @@ import { AntLine } from './picnic-ants';
 import { ball, Critter, paint } from '../../shared/three/animals/critter';
 import type { FoodOnBlanket, PicnicFrame } from './picnic-frame';
 import { FRIENDS, type FriendKind } from './picnic-friends';
+import { PicnicMeadow } from './picnic-meadow';
 import { buildClock, buildJug, type MeasureModel } from './picnic-measure-models';
 import { SEAT_OVAL, seatsRound } from './picnic-seats';
 
@@ -110,7 +110,7 @@ interface Heart {
 }
 
 /**
- * The picnic in 3D: a sunny meadow with trees, a checked blanket in the middle with the share
+ * The picnic in 3D: a clearing in the wood, a checked blanket in the middle with the share
  * on it (a pie or cake in wedges, a honey bar or ribbon in slices, or the berry basket), the
  * guests sitting round it with their plates, the ant line marching down its trail, the
  * golden spoon during a streak, and the friends who joined the picnic on a blanket at the back.
@@ -159,6 +159,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   private readonly wrongs = new EventCounter();
   private readonly cuts = new EventCounter();
   private cutAt = -10;
+  private readonly meadow = new PicnicMeadow();
   private readonly dummy = new Object3D();
   private readonly probe = new Vector3();
 
@@ -188,7 +189,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     this.sun.shadow.camera.top = 9;
     this.sun.shadow.camera.bottom = -9;
 
-    this.buildMeadow();
+    this.scene.add(this.meadow.root);
     // The blanket.
     const blanket = new Mesh(
       new PlaneGeometry(BLANKET.width, BLANKET.depth),
@@ -332,60 +333,6 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   }
 
   // ---- Building ---------------------------------------------------------------------------------
-
-  private buildMeadow() {
-    const grass = new Mesh(new CircleGeometry(30, 48), paint('#8fd16a', { roughness: 1 }));
-    grass.rotation.x = -Math.PI / 2;
-    grass.receiveShadow = true;
-    this.scene.add(grass);
-    const hill = ball(paint('#79c25a', { roughness: 1 }), 12, 0, -9, -22, [1.6, 1, 0.6], 32);
-    hill.castShadow = false;
-    this.scene.add(hill);
-    const trunk = paint('#8a5a34');
-    const leaves = [paint('#4f9d3e'), paint('#62b14a'), paint('#3f8a3a')];
-    const trees: [number, number, number][] = [
-      [-8.5, -7, 1.3],
-      [-5.5, -9, 1],
-      [6.5, -8, 1.2],
-      [9.5, -5.5, 1],
-      [-10, -2, 0.9],
-      [10.5, -1, 0.8],
-    ];
-    trees.forEach(([x, z, size], index) => {
-      const tree = new Group();
-      const stem = new Mesh(new CylinderGeometry(0.18, 0.25, 1.6, 8), trunk);
-      stem.position.y = 0.8;
-      stem.castShadow = true;
-      tree.add(stem);
-      if (index % 2) {
-        const cone = new Mesh(new ConeGeometry(1.1, 2.6, 10), leaves[index % 3]);
-        cone.position.y = 2.6;
-        cone.castShadow = true;
-        tree.add(cone);
-      } else {
-        tree.add(ball(leaves[index % 3], 1.2, 0, 2.5, 0, [1, 0.9, 1], 14));
-        tree.add(ball(leaves[(index + 1) % 3], 0.8, 0.7, 2.1, 0.3, [1, 1, 1], 12));
-      }
-      tree.scale.setScalar(size);
-      tree.position.set(x, 0, z);
-      this.scene.add(tree);
-    });
-    // Flowers dotted over the meadow.
-    const petals = ['#ffffff', '#ffd23f', '#ff9ccf', '#b9a3e3'].map((c) =>
-      paint(c, { roughness: 0.6 }),
-    );
-    const flower = new SphereGeometry(0.09, 8, 6);
-    for (let i = 0; i < 46; i++) {
-      const angle = i * 2.39996;
-      const radius = 4.2 + ((i * 37) % 70) / 10;
-      const x = Math.cos(angle) * radius * 1.3;
-      const z = Math.sin(angle) * radius * 0.8;
-      if (z > 3) continue;
-      const mesh = new Mesh(flower, petals[i % petals.length]);
-      mesh.position.set(x, 0.08, z);
-      this.scene.add(mesh);
-    }
-  }
 
   /**
    * The guests sit round the food, each facing it with a plate of its own in front of it, so
@@ -782,6 +729,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
+    this.meadow.update(t, calm);
     // Pieces: parted while cutting, carried to the plates once served.
     const served = this.servedAt >= 0 ? smooth((t - this.servedAt) / SERVE_TIME) : 0;
     const cutPop = t - this.cutAt < 0.3 ? Math.sin(((t - this.cutAt) / 0.3) * Math.PI) * 0.05 : 0;
@@ -884,6 +832,7 @@ export class PicnicWorld extends Stage implements StateWorld<PicnicFrame> {
   override dispose() {
     this.heartGeometry.dispose();
     this.heartMaterial.dispose();
+    this.meadow.dispose();
     super.dispose();
   }
 }
