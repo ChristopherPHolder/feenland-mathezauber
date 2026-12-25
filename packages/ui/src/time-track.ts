@@ -39,7 +39,7 @@ export type TimeTrackState = 'running' | 'over' | 'won';
             >{{ prize() }}</span
           >
         }
-        <ui-time-figure class="figure" [kind]="figure()" />
+        <ui-time-figure class="figure" [kind]="figure()" [out]="state() === 'over'" />
         @if (state() !== 'running') {
           <span class="burst">
             @for (bit of bits; track bit) {

@@ -103,7 +103,8 @@ export class CaveSand extends Group {
     this.trickles.forEach((trickle, n) => {
       const on = gone !== null && (over ? !calm && gush > 0.01 : true);
       trickle.visible = on;
-      const thick = over ? 6 * gush : (0.7 + 0.8 * level) * rush;
+      // Thin enough to read the numbers behind them.
+      const thick = over ? 6 * gush : (0.5 + 0.35 * level) * Math.min(rush, 1.5);
       const sway = calm ? 1 : 1 + Math.sin(t * 9 + n * 2) * 0.12;
       trickle.scale.set(thick * sway, 1, thick * sway);
     });

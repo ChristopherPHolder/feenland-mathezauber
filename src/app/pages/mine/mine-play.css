@@ -634,3 +634,14 @@ ui-number-pad.is-guided {
     --digit: 20px;
   }
 }
+/* On a low screen the dark cave says it; the sentence, still read out, would push the button off. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .controls .status.is-dark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

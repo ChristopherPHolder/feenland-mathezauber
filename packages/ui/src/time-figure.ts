@@ -209,9 +209,13 @@ export type TimeFigureKind =
       }
     }
   </svg>`,
+  host: { '[class.is-out]': 'out()' },
   styles: `
     :host {
       display: block;
+    }
+    :host(.is-out) .flick {
+      filter: grayscale(1) brightness(0.8);
     }
     svg {
       display: block;
@@ -272,4 +276,6 @@ export type TimeFigureKind =
 })
 export class TimeFigure {
   readonly kind = input.required<TimeFigureKind>();
+  /** The time is up: a flame or a candle has burnt out and smokes. */
+  readonly out = input(false);
 }
