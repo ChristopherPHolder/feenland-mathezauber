@@ -1,0 +1,62 @@
+/* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
+   keyframes, because Angular scopes keyframe names per stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .banner {
+    animation: banner 1.7s ease-in-out both;
+  }
+  .beads .done svg {
+    animation: bead-in 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .call strong {
+    animation: bead-in 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .called {
+    animation: bead-in 0.3s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+  }
+  .tin.low app-snow-biscuit {
+    animation: calls 1.2s ease-in-out infinite;
+  }
+  .whistle.calls {
+    animation: calls 1.6s ease-in-out infinite;
+  }
+}
+@keyframes bead-in {
+  from {
+    scale: 0.3;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes calls {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+  86% {
+    transform: translateY(-2px);
+  }
+}
+:host-context(.calm-motion) .banner,
+:host-context(.calm-motion) .beads .done svg,
+:host-context(.calm-motion) .call strong,
+:host-context(.calm-motion) .called,
+:host-context(.calm-motion) .tin.low app-snow-biscuit,
+:host-context(.calm-motion) .whistle.calls {
+  animation: none;
+}

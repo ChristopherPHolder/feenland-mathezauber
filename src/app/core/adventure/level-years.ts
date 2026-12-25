@@ -39,6 +39,7 @@ const SPANS: Readonly<Record<string, readonly [number, number]>> = {
   'around-the-world': [1, 4],
   'sleepy-robots': [1, 4],
   'meerkat-dig': [1, 4],
+  'snow-dogs': [2, 4],
   scales: [1.6, 3.6],
   'wishing-fair': [1.6, 3.6],
   potions: [1.8, 3.4],

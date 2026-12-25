@@ -75,6 +75,8 @@ import { robotsLevels } from './pages/robots/robots-levels';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { digLevels } from './pages/dig/dig-levels';
 import { DigScores } from './pages/dig/dig-scores';
+import { snowLevels } from './pages/snow/snow-levels';
+import { SnowScores } from './pages/snow/snow-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -400,6 +402,13 @@ export const worlds: readonly World[] = [
         emblem: '🏺',
         levels: digLevels,
       },
+      {
+        id: 'snow-dogs',
+        title: 'snowChapter',
+        description: 'snowChapterHelp',
+        emblem: '🐕',
+        levels: snowLevels,
+      },
     ],
   },
   {
@@ -507,6 +516,7 @@ export function provideLevelBests(): Provider {
       inject(GlobeScores).best,
       inject(RobotsScores).best,
       inject(DigScores).best,
+      inject(SnowScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
