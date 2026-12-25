@@ -138,7 +138,7 @@ Without a name it renders every game's score, in about a minute. It needs ffmpeg
 | Measure             | Aim                                   | Otherwise                                                   |
 | ------------------- | ------------------------------------- | ----------------------------------------------------------- |
 | Loudness            | −17 to −20 LUFS, like the other games | set the score's `volume`                                    |
-| Range               | 2.5 LU or more                        | the sections sound the same: use `dynamics`, rests, players |
+| Range               | About 2 LU or more                    | the sections sound the same: use `dynamics`, rests, players |
 | 2–4 kHz, over 4 kHz | −20 dB or lower                       | this is the squeak: move the part down or make it softer    |
 
 The Mushroom Drums are not covered, as they do not use `Ensemble`.

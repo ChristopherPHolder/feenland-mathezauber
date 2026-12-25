@@ -11,9 +11,10 @@ const TAIL = 3;
 
 export async function renderScore(score: Score, intensity: number) {
   const compiled = compileScore(score);
-  const bars = score.form.reduce((sum, name) => sum + compiled.sections.get(name)!.bars, 0);
-  const loop = (bars * score.stepsPerBar * 60) / score.stepsPerBeat / score.bpm;
-  const context = new OfflineAudioContext(2, Math.ceil((loop + TAIL) * RATE), RATE);
+  const order = [...(score.intro ?? []), ...score.form];
+  const bars = order.reduce((sum, name) => sum + compiled.sections.get(name)!.bars, 0);
+  const length = (bars * score.stepsPerBar * 60) / score.stepsPerBeat / score.bpm;
+  const context = new OfflineAudioContext(2, Math.ceil((length + TAIL) * RATE), RATE);
   // An offline context has everything the mixer and the ensemble use.
   const { buses } = createMixer(context as unknown as AudioContext);
   if (!(await buses.synth.recorded.load(compiled.instruments)))
@@ -22,9 +23,9 @@ export async function renderScore(score: Score, intensity: number) {
   ensemble.cue(0.1, intensity);
   // A few seconds at a time: thousands of waiting notes would slow the rendering down.
   ensemble.scheduleUntil(TAIL);
-  for (let at = 2; at < loop; at += 2)
+  for (let at = 2; at < length; at += 2)
     void context.suspend(at).then(() => {
-      ensemble.scheduleUntil(Math.min(loop, at + TAIL));
+      ensemble.scheduleUntil(Math.min(length, at + TAIL));
       return context.resume();
     });
   const buffer = await context.startRendering();
