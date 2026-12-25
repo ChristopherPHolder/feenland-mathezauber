@@ -15,12 +15,6 @@ h2 {
   display: grid;
   gap: 14px;
 }
-@media (min-width: 1000px) {
-  .panels {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-}
 .panel {
   min-inline-size: 0;
   margin: 0;
@@ -94,6 +88,25 @@ legend {
 }
 .chip[aria-pressed='true'] .chip-detail {
   color: inherit;
+}
+@media (min-width: 1000px) {
+  .panel {
+    padding-inline: 12px;
+  }
+  .chips {
+    gap: 6px;
+  }
+  .chip {
+    padding-inline: 3px;
+  }
+  /* Three cards in a third of the page. */
+  .chip-sum {
+    font-size: 14px;
+  }
+  .panels {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 600px) {
   :host {

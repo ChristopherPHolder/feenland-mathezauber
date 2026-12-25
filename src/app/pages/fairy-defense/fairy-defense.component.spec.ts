@@ -96,30 +96,31 @@ describe('Wave 1 playable integration', () => {
       { levelId: 'defend-fairy-castle', stars: 3, correct: 2, mistakes: 0 },
     ]);
   });
-  it('burns the ring down, steps the monster closer when it runs out and refills it', () => {
+  it('runs the monster along the time track, steps the monster closer when it runs out and refills it', () => {
     localStorage.setItem(
       'feenland.practice-options',
       JSON.stringify({ difficulty: 'medium', pace: 'quick' }),
     );
     const { fixture, element, click } = setup();
     click('Play');
-    const ring = () => element.querySelector('app-fuse-timer progress');
-    expect(ring()?.getAttribute('aria-valuetext')).toBe('20 seconds left');
+    const seconds = () => element.querySelector('ui-time-track [role=timer]')?.textContent?.trim();
+    expect(seconds()).toBe('20');
     vi.advanceTimersByTime(5000);
     fixture.detectChanges();
-    expect(ring()?.getAttribute('aria-valuetext')).toBe('15 seconds left');
+    expect(seconds()).toBe('15');
     click('Pause');
     vi.advanceTimersByTime(60000);
     fixture.detectChanges();
-    expect(ring()?.getAttribute('aria-valuetext')).toBe('15 seconds left');
+    expect(seconds()).toBe('15');
     click('Keep playing');
     vi.advanceTimersByTime(15000);
     fixture.detectChanges();
     expect(element.querySelectorAll('.steps .passed').length).toBe(1);
     expect(element.querySelector('.instruction')?.textContent).toContain('Time is up');
+    expect(element.querySelector('ui-time-track')?.getAttribute('data-state')).toBe('over');
     vi.advanceTimersByTime(1500);
     fixture.detectChanges();
-    expect(ring()?.getAttribute('aria-valuetext')).toBe('20 seconds left');
+    expect(seconds()).toBe('20');
     expect(element.querySelector('.hearts')?.getAttribute('aria-label')).toContain('3');
   });
   it('pops a bubble over the battlefield for a fizzled spell and a lost heart, without the answer', () => {
@@ -204,12 +205,31 @@ describe('Wave 1 playable integration', () => {
     expect(stakes?.textContent).toContain('3 hearts remaining out of three');
     expect(stakes?.textContent).toContain('Wave 1 of 20');
   });
-  it('shows no ring at the relaxed pace, however long the child thinks', () => {
+  it('puts the cast spell into the gap of the sum, and takes a wrong one out again', () => {
+    const { fixture, element, click } = setup();
+    click('Play');
+    const gap = () => element.querySelector('.math-prompt .gap');
+    expect(gap()?.getAttribute('data-state')).toBe('open');
+    click('Cast spell 5');
+    fixture.detectChanges();
+    expect(gap()?.textContent).toBe('5');
+    vi.advanceTimersByTime(600);
+    fixture.detectChanges();
+    expect(gap()?.getAttribute('data-state')).toBe('missed');
+    vi.advanceTimersByTime(1500);
+    fixture.detectChanges();
+    expect(gap()?.getAttribute('data-state')).toBe('open');
+    click('Cast spell 1');
+    vi.advanceTimersByTime(600);
+    fixture.detectChanges();
+    expect(gap()?.getAttribute('data-state')).toBe('right');
+  });
+  it('shows no time track at the relaxed pace, however long the child thinks', () => {
     const { fixture, element, click } = setup();
     click('Play');
     vi.advanceTimersByTime(120000);
     fixture.detectChanges();
-    expect(element.querySelector('app-fuse-timer')).toBeNull();
+    expect(element.querySelector('ui-time-track')).toBeNull();
     expect(element.querySelectorAll('.steps .passed').length).toBe(0);
   });
   it('pauses a pending cast and resumes its remaining transition only once', () => {
@@ -381,7 +401,7 @@ describe('Wave 1 playable integration', () => {
       fixture.detectChanges();
       expect(pressed(kind)).toBe(value);
     }
-    expect(paceHelp()).toContain('glowing ring');
+    expect(paceHelp()).toContain('along the bar');
     expect(localStorage.getItem('feenland.campaign-math')).toBe('100');
     expect(JSON.parse(localStorage.getItem('feenland.practice-options')!)).toEqual({
       difficulty: 'easy',

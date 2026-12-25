@@ -1,9 +1,11 @@
 import {
   AdditiveBlending,
   Blending,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  CircleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -25,6 +27,7 @@ import {
   PointsMaterial,
   RepeatWrapping,
   Shape,
+  ShapeGeometry,
   SphereGeometry,
   SRGBColorSpace,
   Texture,
@@ -518,6 +521,64 @@ const lambert = (color: string, flat = true) =>
 export const FLAG_SEGMENTS = 8;
 
 /** The castle's outer gate: two round towers with pink cone roofs and an arched wall. */
+/** A jagged crack, `high` tall, drawn as a thin zigzag. */
+function crack(high: number, wide: number): ShapeGeometry {
+  const steps = 7;
+  const x = (n: number) => (n % 2 ? 1 : -1) * wide * (0.5 + 0.35 * Math.sin(n * 2.3));
+  const thick = (n: number) => 0.055 * Math.sin((Math.PI * (n + 0.4)) / (steps + 0.8));
+  const shape = new Shape();
+  for (let n = 0; n <= steps; n++) {
+    const at = [x(n) - thick(n), (n / steps) * high] as const;
+    if (n) shape.lineTo(...at);
+    else shape.moveTo(...at);
+  }
+  for (let n = steps; n >= 0; n--) shape.lineTo(x(n) + thick(n), (n / steps) * high);
+  shape.closePath();
+  return new ShapeGeometry(shape);
+}
+
+/** What the three blows leave on the gate: cracks, a hole with planks over it, more of both. */
+export function buildScars(): Group[] {
+  const dark = new MeshBasicMaterial({ color: '#4a3a4f', side: DoubleSide });
+  const hole = new MeshBasicMaterial({ color: '#2c2233' });
+  const plank = lambert('#b07a45');
+  const put = (group: Group, mesh: Mesh, x: number, y: number, z: number, turn = 0) => {
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = turn;
+    group.add(mesh);
+  };
+  const breach = (group: Group, x: number, y: number, z: number, size: number) => {
+    put(group, new Mesh(new CircleGeometry(size, 7), hole), x, y, z, 0.4);
+    for (const turn of [0.5, -0.6])
+      put(
+        group,
+        new Mesh(new BoxGeometry(size * 2.7, size * 0.42, 0.04), plank),
+        x,
+        y,
+        z + 0.03,
+        turn,
+      );
+  };
+  return [0, 1, 2].map((blow) => {
+    const scar = new Group();
+    if (blow === 0) {
+      put(scar, new Mesh(crack(0.95, 0.11), dark), 1.18, 2.2 - 0.5, 0.575, 0.1);
+      put(scar, new Mesh(crack(0.8, 0.09), dark), 0.55, 1.35, 0.31, -0.3);
+      breach(scar, 1.5, 1.5, 0.585, 0.17);
+    } else if (blow === 1) {
+      put(scar, new Mesh(crack(1.1, 0.12), dark), -1.5, 1.35, 0.575, -0.12);
+      put(scar, new Mesh(crack(0.7, 0.09), dark), -0.35, 1.45, 0.31, 0.35);
+      breach(scar, -1.2, 0.75, 0.585, 0.19);
+    } else {
+      put(scar, new Mesh(crack(0.6, 0.1), dark), 0.05, 1.68, 0.31);
+      breach(scar, 1.25, 0.6, 0.6, 0.24);
+      breach(scar, -0.7, 1.9, 0.32, 0.15);
+    }
+    scar.visible = false;
+    return scar;
+  });
+}
+
 export function buildGate(): Group {
   const gate = new Group();
   const stone = lambert(COLOURS.stone, false);
@@ -542,6 +603,7 @@ export function buildGate(): Group {
     tower.castShadow = true;
     const cap = new Mesh(roofGeometry, roof);
     cap.position.set(side * 1.35, 3.3, 0);
+    if (side < 0) cap.name = 'roof';
     cap.castShadow = true;
     const ball = new Mesh(ballGeometry, gold);
     ball.position.set(side * 1.35, 3.95, 0);

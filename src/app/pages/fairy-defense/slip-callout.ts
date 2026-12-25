@@ -38,8 +38,8 @@ export type SlipKind =
     :host {
       position: absolute;
       z-index: 6;
-      inset-inline: 12px;
-      bottom: clamp(14px, 4vmin, 32px);
+      inset-inline: 12px calc(12px + var(--deck-side, 0px));
+      bottom: calc(var(--deck, 0px) + clamp(8px, 2vmin, 20px));
       display: flex;
       justify-content: center;
       pointer-events: none;
