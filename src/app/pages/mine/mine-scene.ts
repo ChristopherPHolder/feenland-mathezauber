@@ -1,12 +1,20 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
-import { MineFrame, pileItems } from './mine-frame';
+import { Component, computed, input, linkedSignal } from '@angular/core';
+import { MineFrame, PILE_COLORS, pileItems } from './mine-frame';
 import type { Place } from './mine-math';
 
 /** The cart's box in SVG units: its piles stand on the floor at `y`. */
 const CART = { width: 246, height: 64, y: 206 };
 /** Where shelf `index` of `count` stands across the cave wall, in SVG units. */
 const shelfX = (index: number, count: number) => 200 + (index - (count - 1) / 2) * 88;
+const PIECE_TINTS = [PILE_COLORS.gem, PILE_COLORS.bar, PILE_COLORS.block, PILE_COLORS.crystal];
+/** A fuse or crack being played: where over the cart, and the colour of its ten pieces. */
+interface Moment {
+  readonly id: number;
+  readonly crack: boolean;
+  readonly x: number;
+  readonly tint: string;
+}
 const CRYSTALS = [
   [34, 40, 0.9, -12],
   [72, 18, 0.6, 8],
@@ -105,6 +113,23 @@ const CRYSTALS = [
       <ng-container
         *ngTemplateOutlet="cartArt; context: { $implicit: main(), column: column(), help: help() }"
       />
+      @for (moment of moments(); track moment.id) {
+        <g
+          class="moment"
+          [class.is-crack]="moment.crack"
+          [attr.transform]="'translate(' + moment.x + ' ' + (cart.y - 112) + ')'"
+        >
+          <path class="flash" d="M0-34 7-9 32-10 12 4 21 28 0 14-21 28-12 4-32-10-7-9z" />
+          @for (spot of ring; track $index) {
+            <circle
+              r="5"
+              [attr.fill]="moment.tint"
+              [style.--x.px]="spot[0]"
+              [style.--y.px]="spot[1]"
+            />
+          }
+        </g>
+      }
     </g>
 
     <g class="lantern" transform="translate(372 16)">
@@ -223,6 +248,35 @@ export class MineScene {
     [120, 120],
     [290, 110],
   ] as const;
+  /** Ten places in a ring: where the ten pieces of a fuse start and those of a crack end. */
+  protected readonly ring = Array.from({ length: 10 }, (_, index) => {
+    const angle = (index / 10) * Math.PI * 2 - Math.PI / 2;
+    return [Math.round(Math.cos(angle) * 42), Math.round(Math.sin(angle) * 26)] as const;
+  });
+  /**
+   * The latest fuse or crack, played once over the cart: ten pieces pull together into a flash,
+   * or a flash throws ten pieces out. A new id each time makes it play again.
+   */
+  protected readonly moments = linkedSignal<MineFrame, readonly Moment[]>({
+    source: this.frame,
+    computation: (frame, previous) => {
+      const before = previous?.source;
+      if (!before || before.order !== frame.order) return [];
+      const crack = frame.cracks > before.cracks;
+      if (!crack && frame.fuses <= before.fuses) return previous.value;
+      // The ten small pieces are the pile below a crack, or the pile that fused.
+      const small = (crack ? frame.lastPlace - 1 : frame.lastPlace) as Place;
+      const room = CART.width / frame.places;
+      return [
+        {
+          id: frame.fuses + frame.cracks,
+          crack,
+          x: (frame.places - 1 - small) * room,
+          tint: PIECE_TINTS[small],
+        },
+      ];
+    },
+  });
   protected readonly cartPath = `M0 ${CART.y - CART.height}h${CART.width}l-14 ${CART.height}H14z`;
 
   /** The pile items that can be seen: under the cloth, only those of the pile being looked at. */

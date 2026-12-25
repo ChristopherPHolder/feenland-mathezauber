@@ -78,7 +78,9 @@ function useOrder(fixture: ComponentFixture<Mine>, order: Order) {
 
 function button(fixture: ComponentFixture<Mine>, text: string) {
   const found = [...element(fixture).querySelectorAll<HTMLButtonElement>('button')].find(
-    (b) => b.textContent!.trim() === text || b.getAttribute('aria-label') === text,
+    (b) =>
+      (b.querySelector('.regroup-words') ?? b).textContent!.trim() === text ||
+      b.getAttribute('aria-label') === text,
   );
   if (!found) throw new Error(`No button "${text}"`);
   return found;
@@ -99,6 +101,21 @@ describe('The Gem Mine', () => {
   afterEach(() => {
     vi.useRealTimers();
     TestBed.resetTestingModule();
+  });
+
+  it('names each fuse button in words and shows its pieces: ten gems, one bar', () => {
+    const fixture = setup('mine-7');
+    start(fixture);
+    const buttons = [...element(fixture).querySelectorAll('.regroup.fuse')];
+    expect(buttons.map((b) => b.querySelector('.regroup-words')!.textContent!.trim())).toEqual([
+      en.fuseBars,
+      en.fuseGems,
+    ]);
+    for (const button of buttons) {
+      const picture = button.querySelector('.regroup-picture')!;
+      expect(picture.getAttribute('aria-hidden')).toBe('true');
+      expect(picture.querySelectorAll('app-mine-piece').length).toBe(2);
+    }
   });
 
   it('opens on the level card with the film, the lantern choice and the treasure room', () => {

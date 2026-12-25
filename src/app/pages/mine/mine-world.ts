@@ -37,6 +37,15 @@ const TREASURE_Y = CART.height + 1.0;
 /** How far a sent cart rolls off to the right before the next one comes in. */
 const ROLL_OFF = 10;
 const PLACES: readonly Place[] = [0, 1, 2, 3];
+/** Where the mother lode's crystals break out: a cart's half width times x, plus dx; y; z; size. */
+const LODE_SPOTS = [
+  [-1, -0.3, 0, 0.62, 0.85],
+  [-0.5, 0, 1.2, -2.1, 1.25],
+  [-0.05, 0, 0.95, -2.05, 1.5],
+  [0.38, 0, 1.3, -2.1, 1.2],
+  [0.7, 0, 0.85, -1.95, 1.1],
+  [1, 0.36, 0, 0.1, 0.95],
+] as const;
 /** The bins only ever hold gems, bars and blocks: the giant crystal is always fused. */
 const BIN_PLACES: readonly Place[] = [0, 1, 2];
 /** Space between the rounding shelves, centre to centre. */
@@ -121,6 +130,10 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
   private readonly flame: Mesh;
   private readonly crystals: Mesh[] = [];
   private readonly crystalMaterials: MeshStandardMaterial[] = [];
+  /** The mother lode's golden crystals: they break out of the rock behind the cart. */
+  private readonly lodeClusters: Group[] = [];
+  private readonly lodeMaterial: MeshStandardMaterial;
+  private lodeAt = -1;
   private readonly bins = new Group();
   private readonly binGroups: Group[] = [];
   private readonly shelves = new Group();
@@ -198,6 +211,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     this.moss.root.scale.setScalar(0.92);
     this.moss.root.traverse((object) => (object.castShadow = true));
     this.scene.add(this.moss.root);
+    this.lodeMaterial = this.buildLode();
     this.buildSack();
     this.flame = this.buildLantern();
     this.buildBins();
@@ -250,6 +264,9 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     // Numbers in a line: the cart shows the number tapped, all at once.
     this.syncPiles(this.mainPiles, frame.cart, this.main, frame.kind !== 'line');
     if (frame.other) this.syncPiles(this.otherPiles, frame.other, this.other, false);
+    // Poured empty, the second cart rolls away: only the full one is left to count.
+    if (prev.other?.some((count) => count > 0) && frame.other?.every((count) => count === 0))
+      this.otherRide = { from: 0, to: -ROLL_OFF, start: t + 0.75, duration: 1.2 };
     if (take.sends) this.playSend(frame);
     if (take.bumps) this.bumpAt = t;
     if (take.slips) this.slipAt = t;
@@ -384,6 +401,37 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     }
     ties.receiveShadow = true;
     this.scene.add(ties);
+  }
+
+  /** Golden crystals in the rock, waiting for the mother lode. */
+  private buildLode() {
+    const material = new MeshStandardMaterial({
+      color: '#ffcf40',
+      emissive: '#ff9d1e',
+      emissiveIntensity: 1,
+      roughness: 0.2,
+      flatShading: true,
+    });
+    for (let i = 0; i < LODE_SPOTS.length; i++) {
+      const cluster = new Group();
+      for (const [dx, h, lean] of [
+        [0, 1, 0],
+        [0.13, 0.7, -0.4],
+        [-0.13, 0.62, 0.45],
+        [0.03, 0.5, 0.1],
+      ]) {
+        const shard = new Mesh(this.kit.sparkle, material);
+        shard.scale.set(0.1 * h, 0.42 * h, 0.1 * h);
+        shard.position.set(dx, 0.2 * h, dx === 0.03 ? 0.12 : 0);
+        shard.rotation.z = lean;
+        cluster.add(shard);
+      }
+      cluster.rotation.y = i * 1.3;
+      cluster.visible = false;
+      this.lodeClusters.push(cluster);
+      this.scene.add(cluster);
+    }
+    return material;
   }
 
   private buildSack() {
@@ -916,6 +964,11 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         working &&
         (frame.column === place || (frame.help.kind === 'shimmer' && frame.help.place === place));
     });
+    // The pile about to be poured is framed in the second cart too: this one goes there.
+    this.other.frames.forEach((ring, column) => {
+      const place = (this.other.places - 1 - column) as Place;
+      ring.visible = working && frame.column === place && !!frame.other?.[place];
+    });
     this.shelves.visible = !!frame.shelves;
     if (frame.shelves) {
       const count = frame.shelves.length;
@@ -1089,7 +1142,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     const ox =
       this.spots.other +
       this.otherRide.from +
-      (this.otherRide.to - this.otherRide.from) * easeOut(op);
+      (this.otherRide.to - this.otherRide.from) * (this.otherRide.to < 0 ? op * op : easeOut(op));
     this.other.root.position.set(ox, 0, this.spots.otherZ);
     this.other.spin((ox - this.spots.other) / CART.wheel);
     // Help: the shimmering pile glows; a wrong pile's bin wobbles.
@@ -1222,6 +1275,18 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
         : 0.6 + (calm ? 0 : Math.sin(t * 0.8 + index * 1.3) * 0.15);
       material.emissiveIntensity = glow;
     });
+    if (!lode) this.lodeAt = -1;
+    else if (this.lodeAt < 0) this.lodeAt = t;
+    this.lodeMaterial.emissiveIntensity = calm ? 1 : 0.95 + Math.sin(t * 4) * 0.4;
+    this.lodeClusters.forEach((cluster, index) => {
+      cluster.visible = lode;
+      if (!lode) return;
+      const [side, dx, y, z, size] = LODE_SPOTS[index];
+      cluster.position.set(this.spots.main + (side * this.main.width) / 2 + dx, y, z);
+      const grown = calm ? 1 : easeOutBack(clamp01((t - this.lodeAt - index * 0.09) / 0.5));
+      const pulse = calm ? 1 : 1 + Math.sin(t * 4 + index) * 0.05;
+      cluster.scale.setScalar(Math.max(0.001, grown * pulse * size));
+    });
     if (lode && !calm && t - this.lodeSparkle > 0.35) {
       this.lodeSparkle = t;
       const crystal = this.crystals[Math.floor(Math.random() * this.crystals.length)];
@@ -1267,6 +1332,7 @@ export class MineWorld extends Stage implements StateWorld<MineFrame> {
     ])
       label.texture.dispose();
     for (const pile of [...this.mainPiles, ...this.otherPiles]) pile.material.dispose();
+    this.lodeMaterial.dispose();
     super.dispose();
     this.kit.dispose();
   }

@@ -95,6 +95,7 @@ import {
   paperWidth,
   type PaperWork,
 } from './mine-paper';
+import { MinePiece } from './mine-piece';
 import { MineScene } from './mine-scene';
 import { MineScores } from './mine-scores';
 import { MineSheet, type SheetWords } from './mine-sheet';
@@ -186,6 +187,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
     NgTemplateOutlet,
     OutsideBook,
     CollectionRow,
+    MinePiece,
     LevelRow,
     LevelWinnings,
     RouterLink,
@@ -471,6 +473,12 @@ export class Mine {
   }
   protected pileKey(place: Place, prefix: string) {
     return `${prefix}${PILE_KEYS[place]}` as MineMessageKey;
+  }
+  protected pileAbove(place: Place) {
+    return (place + 1) as Place;
+  }
+  protected pileBelow(place: Place) {
+    return (place - 1) as Place;
   }
   /** A short or empty pile's hint, asking about the pile above when the cart has one. */
   private upKey(place: Place, prefix: 'short' | 'crackEmpty') {
