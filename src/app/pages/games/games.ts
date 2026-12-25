@@ -1,15 +1,8 @@
-import { NgOptimizedImage, ViewportScroller } from '@angular/common';
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  signal,
-} from '@angular/core';
+import { NgOptimizedImage, NgTemplateOutlet, ViewportScroller } from '@angular/common';
+import { afterNextRender, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { World } from '../../core/catalog';
 import { LocaleService } from '../../core/locale';
 import { MessageKey } from '../../core/messages';
 import { Emblem, Icon, StarRating } from '@feenland/ui';
@@ -22,7 +15,7 @@ import { togetherText } from '../../core/together';
 import { TogetherPicture } from '../../shared/together-picture';
 
 /**
- * The games hub: every game and every level on one page, each one tap from playing. The school
+ * The games as a list: a row per game, world by world, whose levels open on a tap. The school
  * book is a shelf of its own: `/book` draws the same page with only the book (route data
  * `shelf: 'book'`), and the hub leaves the book out.
  * Sections carry the chapter id and level cards carry the level id, so older world and
@@ -30,7 +23,15 @@ import { TogetherPicture } from '../../shared/together-picture';
  */
 @Component({
   selector: 'app-games',
-  imports: [RouterLink, Icon, NgOptimizedImage, StarRating, Emblem, TogetherPicture],
+  imports: [
+    RouterLink,
+    Icon,
+    NgOptimizedImage,
+    NgTemplateOutlet,
+    StarRating,
+    Emblem,
+    TogetherPicture,
+  ],
   templateUrl: './games.html',
   styleUrl: './games.css',
 })
@@ -58,8 +59,25 @@ export class Games {
       ]),
     ) as Readonly<Record<string, MessageKey>>;
   });
-  /** The game section filling most of the screen, highlighted in the jump bar. */
-  protected readonly inView = signal('');
+  /** The list, world by world, each game with what a closed row says about it. */
+  protected readonly worlds = computed(() => {
+    const shelves: { world: World; games: (GameEntry & { levels: number; stars: number })[] }[] =
+      [];
+    for (const game of this.games()) {
+      const cards = game.topics.flatMap((topic) => topic.cards);
+      const row = {
+        ...game,
+        levels: cards.length,
+        stars: cards.reduce((sum, card) => sum + card.stars, 0),
+      };
+      const shelf = shelves.find(({ world }) => world === game.world);
+      if (shelf) shelf.games.push(row);
+      else shelves.push({ world: game.world, games: [row] });
+    }
+    return shelves;
+  });
+  /** Games whose levels show. Opening one leaves the others alone, so nothing jumps away. */
+  protected readonly opened = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     // A link to a level (`/games#crocodile-3`) opens the topic that level belongs to.
@@ -67,47 +85,36 @@ export class Games {
     route.fragment
       .pipe(takeUntilDestroyed())
       .subscribe((fragment) => fragment && this.reveal(fragment));
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const destroyRef = inject(DestroyRef);
-    // Anchor jumps land below the sticky game chips instead of under them.
     const scroller = inject(ViewportScroller);
-    scroller.setOffset(() => [
-      0,
-      (host.querySelector<HTMLElement>('.game-jump')?.offsetHeight ?? 0) + 12,
-    ]);
-    destroyRef.onDestroy(() => scroller.setOffset([0, 0]));
+    // A little air above the row or card a link lands on.
+    scroller.setOffset([0, 24]);
+    inject(DestroyRef).onDestroy(() => scroller.setOffset([0, 0]));
     afterNextRender(() => {
       // The hub can finish loading after the router tried its anchor jump; if the page is still
       // at the top, jump now. A restored scroll position (going back) is left alone.
       const fragment = route.snapshot.fragment;
       if (fragment && scroller.getScrollPosition()[1] === 0) scroller.scrollToAnchor(fragment);
     });
-    afterNextRender(() => {
-      if (typeof IntersectionObserver === 'undefined') return;
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            this.inView.set(entry.target.id);
-            // Keep the highlighted chip visible in the sideways-scrolling row.
-            const row = host.querySelector<HTMLElement>('.game-jump ul');
-            const chip = row?.querySelector<HTMLElement>(`a[href$="#${entry.target.id}"]`);
-            if (row && chip) row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - 16 });
-          }
-        },
-        // A section counts once it crosses the band a third of the way down the screen.
-        { rootMargin: '-33% 0px -66% 0px' },
-      );
-      host.querySelectorAll('section.game').forEach((section) => observer.observe(section));
-      destroyRef.onDestroy(() => observer.disconnect());
+  }
+  /** Opens the game with this id, or the game and topic of the card with this id. */
+  protected reveal(id: string) {
+    for (const { chapter, topics } of this.games()) {
+      const topic = topics.find((entry) => entry.cards.some((card) => card.id === id));
+      if (topic) this.choose(chapter.id, topic.key);
+      if (topic || chapter.id === id)
+        this.opened.update((opened) => new Set([...opened, chapter.id]));
+    }
+  }
+  protected toggle(chapterId: string) {
+    this.opened.update((opened) => {
+      const next = new Set(opened);
+      if (!next.delete(chapterId)) next.add(chapterId);
+      return next;
     });
   }
-  /** Selects the topic holding the card with this id, so a deep link lands on a visible card. */
-  protected reveal(cardId: string) {
-    for (const { chapter, topics } of this.games()) {
-      const topic = topics.find((entry) => entry.cards.some((card) => card.id === cardId));
-      if (topic) this.choose(chapter.id, topic.key);
-    }
+  /** A template's context is untyped. */
+  protected asGame(game: GameEntry): GameEntry {
+    return game;
   }
   protected choose(chapterId: string, topic: MessageKey) {
     this.picked.update((picked) => ({ ...picked, [chapterId]: topic }));

@@ -50,7 +50,8 @@ describe('Games hub', () => {
     );
     expect(page.querySelectorAll('section.game')).toHaveLength(1);
     expect(page.querySelector('section#zahlenreise-2')).toBeTruthy();
-    expect(page.querySelector('nav.game-jump')).toBeNull();
+    // The one book is always open: there is nothing to fold away.
+    expect(page.querySelector('.game-row')).toBeNull();
     // One pass over the page's links: a selector per lesson is slow on a page of 500 cards.
     const links = new Map(
       [...page.querySelectorAll<HTMLAnchorElement>('a[id]')].map((link) => [
@@ -126,13 +127,17 @@ describe('Games hub', () => {
     h.detectChanges();
     expect(tabs('compare-crocodile')[4]!.getAttribute('aria-selected')).toBe('true');
   });
-  it('opens the topic of a level a link points at', async () => {
+  it('opens the game and the topic of a level a link points at', async () => {
     const h = await openRoute('/games#crocodile-7');
     const panel = h.routeNativeElement!.querySelector(
       '#compare-crocodile [role="tabpanel"]:not([hidden])',
     );
     expect(panel?.querySelector('#crocodile-7')).toBeTruthy();
+    const open = () =>
+      [...h.routeNativeElement!.querySelectorAll('.game.is-open')].map((game) => game.id);
+    expect(open()).toEqual(['compare-crocodile']);
     await navigate(h, '/games#number-wall-9');
+    expect(open()).toContain('number-walls');
     expect(
       h.routeNativeElement!.querySelector(
         '#number-walls [role="tabpanel"]:not([hidden]) #number-wall-9',
@@ -180,17 +185,42 @@ describe('Games hub', () => {
       h.routeNativeElement!.querySelector('#clock-tower [role="tabpanel"]:not([hidden]) #clock-2'),
     ).toBeTruthy();
   });
-  it('offers a chip per game that jumps to its section', async () => {
+  it('is one closed row per game, world by world, whose levels open on a tap', async () => {
+    localStorage.setItem(
+      'feenland.progress',
+      JSON.stringify({
+        ...emptyProgress,
+        completed: ['crocodile-1'],
+        stars: { 'crocodile-1': 2 },
+      }),
+    );
     const h = await openRoute('/games');
     const page = h.routeNativeElement!;
-    const chips = [...page.querySelectorAll<HTMLAnchorElement>('nav.game-jump a')];
-    // The games in catalog order; the school book has its own page.
-    const chapters = worlds
-      .filter((world) => world.id !== 'school')
-      .flatMap((world) => world.chapters);
-    expect(chips.map((chip) => chip.getAttribute('href'))).toEqual(
-      chapters.map((chapter) => `/games#${chapter.id}`),
+    const shown = worlds.filter((world) => world.id !== 'school');
+    expect([...page.querySelectorAll('h2')].map((title) => title.id)).toEqual(
+      shown.map((world) => world.id),
     );
+    const rows = [...page.querySelectorAll<HTMLButtonElement>('.game-row')];
+    expect(rows).toHaveLength(shown.flatMap((world) => world.chapters).length);
+    expect(rows.every((row) => row.getAttribute('aria-expanded') === 'false')).toBe(true);
+    const row = page.querySelector<HTMLButtonElement>('#compare-crocodile .game-row')!;
+    expect(row.textContent).toContain('17 levels');
+    expect(row.textContent).toContain('2 of 51 stars');
+    const levels = page.querySelector(`#${row.getAttribute('aria-controls')}`)!;
+    // Closed levels stay findable with find-in-page, which opens them.
+    expect(levels.getAttribute('hidden')).toBe('until-found');
+    levels.dispatchEvent(new Event('beforematch'));
+    h.detectChanges();
+    expect(levels.hasAttribute('hidden')).toBe(false);
+    expect(row.getAttribute('aria-expanded')).toBe('true');
+    row.click();
+    h.detectChanges();
+    expect(levels.getAttribute('hidden')).toBe('until-found');
+    // Opening a second game leaves the first one alone.
+    row.click();
+    page.querySelector<HTMLButtonElement>('#clock-tower .game-row')!.click();
+    h.detectChanges();
+    expect(page.querySelectorAll('.game.is-open')).toHaveLength(2);
   });
   it('opens any level directly, in any order, without recording progress', async () => {
     const h = await openRoute('/adventure/crocodile-6');
@@ -215,7 +245,7 @@ describe('Games hub', () => {
     expect(router.url).toBe('/games#numbers');
     await navigate(h, '/worlds/numbers/chapters/compare-crocodile');
     expect(router.url).toBe('/games#compare-crocodile');
-    expect(h.routeNativeElement?.querySelector('#compare-crocodile h2')?.textContent).toBe(
+    expect(h.routeNativeElement?.querySelector('#compare-crocodile h3 [id]')?.textContent).toBe(
       TestBed.inject(LocaleService).t('crocodileChapter'),
     );
   });

@@ -27,182 +27,227 @@
       <img ngSrc="/images/treasure-dragons.webp" width="1536" height="1024" alt="" priority />
     }
   </header>
-  @if (games().length > 1) {
-    <nav class="game-jump" [attr.aria-label]="i.t('jumpToGame')">
-      <ul>
-        @for (game of games(); track game.chapter.id) {
-          <li>
-            <a
-              routerLink="/games"
-              [fragment]="game.chapter.id"
-              [style.--world-color]="game.world.color"
-              [style.--world-ground]="game.world.ground"
-              [attr.aria-current]="game.chapter.id === inView() ? 'location' : null"
-              ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem" />{{
-                i.t(game.chapter.title)
-              }}</a
-            >
-          </li>
-        }
-      </ul>
-    </nav>
-  }
-  @for (game of games(); track game.chapter.id) {
-    @let chapter = game.chapter;
-    <section
-      class="game"
-      [id]="chapter.id"
-      [attr.data-game]="chapter.id"
-      [style.--world-color]="game.world.color"
-      [style.--world-ground]="game.world.ground"
-      [attr.aria-labelledby]="'title-' + chapter.id"
-    >
-      <!-- The world id keeps old /worlds/:id links landing on that world's first game. -->
-      <span class="world-anchor" [id]="game.world.id" aria-hidden="true"></span>
-      <header class="game-head">
-        <span class="game-emblem"><ui-emblem [id]="chapter.id" [fallback]="chapter.emblem" /></span>
-        <div class="game-copy">
-          <p class="world-name">
-            <ui-emblem [id]="game.world.id" [fallback]="game.world.emblem" />{{
-              i.t(game.world.title)
-            }}
-          </p>
-          <h2 [id]="'title-' + chapter.id">{{ i.t(chapter.title) }}</h2>
-          <p>{{ i.t(chapter.description) }}</p>
-        </div>
-      </header>
-      @if (game.topics.length > 1) {
-        <div
-          class="topics"
-          role="tablist"
-          [attr.aria-label]="i.t('topics') + ' · ' + i.t(chapter.title)"
-        >
-          @for (topic of game.topics; track topic.id; let index = $index) {
-            @let active = selected()[chapter.id] === topic.key;
-            <button
-              type="button"
-              role="tab"
-              class="topic"
-              [id]="topic.id + '-tab'"
-              [attr.aria-selected]="active"
-              [attr.tabindex]="active ? 0 : -1"
-              (click)="choose(chapter.id, topic.key)"
-              (keydown)="onTopicKey($event, game, index)"
-            >
-              <span class="topic-name">{{ i.t(topic.key) }}</span>
-              <span class="topic-meta">
-                {{
-                  topic.cards.length === 1
-                    ? i.t('topicLevel')
-                    : i.t('topicLevels', { n: topic.cards.length })
-                }}
-                @if (topic.stars > 0) {
-                  · <ui-icon kind="star" /><span class="sr-only">{{
-                    i.t('topicStars', { n: topic.stars, total: topic.maxStars })
-                  }}</span
-                  ><span aria-hidden="true">{{ topic.stars }}/{{ topic.maxStars }}</span>
-                }
-              </span>
-            </button>
-          }
-        </div>
-      }
-      @for (topic of game.topics; track topic.id) {
-        @let active = selected()[chapter.id] === topic.key;
-        <div
-          class="topic-panel"
-          [attr.role]="game.topics.length > 1 ? 'tabpanel' : null"
-          [attr.aria-labelledby]="game.topics.length > 1 ? topic.id + '-tab' : null"
-          [attr.hidden]="active ? null : 'until-found'"
-          (beforematch)="choose(chapter.id, topic.key)"
-        >
-          <ol class="level-list">
-            @for (card of topic.cards; track card.id) {
-              <li [class.hero-item]="card.hero">
-                <a
-                  class="level-card"
-                  [class.hero-card]="card.hero"
-                  [id]="card.id"
-                  [class.recommended]="card.recommended"
-                  [class.mastered]="card.state === 'mastered' && !card.hero"
-                  [routerLink]="card.link"
-                  [queryParams]="card.query"
+  @if (shelf === 'book') {
+    @for (game of games(); track game.chapter.id) {
+      <section
+        class="game is-open"
+        [id]="game.chapter.id"
+        [attr.data-game]="game.chapter.id"
+        [style.--world-color]="game.world.color"
+        [style.--world-ground]="game.world.ground"
+        [attr.aria-labelledby]="'title-' + game.chapter.id"
+      >
+        <header class="game-head">
+          <span class="game-emblem"
+            ><ui-emblem [id]="game.chapter.id" [fallback]="game.chapter.emblem"
+          /></span>
+          <div class="game-copy">
+            <h2 [id]="'title-' + game.chapter.id">{{ i.t(game.chapter.title) }}</h2>
+            <p>{{ i.t(game.chapter.description) }}</p>
+          </div>
+        </header>
+        <ng-container [ngTemplateOutlet]="levels" [ngTemplateOutletContext]="{ $implicit: game }" />
+      </section>
+    }
+  } @else {
+    @for (group of worlds(); track group.world.id) {
+      <!-- The world id keeps old /worlds/:id links landing on that world. -->
+      <h2
+        class="world-name"
+        [id]="group.world.id"
+        [style.--world-color]="group.world.color"
+        [style.--world-ground]="group.world.ground"
+      >
+        <ui-emblem [id]="group.world.id" [fallback]="group.world.emblem" />{{
+          i.t(group.world.title)
+        }}
+      </h2>
+      <div class="shelf">
+        @for (game of group.games; track game.chapter.id) {
+          @let chapter = game.chapter;
+          @let open = opened().has(chapter.id);
+          <section
+            class="game"
+            [class.is-open]="open"
+            [id]="chapter.id"
+            [attr.data-game]="chapter.id"
+            [style.--world-color]="game.world.color"
+            [style.--world-ground]="game.world.ground"
+            [attr.aria-labelledby]="'title-' + chapter.id"
+          >
+            <h3>
+              <button
+                type="button"
+                class="game-row"
+                [attr.aria-expanded]="open"
+                [attr.aria-controls]="'levels-' + chapter.id"
+                (click)="toggle(chapter.id)"
+              >
+                <span class="game-emblem"
+                  ><ui-emblem [id]="chapter.id" [fallback]="chapter.emblem"
+                /></span>
+                <span class="game-name"
+                  ><span [id]="'title-' + chapter.id">{{ i.t(chapter.title) }}</span
+                  >&ngsp;<small
+                    >{{ i.t('levelsLabel', { n: game.levels }) }}
+                    @if (game.stars) {
+                      · <ui-icon kind="star" /><span class="sr-only">{{
+                        i.t('chapterStars', { n: game.stars, total: game.levels * 3 })
+                      }}</span
+                      ><span aria-hidden="true">{{ game.stars }}/{{ game.levels * 3 }}</span>
+                    }
+                  </small></span
                 >
-                  @if (card.hero) {
-                    <span class="level-number">{{
-                      i.t('castleWaves', { n: campaign.completed().length, total: totalWaves })
-                    }}</span>
-                    <span class="level-name">{{
-                      campaign.finished()
-                        ? i.t('playAgain')
-                        : i.t('continueWave', { n: campaign.nextWave() })
-                    }}</span>
-                  } @else {
-                    @if (card.game; as game) {
-                      <!-- School-book lessons: the book pages and the game they are played in. -->
-                      <span class="level-number"
-                        ><span class="level-game"><ui-emblem [id]="game.chapter" /></span
-                        >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
-                      >
-                      <span class="sr-only">{{ i.t(game.title) }}</span>
-                    } @else if (card.otherGame; as other) {
-                      <!-- Links to another game's level: the book pages and that game. -->
-                      <span class="level-number"
-                        ><span class="level-game"
-                          ><ui-emblem [id]="other.id" [fallback]="other.emblem" /></span
-                        >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
-                      >
-                      <span class="sr-only">{{ i.t(other.title) }}</span>
-                    } @else {
-                      <span class="level-number">{{ i.t('levelLabel', { n: card.number }) }}</span>
-                    }
-                    @if (card.example) {
-                      <span class="level-example">{{ card.example }}</span>
-                    }
-                    <span class="level-name">{{ i.t(card.title) }}</span>
-                  }
-                  <span class="level-help">
-                    @if (card.game) {
-                      {{ i.t(card.game.title) }}
-                    } @else if (card.otherGame) {
-                      {{ i.t(card.otherGame.title) }} ·
-                      {{ i.t('levelLabel', { n: card.number }) }}
-                    } @else if (card.pages) {
-                      {{ i.t('bookPages', { pages: card.pages }) }}
-                    } @else if (card.upTo) {
-                      {{ i.t('upTo') }} {{ i.format(card.upTo) }}
-                    } @else {
-                      {{ i.t(card.help) }}
-                    }
-                  </span>
-                  <span class="level-foot">
-                    <ui-star-rating
-                      [stars]="card.stars"
-                      [label]="i.t('starsOf', { n: card.stars })"
-                    />
-                    @if (card.best > 0) {
-                      <span class="level-state">{{ i.t('bestPoints', { n: card.best }) }}</span>
-                    } @else if (card.state === 'mastered') {
-                      <span class="level-state"
-                        ><ui-icon kind="cup" />{{ i.t('masteryEarned') }}</span
-                      >
-                    } @else if (card.state === 'completed') {
-                      <span class="level-state"
-                        ><ui-icon kind="check" />{{ i.t('completedLabel') }}</span
-                      >
-                    }
-                    @if (card.recommended) {
-                      <span class="level-badge">{{ i.t('recommended') }}</span>
-                    }
-                  </span>
-                  <span class="level-go" aria-hidden="true"><ui-icon kind="play" /></span>
-                </a>
-              </li>
-            }
-          </ol>
-        </div>
-      }
-    </section>
+                <ui-icon kind="arrow" class="turn" />
+              </button>
+            </h3>
+            <div
+              class="game-body"
+              [id]="'levels-' + chapter.id"
+              [attr.hidden]="open ? null : 'until-found'"
+              (beforematch)="open || toggle(chapter.id)"
+            >
+              <p class="game-help">{{ i.t(chapter.description) }}</p>
+              <ng-container
+                [ngTemplateOutlet]="levels"
+                [ngTemplateOutletContext]="{ $implicit: game }"
+              />
+            </div>
+          </section>
+        }
+      </div>
+    }
   }
   <p class="games-end">{{ i.t('invitation') }}</p>
 </section>
+
+<ng-template #levels let-entry>
+  @let game = asGame(entry);
+  @let chapter = game.chapter;
+  @if (game.topics.length > 1) {
+    <div
+      class="topics"
+      role="tablist"
+      [attr.aria-label]="i.t('topics') + ' · ' + i.t(chapter.title)"
+    >
+      @for (topic of game.topics; track topic.id; let index = $index) {
+        @let active = selected()[chapter.id] === topic.key;
+        <button
+          type="button"
+          role="tab"
+          class="topic"
+          [id]="topic.id + '-tab'"
+          [attr.aria-selected]="active"
+          [attr.tabindex]="active ? 0 : -1"
+          (click)="choose(chapter.id, topic.key)"
+          (keydown)="onTopicKey($event, game, index)"
+        >
+          <span class="topic-name">{{ i.t(topic.key) }}</span>
+          <span class="topic-meta">
+            {{
+              topic.cards.length === 1
+                ? i.t('topicLevel')
+                : i.t('topicLevels', { n: topic.cards.length })
+            }}
+            @if (topic.stars > 0) {
+              · <ui-icon kind="star" /><span class="sr-only">{{
+                i.t('topicStars', { n: topic.stars, total: topic.maxStars })
+              }}</span
+              ><span aria-hidden="true">{{ topic.stars }}/{{ topic.maxStars }}</span>
+            }
+          </span>
+        </button>
+      }
+    </div>
+  }
+  @for (topic of game.topics; track topic.id) {
+    @let active = selected()[chapter.id] === topic.key;
+    <div
+      class="topic-panel"
+      [attr.role]="game.topics.length > 1 ? 'tabpanel' : null"
+      [attr.aria-labelledby]="game.topics.length > 1 ? topic.id + '-tab' : null"
+      [attr.hidden]="active ? null : 'until-found'"
+      (beforematch)="choose(chapter.id, topic.key)"
+    >
+      <ol class="level-list">
+        @for (card of topic.cards; track card.id) {
+          <li [class.hero-item]="card.hero">
+            <a
+              class="level-card"
+              [class.hero-card]="card.hero"
+              [id]="card.id"
+              [class.recommended]="card.recommended"
+              [class.mastered]="card.state === 'mastered' && !card.hero"
+              [routerLink]="card.link"
+              [queryParams]="card.query"
+            >
+              @if (card.hero) {
+                <span class="level-number">{{
+                  i.t('castleWaves', { n: campaign.completed().length, total: totalWaves })
+                }}</span>
+                <span class="level-name">{{
+                  campaign.finished()
+                    ? i.t('playAgain')
+                    : i.t('continueWave', { n: campaign.nextWave() })
+                }}</span>
+              } @else {
+                @if (card.game; as game) {
+                  <!-- School-book lessons: the book pages and the game they are played in. -->
+                  <span class="level-number"
+                    ><span class="level-game"><ui-emblem [id]="game.chapter" /></span
+                    >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
+                  >
+                  <span class="sr-only">{{ i.t(game.title) }}</span>
+                } @else if (card.otherGame; as other) {
+                  <!-- Links to another game's level: the book pages and that game. -->
+                  <span class="level-number"
+                    ><span class="level-game"
+                      ><ui-emblem [id]="other.id" [fallback]="other.emblem" /></span
+                    >{{ i.t('bookPages', { pages: card.pages ?? '' }) }}</span
+                  >
+                  <span class="sr-only">{{ i.t(other.title) }}</span>
+                } @else {
+                  <span class="level-number">{{ i.t('levelLabel', { n: card.number }) }}</span>
+                }
+                @if (card.example) {
+                  <span class="level-example">{{ card.example }}</span>
+                }
+                <span class="level-name">{{ i.t(card.title) }}</span>
+              }
+              <span class="level-help">
+                @if (card.game) {
+                  {{ i.t(card.game.title) }}
+                } @else if (card.otherGame) {
+                  {{ i.t(card.otherGame.title) }} ·
+                  {{ i.t('levelLabel', { n: card.number }) }}
+                } @else if (card.pages) {
+                  {{ i.t('bookPages', { pages: card.pages }) }}
+                } @else if (card.upTo) {
+                  {{ i.t('upTo') }} {{ i.format(card.upTo) }}
+                } @else {
+                  {{ i.t(card.help) }}
+                }
+              </span>
+              <span class="level-foot">
+                <ui-star-rating [stars]="card.stars" [label]="i.t('starsOf', { n: card.stars })" />
+                @if (card.best > 0) {
+                  <span class="level-state">{{ i.t('bestPoints', { n: card.best }) }}</span>
+                } @else if (card.state === 'mastered') {
+                  <span class="level-state"><ui-icon kind="cup" />{{ i.t('masteryEarned') }}</span>
+                } @else if (card.state === 'completed') {
+                  <span class="level-state"
+                    ><ui-icon kind="check" />{{ i.t('completedLabel') }}</span
+                  >
+                }
+                @if (card.recommended) {
+                  <span class="level-badge">{{ i.t('recommended') }}</span>
+                }
+              </span>
+              <span class="level-go" aria-hidden="true"><ui-icon kind="play" /></span>
+            </a>
+          </li>
+        }
+      </ol>
+    </div>
+  }
+</ng-template>

@@ -90,7 +90,6 @@ export const de: Messages = {
   dragons: 'Drachen',
   gamesTitle: 'Such dir ein Spiel aus',
   gamesHelp: 'Jedes Spiel und jedes Level ist offen. Tippe eins an und spiel los.',
-  jumpToGame: 'Spring zu einem Spiel',
   homeForYou: 'Für dich',
   homeKeepPlaying: 'Weiterspielen',
   homeNewGame: 'Neu',

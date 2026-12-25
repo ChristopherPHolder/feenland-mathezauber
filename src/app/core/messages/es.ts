@@ -89,7 +89,6 @@ export const es: Messages = {
   dragons: 'Dragones',
   gamesTitle: 'Elige un juego',
   gamesHelp: 'Todos los juegos y todos los niveles están abiertos. Toca uno y juega.',
-  jumpToGame: 'Ir a un juego',
   homeForYou: 'Para ti',
   homeKeepPlaying: 'Seguir jugando',
   homeNewGame: 'Nuevo',
