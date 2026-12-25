@@ -121,12 +121,13 @@ const VOICES: Record<PastureSound, Voice> = {
   tick: (s, at, _key, level) => {
     s.synth.drum(level <= 1 ? 'woodblock' : 'tock', s.out, at, 0.3 + Math.max(0, 3 - level) * 0.1);
   },
-  // The sun is down: a low flute and a cricket.
+  // The sun is down: the owl's hoo, hoo-hooo on a low flute, and a cricket.
   dusk: (s, at, key) => {
     s.synth.note('flute', s.out, at, key + 7, 0.4, 0.3);
-    s.synth.note('flute', s.out, at + 0.35, key, 0.7, 0.28);
+    s.synth.note('flute', s.out, at + 0.55, key + 7, 0.16, 0.26);
+    s.synth.note('flute', s.out, at + 0.75, key, 0.7, 0.3);
     for (let n = 0; n < 6; n++)
-      s.synth.partial(s.out, at + 0.9 + n * 0.05, 2050, 0.012, 0.002, 0.03, 'sine', 1);
+      s.synth.partial(s.out, at + 1.3 + n * 0.05, 2050, 0.012, 0.002, 0.03, 'sine', 1);
   },
   best: (s, at, key) => {
     const third = s.minor ? 3 : 4;

@@ -3,12 +3,14 @@ import {
   allEdges,
   cellBox,
   cellMiddle,
+  cellsBox,
   cellUnder,
   edgeSpot,
   edgeUnder,
   layoutFor,
   pegsOf,
   project,
+  restSpots,
   stand,
   trackRoom,
   unproject,
@@ -109,4 +111,39 @@ it('keeps the bubble and the plot below the time track, and everything as it was
     }
     expect(layoutFor(width, height, grid, false)).toEqual(layoutFor(width, height, grid));
   }
+});
+
+describe.each(Object.entries(SCREENS))('the animals on a %s', (_, [width, height]) => {
+  it('stand clear of the plot, the dragon, its order, the track and each other', () => {
+    for (const grid of [
+      { cols: 5, rows: 4 },
+      { cols: 8, rows: 6 },
+    ]) {
+      const at = layoutFor(width, height, grid, true);
+      const { bubble, dragon } = at;
+      const plot = cellsBox(at, allCells(grid));
+      const body = { x: dragon.x - dragon.size / 2, y: dragon.y - dragon.size };
+      const boxes = restSpots(at, 3).map(({ x, y, size }) => ({
+        x: x - size / 2,
+        y: y - size,
+        width: size,
+        height: size,
+      }));
+      const others = [plot, bubble, { ...body, width: dragon.size, height: dragon.size }];
+      boxes.forEach((box, nr) => {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.y).toBeGreaterThanOrEqual(trackRoom(true, width, height));
+        expect(box.y + box.height).toBeLessThan(height);
+        for (const other of [...others, ...boxes.slice(0, nr)]) {
+          const apart =
+            box.x >= other.x + other.width - 1 ||
+            other.x >= box.x + box.width - 1 ||
+            box.y >= other.y + other.height - 1 ||
+            other.y >= box.y + box.height - 1;
+          expect(apart, JSON.stringify([box, other])).toBe(true);
+        }
+      });
+    }
+  });
 });

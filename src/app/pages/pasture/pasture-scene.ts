@@ -6,6 +6,7 @@ import {
   layoutFor,
   pegsOf,
   project,
+  restSpots,
   stand,
   worldX,
   worldZ,
@@ -208,12 +209,102 @@ export function drawLand(
   return drawn;
 }
 
+/**
+ * With a timer: the light of the evening on the hill, two sheep that lie down when it is dark,
+ * and the owl that comes to the post then. Under the plot, so its tiles stay as clear as by day.
+ */
+function drawEvening(at: Layout, sun: number | null, night: boolean): readonly Drawn[] {
+  const { width, height, crest } = at;
+  const dusk = sun === null ? 0 : Math.min(1, Math.max(0, (0.7 - sun) / 0.6));
+  const drawn: Drawn[] = [
+    {
+      d: `M0 ${crest}H${width}V${height}H0Z`,
+      fill: night ? '#1c2560' : '#ff9a4d',
+      opacity: night ? 0.42 : at2(dusk * 0.34 * 10) / 10,
+    },
+  ];
+  const [post, ...sheep] = restSpots(at, 3);
+  if (post) {
+    const { x, y, size: s } = post;
+    const wood = { fill: 'none', line: '#a9744a' };
+    drawn.push(
+      { ...wood, d: `M${at2(x)} ${at2(y)}V${at2(y - s * 0.4)}`, width: s * 0.12 },
+      {
+        ...wood,
+        d: `M${at2(x - s * 0.28)} ${at2(y - s * 0.26)}L${at2(x + s * 0.28)} ${at2(y - s * 0.3)}`,
+        width: s * 0.07,
+      },
+    );
+    if (night) {
+      const top = y - s * 0.4;
+      drawn.push(
+        { d: circle(x, top - s * 0.22, s * 0.2, s * 0.24), fill: '#9a6b48' },
+        { d: circle(x, top - s * 0.17, s * 0.12, s * 0.15), fill: '#f3dcb8' },
+        {
+          d: `M${at2(x - s * 0.2)} ${at2(top - s * 0.58)}L${at2(x - s * 0.18)} ${at2(top - s * 0.36)}H${at2(x + s * 0.18)}L${at2(x + s * 0.2)} ${at2(top - s * 0.58)}L${at2(x)} ${at2(top - s * 0.48)}Z`,
+          fill: '#9a6b48',
+        },
+      );
+      for (const side of [-1, 1])
+        drawn.push(
+          { d: circle(x + side * s * 0.08, top - s * 0.38, s * 0.085), fill: '#ffd23f' },
+          { d: circle(x + side * s * 0.075, top - s * 0.38, s * 0.042), fill: '#1d1530' },
+        );
+      drawn.push({
+        d: `M${at2(x - s * 0.03)} ${at2(top - s * 0.32)}h${at2(s * 0.06)}l${at2(-s * 0.03)} ${at2(s * 0.08)}Z`,
+        fill: '#f0a030',
+      });
+    }
+  }
+  sheep.forEach(({ x, y, size: s }, nr) => {
+    const side = nr ? -1 : 1;
+    const low = night ? s * 0.16 : 0;
+    const wool = '#fff8ee';
+    if (!night)
+      drawn.push({
+        d: [-0.2, -0.08, 0.12, 0.22]
+          .map((leg) => `M${at2(x + leg * s)} ${at2(y - s * 0.24)}V${at2(y)}`)
+          .join(''),
+        fill: 'none',
+        line: '#5a4a55',
+        width: s * 0.075,
+      });
+    for (const [dx, dy, r] of [
+      [-0.26, 0.38, 0.17],
+      [-0.08, 0.5, 0.19],
+      [0.12, 0.48, 0.18],
+      [0.04, 0.32, 0.21],
+      [-0.16, 0.3, 0.17],
+      [0.22, 0.34, 0.15],
+    ] as const)
+      drawn.push({ d: circle(x + dx * s * side, y - dy * s + low, r * s), fill: wool });
+    const [hx, hy] = [x + 0.36 * s * side, y - (night ? 0.2 : 0.42) * s];
+    drawn.push(
+      { d: circle(hx, hy, s * 0.13, s * 0.15), fill: '#5a4a55' },
+      { d: circle(hx, hy - s * 0.12, s * 0.12, s * 0.07), fill: wool },
+    );
+    for (const eye of [-1, 1])
+      drawn.push(
+        night
+          ? {
+              d: `M${at2(hx + eye * s * 0.055 - s * 0.03)} ${at2(hy)}q${at2(s * 0.03)} ${at2(s * 0.03)} ${at2(s * 0.06)} 0`,
+              fill: 'none',
+              line: '#f3e6ee',
+              width: s * 0.02,
+            }
+          : { d: circle(hx + eye * s * 0.055, hy, s * 0.032), fill: '#ffffff' },
+      );
+  });
+  return drawn;
+}
+
 /** Everything on the flat hillside, back to front. */
 export function drawHill(frame: PastureFrame, at: Layout): readonly Drawn[] {
   const { grid } = frame;
   const s = at.scale;
   const night = frame.sun !== null && frame.sun <= 0;
   const drawn: Drawn[] = [...drawLand(at, frame.sun ?? 1, night)];
+  if (frame.timed) drawn.push(...drawEvening(at, frame.sun, night));
 
   for (const cell of frame.plot)
     drawn.push(
@@ -364,6 +455,7 @@ export function dragonBox(frame: PastureFrame, at: Layout): { x: number; y: numb
     @if (frame().dragon; as dragon) {
       <ui-dragon-face
         [attr.data-mood]="frame().mood"
+        [class.asleep]="asleep()"
         [colors]="dragon.who"
         [form]="dragon.stage"
         [style.width.px]="box().size"
@@ -371,6 +463,16 @@ export function dragonBox(frame: PastureFrame, at: Layout): { x: number; y: numb
         [style.left.px]="box().x"
         [style.top.px]="box().y"
       />
+      @if (asleep()) {
+        <span
+          class="zs"
+          aria-hidden="true"
+          [style.left.px]="box().x + box().size * 0.4"
+          [style.top.px]="box().y - box().size * 0.35"
+          [style.font-size.px]="box().size * 0.2"
+          >z<b>Z</b></span
+        >
+      }
     }`,
   styles: `
     :host {
@@ -388,14 +490,46 @@ export function dragonBox(frame: PastureFrame, at: Layout): { x: number; y: numb
       position: absolute;
       translate: -50% -50%;
     }
+    /* Beside its bare plot it has nodded off in the dark. */
+    ui-dragon-face.asleep {
+      rotate: 12deg;
+      scale: 1 0.9;
+    }
+    .zs {
+      position: absolute;
+      color: #eaf0ff;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .zs b {
+      display: inline-block;
+      font-size: 1.4em;
+      translate: 0 -0.5em;
+    }
     @media (prefers-reduced-motion: no-preference) {
       ui-dragon-face {
         transition:
           left 0.6s ease-in-out,
           top 0.6s cubic-bezier(0.4, -0.7, 0.6, 1);
       }
+      ui-dragon-face.asleep {
+        animation: breathe 3.2s ease-in-out infinite alternate;
+      }
+      .zs {
+        animation: float 2.6s ease-in-out infinite alternate;
+      }
       ui-dragon-face[data-mood='oops'] {
         animation: no 0.7s ease-in-out;
+      }
+    }
+    @keyframes breathe {
+      to {
+        scale: 1.03 0.94;
+      }
+    }
+    @keyframes float {
+      to {
+        transform: translateY(-0.4em);
       }
     }
     @keyframes no {
@@ -412,6 +546,9 @@ export function dragonBox(frame: PastureFrame, at: Layout): { x: number; y: numb
       transition: none;
       animation: none;
     }
+    :host-context(.calm-motion) .zs {
+      animation: none;
+    }
   `,
 })
 export class PastureScene {
@@ -422,5 +559,9 @@ export class PastureScene {
     layoutFor(this.width(), this.height(), this.frame().grid, this.frame().timed),
   );
   protected readonly shapes = computed(() => drawHill(this.frame(), this.at()));
+  protected readonly asleep = computed(() => {
+    const { sun, fun, mood } = this.frame();
+    return sun !== null && sun <= 0 && !fun && mood !== 'oops';
+  });
   protected readonly box = computed(() => dragonBox(this.frame(), this.at()));
 }
