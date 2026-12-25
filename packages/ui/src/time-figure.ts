@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 /** What races along a time track: each game sends the thing its own time runs out on. */
 export type TimeFigureKind =
+  | 'alarm'
   | 'ant'
   | 'balloon'
   | 'bubble'
@@ -27,6 +28,18 @@ export type TimeFigureKind =
   selector: 'ui-time-figure',
   template: `<svg viewBox="0 0 40 40" aria-hidden="true">
     @switch (kind()) {
+      @case ('alarm') {
+        <g class="legs">
+          <path d="M14 31l-4 6M25 31l5 6" />
+        </g>
+        <path d="M20 3v5" stroke="#7a1f33" stroke-width="3" stroke-linecap="round" />
+        <path d="M4 12a7 7 0 0 1 11-6zM36 12a7 7 0 0 0-11-6z" fill="#ffd257" />
+        <circle cx="20" cy="21" r="14" fill="#ef5a72" />
+        <circle cx="20" cy="21" r="10.500" fill="#fff8e8" />
+        <circle cx="19" cy="18.500" r="1.900" fill="#2a2140" />
+        <circle cx="26.500" cy="18.500" r="1.900" fill="#2a2140" />
+        <path class="smile" d="M19 24.500q4 3.500 8 0" />
+      }
       @case ('ant') {
         <g class="legs">
           <path d="M13 26l-4 8M20 27v8M26 26l4 8" />

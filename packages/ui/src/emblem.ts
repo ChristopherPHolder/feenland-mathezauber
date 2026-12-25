@@ -602,6 +602,18 @@ import { Component, input } from '@angular/core';
         <path d="M35 33v9M31 37h8" fill="none" />
       </svg>
     }
+    @case ('sleepy-robots') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 9v7" fill="none" stroke-width="4" />
+        <circle cx="32" cy="7" r="4.500" class="gold" />
+        <rect x="12" y="15" width="40" height="29" rx="9" fill="#ff8a5c" />
+        <path d="M18 29q4 4 8 0M38 29q4 4 8 0M28 36.500q4 2.500 8 0" fill="none" />
+        <path d="M7 24v10M57 24v10" fill="none" stroke-width="5" />
+        <rect x="16" y="44" width="32" height="17" rx="5" fill="#ffb691" />
+        <path d="M22 48h12v5h-6v4h-6z" fill="#6cc6ff" />
+        <path d="M37 48h5v9H31v-2h6z" fill="#8fd968" />
+      </svg>
+    }
     @case ('runaway-planets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M10 41A25 9 0 0 1 54 23" fill="none" stroke-width="7" />

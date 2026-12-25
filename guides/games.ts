@@ -467,6 +467,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'robots-1',
+    'robotsChapter',
+    [
+      'Die schläfrigen Roboter',
+      'The Sleepy Robots',
+      'Les robots endormis',
+      'Los robots dormilones',
+    ],
+    [
+      'räumliches Denken: Formen drehen, umklappen und lückenlos einpassen',
+      'spatial thinking: turning, flipping and fitting shapes without a gap',
+      'la vision dans l’espace : tourner, retourner et emboîter des formes sans trou',
+      'pensamiento espacial: girar, voltear y encajar formas sin huecos',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],

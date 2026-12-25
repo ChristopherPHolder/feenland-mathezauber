@@ -1,0 +1,408 @@
+/* A round in play. Upright screens stack the robot over the bench; sideways screens put the desk beside it. The desk always keeps
+   its height, so the robot never jumps. */
+
+/* HUD: a small robot for every robot, points and the help, in one row */
+.hud {
+  --play-bar-accent: var(--pink-deep);
+}
+.beads {
+  display: flex;
+  gap: 4px;
+}
+.beads span {
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+.beads .now {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--pink);
+}
+.beads svg {
+  display: block;
+  fill: none;
+  stroke: #1d5552;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.beads .ball {
+  fill: #c4e3df;
+}
+.beads .now .ball {
+  fill: #ffcf6b;
+}
+.beads .done .ball {
+  fill: #2f8f86;
+}
+.beads .clean {
+  background: linear-gradient(#ffe680, #ffc21a);
+}
+.beads .tick {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+.game {
+  --desk: 410px;
+  --least: 220px;
+}
+.play-area {
+  /* The bench; with the line above it and the edges, the height of the desk. */
+  --cards: 124px;
+  --says: 52px;
+  --edge: 14px;
+  --card-room: calc(var(--cards) + var(--says) + 2 * var(--edge) + 10px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.many {
+  --cards: 178px;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  /* The reward card in petals and gold. */
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  /* What the header, the HUD and the desk leave. */
+  block-size: clamp(var(--least), calc(100dvh - var(--safe-y) - var(--desk)), 122vw);
+  border-radius: var(--radius-panel);
+  background: linear-gradient(#58a8a1, #3f8f8a);
+  container-type: size;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* A button on every square of the belly. */
+.squares {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.square {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 22%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.square.full {
+  cursor: grab;
+  touch-action: none;
+}
+.square:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+/* The part under the finger. */
+.pulled {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  overflow: visible;
+  filter: drop-shadow(0 8px 6px #0006);
+  pointer-events: none;
+}
+/* Under the time track. */
+.board.timed .banner {
+  top: 58px;
+}
+.board ui-reward-burst {
+  inset: 0 0 auto;
+  block-size: 142px;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 22px;
+  border-radius: var(--radius-pill);
+  background: #1f7a3d;
+  color: var(--paper);
+  font-size: clamp(18px, 2.8vw, 26px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+  pointer-events: none;
+}
+.banner.hic {
+  background: #d8405a;
+}
+/* Down at the feet: the face that wakes up is what there is to see. */
+.board .banner.gold {
+  top: auto;
+  bottom: 12px;
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+/* Always as high as two lines of text. */
+.says {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--says);
+}
+.status {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.lamp {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 0 14px 0 9px;
+  border: 0;
+  border-radius: 15px;
+  background: #dff3ef;
+  box-shadow: inset 0 0 0 2px #2f7471;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lamp span::before {
+  content: attr(data-text);
+}
+.lamp svg {
+  width: 34px;
+  height: 34px;
+  stroke: #1d5552;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-linecap: round;
+}
+.lamp .glass {
+  fill: #ffe680;
+}
+.lamp .foot {
+  stroke-width: 3;
+}
+.lamp.on {
+  background: #ffe9a6;
+  box-shadow: inset 0 0 0 2px #b27a00;
+}
+.lamp:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+.cards {
+  flex: none;
+  block-size: var(--cards);
+}
+.after {
+  display: grid;
+  place-items: center;
+}
+.after .button {
+  width: min(460px, 100%);
+  min-height: min(76px, var(--cards));
+  font-size: 23px;
+}
+/* Sideways: the robot on the left has all the height, the desk stands beside it. */
+@media (orientation: landscape) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 33vw, 420px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  .controls {
+    align-self: center;
+    block-size: min(100%, 560px);
+  }
+  .says {
+    height: 74px;
+  }
+  .cards {
+    flex: 1 1 0;
+    min-height: 62px;
+    block-size: auto;
+  }
+}
+/* A phone on its side: the robot on the left, the desk beside it, everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-reward-burst {
+    padding-top: 6px;
+    transform: scale(0.72);
+    transform-origin: 50% 0;
+  }
+  .banner {
+    width: max-content;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 16px);
+  }
+  .play-area {
+    grid-template-columns: minmax(0, 1.75fr) minmax(236px, 1fr);
+    gap: 8px;
+  }
+  .controls {
+    gap: 6px;
+    padding: 8px 10px;
+    block-size: 100%;
+  }
+  .says {
+    height: 62px;
+  }
+  .status {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .after .button {
+    min-height: 48px;
+    padding-inline: 10px;
+    font-size: 18px;
+  }
+  .board.timed .banner {
+    top: 46px;
+  }
+}
+/* On a phone the lamp is a picture button: the words have the room. */
+@media (max-width: 520px), (max-height: 520px) {
+  .lamp {
+    height: 46px;
+    padding: 0 6px;
+  }
+  .lamp span {
+    display: none;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .play-area {
+    --cards: 134px;
+    --says: 46px;
+    --edge: 9px;
+  }
+  .many {
+    --cards: 196px;
+  }
+  .controls {
+    gap: 7px;
+  }
+  .status {
+    font-size: 16px;
+    line-height: 1.22;
+  }
+  .status.long {
+    font-size: 14px;
+    line-height: 1.12;
+  }
+  .after .button {
+    padding-inline: 8px;
+    font-size: 20px;
+  }
+}
+@media (max-width: 520px) and (max-height: 740px) and (orientation: portrait) {
+  .play-area {
+    --cards: 118px;
+    --says: 42px;
+    --edge: 7px;
+  }
+  .many {
+    --cards: 128px;
+  }
+  .controls {
+    gap: 5px;
+  }
+  .lamp {
+    height: 42px;
+  }
+}
+/* A tablet held upright has the room for big parts. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .play-area {
+    --cards: 160px;
+  }
+  .many {
+    --cards: 214px;
+  }
+}
+/* The smallest phones: every pixel for the robot. */
+@media (orientation: portrait) and (max-width: 520px) and (max-height: 520px) {
+  .play-area {
+    --cards: 88px;
+    --says: 38px;
+  }
+  .many {
+    --cards: 96px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .lamp {
+    height: 38px;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .says {
+    height: 52px;
+  }
+  .controls {
+    gap: 4px;
+    padding: 5px 8px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+}

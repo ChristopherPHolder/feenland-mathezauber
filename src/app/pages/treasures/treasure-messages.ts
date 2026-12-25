@@ -102,6 +102,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'washing-day': 'Wilma’s socks',
     'who-is-awake': 'Flora’s bedtime stories',
     'runaway-planets': 'Your space album',
+    'sleepy-robots': 'Your robots',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -142,6 +143,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'washing-day': 'Wilmas Socken',
     'who-is-awake': 'Floras Gutenachtgeschichten',
     'runaway-planets': 'Dein Weltall-Album',
+    'sleepy-robots': 'Deine Roboter',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -182,6 +184,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'washing-day': 'Los calcetines de Wilma',
     'who-is-awake': 'Los cuentos de Flora',
     'runaway-planets': 'Tu álbum del espacio',
+    'sleepy-robots': 'Tus robots',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -222,6 +225,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'washing-day': 'Les chaussettes de Wilma',
     'who-is-awake': 'Les histoires de Flora',
     'runaway-planets': 'Ton album de l’espace',
+    'sleepy-robots': 'Tes robots',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

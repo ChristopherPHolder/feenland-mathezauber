@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 535 selectable levels across thirty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 549 selectable levels across thirty-nine games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -56,6 +56,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Washing Day          | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang             | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                   |
 | Who Is Still Awake?  | 2–3 searches, each 4–7 questions and up to 19 lights to put out                 | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                   |
 | The Runaway Planets  | 2–3 skies, rows of rings or trips, each 2–8 moves                               | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                               |
+| The Sleepy Robots    | 2–3 robots, each 2–7 parts to turn, flip and fit                                | 2–3 × 20–90 s ≈ 1–3.5 min (rules checked by `robots-stages.spec.ts`, seconds are an estimate)                                |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -681,6 +682,24 @@ The first game about the world instead of numbers or shapes (issue #823). What i
 - **The star map may be read.** It shows the sentence for the order, how many Earths wide a planet is, or the names. Looking costs only a small bonus.
 
 The optional comet comes back when time is up and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
+
+### The Sleepy Robots: 14 levels (`pages/robots/robots-stages.ts`)
+
+| Topic          | Levels, easiest first                                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Find the place | two or three parts that lie the right way round · three · four                                                    |
+| Turn them      | two or three parts, turned any way · three · four                                                                 |
+| Flip them over | the same with parts that have a left and a right hand · three or four · four with few solutions                   |
+| Big robots     | five parts on 17 to 20 squares · five and six parts on up to 24 squares                                           |
+| Too many parts | one part is left over, only turning · one or two left over, turning and flipping · two left over, of six or seven |
+
+A packing puzzle after games like Katamino, Ubongo and the pentominoes of the maths lesson (issue #822), with a story, parts, bellies and level rules of our own. German primary schools use pentominoes for turning, flipping and filling shapes from the second or third year on ([Uni Regensburg](https://epub.uni-regensburg.de/43806/1/gsum20180333-2.pdf), [Schulentwicklung NRW](https://www.schulentwicklung.nrw.de/materialdatenbank/material/download/1581)). A review of 29 studies found that spatial training also helped a little in maths ([Hawes et al. 2022](https://openresearch.surrey.ac.uk/esploro/outputs/journalArticle/Effects-of-Spatial-Training-on-Mathematics/99783428802346)). But with 17,648 children aged six to eight, training memory for places and reasoning helped maths more than turning shapes and tangrams did ([Judd and Klingberg 2021](https://www.nature.com/articles/s41562-021-01118-4)), and which conditions carry over to maths is still open ([Lowrie and Logan](https://pmc.ncbi.nlm.nih.gov/articles/PMC10299554)). So the game promises practice at turning and fitting, and nothing more.
+
+- **One new thing at a time.** First the parts only have to find their place, then they may be turned, then flipped, and only at the end does the child have to choose which ones to use.
+- **Always solvable, never too open.** `robots-solver.ts` cuts every belly into real parts and counts the ways to fill it. A level says how many there may be at most: fewer are harder. No part is a single square, so nothing can be filled up at random.
+- **Trying is free.** A part that does not fit stays in the hand, and one in the belly comes out with a tap. Only the small bonus for "almost at the first try" depends on how often that happens.
+- **The lamp teaches where to look.** First it lights the square with the fewest choices, which is how good players begin, or makes the part wobble that is in the way. Only the second press says which part goes there, and then that robot brings no star.
+- **The hiccup throws out one part, not the work.** When the alarm clock rings the part that went in last is out again and the bonus is gone. It does not count as a mistake.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 
