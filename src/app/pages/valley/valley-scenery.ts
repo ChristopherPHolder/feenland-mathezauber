@@ -120,15 +120,17 @@ export function buildSoil(kit: Kit, land: LandId): Mesh {
   return mesh;
 }
 
-/** The sky as a soft upright gradient. */
-export function skyTexture(land: LandId): CanvasTexture {
+export const skyTexture = (land: LandId) => gradientTexture(SCENERY[land].sky);
+
+/** A sky as a soft upright gradient. */
+export function gradientTexture(colors: readonly [string, string]): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 4;
   canvas.height = 128;
   const context = canvas.getContext('2d');
   if (context) {
     const gradient = context.createLinearGradient(0, 0, 0, 128);
-    SCENERY[land].sky.forEach((color, index) => gradient.addColorStop(index, color));
+    colors.forEach((color, index) => gradient.addColorStop(index, color));
     context.fillStyle = gradient;
     context.fillRect(0, 0, 4, 128);
   }

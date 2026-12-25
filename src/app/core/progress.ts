@@ -9,6 +9,7 @@ import {
   WORLD_CATALOG,
 } from './catalog';
 import { HatcheryStore } from './dragons/hatchery-store';
+import { TripStore } from './valley/trip-store';
 import { ValleyStore } from './valley/valley-store';
 import { applyResult, LevelResult } from './results';
 const WARMTH_PER_STAR = 5;
@@ -20,6 +21,7 @@ const starTotal = (progress: Progress) =>
 export class ProgressService {
   private readonly hatchery = inject(HatcheryStore);
   private readonly valley = inject(ValleyStore);
+  private readonly trips = inject(TripStore);
   private readonly catalog = inject(WORLD_CATALOG);
   private readonly document = inject(DOCUMENT);
   private readonly state = signal<Progress>(this.load());
@@ -49,6 +51,7 @@ export class ProgressService {
     if (newStars > 0) this.hatchery.warm(newStars * WARMTH_PER_STAR);
     // A replay is told too: it won nothing, and the dialog after it says so by saying nothing.
     this.valley.earn(Math.max(0, newStars), starTotal(previous));
+    this.trips.travel(Math.max(0, newStars));
     return true;
   }
   private save(progress: Progress) {

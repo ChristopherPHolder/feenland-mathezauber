@@ -48,6 +48,10 @@ export const DRAGON_HOMES: readonly Spot[] = [
   [0, 0, -4.1],
 ];
 
+/** The snow globe stands at the front, and a dragon back from a trip lands beside it. */
+export const GLOBE_SPOT: Spot = [-1.25, 0, 3.45];
+export const LANDING: Spot = [1.25, 0, 3.45];
+
 const sub = (a: Spot, b: Spot): Spot => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Spot, b: Spot) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Spot, b: Spot): Spot => [

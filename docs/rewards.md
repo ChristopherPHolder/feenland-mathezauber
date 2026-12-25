@@ -53,3 +53,13 @@ dragon points.
 
 The wish cards show the three friends nearest to moving in and what each still misses; one tap
 plants it. A child who starts gets a few seeds as a gift, and a few more for stars won before.
+
+### Dragon trips
+
+`core/valley/trips.ts` has the rules. A child picks a dragon and one of three islands of the games
+map; every new level star is one leg, three for the first trip and up to seven later. Back home the
+dragon has a postcard: one per island for the album, and the island goes into the valley's snow
+globe. Stars won while nobody is out are a tail wind of up to three legs for the next trip.
+
+A place is a game's chapter id, so **a new game is a new place by itself**. Its postcard and globe
+are drawn from its landmark and climate in `shared/archipelago`; only ids are saved.

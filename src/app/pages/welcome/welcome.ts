@@ -17,12 +17,13 @@ import { defaultAvatar } from '../../core/players/player-colours';
 import { levels as wallLevels } from '../number-wall/number-wall';
 import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
-import { STAGES } from '../../core/dragons/dragons';
+import { dragonById, STAGES } from '../../core/dragons/dragons';
 import { togetherText } from '../../core/together';
 import { treasureCardText } from '../../core/treasure-card';
 import { TogetherPicture } from '../../shared/together-picture';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
+import { TripStore } from '../../core/valley/trip-store';
 import { ValleyStore } from '../../core/valley/valley-store';
 import { valleyCardText } from '../../core/valley/valley-card';
 import { ValleyEmblem } from '../../shared/valley-emblem';
@@ -113,7 +114,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
       <a
         class="hatchery-card valley-card"
         routerLink="/valley"
-        [class.is-ready]="valley.waiting().length > 0"
+        [class.is-ready]="valley.waiting().length > 0 || trips.back()"
       >
         <app-valley-emblem class="valley-art" />
         <span class="hatchery-copy">
@@ -292,20 +293,24 @@ export class Welcome {
   protected readonly treasureText = treasureCardText;
   protected readonly hatchery = inject(HatcheryStore);
   protected readonly valley = inject(ValleyStore);
+  protected readonly trips = inject(TripStore);
   protected readonly valleyText = valleyCardText;
   /** What there is to do in the Dragon Valley, and who lives there. */
   protected readonly valleyLines = computed(() => {
     const locale = this.i.locale();
     const text = (key: Parameters<typeof valleyCardText>[1], n = 0) =>
       valleyCardText(locale, key, this.i.format(n));
+    const traveller = this.trips.back() && dragonById(this.trips.out()?.dragon ?? null);
     if (!this.valley.valley().started) return [text('start')];
     const seeds = this.valley.seeds();
     const friends = this.valley.friends().length;
-    const todo = this.valley.waiting().length
-      ? text('waiting')
-      : seeds
-        ? text(seeds === 1 ? 'seed' : 'seeds', seeds)
-        : '';
+    const todo = traveller
+      ? valleyCardText(locale, 'back', this.hatchery.name(traveller))
+      : this.valley.waiting().length
+        ? text('waiting')
+        : seeds
+          ? text(seeds === 1 ? 'seed' : 'seeds', seeds)
+          : '';
     const home = friends ? text(friends === 1 ? 'friend' : 'friends', friends) : '';
     return [todo, home].filter(Boolean);
   });

@@ -10,6 +10,7 @@ const en = {
   friends: '{n} friends live here',
   friend: '1 friend lives here',
   open: 'Look',
+  back: '{n} is back with a postcard!',
   won: 'New for your Dragon Valley: {n}',
 };
 type Key = keyof typeof en;
@@ -24,6 +25,7 @@ const TEXTS: Record<Locale, Record<Key, string>> = {
     friends: '{n} Freunde wohnen hier',
     friend: '1 Freund wohnt hier',
     open: 'Ansehen',
+    back: '{n} ist mit einer Postkarte zurück!',
     won: 'Neu für dein Drachental: {n}',
   },
   es: {
@@ -35,6 +37,7 @@ const TEXTS: Record<Locale, Record<Key, string>> = {
     friends: '{n} amigos viven aquí',
     friend: '1 amigo vive aquí',
     open: 'Ver',
+    back: '¡{n} ha vuelto con una postal!',
     won: 'Para tu valle de los dragones: {n}',
   },
   fr: french({
@@ -46,6 +49,7 @@ const TEXTS: Record<Locale, Record<Key, string>> = {
     friends: '{n} amis habitent ici',
     friend: '1 ami habite ici',
     open: 'Voir',
+    back: '{n} est de retour avec une carte postale !',
     won: 'Pour ta vallée des dragons : {n}',
   }),
 };

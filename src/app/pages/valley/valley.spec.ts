@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LANDS } from '../../core/valley/lands';
+import { TripStore } from '../../core/valley/trip-store';
 import { ValleyStore } from '../../core/valley/valley-store';
 import { ValleyPage } from './valley';
 import { VALLEY_EMOJI, valleyTranslations } from './valley-messages';
@@ -64,7 +65,7 @@ describe('the Dragon Valley page', () => {
     expect(store.friends()).toEqual(['bunny']);
     expect(element.textContent).toContain('Bunny lives in your valley now.');
     tap('Lovely!');
-    expect(element.textContent).toContain('1 of 16 friends');
+    expect(element.textContent).toContain('1/16');
   });
 
   it('says how many seeds are missing, and takes none', () => {
@@ -98,6 +99,42 @@ describe('the Dragon Valley page', () => {
     tap(/2 of 16 friends/);
     tap(/Golden Frog/);
     expect(element.textContent).toContain('Golden Frog is happy to see you!');
+  });
+
+  it('pets the visiting dragons from the album too', () => {
+    localStorage.setItem(
+      'feenland.hatchery',
+      JSON.stringify({ version: 1, egg: 'fern', warmth: 0, hatched: ['ember'] }),
+    );
+    seed({});
+    const { element, tap } = open();
+    tap(/0 of 16 friends/);
+    const dragon = element.querySelector<HTMLButtonElement>('.album button')!;
+    expect(dragon.textContent.trim()).not.toBe('');
+    tap(dragon.textContent.trim());
+    expect(element.textContent).toContain('is happy to see you!');
+  });
+
+  it('sends a dragon off, and opens its postcard when the stars have brought it back', () => {
+    localStorage.setItem(
+      'feenland.hatchery',
+      JSON.stringify({ version: 1, egg: 'fern', warmth: 0, hatched: ['ember', 'splash'] }),
+    );
+    seed({});
+    const { element, tap } = open();
+    const trips = TestBed.inject(TripStore);
+    tap('Dragon trips');
+    tap(/^Fly to: /);
+    const { place, needed } = trips.out()!;
+    expect(element.textContent).toContain('is on the way to');
+    trips.travel(needed);
+    TestBed.tick();
+    tap(/Open the postcard/);
+    expect(element.textContent).toContain('Greetings from');
+    expect(trips.cards()).toEqual([{ place, dragon: expect.any(String) }]);
+    expect(trips.globe()).toBe(place);
+    tap(/^Postcards: 1 of /);
+    expect(element.querySelectorAll('app-trip-panel .album li')).toHaveLength(1);
   });
 
   it('has a name in every language and an emoji for every thing and creature', () => {

@@ -14,6 +14,8 @@ import { adventureText } from '../core/adventure/adventure-messages';
 import { AdventureStore } from '../core/adventure/adventure-store';
 import { findLevel, WORLD_CATALOG } from '../core/catalog';
 import { CompletionService } from '../core/completion';
+import { dragonById } from '../core/dragons/dragons';
+import { HatcheryStore } from '../core/dragons/hatchery-store';
 import { FactMemory } from '../core/facts/fact-memory';
 import { factText } from '../core/facts/fact-messages';
 import { LocaleService } from '../core/locale';
@@ -22,6 +24,7 @@ import { ProgressService } from '../core/progress';
 import { BookTrail } from '../core/schoolbook/book-trail';
 import { playerText } from '../core/players/player-messages';
 import { valleyCardText } from '../core/valley/valley-card';
+import { TripStore } from '../core/valley/trip-store';
 import { ValleyStore } from '../core/valley/valley-store';
 import { Players } from '../core/players/players';
 
@@ -67,6 +70,12 @@ import { Players } from '../core/players/players';
         <p uiWinningsGame class="seeds">
           <span aria-hidden="true">🌱</span
           ><a routerLink="/valley">{{ valleyText(i.locale(), 'won', '+' + i.format(n)) }}</a>
+        </p>
+      }
+      @if (home(); as name) {
+        <p uiWinningsGame class="seeds">
+          <span aria-hidden="true">💌</span
+          ><a routerLink="/valley">{{ valleyText(i.locale(), 'back', name) }}</a>
         </p>
       }
       @if (players.trying()) {
@@ -137,6 +146,14 @@ export class LevelWinnings {
   protected readonly valleyText = valleyCardText;
   /** Star seeds for the Dragon Valley: one for every star the level had not given before. */
   protected readonly seeds = computed(() => (this.players.trying() ? 0 : this.valley.won()));
+  private readonly trips = inject(TripStore);
+  private readonly hatchery = inject(HatcheryStore);
+  /** The dragon whose trip these stars have finished. */
+  protected readonly home = computed(() => {
+    const dragon =
+      this.seeds() && this.trips.back() && dragonById(this.trips.out()?.dragon ?? null);
+    return dragon ? this.hatchery.name(dragon) : '';
+  });
   protected readonly notKept = computed(() => playerText(this.i.locale(), 'trialNotKept'));
   protected readonly makePlayer = computed(() => playerText(this.i.locale(), 'trialMakePlayer'));
   protected readonly starsLabel = computed(() => {
