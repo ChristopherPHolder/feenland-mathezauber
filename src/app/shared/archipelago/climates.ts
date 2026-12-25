@@ -490,6 +490,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3b9aa6',
     plants: ['autumn', 'autumn', 'mushroom', 'autumn', 'stump'],
   },
+  /** A garden at night: blue grass, pale moonflowers, and lights in the hedge. */
+  'butterfly-ball': {
+    grass: '#3f7f86',
+    lip: '#2c5f74',
+    earth: '#5a4f86',
+    sand: '#cfc7ee',
+    path: '#b9b0e6',
+    shallow: '#a9bdf2',
+    deep: '#3f57b0',
+    plants: ['bush', 'glowMushroom', 'flowers', 'bush', 'flowers'],
+  },
   /** The desert: sand up to the water, red rock below it, and cactuses. */
   'meerkat-dig': {
     grass: '#f2cd86',

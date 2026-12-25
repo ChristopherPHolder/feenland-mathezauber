@@ -1,0 +1,389 @@
+<section
+  class="game"
+  [class.playing]="started() && !round().complete"
+  [attr.data-phase]="round().phase"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(position()))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === position() ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo">
+          <app-ball-demo [kind]="film()" />
+        </div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(position())) }}</h2>
+          <p class="sr-only">{{ t('story') }}</p>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(position())) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="pace"
+        name="ball-pace"
+        [heading]="t('paceTitle')"
+        [help]="t(timed() ? 'paceTimed' : 'paceCalm')"
+        [note]="t('paceHelp')"
+        [options]="paceOptions()"
+        [value]="pace()"
+        (valueChange)="selectPace($event)"
+      >
+        <ng-template let-option>
+          <svg class="pace-icon" viewBox="0 0 32 32">
+            @if (option.id === 'off') {
+              <path class="pace-moon" d="M21 5a12 12 0 1 0 6 16A10 10 0 0 1 21 5z" />
+              <path class="pace-star" d="M25 5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" />
+            } @else {
+              <circle class="pace-moon" cx="20" cy="12" r="8" />
+              <path
+                class="pace-cloud"
+                [attr.transform]="
+                  option.id === 'relaxed'
+                    ? 'translate(-3 6)'
+                    : option.id === 'fast'
+                      ? 'translate(4 0)'
+                      : 'translate(0 3)'
+                "
+                d="M7 24a4.500 4.500 0 0 1 0-9 6.500 6.500 0 0 1 12-1.500A5.300 5.300 0 0 1 20 24z"
+              />
+            }
+          </svg>
+        </ng-template>
+      </ui-pace-chooser>
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="begin()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="album-strip"
+        [heading]="t('albumRow')"
+        [count]="t('albumProgress', { n: scores.found().length, total: total })"
+      >
+        <ul class="album">
+          @for (one of album(); track one.stage) {
+            <li class="card">
+              @if (one.mine) {
+                <button
+                  type="button"
+                  [attr.aria-label]="one.label"
+                  [attr.aria-expanded]="openCard() === one.stage"
+                  aria-controls="ball-card-tells"
+                  (click)="tellCard(one.stage)"
+                >
+                  <app-book-butterfly [butterfly]="one.stage" />
+                </button>
+              } @else {
+                <span class="waiting" aria-hidden="true">{{ one.stage }}</span>
+                <span class="sr-only">{{ one.label }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <p id="ball-card-tells" class="tells" role="status">
+          @if (openCard(); as open) {
+            <strong>{{ bookName(open) }}:</strong> {{ tells(open) }}
+          }
+        </p>
+      </ui-collection-row>
+    </section>
+  } @else if (round().complete) {
+    @let done = result();
+    <section
+      #outcome
+      class="panel outcome"
+      [class.perfect]="stars() === 3"
+      tabindex="-1"
+      [attr.aria-label]="t('done')"
+    >
+      <div class="won-card">
+        <h2>{{ t(done.title) }}</h2>
+        <app-book-butterfly class="won-picture" [butterfly]="position()" />
+        <p class="won-name">
+          {{ newOne() ? t('newOne', { name: bookName(position()) }) : bookName(position()) }}
+        </p>
+        <p class="won-tells">{{ tells(position()) }}</p>
+      </div>
+      <div class="outcome-copy">
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(round().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ done.clean }}</strong
+            ><span>{{ t(rival() ? 'tileNox' : 'tileClean') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ round().dances }}</strong
+            ><span>{{ t('tileDances') }}</span>
+          </li>
+          @if (round().quick) {
+            <li [style.--i]="3">
+              <strong>{{ round().quick }}</strong
+              ><span>{{ t('tileClock') }}</span>
+            </li>
+          }
+        </ul>
+        <p class="outcome-help">{{ t(done.help) }}</p>
+        @if (saveFailed() || scores.saveFailed()) {
+          <p class="save-note" role="alert">{{ t('save') }}</p>
+        }
+        <app-level-winnings [levelId]="levelId()" />
+        <div class="outcome-actions">
+          @if (nextLink(); as next) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+          <button
+            class="button"
+            [class.primary]="!nextLink()"
+            [class.secondary]="!!nextLink()"
+            type="button"
+            (click)="begin()"
+          >
+            {{ t('onceMore') }}
+          </button>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="i.format(round().score)"
+      [scoreLabel]="t('points')"
+      [bump]="round().phase === 'dance' || round().phase === 'show'"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <div
+        uiPlayBarProgress
+        class="beads"
+        [style.--n]="beads().length"
+        role="img"
+        [attr.aria-label]="
+          rival()
+            ? t('scoreOf', { me: mine(), nox: theirs() })
+            : t('taskOf', { n: round().clean.length, total: beads().length })
+        "
+      >
+        @for (bead of beads(); track $index) {
+          <span
+            [class.done]="bead.done"
+            [class.clean]="bead.clean"
+            [class.nox]="bead.nox"
+            [class.now]="bead.now"
+          >
+            <svg viewBox="0 0 32 32">
+              <path class="string" d="M16 1v5" />
+              <path
+                class="block"
+                d="M11 6h10v3.500q5 2.500 5 7.500t-5 7.500V28H11v-3.500Q6 22 6 17t5-7.500z"
+              />
+              @if (bead.done) {
+                <path class="tick" d="M11 17l3.500 3.500L21 13" />
+              }
+            </svg>
+          </span>
+        }
+      </div>
+    </ui-play-bar>
+    <div class="play-area stage-area stage-fill">
+      <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
+        <div class="board stage-box" [class.timed]="timed()">
+          <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
+            <app-ball-scene
+              [frame]="frame()"
+              [timed]="tracked()"
+              [width]="size().width"
+              [height]="size().height"
+            />
+          </app-three-stage>
+          @if (round().phase !== 'party') {
+            <div
+              class="flowers"
+              role="group"
+              [class.waits]="locked()"
+              [class.opens]="opens()"
+              [attr.aria-label]="t('boardLabel')"
+              (pointerleave)="over(null)"
+            >
+              @for (one of flowers(); track one.n) {
+                @if (one.there) {
+                  <button
+                    type="button"
+                    class="flower"
+                    [class.up]="one.up"
+                    [attr.data-n]="one.n"
+                    [attr.aria-pressed]="one.up"
+                    [attr.aria-label]="one.label"
+                    [style.left.px]="one.x"
+                    [style.top.px]="one.y"
+                    [style.width.px]="layout().cell * 0.98"
+                    [style.height.px]="layout().cell * 0.92"
+                    [style.--n]="one.n"
+                    (pointerenter)="over(one.n, $event)"
+                    (click)="tap(one.n)"
+                  ></button>
+                }
+              }
+            </div>
+            <ul class="sr-only">
+              @for (line of words(); track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          }
+          @if (showsTrack()) {
+            <ui-time-track
+              figure="cloud"
+              [prize]="chain.prize(clockBase)"
+              [chain]="chain.lit()"
+              [share]="timeShare()"
+              [state]="
+                round().late
+                  ? 'over'
+                  : round().phase === 'dance' || round().phase === 'show'
+                    ? 'won'
+                    : 'running'
+              "
+              [secondsText]="t('secondsLeft', { n: round().late ? 0 : secondsLeft() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
+          }
+          @if (banner(); as banner) {
+            <p
+              class="banner"
+              [class.gold]="banner !== 'cloudBanner'"
+              [class.gust]="banner === 'cloudBanner'"
+              aria-hidden="true"
+            >
+              {{ t(banner) }}
+            </p>
+          }
+          @if (reward(); as reward) {
+            <ui-reward-burst
+              [kind]="reward.stars === 3 ? 'big' : 'plain'"
+              [cheer]="reward.cheer"
+              [badges]="[]"
+              [points]="reward.points"
+              [wait]="0.9"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls stage-card">
+        <div class="says">
+          <p
+            class="status"
+            [class.long]="statusText().length > 58"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {{ statusText() }}
+          </p>
+          @if (round().phase !== 'party') {
+            <button
+              type="button"
+              class="lantern"
+              [class.on]="round().help"
+              [class.calls]="nextTap()"
+              [attr.aria-label]="t('lanternLong')"
+              [attr.aria-disabled]="locked()"
+              (click)="ask()"
+            >
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path class="ring" d="M11 8a5 5 0 0 1 10 0" />
+                <path class="glass" d="M9 12h14v12H9z" />
+                <path class="flame" d="M16 13.500q4.500 4.500 0 9-4.500-4.500 0-9z" />
+                <path class="frame" d="M8 9.500h16v3H8zM8 24h16v3.500H8z" />
+              </svg>
+              <span [attr.data-text]="t('lantern')"></span>
+            </button>
+          }
+        </div>
+        @if (round().phase === 'party') {
+          <div class="cards after">
+            <button type="button" class="button primary" (click)="finish()">
+              {{ t('seeEnd') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else {
+          <div class="cards work">
+            <app-ball-card
+              [features]="task().features"
+              [wings]="onFloor()"
+              [matches]="round().verdict?.matches ?? null"
+              [odd]="round().verdict?.odd ?? null"
+              [lit]="round().help?.feature ?? null"
+            />
+            @if (kind() === 'whether') {
+              <button
+                type="button"
+                class="answer"
+                [attr.aria-disabled]="locked()"
+                (click)="nobody()"
+              >
+                <app-nobody /><span>{{ t('nobody') }}</span>
+              </button>
+            } @else if (rival()) {
+              <button
+                type="button"
+                class="answer pass"
+                [attr.aria-disabled]="locked()"
+                (click)="pass()"
+              >
+                <app-nox-picture /><span>{{ t('pass') }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-ball-demo [kind]="film()" />
+      </ui-coach-dialog>
+    }
+  }
+</section>

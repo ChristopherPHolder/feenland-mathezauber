@@ -52,6 +52,7 @@ export const SKILL_IDS = [
   'deduction',
   'coordinates',
   'machines',
+  'features',
 ] as const;
 export type SkillId = (typeof SKILL_IDS)[number];
 
@@ -98,6 +99,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   deduction: 'deduction',
   coordinates: 'coordinates',
   machines: 'machines',
+  features: 'features',
   directions: 'routes',
   logic: 'logic',
   'puzzle-squares': { sums: 'plus20', some: 'missing', signs: 'missing' },

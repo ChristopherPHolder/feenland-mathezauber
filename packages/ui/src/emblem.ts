@@ -684,6 +684,26 @@ import { Component, input } from '@angular/core';
         <path d="M21 49h22v4H21z" fill="#a86f33" stroke="none" />
       </svg>
     }
+    @case ('butterfly-ball') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="30" r="27" fill="#fff3c4" />
+        <circle cx="19" cy="17" r="4" fill="#ffe18f" stroke="none" />
+        <circle cx="47" cy="13" r="3" fill="#ffe18f" stroke="none" />
+        <path d="M32 32q3-21 21-17 4 15-21 17z" fill="#ffb52e" />
+        <path d="M32 32q-3-21-21-17-4 15 21 17z" fill="#ffb52e" />
+        <path d="M32 32q17-1 15 11-8 9-15-11z" fill="#e08a00" />
+        <path d="M32 32q-17-1-15 11 8 9 15-11z" fill="#e08a00" />
+        <path d="M43 22h.1M21 22h.1" stroke="#fff9e6" stroke-width="6" stroke-linecap="round" />
+        <path d="M32 22v22" stroke="#33284f" stroke-width="5" stroke-linecap="round" />
+        <path
+          d="M31 21l-5-8M33 21l5-8"
+          stroke="#33284f"
+          stroke-width="2.500"
+          stroke-linecap="round"
+        />
+        <path d="M3 54q8-9 15-3 7-7 14 0 7-7 14 0 8-6 15 3v8H3z" fill="#2a6153" />
+      </svg>
+    }
     @case ('runaway-planets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M10 41A25 9 0 0 1 54 23" fill="none" stroke-width="7" />

@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 605 selectable levels across forty-three games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 619 selectable levels across forty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -61,6 +61,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Around the World     | 5–6 photos with a flight each, or 3 tours of three stops                        | 5–6 × 15–40 s ≈ 1.5–4 min (rules checked by `globe-stages.spec.ts`, seconds are an estimate)                                 |
 | Snow Dogs            | 6 calls, 3 small finds, 2 fields of long things, 2 matches or 6 fences          | 6 × 10–20 s, 3 × 30–60 s or 2 × 60–120 s ≈ 1–4 min (rules checked by `snow-game.spec.ts`, seconds are an estimate)           |
 | The Nut Machine      | 4–8 nuts to catch, 4 ways to build, or 3 machines for 4 to 8 nuts               | 4–8 × 10–30 s or 3 × 40–90 s ≈ 1–4 min (rules checked by `nuts-stages.spec.ts`, seconds are an estimate)                     |
+| The Butterfly Ball   | 4–6 trios to complete or find, or one or two gardens with 3 to 9 trios          | 4–6 × 10–40 s, 6 × 15–35 s against Nox ≈ 1.5–4 min (rules checked by `ball-stages.spec.ts`, seconds are an estimate)         |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -783,6 +784,26 @@ A machine for thinking ahead, after Turing Tumble (issue #840), whose [educator 
 - **The lantern never names the answer.** It lights up the beginning of the way but not the last part, how many nuts come by but not where to stand, or the first place that is not right but not the part it needs.
 
 The optional autumn wind lets the nuts go when the time is up. That costs the bonus and not the star. Every level adds a nut or seed to the store.
+
+### The Butterfly Ball: 14 levels (`pages/ball/ball-stages.ts`)
+
+| Topic           | Levels, easiest first                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Who may dance?  | two are dancing, who fits? colour and wings, 3 to choose from · 4 to choose from · with dots |
+| Find the trio   | one trio among 5 · among 6, with dots · among 8                                              |
+| Trio after trio | nine butterflies, three trios · the same with dots · six trios, new ones come                |
+| Against Nox     | turn by turn, seven trios · nine trios, and Nox is wide awake                                |
+| The great ball  | the first task with hats too · is there a trio at all? · twelve butterflies, four features   |
+
+A game of looking after the card game Set (issue #842): three belong together when each feature is the same on all three or different on all three. The [rules of the children's edition](https://rulespal.com/set-junior/rulebook) begin with two features and a card to complete, and so do our levels; the butterflies, the ball and the levels are our own. Because every two butterflies have exactly one third ([Wikipedia](<https://en.wikipedia.com/wiki/Set_(game)>)), a child can work out what is missing instead of guessing. Researchers use the game to study [looking and thinking together](https://research.ucc.ie/en/publications/set-as-an-instance-of-a-real-world-visual-cognitive-task/), and schools for sorting and [reasoning about features](https://www.oise.utoronto.ca/robertson/lesson-plans/set). We found no study with children of this age, and sellers name ages from three to six, so the order of the levels is our own judgement.
+
+- **One feature at a time.** The dance card has a row for each feature: = or ≠ as soon as two are there, a tick or a cross with the third. After a miss it says which one is odd ("orange twice, blue once").
+- **From completing to finding.** First two are given, then one trio is hidden in a small garden, then a whole garden is to be emptied. Trios that share something come before trios that differ in everything, because likeness is seen first.
+- **Every garden works out.** `ball-stages.spec.ts` checks that a level to complete has one answer, a garden to search one trio, and that a garden to be emptied never gets stuck, whichever trio leaves first.
+- **"Nobody" is an answer.** In level 13 the child has to look systematically before saying that nobody fits. There the lantern tells what the third would need, and never whether it is there.
+- **Nox can be beaten.** An owl moth sees a trio in every second turn, later in most of them; the child begins, and an odd number of trios means there is always a winner.
+
+The optional cloud makes everybody change places when the time is up. That costs the bonus and not the star. Every level adds a real butterfly to the book.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

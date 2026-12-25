@@ -532,6 +532,22 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'ball-1',
+    'ballChapter',
+    [
+      'Der Schmetterlingsball',
+      'The Butterfly Ball',
+      'Le bal des papillons',
+      'El baile de las mariposas',
+    ],
+    [
+      'genaues Hinschauen: mehrere Merkmale gleichzeitig vergleichen und Trios finden, die alle gleich oder alle verschieden sind',
+      'looking closely: comparing several features at once and finding trios that are all the same or all different',
+      'l’observation : comparer plusieurs caractéristiques à la fois et trouver des trios tous pareils ou tous différents',
+      'la observación: comparar varias características a la vez y encontrar tríos todos iguales o todos distintos',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],

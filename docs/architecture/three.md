@@ -45,8 +45,8 @@ Fairy Picnic, the Dragon Post, the Beaver Bridge, the Dragon Meadows, the Patter
 Suitcase, the Story Theatre, the Glass Workshop, the Star Catcher, the Mushroom Drums, the Magic
 Walls, the Hungry Crocodile, the Flying Carpets, the Deep Dive, Turtle Land, Caterpillar Jam,
 Washing Day, Who Is Still Awake?, the Runaway Planets, the Sleepy Robots, the Meerkat Dig, Around
-the World, the Snow Dogs and the Nut Machine work like this. The castle, the duels, the fireworks and
-the meadow came before it and lay their worlds out themselves.
+the World, the Snow Dogs, the Nut Machine and the Butterfly Ball work like this. The castle, the
+duels, the fireworks and the meadow came before it and lay their worlds out themselves.
 
 ## What makes a world look good
 

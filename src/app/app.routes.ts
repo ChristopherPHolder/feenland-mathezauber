@@ -51,6 +51,7 @@ import { GlobeRoute } from './pages/globe/globe-route';
 import { RobotsRoute } from './pages/robots/robots-route';
 import { DigRoute } from './pages/dig/dig-route';
 import { NutsRoute } from './pages/nuts/nuts-route';
+import { BallRoute } from './pages/ball/ball-route';
 import { SnowRoute } from './pages/snow/snow-route';
 import { LakeRoute } from './pages/lake/lake-route';
 import { CalendarRoute } from './pages/calendar/calendar-route';
@@ -570,6 +571,16 @@ const pages: Routes = [
         : null,
     data: { focusedGame: true },
     component: NutsRoute,
+  },
+  {
+    matcher: (segments) =>
+      segments.length === 2 &&
+      segments[0].path === 'adventure' &&
+      /^ball-(?:[1-9]|1[0-4])$/.test(segments[1].path)
+        ? { consumed: segments, posParams: { id: segments[1] } }
+        : null,
+    data: { focusedGame: true },
+    component: BallRoute,
   },
   {
     matcher: (segments) =>
