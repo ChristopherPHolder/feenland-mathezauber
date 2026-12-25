@@ -53,8 +53,12 @@ export interface SuitcaseFrame {
   readonly backwards: boolean;
   readonly golden: boolean;
   readonly mood: CaseMood;
-  /** Share of the balloon's drift past the window that is left, or null without a timer. */
+  /** They play with the balloon: it waits outside, and the time track lies across the top. */
+  readonly timed: boolean;
+  /** Share of the time left until the balloon is off, or null while nobody packs. */
   readonly timer: number | null;
+  /** The list is being packed right now, not shown again. */
+  readonly packing: boolean;
   /** Stickers on the case, in level order. */
   readonly stickers: readonly boolean[];
   /** The last case is packed: they set off. */

@@ -383,7 +383,8 @@ describe('the treasure lock game', () => {
     const fixture = setup('treasure-lock-2');
     start(fixture);
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.hourglass')).not.toBeNull();
+    const track = () => element.querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('running');
     const hurry = vi.spyOn(GameMusic.prototype, 'hurry');
     const tick = vi.spyOn(GameMusic.prototype, 'tick');
     step(fixture, 60_000);
@@ -393,10 +394,28 @@ describe('the treasure lock game', () => {
     expect(tick.mock.calls).toEqual([[false], [false], [true]]);
     fixture.detectChanges();
     expect(element.querySelector('.status')!.textContent).toContain(en.sandOut);
+    expect(track()!.dataset['state']).toBe('over');
+    expect(element.querySelector('.bats')).not.toBeNull();
     solve(fixture);
+    // Opened late: the sand and the track are gone.
+    expect(track()).toBeNull();
+    expect(element.querySelector('.bats')).toBeNull();
     expect(element.querySelector('.lock-actions .primary')).not.toBeNull();
     // Three keys, maybe a gem, but no crystal: no 15-coin crystal bonus.
     expect(['30', '40']).toContain(element.querySelector('.points strong')!.textContent);
+  });
+
+  it('sends the bonus off for a chest in time, and has no track without an hourglass', () => {
+    localStorage.setItem('feenland.treasure-lock-pace.v1', 'fast');
+    const fixture = setup('treasure-lock-2');
+    start(fixture);
+    solve(fixture);
+    const track = () =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('won');
+    track()!.querySelector<HTMLButtonElement>('.off')!.click();
+    fixture.detectChanges();
+    expect(track()).toBeNull();
   });
 
   it('says when Pip has hopped past the keyhole and lights up the way back', () => {

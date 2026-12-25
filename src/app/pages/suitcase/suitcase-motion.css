@@ -1,9 +1,6 @@
 /* Motion for a trip in play: kept apart for the style budget. Each animation sits next to its
    keyframes, because Angular scopes keyframe names per stylesheet. */
 @media (prefers-reduced-motion: no-preference) {
-  .balloon-chip.urgent .ring {
-    animation: urgent 0.5s ease-in-out infinite alternate;
-  }
   /* "Tap here": the names hop along the whole shelf, never on one thing alone. */
   .things.is-guided li:not(:has(.is-away)) .name {
     animation: hop 1.8s ease-in-out infinite;
@@ -25,11 +22,6 @@
   }
   .card-sticker.is-new {
     animation: slap 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 0.9s both;
-  }
-}
-@keyframes urgent {
-  to {
-    opacity: 0.55;
   }
 }
 @keyframes hop {
@@ -72,7 +64,6 @@
     transform: scale(2.4) rotate(-30deg);
   }
 }
-:host-context(.calm-motion) .balloon-chip.urgent .ring,
 :host-context(.calm-motion) .things.is-guided .name,
 :host-context(.calm-motion) .thing.is-slip .name,
 :host-context(.calm-motion) .slot.done .slot-picture,

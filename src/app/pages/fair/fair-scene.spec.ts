@@ -5,7 +5,7 @@ import { partArt } from './fair-art';
 import { DEMO_TASKS, demoFrame, demoSteps } from './fair-demo';
 import type { FairFrame } from './fair-frame';
 import { builtOf, NO_WORK, QUIET, stallView, workFor, type Work } from './fair-frames';
-import { stallFor } from './fair-layout';
+import { AWNING_BULBS, stallFor } from './fair-layout';
 import { fairStages } from './fair-levels';
 import { drawing, FairScene } from './fair-scene';
 import { allCombos, answerOf, createRound, drawFrom, sameCombo, type Task } from './fair-tasks';
@@ -109,10 +109,26 @@ describe('the flat stall', () => {
   it('hangs the lantern only when it sets the pace, and dims it as time goes', () => {
     const frame = frameOf(DEMO_TASKS.word);
     expect(drawing(frame, phone).lantern).toBeNull();
-    const full = drawing({ ...frame, timer: 1 }, phone).lantern!.flame;
-    const low = drawing({ ...frame, timer: 0.1 }, phone).lantern!.flame;
+    const timed = { ...frame, timed: true };
+    const full = drawing({ ...timed, timer: 1 }, phone).lantern!.flame;
+    const low = drawing({ ...timed, timer: 0.1 }, phone).lantern!.flame;
     expect(low).toBeLessThan(full);
-    expect(drawing({ ...frame, timer: 0, gone: true }, phone).lantern!.flame).toBe(0);
+    expect(drawing({ ...timed, timer: 0, gone: true }, phone).lantern!.flame).toBe(0);
+  });
+
+  it('puts the string lights out one after another, and all on again for a right answer', () => {
+    const frame = frameOf(DEMO_TASKS.word);
+    expect(drawing(frame, phone)).toMatchObject({ bulbs: [], dusk: 0 });
+    const timed = { ...frame, timed: true };
+    const burning = (more: Partial<typeof timed>) =>
+      drawing({ ...timed, ...more }, phone).bulbs.filter(({ on }) => on).length;
+    expect(burning({ timer: 1 })).toBe(AWNING_BULBS);
+    expect(burning({ timer: 0.5 })).toBe(12);
+    // The last one hangs in the middle, and burns until the time is up.
+    const last = drawing({ ...timed, timer: 0.01 }, phone).bulbs;
+    expect(last.flatMap(({ on }, n) => (on ? [n] : []))).toEqual([(AWNING_BULBS - 1) / 2]);
+    expect(burning({ timer: 0, gone: true })).toBe(0);
+    expect(burning({ timer: null, solved: true })).toBe(AWNING_BULBS);
   });
 
   it('shows on the page, hidden from screen readers', () => {

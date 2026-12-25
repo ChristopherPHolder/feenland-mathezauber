@@ -286,7 +286,7 @@ export function buildPillows(kit: Kit): Object3D {
   return g;
 }
 
-/** The wall with its window: stripes of wallpaper, a frame, open shutters and curtains. */
+/** The wall with its window: stripes of wallpaper, a frame and the rail for the curtains. */
 export function buildWall(kit: Kit): Object3D {
   const g = new Group();
   const left = -WALL_WIDTH / 2;
@@ -357,7 +357,7 @@ export function buildWall(kit: Kit): Object3D {
     ),
     box(wood, w + 0.5, 0.13, 0.42, [x, b - 0.03, WALL_Z + 0.16], 0.05),
   );
-  // Curtains on a rail, tied back.
+  // The rail; the curtains hang on it (`buildCurtain`).
   g.add(
     kit.rod(
       kit.mat('#c98d55'),
@@ -366,31 +366,37 @@ export function buildWall(kit: Kit): Object3D {
       0.045,
     ),
   );
-  const cloth = kit.mat('#7fb8d9', { roughness: 0.95 });
-  const fold = kit.mat('#98cbe6', { roughness: 0.95 });
   for (const side of [-1, 1]) {
     const edge = side < 0 ? l : r;
     g.add(kit.blob(kit.mat(BRASS), 0.09, 0.09, 0.09, edge + side * 0.6, t + 0.2, WALL_Z + 0.2));
-    for (let index = 0; index < 5; index++) {
-      const topX = edge + side * (0.45 - index * 0.17);
-      const tieX = edge + side * (0.36 - index * 0.035);
-      g.add(
-        tube(
-          index % 2 ? fold : cloth,
-          [
-            [topX, t + 0.2, WALL_Z + 0.2],
-            [topX + side * 0.02, t - 0.3, WALL_Z + 0.22],
-            [tieX, b + 0.62, WALL_Z + 0.22],
-            [edge + side * (0.42 - index * 0.07), b - 0.25, WALL_Z + 0.2],
-          ],
-          (share) => 0.115 - 0.055 * Math.exp(-(((share - 0.68) / 0.13) ** 2)),
-        ),
-      );
-    }
+  }
+  return g;
+}
+
+/** One curtain, tied back, hanging from its rail at the origin's height: the wind swings it. */
+export function buildCurtain(kit: Kit, side: number): Object3D {
+  const g = new Group();
+  const { x, w, h } = WINDOW;
+  const edge = x + (side * w) / 2;
+  const cloth = kit.mat('#7fb8d9', { roughness: 0.95 });
+  const fold = kit.mat('#98cbe6', { roughness: 0.95 });
+  for (let index = 0; index < 5; index++) {
+    const topX = edge + side * (0.45 - index * 0.17);
+    const tieX = edge + side * (0.36 - index * 0.035);
     g.add(
-      box(kit.mat('#ff9fb8'), 0.3, 0.1, 0.24, [edge + side * 0.29, b + 0.6, WALL_Z + 0.24], 0.04),
+      tube(
+        index % 2 ? fold : cloth,
+        [
+          [topX, 0, 0],
+          [topX + side * 0.02, -0.5, 0.02],
+          [tieX, 0.42 - h, 0.02],
+          [edge + side * (0.42 - index * 0.07), -h - 0.45, 0],
+        ],
+        (share) => 0.115 - 0.055 * Math.exp(-(((share - 0.68) / 0.13) ** 2)),
+      ),
     );
   }
+  g.add(box(kit.mat('#ff9fb8'), 0.3, 0.1, 0.24, [edge + side * 0.29, 0.4 - h, 0.04], 0.04));
   return g;
 }
 
@@ -1346,7 +1352,7 @@ export function buildView(kit: Kit, trip: TripId): Group {
   return g;
 }
 
-/** The balloon that drifts past while the child packs, about 1 tall, its middle at the origin. */
+/** The balloon that waits while the child packs, about 1 tall, its middle at the origin. */
 export function buildBalloon(kit: Kit): Mesh {
   return kit.bake('balloon', () => {
     const g = new Group();

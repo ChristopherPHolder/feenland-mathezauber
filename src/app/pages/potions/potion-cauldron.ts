@@ -132,8 +132,11 @@ function lickFlames(cauldron: Cauldron, t: number, calm: boolean) {
 }
 
 /** The potion moves on and the flames lick; under calm motion the flames hold still. */
-export function simmer(cauldron: Cauldron, dt: number, t: number, motion: LiquidMotion) {
+export function simmer(cauldron: Cauldron, dt: number, t: number, motion: LiquidMotion, fire = 1) {
   cauldron.liquid.update(dt, t, motion);
+  // A hotter fire stands higher and wider under the pot.
+  for (const flame of [cauldron.flames.outer, cauldron.flames.inner])
+    flame.scale.set(1 + (fire - 1) * 0.55, fire, 1 + (fire - 1) * 0.9);
   if (!motion.calm || cauldron.flames.outer.userData['licking'] !== false) {
     lickFlames(cauldron, t, motion.calm);
     cauldron.flames.outer.userData['licking'] = !motion.calm;

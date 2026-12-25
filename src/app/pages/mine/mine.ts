@@ -24,6 +24,7 @@ import {
   PlayBar,
   RewardBurst,
   RewardBurstKind,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -134,7 +135,8 @@ interface Round {
   readonly written: readonly number[];
   /** Numbers in a line: those tapped so far, in order. */
   readonly lined: readonly number[];
-  readonly lantern: 'none' | 'lit' | 'relit';
+  /** 'out' once the oil is burnt: the crystals light the cave until the order is right. */
+  readonly lantern: 'none' | 'lit' | 'out';
   readonly streak: number;
   readonly bestStreak: number;
   readonly lode: boolean;
@@ -171,8 +173,6 @@ const GUIDE_KEY = 'feenland.mine-guided.v1';
 const GUIDED_ORDERS = 3;
 /** The cart rolls off and the treasure sparkles before the next order. */
 const SEND_DELAY = 2600;
-/** The lantern stays dark for a moment before Moss lights a new one. */
-const RELIGHT_DELAY = 1400;
 /** How long a child may wait before the next thing to tap glows again. */
 const IDLE_MS = 6000;
 /** On paper: how long the cloth stays up for a look at the gems. */
@@ -196,6 +196,7 @@ const PILE_KEYS = ['Gems', 'Bars', 'Blocks', 'Crystals'] as const;
     PlayBar,
     NumberPad,
     RewardBurst,
+    TimeTrack,
     CoachDialog,
     GameHeader,
     ThreeStage,
@@ -246,19 +247,13 @@ export class Mine {
   protected readonly paces = MINE_PACES;
   protected readonly pace = saved(PACE_KEY, parseMinePace, { format: 'text' });
   protected readonly timed = computed(() => this.pace() !== 'off');
-  // The lantern: its oil burns down over the order; when it goes out Moss lights a new one.
+  // The lantern: its oil burns down over the order; out, it stays dark until the order is right.
   private readonly lamp = countdown(() => {
-    this.round.update((round) => ({ ...round, outs: round.outs + 1 }));
+    this.round.update((round) => ({ ...round, outs: round.outs + 1, lantern: 'out' }));
     this.status.set({ key: 'lanternOut' });
     this.sounds.play('out');
-    clearTimeout(this.relightTimer);
-    this.relightTimer = setTimeout(() => {
-      this.round.update((round) =>
-        round.phase === 'work' || round.phase === 'answer' ? { ...round, lantern: 'relit' } : round,
-      );
-      this.lamp.clear();
-    }, RELIGHT_DELAY);
   });
+  protected readonly secondsLeft = this.lamp.secondsLeft;
   /** The lantern's oil left on this order, 1 to 0; full with no lantern burning down. */
   protected readonly oil = computed(() => (this.lamp.total() ? this.lamp.share() : 1));
   protected readonly status = signal<Status | null>(null);
@@ -383,8 +378,7 @@ export class Mine {
       treasure: order.treasure,
       royal: order.royal,
       lode: round.lode,
-      oil: this.timed() && this.started() ? this.oil() : 1,
-      lantern: round.lantern,
+      time: this.timed() && this.started() ? this.oil() : null,
       help: round.help,
       room: this.scores.made(),
       taps: round.taps,
@@ -403,7 +397,7 @@ export class Mine {
     ...this.frame(),
     phase: 'complete',
     help: NO_HELP,
-    oil: 1,
+    time: null,
   }));
   protected readonly loadWorld = earlyWorld<MineFrame>(() =>
     import('./mine-world').then((m) => m.MineWorld),
@@ -434,7 +428,6 @@ export class Mine {
   private readonly sceneStage = viewChild<ThreeStage<MineFrame>>('scene');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
-  private relightTimer?: ReturnType<typeof setTimeout>;
   private peekTimer?: ReturnType<typeof setTimeout>;
   private idleTimer?: ReturnType<typeof setTimeout>;
 
@@ -976,7 +969,6 @@ export class Mine {
     this.closePeek();
     this.lamp.stop();
     this.stopIdle();
-    clearTimeout(this.relightTimer);
     this.guided.set(this.guidedOrders.add() < GUIDED_ORDERS);
     const firstTry = round.slips === 0;
     const lantern = round.lantern === 'lit';
@@ -1051,6 +1043,7 @@ export class Mine {
     });
     this.sounds.play('chime', streak);
     this.sounds.play('roll');
+    if (round.lantern === 'out') this.sounds.play('light', 0, 0.25);
     if (lodeStarts) this.sounds.play('lode');
     this.mood();
     this.timer = setTimeout(() => this.advance(), SEND_DELAY);
@@ -1099,7 +1092,6 @@ export class Mine {
   private stopTimers() {
     this.stopIdle();
     clearTimeout(this.timer);
-    clearTimeout(this.relightTimer);
     this.closePeek();
     this.lamp.stop();
   }

@@ -20,7 +20,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
+import { CoachDialog, Icon, LevelRow, PaceChooser, PlayBar, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { LockDemo } from './lock-demo';
@@ -140,6 +140,7 @@ const HURRY_SECONDS = 3;
     CoachDialog,
     GameHeader,
     ThreeStage,
+    TimeTrack,
     LockDemo,
     LockDial,
     LockReward,
@@ -238,10 +239,7 @@ export class TreasureLock {
     return this.planning() && round.phase === 'ready' && round.misses >= STEP_BY_STEP_AFTER;
   });
   /** How much sand is left in the hourglass, from 1 down to 0. */
-  protected readonly sandShare = computed(() => {
-    const seconds = hourglassSeconds(this.pace(), this.lock().par);
-    return seconds ? Math.min(1, this.sand.secondsLeft() / seconds) : 0;
-  });
+  protected readonly sandShare = this.sand.share;
   protected readonly fever = computed(() => this.round().streak >= FEVER_STREAK);
   protected readonly chests = Array.from({ length: ROUND_LENGTH }, (_, index) => index);
   protected readonly keySlots = [1, 2, 3];
@@ -345,6 +343,12 @@ export class TreasureLock {
       big: this.big(),
       fever: this.fever(),
       crystal: round.crystal,
+      time:
+        this.timed() && round.crystal !== 'none' && round.phase !== 'complete'
+          ? round.crystal === 'faded'
+            ? 0
+            : this.sand.share()
+          : null,
       hops: round.hopCount,
       pricks: round.pricks,
       gems: round.gems,

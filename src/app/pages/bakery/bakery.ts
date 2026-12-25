@@ -24,7 +24,15 @@ import { GameMusic } from '../../shared/game-music';
 import { BAKERY_MUSIC } from './bakery-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CollectionRow, Icon, LevelRow, PaceChooser, PlayBar } from '@feenland/ui';
+import {
+  CollectionRow,
+  Icon,
+  LevelRow,
+  PaceChooser,
+  PlayBar,
+  TimeTrack,
+  type TimeTrackState,
+} from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { dragonById } from '../../core/dragons/dragons';
@@ -94,7 +102,7 @@ import { BakeryReward, BakeryRewardKind } from './bakery-reward';
 import { BakeryScores } from './bakery-scores';
 import { BakerySounds } from './bakery-sounds';
 import { BakeryTray } from './bakery-tray';
-import { fitTray, lineAt, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { fitTray, lineAt, nearestGap, pieceAt, trackRoom, trayGeometry } from './tray-geometry';
 import { saved } from '../../core/saved';
 
 type Note = { readonly key: BakeryMessageKey; readonly values?: Record<string, string | number> };
@@ -163,6 +171,7 @@ const NO_COUNTERS: Counters = {
 @Component({
   selector: 'app-bakery',
   imports: [
+    TimeTrack,
     OutsideBook,
     CollectionRow,
     LevelRow,
@@ -320,6 +329,13 @@ export class Bakery {
     return this.t(customer as 'fox' | 'rabbit' | 'hedgehog' | 'squirrel');
   });
   protected readonly ovenShare = this.oven.share;
+  /** The time track over the board: until the tray is baked, and until its points are paid. */
+  protected readonly track = computed<TimeTrackState | null>(() => {
+    const { crispy, complete, order } = this.round();
+    if (!this.timed() || !this.ovenTotal() || order.firstWay || complete) return null;
+    if (order.phase === 'baked') return crispy ? null : 'won';
+    return crispy ? 'over' : 'running';
+  });
   /** On the master baker's level only trays said from memory count towards the stars. */
   protected readonly stars = computed(() =>
     roundStars(this.stage().recall ? this.round().fromMemory.length : this.round().firstTries),
@@ -370,7 +386,12 @@ export class Bakery {
     return trayGeometry({ ...shown, dir: order.dir, cuts: order.cuts, ghost: order.ghost });
   });
   protected readonly fit = computed(() =>
-    fitTray(this.boardSize().width, this.boardSize().height, this.geometry()),
+    fitTray(
+      this.boardSize().width,
+      this.boardSize().height,
+      this.geometry(),
+      trackRoom(this.boardSize().width, this.boardSize().height, this.timed()),
+    ),
   );
   /** Where the child's finger or pointer is over the tray, in tray units. */
   private readonly pointer = signal<{ x: number; y: number } | null>(null);
@@ -489,7 +510,9 @@ export class Bakery {
       guide: this.guide(),
       browning: timer === null ? 0 : 1 - timer,
       crispy: round.crispy,
-      timer: order.phase === 'baked' ? null : timer,
+      timed: this.timed() && this.started() && !round.complete,
+      // The second way to cut a tray has no timer.
+      timer: order.phase === 'baked' || order.firstWay ? null : timer,
       golden: this.golden(),
       cake: this.cake(),
       customer: this.customer(),

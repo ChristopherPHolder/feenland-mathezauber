@@ -34,7 +34,7 @@ import {
   usedTrick,
   useKnife,
 } from './bakery-order';
-import { fitTray, nearestGap, pieceAt, trayGeometry } from './tray-geometry';
+import { fitTray, nearestGap, pieceAt, trackRoom, trayGeometry } from './tray-geometry';
 
 const stage = (n: number) => bakeryStage(`bakery-${n}`)!;
 const seeded = (seed: number) => () => {
@@ -381,6 +381,21 @@ describe('tray geometry', () => {
     expect(fit.x + fit.width).toBeLessThanOrEqual(358);
     expect(fit.y + fit.height).toBeLessThanOrEqual(440);
     expect(fit.scale).toBeGreaterThanOrEqual(24);
+  });
+
+  it('keeps the tray below the time track', () => {
+    const geometry = trayGeometry({ rows: 10, cols: 10 });
+    for (const [width, height] of [
+      [358, 440],
+      [640, 262],
+      [700, 540],
+    ] as const) {
+      const inset = trackRoom(width, height, true);
+      const fit = fitTray(width, height, geometry, inset);
+      expect(fit.y).toBeGreaterThan(inset);
+      expect(fit.y + fit.height).toBeLessThanOrEqual(height);
+    }
+    expect(trackRoom(700, 540, false)).toBe(0);
   });
 });
 

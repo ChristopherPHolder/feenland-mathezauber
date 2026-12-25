@@ -170,14 +170,24 @@ const VOICES: Record<MineSound, Voice> = {
     synth.note('marimba', out, at + 0.02, key + 7, 0.15, 0.6);
     synth.note('marimba', out, at + 0.2, key + 5, 0.3, 0.55);
   },
-  // The lantern goes out: a little puff, the flame gone. Moss lights another.
+  // The lantern goes out: a puff, and a cloud of bats flutters off across the cave.
   out: (s, at, key) => {
     const { synth, out } = s;
     synth.whoosh(out, at, 0.4, 1400, 300, 0.08);
+    for (let n = 0; n < 12; n++)
+      synth.hiss(
+        out,
+        at + 0.12 + n * 0.075,
+        0.04,
+        900 + (n % 3) * 250,
+        0.09 - n * 0.005,
+        'bandpass',
+        1.2,
+      );
     synth.note('flute', out, at + 0.15, key + third(s), 0.2, 0.5);
     synth.note('flute', out, at + 0.4, key, 0.4, 0.45);
   },
-  // Moss strikes a match and the lantern glows again.
+  // The order is right after all: a match is struck and the lantern flares up again.
   light: (s, at, key) => {
     const { synth, out } = s;
     synth.hiss(out, at, 0.05, 3200, 0.12, 'bandpass', 1.5);

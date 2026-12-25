@@ -158,7 +158,11 @@ export class LockSounds extends SoundEffects {
         sparkle(b, t + 0.25, r, 5);
         return;
       case 'sand':
-        // The hourglass runs dry: sand trickling to a stop, a soft clink and a gentle "uh-oh".
+        // The sand comes down: a rush, a soft thud, grains trickling to a stop, the flutter of
+        // bats and a gentle "uh-oh".
+        synth.whoosh(o, t, 0.5, 2400, 260, 0.13);
+        synth.drum('lowtom', o, t + 0.28, 0.75);
+        for (let i = 0; i < 7; i++) synth.hiss(o, t + 0.5 + i * 0.08, 0.04, 1100, 0.05);
         for (let i = 0; i < 18; i++)
           synth.hiss(
             o,

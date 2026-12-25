@@ -1,4 +1,4 @@
-<svg viewBox="0 0 400 400" focusable="false">
+<svg viewBox="0 0 400 400" focusable="false" [style.--gone]="gone() ?? 0">
   <defs>
     <radialGradient id="lock-glow">
       <stop offset="0" stop-color="#fff7b0" />
@@ -8,6 +8,14 @@
   </defs>
   <circle class="disc" [attr.cx]="center" [attr.cy]="center" r="188" />
   <circle class="disc-inner" [attr.cx]="center" [attr.cy]="center" r="118" />
+  @if (gone(); as gone) {
+    <g class="sand">
+      @if (gone < 1) {
+        <path class="trickle" d="M118 150V330M282 150V330" [attr.stroke-width]="2 + 4 * gone" />
+      }
+      <path class="dune" [attr.d]="dune()" />
+    </g>
+  }
   <path class="ring" [attr.d]="ringPath()" />
   @for (tick of ticks(); track tick.value) {
     <line
@@ -49,7 +57,12 @@
     />
   }
   <text class="current" [attr.x]="center" y="196">{{ frame().value }}</text>
-  <g class="chest" [class.opened]="frame().opened">
+  <g
+    class="chest"
+    [class.opened]="frame().opened"
+    [class.worried]="(gone() ?? 0) > 0.72 && gone() !== 1"
+    [class.sunk]="gone() === 1"
+  >
     @if (frame().opened) {
       @for (coin of coins; track coin) {
         <circle class="coin" cx="200" cy="320" r="7" [style.--i]="coin" />
@@ -70,6 +83,22 @@
     <rect class="plate" x="178" y="328" width="44" height="34" rx="8" />
     <text class="plate-number" x="200" y="352">{{ frame().target }}</text>
   </g>
+  @if (gone() === 1) {
+    <path
+      class="dune slide"
+      d="M88 384q18-34 50-40 10 26 36 26h52q28 0 38-28 30 8 50 42-50 14-112 14t-114-14z"
+    />
+    <g class="bats">
+      <path
+        class="bat"
+        d="M42 44q-8-14-22-12 4 6 2 12 8-3 10 5 5-7 10 0 5-7 10 0 2-8 10-5-2-6 2-12-14-2-22 12z"
+      />
+      <path
+        class="bat"
+        d="M366 42q-7-12-19-10 3 5 2 10 7-3 9 4 4-6 8 0 4-6 8 0 2-7 9-4-1-5 2-10-12-2-19 10z"
+      />
+    </g>
+  }
   <g class="pip" [style.transform]="'rotate(' + pipAngle() + 'deg)'">
     <g class="pip-body" [class]="'hop-' + hopPhase()">
       <circle class="pip-glow" cx="200" cy="50" r="28" fill="url(#lock-glow)" />

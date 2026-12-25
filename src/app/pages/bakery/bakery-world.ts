@@ -34,6 +34,7 @@ import { DragonModel } from '../../shared/three/dragons/dragon-model';
 import { dragonById, DAY_DRAGONS } from '../../core/dragons/dragons';
 import { Animal, AnimalKind, ball, Bruno, paint } from './bakery-characters';
 import { BakeryFrame, cookieColor, dragonCustomer } from './bakery-frame';
+import { OvenAlarm } from './bakery-alarm';
 import { DustMotes, softTextures } from './bakery-fx';
 import {
   CHOP_IMPACT,
@@ -45,7 +46,14 @@ import {
   popIn,
   turnLeft,
 } from './bakery-motion';
-import { fitTray, trayGeometry, TrayGeometry, trayRegion, WIDE_BOARD } from './tray-geometry';
+import {
+  fitTray,
+  trackRoom,
+  trayGeometry,
+  TrayGeometry,
+  trayRegion,
+  WIDE_BOARD,
+} from './tray-geometry';
 
 const FOV = 36;
 /** How far in front of the camera the tray stands, facing it square on. */
@@ -250,6 +258,9 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   });
   /** Every flour puff, curl of steam, crumb, sprinkle and sparkle in one draw call. */
   private readonly fx = new ParticleSystem({ capacity: 360, blending: 'normal', renderOrder: 20 });
+  private readonly alarm = new OvenAlarm(this.fx, this.textures.glow);
+  private readonly fillDay = new Color('#fff1dc');
+  private readonly fillSmoke = new Color('#cdb9ad');
   private readonly motes = new DustMotes(56);
   private readonly shaft = new Group();
   private readonly shaftBeam: Mesh;
@@ -428,11 +439,14 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     crown.rotation.x = Math.PI / 2;
     crown.scale.set(1, 1, 0.32);
     crown.position.y = 1.15;
+    // The door hangs on its lower edge, so it can fall open.
+    const { door: hatch } = this.alarm;
+    hatch.position.set(0, -0.9, 0.72);
     const door = new Mesh(new BoxGeometry(1.9, 1.3, 0.1), paint('#3a2318', { roughness: 0.6 }));
-    door.position.set(0, -0.25, 0.72);
+    door.position.y = 0.65;
     this.fire = new MeshBasicMaterial({ map: fireTexture() });
     const window = new Mesh(new PlaneGeometry(1.5, 0.85), this.fire);
-    window.position.set(0, -0.25, 0.78);
+    window.position.set(0, 0.65, 0.06);
     // A brass frame round the window.
     const frameShape = roundedRect(1.66, 1.0, 0.16);
     frameShape.holes.push(roundedRect(1.5, 0.85, 0.1));
@@ -440,20 +454,21 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       new ExtrudeGeometry(frameShape, { depth: 0.04, bevelEnabled: false, curveSegments: 4 }),
       rivet,
     );
-    rim.position.set(0, -0.25, 0.77);
+    rim.position.set(0, 0.65, 0.05);
     const handleBar = new Mesh(new CylinderGeometry(0.05, 0.05, 1.2, 10), rivet);
     handleBar.rotation.z = Math.PI / 2;
-    handleBar.position.set(0, 0.5, 0.82);
+    handleBar.position.set(0, 1.4, 0.1);
+    hatch.add(door, window, rim, handleBar);
     const chimney = new Mesh(new CylinderGeometry(0.22, 0.26, 0.8, 16), paint('#7a3424'));
     chimney.position.set(0.8, 1.6, -0.2);
     this.ringCanvas.width = this.ringCanvas.height = 128;
     this.ringTexture = new CanvasTexture(this.ringCanvas);
     this.ringTexture.colorSpace = SRGBColorSpace;
     const ring = new Mesh(
-      new PlaneGeometry(0.62, 0.62),
+      new PlaneGeometry(0.86, 0.86),
       new MeshBasicMaterial({ map: this.ringTexture, transparent: true }),
     );
-    ring.position.set(0, 0.92, 0.72);
+    ring.position.set(0, 1, 0.8);
     // The fire's warm light on the wall behind, and its bloom in front of the window.
     const halo = new Mesh(this.quad, this.glowMaterial);
     halo.scale.set(6.5, 5.5, 1);
@@ -470,10 +485,8 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       halo,
       body,
       crown,
-      door,
-      window,
-      rim,
-      handleBar,
+      hatch,
+      this.alarm.fittings,
       chimney,
       ring,
       spill,
@@ -640,7 +653,8 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.syncGuest(frame);
     this.paintMenu(frame.board);
     this.fillShop(frame.treats);
-    if (first || before?.finished !== frame.finished) this.layoutScene();
+    if (first || before?.finished !== frame.finished || before?.timed !== frame.timed)
+      this.layoutScene();
     this.draw();
   }
 
@@ -698,10 +712,15 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
   /** Places the backdrop, Bruno and the customer around the tray for this board's shape. */
   private layoutScene() {
     if (!this.shape) return;
-    const { width, height } = this;
-    const fit = fitTray(width, height, this.shape);
-    const wide = width / height > WIDE_BOARD;
-    const region = trayRegion(width, height);
+    // With a timer everything hangs below the time track: `height` is the room that is left.
+    const { width } = this;
+    const inset = trackRoom(width, this.height, !!this.frame?.timed);
+    const height = this.height - inset;
+    const below = (v: number) => (inset + v * height) / this.height;
+    const fit = fitTray(width, this.height, this.shape, inset);
+    const top = fit.y - inset;
+    const wide = width / this.height > WIDE_BOARD;
+    const region = trayRegion(width, this.height);
     const finished = !!this.frame?.finished;
     const place = (
       object: Object3D,
@@ -711,17 +730,20 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       px: number,
       size: number,
     ) => {
-      this.anchor(u, v, depth, object.position);
+      this.anchor(u, below(v), depth, object.position);
       object.quaternion.copy(this.camera.quaternion);
       object.scale.setScalar((px * this.pixel(depth)) / size);
     };
     // The tray, square on to the camera.
-    const centre = { u: (fit.x + fit.width / 2) / width, v: (fit.y + fit.height / 2) / height };
+    const centre = {
+      u: (fit.x + fit.width / 2) / width,
+      v: (fit.y + fit.height / 2) / this.height,
+    };
     this.anchor(centre.u, centre.v, TRAY_DEPTH, this.tray.position);
     this.tray.quaternion.copy(this.camera.quaternion);
     this.trayScale = fit.scale * this.pixel(TRAY_DEPTH);
     this.tray.scale.setScalar(this.trayScale);
-    this.handleRoom = { left: fit.x / fit.scale, top: fit.y / fit.scale };
+    this.handleRoom = { left: fit.x / fit.scale, top: top / fit.scale };
 
     let shopU: number;
     let shopV: number;
@@ -749,7 +771,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       place(this.guestHolder, 1 - region.left / 2, 0.98, CAST_DEPTH, cast * 0.62, 1.6);
       [shopU, shopV, beamTo] = [0.5, 0.02, [0.36, 0.95]];
     } else {
-      const band = Math.max(40, fit.y);
+      const band = Math.max(40, top);
       const item = Math.min(band * 0.92, width * 0.26);
       place(this.oven, 0.5, (band * 0.5) / height, BACK_DEPTH, item, 2.3);
       place(this.menu, 0.27, (band * 0.5) / height, BACK_DEPTH, item * 0.95, 2.3);
@@ -767,10 +789,10 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       );
       [shopU, shopV, beamTo] = [0.73, (band * 0.5) / height, [0.42, 0.9]];
     }
-    this.layoutShaft(shopU, shopV, beamTo[0], beamTo[1]);
+    this.layoutShaft(shopU, below(shopV), beamTo[0], below(beamTo[1]));
     this.anchor(
       wide && !finished ? 1 - region.left / 2 : 0.78,
-      wide && !finished ? 0.62 : (fit.y * 0.95) / height,
+      below(wide && !finished ? 0.62 : (top * 0.95) / height),
       CAST_DEPTH - 1,
       this.box.position,
     );
@@ -779,6 +801,13 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.box.scale.setScalar(this.boxSize);
     this.anchor(0.5, 0.4, TRAY_DEPTH - 3, this.warmLight.position);
   }
+
+  /** A random spot in the smoke under the ceiling, behind everyone; gives its size back. */
+  private readonly underCeiling = (out: Vector3) => {
+    const depth = BACK_DEPTH - 1.5;
+    this.anchor(Math.random(), 0.1 + Math.random() * 0.16, depth, out);
+    return Math.min(this.width, this.height) * 0.16 * this.pixel(depth);
+  };
 
   /** Lays the shaft of sunlight from the shop window at (u, v) down to (toU, toV). */
   private layoutShaft(u: number, v: number, toU: number, toV: number) {
@@ -1082,6 +1111,22 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     this.guideMaterial.opacity = calm ? 0.75 : 0.5 + Math.sin(t * 4) * 0.3;
 
     this.updateOven(frame, t, dt, calm);
+    this.alarm.update(
+      {
+        timed: frame.timed,
+        gone: frame.timer === null ? 0 : 1 - frame.timer,
+      },
+      this.oven,
+      this.underCeiling,
+      dt,
+      t,
+      calm,
+    );
+    const { murk } = this.alarm;
+    this.fill.color.lerpColors(this.fillDay, this.fillSmoke, murk);
+    this.fill.intensity = 1.55 - 0.35 * murk;
+    this.sun.intensity = 2.1 - 0.7 * murk;
+    this.shaftMaterial.opacity = 0.32 - 0.2 * murk;
     this.warmLight.intensity = frame.golden ? 1.4 + (calm ? 0 : Math.sin(t * 3) * 0.3) : 0;
     this.motes.update(calm ? 0 : t);
 
@@ -1093,6 +1138,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       cheerAt: Math.max(this.rightAt, this.bakeAt),
       dancing: frame.finished,
       worried: frame.timer !== null && frame.timer < 0.25 && !frame.crispy,
+      alarmAt: this.alarm.burntAt,
       look: frame.finished ? 0 : 1,
     });
     const pop = popIn(t - this.guestAt, 0.5);
@@ -1105,7 +1151,7 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
       this.guest.update(t, {
         calm,
         cheerAt: frame.finished ? partyCheer : delivered,
-        puzzledAt: this.wrongAt,
+        puzzledAt: Math.max(this.wrongAt, this.alarm.burntAt),
         look: frame.finished ? 0 : -1,
       });
     else if (this.guest) {
@@ -1125,16 +1171,25 @@ export class BakeryWorld extends Stage implements StateWorld<BakeryFrame> {
     const heat = frame.timer === null ? 0.3 : 1 - frame.timer;
     const flare = Math.max(0, 1 - (t - this.bakeAt - INTO_OVEN * 0.6) / 1.2);
     const flicker = calm ? 1 : ovenFlicker(t);
-    const glow = (0.75 + heat * 0.25) * flicker;
+    // Burnt: the fire is out, only embers are left.
+    const burnt = this.alarm.murk;
+    const glow = (0.75 + heat * 0.25) * flicker * (1 - 0.75 * burnt);
     this.fire.color.setRGB(
       Math.min(1, 0.8 * glow + flare * 0.3),
       Math.min(1, 0.72 * glow + flare * 0.3),
       Math.min(1, 0.62 * glow + flare * 0.2),
     );
-    this.glowMaterial.opacity = Math.min(0.85, (0.32 + heat * 0.25 + flare * 0.35) * flicker);
+    this.glowMaterial.opacity = Math.min(
+      0.85,
+      (0.32 + heat * 0.25 + flare * 0.35) * flicker * (1 - burnt),
+    );
     this.glowMaterial.color.set(frame.golden ? '#ffc840' : heat > 0.75 ? '#ff7a2a' : '#ff9a3c');
-    this.spillMaterial.opacity = Math.min(0.7, (0.28 + heat * 0.2 + flare * 0.3) * flicker);
-    this.ovenLight.intensity = (1.2 + heat * 1.5) * flicker + flare * 6 + (frame.golden ? 2 : 0);
+    this.spillMaterial.opacity = Math.min(
+      0.7,
+      (0.28 + heat * 0.2 + flare * 0.3) * flicker * (1 - burnt),
+    );
+    this.ovenLight.intensity =
+      (1.2 + heat * 1.5) * flicker * (1 - 0.7 * burnt) + flare * 6 + (frame.golden ? 2 : 0);
     this.ovenBody.color.set(frame.golden ? '#e0a800' : '#b5523b');
     this.ovenBody.emissive.set(frame.golden ? '#7a5200' : '#000000');
     this.paintRing(frame.timer);

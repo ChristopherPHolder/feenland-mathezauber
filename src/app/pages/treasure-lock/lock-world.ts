@@ -23,13 +23,21 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TextLabel } from '../../shared/three/labels';
-import { EventCounter, Spring, squashStretch } from '../../shared/three/motion';
+import {
+  approach,
+  clamp01,
+  EventCounter,
+  impactSquash,
+  Spring,
+  squashStretch,
+} from '../../shared/three/motion';
 import { ParticleShape, ParticleSystem } from '../../shared/three/particles';
 import { disposeTree, Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import { FLOOR_Y, TORCH_HEIGHT, TORCH_X, TORCH_Z, TreasureCave } from './lock-cave';
 import { buildChest, ChestModel } from './lock-chest';
 import { dialDegrees, dialNumbers, labelStep, LockFrame } from './lock-frame';
+import { CaveBats, CaveSand, TREMBLE } from './lock-sand';
 import { DustMotes, lightShaft, TreasureSpill } from './lock-fx';
 import {
   cheerLeap,
@@ -197,6 +205,21 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
   private readonly spill = new TreasureSpill(groundAt);
   private readonly cave = new TreasureCave();
   private readonly dust = new DustMotes();
+  /** The time: sand that piles up round the chest, and the bats it wakes in the end. */
+  private readonly sand = new CaveSand(CHEST_Z);
+  private readonly bats = new CaveBats({
+    x: TORCH_X + 0.15,
+    y: FLOOR_Y + TORCH_HEIGHT + 0.75,
+    z: TORCH_Z,
+  });
+  private gone: number | null = null;
+  private buried = false;
+  private buriedAt = -10;
+  private fire = 1;
+  private readonly crystalBright = new Color('#ff9ad5');
+  private readonly crystalPale = new Color('#a59fbd');
+  /** The time track lies across the top of the board: the picture starts below it. */
+  private timed = false;
   /** Sparks, puffs and glints share one draw call. */
   private readonly fx = new ParticleSystem({ capacity: 128, blending: 'additive' });
   private nextGlint = 0;
@@ -320,6 +343,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.sign.scale.set(1.3, 0.93, 1);
     this.sign.position.set(0, 2.1, 0.1);
     this.scene.add(this.chest.chest, this.shaft, this.sign, this.spill, this.dust, this.fx);
+    this.scene.add(this.sand, this.bats);
   }
 
   setState(frame: LockFrame) {
@@ -339,6 +363,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       this.shackleSpring.snap(frame.opened ? 0.09 : 0);
       this.faceSpring.snap(this.faceAngle(frame.value, frame.max));
       this.spill.empty();
+      this.sand.reset();
       this.gemGoneAt = Infinity;
     } else if (previous && frame.value !== previous.value) {
       let from = this.shown;
@@ -375,8 +400,16 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     this.chest.bodyMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
     this.chest.lidMaterial.color.set(frame.big ? '#d49a2a' : '#a8623a');
     this.chest.crystal.visible = frame.crystal !== 'none';
-    (this.chest.crystal.material as MeshStandardMaterial).opacity =
-      frame.crystal === 'faded' ? 0.2 : 1;
+    // The crystal pales with the time.
+    const shine = frame.time ?? 1;
+    const crystal = this.chest.crystal.material as MeshStandardMaterial;
+    crystal.color.lerpColors(this.crystalPale, this.crystalBright, shine);
+    crystal.emissiveIntensity = 0.8 * shine;
+    crystal.opacity = frame.crystal === 'faded' ? 0.35 : 1;
+    if (this.timed !== (frame.time !== null)) {
+      this.timed = frame.time !== null;
+      this.layout(this.width / this.height);
+    }
     this.pipLight.color.copy(frame.fever ? this.feverLight : this.warmLight);
     this.draw();
   }
@@ -408,6 +441,8 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       }
       return { minX, maxX, minY, maxY };
     };
+    // The share of the height the time track takes at the top.
+    const inset = this.timed ? (this.height < 330 || this.width < 480 ? 40 : 50) / this.height : 0;
     let far = 90;
     for (let pass = 0; pass < 3; pass++) {
       let near = 4;
@@ -416,7 +451,8 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
         const distance = (near + far) / 2;
         place(distance);
         const box = extent();
-        const fits = box.maxX - box.minX <= 2 * FILL_X && box.maxY - box.minY <= 2 * FILL_Y;
+        const fits =
+          box.maxX - box.minX <= 2 * FILL_X && box.maxY - box.minY <= 2 * FILL_Y * (1 - inset);
         if (fits) far = distance;
         else near = distance;
       }
@@ -425,7 +461,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       const halfHeight = far * Math.tan(toRadians(camera.fov) / 2);
       const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
       const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-      target.addScaledVector(up, ((box.maxY + box.minY) / 2) * halfHeight);
+      target.addScaledVector(up, ((box.maxY + box.minY) / 2 + inset) * halfHeight);
       target.addScaledVector(right, ((box.maxX + box.minX) / 2) * halfHeight * aspect);
     }
     place(far);
@@ -441,7 +477,7 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     const frame = this.frame;
     if (!frame) return;
     const calm = this.calm;
-    this.cave.update(t, calm);
+    this.passTime(frame, t, dt, calm);
     this.dust.update(t, calm);
     this.movePip(frame, t, dt, calm);
     this.moveDial(frame, t, dt, calm);
@@ -471,6 +507,36 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
       }
       this.glint(this.spot, '#fff1b8');
     }
+  }
+
+  /**
+   * The time in the cave: sand piles up round the chest while the torches burn down. At the end it
+   * all comes down, the torches go out and the bats wake. The open chest blows the sand away.
+   */
+  private passTime(frame: LockFrame, t: number, dt: number, calm: boolean) {
+    const open = frame.opened && this.popped;
+    this.gone = frame.time === null || open ? null : 1 - frame.time;
+    const buried = this.gone === 1;
+    if (buried !== this.buried) {
+      this.buried = buried;
+      this.buriedAt = t;
+      if (buried && !calm) {
+        this.swingZ.kick(5);
+        this.swingX.kick(4);
+      }
+    }
+    const goal = this.gone === null ? 1 : buried ? 0.16 : 1 - 0.62 * this.gone;
+    this.fire = calm ? goal : approach(this.fire, goal, buried ? 7 : 4, dt);
+    this.cave.update(t, calm, this.fire);
+    this.sun.intensity = 1.35 + 0.55 * this.fire;
+    this.fill.intensity = 0.9 + 0.15 * this.fire;
+    this.sand.update(dt, t, this.gone, calm);
+    this.bats.update(t, buried, calm);
+  }
+  /** From 0 to 1 over the last stretch of the time, when the cave trembles. */
+  private get tremble() {
+    const { gone } = this;
+    return gone === null || gone === 1 || this.calm ? 0 : clamp01((gone - TREMBLE) / (1 - TREMBLE));
   }
 
   /** Where Pip is along the dial during the current hop, as a (fractional) number. */
@@ -516,14 +582,20 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     const ouch = t - this.prickedAt;
     const pricked = ouch >= 0 && ouch < 0.6;
     const jolt = pricked ? Math.sin((ouch / 0.6) * Math.PI) * 0.35 : 0;
-    const shiver = pricked && !calm ? Math.sin(ouch * 50) * 0.12 * (1 - ouch / 0.6) : 0;
+    // The sand comes down: Pip starts up in fright.
+    const fright = this.buried && !calm ? (t - this.buriedAt - 0.1) / 0.7 : -1;
+    const start = fright > 0 && fright < 1 ? Math.sin(fright * Math.PI) * 0.8 : 0;
+    const shiver =
+      pricked && !calm
+        ? Math.sin(ouch * 50) * 0.12 * (1 - ouch / 0.6)
+        : start * Math.sin(t * 40) * 0.3 + Math.sin(t * 34) * 0.1 * this.tremble;
 
     // When the lid pops, Pip leaps for joy and twirls once.
     const cheer = this.popped ? (t - this.openedAt - RATTLE_TIME) / CHEER_TIME : -1;
     const cheering = cheer >= 0 && cheer < 1 && !calm;
     const joy = cheering ? cheerLeap(cheer) : 0;
     const bob = calm || flying ? 0 : Math.sin(t * 3) * 0.05;
-    pip.root.position.set(x, floor + HOVER + lift + bob + joy + jolt, z);
+    pip.root.position.set(x, floor + HOVER + lift + bob + joy + jolt + start, z);
 
     // Look along the hop, else turn toward the camera with a little idle glance about.
     const idle = calm ? 0 : Math.sin(t * 0.7) * 0.35;
@@ -642,9 +714,14 @@ export class LockWorld extends Stage implements StateWorld<LockFrame> {
     // A thorn: the chest jiggles "not yet" and stays shut; the padlock swings.
     const jiggle = chestJiggle(t - this.prickedAt);
     const scale = frame.big ? 1.25 : 1;
-    chest.chest.rotation.z = opening.rock + (calm ? 0 : jiggle);
-    chest.chest.position.y = opening.lift;
-    squashStretch(opening.stretch, chest.chest.scale);
+    const { tremble } = this;
+    // Buried, the chest sits crooked in the sand.
+    const sunk = this.buried ? (calm ? 1 : clamp01((t - this.buriedAt) / 0.35)) : 0;
+    chest.chest.rotation.z =
+      opening.rock + (calm ? 0 : jiggle) + Math.sin(t * 43) * 0.022 * tremble - 0.09 * sunk;
+    chest.chest.position.y = opening.lift + Math.abs(Math.sin(t * 27)) * 0.03 * tremble;
+    const thud = this.buried && !calm ? impactSquash(t, this.buriedAt + 0.12, 0.22, 0.6) : 1;
+    squashStretch(opening.stretch * thud, chest.chest.scale);
     chest.chest.scale.multiplyScalar(scale);
     chest.padlock.rotation.x = this.swingX.step(dt, 0) + (rattling ? Math.sin(age * 45) * 0.12 : 0);
     chest.padlock.rotation.z = this.swingZ.step(dt, 0);

@@ -106,6 +106,7 @@ export class FairWish {
   readonly task = input.required<Task>();
   readonly width = input(0);
   readonly height = input(0);
+  readonly timed = input(false);
 
   protected readonly signs = computed(() => wishSigns(this.task()));
   /** The order says how many balls the bag gets. */
@@ -114,7 +115,7 @@ export class FairWish {
     return task.kind === 'fill' ? task.size : null;
   });
   protected readonly box = computed(() => {
-    const stall = stallFor(this.width(), this.height());
+    const stall = stallFor(this.width(), this.height(), this.timed());
     const place = placeWish(stall, this.task().kind);
     const height = place.height * stall.scale;
     const most = place.width * stall.scale;

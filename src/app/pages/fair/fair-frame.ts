@@ -61,6 +61,8 @@ export interface FairFrame {
   readonly lit: readonly FairPart[];
   readonly solved: boolean;
   readonly finale: boolean;
+  /** The round is played against the lantern: string lights hang on the stall. */
+  readonly timed: boolean;
   /** How much oil the lantern has left, 1 to 0; null without a lantern. */
   readonly timer: number | null;
   readonly gone: boolean;

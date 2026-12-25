@@ -82,4 +82,18 @@ describe('the packing room on every screen', () => {
         expect(depthOf(point)).toBeGreaterThan(0);
       }
   });
+
+  it('starts below the time track in a timed game', () => {
+    for (const [w, h] of [
+      [366, 636],
+      [642, 262],
+      [1156, 548],
+    ]) {
+      const { cells, room, shelf } = suitcaseLayout(8, w, h, true);
+      const track = w < 500 || h < 330 ? 38 : 48;
+      expect(room.y).toBe(track);
+      expect(shelf.y).toBeGreaterThanOrEqual(track);
+      for (const cell of cells) expect(cell.y + cell.h).toBeLessThanOrEqual(h);
+    }
+  });
 });

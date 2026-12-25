@@ -42,7 +42,7 @@ const MAJOR = [0, 2, 4, 5, 7, 9, 11] as const;
  * The potion workshop's own sounds, through the shared engine: a cauldron that lights with a
  * whoomp and bubbles, glass bottles that clink, glugging pours and a splash, a magic poof and
  * a bright chord for a brewed potion, a star ping as each star pops into the card, a kind
- * grey "pffft" and the owl's hoot for a fizzle, and the hourglass running out. The pour and
+ * grey "pffft" and the owl's hoot for a fizzle, and the brew boiling over when the hourglass runs out. The pour and
  * the verdict wait for the 3D bottle when there is one. Component-scoped; follows the
  * effects switch.
  */
@@ -105,9 +105,12 @@ export class PotionSounds extends SoundEffects {
         this.brew(s, t, kind, cue);
         break;
       case 'sand':
-        // The hourglass runs dry: a last trickle, a soft clock and the sparkle fading away.
-        synth.whoosh(out, t, 0.55, 3200, 700, 0.07);
-        synth.drum('tock', out, t + 0.45, 0.55);
+        // The brew boils over: a whoosh up, a thud of the pot, foam bubbling down and a long hiss
+        // on the fire, while the sparkle fades away.
+        synth.whoosh(out, t, 0.4, 260, 2600, 0.14);
+        synth.drum('lowtom', out, t + 0.3, 0.7);
+        this.bubbles(s, t + 0.2, 0.9, 12);
+        synth.hiss(out, t + 0.45, 0.9, 3200, 0.05, 'bandpass', 0.8, 0.2);
         [31, 28, 24, 19].forEach((step, i) =>
           synth.note('celesta', out, t + 0.5 + i * 0.12, tonic + step, 0.25, 0.45 - i * 0.07),
         );

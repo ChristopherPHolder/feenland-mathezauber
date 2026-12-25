@@ -47,7 +47,7 @@ export class FairLabels {
   protected readonly labels = computed(() => {
     const { tally, kind } = this.frame();
     if (!tally) return [];
-    const stall = stallFor(this.width(), this.height());
+    const stall = stallFor(this.width(), this.height(), this.frame().timed);
     const tubes = placeTubes(stall, kind, tally.bars.length);
     const room = barRoom(tally.bars.map((bar) => bar.count));
     const size = Math.max(13, Math.min(26, stall.scale * 0.36));

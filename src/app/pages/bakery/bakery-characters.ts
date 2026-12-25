@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   CapsuleGeometry,
   CatmullRomCurve3,
   ConeGeometry,
@@ -128,6 +129,8 @@ export interface BrunoPose {
   readonly dancing: boolean;
   /** The oven timer is nearly out: Bruno wipes his brow. */
   readonly worried: boolean;
+  /** When the tray burnt, or -10: he jumps, then fans the smoke away with a cloth. */
+  readonly alarmAt: number;
   /** Which way the tray is from Bruno, for his glances: 1 to his right on screen, 0 ahead. */
   readonly look: number;
 }
@@ -151,6 +154,9 @@ export class Bruno {
   private readonly open: Mesh;
   private readonly eyes: Mesh[];
   private blinkAt = 2;
+  /** The cloth he fans the smoke with, in two halves that trail one after the other. */
+  private readonly towel = new Group();
+  private readonly fold = new Group();
 
   constructor() {
     const fur = paint('#a8703f', { roughness: 0.9 });
@@ -238,6 +244,24 @@ export class Bruno {
       this.arms.push(shoulder);
       this.body.add(shoulder);
     }
+
+    const linen = paint('#fffdf5', { roughness: 0.9 });
+    for (const [part, y] of [
+      [this.towel, 0],
+      [this.fold, -0.3],
+    ] as const) {
+      const half = new Mesh(new BoxGeometry(0.5, 0.32, 0.03), linen);
+      half.position.y = -0.16;
+      part.position.y = y;
+      part.add(half);
+    }
+    const stripe = new Mesh(new BoxGeometry(0.51, 0.06, 0.034), trim);
+    stripe.position.y = -0.24;
+    this.fold.add(stripe);
+    this.towel.position.set(0, -0.64, 0.12);
+    this.towel.add(this.fold);
+    this.towel.visible = false;
+    this.arms[1]!.add(this.towel);
 
     // The head: big and round, with round ears, a light muzzle and a shiny nose.
     this.head.position.set(0, 1.92, 0.02);
@@ -332,6 +356,27 @@ export class Bruno {
       browLift = 0.4;
       browSkew = 0.25;
     }
+    const alarm = pose.alarmAt < 0 ? -1 : t - pose.alarmAt;
+    const fans = alarm >= 0 && !pose.dancing;
+    this.towel.visible = fans;
+    if (fans) {
+      // Both paws fly up with a jump; then the cloth sweeps to and fro through the smoke.
+      const shock = pose.calm ? 0 : 1 - smooth((alarm - 0.6) / 0.35);
+      const sweep = Math.sin(t * 9) * idle;
+      hop = alarm < 0.55 && !pose.calm ? Math.sin((alarm / 0.55) * Math.PI) * 0.34 : 0;
+      leftZ = mix(-0.8 - Math.abs(sweep) * 0.1, -2.7, shock);
+      rightZ = mix(2.15 + sweep * 0.55, 2.8, shock);
+      rightX = mix(-0.75, -0.2, shock);
+      leftX = mix(0.1, -0.2, shock);
+      lean = -0.05 * shock;
+      tilt = sweep * 0.05;
+      turn = mix(0.25, 0, shock);
+      nod = -0.16;
+      browLift = 1;
+      browSkew = 0.5;
+      this.towel.rotation.set(0, 0, Math.PI - rightZ + Math.cos(t * 9) * 0.75 * idle);
+      this.fold.rotation.z = Math.cos(t * 9 - 0.8) * 0.6 * idle;
+    }
     if (chop < 0.6) {
       // Wind-up (paw high and back, body leaning away), the strike, then a follow-through.
       const wind = smooth(chop / (CHOP_IMPACT * 0.75));
@@ -405,8 +450,10 @@ export class Bruno {
       // Inner ends up for a soft, kind face; more so when he worries or wonders.
       brow.rotation.z = Math.PI / 2 - side * (0.15 + browLift * 0.1) + side * skew * 4;
     }
-    this.open.scale.setScalar(Math.max(0.001, joy));
-    this.smile.visible = joy < 0.5;
+    // The mouth opens for joy, and for "oh no!".
+    const wide = Math.max(joy, fans && alarm < 1.4 ? 1 : 0);
+    this.open.scale.setScalar(Math.max(0.001, wide));
+    this.smile.visible = wide < 0.5;
     if (t > this.blinkAt + 0.14) this.blinkAt = t + 2.6 + ((t * 7.1) % 2.4);
     const closed = t > this.blinkAt && t < this.blinkAt + 0.14;
     // Happy squints while cheering.

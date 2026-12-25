@@ -27,6 +27,7 @@ import { TextLabel } from '../../shared/three/labels';
 import {
   anticipate,
   approach,
+  clamp01,
   easeOutBack,
   EventCounter,
   impactSquash,
@@ -39,6 +40,7 @@ import { ParticleBurst } from '../../shared/three/particles';
 import { Stage } from '../../shared/three/stage';
 import { StateWorld } from '../../shared/three/three-stage';
 import { BREW_COLOR, buildCauldron, Cauldron, simmer, SURFACE_Y } from './potion-cauldron';
+import { BOIL_COLOR, Foam } from './potion-foam';
 import { FrameBottle, liquid, PotionFrame, shelfSpot } from './potion-frame';
 import { Owl } from './potion-owl';
 import { POUR, pourPose, PourStream } from './potion-pour';
@@ -63,6 +65,8 @@ const BOTTLE_SIZE = 1.2;
 const BELLY = 0.68 * BOTTLE_SIZE;
 const COINS = 24;
 const DEG = Math.PI / 180;
+/** From this share of the time gone the cauldron rattles and Olli is worried. */
+const RATTLE = 0.72;
 
 const DONE_COLOR = new Color('#ffb42e');
 const FIZZ_COLOR = new Color('#7d7896');
@@ -157,6 +161,14 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
   });
   private readonly potLight = new PointLight(BREW_COLOR, 5, 7);
   private readonly cauldron: Cauldron;
+  private readonly foam = new Foam();
+  /** How hot the brew is: the share of the time gone, and none of it once a potion is right. */
+  private heat = 0;
+  private boiled = false;
+  private boiledAt = -10;
+  private boilDue = 0;
+  /** The time track lies across the top of the board: the picture starts below it. */
+  private timed = false;
   private readonly signLabel = new TextLabel('0', {
     fill: '#ffd23f',
     border: '#8a5a00',
@@ -185,6 +197,8 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     drag: 0.5,
   });
   private readonly steam = new PuffCloud(56, 0.9);
+  /** The steam of a hot brew, behind the number over the cauldron. */
+  private readonly boil = new PuffCloud(64, 0.8);
   private readonly halo: Sprite;
   private readonly coins: InstancedMesh;
   private readonly coinPos = new Float32Array(COINS * 3);
@@ -257,7 +271,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     // The cauldron, shared with the loading scene.
     this.cauldron = buildCauldron();
     this.potLight.position.set(0, 2.3, 0);
-    this.cauldron.group.add(this.potLight);
+    this.cauldron.group.add(this.potLight, this.foam.group);
     this.cauldron.group.position.set(0, 0, POT_Z);
     this.scene.add(this.cauldron.group);
 
@@ -279,6 +293,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     this.sign = new Sprite(new SpriteMaterial({ map: this.signLabel.texture, transparent: true }));
     this.sign.scale.set(1.25, 0.9, 1);
     this.sign.position.set(0, 3.0, POT_Z);
+    this.sign.renderOrder = 5;
     this.sparkle = new Mesh(
       new OctahedronGeometry(0.2),
       new MeshStandardMaterial({
@@ -315,6 +330,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       this.sparkles,
       this.splashes,
       this.steam,
+      this.boil,
       this.coins,
     );
   }
@@ -347,6 +363,10 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       if (made) made.fizzAt = Math.max(this.elapsed, made.born) + POP_TIME;
     }
     if (!frame.fizzing && !frame.brewed && this.verdict) this.verdict = null;
+    if (this.timed !== (frame.time !== null)) {
+      this.timed = frame.time !== null;
+      this.layout(this.width / this.height);
+    }
     this.signLabel.update(String(frame.target));
     this.cauldron.group.scale.setScalar(frame.big ? 1.12 : 1);
     this.sparkle.visible = frame.sparkle !== 'none';
@@ -369,7 +389,8 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     super.layout(aspect);
     // As close as fits Olli, the sign and the shelf, then shifted so they sit in the middle.
     const { width, height } = this;
-    const room = { x: width * 0.94, y: height * 0.9 };
+    const inset = this.timed ? (height < 330 || width < 480 ? 40 : 50) : 0;
+    const room = { x: width * 0.94, y: (height - inset) * (inset ? 0.95 : 0.9) };
     // Tall screens look down more steeply, so the floor between cauldron and shelf fills them.
     const pitch = 24 + 20 * Math.max(0, Math.min(1, (1.5 - aspect) / 0.8));
     let distance = 7;
@@ -380,7 +401,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     }
     const dx = (box.left + box.right) / 2 - width / 2;
     // A little more room above for the steam and the sign's bob.
-    const dy = (box.top + box.bottom) / 2 - height / 2 + height * 0.015;
+    const dy = (box.top + box.bottom) / 2 - (height + inset) / 2 + height * 0.015;
     this.camera.setViewOffset(width, height, dx, dy, width, height);
   }
 
@@ -443,20 +464,101 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     }
     this.pouring = !!pouring;
     if (!pouring) this.stream.update(this.mouth, this.landing, 0, 0, t, calm);
+    this.heatUp(frame, dt, t, calm);
     if (pouring || (this.verdict && t - this.verdictAt < 1.5)) watching = this.lookAt(0, POT_Z);
+    else if (watching === null && this.worry > 0.1) watching = this.lookAt(0, POT_Z);
 
     this.updatePotion(dt, t, frame, calm);
     this.updateCoins(dt, t);
     this.sparkles.update(dt);
     this.splashes.update(dt);
     this.steam.update(dt, this.renderer, this.camera);
+    this.boil.update(dt, this.renderer, this.camera);
 
     const pop = this.signPop.step(dt, 1);
     this.sign.scale.set(1.25 * pop, 0.9 * pop, 1);
     this.sign.position.y = 3.0 + (calm ? 0 : Math.sin(t * 2) * 0.05);
     this.sparkle.rotation.y += dt * (calm ? 0 : 1.5);
-    this.owl.update(dt, t, calm, watching);
+    this.owl.update(dt, t, calm, watching, this.worry);
     this.workshop.update(dt, t, calm);
+  }
+
+  /** From 0 to 1 over the last stretch of the time. */
+  private get worry() {
+    return this.boiled ? 0 : clamp01((this.heat - RATTLE) / (1 - RATTLE));
+  }
+
+  /**
+   * The time as a brew that gets too hot: foam closes over the potion, it turns green, steams and
+   * rattles, and when the time is up it boils over, down the pot and onto Olli. The right potion
+   * calms it.
+   */
+  private heatUp(frame: PotionFrame, dt: number, t: number, calm: boolean) {
+    const calmed = frame.time === null || (this.verdict === 'right' && frame.brewed);
+    const goal = calmed ? 0 : 1 - frame.time!;
+    this.heat = calm ? goal : approach(this.heat, goal, goal < this.heat ? 5 : 3, dt);
+    const over = !calmed && frame.time === 0;
+    if (over !== this.boiled) {
+      this.boiled = over;
+      this.boiledAt = t;
+      this.owl.splash(over, t);
+      if (over && !calm) this.boilOver(t);
+      else if (!calm) this.washAway();
+    }
+    this.foam.update(dt, t, this.heat, over, calm);
+    if (calm || this.heat < 0.12) return;
+    // It steams: a wisp now and then, thick clouds near the end.
+    this.boilDue += dt * (over ? 5 : 1 + 13 * this.heat * this.heat);
+    const scale = this.cauldron.group.scale.x;
+    while (this.boilDue >= 1) {
+      this.boilDue -= 1;
+      const angle = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.95 * scale;
+      this.boil.puff(
+        Math.cos(angle) * r,
+        (SURFACE_Y + 0.25) * scale,
+        POT_Z + Math.sin(angle) * r,
+        this.heat > 0.6 ? '#cdeeb0' : '#d9d2f0',
+        1,
+        0.5 + 0.5 * this.heat,
+        0.2 + 0.25 * this.heat,
+        { speed: 0.5 + 0.7 * this.heat, life: 1.5, spread: 0.15 },
+      );
+    }
+  }
+
+  /** Whoosh: green foam shoots up, steam bursts out, the bottles hop on the shelf. */
+  private boilOver(t: number) {
+    const scale = this.cauldron.group.scale.x;
+    const at = { x: 0, y: (SURFACE_Y + 0.3) * scale, z: POT_Z };
+    this.splashes.burst(at, '#b6f25c', 60, { speed: 5.2, spread: 0.7, life: 1 });
+    this.boil.puff(at.x, at.y, at.z, '#c4f08c', 22, 1.3, 0.62, {
+      speed: 2.1,
+      life: 1.7,
+      spread: 0.8,
+    });
+    this.cauldron.liquid.slosh.drop(0, 0, t, 0.12);
+    this.cauldron.liquid.slosh.kick(0.3, 0.2);
+    this.signPop.kick(4.5);
+    for (const view of this.bottles.values()) {
+      view.lift.kick(3.2);
+      view.slosh.kick(view.x < 0 ? -4 : 4);
+    }
+  }
+
+  /** The right potion went in: the foam bursts into sparkles, on the pot and on Olli. */
+  private washAway() {
+    const scale = this.cauldron.group.scale.x;
+    this.sparkles.burst({ x: 0, y: SURFACE_Y * scale, z: POT_Z + 1 }, '#d6ff9c', 26, {
+      speed: 2.6,
+      spread: 1.1,
+      life: 0.9,
+    });
+    this.sparkles.burst({ x: OWL_AT.x, y: OWL_AT.y + 1.2, z: OWL_AT.z + 0.4 }, '#eaffc4', 14, {
+      speed: 2,
+      spread: 0.4,
+      life: 0.8,
+    });
   }
 
   /** The turn of Olli's head that looks at (x, z) on the floor. */
@@ -610,6 +712,8 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     else if (wrong) this.goal.copy(FIZZ_COLOR);
     else if (frame.fever && !calm) this.goal.setHSL((t * 0.25) % 1, 0.7, 0.6);
     else this.goal.copy(BASE_COLOR);
+    // The hotter, the greener.
+    if (!right && !wrong) this.goal.lerp(BOIL_COLOR, smooth((this.heat - 0.15) / 0.75) * 0.95);
     if (this.verdict || !this.pouring) this.pourMix = approach(this.pourMix, 0, 2.5, dt);
     this.goal.lerp(this.pourTint, this.pourMix);
     this.liquidColor.lerp(this.goal, 1 - Math.exp(-6 * dt));
@@ -623,7 +727,7 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
     this.potLight.color.copy(this.liquidColor);
     this.potLight.intensity = approach(
       this.potLight.intensity,
-      right ? 5 + flare * 4 : wrong ? 2.5 : 5,
+      right ? 5 + flare * 4 : wrong ? 2.5 : 5 + this.heat * 6,
       6,
       dt,
     );
@@ -643,12 +747,20 @@ export class PotionWorld extends Stage implements StateWorld<PotionFrame> {
       dt,
     );
     this.cauldron.group.rotation.z = shake(t, wrong ? this.verdictAt : -10, 0.8, 0.025);
+    // The pot rattles on its legs near the end, and jumps when it boils over.
+    const rattle = calm ? 0 : this.worry;
+    this.cauldron.group.rotation.z += Math.sin(t * 41) * 0.022 * rattle;
+    const jump = this.boiled && !calm ? (t - this.boiledAt) / 0.4 : 1;
+    this.cauldron.group.position.y =
+      jump < 1 ? Math.sin(jump * Math.PI) * 0.34 : Math.abs(Math.sin(t * 23)) * 0.045 * rattle;
 
-    simmer(this.cauldron, dt, t, {
-      calm,
-      bubbles: right ? 12 : wrong ? 1.5 : 5,
-      swirl: this.swirl,
-    });
+    simmer(
+      this.cauldron,
+      dt,
+      t,
+      { calm, bubbles: right ? 12 : wrong ? 1.5 : 5 + this.heat * 11, swirl: this.swirl },
+      1 + this.heat * 0.9,
+    );
 
     // Sparkly steam rises from a right potion for a while.
     if (right && since < 2.2) {
