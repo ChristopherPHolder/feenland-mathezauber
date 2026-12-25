@@ -258,8 +258,6 @@ export abstract class Stage {
     this.height = height;
     this.canvasWidth = boxWidth;
     this.canvasHeight = boxHeight;
-    // For `pixelsPerUnit`: the share of the canvas's height the camera frames.
-    this.camera.userData['framed'] = height / Math.max(1, boxHeight);
     this.renderer.setSize(Math.max(1, boxWidth), Math.max(1, boxHeight), false);
     if (framed) this.layout(width / height);
     this.draw();

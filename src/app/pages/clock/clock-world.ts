@@ -691,7 +691,6 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
         this.moment?.event === 'midnight' ||
         evening.windowLit(index, t, calm);
       material.emissiveIntensity = lit ? 1.2 : 0;
-      this.village.dispose();
       material.color.set(lit ? '#ffd84a' : '#5a5560');
       evening.paneGlow(index, lit, calm ? 1 : dt);
     });
@@ -700,6 +699,7 @@ export class ClockWorld extends Stage implements StateWorld<ClockFrame> {
   override dispose() {
     super.dispose();
     this.evening.dispose();
+    this.village.dispose();
     this.kit.dispose();
   }
 }

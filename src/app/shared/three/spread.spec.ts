@@ -1,4 +1,5 @@
-import { PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { pixelsPerUnit } from './particles';
 import { drawSpread, NO_SPREAD } from './spread';
 
 const BOX = { width: 600, height: 400 };
@@ -54,6 +55,16 @@ describe('drawSpread', () => {
     });
     expect(camera.projectionMatrix.equals(before)).toBe(true);
     expect(camera.aspect).toBe(1.5);
+  });
+
+  it('keeps points the size they have in the box alone', () => {
+    const camera = looking();
+    const canvas = (height: number) => ({ domElement: { height } }) as unknown as WebGLRenderer;
+    const alone = pixelsPerUnit(canvas(BOX.height), camera);
+    drawSpread(camera, BOX.width, BOX.height, AROUND, () => {
+      const tall = canvas(BOX.height + AROUND.top + AROUND.bottom);
+      expect(pixelsPerUnit(tall, camera)).toBeCloseTo(alone, 3);
+    });
   });
 
   it('leaves the camera alone when the canvas is the box', () => {

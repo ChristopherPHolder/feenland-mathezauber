@@ -288,12 +288,11 @@ export function particleFade(age: number, life: number, fadeIn: number, hold: nu
 /**
  * Device pixels one world unit covers at one unit from `camera`, read from the renderer's
  * drawing buffer, so it follows the pixel ratio the Stage lowers and raises between frames.
- * Shaders that size points in world units divide it by the depth. Where the canvas reaches past
- * the box the camera frames (`Stage.spread`), only the box's share of the buffer counts.
+ * Shaders that size points in world units divide it by the depth. Read it while the scene is
+ * drawn (`onBeforeRender`): only then does the camera cover the whole buffer (`Stage.spread`).
  */
 export function pixelsPerUnit(renderer: WebGLRenderer, camera: Camera): number {
-  const framed = (camera.userData['framed'] as number | undefined) ?? 1;
-  return (camera.projectionMatrix.elements[5]! * renderer.domElement.height * framed) / 2;
+  return (camera.projectionMatrix.elements[5]! * renderer.domElement.height) / 2;
 }
 
 /**
