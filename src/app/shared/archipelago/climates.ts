@@ -358,6 +358,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#2b4590',
     plants: ['paperLantern', 'reeds', 'lilyPads', 'reeds', 'bush'],
   },
+  /** A great floe in the blue sea: snow on top, clear ice below. */
+  'penguin-ferry': {
+    grass: '#eef8ff',
+    lip: '#bfe4f6',
+    earth: '#6fb9e0',
+    sand: '#dff2fb',
+    path: '#cfe3f0',
+    shallow: '#a4e2f5',
+    deep: '#2a78bd',
+    plants: ['igloo', 'snowPine', 'iceBlocks', 'buoy', 'snowPine'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

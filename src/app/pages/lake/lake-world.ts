@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three';
 import { Critter } from '../../shared/three/animals/critter';
+import { aimFarCamera } from '../../shared/three/far-camera';
 import {
   approach,
   clamp01,
@@ -23,9 +24,8 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import type { Side } from './lake-board';
 import { FLIGHT, type LakeFrame, RISE_STEP, RISE_WAIT } from './lake-frame';
-import { type Layout, layoutFor, padSpot, rivalSize } from './lake-layout';
+import { DISTANCE, type Layout, layoutFor, padSpot, PITCH, rivalSize } from './lake-layout';
 import {
-  aimCamera,
   Firefly,
   LanternShop,
   makeBush,
@@ -162,7 +162,7 @@ export class LakeWorld extends Stage implements StateWorld<LakeFrame> {
     const { kit, lake, shore } = this;
     const { cols, rows } = frame;
     this.at = layoutFor(this.width, this.height, { cols, rows });
-    aimCamera(this.camera, this.at);
+    aimFarCamera(this.camera, this.at, { pitch: PITCH, distance: DISTANCE });
     lake.clear();
     this.pads.length = 0;
     frame.owners.forEach((owner, index) => {

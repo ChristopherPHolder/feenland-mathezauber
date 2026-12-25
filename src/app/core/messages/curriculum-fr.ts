@@ -949,6 +949,47 @@ export const curriculumFr: CurriculumMessages = {
   express13Help:
     'Des énigmes de toutes sortes sur un long voyage. Trois étoiles pour le maîtriser.',
 
+  // The Penguin Ferry: dividing with a remainder.
+  ferryChapter: 'Le ferry des manchots',
+  ferryChapterHelp:
+    'Seuls les ferrys pleins partent ! Combien de manchots rentrent, et combien doivent attendre ?',
+  ferryPlay: 'Au port',
+  ferryFullTopic: 'Des ferrys pleins',
+  ferryHomeTopic: 'Tous à la maison',
+  ferryShareTopic: 'Plusieurs à la fois',
+  ferryRightTopic: 'Le bon ferry',
+  ferryFleetTopic: 'La flotte',
+  ferry1: 'Tous à bord !',
+  ferry1Help:
+    'Remplis un ferry après l’autre. Quand n’y en a-t-il plus assez pour un ferry plein ?',
+  ferry2: 'Combien de ferrys ?',
+  ferry2Help: 'Des ferrys de 2, 5 ou 10 places. Combien partent pleins, et qui doit attendre ?',
+  ferry3: 'Par trois et par quatre',
+  ferry3Help: 'Des ferrys de 3 ou 4 places, et jusqu’à 9 voyages.',
+  ferry4: 'Les grands ferrys',
+  ferry4Help: '6, 7, 8 ou 9 places. Les grandes tables t’aident.',
+  ferry5: 'Le ferry de nuit',
+  ferry5Help: 'La nuit, personne ne reste. Un voyage de plus, même avec des places vides.',
+  ferry6: 'Jour ou nuit ?',
+  ferry6Help:
+    'Le jour, seuls les ferrys pleins partent ; la nuit, tout le monde part. Regarde d’abord !',
+  ferry7: 'Côte à côte',
+  ferry7Help: 'De deux à cinq ferrys partent ensemble. Autant sur chacun !',
+  ferry8: 'Le grand convoi',
+  ferry8Help: 'Jusqu’à six ferrys à la fois. Combien sur chacun, et qui reste ?',
+  ferry9: 'Personne ne reste',
+  ferry9Help: 'Trois ferrys, mais un seul emmène tout le monde sans place vide.',
+  ferry10: 'Ceux qui attendront',
+  ferry10Help: 'Trouve le ferry qui laisse juste le bon nombre sur le quai.',
+  ferry11: 'Combien étaient-ils ?',
+  ferry11Help: 'Les ferrys sont déjà partis. Combien de manchots y avait-il en tout ?',
+  ferry12: 'Grands et petits',
+  ferry12Help: 'Deux sortes de ferrys. Toutes les places prises, et personne ne reste !',
+  ferry13: 'Des groupes malins',
+  ferry13Help: 'Toujours le plus grand ferry d’abord ? Ici, ça ne marche pas.',
+  ferry14: 'Maître du port',
+  ferry14Help: 'Tout est mélangé. Trois étoiles pour le maîtriser.',
+
   // The Lantern Lake: a strategy game over sums.
   lakeChapter: 'Le lac aux lanternes',
   lakeChapterHelp: 'Deux lucioles, un calcul : aligne tes lanternes avant l’autre côté.',

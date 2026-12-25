@@ -19,22 +19,8 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { clamp01, smooth } from '../../shared/three/motion';
-import { DISTANCE, PITCH, unproject, type Layout } from './pasture-layout';
+import { DISTANCE, unproject, type Layout } from './pasture-layout';
 import { Kit, LAND, makeBush, makeClump, makeTree, noise } from './pasture-models';
-
-/** Aims a camera so that the world shows exactly where `project` says. */
-export function aimCamera(camera: PerspectiveCamera, at: Layout) {
-  const { width, height, scale, cx, cy } = at;
-  camera.fov = (2 * Math.atan(height / 2 / (scale * DISTANCE)) * 180) / Math.PI;
-  camera.aspect = width / height;
-  camera.near = 10;
-  camera.far = 260;
-  camera.position.set(0, Math.sin(PITCH) * DISTANCE, Math.cos(PITCH) * DISTANCE);
-  camera.rotation.set(-PITCH, 0, 0);
-  camera.setViewOffset(width, height, width / 2 - cx, height / 2 - cy, width, height);
-  camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
-}
 
 /** The sky by the height of the sun: day, gold, dusk, night. */
 const SKIES = [

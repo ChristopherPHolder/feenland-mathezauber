@@ -516,6 +516,31 @@ const PROPS = {
     p.ball(sun ? '#ffd23f' : '#a9d4ff', at(0, 0.34, 0), 0.3 * s);
     p.can(sun ? '#b4600a' : '#5f7fe0', at(0, 0.04, 0), 0.2 * s, 0.08 * s);
   }),
+  /** A small igloo with a light in its door. */
+  igloo: prop(0.9, (p, at, s) => {
+    p.dome('#f9fdff', at(0, 0, 0), [0.62 * s, 0.6 * s, 0.6 * s]);
+    p.dome('#cfe6f4', at(0.05, 0, 0.44), [0.28 * s, 0.34 * s, 0.26 * s]);
+    p.dome('#ffcf5a', at(0.05, 0, 0.6), [0.17 * s, 0.23 * s, 0.13 * s]);
+  }),
+  /** Blocks of clear ice, cut for the next igloo. */
+  iceBlocks: prop(0.75, (p, at, s) => {
+    for (const [x, y, z, turn] of [
+      [-0.28, 0.17, 0, 0.15],
+      [0.3, 0.17, 0.06, -0.2],
+      [0.02, 0.5, 0.02, 0.4],
+    ] as const)
+      p.box('#8fd3f2', at(x, y, z), [0.48 * s, 0.33 * s, 0.38 * s], [0, turn, 0]);
+  }),
+  /** A buoy that marks the way for the ferries. */
+  buoy: prop(1.1, (p, at, s) => {
+    p.can('#e2574c', at(0, 0.16, 0), 0.3 * s, 0.3 * s).can(
+      '#ffffff',
+      at(0, 0.36, 0),
+      0.24 * s,
+      0.14 * s,
+    );
+    p.cone('#e2574c', at(0, 0.66, 0), 0.2 * s, 0.5 * s).ball('#ffcf5a', at(0, 0.98, 0), 0.12 * s);
+  }),
   /** Lily pads on a puddle, one of them in bloom. */
   lilyPads: prop(0.35, (p, at, s) => {
     p.patch('#4a78c8', at(0, 0.03, 0), 0.62 * s, 0.46 * s);

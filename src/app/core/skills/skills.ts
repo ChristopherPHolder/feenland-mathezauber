@@ -64,6 +64,8 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   'number-line': 'order',
   'hundred-square': 'order',
   fractions: 'fractions',
+  // Full groups and what is left over.
+  remainder: 'share',
   money: 'money',
   'telling-time': 'time',
   calendar: 'calendar',
