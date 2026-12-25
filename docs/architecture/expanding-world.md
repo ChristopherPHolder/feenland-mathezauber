@@ -12,7 +12,7 @@ Home shows cumulative counts only, no whole-game percentage or fraction. Unknown
 
 Verification scenarios: new player has zero achievements and a start link; returning player retains counts on reload and locale switch; fully mastered catalog shows caught-up; adding a new level restores a recommendation without revoking chapter achievements; every level opens directly for a new player; corrupt saves and unavailable storage do not break navigation. Unit tests cover these foundation rules. Navigation never mutates rewards.
 
-Current scope delivers Home, the games hub, the games, supplied-result completion and language settings. Theme controls and cloud sync remain deferred. Unknown/removed game URLs redirect Home; the retired `/worlds/...` routes redirect into the hub.
+Current scope delivers Home, the games hub, the games, supplied-result completion and language settings. Theme controls remain deferred. Cloud sync came later, with [accounts](accounts.md). Unknown/removed game URLs redirect Home; the retired `/worlds/...` routes redirect into the hub.
 
 ### Games hub
 
@@ -24,7 +24,7 @@ Current scope delivers Home, the games hub, the games, supplied-result completio
 
 Games submit their results through the same validated service; no scores or stars are fabricated by navigation.
 
-The completion route displays a session receipt created after recording a result. Reload restores the receipt only when matching completion progress exists; it never reapplies it. Navigating directly to a completion URL without a receipt redirects to the games hub without creating rewards. All state is device-local, not server-verified assessment data.
+The completion route displays a session receipt created after recording a result. Reload restores the receipt only when matching completion progress exists; it never reapplies it. Navigating directly to a completion URL without a receipt redirects to the games hub without creating rewards. Results are worked out on the device, and an [account](accounts.md) only syncs them; they are not server-verified assessment data.
 
 ### Recoverable storage
 

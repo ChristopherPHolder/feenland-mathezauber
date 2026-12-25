@@ -22,7 +22,7 @@ export interface PrivacyText {
   readonly sections: readonly PrivacySection[];
 }
 
-const CONTACT = 'github.com/ChristopherPHolder/feenland-mathezauber';
+const CONTACT = 'github.com/ChristopherPHolder/scoluna';
 
 const en: PrivacyText = {
   title: 'Privacy',

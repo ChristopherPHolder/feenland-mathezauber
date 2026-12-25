@@ -2,7 +2,7 @@
 
 [Play Scoluna](https://scoluna.com)
 
-Scoluna is a moonlit world of learning games for children, starting with maths; reading, science and languages can join later. It was called Feenland Mathezauber until December 2026 (see [brand](docs/brand.md)). A responsive, multilingual app built with Angular 22. The navigation is Home, a games hub that lists every game and every level, the games themselves, result-driven completion and language Settings. Every game and every level is open from the first visit; nothing is locked behind progress. See [navigation](docs/navigation.md).
+Scoluna is a moonlit world of learning games for children, starting with maths; reading, science and languages can join later. It was called Feenland Mathezauber until December 2026 (see [brand](docs/brand.md)), which is why `@feenland/ui`, the `feenland.*` storage keys and the `fun-math` Worker still carry older names. A responsive, multilingual app built with Angular 22. The navigation is Home, a games hub that lists every game and every level, the games themselves, result-driven completion and language Settings. Every game and every level is open from the first visit; nothing is locked behind progress. See [navigation](docs/navigation.md).
 
 ## Development
 
@@ -31,7 +31,7 @@ Dependency install scripts follow npm's `allowScripts` policy in `package.json`:
 
 GitHub Actions runs `vp run ready` (`vp check --deny-warnings`, the tests and a build) for every pull request, and deploys the production Worker whenever a commit is pushed to `main`, including merged pull requests. Deployments are serialized to prevent overlapping uploads.
 
-Before the first automated deployment, add a repository Actions secret named `CLOUDFLARE_API_TOKEN` under [Settings → Secrets and variables → Actions](https://github.com/ChristopherPHolder/feenland-mathezauber/settings/secrets/actions). Create a Cloudflare API token using the **Edit Cloudflare Workers** template, scoped to the account in `wrangler.jsonc`, following [Cloudflare's GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/). Local Wrangler login credentials are not available to GitHub Actions.
+Before the first automated deployment, add a repository Actions secret named `CLOUDFLARE_API_TOKEN` under [Settings → Secrets and variables → Actions](https://github.com/ChristopherPHolder/scoluna/settings/secrets/actions). Create a Cloudflare API token using the **Edit Cloudflare Workers** template, scoped to the account in `wrangler.jsonc`, following [Cloudflare's GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/). Local Wrangler login credentials are not available to GitHub Actions.
 
 For a manual deployment:
 
@@ -54,9 +54,9 @@ Authentication stays in Wrangler's local credential store. Do not commit tokens 
 
 See [navigation](docs/navigation.md) for the screens, the games hub and how a game links back, and [expanding world](docs/architecture/expanding-world.md) for content IDs, durable achievements, locale preferences and catalog growth. The app ships a web manifest so it can be added to a phone's home screen. Games a device has opened also work [without internet](docs/architecture/offline.md); with internet the network always wins, so a new deploy is visible on the next open. `public/ngsw-worker.js` is a tiny safety worker that unregisters the Angular service worker older installs still have and clears its caches.
 
-English, German, Spanish and French are detected from browser preferences and selectable in Settings. Progress and preferences stay on the device; no accounts or analytics.
+English, German, Spanish and French are detected from browser preferences and selectable in Settings. A guest's progress and preferences stay on the device. Grown-ups can make a free [account](docs/architecture/accounts.md) for a family or a class, which syncs their children's progress. The live site counts [anonymous usage statistics](docs/analytics.md), which Settings can switch off.
 
-The Hungry Crocodile lives in the Numbers world under its own chapter. Each of its seven levels is a ten-question comparison round with greater, less and equal choices drawn as a crocodile that eats the bigger side. Level results are real practice results: finishing records completion and stars, and two stars master the level. Every level is open from the start and can be switched from the level strip on the game's intro.
+The Hungry Crocodile lives in the Numbers world under its own chapter. Each of its seventeen levels is a comparison round with greater, less and equal choices drawn as a crocodile that eats the bigger side. Level results are real practice results: finishing records completion and stars, and two stars master the level. Every level is open from the start and can be switched from the level strip on the game's intro.
 
 To inspect the full flow, choose All games → any level card → play, then finish a round to reach the completion screen. Next adventure follows the catalog order and eventually reaches the caught-up state. All games inside a game returns to that game's section of the hub, and Settings returns to the screen you came from. Older `/worlds/...` links redirect into the hub.
 
