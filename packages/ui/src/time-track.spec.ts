@@ -7,7 +7,8 @@ import { TimeTrack, type TimeTrackState } from './time-track';
   imports: [TimeTrack],
   template: `<ui-time-track
     figure="wave"
-    prize="+15"
+    [prize]="prize()"
+    [chain]="chain()"
     [share]="share()"
     [state]="state()"
     secondsText="7 s"
@@ -19,6 +20,8 @@ import { TimeTrack, type TimeTrackState } from './time-track';
 class Host {
   readonly share = signal(1);
   readonly state = signal<TimeTrackState>('running');
+  readonly prize = signal('+15');
+  readonly chain = signal<number | null>(null);
   offs = 0;
 }
 
@@ -54,6 +57,36 @@ describe('ui-time-track', () => {
     expect(track.dataset['state']).toBe('over');
     expect(track.classList.contains('is-hot')).toBe(false);
     expect(track.querySelector('.burst')).not.toBeNull();
+  });
+
+  it('lights a spark for every answer in time, and none where the game counts none', () => {
+    const { fixture, track } = setup();
+    expect(track.querySelector('.chain')).toBeNull();
+    fixture.componentInstance.chain.set(2);
+    fixture.detectChanges();
+    expect(track.querySelectorAll('.chain svg')).toHaveLength(3);
+    expect(track.querySelectorAll('.chain .lit')).toHaveLength(2);
+    expect(track.dataset['chain']).toBe('2');
+  });
+
+  it('lets the prize just won fly up, and shows the bigger one with the next turn', () => {
+    const { fixture, track, show } = setup();
+    fixture.componentInstance.prize.set('+20');
+    fixture.componentInstance.chain.set(1);
+    show(0.4, 'won');
+    expect(track.querySelector('.prize')!.textContent).toBe('+15');
+    show(1);
+    expect(track.querySelector('.prize')!.textContent).toBe('+20');
+  });
+
+  it('does not bring the prize back for an answer after the time', () => {
+    const { track, show } = setup();
+    show(0, 'over');
+    show(0, 'won');
+    expect(track.dataset['state']).toBe('over');
+    show(1);
+    show(0.5, 'won');
+    expect(track.dataset['state']).toBe('won');
   });
 
   it('keeps the tap on its cross away from the board it lies over', () => {

@@ -234,7 +234,8 @@
         ) {
           <ui-time-track
             figure="candle"
-            prize="+15"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="oil()"
             [state]="
               round().lantern === 'out' ? 'over' : round().phase === 'sent' ? 'won' : 'running'

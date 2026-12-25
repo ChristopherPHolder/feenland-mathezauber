@@ -191,7 +191,8 @@
         @if (frame().time !== null && (round().phase !== 'brewed' || inTime())) {
           <ui-time-track
             figure="bubble"
-            prize="+15"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="sandShare()"
             [state]="
               round().sparkle === 'faded' ? 'over' : round().phase === 'brewed' ? 'won' : 'running'

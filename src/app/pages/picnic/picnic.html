@@ -234,7 +234,8 @@
         @if (timed() && antTotal() && (phase() !== 'done' || !round().antsCame)) {
           <ui-time-track
             figure="ant"
-            prize="+15"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="1 - antShare()"
             [state]="phase() === 'done' ? 'won' : round().antsCame ? 'over' : 'running'"
             [secondsText]="t('secondsLeft', { n: round().antsCame ? 0 : secondsLeft() })"

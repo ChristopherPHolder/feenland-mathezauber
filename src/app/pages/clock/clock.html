@@ -261,7 +261,8 @@
         @if (timed() && (round().candle === 'lit' || (round().candle === 'out' && playing()))) {
           <ui-time-track
             figure="candle"
-            prize="+15"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="1 - burn()"
             [state]="
               round().phase === 'solved' ? 'won' : round().candle === 'out' ? 'over' : 'running'

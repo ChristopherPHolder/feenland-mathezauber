@@ -340,6 +340,25 @@ describe('the Penguin Ferry', () => {
     expect(ferry.game.round()).toMatchObject({ shells: 1, score: 55, results: [true, true] });
   });
 
+  it('lights a spark for every crowd before the tide, and the bonus grows with them', async () => {
+    const ferry = setup('ferry-2', 'normal');
+    const lit = () => ferry.page.querySelectorAll('ui-time-track .chain .lit').length;
+    ferry.begin();
+    expect(lit()).toBe(0);
+    await ferry.solve();
+    ferry.click('.after .primary');
+    expect(lit()).toBe(1);
+    expect(ferry.page.querySelector('ui-time-track .prize')!.textContent).toContain('+20');
+    await ferry.solve();
+    expect(ferry.game.round().score).toBe(35 + 40);
+    ferry.click('.after .primary');
+    await ferry.wait(31_000);
+    await ferry.solve();
+    expect(ferry.game.round().score).toBe(35 + 40 + 20);
+    ferry.click('.after .primary');
+    expect(lit()).toBe(0);
+  });
+
   it('waits with the tide and the next crowd while the film is open', async () => {
     const ferry = setup('ferry-2', 'fast');
     ferry.begin();

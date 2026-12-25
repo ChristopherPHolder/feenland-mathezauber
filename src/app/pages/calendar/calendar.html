@@ -274,7 +274,8 @@
         @if (timed() && sleepyTotal() && (!found() || !round().asleep)) {
           <ui-time-track
             figure="moon"
-            prize="+15"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="sleepyShare()"
             [state]="found() ? 'won' : round().asleep ? 'over' : 'running'"
             [secondsText]="t('secondsLeft', { n: round().asleep ? 0 : secondsLeft() })"

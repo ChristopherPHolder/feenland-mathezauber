@@ -25,6 +25,7 @@ import { LevelWinnings } from '../../shared/level-winnings';
 import { Icon, LevelRow, PaceChooser, PlayBar, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { FrameBottle, liquid, PotionFrame } from './potion-frame';
 import { potionText, PotionMessageKey } from './potion-messages';
 import {
@@ -164,6 +165,8 @@ const OP_KEYS: Readonly<Record<string, PotionOp>> = {
   },
 })
 export class Potions {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   private readonly document = inject(DOCUMENT);
@@ -415,6 +418,7 @@ export class Potions {
   }
 
   protected play() {
+    this.chain.reset();
     clearTimeout(this.timer);
     this.sand.stop();
     this.round.set(this.fresh());
@@ -532,13 +536,14 @@ export class Potions {
     const { potions, stars: brewed, mended, comesBack } = this.encores(round, stars);
     const streak = stars === 3 ? round.streak + 1 : 0;
     const moon = round.undos === 0 && round.fizzles === 0;
-    const coins = potionCoins({
-      stars,
-      moon,
-      sparkle: round.sparkle === 'shining',
-      streak,
-      big: this.big(),
-    });
+    const coins =
+      potionCoins({
+        stars,
+        moon,
+        sparkle: round.sparkle === 'shining',
+        streak,
+        big: this.big(),
+      }) + this.chain.add(round.sparkle === 'shining');
     this.round.set({
       ...round,
       potions,

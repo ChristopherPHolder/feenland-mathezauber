@@ -263,7 +263,8 @@
           @if (timed() && soupTotal() && (!line().done || !round().bubbled)) {
             <ui-time-track
               figure="bubble"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="soupShare()"
               [state]="line().done ? 'won' : round().bubbled ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().bubbled ? 0 : secondsLeft() })"

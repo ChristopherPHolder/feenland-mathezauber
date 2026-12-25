@@ -36,6 +36,7 @@ import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { ClockDemo } from './clock-demo';
 import { ClockDial } from './clock-dial';
 import { type ClockFilmKind, filmFor } from './clock-film';
@@ -208,6 +209,8 @@ const IDLE_MS = 6000;
   },
 })
 export class Clock {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(ClockSounds);
@@ -590,6 +593,7 @@ export class Clock {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.round.set(this.fresh());
     this.levelCompletion.reset();
@@ -946,13 +950,14 @@ export class Clock {
     const item = this.item();
     const firstTry = round.slips === 0;
     const candle = round.candle === 'lit';
-    const gain = turnPoints({
-      firstTry,
-      candle,
-      golden: round.golden,
-      midnight: this.midnight(),
-      repeat: round.repeat,
-    });
+    const gain =
+      turnPoints({
+        firstTry,
+        candle,
+        golden: round.golden,
+        midnight: this.midnight(),
+        repeat: round.repeat,
+      }) + (round.repeat ? 0 : this.chain.add(candle));
     const streak = firstTry && !round.repeat ? round.streak + 1 : round.repeat ? round.streak : 0;
     const fresh = this.scores.befriend(item.event);
     const badges = (

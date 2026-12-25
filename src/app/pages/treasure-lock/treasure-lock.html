@@ -201,7 +201,8 @@
         ) {
           <ui-time-track
             figure="sand"
-            prize="+15"
+            [prize]="chain.prize(15)"
+            [chain]="chain.lit()"
             [share]="sandShare()"
             [state]="
               round().crystal === 'faded' ? 'over' : round().phase === 'opened' ? 'won' : 'running'

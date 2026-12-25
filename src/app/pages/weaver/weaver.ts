@@ -34,6 +34,7 @@ import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { TimeChain } from '../../shared/time-chain';
 import { WeaverBasket } from './weaver-basket';
 import { CLOTHS } from './weaver-beads';
 import { WeaverBlanket } from './weaver-blanket';
@@ -192,6 +193,8 @@ function startSize(task: Task): number {
   },
 })
 export class Weaver {
+  /** Answers in time in a row make the time bonus grow. */
+  protected readonly chain = new TimeChain();
   protected readonly i = inject(LocaleService);
   private readonly p = inject(ProgressService);
   protected readonly sounds = inject(WeaverSounds);
@@ -563,6 +566,7 @@ export class Weaver {
   }
 
   protected play() {
+    this.chain.reset();
     this.stopTimers();
     this.wind.stop();
     this.wind.release('miss');
@@ -744,7 +748,7 @@ export class Weaver {
     this.wind.release('miss');
     const golden = round.streak >= GOLDEN_STREAK && firstTry;
     const finale = this.finale();
-    const gain = weavePoints({ firstTry, inTime, golden, finale });
+    const gain = weavePoints({ firstTry, inTime, golden, finale }) + this.chain.add(inTime);
     const streak = firstTry ? round.streak + 1 : 0;
     const tags: WeaverMessageKey[] = [];
     if (firstTry && this.comeback()) tags.push('comebackTag');

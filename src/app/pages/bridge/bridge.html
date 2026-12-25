@@ -348,7 +348,8 @@
           @if (timed() && cloudTotal() && (!round().mended || !round().raining)) {
             <ui-time-track
               figure="cloud"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="cloudShare()"
               [state]="round().mended ? 'won' : round().raining ? 'over' : 'running'"
               [secondsText]="t('secondsLeft', { n: round().raining ? 0 : secondsLeft() })"

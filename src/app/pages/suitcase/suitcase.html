@@ -289,7 +289,8 @@
           @if (track(); as state) {
             <ui-time-track
               figure="balloon"
-              prize="+15"
+              [prize]="chain.prize(15)"
+              [chain]="chain.lit()"
               [share]="balloonShare()"
               [state]="state"
               [secondsText]="t('secondsLeft', { n: state === 'over' ? 0 : secondsLeft() })"
