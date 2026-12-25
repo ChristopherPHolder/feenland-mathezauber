@@ -53,6 +53,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   theatre: 'theatrePlay',
   post: 'postPlay',
   express: 'expressPlay',
+  lake: 'lakePlay',
   calendar: 'calPlay',
 };
 /** Games that share a level format with another game get their verb by chapter. */

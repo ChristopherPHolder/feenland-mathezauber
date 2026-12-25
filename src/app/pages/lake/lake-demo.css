@@ -1,0 +1,101 @@
+/* The film: the flat lake beside its numbers, laid out for 420 × 200 and scaled to its box. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+  /* A size container takes no width from its content: in the help dialog it has to stretch. */
+  justify-self: stretch;
+}
+.film {
+  position: relative;
+  width: 100%;
+  /* On a short screen the film leaves room for the dialog's title and button. */
+  max-width: min(580px, (100dvh - 224px) * 2.1);
+  aspect-ratio: 420 / 200;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #2a4486;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 420px;
+  height: 200px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+}
+.lake {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 244px;
+}
+.number {
+  position: absolute;
+  translate: -50% -50%;
+  color: #16274f;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+app-lake-desk {
+  --cols: 3;
+  --part: 34px;
+  --sum: 21px;
+  --tall: 34px;
+  --stone: 40px;
+  --digit: 20px;
+  --near: 4px;
+  position: absolute;
+  inset: 0 0 0 244px;
+  align-content: center;
+  gap: 2px;
+  padding: 0 12px;
+  background: #f6e7cb;
+}
+.finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 37px;
+  fill: #ffe3c2;
+  stroke: #6b4420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 580px;
+}
+.caption {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@container (max-width: 340px) {
+  .caption {
+    font-size: 15px;
+  }
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    transition: translate 0.45s ease-in-out;
+  }
+  .is-gone {
+    transition: opacity 0.3s;
+  }
+}
+:host-context(.calm-motion) .finger {
+  transition: none;
+}

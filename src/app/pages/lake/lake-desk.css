@@ -1,0 +1,185 @@
+/* The jetty in front of the child: the sum, and a row of numbers to fly to. */
+:host {
+  --mine: #f08a24;
+  --mine-ground: #ffeec4;
+  --mine-ink: #7a3a00;
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+}
+:host([data-turn='1']) {
+  --mine: #5f7fe0;
+  --mine-ground: #dfeaff;
+  --mine-ink: #263c8c;
+}
+.sum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--near, 8px);
+  margin: 0;
+  font-size: var(--sum, 30px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.part,
+.made {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--part, 54px);
+  height: var(--tall, 48px);
+  padding: 0 var(--near, 8px);
+}
+.part {
+  border: 3px solid #f08a24;
+  border-radius: 50px;
+  background: #ffeec4;
+  color: #7a3a00;
+}
+.part[data-side='1'] {
+  border-color: #5f7fe0;
+  border-radius: 14px;
+  background: #dfeaff;
+  color: #263c8c;
+}
+.part.is-open {
+  border-style: dashed;
+  background: transparent;
+}
+.made {
+  border-radius: 40% 46% 42% 48%;
+  background: #b5e5a2;
+  color: #1e4a2a;
+}
+.stones {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, var(--n)), minmax(0, 74px));
+  justify-content: center;
+  gap: 6px;
+  /* Room for the firefly that sits on a number. */
+  padding-top: 14px;
+}
+.stone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--stone, 56px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #fffaf0;
+  box-shadow:
+    inset 0 0 0 2px #cfa877,
+    0 4px 0 #a87a45;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--digit, 25px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.stone:active:not([aria-disabled]) {
+  translate: 0 2px;
+}
+.stone.is-here {
+  background: var(--mine-ground);
+  box-shadow:
+    inset 0 0 0 3px var(--mine),
+    0 4px 0 var(--mine);
+  color: var(--mine-ink);
+}
+.stone[aria-disabled] {
+  cursor: default;
+}
+.stone:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.fly {
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  width: 34px;
+  height: 30px;
+  translate: -50% 0;
+  overflow: visible;
+}
+.was-here .fly {
+  opacity: 0.6;
+}
+.wing {
+  fill: #ffffffe0;
+  stroke: #8f9ccf;
+  stroke-width: 1.2;
+}
+.tail {
+  fill: #ffc42e;
+  stroke: #8a4a00;
+  stroke-width: 1.4;
+}
+:host([data-turn='1']) .tail {
+  fill: #8fc0ff;
+  stroke: #263c8c;
+}
+.head {
+  fill: #4a3a5c;
+}
+.eye {
+  fill: var(--paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-here .fly {
+    animation: land 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .made.is-known {
+    animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+@keyframes land {
+  from {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+:host-context(.calm-motion) .fly,
+:host-context(.calm-motion) .made {
+  animation: none;
+}
+@media (max-width: 520px) {
+  .stones {
+    gap: 4px;
+  }
+  .stone {
+    font-size: var(--digit, 22px);
+    border-radius: 13px;
+  }
+}
+/* A phone on its side, or a very small one: the lake needs the room. */
+@media (max-height: 660px) {
+  :host {
+    gap: 4px;
+  }
+  .sum {
+    font-size: var(--sum, 24px);
+  }
+  .part,
+  .made {
+    min-width: var(--part, 46px);
+    height: var(--tall, 38px);
+  }
+  .stone {
+    height: var(--stone, 46px);
+    font-size: var(--digit, 21px);
+  }
+}

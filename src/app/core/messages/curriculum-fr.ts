@@ -949,6 +949,37 @@ export const curriculumFr: CurriculumMessages = {
   express13Help:
     'Des énigmes de toutes sortes sur un long voyage. Trois étoiles pour le maîtriser.',
 
+  // The Lantern Lake: a strategy game over sums.
+  lakeChapter: 'Le lac aux lanternes',
+  lakeChapterHelp: 'Deux lucioles, un calcul : aligne tes lanternes avant l’autre côté.',
+  lakePlay: 'Sur le lac',
+  lakeSmall: 'Jusqu’à dix',
+  lakeTwenty: 'Jusqu’à vingt et plus',
+  lakeTimes: 'Tables de multiplication',
+  lakeMasters: 'Maîtres du lac',
+  lake1: 'Les premières lanternes',
+  lake1Help: 'Additionne deux petits nombres et pose ta lanterne sur le résultat.',
+  lake2: 'Jusqu’à dix',
+  lake2Help: 'Des nombres plus grands, plus de chemins sur le lac.',
+  lake3: 'Quel est l’écart ?',
+  lake3Help: 'Retire le petit nombre du grand.',
+  lake4: 'Passer la dizaine',
+  lake4Help: 'Des calculs comme 8 + 7. Complète d’abord dix.',
+  lake5: 'Redescendre sous dix',
+  lake5Help: 'Des calculs comme 13 − 6. Chaque côté a ses propres nombres.',
+  lake6: 'Des dizaines entières',
+  lake6Help: 'Des calculs comme 34 + 20. Seules les dizaines grandissent.',
+  lake7: 'Fois 2, 5 et 10',
+  lake7Help: 'Les tables faciles, aussi vite qu’une luciole.',
+  lake8: 'Fois 3 et 4',
+  lake8Help: 'Le double, encore le double, ou une rangée de plus.',
+  lake9: 'Fois 6, 7, 8 et 9',
+  lake9Help: 'Les grandes tables. Pars de celles que tu connais.',
+  lake10: 'Le grand lac',
+  lake10Help: 'Toute la table sur un grand lac. Quatre lanternes alignées gagnent.',
+  lake11: 'La nuit des lanternes',
+  lake11Help: 'Plus, moins et fois, un lac pour chacun. Trois étoiles pour le maîtriser.',
+
   // The Calendar House: weekdays, months and dates.
   calChapter: 'La maison du calendrier',
   calChapterHelp:

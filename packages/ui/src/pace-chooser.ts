@@ -212,6 +212,34 @@ let nextChooser = 0;
       font-size: 14px;
       line-height: 1.35;
     }
+    /* A phone on its side, on a page with two choosers: the details are left to screen readers. */
+    @media (max-height: 520px) and (orientation: landscape) {
+      .ui-pace-chooser.is-low {
+        .ui-pace-heading {
+          margin-bottom: 2px;
+          font-size: 15px;
+        }
+        .ui-pace-card {
+          min-height: 0;
+          padding: 4px;
+          gap: 1px;
+        }
+        .ui-pace-icon {
+          height: 24px;
+        }
+        .ui-pace-title {
+          font-size: 13.5px;
+        }
+        .ui-pace-detail {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+      }
+    }
     /* A phone keeps the cards on one row: smaller, with the details left to screen readers. */
     @container (max-width: 359px) {
       .ui-pace-options {

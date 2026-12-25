@@ -25,6 +25,7 @@ import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
 import { CalendarScores } from './pages/calendar/calendar-scores';
 import { PostScores } from './pages/post/post-scores';
 import { ExpressScores } from './pages/express/express-scores';
+import { LakeScores } from './pages/lake/lake-scores';
 import { TheatreScores } from './pages/theatre/theatre-scores';
 import { practiceLevels } from './core/practice';
 import { comparisonLevels } from './pages/crocodile/comparison-levels';
@@ -52,6 +53,7 @@ import { suitcaseLevels } from './pages/suitcase/suitcase-levels';
 import { calendarLevels } from './pages/calendar/calendar-levels';
 import { postLevels } from './pages/post/post-levels';
 import { expressLevels } from './pages/express/express-levels';
+import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
 import { clockLevels } from './pages/clock/clock-stages';
@@ -306,6 +308,13 @@ export const worlds: readonly World[] = [
         emblem: '🚂',
         levels: expressLevels,
       },
+      {
+        id: 'lantern-lake',
+        title: 'lakeChapter',
+        description: 'lakeChapterHelp',
+        emblem: '🏮',
+        levels: lakeLevels,
+      },
     ],
   },
   {
@@ -376,6 +385,7 @@ export function provideLevelBests(): Provider {
       inject(TheatreScores).best,
       inject(PostScores).best,
       inject(ExpressScores).best,
+      inject(LakeScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

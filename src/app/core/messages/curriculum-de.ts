@@ -922,6 +922,38 @@ export const curriculumDe: CurriculumMessages = {
   express13: 'Die große Reise',
   express13Help: 'Rätsel von jeder Art auf einer langen Reise. Drei Sterne zum Meistern.',
 
+  // The Lantern Lake: a strategy game over sums.
+  lakeChapter: 'Der Laternensee',
+  lakeChapterHelp:
+    'Zwei Glühwürmchen, eine Aufgabe: Setze deine Laternen in eine Reihe, bevor es die andere Seite tut.',
+  lakePlay: 'Auf den See',
+  lakeSmall: 'Bis zehn',
+  lakeTwenty: 'Bis zwanzig und weiter',
+  lakeTimes: 'Einmaleins',
+  lakeMasters: 'Seemeister',
+  lake1: 'Die ersten Laternen',
+  lake1Help: 'Zähle zwei kleine Zahlen zusammen und setze deine Laterne auf das Ergebnis.',
+  lake2: 'Bis zehn',
+  lake2Help: 'Größere Zahlen, mehr Wege über den See.',
+  lake3: 'Wie groß ist der Unterschied?',
+  lake3Help: 'Nimm die kleinere Zahl von der größeren weg.',
+  lake4: 'Über den Zehner',
+  lake4Help: 'Aufgaben wie 8 + 7. Fülle zuerst bis zehn auf.',
+  lake5: 'Zurück über den Zehner',
+  lake5Help: 'Aufgaben wie 13 − 6. Jede Seite hat eigene Zahlen.',
+  lake6: 'Ganze Zehner',
+  lake6Help: 'Aufgaben wie 34 + 20. Nur die Zehner werden mehr.',
+  lake7: 'Mal 2, 5 und 10',
+  lake7Help: 'Die leichten Reihen, so schnell wie ein Glühwürmchen.',
+  lake8: 'Mal 3 und 4',
+  lake8Help: 'Verdoppeln, noch einmal verdoppeln oder eine Reihe mehr.',
+  lake9: 'Mal 6 bis 9',
+  lake9Help: 'Die großen Reihen. Fang bei denen an, die du schon kennst.',
+  lake10: 'Der große See',
+  lake10Help: 'Das ganze Einmaleins auf einem großen See. Vier in einer Reihe gewinnen.',
+  lake11: 'Die Nacht der Laternen',
+  lake11Help: 'Plus, minus und mal, je ein See. Drei Sterne zum Meistern.',
+
   // The Calendar House: weekdays, months and dates.
   calChapter: 'Das Kalenderhaus',
   calChapterHelp:

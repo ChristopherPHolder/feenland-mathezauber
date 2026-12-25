@@ -1,0 +1,366 @@
+<section
+  class="game"
+  [class.playing]="started() && !complete()"
+  [class.is-many]="most() > 6"
+  aria-labelledby="game-title"
+>
+  <app-game-header
+    [title]="t('title')"
+    [detail]="t('level', { n: stage().stage, total: total }) + ' · ' + i.t(levelKey(stage().stage))"
+    [anchor]="levelId()"
+    [sound]="sounds.enabled"
+    (soundToggle)="sounds.toggle()"
+  />
+
+  @if (!started()) {
+    <section class="panel intro" aria-labelledby="intro-title">
+      <ui-level-row *appOutsideBook [label]="t('allLevels')">
+        @for (link of levelLinks; track link.stage) {
+          <a
+            class="ui-level"
+            [routerLink]="link.route"
+            [attr.aria-current]="link.stage === stage().stage ? 'page' : null"
+            [attr.aria-label]="
+              t('level', { n: link.stage, total: total }) + ' · ' + i.t(levelKey(link.stage))
+            "
+            >{{ link.stage }}</a
+          >
+        }
+      </ui-level-row>
+      <div class="intro-grid">
+        <div class="intro-demo"><app-lake-demo [sign]="demoSign()" /></div>
+        <div class="intro-copy">
+          <h2 id="intro-title">{{ i.t(levelKey(stage().stage)) }}</h2>
+          <div class="trick-card">
+            <h3>{{ t('trickTitle') }}</h3>
+            <p>{{ t(tipKey(stage().stage)) }}</p>
+          </div>
+          @if (best() > 0) {
+            <p class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</p>
+          }
+        </div>
+      </div>
+      <ui-pace-chooser
+        class="who is-low"
+        name="lake-who"
+        [heading]="t('rivalTitle')"
+        [options]="opponentOptions()"
+        [value]="opponent()"
+        (valueChange)="opponent.set($event)"
+      >
+        <ng-template let-option>
+          @if (option.id === 'friend') {
+            <svg viewBox="0 0 44 32">
+              <circle class="lamp sun" cx="14" cy="17" r="9" />
+              <path
+                class="lamp-rays"
+                d="M14 3v3M14 28v3M0 17h3M25 17h3M4 7l2 2M4 27l2-2M24 7l-2 2M24 27l-2-2"
+              />
+              <rect class="lamp moon" x="27" y="8" width="16" height="18" rx="5" />
+            </svg>
+          } @else {
+            <app-animal-face [kind]="option.id" />
+          }
+        </ng-template>
+      </ui-pace-chooser>
+      @if (!friends()) {
+        <ui-pace-chooser
+          class="pace is-low"
+          name="lake-pace"
+          [heading]="t('paceTitle')"
+          [note]="t('paceHelp')"
+          [options]="paceOptions()"
+          [value]="pace()"
+          (valueChange)="selectPace($event)"
+        >
+          <ng-template let-option let-index="index">
+            <svg class="candle-icon" viewBox="0 0 26 32">
+              @if (index) {
+                <path
+                  class="flame"
+                  [attr.transform]="'translate(0 ' + index * 4 + ')'"
+                  d="M13 0q5 5 0 9-5-4 0-9z"
+                />
+              }
+              <path class="wax" [attr.d]="'M8 ' + (index ? 10 + index * 4 : 14) + 'h10V29H8z'" />
+              <path class="dish" d="M3 28h20v2.5H3z" />
+            </svg>
+          </ng-template>
+        </ui-pace-chooser>
+      }
+      <div class="start-dock">
+        <button class="button primary" type="button" (click)="play()">
+          {{ t('start') }}<ui-icon kind="arrow" />
+        </button>
+      </div>
+      <ui-collection-row
+        class="lights-row"
+        [heading]="t('lightsRow')"
+        [count]="t('lightsCount', { n: scores.lit(), total: allLights })"
+      >
+        <ul class="lights">
+          @for (spot of lights(); track spot.id) {
+            <li class="light">
+              <span aria-hidden="true">{{ spot.stage }}</span>
+              <span class="faces" aria-hidden="true">
+                @for (rival of rivals; track rival) {
+                  <i [class.is-lit]="spot.beaten.includes(rival)" [attr.data-rival]="rival"></i>
+                }
+              </span>
+              <span class="sr-only">{{ spot.label }}</span>
+            </li>
+          }
+        </ul>
+      </ui-collection-row>
+    </section>
+  } @else if (complete()) {
+    <section #outcome class="panel outcome" tabindex="-1" [attr.aria-label]="resultText()">
+      <h2>{{ resultText() }}</h2>
+      <div class="versus">
+        @for (side of sides; track side) {
+          <div
+            class="side"
+            [attr.data-side]="side"
+            [class.is-winner]="match().wins[side] > match().wins[side ? 0 : 1]"
+          >
+            <span
+              class="lamps"
+              role="img"
+              [attr.aria-label]="t('winsOf', { name: names()[side], n: match().wins[side] })"
+            >
+              @for (lake of lakeSlots(); track lake) {
+                @if (lake < match().wins[side]) {
+                  <i class="lamp-dot is-lit"></i>
+                } @else if ($index * 2 < lakeSlots().length) {
+                  <i class="lamp-dot"></i>
+                }
+              }
+            </span>
+            <strong>{{ names()[side] }}</strong>
+          </div>
+        }
+      </div>
+      @if (!friends()) {
+        <div class="stars" role="img" [attr.aria-label]="t('starsLabel', { n: stars() })">
+          @for (star of starSlots; track star) {
+            <span class="star" [class.earned]="star <= stars()" [style.--i]="star"
+              ><ui-icon kind="star"
+            /></span>
+          }
+        </div>
+        <p class="score-line">
+          <strong>{{ t('score', { n: i.format(match().score) }) }}</strong>
+          @if (newBest()) {
+            <span class="new-best">{{ t('newBest') }}</span>
+          } @else {
+            <span class="best-line">{{ t('bestScore', { n: i.format(best()) }) }}</span>
+          }
+        </p>
+        <ul class="tiles">
+          <li [style.--i]="1">
+            <strong>{{ match().results.length }}</strong
+            ><span>{{ t('tileLanterns') }}</span>
+          </li>
+          <li [style.--i]="2">
+            <strong>{{ firstTries() }}</strong
+            ><span>{{ t('tileFirst') }}</span>
+          </li>
+          @if (match().sparks) {
+            <li [style.--i]="3">
+              <strong>{{ match().sparks }}</strong
+              ><span>{{ t('tileSparks') }}</span>
+            </li>
+          }
+        </ul>
+        @if (newLight()) {
+          <p class="new-light">
+            <i class="lamp-dot is-lit" aria-hidden="true"></i>{{ t('newLight') }}
+          </p>
+        }
+      }
+      <p class="outcome-help">{{ helpText() }}</p>
+      @if (saveFailed() || scores.saveFailed()) {
+        <p class="save-note" role="alert">{{ t('save') }}</p>
+      }
+      @if (!friends()) {
+        <app-level-winnings [levelId]="levelId()" />
+      }
+      <div class="outcome-actions">
+        @if (nextLink(); as next) {
+          @if (!friends()) {
+            <a class="button primary" [routerLink]="next"
+              >{{ t('nextLevel') }}<ui-icon kind="arrow"
+            /></a>
+          }
+        }
+        <button
+          class="button"
+          [class.primary]="!nextLink() || friends()"
+          [class.secondary]="!!nextLink() && !friends()"
+          type="button"
+          (click)="play()"
+        >
+          {{ t('again') }}
+        </button>
+        <button class="button secondary" type="button" (click)="change()">
+          {{ t('change') }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <ui-play-bar
+      class="hud"
+      [score]="friends() ? '' : i.format(match().score)"
+      [scoreLabel]="t('points')"
+      [class.is-friends]="friends()"
+      [bump]="!!solved() && gain() > 0"
+      [helpLabel]="t('help')"
+      (help)="openCoach()"
+    >
+      <div uiPlayBarProgress class="wins">
+        <span class="sr-only">{{
+          t('hud', { n: match().index + 1, total: lakeSlots().length }) +
+            '. ' +
+            t('winsOf', { name: names()[0], n: match().wins[0] }) +
+            '. ' +
+            t('winsOf', { name: names()[1], n: match().wins[1] })
+        }}</span>
+        <span class="player" data-side="0" [class.is-turn]="deskSide() === 0" aria-hidden="true">
+          <svg viewBox="0 0 30 30">
+            <path
+              class="lamp-rays"
+              d="M15 1v3M15 26v3M1 15h3M26 15h3M5 5l2 2M23 23l2 2M25 5l-2 2M7 23l-2 2"
+            />
+            <circle class="lamp sun" cx="15" cy="15" r="8.5" />
+          </svg>
+        </span>
+        <span class="lake-slots" aria-hidden="true">
+          @for (lake of lakeSlots(); track lake) {
+            <i
+              class="slot"
+              [class.is-now]="lake === match().index && !match().end"
+              [class.is-sun]="history()[lake] === 0"
+              [class.is-moon]="history()[lake] === 1"
+              [class.is-tie]="history()[lake] === null"
+            ></i>
+          }
+        </span>
+        <span class="player" data-side="1" [class.is-turn]="deskSide() === 1" aria-hidden="true">
+          @if (friends()) {
+            <svg viewBox="0 0 30 30">
+              <rect class="lamp moon" x="6" y="6" width="18" height="18" rx="5" />
+            </svg>
+          } @else {
+            <app-animal-face [kind]="frame().guest" />
+          }
+        </span>
+      </div>
+      @if (timed()) {
+        <div class="candle" [class.is-out]="!candleTotal() || candleShare() === 0">
+          <svg viewBox="0 0 20 34" aria-hidden="true">
+            <g [style.translate]="'0 ' + (candleTotal() ? (1 - candleShare()) * 15 : 0) + 'px'">
+              <path class="flame" d="M10 1q5 5 0 9-5-4 0-9z" />
+              <path class="wax" d="M5 11h10v20H5z" />
+            </g>
+            <path class="dish" d="M1 29h18v4H1z" />
+          </svg>
+          <span class="sr-only">{{ t('timer') }}</span>
+          <span class="seconds" role="timer" aria-live="off">{{
+            t('secondsLeft', { n: candleSeconds() })
+          }}</span>
+          <button
+            type="button"
+            class="timer-off"
+            (click)="selectPace('off')"
+            [attr.aria-label]="t('timerOff')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+      }
+    </ui-play-bar>
+    <div class="play-area">
+      <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
+        <div class="board" [attr.data-guide]="nextTap()" [style.--number.px]="numberSize()">
+          <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
+            <app-lake-scene [frame]="frame()" [width]="size().width" [height]="size().height" />
+          </app-three-stage>
+          @for (pad of pads(); track pad.pad) {
+            <button
+              type="button"
+              class="pad"
+              [class.is-lit]="pad.owner !== null"
+              [class.is-struck]="pad.struck"
+              [class.is-rising]="pad.rise >= 0"
+              [style.--rise]="pad.rise"
+              [style.left.px]="pad.x"
+              [style.top.px]="pad.y"
+              [style.width.px]="pad.width"
+              [style.height.px]="pad.height"
+              [attr.aria-label]="pad.label"
+              [attr.aria-disabled]="pad.owner !== null || pad.struck || !open() ? 'true' : null"
+              (click)="tapPad(pad.pad)"
+              (keydown)="onPadKey($event, pad.pad)"
+            >
+              <span [style.left.px]="pad.labelX" [style.top.px]="pad.labelY">{{ pad.value }}</span>
+            </button>
+          }
+          @if (banner()) {
+            <p class="banner" aria-hidden="true">
+              <span class="row-icon">
+                @for (star of starSlots; track star) {
+                  <i class="lamp-dot is-lit"></i>
+                }
+                @if (stage().need === 4) {
+                  <i class="lamp-dot is-lit"></i>
+                }
+              </span>
+              {{ t('goal', { n: stage().need }) }}
+            </p>
+          }
+          @if (childWon()) {
+            <ui-reward-burst
+              kind="big"
+              [cheer]="t('rewardWon')"
+              [points]="t('rewardPoints', { n: gain() })"
+              [wait]="2.2"
+            />
+          }
+        </div>
+      </section>
+      <div class="controls" [attr.data-guide]="nextTap()">
+        <p class="status" role="status" aria-live="polite" aria-atomic="true">{{ statusText() }}</p>
+        @if (match().end) {
+          <div class="after">
+            <button type="button" class="button primary" (click)="goOn()">
+              {{ t(lastLake() ? 'seeResult' : 'nextLake') }}<ui-icon kind="arrow" />
+            </button>
+          </div>
+        } @else {
+          <app-lake-desk
+            [sign]="plan().sign"
+            [signText]="signText()"
+            [side]="deskSide()"
+            [stones]="stones()"
+            [picked]="picked()"
+            [from]="from()"
+            [waiting]="waiting()"
+            [value]="solved()?.value ?? null"
+            [locked]="!open()"
+            [label]="t('numbers')"
+            [flyLabel]="flyLabel()"
+            (fly)="flyTo($event)"
+          />
+        }
+        @if (note(); as note) {
+          <p class="hint" role="alert">{{ t(note) }}</p>
+        }
+      </div>
+    </div>
+    @if (coachOpen()) {
+      <ui-coach-dialog [heading]="t('demoTitle')" [goLabel]="t('coachGo')" (done)="closeCoach()">
+        <app-lake-demo [sign]="plan().sign" />
+      </ui-coach-dialog>
+    }
+  }
+</section>
