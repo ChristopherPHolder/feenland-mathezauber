@@ -13,7 +13,7 @@ export function dropAt(
   // Golden-ratio steps spread the drops evenly without any two falling in step.
   const x = ((index * 0.618034) % 1) * 2 - 1;
   const z = ((index * 0.754878) % 1) * 2 - 1;
-  const k = ((((t * SPEED) / fall + index * 0.381966) % 1) + 1) % 1;
+  const k = ((((t * SPEED) / fall + index * 0.569841) % 1) + 1) % 1;
   return { x, z, k };
 }
 
@@ -23,18 +23,22 @@ export function dropAt(
  */
 export class Rain extends InstancedMesh<CylinderGeometry, MeshBasicMaterial> {
   private readonly place = new Matrix4();
+  private readonly most: number;
+  /** How long a streak is, against the shower's. */
+  long = 1;
 
-  constructor() {
+  constructor(drops = DROPS, color = '#4f9fe6', opacity = 0.9) {
     super(
       new CylinderGeometry(0.014, 0.008, 0.26, 5, 1),
       new MeshBasicMaterial({
-        color: '#4f9fe6',
+        color,
         transparent: true,
-        opacity: 0.9,
+        opacity,
         depthWrite: false,
       }),
-      DROPS,
+      drops,
     );
+    this.most = drops;
     this.geometry.rotateZ(-0.12);
     this.frustumCulled = false;
     this.visible = false;
@@ -55,17 +59,19 @@ export class Rain extends InstancedMesh<CylinderGeometry, MeshBasicMaterial> {
     halfWidth = 1.15,
     halfDepth = 0.45,
   ) {
-    const count = Math.round(DROPS * Math.max(0, Math.min(1, amount)));
+    const count = Math.round(this.most * Math.max(0, Math.min(1, amount)));
     this.visible = count > 0;
     if (!this.visible) return;
     const height = Math.max(0.1, top - floor);
     for (let index = 0; index < count; index++) {
       const drop = dropAt(index, t, height);
-      this.place.makeTranslation(
-        x + drop.x * halfWidth - drop.k * height * 0.12,
-        top - drop.k * height,
-        z + drop.z * halfDepth,
-      );
+      this.place
+        .makeScale(1, this.long, 1)
+        .setPosition(
+          x + drop.x * halfWidth - drop.k * height * 0.12,
+          top - drop.k * height,
+          z + drop.z * halfDepth,
+        );
       this.setMatrixAt(index, this.place);
     }
     this.count = count;

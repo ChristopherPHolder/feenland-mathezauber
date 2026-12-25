@@ -33,6 +33,63 @@ svg {
   animation-delay: calc(var(--i) * -0.9s);
 }
 
+/* The storm: a duller sky, a river that has risen, and reeds that bend in the gusts. */
+.reed {
+  fill: none;
+  stroke: #6aa24c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.sky,
+.tree,
+.bank,
+.water,
+.ripple {
+  transition:
+    filter 0.8s,
+    translate 1.2s;
+}
+.is-gusty .sky,
+.is-gusty .tree,
+.is-gusty .bank {
+  filter: saturate(0.75) brightness(0.93);
+}
+.is-raining .sky,
+.is-raining .tree,
+.is-raining .bank {
+  filter: saturate(0.55) brightness(0.76);
+}
+.is-raining .water {
+  filter: brightness(0.8);
+  translate: 0 -5px;
+}
+.is-raining .ripple {
+  translate: 0 -5px;
+}
+.is-raining .reed {
+  transform: skewX(-10deg);
+}
+.is-gusty .reed {
+  animation: scene-gust 0.55s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.2s);
+}
+.leaf-hat ellipse {
+  fill: #5fb767;
+  stroke: #2f7a44;
+  stroke-width: 2;
+}
+.leaf-hat path {
+  stroke: #8fd38c;
+  stroke-width: 2;
+}
+.leaf-hat circle {
+  fill: #f6a5c0;
+  stroke: #b85c7d;
+  stroke-width: 1.5;
+}
+
 /* The lodge and its lanterns. */
 .lodge-dome {
   fill: #7a5230;
@@ -279,6 +336,14 @@ svg {
     transform: translateX(10px);
   }
 }
+@keyframes scene-gust {
+  from {
+    transform: skewX(-8deg);
+  }
+  to {
+    transform: skewX(-32deg);
+  }
+}
 @keyframes scene-bridge-in {
   from {
     transform: translateX(var(--shift));
@@ -339,9 +404,15 @@ svg {
   .piece-y,
   .piece .piece-end,
   .benno.is-gnawing .benno-head,
+  .is-gusty .reed,
   .rain {
     animation: none;
   }
+  .sky,
+  .tree,
+  .bank,
+  .water,
+  .ripple,
   .hog,
   .cloud {
     transition: none;
@@ -353,9 +424,14 @@ svg {
 :host-context(.calm-motion) .piece-y,
 :host-context(.calm-motion) .piece .piece-end,
 :host-context(.calm-motion) .benno.is-gnawing .benno-head,
+:host-context(.calm-motion) .is-gusty .reed,
 :host-context(.calm-motion) .rain {
   animation: none;
 }
+:host-context(.calm-motion) .sky,
+:host-context(.calm-motion) .tree,
+:host-context(.calm-motion) .bank,
+:host-context(.calm-motion) .water,
 :host-context(.calm-motion) .hog,
 :host-context(.calm-motion) .cloud {
   transition: none;

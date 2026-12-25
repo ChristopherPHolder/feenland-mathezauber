@@ -46,6 +46,12 @@ const RING_TIME = 0.9;
 const BOLT = { first: 0.35, every: 8.5, lasts: 0.5 } as const;
 const BOWS = ['#ff7a7a', '#ffb347', '#ffe45c', '#86dd77', '#6cc4f2', '#b594ee'] as const;
 
+/** A number between 0 and 1 for every whole number, always the same one. */
+const scatter = (n: number): number => {
+  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
 /** The umbrella somebody holds, in two colours. */
 export function buildUmbrella(kit: Kit, color: string): Group {
   const umbrella = new Group();
@@ -188,9 +194,8 @@ export class PostStorm {
       const lap = Math.floor(time);
       const k = time - lap;
       // Spread without dice: every lap the drop lands somewhere else.
-      const spin = nr * 12.9898 + lap * 4.1414;
-      const x = ((spin * 0.618034) % 1) - 0.5;
-      const z = ((spin * 0.754878) % 1) - 0.5;
+      const x = scatter(nr + lap * 57) - 0.5;
+      const z = scatter(nr * 3 + lap * 91 + 0.5) - 0.5;
       const wide = 0.05 + 0.2 * easeOut(k);
       this.place.set(x * HALF * 2, 0.085, z * HALF * 2);
       this.size.set(wide * (1 - k * k * k), 1, wide * (1 - k * k * k));

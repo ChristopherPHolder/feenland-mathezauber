@@ -66,6 +66,8 @@ const RIPPLES: readonly { readonly x: number; readonly y: number; readonly w: nu
   { x: 0.63, y: 0.36, w: 0.07 },
   { x: 0.9, y: 0.48, w: 0.06 },
 ];
+/** Reeds on the far shore, as shares of the scene's width. */
+const REEDS = [0.05, 0.19, 0.31, 0.44, 0.58, 0.69, 0.8, 0.92] as const;
 /** Rain streaks: shares of the scene's width, and how late each starts in its fall. */
 const RAIN = Array.from({ length: 14 }, (_, index) => ({
   x: (index + 0.5) / 14,
@@ -260,6 +262,7 @@ export class BridgeScene {
         y: shore + ripple.y * (h - shore),
         w: ripple.w * w,
       })),
+      reeds: REEDS.map((at, index) => ({ x: at * w, h: unit * (0.5 + (index % 3) * 0.14) })),
       treeSize: Math.max(18, unit * 0.9),
     };
   });

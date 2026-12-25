@@ -5,6 +5,7 @@
   preserveAspectRatio="none"
   [class.is-golden]="f.golden"
   [class.is-raining]="f.raining"
+  [class.is-gusty]="f.timer !== null && f.timer <= 0.25 && !f.raining"
 >
   <defs>
     <linearGradient [attr.id]="'bridge-sky-' + uid" x1="0" y1="0" x2="0" y2="1">
@@ -47,6 +48,17 @@
     [attr.height]="p.water.height"
     [attr.fill]="'url(#bridge-water-' + uid + ')'"
   />
+  <g class="reeds">
+    @for (reed of p.reeds; track $index) {
+      <g [attr.transform]="'translate(' + reed.x + ' ' + p.shore + ')'">
+        <path
+          class="reed"
+          [style.--i]="$index % 3"
+          [attr.d]="'M0 6V-' + reed.h + 'M-6 6L-9-' + reed.h * 0.7 + 'M6 6L10-' + reed.h * 0.8"
+        />
+      </g>
+    }
+  </g>
   @for (ripple of p.ripples; track $index) {
     <path
       class="ripple"
@@ -309,6 +321,13 @@
             <circle class="benno-eye" cx="11" cy="-54" [attr.r]="f.mood === 'oops' ? 5 : 4" />
             <circle class="benno-glint" cx="-9.6" cy="-55.6" r="1.4" />
             <circle class="benno-glint" cx="12.4" cy="-55.6" r="1.4" />
+          }
+          @if (f.raining) {
+            <g class="leaf-hat">
+              <ellipse cx="0" cy="-70" rx="40" ry="10" />
+              <path d="M-26-70H26M0-78V-62" />
+              <circle cx="14" cy="-79" r="7" />
+            </g>
           }
           <ellipse class="benno-nose" cx="0" cy="-44" rx="6.5" ry="4.5" />
           <path class="benno-teeth" d="M-6.5-35h6v10q0 2-3 2t-3-2zM0.5-35h6v10q0 2-3 2t-3-2z" />
