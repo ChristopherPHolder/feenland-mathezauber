@@ -109,6 +109,7 @@ export function drawing(frame: WeaverFrame, loom: Loom) {
       px({ x: 0, y }, loom.inner + 2 * POST + 0.5, 0.26),
     ),
     ground: at(0, 0.25).y,
+    yarn: yarnOf(frame, loom),
     // The reward card pops up in the middle: she cheers beside it.
     tilda: at(
       frame.solved ? loom.inner / 2 - 0.45 : tildaX(frame, ribbon.spots, stairs.feet),
@@ -117,6 +118,28 @@ export function drawing(frame: WeaverFrame, loom: Loom) {
     tildaScale: loom.scale / 100,
   };
 }
+
+/** The basket of yarn in the wind: upright, or tipped with its balls along the loom. */
+function yarnOf(frame: WeaverFrame, loom: Loom) {
+  if (frame.timer === null && !frame.gone) return null;
+  const spilled = frame.gone && !frame.solved;
+  const wide = loom.inner / 2;
+  const place = project(loom, -wide + 0.6, 0.06);
+  const scale = (loom.scale / 100) * (loom.narrow ? 0.85 : 1);
+  return {
+    spilled,
+    at: `translate(${place.x}px, ${place.y}px)`,
+    scale,
+    balls: YARN.map((tone, index) => {
+      const x = spilled
+        ? (0.22 + index * 0.17) * loom.inner * loom.scale - 0.6 * loom.scale
+        : (index % 3) * 26 * scale - 26 * scale;
+      const y = spilled ? -20 * scale : (index < 3 ? -52 : -74) * scale;
+      return { tone, at: `translate(${x}px, ${y}px)`, long: spilled ? x : 0 };
+    }),
+  };
+}
+const YARN = ['#ef5f86', '#46b7c9', '#ffc23c', '#8f6fe0', '#7cc35c'] as const;
 
 function tildaX(
   frame: WeaverFrame,
@@ -282,6 +305,28 @@ function tildaX(
         rx="10"
       />
     }
+    @if (d.yarn; as yarn) {
+      <g class="yarn" [style.transform]="yarn.at">
+        @for (ball of yarn.balls; track $index) {
+          @if (ball.long) {
+            <path class="strand" [attr.d]="'M0 -2H' + ball.long" [attr.stroke]="ball.tone" />
+          }
+          <g class="ball" [style.transform]="ball.at">
+            <g [attr.transform]="'scale(' + yarn.scale + ')'">
+              <circle r="22" [attr.fill]="ball.tone" />
+              <path class="wound" d="M-18 -8Q0 -20 18 -6M-21 4Q0 -10 21 6M-14 16Q2 2 18 14" />
+            </g>
+          </g>
+        }
+        <g [attr.transform]="'scale(' + yarn.scale + ')'">
+          <g class="basket" [class.tipped]="yarn.spilled">
+            <path class="handle" d="M-46 -52Q0 -132 46 -52" />
+            <path class="wicker" d="M-52 -54H52L40 0H-40Z" />
+            <path class="weave" d="M-48 -38H48M-45 -22H45M-24 -54L-20 0M24 -54L20 0M0 -54V0" />
+          </g>
+        </g>
+      </g>
+    }
     <g class="tilda" [style.transform]="'translate(' + d.tilda.x + 'px,' + d.tilda.y + 'px)'">
       <g [class.happy]="frame().mood === 'happy'" [attr.transform]="'scale(' + d.tildaScale + ')'">
         <path class="tail" d="M20 -30L62 -14L58 2L12 -14Z" />
@@ -301,6 +346,11 @@ function tildaX(
     </g>
   </svg>`,
   styleUrl: './weaver-scene.css',
+  host: {
+    '[class.is-windy]': 'frame().timer !== null || (frame().gone && !frame().solved)',
+    '[class.is-late]': '(frame().timer ?? 1) < 0.25 || (frame().gone && !frame().solved)',
+    '[style.--late]': 'frame().gone && !frame().solved ? 1 : 1 - (frame().timer ?? 1)',
+  },
 })
 export class WeaverScene {
   readonly frame = input.required<WeaverFrame>();
