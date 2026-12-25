@@ -39,7 +39,7 @@ const en = {
   paceCalm: 'Take all the time you like.',
   paceTimed: 'Help while the light is bright, and there is a bonus.',
   bestScore: 'Best: {n} points',
-  albumRow: 'Your X-ray photos',
+  albumRow: 'Your X‑ray photos',
   albumProgress: 'Taken: {n} of {total}',
   albumFree: 'Photo {n}: not taken yet',
   albumMine: 'Photo {n}: {name}',
