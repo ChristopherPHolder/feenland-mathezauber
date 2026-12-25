@@ -107,7 +107,7 @@
     }
     @case ('playing') {
       @if (wall(); as current) {
-        <div class="hud">
+        <div class="hud stage-bar">
           <p class="level-tag" [class.is-fix-up]="fixingUp()">
             @if (fixingUp()) {
               <span aria-hidden="true">🔁</span> {{ i.t('wallFixUpTag') }} ·
@@ -189,10 +189,10 @@
             </button>
           </div>
         </div>
-        <div class="play-area">
+        <div class="play-area stage-area stage-fill">
           <div
             #scene
-            class="scene"
+            class="scene stage-box"
             tabindex="-1"
             role="group"
             [attr.aria-label]="
@@ -203,6 +203,7 @@
           >
             <app-three-stage
               #stage
+              behindPage
               [world]="loadWorld"
               [state]="frame()"
               (wallbricks)="placeBricks($event)"
@@ -250,7 +251,7 @@
               }
             }
           </div>
-          <div class="dock">
+          <div class="dock stage-card">
             <p
               class="status"
               role="status"

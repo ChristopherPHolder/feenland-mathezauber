@@ -95,6 +95,7 @@
 }
 .drum-count {
   margin: 0;
+  white-space: nowrap;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -343,6 +344,27 @@
     height: 11px;
   }
 }
+/* The narrowest phones: all five instruments of the band stay in the row. */
+@media (max-width: 359px) {
+  .hud .verses {
+    gap: 3px;
+  }
+  .verse-pill {
+    width: 25px;
+    height: 25px;
+  }
+  .points {
+    padding: 4px 8px;
+  }
+  .band {
+    gap: 3px;
+    padding: 6px;
+  }
+  .band-dot {
+    width: 8px;
+    height: 8px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .points.bump strong {
     animation: bump 0.5s ease-out;
@@ -364,4 +386,26 @@
 }
 .game:has(app-drum-intro) {
   max-width: var(--start-width);
+}
+/* Over the forest at night the count needs a ground of its own. */
+.game.on-stage .drum-count {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--cream);
+}
+/* Upright, the forest leaves room for the tallest card, so it stays still from step to step. */
+@media (orientation: portrait) and (min-height: 740px) {
+  .play-area {
+    --card-room: 304px;
+  }
+}
+@media (orientation: portrait) and (min-height: 800px) {
+  .play-area {
+    --card-room: 348px;
+  }
+}
+@media (orientation: portrait) and (min-height: 740px) and (min-width: 600px) {
+  .play-area {
+    --card-room: 362px;
+  }
 }

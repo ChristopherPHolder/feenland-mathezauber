@@ -133,7 +133,7 @@
       </div>
     </section>
   } @else {
-    <div class="hud">
+    <div class="hud stage-bar">
       <p class="count" [class.is-finale]="finale()" [class.is-encore]="item().encore">
         <span class="count-text">{{
           finale()
@@ -191,9 +191,9 @@
         <button class="button primary" type="submit">{{ t('close') }}</button>
       </form>
     </dialog>
-    <div class="play-area" [class.is-finale]="finale()">
-      <section class="board" [attr.aria-label]="t('boardLabel')">
-        <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
+    <div class="play-area stage-area stage-fill" [class.is-finale]="finale()">
+      <section class="board stage-box" [attr.aria-label]="t('boardLabel')">
+        <app-three-stage class="scene" behindPage [world]="loadWorld" [state]="frame()">
           <app-star-bridge [frame]="frame()" />
         </app-three-stage>
         @if (timed() && (round().phase !== 'caught' || stardustLeft() > 0)) {
@@ -269,7 +269,7 @@
           </div>
         }
       </section>
-      <div class="controls">
+      <div class="controls stage-card">
         <div class="question">
           <h2 class="ask">
             {{ question().before }}

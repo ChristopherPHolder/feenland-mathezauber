@@ -21,7 +21,8 @@ sit in a box. `behindPage` on `app-three-stage` does that for a game that has a 
 
 1. Put `behindPage` on the stage.
 2. Give the play area the class `stage-area`, the box round the stage `stage-box` and the panel
-   with the controls `stage-card`. `src/styles.css` styles them, but only while the game's root
+   with the controls `stage-card`. A row of points and progress that is not a `ui-play-bar` gets
+   `stage-bar`. `src/styles.css` styles them, but only while the game's root
    (`.game`) wears `on-stage`, which the stage sets. Without WebGL it does not, and the flat scene
    keeps its box. Add `stage-fill` beside `stage-area` when the scene should take all the height an
    upright screen has left over the controls; without it the box keeps its own shape. Set
@@ -41,7 +42,8 @@ itself does not. The Clock Tower, the Calendar House, the Giant's Scales, the Fa
 Mountain Gondola, the Gem Mine, the Fairy Market, the Treasure Castle, the Magic Cauldron, the
 Hundred Garden, the Riddle Express, the Wishing Fair, the Penguin Ferry, the Lantern Lake, the
 Fairy Picnic, the Dragon Post, the Beaver Bridge, the Dragon Meadows, the Pattern Weaver, the
-Suitcase, the Story Theatre and the Glass Workshop work like this. The castle, the duels, the fireworks and the
+Suitcase, the Story Theatre, the Glass Workshop, the Star Catcher, the Mushroom Drums and the Magic
+Walls work like this. The castle, the duels, the fireworks and the
 meadow came before it and lay their worlds out themselves.
 
 ## What makes a world look good

@@ -283,10 +283,12 @@ export type TimeTrackState = 'running' | 'over' | 'won';
     :host([data-state='over']) .burst i {
       background: #c9cfdf;
     }
-    /* The last stretch lights the edge of the whole board. */
+    /* The last stretch lights the edge of the whole board: where the scene goes on past its box
+       (--spread-*, in pixels), the edge of the scene. */
     .edge {
       position: absolute;
-      inset: 0;
+      inset: calc(-1 * var(--spread-top, 0px)) calc(-1 * var(--spread-right, 0px))
+        calc(-1 * var(--spread-bottom, 0px)) calc(-1 * var(--spread-left, 0px));
       border-radius: inherit;
       box-shadow: inset 0 0 0 4px #f2453d;
       opacity: 0;

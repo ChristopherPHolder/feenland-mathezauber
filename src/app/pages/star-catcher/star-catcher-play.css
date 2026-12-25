@@ -134,6 +134,14 @@
   }
 }
 
+/* The smallest phone on its side: still beside the bridge, never under it. */
+@media (orientation: landscape) and (max-width: 639px) {
+  .play-area {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
 /* The bridge slider laid over the board: the track spans the bridge, the handle is Nova */
 .track {
   position: absolute;
