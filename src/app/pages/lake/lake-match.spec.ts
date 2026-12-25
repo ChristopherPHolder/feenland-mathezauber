@@ -68,6 +68,19 @@ describe('a match on the Lantern Lake', () => {
     expect(match.score).toBe(POINTS.lantern + POINTS.spark);
   });
 
+  it('frees a pad that did not fit when the firefly makes a sum that does', () => {
+    // Pad 1 holds a 3: 2 + 2 misses it, 1 + 2 makes it.
+    const slip = setLantern(fly(known(), 2), 1, counts);
+    expect(slip.attempt).toBe('wrong');
+    expect(fly(slip.match, 2).struck).toEqual([1]);
+    const { match, attempt } = setLantern(fly(slip.match, 1), 1, counts);
+    expect(attempt).toBe('right');
+    expect(match.lake.owners[1]).toBe(0);
+    // It was still not the first try, and the next turn starts afresh.
+    expect(match.results).toEqual([false]);
+    expect(match).toMatchObject({ slipped: false, struck: [] });
+  });
+
   it('counts nothing for the other side', () => {
     const { match } = setLantern(fly(known(), 1), 1, { counts: false });
     expect(match).toMatchObject({ results: [], score: 0, placed: 1 });

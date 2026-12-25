@@ -519,12 +519,12 @@ export class LanternLake {
     this.match.set(match);
     if (attempt === 'wrong') {
       this.sounds.play('slip');
-      if (counts && !before.struck.length) this.facts.missed(sumText(before));
+      if (counts && !before.slipped) this.facts.missed(sumText(before));
       this.note.set(this.hintFor(before));
       this.armIdle();
       return;
     }
-    if (counts && !before.struck.length) this.facts.known(sumText(before));
+    if (counts && !before.slipped) this.facts.known(sumText(before));
     this.candle.clear();
     this.busy.set(true);
     this.note.set(null);

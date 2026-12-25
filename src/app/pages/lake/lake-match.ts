@@ -24,8 +24,10 @@ export interface Match {
   readonly wins: readonly [number, number];
   /** The number the firefly whose turn it is has flown to. */
   readonly picked: number | null;
-  /** Pads tried in vain this turn. */
+  /** Pads that do not fit the sum on show. Another number, another sum: then they are free again. */
   readonly struck: readonly number[];
+  /** A pad did not fit this turn, whatever the sum was: the first-try point is gone. */
+  readonly slipped: boolean;
   readonly end: LakeEnd | null;
   /** The wind has just blown the other firefly on. */
   readonly windy: boolean;
@@ -56,6 +58,7 @@ export function startMatch(stage: LakeStage, random: Random = Math.random): Matc
     wins: [0, 0],
     picked: null,
     struck: [],
+    slipped: false,
     end: null,
     last: null,
     placed: 0,
@@ -71,7 +74,8 @@ export function startMatch(stage: LakeStage, random: Random = Math.random): Matc
 export function fly(match: Match, stone: number): Match {
   const { lake, end } = match;
   if (end || !lake.plan.stones[lake.turn].includes(stone)) return match;
-  return { ...match, picked: stone, windy: false };
+  const struck = stone === match.picked ? match.struck : [];
+  return { ...match, picked: stone, struck, windy: false };
 }
 
 /** What the two fireflies' numbers make now, or null before the flight. */
@@ -117,7 +121,13 @@ export function setLantern(
     return { match, attempt: 'none' };
   if (lake.pads[pad] !== target(match))
     return {
-      match: { ...match, struck: [...struck, pad], slips: match.slips + 1, slipPad: pad },
+      match: {
+        ...match,
+        struck: [...struck, pad],
+        slipped: true,
+        slips: match.slips + 1,
+        slipPad: pad,
+      },
       attempt: 'wrong',
     };
   const side = lake.turn;
@@ -125,7 +135,7 @@ export function setLantern(
   const over = endOf(next);
   const wins: [number, number] = [...match.wins];
   if (over && over.winner !== null) wins[over.winner]++;
-  const first = struck.length === 0;
+  const first = !match.slipped;
   const gain =
     POINTS.lantern +
     (first ? POINTS.firstTry : 0) +
@@ -138,6 +148,7 @@ export function setLantern(
       wins,
       picked: null,
       struck: [],
+      slipped: false,
       end: over,
       last: { pad, side },
       placed: match.placed + 1,
@@ -167,6 +178,7 @@ export function nextLake(match: Match, random: Random = Math.random): Match {
     ...settle(freshLake(match.stage, index, random)),
     picked: null,
     struck: [],
+    slipped: false,
     end: null,
     last: null,
     slipPad: null,
