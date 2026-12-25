@@ -21,6 +21,13 @@ export type FireworkPhase =
   | 'fizzle'
   | 'show';
 
+/** What the bars and the deck cover of the scene, in pixels: the camera frames the rest. */
+export interface SkyRoom {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
 /** What the lakeside scene draws: plain state from the game, never decisions. */
 export interface FireworkFrame {
   /** Which firework of the round this is, from 0; the grand finale is the last. */
@@ -44,6 +51,7 @@ export interface FireworkFrame {
   readonly fizzles: number;
   readonly peeks: number;
   readonly shows: number;
+  readonly room?: SkyRoom;
 }
 
 /** Seconds a rocket takes to rise. */

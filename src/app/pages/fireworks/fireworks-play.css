@@ -1,7 +1,28 @@
-/* While a show is on, the sky gets every pixel the controls leave free: on an upright screen the
-   sky sits above the spark pad, on a sideways one beside it. Nothing is sized to one device. */
+/* While a show is on, the harbour fills the whole screen. The rockets and the points float over
+   the sky, and Flick's line and the spark pad lie on a deck in front of the water. The page body
+   is padded by the notch and the home bar of a home-screen iPhone, so that room is left out. */
+:host.showing {
+  min-height: 0;
+  padding: 0;
+  background: #120d38;
+}
 .game.playing {
-  min-height: calc(100dvh - var(--safe-y) - 28px);
+  position: relative;
+  max-width: none;
+  height: calc(100dvh - var(--safe-y));
+  min-height: 340px;
+  gap: 0;
+  overflow: hidden;
+}
+.playing app-game-header {
+  z-index: 4;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  background: #fffdf5eb;
+  box-shadow: 0 3px 14px #0c082066;
+}
+.hud {
+  z-index: 3;
+  margin: 8px calc(var(--deck-side, 0px) + 12px) 0 12px;
 }
 
 /* HUD: thirteen rockets, the points and the Big-show chip, always in one row */
@@ -11,8 +32,12 @@
   gap: clamp(3px, 0.8vw, 8px);
   flex: 1;
   min-width: 0;
+  max-width: 520px;
   margin: 0;
-  padding: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  background: #1d1738cc;
+  box-shadow: inset 0 0 0 2px #ffffff2e;
   list-style: none;
 }
 .rocket-slot {
@@ -21,8 +46,8 @@
   max-width: 26px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #ffffffb3;
-  border: 2px solid #c9bdf0;
+  background: #ffffff33;
+  border: 2px solid #a79fd0;
 }
 .rocket-slot.is-finale {
   max-width: 34px;
@@ -43,17 +68,17 @@
   background: #ffe9a8;
 }
 .rocket-slot.current {
-  border-color: var(--violet);
-  box-shadow: 0 0 0 3px #7950b055;
+  border-color: var(--paper);
+  box-shadow: 0 0 0 3px #ffffff40;
 }
 .rocket-slot.done {
   background: var(--hue);
-  border-color: #3b2f7d;
+  border-color: var(--cream);
 }
 .rocket-slot.first {
   box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 4px var(--gold-deep);
+    0 0 0 2px #1d1738,
+    0 0 0 4px var(--gold);
 }
 /* What to tap next: the whole pad (never one key) or Next rocket gets a gold halo. */
 .pad.is-guided,
@@ -72,20 +97,15 @@
   white-space: nowrap;
 }
 
-/* The sky above (or beside) the controls */
+/* The harbour behind everything */
 .play-area {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-rows: minmax(min(46dvh, 220px), 1fr) auto;
-  gap: 10px;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
 }
 .board {
-  position: relative;
-  min-height: 0;
-  border-radius: var(--radius-panel);
-  background: #141238;
-  box-shadow: var(--shadow-panel);
+  position: absolute;
+  inset: 0;
+  background: #120d38;
   overflow: hidden;
   isolation: isolate;
 }
@@ -93,10 +113,17 @@
   position: absolute;
   inset: 0;
 }
+/* What the bars and the deck leave free of it. */
+.field {
+  position: absolute;
+  inset: var(--top, 0px) var(--deck-side, 0px) var(--deck, 0px) 0;
+  z-index: 2;
+  pointer-events: none;
+}
 .firework-name {
   position: absolute;
-  top: 22px;
-  left: 10px;
+  top: 10px;
+  left: 12px;
   z-index: 2;
   margin: 0;
   padding: 4px 12px;
@@ -106,9 +133,10 @@
   font-size: 15px;
   font-weight: 600;
 }
+/* Over the water, never over the sparks a child is counting. */
 .banner {
   position: absolute;
-  top: 18%;
+  bottom: 14%;
   left: 50%;
   z-index: 3;
   margin: 0;
@@ -130,7 +158,7 @@
 .sentence {
   position: absolute;
   left: 50%;
-  bottom: 28%;
+  bottom: 8px;
   z-index: 2;
   display: flex;
   align-items: baseline;
@@ -152,29 +180,45 @@
   font-size: 0.7em;
 }
 
-/* Controls: Flick's line, the Peek, then the spark pad or "how did you see it?" */
+/* The deck: the water gets dark towards the keys, so they shine. Flick's line and the Peek, then
+   the spark pad or "how did you see it?" */
 .controls {
-  container: controls / inline-size;
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
-  padding: 12px;
-  border-radius: var(--radius-panel);
-  background: var(--cream);
-  box-shadow: var(--shadow-panel);
+  padding: 26px 12px 14px;
+  background: linear-gradient(#120d3800, #120d38cc 30%, #0f0b2ef2);
+}
+.talk,
+.deck {
+  width: 100%;
+  max-width: 940px;
 }
 .talk {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 .status {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
-  min-height: 2.9em;
   margin: 0;
+  padding: 9px 18px;
+  border-radius: 22px 22px 22px 5px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px #0c082066;
   font-size: 18px;
-  line-height: 1.45;
+  font-weight: 600;
+  line-height: 1.35;
+}
+/* Nothing to say yet: no empty bubble. */
+.status.is-quiet {
+  visibility: hidden;
 }
 .peek {
   position: relative;
@@ -189,7 +233,9 @@
   background: var(--violet);
   color: var(--paper);
   font: 600 18px var(--font-sans);
-  box-shadow: 0 4px 0 #4b2c78;
+  box-shadow:
+    inset 0 0 0 2px #ffffff40,
+    0 4px 0 #3b2166;
   cursor: pointer;
   overflow: hidden;
 }
@@ -213,7 +259,6 @@
 /* The pad and "how did you see it?" share one cell: the taller one sets the size. */
 .deck {
   display: grid;
-  flex: 1 1 auto;
 }
 .deck > * {
   grid-area: 1 / 1;
@@ -236,19 +281,33 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
-@container controls (inline-size > 640px) {
+/* A tall screen has room for big keys in fives; a wide one lays each ten in one row. */
+@media (min-width: 640px) {
   .pad.is-wide {
     grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 }
+@media (min-width: 640px) and (orientation: landscape) {
+  .pad {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+/* A paper rocket's tube: a bright rim, a coloured wrap and a foot in its shade. */
 .key {
-  min-height: max(48px, min(7.5dvh, 72px));
+  --wrap: #ffd98a;
+  --rim: #fff3cf;
+  --foot: #b9822c;
+  min-height: clamp(48px, 8.4dvh, 84px);
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-tile);
-  background: #ffe9a8;
-  color: var(--ink);
-  font: 600 clamp(22px, 4.2dvh, 32px) var(--font-sans);
-  box-shadow: 0 4px 0 #c9a24a;
+  border-radius: 16px 16px 12px 12px;
+  background: linear-gradient(var(--rim) 13%, var(--foot) 13% 16%, var(--wrap) 16%);
+  color: #2a2148;
+  font: 600 clamp(24px, 4.4dvh, 36px) var(--font-sans);
+  box-shadow:
+    inset 0 -7px 0 color-mix(in srgb, var(--foot) 45%, var(--wrap)),
+    0 5px 0 var(--foot),
+    0 9px 12px #0c082080;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
   transition:
@@ -256,49 +315,55 @@
     box-shadow 0.1s;
 }
 .key[data-tone='1'] {
-  background: #e3d6ff;
-  box-shadow: 0 4px 0 #9c86d6;
+  --wrap: #cdb6ff;
+  --rim: #efe6ff;
+  --foot: #6d4fc0;
 }
 .key[data-tone='2'] {
-  background: #c9f0d8;
-  box-shadow: 0 4px 0 #6bb98a;
+  --wrap: #a5e6bf;
+  --rim: #e2f9ea;
+  --foot: #3a8f60;
 }
 .key[data-tone='3'] {
-  background: #cfeaff;
-  box-shadow: 0 4px 0 #6fa8d6;
+  --wrap: #a9daff;
+  --rim: #e3f3ff;
+  --foot: #3d7fb8;
 }
 .key:active,
 .key.typed {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #0003;
+  box-shadow:
+    inset 0 -4px 0 color-mix(in srgb, var(--foot) 45%, var(--wrap)),
+    0 2px 0 var(--foot);
 }
 .pad[disabled] .key {
   cursor: default;
-  opacity: 0.6;
+  opacity: 0.55;
 }
-.keys-help {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
-@media (pointer: coarse) {
-  .keys-help {
-    display: none;
-  }
+/* A card on the deck. The floated legend is a grid item like the rest. */
+.ways {
+  display: grid;
+  gap: 10px 14px;
+  align-self: end;
+  padding: 10px 14px 14px;
+  border-radius: var(--radius-surface);
+  background: var(--cream);
+  box-shadow: 0 4px 12px #0c082066;
 }
 .ways legend {
+  float: left;
   padding: 0;
   font-size: 20px;
   font-weight: 600;
 }
 .ways-help {
-  margin: 2px 0 8px;
+  margin: 0;
   color: var(--muted);
   font-size: 15px;
 }
 .way-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: 8px;
 }
 .way {
@@ -318,74 +383,36 @@
   border-style: dashed;
 }
 .next {
-  margin-top: 10px;
+  margin-top: 6px;
   width: 100%;
 }
 .key:focus-visible,
 .peek:focus-visible,
 .way:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline: 4px solid var(--paper);
+  outline-offset: 2px;
+}
+.way:focus-visible {
+  outline-color: var(--focus);
+}
+/* The show at the end needs the sky, not the keys. */
+.is-show .deck,
+.is-show .peek {
+  display: none;
 }
 
-/* Sideways screens: the sky on the left, the controls beside it. */
-@media (min-aspect-ratio: 5 / 4) and (min-width: 600px) {
-  .play-area {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1.35fr) minmax(min(42vw, 300px), 1fr);
-  }
-  .controls {
-    overflow-y: auto;
-  }
-  /* The pad grows into the height beside the sky, up to big comfortable keys. */
-  .pad {
-    grid-auto-rows: minmax(0, 1fr);
-    max-block-size: min(100%, 520px);
-  }
-  .key {
-    min-height: max(44px, min(9dvh, 96px));
-  }
-}
-/* Short sideways phones: tighter chrome so the pad stays above the fold. */
-@media (max-height: 520px) {
-  :host {
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
-  .game {
-    gap: 6px;
-  }
-  .game.playing {
-    min-height: calc(100dvh - var(--safe-y) - 12px);
-  }
-  .controls {
-    gap: 6px;
-    padding: 8px;
-  }
-  .status {
-    min-height: 0;
-    font-size: 15px;
-  }
-  .peek {
-    min-height: 44px;
-    padding: 6px 12px 10px;
-    font-size: 16px;
-  }
-  .key {
-    min-height: 44px;
-    font-size: 22px;
-  }
-  .firework-name {
-    font-size: 13px;
+/* Wide screens: the ways and the next rocket side by side. */
+@media (min-width: 640px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
   .ways-help {
-    display: none;
-  }
-  .way {
-    min-height: 44px;
+    text-align: end;
   }
   .next {
-    margin-top: 6px;
+    width: auto;
+    margin: 0;
   }
 }
 
@@ -425,7 +452,7 @@
 }
 @keyframes twinkle {
   to {
-    box-shadow: 0 0 0 5px #7950b022;
+    box-shadow: 0 0 0 5px #ffffff1a;
   }
 }
 @keyframes banner-in {

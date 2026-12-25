@@ -33,6 +33,7 @@ import {
   FireworkPhase,
   RISE,
   SHOW,
+  SkyRoom,
 } from './firework-frame';
 import {
   adaptLook,
@@ -148,6 +149,7 @@ const IDLE_MS = 6000;
   templateUrl: './fireworks.html',
   styleUrls: ['./fireworks.css', './fireworks-play.css', './fireworks-small.css'],
   host: {
+    '[class.showing]': 'playing()',
     '(document:keydown)': 'onKey($event)',
   },
 })
@@ -187,6 +189,10 @@ export class Fireworks {
     this.level();
     return false;
   });
+  /** A show is on: the harbour fills the screen. */
+  protected readonly playing = computed(() => this.started() && !this.round().done);
+  /** What the bars and the deck cover of the harbour. */
+  protected readonly room = signal<SkyRoom>({ top: 0, right: 0, bottom: 0 });
   protected readonly status = signal<Status | null>(null);
   protected readonly banner = signal<'bigShow' | 'finale' | null>(null);
   protected readonly newBest = signal(false);
@@ -250,6 +256,7 @@ export class Fireworks {
       fizzles: round.fizzles,
       peeks: round.peeks,
       shows: round.shows,
+      room: this.room(),
     };
   });
   protected readonly loadWorld = earlyWorld<FireworkFrame>(() =>
@@ -257,6 +264,8 @@ export class Fireworks {
   );
 
   private readonly outcome = viewChild<ElementRef<HTMLElement>>('outcome');
+  private readonly hud = viewChild('hud', { read: ElementRef<HTMLElement> });
+  private readonly deck = viewChild<ElementRef<HTMLElement>>('deck');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private timer?: ReturnType<typeof setTimeout>;
   private bannerTimer?: ReturnType<typeof setTimeout>;
@@ -273,7 +282,37 @@ export class Fireworks {
     effect(() => {
       if (!this.started()) untracked(() => this.music.play(FIREWORKS_MUSIC, 0));
     });
+    // The camera frames what the bars leave free: above the deck, or beside it on a phone held
+    // sideways.
+    effect((cleanup) => {
+      const hud = this.hud()?.nativeElement;
+      const deck = this.deck()?.nativeElement;
+      if (!hud || !deck || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.measure(hud, deck));
+      observer.observe(hud);
+      observer.observe(deck);
+      observer.observe(this.host.nativeElement);
+      cleanup(() => observer.disconnect());
+    });
     inject(DestroyRef).onDestroy(() => this.stopTimers());
+  }
+
+  private measure(hud: HTMLElement, deck: HTMLElement) {
+    const page = this.host.nativeElement.getBoundingClientRect();
+    const box = deck.getBoundingClientRect();
+    // The deck fades in over the shore: only what lies on it covers the harbour.
+    const first = deck.firstElementChild?.getBoundingClientRect() ?? box;
+    // In steps, so that a line more in the deck does not nudge the camera twice.
+    const step = (size: number) => Math.max(0, Math.ceil(size / 8) * 8);
+    const beside = box.left - page.left > page.width * 0.3;
+    const next = {
+      top: step(hud.getBoundingClientRect().bottom - page.top),
+      right: beside ? step(page.right - box.left) : 0,
+      bottom: beside ? 0 : step(page.bottom - first.top + 4),
+    };
+    const now = this.room();
+    if (next.top !== now.top || next.right !== now.right || next.bottom !== now.bottom)
+      this.room.set(next);
   }
 
   protected t(key: FireworkMessageKey, values: Record<string, string | number> = {}) {
@@ -414,15 +453,17 @@ export class Fireworks {
       blooms: round.blooms + 1,
     });
     this.sounds.play('aah', { streak: firstLook ? streak : 0 });
-    const extras: FireworkMessageKey[] = [];
-    if (firstLook) extras.push('rightFirst');
+    // The sum comes last, so nothing runs on behind its number.
+    const lines: FireworkMessageKey[] = [];
+    if (firstLook) lines.push('rightFirst');
     if (startsBigShow) {
-      extras.push('bigShowBanner');
+      lines.push('bigShowBanner');
       this.showBanner('bigShow');
       this.sounds.play('bigShow', { delay: 0.4 });
       this.music.intensity(2);
     }
-    this.status.set({ key: 'right', values: { sentence: this.sentence() }, extras });
+    const [key, ...extras] = [...lines, 'right' as const];
+    this.status.set({ key, values: { sentence: this.sentence() }, extras });
     if (finale) this.later(() => this.show(), BLOOM * 1000);
     else {
       this.focusWays();

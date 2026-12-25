@@ -232,6 +232,42 @@ describe('the firework show', () => {
     expect(internals(fixture).round().look.seconds).toBe(look);
   });
 
+  it('sends a paper lantern out and lights more windows with every firework', () => {
+    const fixture = setup('fireworks-1');
+    start(fixture);
+    const sky = () => element(fixture).querySelector('.board app-firework-sky')!;
+    const windows = () => sky().querySelectorAll('.windows .lit').length;
+    expect(sky().querySelectorAll('.paper')).toHaveLength(0);
+    const before = windows();
+    for (let i = 1; i <= 3; i++) {
+      tick(fixture, RISE + 0.01);
+      tap(fixture, internals(fixture).pattern().answer);
+      expect(sky().querySelectorAll('.paper')).toHaveLength(i);
+      skip(fixture);
+    }
+    expect(windows()).toBeGreaterThan(before);
+  });
+
+  it('keeps the harbour for the sparks: the deck clears off for the show, banners stay low', () => {
+    const fixture = setup('fireworks-1');
+    start(fixture);
+    expect(element(fixture).classList).toContain('showing');
+    // The bubble only hides while Flick has nothing to say.
+    expect(element(fixture).querySelector('.status')!.classList).not.toContain('is-quiet');
+    for (let i = 0; i <= ROUND_LENGTH; i++) {
+      tick(fixture, RISE + 0.01);
+      if (internals(fixture).frame().phase === 'idle') tick(fixture, 1.9 + RISE);
+      expect(element(fixture).querySelector('.controls')!.classList).not.toContain('is-show');
+      tap(fixture, internals(fixture).pattern().answer);
+      if (i < ROUND_LENGTH) skip(fixture);
+    }
+    tick(fixture, BLOOM + 0.01);
+    expect(internals(fixture).frame().phase).toBe('show');
+    expect(element(fixture).querySelector('.controls')!.classList).toContain('is-show');
+    tick(fixture, SHOW + 0.01);
+    expect(element(fixture).classList).not.toContain('showing');
+  });
+
   it('burns a fuse across the sky while the sparks glow', () => {
     const fixture = setup('fireworks-12');
     start(fixture);

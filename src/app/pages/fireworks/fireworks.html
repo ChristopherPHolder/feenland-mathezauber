@@ -1,4 +1,11 @@
-<section class="game" [class.playing]="started() && !round().done" aria-labelledby="game-title">
+<section
+  class="game"
+  [class.playing]="playing()"
+  [style.--top.px]="room().top"
+  [style.--deck.px]="room().bottom"
+  [style.--deck-side.px]="room().right"
+  aria-labelledby="game-title"
+>
   <app-game-header
     [title]="t('title')"
     [detail]="t('level', { n: position(), total: total }) + ' · ' + i.t(levelKey(level().level))"
@@ -136,9 +143,11 @@
     </section>
   } @else {
     <ui-play-bar
+      #hud
       class="hud"
       [score]="i.format(round().score)"
       [scoreLabel]="t('points')"
+      [boosted]="bigShow()"
       [helpLabel]="t('help')"
       (help)="openHelp()"
     >
@@ -173,33 +182,46 @@
         <app-three-stage class="scene" [world]="loadWorld" [state]="frame()">
           <app-firework-sky [frame]="frame()" />
         </app-three-stage>
-        @if (phase() === 'look') {
-          @for (burst of [round().bursts]; track burst) {
-            <app-firework-fuse [seconds]="round().lookNow" />
+        <div class="field">
+          @if (phase() === 'look') {
+            @for (burst of [round().bursts]; track burst) {
+              <app-firework-fuse [seconds]="round().lookNow" />
+            }
           }
-        }
-        @if (banner(); as kind) {
-          <p class="banner" [class.is-finale]="kind === 'finale'" aria-hidden="true">
-            {{ t(kind === 'finale' ? 'finaleBanner' : 'bigShowBanner') }}
+          @if (banner(); as kind) {
+            <p class="banner" [class.is-finale]="kind === 'finale'" aria-hidden="true">
+              {{ t(kind === 'finale' ? 'finaleBanner' : 'bigShowBanner') }}
+            </p>
+          }
+          @if (phase() === 'bloom') {
+            <p class="sentence" aria-hidden="true">
+              <span>{{ sentence() }}</span>
+              <strong class="gain">+{{ i.format(round().gain) }}</strong>
+            </p>
+          }
+          <p class="firework-name" aria-hidden="true">
+            {{
+              finale()
+                ? t('finale')
+                : t('fireworkCount', { n: round().index + 1, total: roundLength + 1 })
+            }}
           </p>
-        }
-        @if (phase() === 'bloom') {
-          <p class="sentence" aria-hidden="true">
-            <span>{{ sentence() }}</span>
-            <strong class="gain">+{{ i.format(round().gain) }}</strong>
-          </p>
-        }
-        <p class="firework-name" aria-hidden="true">
-          {{
-            finale()
-              ? t('finale')
-              : t('fireworkCount', { n: round().index + 1, total: roundLength })
-          }}
-        </p>
+        </div>
       </section>
-      <section class="controls" [attr.aria-label]="t(makeTen() ? 'padLabelEmpty' : 'padLabel')">
+      <section
+        #deck
+        class="controls"
+        [class.is-show]="phase() === 'show'"
+        [attr.aria-label]="t(makeTen() ? 'padLabelEmpty' : 'padLabel')"
+      >
         <div class="talk">
-          <p class="status" role="status" aria-live="polite" aria-atomic="true">
+          <p
+            class="status"
+            [class.is-quiet]="!statusText()"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             @if (round().hint && phase() !== 'bloom') {
               <strong>{{ t('hintLead') }}</strong>
             }
@@ -269,7 +291,6 @@
             </fieldset>
           }
         </div>
-        <p class="keys-help">{{ t('keysHelp') }}</p>
       </section>
     </div>
     @if (coaching()) {
