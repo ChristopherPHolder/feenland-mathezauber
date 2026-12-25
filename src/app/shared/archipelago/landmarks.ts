@@ -16,6 +16,7 @@ import { TURTLE_LANDS } from './scenes/turtle-lands';
 import { VILLAGE_LANDS } from './scenes/village-lands';
 import { WASH_LANDS } from './scenes/wash-lands';
 import { AWAKE_LANDS } from './scenes/awake-lands';
+import { PLANETS_LANDS } from './scenes/planets-lands';
 import { WATER_LANDS } from './scenes/water-lands';
 import { hashOf } from './island';
 import { seeded } from '../../core/random';
@@ -56,6 +57,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   ...VILLAGE_LANDS,
   ...WASH_LANDS,
   ...AWAKE_LANDS,
+  ...PLANETS_LANDS,
   ...WATER_LANDS,
 };
 

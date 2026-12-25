@@ -427,6 +427,25 @@ import { Component, input } from '@angular/core';
         />
       </svg>
     }
+    @case ('discover') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path
+          d="M24 42 13 60M31 42l11 18M27.5 42v18"
+          stroke="#fbe9d6"
+          stroke-width="4"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <path d="m10 33 33-19 7 12-33 19z" fill="#6f63c9" />
+        <path d="m41 12 6-3.5 10 17-6 3.5z" fill="#fbe9d6" />
+        <path d="m5 38 6-3.5 4 7-6 3.5z" fill="#fbe9d6" />
+        <circle cx="27.5" cy="41" r="4.5" fill="#fbe9d6" />
+        <path
+          d="m16 5 2 4.7 5.1.5-3.9 3.4 1.2 5-4.4-2.7-4.4 2.7 1.2-5L8.9 10.2l5.1-.5z"
+          class="gold"
+        />
+      </svg>
+    }
     @case ('memory') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path
@@ -581,6 +600,17 @@ import { Component, input } from '@angular/core';
         <path d="M31 33h8v9h-8z" fill="#ffd95e" />
         <path d="M18 48h7v7h-7z" fill="#3a3275" />
         <path d="M35 33v9M31 37h8" fill="none" />
+      </svg>
+    }
+    @case ('runaway-planets') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M10 41A25 9 0 0 1 54 23" fill="none" stroke-width="7" />
+        <circle cx="32" cy="32" r="17" fill="#f3c06a" />
+        <path d="M17 24q15 6 30 0M16 38q8 4 14 4" fill="none" />
+        <path d="M54 23c8 4-2 15-20 20S6 48 10 41" fill="none" stroke-width="7" />
+        <path d="M54 23c8 4-2 15-20 20S6 48 10 41" fill="none" stroke="#b9a8ff" stroke-width="3" />
+        <circle cx="53" cy="10" r="5" fill="#7fd0ff" />
+        <path d="m10 7 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd95e" />
       </svg>
     }
     @case ('flying-carpets') {

@@ -73,6 +73,7 @@ const en = {
   skill_routes: 'Left, right and reading a plan',
   skill_logic: 'Following clues to an answer',
   skill_memory: 'Remembering things in order',
+  skill_planets: 'Knowing the planets',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -147,6 +148,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_routes: 'Links, rechts und Pläne lesen',
   skill_logic: 'Mit Hinweisen Rätsel lösen',
   skill_memory: 'Sich eine Reihenfolge merken',
+  skill_planets: 'Die Planeten kennen',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -219,6 +221,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_routes: 'Izquierda, derecha y leer un plano',
   skill_logic: 'Resolver acertijos con pistas',
   skill_memory: 'Recordar cosas en orden',
+  skill_planets: 'Conocer los planetas',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -291,6 +294,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_routes: 'La gauche, la droite et lire un plan',
   skill_logic: 'Résoudre une énigme avec des indices',
   skill_memory: 'Se souvenir des choses dans l’ordre',
+  skill_planets: 'Connaître les planètes',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {

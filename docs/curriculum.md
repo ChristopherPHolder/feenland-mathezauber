@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 521 selectable levels across thirty-seven games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 535 selectable levels across thirty-eight games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -55,6 +55,7 @@ These estimates assume a seven-year-old answering steadily, animations included.
 | Caterpillar Jam      | 3–4 leaves, each solved in 1–13 moves                                           | 3–4 × 10–70 s ≈ 1–4 min (moves counted by `jam-leaf.spec.ts`, seconds are an estimate)                                       |
 | Washing Day          | 2–3 washes, each with 1–9 socks in the basket and up to 8 to rehang             | 2–3 × 15–100 s ≈ 1–4 min (rules checked by `wash-stages.spec.ts`, seconds are an estimate)                                   |
 | Who Is Still Awake?  | 2–3 searches, each 4–7 questions and up to 19 lights to put out                 | 2–3 × 40–80 s ≈ 2–4 min (rules checked by `awake-stages.spec.ts`, seconds are an estimate)                                   |
+| The Runaway Planets  | 2–3 skies, rows of rings or trips, each 2–8 moves                               | 2–3 × 30–80 s ≈ 1.5–4 min (moves counted by `planets-stages.spec.ts`, seconds are an estimate)                               |
 | Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
@@ -660,6 +661,26 @@ A questioning game after games like Guess Who (issue #818), with a story, pictur
 - **The race is fair.** A simulated child that asks one of the better third of the questions beats the sleepy magpie more than three times in four and the clever one about as often as not or better (`awake-game.spec.ts`). Losing the race costs its bonus only.
 
 The optional sunrise only takes its bonus with it.
+
+### The Runaway Planets: 14 levels (`pages/planets/planets-stages.ts`)
+
+| Topic               | Levels, easiest first                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| Around the Sun      | the first four planets · six, with Jupiter and Saturn · all eight, some of them still in place           |
+| All eight planets   | 4 to 6 fly off · all eight, after a look first · all eight without a look                                |
+| Big and small       | three or four of very different size · nearly alike, and the Sun beside Jupiter and Earth · all eight    |
+| Off with the rocket | "the biggest planet", names on the map · without names · "the fifth planet", "between Earth and Jupiter" |
+| The great tour      | two or three stops with little fuel · up to four, some of them riddles, not a drop to spare              |
+
+The first game about the world instead of numbers or shapes (issue #823). What it teaches, and in which order, follows what primary schools do: the ESA teaching unit for ages 4 to 10 goes from the names to the order, then to the sizes, then to what each planet is like, and notes that school books rarely show the true sizes side by side ([ESERO, Unsere Planeten](https://ars.electronica.art/esero/files/2017/04/ESERO_A4_Unsere-Planeten_Lehrerteil_002.pdf)). Sizes get a topic of their own because they stay wrong for years: in a Norwegian study nearly half of the middle-school pupils thought planets were bigger than stars, and lessons hardly changed it ([Physics 11, 93](https://physics.aps.org/articles/v11/93)). That is why the Sun once stands beside Jupiter. A sentence for the order is what German schools use too ([DLR](https://www.dlr.de/de/next/schule-und-ausbildung/scienceathome/das-sonnensystem-fur-zu-hause)); ours are our own, one for each language.
+
+- **Learning by putting back, not by a quiz.** Zip the comet sweeps the planets off their paths and the child puts them back. A wrong place answers with what is true there ("Phew, too hot!", or too wide for the ring) and the planet hops back into the box.
+- **Only facts that last.** `planets-sky.ts` asks nothing that may change while a child grows up: never how many moons a planet has, and nothing about dwarf planets. Sizes and distances are those of the [NASA fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html).
+- **True where it says so.** In the size rows planets are drawn to scale, against each other and against the Sun. In the sky with the paths the planets are not to scale, or most of them would be too small to see and to tap.
+- **The tour is a route puzzle.** One path costs one drop of fuel. From level 13 the list is in an order for which the fuel does not last, so the child has to sort the stops first. `shortestTrip` makes sure that it always works out. A rocket that is stuck is filled up by a tanker, and only that trip loses its star.
+- **The star map may be read.** It shows the sentence for the order, how many Earths wide a planet is, or the names. Looking costs only a small bonus.
+
+The optional comet comes back when time is up and sweeps the planet that was placed last away again. Every level ends with a card for the child's space album.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

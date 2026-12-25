@@ -1,0 +1,172 @@
+/* The film: the game's own flat scene laid out for 400 × 300 and scaled
+   to the box it gets. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+  /* A size container takes no width from its content: in the help dialog it has to stretch. */
+  justify-self: stretch;
+}
+.film {
+  position: relative;
+  width: 100%;
+  /* On a short screen the film leaves room for the dialog's title and button. */
+  max-width: min(540px, (100dvh - 224px) * 1.33);
+  aspect-ratio: 400 / 300;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #1d1945;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 300px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+}
+app-planets-scene {
+  width: 400px;
+  height: 222px;
+}
+.desk {
+  position: absolute;
+  inset: 222px 0 0;
+  background: #e3defa;
+  box-shadow: inset 0 3px 0 #8d82d6;
+}
+.one {
+  position: absolute;
+  top: 9px;
+  width: 62px;
+  box-sizing: border-box;
+  padding: 1px;
+  border-radius: 14px;
+  translate: -50% 0;
+}
+.one.held {
+  background: #fff;
+  box-shadow: 0 0 0 3px #1a5fb4;
+}
+.go {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px 0 12px;
+  border-radius: 16px;
+  background: var(--gold);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 52px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.go app-zip {
+  width: 50px;
+}
+.wish {
+  position: absolute;
+  top: 9px;
+  width: 60px;
+  height: 60px;
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #8d82d6;
+  translate: -50% 0;
+}
+.wish.done {
+  background: #dff3e2;
+  box-shadow: inset 0 0 0 3px #2f8a4a;
+}
+.tick {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: #1f7a3d;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fuel {
+  position: absolute;
+  top: 22px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 12px 0 6px;
+  border-radius: 17px;
+  background: #211c4e;
+}
+.fuel svg {
+  width: 24px;
+  height: 24px;
+  fill: #ffb52e;
+}
+.fuel i {
+  width: 15px;
+  height: 16px;
+  border-radius: 4px;
+  background: #544c93;
+}
+.fuel i.full {
+  background: #ffb52e;
+}
+.finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 37px;
+  fill: #ffe3c2;
+  stroke: #6b4420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 540px;
+}
+.caption {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@container (max-width: 340px) {
+  .caption {
+    font-size: 15px;
+  }
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+/* A phone on its side: the words need the room of the numbers. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    transition: translate 0.45s ease-in-out;
+  }
+}
+:host-context(.calm-motion) .finger {
+  transition: none;
+}
