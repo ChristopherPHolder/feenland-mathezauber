@@ -302,6 +302,31 @@ describe('the Penguin Ferry', () => {
     expect(ferry.text('.sign')).toBe('17');
   });
 
+  it('leaves Enter to the button that has the focus while a number is typed', () => {
+    const ferry = setup('ferry-11');
+    ferry.begin();
+    ferry.deal({ kind: 'crowd', n: 17, seats: 5, trips: 3, rest: 2 });
+    /** Whether the button keeps its own Enter. */
+    const enterOn = (selector: string) =>
+      ferry.page
+        .querySelector(selector)!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+    document.body.append(ferry.page);
+    ['1', '6'].forEach(ferry.press);
+    expect(enterOn('.hud button:last-of-type')).toBe(true);
+    ferry.press('Tab');
+    expect(enterOn('app-ferry-desk button')).toBe(true);
+    expect(ferry.text('.typed')).toBe('16');
+    expect(ferry.game.round().slips).toBe(0);
+    // Straight after a digit, Enter on the pad sends the number.
+    ferry.press('Backspace');
+    ferry.press('7');
+    expect(enterOn('app-ferry-desk button')).toBe(false);
+    expect(ferry.game.round().solved).toBe(true);
+  });
+
   it('keeps the bonus shell before the tide is out, and never takes a star for it', async () => {
     const ferry = setup('ferry-2', 'normal');
     ferry.begin();

@@ -625,6 +625,8 @@ export class PenguinFerry {
     requestAnimationFrame(() => this.outcome()?.nativeElement.focus({ preventScroll: true }));
   }
 
+  /** The last key was part of a number, so the next Enter belongs to it. */
+  private typedByKey = false;
   /** Keys: a number is that answer or that ferry, Backspace fetches one back, Enter goes on. */
   protected onKey(event: KeyboardEvent) {
     if (
@@ -642,13 +644,17 @@ export class PenguinFerry {
     const { key } = event;
     if (key === 'Enter') {
       const typing = this.ask() === 'count' && !this.locked();
-      if (!typing && target?.closest('button, a')) return;
+      // On a button Enter presses that button. Only right after typing on the keyboard does it
+      // send the number, as the focus still rests on the pad then.
+      const sends = typing && this.typedByKey && target?.closest('app-ferry-desk');
+      if (!sends && target?.closest('button, a')) return;
       if (!typing && !this.round().solved) return;
       event.preventDefault();
       if (typing) this.desk()?.submit();
       else this.next();
       return;
     }
+    this.typedByKey = key === 'Backspace' || /^\d$/.test(key);
     if (this.locked()) return;
     if (key === 'Backspace') {
       event.preventDefault();
