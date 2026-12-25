@@ -146,7 +146,7 @@ const IDLE_MS = 6000;
   ],
   providers: [GameMusic, FireworkSounds],
   templateUrl: './fireworks.html',
-  styleUrls: ['./fireworks.css', './fireworks-play.css'],
+  styleUrls: ['./fireworks.css', './fireworks-play.css', './fireworks-small.css'],
   host: {
     '(document:keydown)': 'onKey($event)',
   },

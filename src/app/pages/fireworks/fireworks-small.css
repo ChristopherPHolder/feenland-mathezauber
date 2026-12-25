@@ -1,0 +1,27 @@
+/* The smallest upright phones: the sky gives up a strip, so all twenty keys are on the screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .play-area {
+    grid-template-rows: minmax(170px, 1fr) auto;
+    gap: 8px;
+  }
+  .controls {
+    gap: 8px;
+    padding: 10px;
+  }
+  .pad {
+    gap: 7px;
+  }
+}
+/* Sideways: Flick's hint takes less height, so the last row of keys stays in view. */
+@media (orientation: landscape) and (max-height: 400px) {
+  .controls {
+    gap: 4px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .pad {
+    gap: 6px;
+  }
+}

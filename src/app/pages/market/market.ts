@@ -197,7 +197,13 @@ function countSame(items: readonly Item[]): (Item & { readonly count: number })[
   ],
   providers: [GameMusic, MarketSounds, MarketVoice],
   templateUrl: './market.html',
-  styleUrls: ['./market.css', './market-intro.css', './market-play.css', './market-voice.css'],
+  styleUrls: [
+    './market.css',
+    './market-intro.css',
+    './market-play.css',
+    './market-small.css',
+    './market-voice.css',
+  ],
   host: {
     '(document:visibilitychange)': 'visibilityChanged()',
     '(document:keydown)': 'onKey($event)',

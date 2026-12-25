@@ -154,6 +154,7 @@ const HURRY_SECONDS = 3;
     './treasure-lock-keys.css',
     './treasure-lock-play.css',
     './treasure-lock-plan.css',
+    './treasure-lock-small.css',
   ],
   host: {
     '(document:keydown)': 'onKey($event)',
