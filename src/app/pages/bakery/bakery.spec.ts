@@ -404,10 +404,13 @@ describe('the fairy bakery', () => {
     const fixture = setup('bakery-1');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(BakerySounds), 'play');
     start(fixture);
-    expect(el(fixture).querySelector('.oven-chip')).not.toBeNull();
+    const track = () => el(fixture).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('running');
     step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.crispy);
+    expect(track()!.dataset['state']).toBe('over');
+    expect(el(fixture).querySelector('app-bakery-tray.is-burnt')).not.toBeNull();
     // The band hurries for the last seconds, the timer ticks, rings, and the band calms down.
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
@@ -420,6 +423,25 @@ describe('the fairy bakery', () => {
     expect(el(fixture).querySelector('app-bakery-reward')!.textContent).not.toContain(
       en.perfectBonus,
     );
+    // The smoke is gone, and no bonus flies off for a late tray.
+    expect(track()).toBeNull();
+    expect(el(fixture).querySelector('app-bakery-tray.is-burnt')).toBeNull();
+  });
+
+  it('sends the bonus off for a tray in time, and shows no track without the timer', () => {
+    localStorage.setItem('feenland.bakery-pace.v1', 'fast');
+    const fixture = setup('bakery-1');
+    start(fixture);
+    const [, a, b] = /(\d+) × (\d+)/.exec(
+      el(fixture).querySelector('.question strong')!.textContent!,
+    )!;
+    typeTotal(fixture, Number(a) * Number(b));
+    const track = () => el(fixture).querySelector<HTMLElement>('ui-time-track');
+    expect(track()!.dataset['state']).toBe('won');
+    track()!.querySelector<HTMLButtonElement>('.off')!.click();
+    fixture.detectChanges();
+    expect(track()).toBeNull();
+    expect(el(fixture).querySelector('.board.timed')).toBeNull();
   });
 
   it('shows the film on the level card with other numbers than the order', () => {

@@ -141,8 +141,19 @@ export interface TrayFit extends Rect {
   readonly scale: number;
 }
 
-export function fitTray(width: number, height: number, geometry: TrayGeometry): TrayFit {
-  const region = trayRegion(width, height);
+/** The strip across the top of the board that the time track takes, in pixels. */
+export const trackRoom = (width: number, height: number, timed: boolean) =>
+  !timed ? 0 : width < 480 || height < 330 ? 38 : 48;
+
+/** `inset` keeps a strip free at the top, for the time track: see `trackRoom`. */
+export function fitTray(
+  width: number,
+  boardHeight: number,
+  geometry: TrayGeometry,
+  inset = 0,
+): TrayFit {
+  const region = trayRegion(width, boardHeight);
+  const height = boardHeight - inset;
   const room = {
     x: width * region.left,
     y: height * region.top,
@@ -159,7 +170,7 @@ export function fitTray(width: number, height: number, geometry: TrayGeometry): 
   const trayHeight = geometry.height * scale;
   return {
     x: room.x + (room.width - trayWidth) / 2,
-    y: room.y + (room.height - trayHeight) / 2,
+    y: inset + room.y + (room.height - trayHeight) / 2,
     width: trayWidth,
     height: trayHeight,
     scale,

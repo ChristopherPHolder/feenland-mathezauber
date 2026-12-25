@@ -42,7 +42,9 @@ export interface BakeryFrame {
   readonly browning: number;
   /** The timer ran out: the cookies came out a bit crispy. */
   readonly crispy: boolean;
-  /** Share of the oven timer left, or null with no timer. */
+  /** They bake against the oven timer, all round long: the time track lies across the top. */
+  readonly timed: boolean;
+  /** Share of the oven timer left (0 the tray is burnt), or null while no timer runs. */
   readonly timer: number | null;
   readonly golden: boolean;
   readonly cake: boolean;
