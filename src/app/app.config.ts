@@ -22,6 +22,7 @@ import { MoveNotice } from './core/site/move-notice';
 import { Offline } from './core/offline/offline';
 import { Players } from './core/players/players';
 import { WORLD_CATALOG } from './core/catalog';
+import { GAME_COLLECTIONS } from './core/collections';
 import { provideLevelBests, worlds } from './game-catalog';
 import { PagePreload } from './core/page-preload';
 import { pageTransition } from './core/page-transition';
@@ -32,6 +33,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     { provide: WORLD_CATALOG, useValue: worlds },
     provideLevelBests(),
+    // Downloads with the treasures page, not with the start.
+    {
+      provide: GAME_COLLECTIONS,
+      useValue: () => import('./game-collections').then((m) => m.gameCollections),
+    },
     // A tab left open across a deploy loads the next page afresh instead of showing nothing.
     { provide: ErrorHandler, useClass: StaleBuildErrorHandler },
     // Anonymous, banner-free usage statistics (docs/analytics.md).

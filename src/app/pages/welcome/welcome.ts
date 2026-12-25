@@ -19,6 +19,7 @@ import { NumberWallStore } from '../number-wall/number-wall-store';
 import { DragonPortraits } from '../../shared/dragon-portraits';
 import { STAGES } from '../../core/dragons/dragons';
 import { togetherText } from '../../core/together';
+import { treasureCardText } from '../../core/treasure-card';
 import { TogetherPicture } from '../../shared/together-picture';
 import { EggIcon } from '../../shared/egg-icon';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -176,6 +177,16 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
         </span>
         <span class="hatchery-go">{{ f('open') }}<ui-icon kind="arrow" /></span>
       </a>
+      <a class="hatchery-card treasure-card" routerLink="/treasures">
+        <span class="treasure-art" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="hatchery-copy">
+          <strong>{{ treasureText(i.locale(), 'title') }}</strong>
+          <span>{{ treasureText(i.locale(), 'help') }}</span>
+        </span>
+        <span class="hatchery-go"
+          >{{ treasureText(i.locale(), 'open') }}<ui-icon kind="arrow"
+        /></span>
+      </a>
       <a class="hatchery-card together-card" routerLink="/together">
         <app-together-picture class="together-art" />
         <span class="hatchery-copy">
@@ -251,6 +262,7 @@ export class Welcome {
   protected readonly i = inject(LocaleService);
   protected readonly p = inject(ProgressService);
   protected readonly togetherText = togetherText;
+  protected readonly treasureText = treasureCardText;
   protected readonly hatchery = inject(HatcheryStore);
   protected readonly adventure = inject(AdventureStore);
   protected readonly todayHelp = computed(() => {

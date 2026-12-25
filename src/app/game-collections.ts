@@ -1,0 +1,136 @@
+import { inject } from '@angular/core';
+import { levelStars, WORLD_CATALOG } from './core/catalog';
+import type { GameCollection } from './core/collections';
+import { ProgressService } from './core/progress';
+import { BakeryScores } from './pages/bakery/bakery-scores';
+import { TOTAL_STAGES as BRIDGE_FRIENDS } from './pages/bridge/bridge-levels';
+import { BridgeScores } from './pages/bridge/bridge-scores';
+import { ALL_THINGS, CalendarScores } from './pages/calendar/calendar-scores';
+import { ClockScores, TOTAL_FRIENDS } from './pages/clock/clock-scores';
+import { earnedHats, hats } from './pages/crocodile/crocodile-score';
+import { EXTRA_IDS, extrasJoined, finishedLevels } from './pages/drums/drum-band';
+import { ExpressScores, LINE_PIECES } from './pages/express/express-scores';
+import { FairScores } from './pages/fair/fair-scores';
+import { FAIR_PARTS } from './pages/fair/fair-things';
+import { FireworkScores } from './pages/fireworks/firework-scores';
+import { BOOK_SHAPES } from './pages/fireworks/firework-shapes';
+import { GardenScores } from './pages/garden/garden-scores';
+import { TOTAL_STAGES as SHOWPIECES } from './pages/glass/glass-levels';
+import { GlassScores } from './pages/glass/glass-scores';
+import { TOTAL_STAGES as HOUSES } from './pages/gondola/gondola-levels';
+import { GondolaScores } from './pages/gondola/gondola-scores';
+import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
+import { GOOD_IDS } from './pages/market/market-levels';
+import { MarketScores } from './pages/market/market-scores';
+import { STICKERS } from './pages/meadow/meadow-levels';
+import { MeadowScores } from './pages/meadow/meadow-scores';
+import { TREASURES } from './pages/mine/mine-math';
+import { MineScores } from './pages/mine/mine-scores';
+import { levels as WALLS } from './pages/number-wall/number-wall';
+import { NumberWallStore } from './pages/number-wall/number-wall-store';
+import { TOTAL_STAGES as MEADOWS } from './pages/pasture/pasture-levels';
+import { PastureScores } from './pages/pasture/pasture-scores';
+import { FRIENDS } from './pages/picnic/picnic-friends';
+import { PicnicScores } from './pages/picnic/picnic-scores';
+import { ALL_STAMPS, PostScores } from './pages/post/post-scores';
+import { TOTAL_STAGES as DISHES } from './pages/scales/scales-levels';
+import { ScalesScores } from './pages/scales/scales-scores';
+import { StarScores } from './pages/star-catcher/star-scores';
+import { ALL_CONSTELLATIONS } from './pages/star-catcher/star-stages';
+import { TOTAL_STAGES as TRIPS } from './pages/suitcase/suitcase-levels';
+import { SuitcaseScores } from './pages/suitcase/suitcase-scores';
+import { TOTAL_STAGES as PLAYS } from './pages/theatre/theatre-levels';
+import { TheatreScores } from './pages/theatre/theatre-scores';
+import { outfits } from './pages/unicorn-race/outfits';
+import { RaceStore } from './pages/unicorn-race/race-store';
+import { TOTAL_STAGES as BLANKETS } from './pages/weaver/weaver-levels';
+import { WeaverScores } from './pages/weaver/weaver-scores';
+
+type Shelf = Omit<GameCollection, 'game'>;
+
+/**
+ * What each game collects, from the score stores the games keep themselves. Nothing here is
+ * saved. A game without a collection of its own shows its stars. Call it in an injection context.
+ */
+export function gameCollections(): readonly GameCollection[] {
+  const progress = inject(ProgressService).progress;
+  const bakery = inject(BakeryScores);
+  const bridge = inject(BridgeScores);
+  const calendar = inject(CalendarScores);
+  const clock = inject(ClockScores);
+  const express = inject(ExpressScores);
+  const fair = inject(FairScores);
+  const fireworks = inject(FireworkScores);
+  const garden = inject(GardenScores);
+  const glass = inject(GlassScores);
+  const gondola = inject(GondolaScores);
+  const lake = inject(LakeScores);
+  const market = inject(MarketScores);
+  const meadow = inject(MeadowScores);
+  const mine = inject(MineScores);
+  const pasture = inject(PastureScores);
+  const picnic = inject(PicnicScores);
+  const post = inject(PostScores);
+  const race = inject(RaceStore);
+  const scales = inject(ScalesScores);
+  const stars = inject(StarScores);
+  const suitcase = inject(SuitcaseScores);
+  const theatre = inject(TheatreScores);
+  const walls = inject(NumberWallStore);
+  const weaver = inject(WeaverScores);
+
+  const shelves: Readonly<Record<string, Shelf>> = {
+    'compare-crocodile': { have: () => earnedHats(progress()).length, total: hats.length },
+    'mushroom-drums': {
+      have: () => extrasJoined(finishedLevels(progress().completed)),
+      total: EXTRA_IDS.length,
+    },
+    fireworks: { have: () => fireworks.book().length, total: BOOK_SHAPES.length },
+    meadow: { have: () => meadow.stickers().length, total: STICKERS.length },
+    'number-walls': { have: () => walls.starredLevels(), total: WALLS.length },
+    'unicorn-race': {
+      have: () => outfits.filter((outfit) => race.earned(outfit)).length,
+      total: outfits.length,
+    },
+    bakery: { have: bakery.baked, total: 100 },
+    'star-catcher': { have: () => stars.constellations().length, total: ALL_CONSTELLATIONS.length },
+    gondola: { have: gondola.village, total: HOUSES },
+    picnic: { have: () => picnic.joined().length, total: FRIENDS.length },
+    scales: { have: scales.dishes, total: DISHES },
+    'beaver-bridge': { have: bridge.lanterns, total: BRIDGE_FRIENDS },
+    'story-theatre': { have: theatre.posters, total: PLAYS },
+    market: { have: () => market.shelf().length, total: GOOD_IDS.length },
+    'clock-tower': { have: () => clock.friends().length, total: TOTAL_FRIENDS },
+    'calendar-house': { have: calendar.things, total: ALL_THINGS },
+    'gem-mine': {
+      have: () => TREASURES.filter((kind) => mine.room()[kind]).length,
+      total: TREASURES.length,
+    },
+    'hundred-garden': { have: garden.fireflies, total: null },
+    'wishing-fair': { have: () => fair.lit().length, total: FAIR_PARTS.length },
+    'dragon-meadows': { have: pasture.built, total: MEADOWS },
+    'glass-workshop': { have: () => glass.gallery().length, total: SHOWPIECES },
+    'pattern-weaver': { have: weaver.woven, total: BLANKETS },
+    'dragon-post': { have: post.stamps, total: ALL_STAMPS },
+    'riddle-express': { have: express.line, total: LINE_PIECES },
+    'lantern-lake': { have: lake.lit, total: ALL_LIGHTS },
+    'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },
+  };
+
+  return inject(WORLD_CATALOG)
+    .filter(({ id }) => id !== 'school')
+    .flatMap(({ chapters }) => chapters)
+    .map((chapter) => ({
+      game: chapter.id,
+      ...(chapter.id === 'dragon-duel'
+        ? {
+            // The sprite book: a page for every sprite beaten.
+            have: () => chapter.levels.filter((level) => levelStars(level, progress()) > 0).length,
+            total: chapter.levels.length,
+          }
+        : (shelves[chapter.id] ?? {
+            have: () => chapter.levels.reduce((n, level) => n + levelStars(level, progress()), 0),
+            total: chapter.levels.length * 3,
+          })),
+    }));
+}

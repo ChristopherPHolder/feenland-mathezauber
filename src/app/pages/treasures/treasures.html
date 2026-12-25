@@ -1,0 +1,48 @@
+@if (shelves(); as shelves) {
+  <header>
+    <h1>{{ t('title') }}</h1>
+    <p>{{ intro() }}</p>
+  </header>
+  @if (nearly().length) {
+    <section class="nearly" aria-labelledby="nearly-title">
+      <h2 id="nearly-title">{{ t('nearly') }}</h2>
+      <ul>
+        @for (shelf of nearly(); track shelf.game) {
+          <li>
+            <a [routerLink]="shelf.route" [attr.aria-label]="shelf.label">
+              <app-medallion
+                [game]="shelf.game"
+                [fallback]="shelf.fallback"
+                [share]="shelf.share"
+              />
+              <span class="copy">
+                <strong>{{ missing(shelf) }}</strong>
+                <span>{{ shelf.name }}</span>
+              </span>
+              <ui-icon kind="arrow" />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  <section class="cabinet" [attr.aria-label]="t('all')">
+    <ul>
+      @for (shelf of shelves; track shelf.game) {
+        <li>
+          <a
+            [routerLink]="shelf.route"
+            [attr.aria-label]="shelf.label"
+            [class.is-new]="shelf.have === 0"
+          >
+            <span class="name">{{ shelf.name }}</span>
+            <app-medallion [game]="shelf.game" [fallback]="shelf.fallback" [share]="shelf.share" />
+            <span class="count" [class.is-full]="shelf.share === 1">{{ shelf.count }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+} @else {
+  <app-route-loader />
+}

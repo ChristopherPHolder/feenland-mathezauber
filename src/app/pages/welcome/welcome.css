@@ -414,6 +414,40 @@ dd {
   width: 84px;
   height: 64px;
 }
+/* Three medallions, their rings a little fuller each. */
+.treasure-card {
+  margin-top: 16px;
+  background: linear-gradient(100deg, #ffe9b0, #ffd9a1 60%, #f6c48c);
+}
+.treasure-card .hatchery-copy span {
+  color: var(--ink);
+}
+.treasure-art {
+  position: relative;
+  width: 84px;
+  height: 64px;
+}
+.treasure-art i {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background:
+    radial-gradient(#fff8e6 54%, #0000 56%), conic-gradient(#e59a00 var(--share, 35%), #d9c3a0 0);
+  box-shadow: 0 2px 4px #5f371e66;
+}
+.treasure-art i:nth-child(2) {
+  --share: 65%;
+  top: 22px;
+  left: 22px;
+}
+.treasure-art i:nth-child(3) {
+  --share: 100%;
+  top: 6px;
+  left: 44px;
+}
 .together-card {
   margin-top: 16px;
   background: linear-gradient(100deg, #d9f3c9, #c9ecdf 55%, #cfe8fb);
