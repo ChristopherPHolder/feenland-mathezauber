@@ -60,6 +60,7 @@ p {
 }
 .way {
   position: relative;
+  flex: none;
   block-size: 34px;
   overflow: hidden;
   border-radius: 999px;
@@ -174,6 +175,28 @@ p {
   }
   h3 {
     font-size: 14px;
+  }
+}
+/* The smallest screens: the lands matter more than the hint, which the first ship has shown. */
+@media (max-height: 520px), (max-height: 700px) and (max-width: 520px) {
+  .foot.is-extra,
+  h3 {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .goal {
+    font-size: 58px;
+  }
+  .shapes {
+    margin-block-start: 0;
+    font-size: 26px;
+  }
+  .next {
+    padding-block: 4px;
+  }
+  .sail {
+    min-block-size: 50px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

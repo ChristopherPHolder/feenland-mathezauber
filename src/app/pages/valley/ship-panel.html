@@ -26,7 +26,7 @@
       <span class="bar"></span>
       <span class="count">⛵ {{ n(voyage.pieces()) }}/{{ n(voyage.needed()) }}</span>
     </div>
-    <div class="foot">
+    <div class="foot" [class.is-extra]="lands().length > 1">
       <p class="help"><span aria-hidden="true">⭐</span> {{ t('help') }}</p>
       <a class="button secondary" routerLink="/games">{{ t('play') }}<ui-icon kind="arrow" /></a>
     </div>
