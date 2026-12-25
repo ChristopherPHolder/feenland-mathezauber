@@ -6,12 +6,13 @@ Children play in cars, trains and holiday houses. Every game a device has opened
 
 **With internet, the network always wins.** A launch opens the newest deploy, exactly as before. The stored copy answers only when the network fails, has a server error or stays silent for 4 seconds. Offline play can therefore never keep a family on an old version.
 
-| Request                  | Answer                                                         |
-| ------------------------ | -------------------------------------------------------------- |
-| A page                   | Network first, else the stored page                            |
-| `/assets/*`, `/sounds/*` | The stored copy first: these names change with their content   |
-| Pictures, fonts, models  | Network first, else the stored copy: their names stay the same |
-| `/api/*`                 | Never touched. Accounts and statistics know nothing about this |
+| Request                    | Answer                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| A page                     | Network first, else the stored page                                           |
+| `/assets/*`, `/sounds/*`   | The stored copy first: these names change with their content                  |
+| Pictures, fonts, models    | Network first, else the stored copy: their names stay the same                |
+| The [guides](../guides.md) | Never stored. Without internet the browser says so, the app does not stand in |
+| `/api/*`                   | Never touched. Accounts and statistics know nothing about this                |
 
 ## The parts
 

@@ -4,3 +4,5 @@ Disallow: /account/
 Disallow: /admin/
 Disallow: /api/
 Disallow: /move
+
+Sitemap: https://scoluna.com/sitemap.xml

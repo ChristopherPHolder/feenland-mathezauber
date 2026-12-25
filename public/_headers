@@ -12,3 +12,5 @@
   Cache-Control: no-cache
 /sounds/*
   Cache-Control: public, max-age=31536000, immutable
+/guides/*
+  Cache-Control: public, max-age=86400

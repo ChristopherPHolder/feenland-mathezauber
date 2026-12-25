@@ -6,6 +6,13 @@ import { heroTable } from './players/hero-words';
 import { isMissingChunk, reloadFresh } from './stale-build';
 
 const KEY = 'feenland.locale';
+/** What the browser tab and a search result say; index.html starts with the English one. */
+const TITLES: Readonly<Record<Locale, string>> = {
+  en: 'Scoluna: free maths games for children',
+  de: 'Scoluna: kostenlose Mathespiele für Kinder',
+  es: 'Scoluna: juegos de matemáticas gratis para niños',
+  fr: 'Scoluna : jeux de maths gratuits pour enfants',
+};
 
 export function detectLocale(languages: readonly string[]): Locale {
   return (
@@ -14,7 +21,10 @@ export function detectLocale(languages: readonly string[]): Locale {
       .find((language): language is Locale => locales.some((locale) => locale === language)) ?? 'en'
   );
 }
-/** The language this device opens in: the one picked before, else the browser's. */
+/**
+ * The language this device opens in: the one picked before, else the one of the guide that led
+ * here (`?lang=de`, docs/guides.md), else the browser's.
+ */
 export function startLocale(view: Window | null | undefined): Locale {
   try {
     const saved = view?.localStorage.getItem(KEY);
@@ -23,7 +33,8 @@ export function startLocale(view: Window | null | undefined): Locale {
   } catch {
     /* Fall back to browser language. */
   }
-  return detectLocale(view?.navigator.languages ?? []);
+  const asked = new URLSearchParams(view?.location.search).get('lang');
+  return detectLocale([...(asked ? [asked] : []), ...(view?.navigator.languages ?? [])]);
 }
 @Service()
 export class LocaleService {
@@ -90,6 +101,6 @@ export class LocaleService {
   }
   private apply() {
     this.document.documentElement.lang = this.locale();
-    this.document.title = 'Scoluna';
+    this.document.title = TITLES[this.locale()];
   }
 }

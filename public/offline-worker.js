@@ -24,7 +24,9 @@ const PAGE = '/';
 const LIST = '/offline.json';
 /** Stored (never fetched) when a grown-up asked to take every game along. */
 const TAKE_ALL = '/offline-take-all';
-const UNTOUCHED = ['/api/', LIST, '/offline-worker.js', '/ngsw-worker.js'];
+const UNTOUCHED = ['/api/', LIST, '/offline-worker.js', '/ngsw-worker.js', '/guides/'];
+/** The guides for parents (docs/guides.md) are no part of the app: its page must not stand in. */
+const GUIDE = /^\/(?:de|en|fr|es)(?:\/|$)/;
 /** How long the network may stay silent before the stored copy steps in. */
 const PATIENCE_MS = 4000;
 /** After one silence, the next files wait only this long, for a while. */
@@ -45,7 +47,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (UNTOUCHED.some((path) => url.pathname.startsWith(path)) || request.headers.has('range'))
     return;
-  if (request.mode === 'navigate') event.respondWith(page(event));
+  if (request.mode === 'navigate' && GUIDE.test(url.pathname)) event.respondWith(online(event));
+  else if (request.mode === 'navigate') event.respondWith(page(event));
   else if (named(url.pathname)) event.respondWith(asset(event, url.pathname));
   else event.respondWith(picture(event, url.pathname));
 });
@@ -71,11 +74,14 @@ async function activate() {
 
 /* ---- Answering requests ---- */
 
-async function page(event) {
-  const network = Promise.resolve(event.preloadResponse).then(
+function online(event) {
+  return Promise.resolve(event.preloadResponse).then(
     (preloaded) => preloaded ?? fetch(event.request),
   );
-  return firstFromNetwork(network, PAGE);
+}
+
+async function page(event) {
+  return firstFromNetwork(online(event), PAGE);
 }
 
 async function picture(event, path) {

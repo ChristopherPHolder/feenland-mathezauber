@@ -170,6 +170,20 @@ describe('Offline worker', () => {
     await expect(phone.ask(one.at('race'))).rejects.toThrow('Failed to fetch');
   });
 
+  it('leaves the guides for parents to the network, and never puts the app in their place', async () => {
+    const one = build('1');
+    one.files.set('/de/zahlenmauern', 'a guide');
+    const phone = device(one);
+    await phone.message({ type: 'refresh' });
+    const before = phone.stored();
+    expect(await text(await phone.ask('/de/zahlenmauern', 'navigate'))).toBe('a guide');
+    expect(await phone.ask('/guides/style.css')).toBeUndefined();
+    expect(phone.stored()).toEqual(before);
+    phone.network.down = true;
+    await expect(phone.ask('/de/zahlenmauern', 'navigate')).rejects.toThrow('Failed to fetch');
+    expect(await text(await phone.ask('/dragons', 'navigate'))).toBe(one.page);
+  });
+
   it('opens the newest page whenever there is internet', async () => {
     const one = build('1');
     const phone = device(one);

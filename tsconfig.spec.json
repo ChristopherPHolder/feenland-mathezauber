@@ -6,6 +6,7 @@
     "types": ["vite-plus/test/globals", "node"]
   },
   "include": [
+    "guides/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.spec.ts",
     "packages/*/src/**/*.spec.ts",
