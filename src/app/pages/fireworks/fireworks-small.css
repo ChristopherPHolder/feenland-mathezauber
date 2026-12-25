@@ -1,7 +1,7 @@
 /* Phones upright: the keys keep their size and the rows close up. */
 @media (max-width: 600px) {
   .hud {
-    margin-inline: 8px;
+    margin-inline: 8px calc(var(--deck-side, 0px) + 8px);
   }
   .rockets {
     padding: 7px 8px;
