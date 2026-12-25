@@ -15,7 +15,10 @@ export type ValleySound =
   /** A friend moves in. */
   | 'meet'
   /** Somebody is petted; `level` gives each its own note. */
-  | 'pet';
+  | 'pet'
+  /** A dragon takes off, and snow whirls in the globe. */
+  | 'fly'
+  | 'snow';
 
 const STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
 
@@ -64,6 +67,18 @@ const VOICES: Record<ValleySound, Voice> = {
       at + 0.75,
       key,
       7,
+    );
+  },
+  // Three slow wing beats, and a flute that rises with them.
+  fly: (s, at, key) => {
+    [0, 0.38, 0.72].forEach((late, n) => {
+      s.synth.hiss(s.out, at + late, 0.28, 420 + n * 90, 0.12, 'lowpass', 0.8, 0.09);
+      s.synth.note('flute', s.out, at + 0.2 + late, key + [0, 4, 7][n]!, 0.7, 0.4);
+    });
+  },
+  snow: (s, at, key) => {
+    [16, 14, 12, 9, 7].forEach((step, n) =>
+      s.synth.note('kalimba', s.out, at + n * 0.1, key + step, 0.4, 0.45),
     );
   },
   pet: (s, at, key, level) => {

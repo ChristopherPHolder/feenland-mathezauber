@@ -18,7 +18,17 @@ import type { StateWorld } from '../../shared/three/three-stage';
 import { Kit } from '../../shared/three/toy-kit';
 import { ValleyDragon, ValleyFrame } from './valley-frame';
 import { buildFriend } from './valley-friends';
-import { DRAGON_HOMES, goldenHome, HOMES, PATCH_SPOTS, Spot, VALLEY_CAMERA } from './valley-layout';
+import { SnowGlobe } from './snow-globe';
+import {
+  DRAGON_HOMES,
+  GLOBE_SPOT,
+  goldenHome,
+  HOMES,
+  LANDING,
+  PATCH_SPOTS,
+  Spot,
+  VALLEY_CAMERA,
+} from './valley-layout';
 import { buildEdge, buildGround, buildSoil, skyTexture } from './valley-scenery';
 import { buildThing } from './valley-things';
 
@@ -27,6 +37,9 @@ const DRAGON_SIZE = [0.72, 0.62, 0.52];
 const GROW = 0.7;
 const MEET = 1.5;
 const HOP = 0.42;
+/** A dragon flies off over the hills, and comes back the same way. */
+const TAKE_OFF = 3.4;
+const LAND = 1.8;
 const CONFETTI = ['#ff7fb0', '#ffd23f', '#7cc7ff', '#8fe08a', '#b78cf5'];
 
 const homeOf = (land: LandId, friend: FriendId): Spot => {
@@ -34,6 +47,16 @@ const homeOf = (land: LandId, friend: FriendId): Spot => {
   const home = HOMES[index] ?? HOMES[0]!;
   return isGolden(friend) ? goldenHome(home) : home;
 };
+
+/** Where a flying dragon is: 0 on the ground at the front, 1 far away over the hills. */
+function flight(way: number): Spot {
+  const far = way * way;
+  return [
+    LANDING[0] - far * 6,
+    Math.sin(Math.min(1, way * 1.3) * 1.57) * 5.2,
+    LANDING[2] - far * 17,
+  ];
+}
 
 interface PlantedThing {
   readonly id: ThingId;
@@ -107,6 +130,13 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
   private readonly friends = new Map<FriendId, Figure>();
   private readonly shades = new Map<FriendId, { readonly mesh: Mesh; readonly since: number }>();
   private dragons: { readonly key: string; readonly model: DragonModel }[] = [];
+  /** A dragon taking off, or back at the front with its postcard. */
+  private flyer: {
+    readonly key: string;
+    readonly model: DragonModel;
+    readonly since: number;
+  } | null = null;
+  private globe: SnowGlobe | null = null;
   private readonly shade = new MeshStandardMaterial({ color: '#33405e', roughness: 1 });
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly sparks = new ParticleBurst({ capacity: 160, size: 0.16, gravity: -4 });
@@ -152,6 +182,8 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
     this.showThings(frame, fresh);
     this.showFriends(frame, fresh);
     this.showDragons(frame.dragons);
+    this.showGlobe(frame.globe);
+    this.showTraveller(frame, previous);
     this.ring.visible = frame.selected !== null;
     if (frame.selected !== null) {
       const [x, , z] = PATCH_SPOTS[frame.selected]!;
@@ -215,6 +247,60 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
     }
   }
 
+  private showGlobe(place: string | null) {
+    if (this.globe?.place === place || (!this.globe && !place)) return;
+    if (this.globe) {
+      this.scene.remove(this.globe.root);
+      disposeTree(this.globe.root);
+    }
+    this.globe = place ? new SnowGlobe(this.kit, place, this.elapsed) : null;
+    if (!this.globe) return;
+    this.globe.root.position.set(...GLOBE_SPOT);
+    this.scene.add(this.globe.root);
+  }
+
+  /** Off it flies when the trip begins; from the next visit on it is away until it lands. */
+  private showTraveller({ traveller, event }: ValleyFrame, previous?: ValleyFrame) {
+    const leaves = !!previous && event?.kind === 'depart' && event.n !== previous.event?.n;
+    const key = traveller
+      ? `${traveller.dragon.id} ${traveller.back ? 'back' : leaves ? 'off' : 'away'}`
+      : '';
+    if (this.flyer && (this.flyer.key === key || (traveller && !traveller.back && !leaves))) return;
+    this.dropFlyer();
+    if (!traveller || (!traveller.back && !leaves)) return;
+    const model = new DragonModel(traveller.dragon, traveller.stage, traveller.outfit);
+    model.root.scale.setScalar(DRAGON_SIZE[traveller.stage] ?? 0.6);
+    this.scene.add(model.root);
+    this.flyer = { key, model, since: this.elapsed };
+  }
+
+  private dropFlyer() {
+    if (!this.flyer) return;
+    this.scene.remove(this.flyer.model.root);
+    disposeTree(this.flyer.model.root);
+    this.flyer = null;
+  }
+
+  private fly(t: number) {
+    if (!this.flyer) return;
+    const { model, since, key } = this.flyer;
+    const age = t - since;
+    const back = key.endsWith('back');
+    if (!back && age > TAKE_OFF) return this.dropFlyer();
+    // A little crouch first, then away; landing is the same way backwards.
+    const way = back
+      ? this.calm
+        ? 0
+        : (1 - clamp01(age / LAND)) ** 2
+      : clamp01((age - 0.5) / (TAKE_OFF - 0.5));
+    const [x, y, z] = flight(way);
+    model.root.position.set(x, y, z);
+    const air = Math.min(1, way * 6);
+    model.root.rotation.y = back ? air * 0.4 : -air * 2.7;
+    model.root.rotation.z = Math.sin(t * 9) * 0.07 * air;
+    model.update(t, true, this.calm);
+  }
+
   private showDragons(dragons: readonly ValleyDragon[]) {
     const key = ({ dragon, stage, outfit }: ValleyDragon) =>
       `${dragon.id} ${stage} ${outfit.head ?? ''} ${outfit.neck ?? ''}`;
@@ -246,6 +332,16 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
       this.sparks.burst(at, '#fff2a8', 14, { speed: 2.6, spread: 0.5, life: 0.9 });
       for (const { model } of this.dragons)
         model.look(Math.sign(spot[0] - model.root.position.x) * 0.5, 0, t, 1.5);
+      return;
+    }
+    if (event.kind === 'depart') {
+      const at = { x: LANDING[0], y: 0.3, z: LANDING[2] };
+      this.sparks.burst(at, '#fff2a8', this.calm ? 6 : 22, { speed: 2.4, spread: 1, life: 1.1 });
+      for (const { model } of this.dragons) model.cheer(t + 0.4);
+      return;
+    }
+    if (event.target === 'globe') {
+      this.globe?.shake(t);
       return;
     }
     const dragon = this.dragons.find(({ model }) => model.dragon.id === event.target);
@@ -287,6 +383,8 @@ export class ValleyWorld extends Stage implements StateWorld<ValleyFrame> {
       mesh.rotation.y = calm ? 0 : Math.sin((t - since) * 1.6) * 0.3;
     }
     for (const { model } of this.dragons) model.update(t, true, calm);
+    this.fly(t);
+    this.globe?.update(dt, t, calm);
     const pulse = calm ? 0.8 : 0.65 + Math.sin(t * 5) * 0.3;
     this.ring.material.opacity = pulse;
     this.ring.scale.setScalar(calm ? 1 : 1 + Math.sin(t * 5) * 0.03);

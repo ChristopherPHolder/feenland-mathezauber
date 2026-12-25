@@ -105,6 +105,20 @@ app-three-stage {
   box-shadow: var(--shadow-rest);
   animation: call 0.9s ease-in-out infinite;
 }
+.who.is-post {
+  inline-size: 74px;
+  block-size: 158px;
+}
+.is-post span {
+  inline-size: 50px;
+  block-size: 50px;
+  background: var(--paper);
+  font-size: 30px;
+}
+.friends.is-calling {
+  background: var(--sun);
+  animation: call 0.9s ease-in-out infinite;
+}
 .panel {
   display: flex;
   flex-direction: column;
@@ -171,6 +185,11 @@ app-three-stage {
   font-weight: 600;
   box-shadow: var(--shadow-rest);
   cursor: pointer;
+}
+.friends {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .friends[aria-pressed='true'] {
   background: var(--pink-ground);
@@ -333,6 +352,10 @@ button.need {
   line-height: 1.15;
   hyphens: auto;
 }
+.album img {
+  inline-size: 1em;
+  block-size: 1em;
+}
 .unknown {
   align-content: center;
   background: #ffffff80;
@@ -467,6 +490,9 @@ button.need {
   .who {
     block-size: 58px;
   }
+  .who.is-post {
+    block-size: 92px;
+  }
   .name,
   .album button span {
     font-size: 12px;
@@ -487,6 +513,9 @@ button.need {
   }
   .who {
     block-size: 60px;
+  }
+  .who.is-post {
+    block-size: 92px;
   }
   .plus {
     inline-size: 26px;
@@ -543,6 +572,7 @@ button.need {
   .patch.is-target .plus,
   .who span,
   .shape,
+  .friends.is-calling,
   .is-missed,
   .met app-valley-picture {
     animation: none !important;

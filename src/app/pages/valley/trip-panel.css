@@ -1,0 +1,297 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.2;
+}
+h2:focus {
+  outline: none;
+}
+p {
+  margin: 0;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.button {
+  justify-content: center;
+  min-block-size: 46px;
+}
+.help {
+  color: var(--muted);
+  font-size: 15px;
+}
+img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.blank {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(#bfe6fb, #7cc7e8);
+  font-size: 34px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions .button {
+  flex: 1 1 140px;
+  padding-inline: 14px;
+  font-size: 15px;
+}
+.asking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.change {
+  position: relative;
+  flex: none;
+  inline-size: 76px;
+  padding: 2px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--paper);
+  font-size: 66px;
+  line-height: 1;
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.change:disabled {
+  cursor: default;
+}
+.swap {
+  position: absolute;
+  inset: auto -6px -6px auto;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: var(--paper);
+  font-size: 18px;
+}
+.offers,
+.album {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.offers button,
+.album button {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--paper);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.offers button {
+  border-color: var(--pink);
+}
+.album button.is-shown {
+  border-color: var(--sun);
+}
+.offers img,
+.album img {
+  border-radius: 10px;
+}
+.place {
+  flex: 1;
+  align-content: center;
+  padding: 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  hyphens: auto;
+}
+.album {
+  max-block-size: min(44dvh, 420px);
+  overflow-y: auto;
+  padding: 2px 2px 6px;
+}
+.who-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+  max-block-size: min(40dvh, 330px);
+  overflow-y: auto;
+  padding: 2px 2px 6px;
+}
+.who-list button {
+  inline-size: 100%;
+  padding: 2px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: var(--paper);
+  font-size: 54px;
+  line-height: 1;
+  box-shadow: var(--shadow-rest);
+  cursor: pointer;
+}
+.who-list button[aria-pressed='true'] {
+  border-color: var(--pink);
+}
+/* The dragon on the left, the island on the right, and a star for every leg between them. */
+.route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flyer {
+  flex: none;
+  inline-size: 70px;
+  font-size: 60px;
+  line-height: 1;
+  animation: glide 2.4s ease-in-out infinite;
+}
+.goal {
+  flex: none;
+  inline-size: 96px;
+  overflow: hidden;
+  border: 3px solid var(--paper);
+  border-radius: 12px;
+  box-shadow: var(--shadow-rest);
+}
+.legs {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 4px;
+  color: #d9cfbb;
+  font-size: 24px;
+  line-height: 1;
+}
+.legs .is-flown {
+  color: var(--star-fill);
+}
+.postcard {
+  margin: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow-panel);
+  rotate: -1deg;
+}
+.postcard.is-fresh {
+  animation: deliver 0.7s ease-out;
+}
+.postcard img {
+  border-radius: 6px;
+}
+figcaption {
+  display: grid;
+  gap: 3px;
+  padding: 8px 6px 2px;
+}
+.postcard h2 {
+  font-size: 18px;
+}
+.line {
+  font-size: 16px;
+}
+.from {
+  color: var(--pink-deep);
+  font-weight: 600;
+  text-align: end;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes glide {
+  50% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+@keyframes deliver {
+  from {
+    transform: translateY(-60px) rotate(14deg) scale(0.5);
+    opacity: 0;
+  }
+  70% {
+    transform: rotate(-3deg) scale(1.04);
+  }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  .postcard {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+  .album {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-block-size: 290px;
+  }
+  .offers {
+    grid-template-columns: repeat(3, 190px);
+    justify-content: center;
+  }
+}
+/* A small phone: the picture beside the words. */
+@media (max-width: 520px) and (orientation: portrait), (max-height: 520px) {
+  h2 {
+    font-size: 18px;
+  }
+  .postcard {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+    align-items: center;
+    gap: 6px;
+  }
+  .postcard h2 {
+    font-size: 16px;
+  }
+  .line {
+    font-size: 15px;
+  }
+  .change {
+    inline-size: 58px;
+    font-size: 50px;
+  }
+}
+@media (max-height: 520px) {
+  :host {
+    gap: 6px;
+  }
+  .postcard + .help {
+    display: none;
+  }
+  .button {
+    min-block-size: 40px;
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flyer,
+  .postcard.is-fresh {
+    animation: none;
+  }
+}

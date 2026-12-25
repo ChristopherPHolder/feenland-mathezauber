@@ -51,6 +51,18 @@
           <span aria-hidden="true">?</span>
         </button>
       }
+      @if (trips.back()) {
+        <button
+          class="who is-post"
+          type="button"
+          [style.left.%]="landing.left"
+          [style.top.%]="landing.top"
+          [attr.aria-label]="backLabel()"
+          (click)="openPostcard()"
+        >
+          <span aria-hidden="true">💌</span>
+        </button>
+      }
     </div>
 
     <aside class="panel stage-card" [attr.aria-label]="t('title')">
@@ -64,10 +76,26 @@
           class="friends"
           type="button"
           [attr.aria-pressed]="panel() === 'album'"
-          (click)="toggleAlbum()"
+          [attr.aria-label]="t('friends', { n: n(friends().length), total: n(landTotal()) })"
+          (click)="toggle('album')"
         >
-          <span aria-hidden="true">🐾</span>
-          {{ t('friends', { n: n(friends().length), total: n(landTotal()) }) }}
+          <span aria-hidden="true">🐾</span>{{ n(friends().length) }}/{{ n(landTotal()) }}
+        </button>
+        <button
+          class="friends"
+          type="button"
+          [class.is-calling]="trips.back() || (canTravel() && !trips.trips().flown && !trips.out())"
+          [attr.aria-label]="t('trips')"
+          [attr.aria-pressed]="panel() === 'trips'"
+          (click)="toggle('trips')"
+        >
+          @if (trips.back()) {
+            <span aria-hidden="true">💌</span>
+          } @else if (trips.out(); as trip) {
+            <span aria-hidden="true">🐉</span>{{ n(trip.legs) }}/{{ n(trip.needed) }}
+          } @else {
+            <span aria-hidden="true">🏝️</span>{{ t('trip') }}
+          }
         </button>
       </div>
 
@@ -81,10 +109,24 @@
           </div>
         </div>
         <button class="button primary" type="button" (click)="close()">{{ t('onward') }}</button>
+      } @else if (panel() === 'trips') {
+        <app-trip-panel (sent)="depart($event)" (opened)="arrived($event)" (globe)="shake()" />
       } @else if (panel() === 'album') {
         <h2 #heading tabindex="-1">{{ t('albumTitle') }}</h2>
         <p class="help" [class.is-news]="notice()">{{ notice() || t('albumHelp') }}</p>
         <ul class="album">
+          @for (one of dragons(); track one.dragon.id) {
+            <li>
+              <button type="button" (click)="pet(one.dragon.id, dragonName(one.dragon))">
+                @if (portraits.pictures()[one.dragon.id]; as src) {
+                  <img [src]="src" width="256" height="256" alt="" />
+                } @else {
+                  <ui-dragon-face [colors]="one.dragon" [form]="one.stage" />
+                }
+                <span>{{ dragonName(one.dragon) }}</span>
+              </button>
+            </li>
+          }
           @for (friend of friends(); track friend) {
             <li>
               <button type="button" (click)="pet(friend, friendName(friend))">

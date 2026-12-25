@@ -8,9 +8,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Icon } from '@feenland/ui';
+import { DragonFace, Icon } from '@feenland/ui';
+import { Dragon, dragonById, DRAGONS } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
-import { DRAGONS } from '../../core/dragons/dragons';
 import { LocaleService } from '../../core/locale';
 import { ProgressService } from '../../core/progress';
 import { LandId, landOf, priceOf, ThingId } from '../../core/valley/lands';
@@ -23,14 +23,20 @@ import {
   Wish,
   wishes,
 } from '../../core/valley/valley';
+import { TripStore } from '../../core/valley/trip-store';
 import { ValleyStore } from '../../core/valley/valley-store';
+import { DragonPortraits } from '../../shared/dragon-portraits';
 import { GameHeader } from '../../shared/game-header';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
+import { tripText } from './trip-messages';
+import { TripPanel } from './trip-panel';
 import type { ValleyEvent, ValleyFrame } from './valley-frame';
 import {
   DRAGON_HOMES,
+  GLOBE_SPOT,
   goldenHome,
   HOMES,
+  LANDING,
   NICE_ORDER,
   PATCH_SPOTS,
   project,
@@ -47,7 +53,7 @@ const WISHES = 3;
 /** How near a tap has to be to somebody to pet them, in heights of the picture. */
 const REACH = 0.11;
 
-type Panel = 'wishes' | 'album' | { readonly met: FriendId };
+type Panel = 'wishes' | 'album' | 'trips' | { readonly met: FriendId };
 
 const share = (spot: Spot) => {
   const { x, y } = project(spot);
@@ -61,7 +67,7 @@ const share = (spot: Spot) => {
  */
 @Component({
   selector: 'app-valley',
-  imports: [GameHeader, Icon, RouterLink, ThreeStage, ValleyPicture],
+  imports: [DragonFace, GameHeader, Icon, RouterLink, ThreeStage, TripPanel, ValleyPicture],
   templateUrl: './valley.html',
   styleUrl: './valley.css',
   providers: [ValleySounds],
@@ -69,6 +75,8 @@ const share = (spot: Spot) => {
 export class ValleyPage {
   protected readonly store = inject(ValleyStore);
   protected readonly sounds = inject(ValleySounds);
+  protected readonly trips = inject(TripStore);
+  protected readonly portraits = inject(DragonPortraits);
   private readonly hatchery = inject(HatcheryStore);
   private readonly i = inject(LocaleService);
   protected readonly land = signal<LandId>('meadow');
@@ -82,6 +90,8 @@ export class ValleyPage {
   private readonly event = signal<ValleyEvent | null>(null);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly stage = viewChild.required(ThreeStage);
+  private readonly tripPanel = viewChild(TripPanel);
+  protected readonly landing = share(LANDING);
   /** The 3D valley draws the things; until then the buttons show their pictures. */
   protected readonly is3d = computed(() => this.stage().ready());
 
@@ -114,23 +124,35 @@ export class ValleyPage {
     const panel = this.panel();
     return typeof panel === 'string' ? null : panel.met;
   });
-  /** The favourite, the newest mixed ones and then the book's: up to three visit the valley. */
-  private readonly dragons = computed(() => {
+  private look(dragon: Dragon) {
+    return {
+      dragon,
+      stage: this.hatchery.stage(dragon),
+      outfit: this.hatchery.outfit(dragon),
+    };
+  }
+  private readonly traveller = computed(() => {
+    const dragon = dragonById(this.trips.out()?.dragon ?? null);
+    return dragon ? { ...this.look(dragon), back: this.trips.back() } : null;
+  });
+  /**
+   * The favourite, the last one back from a trip, the newest mixed ones and then the book's: up
+   * to three visit the valley. Whoever is on a trip is missing.
+   */
+  protected readonly dragons = computed(() => {
     const favorite = this.hatchery.favorite();
     const { hatched } = this.hatchery.hatchery();
     const all = [
-      ...(favorite ? [favorite] : []),
+      ...[favorite, dragonById(this.trips.cards()[0]?.dragon ?? null)].filter((one) => !!one),
       ...this.hatchery.mixes(),
       ...DRAGONS.filter(({ id }) => hatched.includes(id)).reverse(),
     ];
     return [...new Map(all.map((dragon) => [dragon.id, dragon])).values()]
+      .filter(({ id }) => id !== this.trips.out()?.dragon)
       .slice(0, DRAGON_HOMES.length)
-      .map((dragon) => ({
-        dragon,
-        stage: this.hatchery.stage(dragon),
-        outfit: this.hatchery.outfit(dragon),
-      }));
+      .map((dragon) => this.look(dragon));
   });
+  protected readonly canTravel = computed(() => this.hatchery.found() > 0);
   protected readonly frame = computed<ValleyFrame>(() => ({
     land: this.land(),
     patches: this.patches(),
@@ -138,6 +160,8 @@ export class ValleyPage {
     friends: this.friends(),
     waiting: this.waiting().map(({ friend }) => friend),
     dragons: this.dragons(),
+    traveller: this.traveller(),
+    globe: this.trips.globe(),
     event: this.event(),
   }));
   protected readonly loadWorld = earlyWorld<ValleyFrame>(() =>
@@ -158,6 +182,9 @@ export class ValleyPage {
   protected seedText() {
     const seeds = this.store.seeds();
     return seeds === 1 ? this.t('seedOne') : this.t('seeds', { n: this.n(seeds) });
+  }
+  protected dragonName(dragon: Dragon) {
+    return this.hatchery.name(dragon);
   }
   protected friendName(friend: FriendId) {
     const name = this.t(creatureOf(friend));
@@ -270,12 +297,41 @@ export class ValleyPage {
     this.panel.set('wishes');
   }
 
-  protected toggleAlbum() {
-    const open = this.panel() === 'album';
+  protected toggle(panel: 'album' | 'trips') {
+    this.portraits.load();
+    const open = this.panel() === panel;
     this.close();
-    if (!open) this.panel.set('album');
+    if (!open) this.panel.set(panel);
     this.sounds.play('tap');
     this.focusHeading();
+  }
+
+  /** The dragon that has landed is tapped: its postcard opens. */
+  protected openPostcard() {
+    this.close();
+    this.panel.set('trips');
+    setTimeout(() => this.tripPanel()?.open(), 0);
+  }
+  protected backLabel() {
+    const traveller = this.traveller();
+    const name = traveller ? this.hatchery.name(traveller.dragon) : '';
+    return tripText(this.i.locale(), 'backLabel', { name });
+  }
+  protected depart(id: string) {
+    const dragon = dragonById(id);
+    this.happen('depart', id);
+    this.sounds.play('fly');
+    this.notice.set(
+      tripText(this.i.locale(), 'left', { name: dragon ? this.hatchery.name(dragon) : '' }),
+    );
+  }
+  protected arrived(id: string) {
+    this.happen('pet', id);
+    this.sounds.play('meet');
+  }
+  protected shake() {
+    this.happen('pet', 'globe');
+    this.sounds.play('snow');
   }
 
   protected pet(id: string, name: string) {
@@ -307,7 +363,9 @@ export class ValleyPage {
         away: away(DRAGON_HOMES[index]!),
       })),
     ].sort((a, b) => a.away - b.away)[0];
-    if (near && near.away < REACH) this.pet(near.id, near.name);
+    if (this.trips.globe() && away(GLOBE_SPOT) < REACH && away(GLOBE_SPOT) < (near?.away ?? 1))
+      this.shake();
+    else if (near && near.away < REACH) this.pet(near.id, near.name);
   }
 
   private home(friend: FriendId): Spot {
