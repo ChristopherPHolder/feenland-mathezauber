@@ -645,3 +645,27 @@ ui-number-pad.is-guided {
     clip-path: inset(50%);
   }
 }
+/* The smallest phone on its side: the sum stands on the paper already, so its sentence is for
+   screen readers and the keys move up (a hint still takes the line); order and button close up. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .is-paper .status.is-order {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .on-stage .controls {
+    position: relative;
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  .on-stage .scroll {
+    padding-block: 2px;
+  }
+  .on-stage .controls .button {
+    min-height: 42px;
+    padding-block: 4px;
+  }
+}

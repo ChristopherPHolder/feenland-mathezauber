@@ -80,7 +80,8 @@ function button(fixture: ComponentFixture<Mine>, text: string) {
   const found = [...element(fixture).querySelectorAll<HTMLButtonElement>('button')].find(
     (b) =>
       (b.querySelector('.regroup-words') ?? b).textContent!.trim() === text ||
-      b.getAttribute('aria-label') === text,
+      // A digit on the paper says itself first: "4: Take one from the tens".
+      b.getAttribute('aria-label')?.replace(/^\d+: /, '') === text,
   );
   if (!found) throw new Error(`No button "${text}"`);
   return found;

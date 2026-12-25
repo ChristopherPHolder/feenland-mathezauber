@@ -573,3 +573,11 @@ ui-number-pad.is-guided {
     gap: 8px;
   }
 }
+/* White cabins on white snow: over the world they are solid, with a darker line. */
+.on-stage .cabin-slot:not(.current, .done) rect {
+  fill: var(--paper);
+}
+.on-stage .cabin-slot:not(.current, .done, .big) rect,
+.on-stage .cabin-slot .hang {
+  stroke: #4f6f92;
+}

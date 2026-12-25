@@ -39,7 +39,7 @@ const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
             class="mark box"
             [class.is-shimmer]="shimmer() === cell.place"
             [style.grid-area]="'1/' + (index + 2)"
-            [attr.aria-label]="words().carry(cell.place)"
+            [attr.aria-label]="(cell.carry ? cell.carry + ': ' : '') + words().carry(cell.place)"
             [attr.aria-pressed]="cell.carry > 0"
             (click)="carry.emit(cell.place)"
           >
@@ -53,7 +53,7 @@ const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
             [class.crossed]="cell.rewritten !== null"
             [class.is-shimmer]="shimmer() === cell.place"
             [style.grid-area]="'2/' + (index + 2)"
-            [attr.aria-label]="words().crack(cell.place)"
+            [attr.aria-label]="cell.top + ': ' + words().crack(cell.place)"
             (click)="crack.emit(cell.place)"
           >
             {{ cell.top }}
