@@ -69,6 +69,8 @@ import { awakeLevels } from './pages/awake/awake-levels';
 import { AwakeScores } from './pages/awake/awake-scores';
 import { planetsLevels } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
+import { robotsLevels } from './pages/robots/robots-levels';
+import { RobotsScores } from './pages/robots/robots-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -380,6 +382,13 @@ export const worlds: readonly World[] = [
         emblem: '🐛',
         levels: jamLevels,
       },
+      {
+        id: 'sleepy-robots',
+        title: 'robotsChapter',
+        description: 'robotsChapterHelp',
+        emblem: '🤖',
+        levels: robotsLevels,
+      },
     ],
   },
   {
@@ -477,6 +486,7 @@ export function provideLevelBests(): Provider {
       inject(WashScores).best,
       inject(AwakeScores).best,
       inject(PlanetsScores).best,
+      inject(RobotsScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],

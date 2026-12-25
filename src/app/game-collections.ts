@@ -35,6 +35,8 @@ import { TOTAL_STAGES as STORIES } from './pages/awake/awake-levels';
 import { AwakeScores } from './pages/awake/awake-scores';
 import { TOTAL_STAGES as SPACE_CARDS } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
+import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-levels';
+import { RobotsScores } from './pages/robots/robots-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
 import { GOOD_IDS } from './pages/market/market-levels';
 import { MarketScores } from './pages/market/market-scores';
@@ -80,6 +82,7 @@ export function gameCollections(): readonly GameCollection[] {
   const wash = inject(WashScores);
   const awake = inject(AwakeScores);
   const planets = inject(PlanetsScores);
+  const robots = inject(RobotsScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
@@ -145,6 +148,7 @@ export function gameCollections(): readonly GameCollection[] {
     'caterpillar-jam': { have: () => jam.found().length, total: BUTTERFLIES },
     'washing-day': { have: () => wash.found().length, total: SOCK_PATTERNS },
     'who-is-awake': { have: () => awake.found().length, total: STORIES },
+    'sleepy-robots': { have: () => robots.found().length, total: ROBOTS },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },
   };

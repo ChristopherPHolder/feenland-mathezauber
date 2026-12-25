@@ -67,6 +67,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'washing-day': 'washPlay',
   'who-is-awake': 'awakePlay',
   'runaway-planets': 'planetsPlay',
+  'sleepy-robots': 'robotsPlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };

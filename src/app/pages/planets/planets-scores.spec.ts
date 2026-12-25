@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { PlanetsScores, parsePlanets } from './planets-scores';
 
-describe('what Who Is Still Planets? keeps', () => {
+describe('what The Runaway Planets keeps', () => {
   beforeEach(() => localStorage.clear());
 
   it('keeps the best round of every level, and its story', () => {

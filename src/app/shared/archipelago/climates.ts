@@ -435,6 +435,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3c4c9e',
     plants: ['lamp', 'bush', 'roundTree', 'lamp', 'mushroom'],
   },
+  /** The yard of a workshop: a mossy lawn on orange clay, with a paved way to the door. */
+  'sleepy-robots': {
+    grass: '#a5d6a0',
+    lip: '#5fa88f',
+    earth: '#c2703f',
+    sand: '#f3dcb4',
+    path: '#dfe5ea',
+    shallow: '#8fe3da',
+    deep: '#2f8f9a',
+    plants: ['bush', 'roundTree', 'rock', 'bush', 'lamp'],
+  },
   /** A small moon in the middle of the sea: lilac dust, crystals and boulders. */
   'runaway-planets': {
     grass: '#b3a6ee',
