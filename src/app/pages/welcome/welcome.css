@@ -391,6 +391,18 @@ dd {
   width: 20px;
   height: 20px;
 }
+.valley-card {
+  background: linear-gradient(100deg, #d3f0fb, #dff5cf 60%, #c4e8ae);
+}
+.valley-card + .hatchery-card {
+  margin-top: 16px;
+}
+.valley-card .hatchery-copy span {
+  color: var(--success-strong);
+}
+.valley-art {
+  width: 84px;
+}
 /* The starry sky, the same card at night. */
 .sky-card {
   margin-top: 16px;

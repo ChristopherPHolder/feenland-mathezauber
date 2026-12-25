@@ -2,6 +2,9 @@
   <header class="intro">
     <h1 id="hatchery-title">{{ t('title') }}</h1>
     <p>{{ t(!store.growing() ? 'intro' : store.raising() ? 'growIntro' : 'allGrandHelp') }}</p>
+    <a class="button secondary valley-link" routerLink="/valley"
+      ><app-valley-emblem />{{ valleyText(i.locale(), 'title') }}<ui-icon kind="arrow"
+    /></a>
   </header>
 
   <div class="stage-row">

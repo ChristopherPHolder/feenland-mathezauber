@@ -1,6 +1,8 @@
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { valleyCardText } from '../../core/valley/valley-card';
+import { ValleyEmblem } from '../../shared/valley-emblem';
 import { LocaleService } from '../../core/locale';
 import { DragonFace, Icon } from '@feenland/ui';
 import { DragonPortraits } from '../../shared/dragon-portraits';
@@ -54,6 +56,7 @@ type View = 'home' | 'reveal' | 'dragon' | 'grew' | 'treasure' | 'mix';
   imports: [
     NgTemplateOutlet,
     RouterLink,
+    ValleyEmblem,
     Icon,
     EggIcon,
     ChestIcon,
@@ -68,7 +71,8 @@ type View = 'home' | 'reveal' | 'dragon' | 'grew' | 'treasure' | 'mix';
 export class Hatchery {
   protected readonly store = inject(HatcheryStore);
   protected readonly portraits = inject(DragonPortraits);
-  private readonly i = inject(LocaleService);
+  protected readonly i = inject(LocaleService);
+  protected readonly valleyText = valleyCardText;
   private readonly progress = inject(ProgressService);
   protected readonly dayDragons = DAY_DRAGONS;
   protected readonly starlightDragons = STARLIGHT_DRAGONS;

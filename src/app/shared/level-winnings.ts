@@ -21,6 +21,8 @@ import { localQuestion, questionWords } from '../core/practice';
 import { ProgressService } from '../core/progress';
 import { BookTrail } from '../core/schoolbook/book-trail';
 import { playerText } from '../core/players/player-messages';
+import { valleyCardText } from '../core/valley/valley-card';
+import { ValleyStore } from '../core/valley/valley-store';
 import { Players } from '../core/players/players';
 
 /**
@@ -61,6 +63,12 @@ import { Players } from '../core/players/players';
           }}
         </p>
       }
+      @if (seeds(); as n) {
+        <p uiWinningsGame class="seeds">
+          <span aria-hidden="true">🌱</span
+          ><a routerLink="/valley">{{ valleyText(i.locale(), 'won', '+' + i.format(n)) }}</a>
+        </p>
+      }
       @if (players.trying()) {
         <p uiWinningsGame class="not-kept">
           {{ notKept() }}
@@ -84,6 +92,19 @@ import { Players } from '../core/players/players';
     }
     .game-name ui-emblem {
       font-size: 28px;
+    }
+    .seeds {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .seeds a {
+      padding: 10px 0;
+      font-weight: 600;
+      color: var(--success-strong);
     }
     .not-kept {
       margin: 0 0 8px;
@@ -112,6 +133,10 @@ export class LevelWinnings {
   protected readonly book = inject(BookTrail);
   /** Just trying (issue #514): the round counts for nothing, and the card says so. */
   protected readonly players = inject(Players);
+  private readonly valley = inject(ValleyStore);
+  protected readonly valleyText = valleyCardText;
+  /** Star seeds for the Dragon Valley: one for every star the level had not given before. */
+  protected readonly seeds = computed(() => (this.players.trying() ? 0 : this.valley.won()));
   protected readonly notKept = computed(() => playerText(this.i.locale(), 'trialNotKept'));
   protected readonly makePlayer = computed(() => playerText(this.i.locale(), 'trialMakePlayer'));
   protected readonly starsLabel = computed(() => {
