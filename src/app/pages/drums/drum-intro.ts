@@ -11,7 +11,8 @@ import { DrumCalibration } from './drum-calibration';
 import { DrumChart } from './drum-chart';
 import { drumText, DrumMessageKey } from './drum-messages';
 import { DrumDemo } from './drum-demo';
-import { barSeconds, DRUM_TEMPOS, DrumStage, drumStages, DrumTempo } from './drum-patterns';
+import { barSeconds, DrumStage, drumStages } from './drum-patterns';
+import { DRUM_TEMPOS, DrumTempo } from './drum-levels';
 import { DrumScores, PatternPicture } from './drum-scores';
 
 const TEMPO_LABELS: Readonly<Record<DrumTempo, DrumMessageKey>> = {

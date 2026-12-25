@@ -6,11 +6,9 @@ import {
   encorePotion,
   hourglassSeconds,
   isMastered,
-  localOps,
   mendedStars,
   mix,
   potionCoins,
-  potionLevels,
   potionStage,
   potionStages,
   potionStars,
@@ -19,6 +17,7 @@ import {
   roundStars,
   solve,
 } from './potion-puzzles';
+import { localOps, potionLevels } from './potion-levels';
 
 /** A small, repeatable random source, so failures can be replayed. */
 function seeded(seed: number) {

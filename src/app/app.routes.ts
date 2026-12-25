@@ -61,7 +61,7 @@ import { accountRoutes } from './pages/account/account-routes';
 import { peopleRoutes } from './pages/admin/people-route';
 import { UsageRoute } from './pages/admin/usage-route';
 import { playerGuard } from './core/players/player-guard';
-import { LessonPage } from './pages/lesson/lesson-page';
+import { LessonRoute } from './pages/lesson/lesson-route';
 import { lessonGames } from './core/schoolbook/lesson-games';
 import { lessonById } from './core/schoolbook/syllabus';
 import { bookTrailGuard } from './core/schoolbook/book-trail';
@@ -109,7 +109,7 @@ const pages: Routes = [
     canActivate: [
       (route) => !!lessonById(route.paramMap.get('id')) || inject(Router).createUrlTree(['/book']),
     ],
-    component: LessonPage,
+    component: LessonRoute,
   },
   // A lesson fed to the crocodile: its snacks compare the lesson's own sums.
   {

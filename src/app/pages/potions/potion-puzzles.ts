@@ -1,30 +1,12 @@
-import type { Level, Translate } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
+import { type PotionCard, potionCard as card } from './potion-levels';
 
 /** A mixing spell: two bottles poured together with +, −, × or ÷ make one new bottle. */
 export type PotionOp = '+' | '−' | '×' | '÷';
 
 export const ALL_OPS: readonly PotionOp[] = ['+', '−', '×', '÷'];
 
-export type PotionTrick =
-  | 'addTake'
-  | 'threeMix'
-  | 'tens'
-  | 'times'
-  | 'four'
-  | 'share'
-  | 'master'
-  | 'backwards';
-
 /** One level of the potion cauldron: how many bottles, which spells and how big a potion. */
-export interface PotionStage {
-  readonly stage: number;
-  /** The topic the level sits in on the games hub. */
-  readonly group: MessageKey;
-  /** The mental maths trick the level practises; also picks its hint. */
-  readonly trick: PotionTrick;
-  /** The worked example on the level card: "9 − 4 → 5". */
-  readonly example: string;
+export interface PotionStage extends PotionCard {
   readonly bottles: number;
   /** Bottles in the big cauldron that ends a round. */
   readonly bigBottles: number;
@@ -85,10 +67,7 @@ function sharing(random: Random, count: number) {
 
 export const potionStages: readonly PotionStage[] = [
   {
-    stage: 1,
-    group: 'potionPlusMinus',
-    trick: 'addTake',
-    example: '9 − 4 → 5',
+    ...card(1),
     bottles: 2,
     bigBottles: 3,
     ops: ['+', '−'],
@@ -97,10 +76,7 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(2, 12),
   },
   {
-    stage: 2,
-    group: 'potionPlusMinus',
-    trick: 'threeMix',
-    example: '8 + 5 − 3 → 10',
+    ...card(2),
     bottles: 3,
     bigBottles: 4,
     ops: ['+', '−'],
@@ -110,10 +86,7 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(1, 10),
   },
   {
-    stage: 3,
-    group: 'potionPlusMinus',
-    trick: 'tens',
-    example: '27 + 3 − 10 → 20',
+    ...card(3),
     bottles: 3,
     bigBottles: 4,
     ops: ['+', '−'],
@@ -124,10 +97,7 @@ export const potionStages: readonly PotionStage[] = [
     fits: (_, target) => target % 10 === 0,
   },
   {
-    stage: 4,
-    group: 'potionTimes',
-    trick: 'times',
-    example: '2 × 5 + 3 → 13',
+    ...card(4),
     bottles: 3,
     bigBottles: 4,
     ops: ['+', '−', '×'],
@@ -138,10 +108,7 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(2, 10),
   },
   {
-    stage: 5,
-    group: 'potionTimes',
-    trick: 'four',
-    example: '3 × 4 + 2 − 1 → 13',
+    ...card(5),
     bottles: 4,
     bigBottles: 4,
     ops: ['+', '−', '×'],
@@ -152,10 +119,7 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(1, 9),
   },
   {
-    stage: 6,
-    group: 'potionSharing',
-    trick: 'share',
-    example: '12 ÷ 3 + 2 → 6',
+    ...card(6),
     bottles: 3,
     bigBottles: 4,
     ops: ALL_OPS,
@@ -165,10 +129,7 @@ export const potionStages: readonly PotionStage[] = [
     draw: sharing,
   },
   {
-    stage: 7,
-    group: 'potionSharing',
-    trick: 'master',
-    example: '8 ÷ 2 × 3 + 1 → 13',
+    ...card(7),
     bottles: 4,
     bigBottles: 4,
     ops: ALL_OPS,
@@ -179,10 +140,7 @@ export const potionStages: readonly PotionStage[] = [
     draw: numbers(1, 10),
   },
   {
-    stage: 8,
-    group: 'potionSharing',
-    trick: 'backwards',
-    example: '10 ÷ 2 × 6 + 3 − 1 → 32',
+    ...card(8),
     bottles: 5,
     bigBottles: 5,
     ops: ALL_OPS,
@@ -196,16 +154,6 @@ export const potionStages: readonly PotionStage[] = [
 
 export const TOTAL_STAGES = potionStages.length;
 
-export const potionLevels: readonly Level[] = potionStages.map((stage) => ({
-  id: `potion-${stage.stage}`,
-  example: (t: Translate) => localOps(stage.example, t('divide')),
-  title: `potion${stage.stage}` as MessageKey,
-  description: `potion${stage.stage}Help` as MessageKey,
-  skills: ['mental-strategies', stage.trick],
-  format: 'potions',
-  group: stage.group,
-}));
-
 export function potionStage(id: string | null | undefined): PotionStage | undefined {
   const match = /^potion-([1-9]\d*)$/.exec(id ?? '');
   return match ? potionStages.find((stage) => stage.stage === Number(match[1])) : undefined;
@@ -214,11 +162,6 @@ export function potionStage(id: string | null | undefined): PotionStage | undefi
 /** Where a level sits in the list, counting from 1: the number a child sees. */
 export function potionPosition(stage: PotionStage): number {
   return potionStages.indexOf(stage) + 1;
-}
-
-/** The division sign as the child's school writes it: ÷ or a colon. */
-export function localOps(text: string, divide: string): string {
-  return text.replaceAll('÷', divide);
 }
 
 /**

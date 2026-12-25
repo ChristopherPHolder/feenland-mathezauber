@@ -102,7 +102,6 @@ describe('PagePreload', () => {
     const without = (shells(routes) as Routes)
       .filter((route) => !('load' in route.component!))
       .map((route) => route.path);
-    // The lesson page is small and comes with the app itself.
-    expect(without).toEqual(['lesson/:id']);
+    expect(without).toEqual([]);
   });
 });

@@ -16,7 +16,6 @@ import {
   fusesFor,
   inLine,
   isMastered,
-  mineCatalog,
   mineLevel,
   mineLevels,
   nextPay,
@@ -38,6 +37,7 @@ import {
   wrongPile,
   writtenColumns,
 } from './mine-math';
+import { mineCatalog } from './mine-levels';
 
 /** Every order a level can ask, from many seeded rounds. */
 function ordersOf(stage: number, rounds = 60) {

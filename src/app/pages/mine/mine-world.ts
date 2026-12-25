@@ -30,7 +30,8 @@ import { Stage } from '../../shared/three/stage';
 import type { StateWorld } from '../../shared/three/three-stage';
 import { MineDark } from './mine-dark';
 import type { MineFrame } from './mine-frame';
-import { SHELVES, type Piles, type Place, type TreasureKind } from './mine-math';
+import { SHELVES, type Piles, type Place } from './mine-math';
+import { type TreasureKind } from './mine-levels';
 import { Cart, CART, MineKit, Moss, treasureModel } from './mine-models';
 
 const DEG = Math.PI / 180;

@@ -1,5 +1,5 @@
 import { Locale } from '../../core/messages';
-import { LockTrick } from './lock-puzzles';
+import { LockTrick } from './lock-levels';
 import { french } from '../../core/french';
 
 const en = {

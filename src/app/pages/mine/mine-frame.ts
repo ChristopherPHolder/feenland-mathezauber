@@ -1,4 +1,5 @@
-import type { OrderKind, Piles, Place, TreasureKind } from './mine-math';
+import type { OrderKind, Piles, Place } from './mine-math';
+import type { TreasureKind } from './mine-levels';
 
 export type MinePhase = 'work' | 'answer' | 'sent' | 'complete';
 

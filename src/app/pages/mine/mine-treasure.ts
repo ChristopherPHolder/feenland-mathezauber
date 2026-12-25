@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import type { TreasureKind } from './mine-math';
+import type { TreasureKind } from './mine-levels';
 
 /**
  * A treasure the fairies order, drawn small in gold and gems: for the order scroll, the order

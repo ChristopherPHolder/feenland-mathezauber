@@ -20,7 +20,8 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import type { Place, TreasureKind } from './mine-math';
+import type { Place } from './mine-math';
+import type { TreasureKind } from './mine-levels';
 
 /** Cart sizes in world units. A compartment is one pile: blocks, bars or gems. */
 export const CART = {

@@ -1,6 +1,6 @@
 import { computed, Service } from '@angular/core';
 import { saved } from '../../core/saved';
-import { TREASURES, TreasureKind } from './mine-math';
+import { TREASURES, TreasureKind } from './mine-levels';
 
 const KEY = 'feenland.mine-scores.v1';
 const LEVEL_ID = /^mine-\d{1,2}$/;

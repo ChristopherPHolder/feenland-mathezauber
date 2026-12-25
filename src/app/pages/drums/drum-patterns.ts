@@ -1,5 +1,5 @@
-import type { Level } from '../../core/catalog';
-import type { Locale, MessageKey } from '../../core/messages';
+import type { Locale } from '../../core/messages';
+import { type DrumCard, drumCard as card, DRUM_TEMPOS, type DrumTempo } from './drum-levels';
 
 export type Random = () => number;
 
@@ -34,12 +34,7 @@ export interface VerseSpec {
 }
 
 /** One level of the mushroom drums. */
-export interface DrumStage {
-  readonly stage: number;
-  /** The topic the level sits in on the games hub. */
-  readonly group: MessageKey;
-  /** The worked example on the level card: "7, 17, 27 …". */
-  readonly example: string;
+export interface DrumStage extends DrumCard {
   /** The smallest and largest number on a mushroom. */
   readonly min: number;
   readonly max: number;
@@ -90,9 +85,7 @@ const call = (steps: readonly number[], start: VerseSpec['start']): VerseSpec =>
 
 export const drumStages: readonly DrumStage[] = [
   {
-    stage: 1,
-    group: 'drumsBigSteps',
-    example: '0, 10, 20 …',
+    ...card(1),
     min: 0,
     max: 100,
     choices: 3,
@@ -104,9 +97,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [10],
   },
   {
-    stage: 2,
-    group: 'drumsBigSteps',
-    example: '0, 5, 10 …',
+    ...card(2),
     min: 0,
     max: 100,
     choices: 3,
@@ -118,9 +109,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [5],
   },
   {
-    stage: 3,
-    group: 'drumsBigSteps',
-    example: '0, 2, 4 …',
+    ...card(3),
     min: 0,
     max: 60,
     choices: 3,
@@ -132,9 +121,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [2],
   },
   {
-    stage: 4,
-    group: 'drumsOffTens',
-    example: '3, 13, 23 …',
+    ...card(4),
     min: 0,
     max: 99,
     choices: 4,
@@ -146,9 +133,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [10],
   },
   {
-    stage: 5,
-    group: 'drumsOffTens',
-    example: '25, 27, 29, 31 …',
+    ...card(5),
     min: 0,
     max: 99,
     choices: 4,
@@ -160,9 +145,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [2],
   },
   {
-    stage: 6,
-    group: 'drumsOffTens',
-    example: '3, 8, 13, 18 …',
+    ...card(6),
     min: 0,
     max: 99,
     choices: 4,
@@ -174,9 +157,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [5],
   },
   {
-    stage: 7,
-    group: 'drumsBackwards',
-    example: '97, 87, 77 …',
+    ...card(7),
     min: 0,
     max: 99,
     choices: 4,
@@ -188,9 +169,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [-10],
   },
   {
-    stage: 8,
-    group: 'drumsBackwards',
-    example: '40, 38, 36 …',
+    ...card(8),
     min: 0,
     max: 100,
     choices: 4,
@@ -202,9 +181,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [-2, -5],
   },
   {
-    stage: 9,
-    group: 'drumsBackwards',
-    example: '52, 51, 50, 49 …',
+    ...card(9),
     min: 0,
     max: 99,
     choices: 4,
@@ -220,9 +197,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [-1, -10],
   },
   {
-    stage: 10,
-    group: 'drumsTables',
-    example: '0, 3, 6, 9 …',
+    ...card(10),
     min: 0,
     max: 36,
     choices: 4,
@@ -234,9 +209,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [3],
   },
   {
-    stage: 11,
-    group: 'drumsTables',
-    example: '0, 4, 8, 12 …',
+    ...card(11),
     min: 0,
     max: 48,
     choices: 4,
@@ -248,9 +221,7 @@ export const drumStages: readonly DrumStage[] = [
     solo: [4],
   },
   {
-    stage: 12,
-    group: 'drumsMaster',
-    example: '87, 97, 107 …',
+    ...card(12),
     min: 0,
     max: 120,
     choices: 4,
@@ -275,16 +246,6 @@ export const drumStages: readonly DrumStage[] = [
 ];
 
 export const TOTAL_STAGES = drumStages.length;
-
-export const drumLevels: readonly Level[] = drumStages.map((stage) => ({
-  id: `drums-${stage.stage}`,
-  example: stage.example,
-  title: `drums${stage.stage}` as MessageKey,
-  description: `drums${stage.stage}Help` as MessageKey,
-  skills: ['skip-counting', stage.stage >= 7 && stage.stage <= 9 ? 'counting-back' : 'counting-on'],
-  format: 'drums',
-  group: stage.group,
-}));
 
 export function drumStage(id: string | null | undefined): DrumStage | undefined {
   const match = /^drums-([1-9]\d*)$/.exec(id ?? '');
@@ -651,22 +612,8 @@ export function greyedOut(
   return wrong.slice(0, greyable);
 }
 
-/** The tempo the intro offers; free play has no beat at all. */
-export type DrumTempo = 'free' | 'slow' | 'medium' | 'quick';
-
-export const DRUM_TEMPOS: readonly { readonly id: DrumTempo; readonly bpm: number }[] = [
-  { id: 'free', bpm: 0 },
-  { id: 'slow', bpm: 75 },
-  { id: 'medium', bpm: 95 },
-  { id: 'quick', bpm: 120 },
-];
-
 /** Free play still has music, at an easy pace with nothing measured against it. */
 export const FREE_BPM = 80;
-
-export function parseDrumTempo(value: unknown): DrumTempo {
-  return DRUM_TEMPOS.some((tempo) => tempo.id === value) ? (value as DrumTempo) : 'free';
-}
 
 /** Seconds per beat, and per mushroom (a bar of four beats). */
 export function beatSeconds(tempo: DrumTempo) {

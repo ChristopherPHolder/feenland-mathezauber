@@ -1,8 +1,7 @@
-import type { Level } from '../../core/catalog';
-import type { MessageKey } from '../../core/messages';
 import { randomInt, seeded, shuffle, type Random } from '../../core/random';
 // Re-exported for branches opened before core/random existed; import from core/random instead.
 export { seeded, type Random } from '../../core/random';
+import { type MineCard, mineCard as card, type TreasureKind, TREASURES } from './mine-levels';
 
 /**
  * The Gem Mine: place value to 1000. A single gem is a one, ten gems fuse into a bar (a ten),
@@ -121,22 +120,6 @@ export function cracksFor(a: number, b: number): Place[] {
 export type OrderKind = 'build' | 'step' | 'add' | 'sub' | 'round' | 'line';
 
 /** The twelve things the fairies order; the royal order is always the crown. */
-export const TREASURES = [
-  'crown',
-  'lantern',
-  'wand',
-  'ring',
-  'goblet',
-  'necklace',
-  'tiara',
-  'mirror',
-  'harp',
-  'key',
-  'compass',
-  'shield',
-] as const;
-export type TreasureKind = (typeof TREASURES)[number];
-
 export interface Order {
   readonly kind: OrderKind;
   /** build: the number; step: the start; add/sub: the first number; round: the number; line: the first in line. */
@@ -223,30 +206,7 @@ export function orderText(order: Order) {
 
 // Levels
 
-export type MineSkill =
-  | 'bars'
-  | 'blocks'
-  | 'zeros'
-  | 'steps'
-  | 'fuseOnes'
-  | 'twoCarts'
-  | 'bigCarts'
-  | 'crackBar'
-  | 'payOrder'
-  | 'crackBlock'
-  | 'thousand'
-  | 'shelves'
-  | 'inLine'
-  | 'paperAdd'
-  | 'paperSub'
-  | 'master';
-
-export interface MineLevel {
-  readonly stage: number;
-  readonly group: MessageKey;
-  readonly skill: MineSkill;
-  /** The worked example on the level card. */
-  readonly example: string;
+export interface MineLevel extends MineCard {
   /** How many piles the cart uses: 2 (bars and gems), 3 (blocks too) or 4 (a giant crystal). */
   readonly places: 2 | 3 | 4;
   /**
@@ -426,10 +386,7 @@ const STEPS = [10, 100, -10, -100, 10, -100, 100] as const;
 
 export const mineLevels: readonly MineLevel[] = [
   {
-    stage: 1,
-    group: 'mineBars',
-    skill: 'bars',
-    example: '47 = 40 + 7',
+    ...card(1),
     places: 2,
     answer: 'choices',
     make: (random) =>
@@ -440,10 +397,7 @@ export const mineLevels: readonly MineLevel[] = [
       ),
   },
   {
-    stage: 2,
-    group: 'mineBars',
-    skill: 'blocks',
-    example: '347 = 300 + 40 + 7',
+    ...card(2),
     places: 3,
     answer: 'choices',
     make: (random) =>
@@ -454,10 +408,7 @@ export const mineLevels: readonly MineLevel[] = [
       ),
   },
   {
-    stage: 3,
-    group: 'mineBars',
-    skill: 'zeros',
-    example: '406 = 400 + 6',
+    ...card(3),
     places: 3,
     answer: 'choices',
     make: (random) =>
@@ -468,46 +419,31 @@ export const mineLevels: readonly MineLevel[] = [
       ),
   },
   {
-    stage: 4,
-    group: 'mineBars',
-    skill: 'steps',
-    example: '357 + 10 = 367',
+    ...card(4),
     places: 3,
     answer: 'choices',
     make: (random, index) => stepOrder(random, STEPS[index % STEPS.length]),
   },
   {
-    stage: 16,
-    group: 'mineBars',
-    skill: 'inLine',
-    example: '406 < 436 < 463',
+    ...card(16),
     places: 3,
     answer: 'choices',
     make: lineOrder,
   },
   {
-    stage: 5,
-    group: 'mineFusing',
-    skill: 'fuseOnes',
-    example: '38 + 5',
+    ...card(5),
     places: 2,
     answer: 'choices',
     make: fuseOnes,
   },
   {
-    stage: 6,
-    group: 'mineFusing',
-    skill: 'twoCarts',
-    example: '38 + 25',
+    ...card(6),
     places: 2,
     answer: 'pad',
     make: twoCarts,
   },
   {
-    stage: 7,
-    group: 'mineFusing',
-    skill: 'bigCarts',
-    example: '456 + 278',
+    ...card(7),
     places: 3,
     answer: 'pad',
     // One fuse in the ones, one in the tens, or both; the royal order always fuses twice.
@@ -515,65 +451,44 @@ export const mineLevels: readonly MineLevel[] = [
       bigCarts(random, index === ROYAL ? '0,1' : ['0', '1', '0,1'][index % 3]),
   },
   {
-    stage: 8,
-    group: 'mineCracking',
-    skill: 'crackBar',
-    example: '42 − 7',
+    ...card(8),
     places: 2,
     answer: 'choices',
     make: crackBar,
   },
   {
-    stage: 9,
-    group: 'mineCracking',
-    skill: 'payOrder',
-    example: '62 − 27',
+    ...card(9),
     places: 2,
     answer: 'pad',
     make: payOrder,
   },
   {
-    stage: 10,
-    group: 'mineCracking',
-    skill: 'crackBlock',
-    example: '403 − 128',
+    ...card(10),
     places: 3,
     answer: 'pad',
     // Through a zero every other order; the royal order always goes through a zero.
     make: (random, index) => crackBlock(random, index % 2 === 0),
   },
   {
-    stage: 13,
-    group: 'mineThousand',
-    skill: 'thousand',
-    example: '999 + 1',
+    ...card(13),
     places: 4,
     answer: 'pad',
     make: thousand,
   },
   {
-    stage: 14,
-    group: 'mineWritten',
-    skill: 'paperAdd',
-    example: '148 + 235',
+    ...card(14),
     places: 3,
     answer: 'paper',
     make: (random, index) => bigCarts(random, index === ROYAL ? '0,1' : PAPER_FUSES[index % 3]),
   },
   {
-    stage: 15,
-    group: 'mineWritten',
-    skill: 'paperSub',
-    example: '452 − 128',
+    ...card(15),
     places: 3,
     answer: 'paper',
     make: (random, index) => paperSub(random, index === ROYAL ? '2,1' : PAPER_CRACKS[index % 4]),
   },
   {
-    stage: 11,
-    group: 'mineRound',
-    skill: 'shelves',
-    example: '347 → 350',
+    ...card(11),
     places: 3,
     answer: 'choices',
     // Four to the nearest ten (two-digit, then three-digit), then hundreds.
@@ -585,10 +500,7 @@ export const mineLevels: readonly MineLevel[] = [
           : roundOrder(random, 100, 949),
   },
   {
-    stage: 12,
-    group: 'mineMaster',
-    skill: 'master',
-    example: '507 − 249',
+    ...card(12),
     places: 3,
     answer: 'pad',
     digits: true,
@@ -617,16 +529,6 @@ export const mineLevels: readonly MineLevel[] = [
 ];
 
 export const TOTAL_LEVELS = mineLevels.length;
-
-export const mineCatalog: readonly Level[] = mineLevels.map((level) => ({
-  id: `mine-${level.stage}`,
-  example: level.example,
-  title: `mine${level.stage}` as MessageKey,
-  description: `mine${level.stage}Help` as MessageKey,
-  skills: ['place-value', level.skill],
-  format: 'gem-mine',
-  group: level.group,
-}));
 
 export function mineLevel(id: string | null | undefined): MineLevel | undefined {
   const match = /^mine-([1-9]\d*)$/.exec(id ?? '');
