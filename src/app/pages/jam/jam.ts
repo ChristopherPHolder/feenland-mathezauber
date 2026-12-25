@@ -488,18 +488,18 @@ export class CaterpillarJam {
   /** Pressed with a key or by a screen reader; fingers are followed above. */
   protected press(event: MouseEvent, id: string) {
     if (event.detail > 0) return;
-    const last = this.round().play.steps.at(-1);
-    const before = last?.id === id ? crawlerOf(last.before.leaf, id) : undefined;
-    const now = crawlerOf(this.leaf(), id);
     // On and on the same way, and back from the end of its lane.
-    this.nudge(id, before && now && now.at < before.at ? -1 : 1);
+    this.nudge(id, this.headed.get(id) ?? 1);
   }
+  /** Which way every caterpillar crawled last; its place alone cannot tell. */
+  private readonly headed = new Map<string, 1 | -1>();
 
   /** One cell further, or the other way where that is blocked. */
   private nudge(id: string, way: 1 | -1) {
     if (this.locked()) return;
     const to = nudge(this.round().play, id, way);
     if (to === null) return this.bumpInto(id, way);
+    this.headed.set(id, to > crawlerOf(this.leaf(), id)!.at ? 1 : -1);
     this.sounds.play('crawl', to);
     this.crawlTo(id, to);
   }
@@ -710,6 +710,7 @@ export class CaterpillarJam {
 
   private beginLeaf() {
     this.snail.start(this.timed() ? snailSeconds(this.pace(), this.task().best) : 0);
+    this.headed.clear();
     this.armIdle();
     this.focus('.crawler');
   }

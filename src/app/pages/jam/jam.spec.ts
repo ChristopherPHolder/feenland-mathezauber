@@ -301,4 +301,26 @@ describe('Caterpillar Jam', () => {
     await jam.wait(500);
     expect(jam.game.round().complete).toBe(true);
   });
+
+  it('reaches every place in a lane by presses alone, as a screen reader does it', () => {
+    for (const stage of [1, 5, 8, 13]) {
+      const jam = setup(`jam-${stage}`);
+      jam.begin();
+      for (const { id } of jam.leaf().crawlers) {
+        const one = crawlerOf(jam.leaf(), id)!;
+        // Rosa and Benno leave the leaf at the end of their lane.
+        if (id === 'A' || id === 'B') continue;
+        const [from, to] = roomOf(jam.leaf(), one);
+        const seen = new Set([one.at]);
+        for (let n = 0; n < (to - from) * 2; n++) {
+          jam.page.querySelector<HTMLElement>(`[data-id="${id}"]`)!.click();
+          if (jam.game.locked()) break;
+          seen.add(crawlerOf(jam.leaf(), id)!.at);
+        }
+        if (jam.game.locked()) break;
+        expect(seen.size, `level ${stage}, ${id}`).toBe(to - from + 1);
+      }
+      TestBed.resetTestingModule();
+    }
+  });
 });
