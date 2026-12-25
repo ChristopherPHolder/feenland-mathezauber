@@ -15,6 +15,25 @@ The music is played by real instruments, live in the browser. Each instrument is
 | Stingers              | `core/audio/stingers.ts`       | The shared moments: `fanfare` (by stars), `sadTrombone`, `nearly`, `timeUp`, `streak`, `count`, `tick`, `chime`, `oops`, `hurt`, `magic`, `sparkle`, `applause`.               |
 | `GameMusic`           | `shared/game-music.ts`         | What a game uses: provide it in the game component.                                                                                                                            |
 
+## What the music should be
+
+Written for a family that hears the same tune for an hour. The first music was synthesised, squeaky and tiring; this is what replaced it and what every new tune is held to.
+
+- **A tune you could hum**, played by real instruments, that somebody would leave on without the game. Never bare oscillators, chiptune or a stock "happy kids" loop.
+- **Warm, not shrill.** Nothing whistles, beeps or tinkles for long. This holds for sound effects as well: they stay below about 2 kHz.
+- **It tells what the game is.** Think of the scene first: who is playing, where do they sit, what time of day is it? The bakery is a café trio on a slow morning, the crocodile is a bassoon, the gondola has two horns calling across the valley. That sentence is the comment above the score.
+- **Unlike every other game.** Its own scene, and a mix of lead instrument, metre, tempo and key that no other game has.
+- **It leaves room to think.** Calm in the menu, moving in a round, full only on a streak or in the last seconds. Nothing in it sounds like a mistake or an alarm.
+
+### Music for a new game, step by step
+
+1. Read the comments above the other scores (`grep -A6 '^/\*\*' src/app/pages/*/*-music.ts`), so the new one takes a character, a lead and a tempo nobody has.
+2. Write the scene as the comment, then the score in `pages/<game>/<game>-music.ts`. Start from the tune and the bass; add the others one at a time.
+3. Run `vp test run src/app/game-scores.spec.ts`. It finds the file by itself.
+4. Render it, look at the numbers and listen: see [Hearing it](#hearing-it).
+5. Play it in the game with `GameMusic`, at 0 in the menu and 1 in a round.
+6. Say in the pull request whether a person has listened to it. The specs and the numbers find what is wrong with a tune; only ears find out whether it is good.
+
 ## Writing a score
 
 ```ts
@@ -108,4 +127,18 @@ The drums are the one game whose music leads the game: Pom lands on the beat, so
 
 ## Hearing it
 
-The specs read the notes, they do not listen. To listen while changing a score, render it offline: bundle `createMixer` and `Ensemble` with esbuild into a page that creates an `OfflineAudioContext`, loads the instruments, calls `ensemble.cue(0, intensity)` and `ensemble.scheduleUntil(seconds)`, and writes the buffer to a WAV. The tunes sit around −18 LUFS at intensity 1, with the energy between 250 Hz and 2 kHz: anything strong above 4 kHz is the squeak nobody wants.
+The specs read the notes, they do not listen. This renders scores as the game plays them, one WAV file per score and intensity, and measures them:
+
+```sh
+node scripts/music/render.cjs <output folder> -l 0,1,2 bakery
+```
+
+Without a name it renders every game's score, in about a minute. It needs ffmpeg, Chrome and Playwright (`PLAYWRIGHT=/path/to/playwright` if it is not installed where Node finds it). What to aim for at intensity 1:
+
+| Measure             | Aim                                   | Otherwise                                                   |
+| ------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| Loudness            | −17 to −20 LUFS, like the other games | set the score's `volume`                                    |
+| Range               | 2.5 LU or more                        | the sections sound the same: use `dynamics`, rests, players |
+| 2–4 kHz, over 4 kHz | −20 dB or lower                       | this is the squeak: move the part down or make it softer    |
+
+The Mushroom Drums are not covered, as they do not use `Ensemble`.

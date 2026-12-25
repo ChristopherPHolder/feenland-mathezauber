@@ -142,4 +142,5 @@ Game-specific extras on the hub cards come from the games' own stores: the castl
 2. Add the game's route under `/adventure/...` with `data: { focusedGame: true }`.
 3. Put `<app-game-header>` at the top of the game with its title and the chapter id (or level id) as `anchor`.
 4. If the hub should show something beyond stars, add a `@case` for the level format in `pages/games/games.html`; the default card already shows the level number, title, example, description and stars.
-5. Send the child back with links to `/games` and a fragment, never to a route that filters by progress.
+5. Write the game's own music: [Game audio](architecture/audio.md) says what it should be and how.
+6. Send the child back with links to `/games` and a fragment, never to a route that filters by progress.

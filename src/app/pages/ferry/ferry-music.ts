@@ -10,6 +10,7 @@ export const FERRY_MUSIC: Score = {
   stepsPerBar: 6,
   stepsPerBeat: 3,
   tonic: 67,
+  volume: 1.2,
   parts: {
     accordion: { instrument: 'accordion', as: 'line', volume: 0.62, pan: -0.15, space: 0.3 },
     bassoon: { instrument: 'bassoon', as: 'line', volume: 0.7, pan: 0.3, space: 0.3 },

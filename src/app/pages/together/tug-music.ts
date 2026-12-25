@@ -10,7 +10,7 @@ export const TUG_MUSIC: Score = {
   stepsPerBar: 8,
   stepsPerBeat: 2,
   tonic: 67,
-  volume: 1.05,
+  volume: 1.2,
   parts: {
     clarinet: { instrument: 'clarinet', as: 'line', volume: 0.85, pan: -0.35, space: 0.3 },
     trombone: { instrument: 'trombone', as: 'line', volume: 0.7, pan: 0.35, space: 0.3 },

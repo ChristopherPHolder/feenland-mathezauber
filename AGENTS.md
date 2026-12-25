@@ -78,6 +78,13 @@ Update it with `npx -y modern-web-guidance@latest update`.
 - Every wait shows the shared loader, never an empty box or an old picture. A game's `loadWorld` uses `earlyWorld()`, its route shell has a static `load`, and no round clock runs before its scene shows. See `docs/architecture/loading.md`.
 - Keep everything only one game uses inside that game's folder. Something two games share goes to `shared` (widgets) or `core` (logic, stores), not into one game's folder for the other to import.
 
+## Music and sound
+
+- Every game has its own music: a `Score` in `pages/<game>/<game>-music.ts`, played by recorded instruments through `GameMusic`. Read `docs/architecture/audio.md` before you write or change music or sound effects: it says what the music should be and has the steps for a new game.
+- Never synthesise a tune, reuse another game's score or ship a game without one. Give each its own scene, and a mix of lead instrument, tempo and key that no other game has.
+- Keep it warm and low: the tune between about G3 and C5, effects below about 2 kHz. Shrill, squeaky sounds are why the first music was thrown out.
+- Check it with `vp test run src/app/game-scores.spec.ts` and `node scripts/music/render.cjs <output folder> <game>`. You cannot hear it, so say in the pull request that nobody has listened yet.
+
 ## Usage statistics: testing never counts
 
 The live site records anonymous usage statistics (`docs/analytics.md`). Nothing done to build, test or check the app may show up in them.
