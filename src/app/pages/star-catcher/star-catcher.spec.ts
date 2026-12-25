@@ -171,29 +171,36 @@ describe('the star catcher', () => {
     expect(hurry).toHaveBeenLastCalledWith(false);
   });
 
-  it('warns when the stardust runs low: the meter flickers and the trail sputters twice', () => {
+  it('has no time track without a hurry', () => {
+    const fixture = setup('star-catcher-4');
+    start(fixture);
+    expect(element(fixture).querySelector('ui-time-track')).toBeNull();
+  });
+
+  it('warns when the stardust runs low: the track glows and the trail sputters twice', () => {
     localStorage.setItem('feenland.star-pace.v1', 'fast');
     const fixture = setup('star-catcher-4');
     start(fixture);
     const plays = vi.spyOn(fixture.debugElement.injector.get(StarSounds), 'play');
     const low = () => plays.mock.calls.filter(([kind]) => kind === 'low').length;
-    const meter = () => element(fixture).querySelector('.stardust')!;
+    const meter = () => element(fixture).querySelector('ui-time-track')!;
     const wait = (ms: number) => {
       vi.advanceTimersByTime(ms);
       fixture.detectChanges();
     };
     // Seven seconds of stardust: low from 5.25 s, nearly gone from 6.3 s, spent at 7 s.
     wait(5000);
-    expect(meter().classList).not.toContain('is-low');
+    expect(meter().classList).not.toContain('is-hot');
     expect(low()).toBe(0);
     wait(500);
-    expect(meter().classList).toContain('is-low');
+    expect(meter().classList).toContain('is-hot');
+    // The prize is the stardust still on the star.
+    expect(meter().querySelector('.prize')!.textContent!.trim()).toBe('+3');
     expect(low()).toBe(1);
     wait(1000);
     expect(low()).toBe(2);
     wait(1000);
-    expect(meter().classList).not.toContain('is-low');
-    expect(meter().classList).toContain('is-empty');
+    expect(meter().getAttribute('data-state')).toBe('over');
     expect(low()).toBe(2);
   });
 
@@ -411,11 +418,13 @@ describe('the star catcher', () => {
     );
     start(fixture);
     useStar(fixture, 30);
-    expect(element(fixture).querySelector('.stardust strong')!.textContent).toBe('+15');
+    expect(element(fixture).querySelector('ui-time-track .prize')!.textContent).toBe('+15');
     vi.advanceTimersByTime(8000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.drained);
-    expect(element(fixture).querySelector('.stardust strong')!.textContent).toBe('+0');
+    expect(element(fixture).querySelector('ui-time-track')!.getAttribute('data-state')).toBe(
+      'over',
+    );
     expect(catchButton(fixture).disabled).toBe(false);
     moveTo(fixture, 0.3);
     catchButton(fixture).click();
@@ -423,7 +432,7 @@ describe('the star catcher', () => {
     expect(status(fixture)).toContain('+40 points');
     element(fixture).querySelector<HTMLButtonElement>('.next')!.click();
     fixture.detectChanges();
-    expect(element(fixture).querySelector('.stardust strong')!.textContent).toBe('+15');
+    expect(element(fixture).querySelector('ui-time-track .prize')!.textContent).toBe('+15');
   });
 
   it('lets the child pick No rush and keeps it for next time', () => {
@@ -626,12 +635,12 @@ describe('showing the star catcher instead of telling', () => {
     expect(dialog.querySelector('app-star-demo')).not.toBeNull();
     vi.advanceTimersByTime(20_000);
     fixture.detectChanges();
-    expect(element(fixture).querySelector('.stardust strong')!.textContent).toBe('+15');
+    expect(element(fixture).querySelector('ui-time-track .prize')!.textContent).toBe('+15');
     dialog.dispatchEvent(new Event('close'));
     fixture.detectChanges();
     vi.advanceTimersByTime(4000);
     fixture.detectChanges();
-    expect(element(fixture).querySelector('.stardust strong')!.textContent).not.toBe('+15');
+    expect(element(fixture).querySelector('ui-time-track .prize')!.textContent).not.toBe('+15');
   });
 
   it('holds the star while the film is open over a loading sky, and until the sky shows', () => {
@@ -648,7 +657,7 @@ describe('showing the star catcher instead of telling', () => {
     const later = () => {
       vi.advanceTimersByTime(20_000);
       fixture.detectChanges();
-      return element(fixture).querySelector('.stardust strong')!.textContent;
+      return element(fixture).querySelector('ui-time-track .prize')!.textContent;
     };
     film(true);
     film(false);

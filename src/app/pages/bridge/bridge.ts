@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -170,6 +171,7 @@ function rulerUnits(ruler: Ruler): readonly LengthUnit[] {
     AnimalFace,
     PaceChooser,
     PlayBar,
+    TimeTrack,
   ],
   providers: [GameMusic, BridgeSounds],
   templateUrl: './bridge.html',

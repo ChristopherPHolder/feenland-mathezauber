@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -170,6 +171,7 @@ const NO_COUNTERS: Counters = { cooks: 0, slips: 0, adds: 0, pours: 0 };
     ScalesItem,
     PaceChooser,
     PlayBar,
+    TimeTrack,
   ],
   providers: [GameMusic, ScalesSounds],
   templateUrl: './scales.html',

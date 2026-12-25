@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -181,6 +182,7 @@ function startSize(task: Task): number {
     WeaverHall,
     WeaverScene,
     WeaverStudio,
+    TimeTrack,
   ],
   providers: [GameMusic, WeaverSounds],
   templateUrl: './weaver.html',

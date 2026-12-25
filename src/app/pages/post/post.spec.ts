@@ -200,7 +200,7 @@ describe('The Dragon Post', () => {
     expect(page.querySelectorAll('.ui-pace-card input')).toHaveLength(4);
     start();
     expect(game.frame().sky).toBeNull();
-    expect(page.querySelector('.sky-chip')).toBeNull();
+    expect(page.querySelector('ui-time-track')).toBeNull();
   });
 
   it('shows at once where every card of a first letter leads', () => {
@@ -542,6 +542,18 @@ describe('The Dragon Post', () => {
     click('.outcome-actions button');
     seen.push(game.frame().letter);
     expect(new Set(seen).size).toBe(seen.length);
+  });
+
+  it('shows the time as a cloud on the track, until it rains', async () => {
+    const { page, start, fixture, game } = setup('post-1', 'fast');
+    start();
+    expect(page.querySelector('ui-time-track[data-state="running"]')).not.toBeNull();
+    for (let t = 0; t < 100 && !game.round().rain; t++) {
+      step(fixture, 1000);
+      await browserTurn();
+    }
+    expect(game.round().rain).toBe(true);
+    expect(page.querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
   });
 
   it('says the village in words for whoever does not see it', () => {

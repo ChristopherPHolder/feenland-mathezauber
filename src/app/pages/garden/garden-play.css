@@ -45,8 +45,7 @@
 .turn-slot.finale svg {
   stroke-width: 2.6;
 }
-.golden-chip,
-.fly-chip {
+.golden-chip {
   display: flex;
   flex: none;
   align-items: center;
@@ -62,24 +61,6 @@
   background: linear-gradient(90deg, #ffe066, var(--gold));
   border: 2px solid var(--gold-deep);
   font-weight: 600;
-}
-.fly-chip {
-  min-height: 32px;
-  background: #16383f;
-  gap: 7px;
-}
-/* A firefly still here glows; one that flew on leaves a faint ring (never colour alone). */
-.fly-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px dashed #7fa79a;
-  box-sizing: border-box;
-}
-.fly-dot.is-here {
-  border: 0;
-  background: radial-gradient(circle, #fffbd0 0 30%, #ffe45c 55%, #ffe45c00 72%);
-  box-shadow: 0 0 8px 2px #ffe45caa;
 }
 
 /* Garden and controls */

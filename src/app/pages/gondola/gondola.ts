@@ -22,7 +22,15 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CollectionRow, Icon, LevelRow, NumberPad, PaceChooser, PlayBar } from '@feenland/ui';
+import {
+  CollectionRow,
+  Icon,
+  LevelRow,
+  NumberPad,
+  PaceChooser,
+  PlayBar,
+  TimeTrack,
+} from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { whenSceneShows } from '../../shared/three/scene-loading';
@@ -166,6 +174,7 @@ const IDLE_MS = 6000;
     GondolaCard,
     GondolaDemo,
     GondolaCoach,
+    TimeTrack,
   ],
   providers: [GameMusic, GondolaSounds],
   templateUrl: './gondola.html',
@@ -216,7 +225,8 @@ export class Gondola {
   });
   /** How far the cloud has drifted in this turn, 0 to 1. */
   protected readonly cloud = computed(() => (this.drift.total() ? 1 - this.drift.share() : 0));
-  /** What warm cocoa is worth, shown on the chip so the stakes read at a glance. */
+  protected readonly secondsLeft = this.drift.secondsLeft;
+  /** What warm cocoa is worth: the prize on the time track. */
   protected readonly cocoaPoints = POINTS.cocoa;
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);

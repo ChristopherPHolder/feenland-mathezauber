@@ -311,6 +311,12 @@ describe('Picnic', () => {
     expect(status(fixture)).toContain('three quarters of 12 is 9');
   });
 
+  it('has no time track without ants', async () => {
+    const fixture = await setup('picnic-4');
+    start(fixture);
+    expect(el(fixture).querySelector('ui-time-track')).toBeNull();
+  });
+
   it('lets the ants take only the crumb when they arrive', async () => {
     vi.useFakeTimers();
     localStorage.setItem('feenland.picnic-pace.v1', 'fast');
@@ -318,11 +324,11 @@ describe('Picnic', () => {
     const fixture = await setup('picnic-4');
     const sounds = vi.spyOn(fixture.debugElement.injector.get(PicnicSounds), 'play');
     start(fixture);
-    expect(el(fixture).querySelector('.ant-chip')).not.toBeNull();
+    expect(el(fixture).querySelector('ui-time-track')).not.toBeNull();
     step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toContain('crumb');
-    expect(el(fixture).querySelector('.ant-chip.arrived')).not.toBeNull();
+    expect(el(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     // The band hurries while the ants close in, they tick nearer, march in, and it calms down.
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);

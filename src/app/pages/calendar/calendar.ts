@@ -20,6 +20,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { guideCounter } from '../../core/guide-counter';
 import { LocaleService } from '../../core/locale';
@@ -154,6 +155,7 @@ const SEASON_THINGS: Readonly<Record<Season, Thing>> = {
     PlayBar,
     RewardBurst,
     RouterLink,
+    TimeTrack,
   ],
   providers: [GameMusic, CalendarSounds],
   templateUrl: './calendar.html',

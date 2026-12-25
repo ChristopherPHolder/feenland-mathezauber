@@ -21,6 +21,7 @@ import {
   PaceChooser,
   PlayBar,
   RewardBurst,
+  TimeTrack,
 } from '@feenland/ui';
 import { dragonById, type Dragon } from '../../core/dragons/dragons';
 import { HatcheryStore } from '../../core/dragons/hatchery-store';
@@ -156,6 +157,7 @@ const HURRY_SECONDS = 5;
     RewardBurst,
     RouterLink,
     ThreeStage,
+    TimeTrack,
   ],
   providers: [GameMusic, PastureSounds],
   templateUrl: './pasture.html',

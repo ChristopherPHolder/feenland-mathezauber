@@ -229,8 +229,7 @@
 }
 .pile-card:focus-visible,
 .tool:focus-visible,
-.choice:focus-visible,
-.timer-off:focus-visible {
+.choice:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }

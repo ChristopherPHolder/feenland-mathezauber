@@ -23,6 +23,7 @@ import {
   PlayBar,
   RewardBurst,
   RewardBurstKind,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter, guideMayRingChoices } from '../../core/guide-counter';
@@ -197,6 +198,7 @@ const IDLE_MS = 6000;
     ClockDemo,
     ClockHopLine,
     ClockVisitors,
+    TimeTrack,
   ],
   providers: [GameMusic, ClockSounds],
   templateUrl: './clock.html',
@@ -245,6 +247,7 @@ export class Clock {
     this.sounds.play('puff');
   });
   /** How far the candle has burnt down in this turn, 0 to 1. */
+  protected readonly secondsLeft = this.candle.secondsLeft;
   protected readonly burn = computed(() => (this.candle.total() ? 1 - this.candle.share() : 0));
   protected readonly status = signal<Status | null>(null);
   protected readonly newBest = signal(false);
@@ -354,10 +357,6 @@ export class Clock {
     if (candle === 'none') return -1;
     return candle === 'out' ? 1 : this.burn();
   });
-  /** The last quarter of the candle: the HUD candle flickers and glows red. */
-  protected readonly candleLow = computed(
-    () => this.round().candle === 'lit' && this.round().phase === 'play' && this.burn() >= 0.75,
-  );
   protected readonly outcomeFrame = computed<ClockFrame>(() => ({
     ...this.frame(),
     dial: 0,
@@ -496,7 +495,7 @@ export class Clock {
   private idleTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    // The last quarter, when the HUD candle flickers: the tune hurries.
+    // The last quarter: the tune hurries.
     this.music.follow(this.candle, { hurry: (total) => total * 0.25 });
     effect(() => {
       if (this.started()) this.p.explore('tens');
@@ -1080,7 +1079,8 @@ export class Clock {
   // ---- The candle --------------------------------------------------------------------------
 
   private startCandle() {
-    const seconds = turnCandleSeconds(this.pace(), this.item());
+    // A time that comes back pays no candle bonus, so none is lit.
+    const seconds = this.round().repeat ? 0 : turnCandleSeconds(this.pace(), this.item());
     this.round.update((round) => ({ ...round, candle: seconds ? 'lit' : 'none' }));
     this.candle.start(seconds);
   }

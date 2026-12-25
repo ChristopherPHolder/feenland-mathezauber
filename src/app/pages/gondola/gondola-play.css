@@ -13,7 +13,7 @@
   white-space: nowrap;
 }
 
-/* HUD: cabins of the round, points, the golden express and the cocoa, on one row */
+/* HUD: cabins of the round, points and the golden express, on one row */
 .hud {
   --play-bar-accent: var(--sky-deep);
 }
@@ -78,8 +78,7 @@ ui-number-pad.is-guided {
   border-radius: var(--radius-tile);
   box-shadow: 0 0 0 4px var(--gold);
 }
-.golden-chip,
-.cocoa-chip {
+.golden-chip {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -96,49 +95,6 @@ ui-number-pad.is-guided {
   border: 2px solid var(--gold-deep);
   color: var(--ink);
   font-weight: 600;
-}
-.cocoa-chip {
-  font-size: 15px;
-}
-.cocoa-chip svg {
-  width: 22px;
-  height: 22px;
-}
-.cocoa-chip .mug {
-  fill: var(--confetti-pink);
-}
-.cocoa-chip .mug-handle,
-.cocoa-chip .steam {
-  fill: none;
-  stroke: #7d0e3b;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.cocoa-chip .steam {
-  stroke: #9bb3cc;
-}
-.cocoa-chip.cold .mug {
-  fill: #9fb3c8;
-}
-/* The warmth left: a pink bar that drains as the snow cloud drifts in. */
-.cloud-meter {
-  width: 56px;
-  height: 10px;
-  border-radius: 5px;
-  background: #d5dfe9;
-  box-shadow: inset 0 0 0 1px #7a8796;
-  overflow: hidden;
-}
-.cloud-meter span {
-  display: block;
-  height: 100%;
-  width: calc((1 - var(--cloud)) * 100%);
-  background: #c2185b;
-  transition: width 0.3s linear;
-}
-.cocoa-stake {
-  color: #7d0e3b;
-  font-size: 17px;
 }
 
 /* Scene and controls */
@@ -413,12 +369,8 @@ ui-number-pad.is-guided {
     grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
     gap: 8px;
   }
-  .golden-chip,
-  .cocoa-chip {
+  .golden-chip {
     padding: 2px 10px;
-  }
-  .cocoa-chip > span:not(.cloud-meter) {
-    display: none;
   }
   .controls {
     gap: 6px;
@@ -551,9 +503,6 @@ ui-number-pad.is-guided {
   .cabin-slot {
     max-width: 26px;
   }
-  .cloud-meter {
-    width: 44px;
-  }
   .taps {
     grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   }
@@ -580,9 +529,6 @@ ui-number-pad.is-guided {
   }
   .turn-name {
     flex-basis: 100%;
-  }
-  .cocoa-chip > span:not(.cloud-meter) {
-    display: none;
   }
   .split-help {
     display: none;

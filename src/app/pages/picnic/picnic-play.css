@@ -76,56 +76,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.ant-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ant-track {
-  width: 44px;
-  height: 16px;
-  fill: #3a2a20;
-}
-.ant-track .track {
-  fill: #e9e0cf;
-}
-.ant-track .walked {
-  fill: #c9a46f;
-}
-.ant-chip.urgent .walked {
-  fill: var(--pink);
-}
-.ant-chip.arrived .walked {
-  fill: #8c5a2b;
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #d6e6c3;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
 
 .play-area {
   flex: 1;
@@ -207,7 +157,7 @@
     padding: 4px 8px;
     font-size: 13px;
   }
-  /* The seven shares shrink to dots so the points, the ants and ? keep their room. */
+  /* The seven shares shrink to dots so the points and ? keep their room. */
   .slots {
     gap: 3px;
   }
@@ -222,9 +172,6 @@
   }
   .slot.done {
     background: var(--sun);
-  }
-  .ant-track {
-    width: 30px;
   }
   .play-area {
     grid-template-rows: minmax(110px, 28%) minmax(0, 1fr);

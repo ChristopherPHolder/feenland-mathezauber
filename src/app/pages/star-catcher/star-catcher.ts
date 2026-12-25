@@ -21,7 +21,7 @@ import { GameHeader } from '../../shared/game-header';
 import { GameMusic } from '../../shared/game-music';
 import { levelCompletion, roundCounts } from '../../shared/level-completion';
 import { LevelWinnings } from '../../shared/level-winnings';
-import { CollectionRow, Icon, LevelRow, PaceChooser } from '@feenland/ui';
+import { CollectionRow, Icon, LevelRow, PaceChooser, TimeTrack } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { earlyWorld, ThreeStage } from '../../shared/three/three-stage';
 import { whenSceneShows } from '../../shared/three/scene-loading';
@@ -143,6 +143,7 @@ const LAST_DUST = 0.9;
     StarPicture,
     StarReward,
     PaceChooser,
+    TimeTrack,
   ],
   providers: [GameMusic, StarSounds],
   templateUrl: './star-catcher.html',
@@ -230,13 +231,17 @@ export class StarCatcher {
   protected readonly smallNet = computed(
     () => this.item().kind === 'place' && hasSmallNet(this.sharp(), this.round().misses),
   );
-  /** The stardust is nearly spent: the meter and the trail flicker. */
-  protected readonly low = computed(
-    () => this.timed() && this.round().fall >= LOW_DUST && this.stardustLeft() > 0,
-  );
   protected readonly comet = computed(() => this.round().streak >= COMET_STREAK);
   protected readonly stardustLeft = computed(() =>
     this.timed() ? stardust(this.round().fall) : 0,
+  );
+  /** The stardust is nearly spent: the trail flickers. */
+  protected readonly low = computed(
+    () => this.timed() && this.round().fall >= LOW_DUST && this.stardustLeft() > 0,
+  );
+  /** Seconds until the star reaches the bridge. */
+  protected readonly secondsLeft = computed(() =>
+    Math.ceil((1 - this.round().fall) * fallSeconds(this.pace(), this.stage().sums)),
   );
   protected readonly stars = computed(() =>
     roundStars(this.round().firstTries, this.round().items.length),

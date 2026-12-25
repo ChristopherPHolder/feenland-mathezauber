@@ -1,9 +1,6 @@
 /* Motion for a round in play: kept apart for the style budget. Each animation sits next to its
    keyframes, because Angular scopes keyframe names per stylesheet. */
 @media (prefers-reduced-motion: no-preference) {
-  .sleepy-chip.urgent .ring {
-    animation: urgent 0.5s ease-in-out infinite alternate;
-  }
   .banner {
     animation: banner 2.6s ease-in-out both;
   }
@@ -32,11 +29,6 @@
   from {
     opacity: 0;
     scale: 0.3;
-  }
-}
-@keyframes urgent {
-  to {
-    opacity: 0.55;
   }
 }
 @keyframes banner {
@@ -87,7 +79,6 @@
     translate: 0 6px;
   }
 }
-:host-context(.calm-motion) .sleepy-chip.urgent .ring,
 :host-context(.calm-motion) .banner,
 :host-context(.calm-motion) .hint,
 :host-context(.calm-motion) .slot.comeback,

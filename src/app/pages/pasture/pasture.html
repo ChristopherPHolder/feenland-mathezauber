@@ -236,37 +236,6 @@
           </li>
         }
       </ol>
-      @if (timed() && sunTotal() && !round().solved) {
-        <div
-          class="sun-chip"
-          [class.urgent]="!round().gone && secondsLeft() <= 5"
-          [class.gone]="round().gone"
-        >
-          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
-            <circle class="ring-track" cx="18" cy="18" r="15" />
-            <circle
-              class="ring-fill"
-              cx="18"
-              cy="18"
-              r="15"
-              pathLength="100"
-              [attr.stroke-dasharray]="(round().gone ? 0 : sunShare() * 100) + ' 100'"
-            />
-          </svg>
-          <span class="sr-only">{{ t('timer') }}</span>
-          <span class="seconds" role="timer" aria-live="off">{{
-            t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })
-          }}</span>
-          <button
-            type="button"
-            class="timer-off"
-            (click)="selectPace('off')"
-            [attr.aria-label]="t('timerOff')"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-      }
     </ui-play-bar>
     <div class="play-area">
       <section class="board-wrap" [attr.aria-label]="t('boardLabel')">
@@ -323,6 +292,18 @@
               [style.height.px]="meadow.height"
               (click)="choose(meadow.side)"
             ></button>
+          }
+          @if (timed() && sunTotal() && (!round().solved || !round().gone)) {
+            <ui-time-track
+              figure="moon"
+              prize="+15"
+              [share]="sunShare()"
+              [state]="round().solved ? 'won' : round().gone ? 'over' : 'running'"
+              [secondsText]="t('secondsLeft', { n: round().gone ? 0 : secondsLeft() })"
+              [label]="t('timer')"
+              [offLabel]="t('timerOff')"
+              (off)="selectPace('off')"
+            />
           }
           @if (banner(); as banner) {
             <p class="banner" [class.gold]="banner === 'finaleBanner'" aria-hidden="true">

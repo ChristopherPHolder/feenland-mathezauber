@@ -221,20 +221,6 @@
       @if (round().golden) {
         <p class="golden-chip">{{ t('goldenChip') }}</p>
       }
-      @if (timed()) {
-        <p class="fly-chip" [class.is-gone]="round().fireflies === 'gone'">
-          @for (fly of fireflySlots; track fly) {
-            <span
-              class="fly-dot"
-              [class.is-here]="round().phase === 'play' && fly <= hovering()"
-              aria-hidden="true"
-            ></span>
-          }
-          <span class="sr-only">{{
-            round().fireflies === 'gone' ? t('firefliesOff') : t('firefliesHud', { n: hovering() })
-          }}</span>
-        </p>
-      }
     </ui-play-bar>
     <div class="play-area">
       <section
@@ -258,6 +244,30 @@
           [stoneName]="stoneName()"
           (pick)="select($event)"
         />
+        @if (
+          timed() &&
+          flyTotal() &&
+          (round().phase === 'solved' ? round().caught > 0 : round().phase === 'play')
+        ) {
+          <ui-time-track
+            figure="comet"
+            [prize]="flyPrize()"
+            [share]="flyShare()"
+            [state]="
+              round().phase === 'solved' ? 'won' : round().fireflies === 'gone' ? 'over' : 'running'
+            "
+            [secondsText]="
+              t('secondsLeft', { n: round().fireflies === 'gone' ? 0 : secondsLeft() })
+            "
+            [label]="
+              round().fireflies === 'gone'
+                ? t('firefliesOff')
+                : t('firefliesHud', { n: hovering() })
+            "
+            [offLabel]="t('timerOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (finale() && round().phase === 'play') {
           <p class="finale-banner" aria-hidden="true">{{ t('finaleTurn') }}</p>
         }

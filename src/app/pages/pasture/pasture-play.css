@@ -98,67 +98,6 @@
     border-color: #22591f;
   }
 }
-.sun-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 3px 4px 3px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-rest);
-}
-.ring {
-  width: 30px;
-  height: 30px;
-  transform: rotate(-90deg);
-}
-.ring-track {
-  fill: #e6eef7;
-  stroke: #c3d3e6;
-  stroke-width: 5;
-}
-.ring-fill {
-  fill: none;
-  stroke: #c46a00;
-  stroke-width: 5;
-  transition: stroke-dasharray 0.3s linear;
-}
-.sun-chip.urgent .ring-fill {
-  stroke: var(--pink);
-}
-.seconds {
-  min-width: 3ch;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.timer-off {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid #c3d3e6;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-/* A small cross, but a whole fingertip hits it. */
-.timer-off::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-}
-.timer-off svg {
-  width: 16px;
-  height: 16px;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
 
 .game {
   --desk: 410px;
@@ -328,10 +267,6 @@
 .tap-ground.quiet {
   display: none;
 }
-.timer-off:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
-}
 
 /* "Use this next": a gold halo on the whole control, never on one answer in it. */
 [data-guide='answers'] .tools,
@@ -486,9 +421,6 @@
   }
   .slots {
     gap: 3px;
-  }
-  .hud:has(.slot.comeback) .seconds {
-    display: none;
   }
 }
 /* A small phone, or a phone with the browser's bars: the ground gets the room, so that its tiles

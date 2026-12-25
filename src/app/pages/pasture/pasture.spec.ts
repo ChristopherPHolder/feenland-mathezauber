@@ -341,6 +341,7 @@ describe('Dragon Meadows', () => {
     const fixture = setup('pasture-6');
     start(fixture);
     expect(inside(fixture).frame().sun).toBeNull();
+    expect(el(fixture).querySelector('ui-time-track')).toBeNull();
     TestBed.resetTestingModule();
 
     localStorage.setItem('feenland.pasture-pace.v1', 'fast');
@@ -349,9 +350,11 @@ describe('Dragon Meadows', () => {
     expect(inside(timed).frame().sun).toBeGreaterThan(0.9);
     solve(timed);
     expect(round(timed).sparks).toBe(1);
+    expect(el(timed).querySelector('ui-time-track[data-state="won"]')).not.toBeNull();
     goOn(timed);
     step(timed, (sunSeconds('fast', task(timed)) + 1) * 1000);
     expect(round(timed)).toMatchObject({ gone: true, solved: false });
+    expect(el(timed).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     solve(timed);
     expect(round(timed)).toMatchObject({ sparks: 1, results: [true, true], misses: 0 });
   });

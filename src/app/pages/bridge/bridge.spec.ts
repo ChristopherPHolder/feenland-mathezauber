@@ -223,7 +223,7 @@ describe('Beaver Bridge', () => {
     expect(paces).toHaveLength(4);
     expect(paces.findIndex((input) => input.checked)).toBe(0);
     start(fixture);
-    expect(el(fixture).querySelector('.cloud-chip')).toBeNull();
+    expect(el(fixture).querySelector('ui-time-track')).toBeNull();
     expect(internals(fixture).frame().timer).toBeNull();
   });
 
@@ -505,7 +505,7 @@ describe('Beaver Bridge', () => {
     const sounds = vi.spyOn(fixture.debugElement.injector.get(BridgeSounds), 'play');
     start(fixture);
     useTask(fixture, seven);
-    expect(el(fixture).querySelector('.cloud-chip')).not.toBeNull();
+    expect(el(fixture).querySelector('ui-time-track')).not.toBeNull();
     expect(internals(fixture).frame().timer).toBeGreaterThan(0.9);
     solve(fixture);
     expect(el(fixture).querySelector('ui-reward-burst')!.textContent).toContain(en.inTimeBonus);
@@ -513,14 +513,15 @@ describe('Beaver Bridge', () => {
     useTask(fixture, seven);
     step(fixture, cloudSeconds('fast', 'read') * 1000 + 1000);
     expect(status(fixture)).toBe(en.rained);
+    expect(el(fixture).querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     expect(sounds).toHaveBeenCalledWith('rain');
     expect(internals(fixture).frame().raining).toBe(true);
     solve(fixture);
     expect(el(fixture).querySelector('ui-reward-burst')!.textContent).not.toContain(en.inTimeBonus);
-    // The timer can be switched off from the chip at any time.
+    // The timer can be switched off from the track at any time.
     goOn(fixture);
-    click(fixture, '.timer-off');
-    expect(el(fixture).querySelector('.cloud-chip')).toBeNull();
+    click(fixture, 'ui-time-track .off');
+    expect(el(fixture).querySelector('ui-time-track')).toBeNull();
   });
 
   it('mends a whole bridge, lights the lantern and shows the winnings', () => {

@@ -128,7 +128,7 @@ describe('The Calendar House', () => {
     expect(page.querySelector('.own-open')).not.toBeNull();
     start();
     expect(game.frame().doze).toBe(0);
-    expect(page.querySelector('.sleepy-chip')).toBeNull();
+    expect(page.querySelector('ui-time-track')).toBeNull();
   });
 
   it.each(LEVELS)('level %i can be played to the end', async (level) => {
@@ -290,11 +290,12 @@ describe('The Calendar House', () => {
   it('lets Tilo fall asleep, and that only costs the bonus', () => {
     const { fixture, start, solve, game, page, text } = setup('calendar-1', 'fast');
     start();
-    expect(page.querySelector('.sleepy-chip')).not.toBeNull();
+    expect(page.querySelector('ui-time-track')).not.toBeNull();
     step(fixture, 30_000);
     expect(game.round().asleep).toBe(true);
     expect(game.frame().doze).toBe(1);
     expect(text('.status')).toBe(en.statusAsleep);
+    expect(page.querySelector('ui-time-track[data-state="over"]')).not.toBeNull();
     solve();
     expect(game.round().gain).toBe(20);
     expect(game.round().results).toEqual([true]);
@@ -307,8 +308,8 @@ describe('The Calendar House', () => {
     solve();
     expect(game.round().gain).toBe(35);
     goOn();
-    click('.timer-off');
-    expect(page.querySelector('.sleepy-chip')).toBeNull();
+    click('ui-time-track .off');
+    expect(page.querySelector('ui-time-track')).toBeNull();
     solve();
     expect(game.round().gain).toBe(20);
   });

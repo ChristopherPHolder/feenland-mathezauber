@@ -23,6 +23,7 @@ import {
   RewardBurst,
   RewardBurstKind,
   StackedFraction,
+  TimeTrack,
 } from '@feenland/ui';
 import { OutsideBook } from '../../shared/outside-book';
 import { guideCounter } from '../../core/guide-counter';
@@ -212,6 +213,7 @@ export function segments(
     PicnicMeasure,
     PaceChooser,
     PlayBar,
+    TimeTrack,
   ],
   providers: [GameMusic, PicnicSounds],
   templateUrl: './picnic.html',
