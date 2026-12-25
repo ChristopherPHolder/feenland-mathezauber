@@ -35,6 +35,8 @@ import { TOTAL_STAGES as STORIES } from './pages/awake/awake-levels';
 import { AwakeScores } from './pages/awake/awake-scores';
 import { TOTAL_STAGES as SPACE_CARDS } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
+import { TOTAL_STAGES as TRAVEL_PHOTOS } from './pages/globe/globe-levels';
+import { GlobeScores } from './pages/globe/globe-scores';
 import { TOTAL_STAGES as ROBOTS } from './pages/robots/robots-levels';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { TOTAL_STAGES as MOSAICS } from './pages/dig/dig-levels';
@@ -84,6 +86,7 @@ export function gameCollections(): readonly GameCollection[] {
   const wash = inject(WashScores);
   const awake = inject(AwakeScores);
   const planets = inject(PlanetsScores);
+  const globe = inject(GlobeScores);
   const robots = inject(RobotsScores);
   const mosaics = inject(DigScores);
   const clock = inject(ClockScores);
@@ -154,6 +157,7 @@ export function gameCollections(): readonly GameCollection[] {
     'sleepy-robots': { have: () => robots.found().length, total: ROBOTS },
     'meerkat-dig': { have: () => mosaics.found().length, total: MOSAICS },
     'runaway-planets': { have: () => planets.found().length, total: SPACE_CARDS },
+    'around-the-world': { have: () => globe.found().length, total: TRAVEL_PHOTOS },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },
   };
 

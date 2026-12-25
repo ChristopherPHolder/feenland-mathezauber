@@ -69,6 +69,8 @@ import { awakeLevels } from './pages/awake/awake-levels';
 import { AwakeScores } from './pages/awake/awake-scores';
 import { planetsLevels } from './pages/planets/planets-levels';
 import { PlanetsScores } from './pages/planets/planets-scores';
+import { globeLevels } from './pages/globe/globe-levels';
+import { GlobeScores } from './pages/globe/globe-scores';
 import { robotsLevels } from './pages/robots/robots-levels';
 import { RobotsScores } from './pages/robots/robots-scores';
 import { digLevels } from './pages/dig/dig-levels';
@@ -434,6 +436,13 @@ export const worlds: readonly World[] = [
         emblem: '🪐',
         levels: planetsLevels,
       },
+      {
+        id: 'around-the-world',
+        title: 'globeChapter',
+        description: 'globeChapterHelp',
+        emblem: '🌍',
+        levels: globeLevels,
+      },
     ],
   },
   {
@@ -495,6 +504,7 @@ export function provideLevelBests(): Provider {
       inject(WashScores).best,
       inject(AwakeScores).best,
       inject(PlanetsScores).best,
+      inject(GlobeScores).best,
       inject(RobotsScores).best,
       inject(DigScores).best,
       inject(CalendarScores).best,

@@ -47,6 +47,7 @@ export const SKILL_IDS = [
   'logic',
   'memory',
   'planets',
+  'geography',
   'fitting',
   'deduction',
 ] as const;
@@ -90,6 +91,7 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   geometry: 'shapes',
   memory: 'memory',
   planets: 'planets',
+  geography: 'geography',
   fitting: 'fitting',
   deduction: 'deduction',
   directions: 'routes',

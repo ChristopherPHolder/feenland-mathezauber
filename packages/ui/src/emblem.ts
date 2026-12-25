@@ -630,6 +630,22 @@ import { Component, input } from '@angular/core';
         <rect x="41" y="43" width="12" height="12" rx="2.500" fill="#4fae57" />
       </svg>
     }
+    @case ('around-the-world') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="30" cy="36" r="22" fill="#4ba3e8" />
+        <path
+          d="M14 24q6-9 16-8 2 5-4 8 3 5-3 8-7-1-9-8zM31 35q9-6 16 1 2 8-5 15-7 0-6-7-6-3-5-9z"
+          fill="#7ed07a"
+        />
+        <path d="M9 30a22 9 0 0 0 42 0" fill="none" stroke="#fff" stroke-width="2" />
+        <path
+          d="M50 4c7 0 10 5 10 10 0 6-5 9-7 12h-6c-2-3-7-6-7-12 0-5 3-10 10-10z"
+          fill="#ff7a59"
+        />
+        <path d="M50 4c3 0 4 5 4 10s-2 9-2 12h-4c0-3-2-7-2-12s1-10 4-10z" fill="#ffe08a" />
+        <path d="M47 29h6v5h-6z" fill="#b57a3c" />
+      </svg>
+    }
     @case ('runaway-planets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M10 41A25 9 0 0 1 54 23" fill="none" stroke-width="7" />

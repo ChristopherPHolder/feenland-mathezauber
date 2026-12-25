@@ -683,6 +683,14 @@ main.focused-game {
   --loader-ink: var(--cream);
   --loader-pill: #5a3a1ecc;
 }
+.is-route-tone[data-tone='globe'] {
+  --loader-ground: linear-gradient(#5fb4ee, #b9e4fb 55%, #fff1cf);
+  --loader-orb: #fff3cf;
+  --loader-star: var(--gold);
+  --loader-dot: #e2526e;
+  --loader-ink: var(--cream);
+  --loader-pill: #17456fcc;
+}
 .is-route-tone[data-tone='planets'] {
   --loader-ground: linear-gradient(#141233, #2c2468 55%, #54469f);
   --loader-orb: #ffcf6b;

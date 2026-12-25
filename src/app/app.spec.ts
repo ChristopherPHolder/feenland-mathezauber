@@ -56,7 +56,7 @@ describe('Scoluna navigation', () => {
     expect(seen).not.toContain(true);
     // The first test to open a game also compiles it, which takes long on a busy machine.
   }, 30_000);
-  it('starts with real zero counts and recommends the first open game', async () => {
+  it('starts with real zero counts and offers games to play', async () => {
     const h = await openRoute('/');
     expect(h.routeNativeElement?.textContent).toContain('Scoluna');
     expect([...h.routeNativeElement!.querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
@@ -64,9 +64,10 @@ describe('Scoluna navigation', () => {
       '0',
       '0',
     ]);
+    // Which ones they are changes from day to day.
     expect(
-      h.routeNativeElement?.querySelector('a[href="/adventure/defend-fairy-castle"]'),
-    ).toBeTruthy();
+      h.routeNativeElement!.querySelectorAll('a[href^="/adventure/"]').length,
+    ).toBeGreaterThanOrEqual(8);
     expect(TestBed.inject(ProgressService).progress().mastered).toEqual([]);
   });
   it('switches all locales immediately and persists preference without changing progress', async () => {

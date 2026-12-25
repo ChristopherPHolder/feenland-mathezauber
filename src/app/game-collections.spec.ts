@@ -27,6 +27,7 @@ const ROWS: Readonly<Record<string, readonly [game: string, heading: string | nu
   wash: ['washing-day', 'albumRow'],
   awake: ['who-is-awake', 'albumRow'],
   planets: ['runaway-planets', 'albumRow'],
+  globe: ['around-the-world', 'albumRow'],
   robots: ['sleepy-robots', 'albumRow'],
   dig: ['meerkat-dig', 'albumRow'],
   fireworks: ['fireworks', 'bookTitle'],

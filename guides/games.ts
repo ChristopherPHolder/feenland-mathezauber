@@ -499,6 +499,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'globe-1',
+    'globeChapter',
+    ['Einmal um die Welt', 'Around the World', 'Le tour du monde', 'La vuelta al mundo'],
+    [
+      'Erdkunde: Kontinente, Ozeane, Himmelsrichtungen, Länder und Hauptstädte',
+      'geography: continents, oceans, compass directions, countries and capitals',
+      'géographie : continents, océans, points cardinaux, pays et capitales',
+      'geografía: continentes, océanos, puntos cardinales, países y capitales',
+    ],
+  ),
+  game(
     'planets-1',
     'planetsChapter',
     ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],

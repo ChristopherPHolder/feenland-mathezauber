@@ -74,6 +74,7 @@ const en = {
   skill_logic: 'Following clues to an answer',
   skill_memory: 'Remembering things in order',
   skill_planets: 'Knowing the planets',
+  skill_geography: 'Finding the way on a globe',
   skill_fitting: 'Turning and fitting shapes',
   skill_deduction: 'Working out what must be true',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
@@ -151,6 +152,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_logic: 'Mit Hinweisen Rätsel lösen',
   skill_memory: 'Sich eine Reihenfolge merken',
   skill_planets: 'Die Planeten kennen',
+  skill_geography: 'Sich auf dem Globus zurechtfinden',
   skill_fitting: 'Formen drehen und einpassen',
   skill_deduction: 'Schließen, was sicher ist',
 };
@@ -226,6 +228,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_logic: 'Resolver acertijos con pistas',
   skill_memory: 'Recordar cosas en orden',
   skill_planets: 'Conocer los planetas',
+  skill_geography: 'Orientarse en el globo terráqueo',
   skill_fitting: 'Girar y encajar formas',
   skill_deduction: 'Deducir lo que es seguro',
 };
@@ -301,6 +304,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_logic: 'Résoudre une énigme avec des indices',
   skill_memory: 'Se souvenir des choses dans l’ordre',
   skill_planets: 'Connaître les planètes',
+  skill_geography: 'Se repérer sur le globe',
   skill_fitting: 'Tourner et emboîter des formes',
   skill_deduction: 'Déduire ce qui est sûr',
 };
