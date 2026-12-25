@@ -42,6 +42,8 @@ The earlier world map and its drill-down (`/worlds`, `/worlds/:id`, `/worlds/:wo
 
 `/together` (`src/app/pages/together`, issue #756) is for two children at one screen. Each picks a dragon and the sums that suit them, and pulls a rope with every right answer: against each other over a mud puddle, or side by side against Grumble. It is a screen of its own and not a level: two children share one player here, so it gives no stars, no eggs and no facts, and the play history hears nothing of it. The last setup stays on the device (`feenland.this-device.together.v1`, never synced). How the rope stays fair between a six and a nine year old is in [curriculum](curriculum.md#play-together-pagestogethertugts).
 
+Two pills over the picture name the games for two: the rope pull, and the Lantern Lake (`/adventure/lake-1?with=friend`), which opens with the friend already chosen. That choice lasts for the visit (`sessionStorage`), so the next day the child meets their own rival again and not both sides at once.
+
 ## The games map
 
 `/games` opens a map (`src/app/pages/games/map`, issue #612): every game is an island with its own landmark, and the School book and the dragons have an island too. A tap picks an island, and the panel (at the bottom, or at the right side on wide screens) says what it is and offers Play and its levels. "All levels", or a second tap on the island, dives into the game's level map: one island per topic, a stone per level with its number and stars, and a treasure at the end of the path. The player's own avatar flies to whatever is picked.
