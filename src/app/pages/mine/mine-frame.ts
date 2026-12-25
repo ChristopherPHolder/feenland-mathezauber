@@ -42,9 +42,8 @@ export interface MineFrame {
   readonly royal: boolean;
   /** The mother lode: the crystal walls sparkle while points are doubled. */
   readonly lode: boolean;
-  /** The lantern's oil left, 1 full to 0 out (1 without a pace). */
-  readonly oil: number;
-  readonly lantern: 'none' | 'lit' | 'relit';
+  /** The lantern's oil left, 1 full to 0 out; null when the child plays without a lantern. */
+  readonly time: number | null;
   readonly help: MineHelp;
   /** Treasures in Moss's treasure room, over every visit: the cave's shelf fills up. */
   readonly room: number;

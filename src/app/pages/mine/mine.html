@@ -218,32 +218,33 @@
           ><span class="lode-short" aria-hidden="true">×2</span>
         </p>
       }
-      @if (timed()) {
-        <p
-          class="lantern-chip"
-          [class.relit]="round().lantern === 'relit'"
-          [style.--oil]="round().lantern === 'lit' ? oil() : 1"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="hook" d="M12 1v3" />
-            <rect class="frame" x="6" y="4" width="12" height="17" rx="3" />
-            @if (round().lantern !== 'lit' || oil() > 0) {
-              <path class="flame" d="M12 17c-2.5 0-3.4-2-2-4l2-4 2 4c1.4 2 .5 4-2 4z" />
-            }
-          </svg>
-          <span
-            >{{ t('lantern') }}:
-            {{ t(round().lantern === 'relit' ? 'lanternRelit' : 'lanternLit') }}</span
-          >
-          <span class="oil-meter" aria-hidden="true"><span></span></span>
-        </p>
-      }
     </ui-play-bar>
     <div class="play-area">
-      <section class="board" [class.royal]="order().royal" [attr.aria-label]="t('boardLabel')">
+      <section
+        class="board"
+        [class.royal]="order().royal"
+        [class.timed]="frame().time !== null"
+        [attr.aria-label]="t('boardLabel')"
+      >
         <app-three-stage #scene class="scene" [world]="loadWorld" [state]="frame()">
           <app-mine-scene [frame]="frame()" />
         </app-three-stage>
+        @if (
+          round().lantern !== 'none' && !(round().lantern === 'out' && round().phase === 'sent')
+        ) {
+          <ui-time-track
+            figure="candle"
+            prize="+15"
+            [share]="oil()"
+            [state]="
+              round().lantern === 'out' ? 'over' : round().phase === 'sent' ? 'won' : 'running'
+            "
+            [secondsText]="t('secondsLeft', { n: secondsLeft() })"
+            [label]="t('lantern')"
+            [offLabel]="t('lanternOff')"
+            (off)="selectPace('off')"
+          />
+        }
         @if (order().royal && round().phase === 'work') {
           <p class="royal-banner" aria-hidden="true">{{ t('royalOrder') }}</p>
         }
@@ -316,6 +317,7 @@
           <p
             class="status"
             [class.is-order]="statusRepeats()"
+            [class.is-dark]="status()?.key === 'lanternOut'"
             role="status"
             aria-live="polite"
             aria-atomic="true"
