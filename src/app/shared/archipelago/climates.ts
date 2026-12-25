@@ -435,6 +435,17 @@ const CLIMATES: Readonly<Record<string, Climate>> = {
     deep: '#3c4c9e',
     plants: ['lamp', 'bush', 'roundTree', 'lamp', 'mushroom'],
   },
+  /** A small moon in the middle of the sea: lilac dust, crystals and boulders. */
+  'runaway-planets': {
+    grass: '#b3a6ee',
+    lip: '#8779d1',
+    earth: '#5b4f97',
+    sand: '#e6dcff',
+    path: '#f4ecff',
+    shallow: '#b7b0fb',
+    deep: '#4a45a8',
+    plants: ['crystal', 'rock', 'glowMushroom', 'crystal', 'rock'],
+  },
   /** All four seasons at once: a mint meadow, and snow melting over its edge. */
   'calendar-house': {
     grass: '#b7e3c2',

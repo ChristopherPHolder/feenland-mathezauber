@@ -1,0 +1,449 @@
+/* A round in play. Upright screens stack the sky over the desk; wide, tall screens let the sky fill
+   the room above a low desk; a phone on its side puts the desk beside it. The desk always keeps
+   its height, so the sky never jumps. */
+
+/* HUD: a small planet for every task, points and the help, in one row */
+.hud {
+  --play-bar-accent: var(--pink-deep);
+}
+.beads {
+  display: flex;
+  gap: 4px;
+}
+.beads span {
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+.beads .now {
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--pink);
+}
+.beads svg {
+  display: block;
+  fill: none;
+  stroke: #46407a;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.beads .ball {
+  fill: #cfc8f3;
+}
+.beads .now .ball {
+  fill: #ffcf6b;
+}
+.beads .done .ball {
+  fill: #7367c4;
+}
+.beads .clean {
+  background: linear-gradient(#ffe680, #ffc21a);
+}
+.beads .tick {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+.game {
+  --desk: 410px;
+  --least: 220px;
+}
+.play-area {
+  /* The box or the list; with the line above it and the edges, the height of the desk. */
+  --cards: 124px;
+  --says: 52px;
+  --edge: 14px;
+  --card-room: calc(var(--cards) + var(--says) + 2 * var(--edge) + 10px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+.flies {
+  --cards: 168px;
+}
+.four {
+  --cards: 214px;
+}
+.board-wrap {
+  min-width: 0;
+  min-height: 0;
+}
+.board {
+  /* The reward card in petals and gold. */
+  --burst-edge: var(--gold-deep);
+  --burst-ground: var(--warm-ground);
+  --burst-shadow: #8a5a00;
+  --burst-cheer: var(--amber-ink);
+  position: relative;
+  width: 100%;
+  /* What the header, the HUD and the desk leave. */
+  block-size: clamp(var(--least), calc(100dvh - var(--safe-y) - var(--desk)), 122vw);
+  border-radius: var(--radius-panel);
+  background: radial-gradient(circle at 30% 20%, #3a2f7d, #141233 75%);
+  container-type: size;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* Names, signs and the rhyme, written over the sky. */
+.labels,
+.places {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  translate: -50% -50%;
+  padding: 1px 8px 2px;
+  border-radius: 10px;
+  background: #171440c4;
+  color: #fff;
+  font-size: clamp(12px, 3.4cqmin, 19px);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.label app-fact-sign {
+  width: 1.7em;
+}
+.label.rhyme {
+  background: #ffe9a6;
+  color: #3a2a00;
+}
+/* A button on every place in the sky. */
+.place {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.place:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+@media (hover: hover) {
+  .place:hover {
+    background: #ffffff24;
+  }
+}
+/* Under the time track. */
+.board.timed .banner {
+  top: 58px;
+}
+.board ui-reward-burst {
+  inset: 0 0 auto;
+  block-size: 142px;
+}
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 8px 22px;
+  border-radius: var(--radius-pill);
+  background: #1f7a3d;
+  color: var(--paper);
+  font-size: clamp(18px, 2.8vw, 26px);
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px #0004;
+  pointer-events: none;
+}
+.banner.ice {
+  background: linear-gradient(#e6f8ff, #a9ddff);
+  color: #123a63;
+}
+.banner.gold {
+  background: linear-gradient(#ffe680, #ffc21a);
+  color: var(--ink);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--cream);
+  box-shadow: var(--shadow-panel);
+}
+/* Always as high as two lines of text. */
+.says {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--says);
+}
+.status {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.map {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 50px;
+  box-sizing: border-box;
+  padding: 0 14px 0 9px;
+  border: 0;
+  border-radius: 15px;
+  background: #e3defa;
+  box-shadow: inset 0 0 0 2px #7367c4;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map span::before {
+  content: attr(data-text);
+}
+.map svg {
+  width: 34px;
+  height: 34px;
+  stroke: #46407a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.map .paper {
+  fill: #fff6d8;
+}
+.map .fold {
+  fill: none;
+  opacity: 0.4;
+}
+.map .star {
+  fill: #ffb52e;
+  stroke-width: 1.5;
+}
+.map.on {
+  background: #ffe9a6;
+  box-shadow: inset 0 0 0 2px #b27a00;
+}
+.map:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+.cards {
+  flex: none;
+  block-size: var(--cards);
+}
+.after {
+  display: grid;
+  place-items: center;
+}
+.after .button {
+  width: min(460px, 100%);
+  min-height: min(76px, var(--cards));
+  font-size: 23px;
+}
+.ready app-zip {
+  width: 62px;
+  margin-right: 10px;
+}
+/* Wide and tall: the sky fills the room over one low desk. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 32px);
+  }
+  .play-area {
+    --cards: 108px;
+    --says: 50px;
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .flies {
+    --cards: 92px;
+  }
+  .four {
+    --cards: 126px;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+    min-height: 220px;
+  }
+  .controls {
+    gap: 6px;
+    padding-block: 8px 12px;
+  }
+}
+/* A phone on its side: the sky on the left, the desk beside it, everything compact. */
+@media (orientation: landscape) and (max-height: 520px) {
+  ui-reward-burst {
+    padding-top: 6px;
+    transform: scale(0.72);
+    transform-origin: 50% 0;
+  }
+  .banner {
+    width: max-content;
+    padding: 4px 14px;
+    font-size: 16px;
+  }
+  .game.playing {
+    height: calc(100dvh - var(--safe-y) - 16px);
+  }
+  .play-area {
+    --says: 62px;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1.75fr) minmax(236px, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .board-wrap {
+    display: grid;
+  }
+  .board {
+    block-size: auto;
+  }
+  .controls {
+    gap: 6px;
+    padding: 8px 10px;
+    block-size: 100%;
+  }
+  .status {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .cards {
+    flex: 1 1 0;
+    min-height: 62px;
+    block-size: auto;
+  }
+  .after .button {
+    min-height: 48px;
+    padding-inline: 10px;
+    font-size: 18px;
+  }
+  .board.timed .banner {
+    top: 46px;
+  }
+}
+/* On a phone the map is a picture button: the words have the room. */
+@media (max-width: 520px), (max-height: 520px) {
+  .map {
+    height: 46px;
+    padding: 0 6px;
+  }
+  .map span {
+    display: none;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .play-area {
+    --cards: 134px;
+    --says: 46px;
+    --edge: 9px;
+  }
+  .flies {
+    --cards: 142px;
+  }
+  .four {
+    --cards: 180px;
+  }
+  .controls {
+    gap: 7px;
+  }
+  .status {
+    font-size: 16px;
+    line-height: 1.22;
+  }
+  .status.long {
+    font-size: 14px;
+    line-height: 1.12;
+  }
+  .after .button {
+    padding-inline: 8px;
+    font-size: 20px;
+  }
+}
+@media (max-width: 520px) and (max-height: 740px) and (orientation: portrait) {
+  .play-area {
+    --cards: 118px;
+    --says: 42px;
+    --edge: 7px;
+  }
+  .flies {
+    --cards: 128px;
+  }
+  .four {
+    --cards: 160px;
+  }
+  .controls {
+    gap: 5px;
+  }
+  .map {
+    height: 42px;
+  }
+}
+/* A tablet held upright has the room for big planets. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .play-area {
+    --cards: 160px;
+  }
+  .flies {
+    --cards: 150px;
+  }
+}
+/* The smallest phones: every pixel for the sky. */
+@media (orientation: portrait) and (max-width: 520px) and (max-height: 520px) {
+  .play-area {
+    --cards: 88px;
+    --says: 38px;
+  }
+  .flies {
+    --cards: 96px;
+  }
+  .four {
+    --cards: 120px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .map {
+    height: 38px;
+  }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .play-area {
+    --says: 52px;
+  }
+  .controls {
+    gap: 4px;
+    padding: 5px 8px;
+  }
+  .status {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+}

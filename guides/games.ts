@@ -467,6 +467,17 @@ export const GAMES: readonly GuideGame[] = [
     ],
   ),
   game(
+    'planets-1',
+    'planetsChapter',
+    ['Ausgebüxte Planeten', 'The Runaway Planets', 'Les planètes en fuite', 'Los planetas fugados'],
+    [
+      'Sonnensystem: Reihenfolge, Größe und Merkmale der Planeten',
+      'the solar system: order, size and features of the planets',
+      'le système solaire : ordre, taille et particularités des planètes',
+      'el sistema solar: orden, tamaño y rasgos de los planetas',
+    ],
+  ),
+  game(
     'dragon-duel-1',
     'duelChapter',
     ['Drachenduelle', 'Dragon Duels', 'Duels de dragons', 'Duelos de dragones'],

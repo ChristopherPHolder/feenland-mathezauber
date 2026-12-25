@@ -67,6 +67,8 @@ import { washLevels } from './pages/wash/wash-levels';
 import { WashScores } from './pages/wash/wash-scores';
 import { awakeLevels } from './pages/awake/awake-levels';
 import { AwakeScores } from './pages/awake/awake-scores';
+import { planetsLevels } from './pages/planets/planets-levels';
+import { PlanetsScores } from './pages/planets/planets-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -399,6 +401,24 @@ export const worlds: readonly World[] = [
     ],
   },
   {
+    // What there is to find out about the world: things to know, not to work out.
+    id: 'discover',
+    title: 'discoverWorld',
+    description: 'discoverWorldPreview',
+    emblem: '🪐',
+    color: '#43389a',
+    ground: '#e6e2fb',
+    chapters: [
+      {
+        id: 'runaway-planets',
+        title: 'planetsChapter',
+        description: 'planetsChapterHelp',
+        emblem: '🪐',
+        levels: planetsLevels,
+      },
+    ],
+  },
+  {
     // The class's maths book, lesson by lesson. Last in the catalog so recommendations keep
     // following the games; the hub shows it first.
     id: 'school',
@@ -456,6 +476,7 @@ export function provideLevelBests(): Provider {
       inject(JamScores).best,
       inject(WashScores).best,
       inject(AwakeScores).best,
+      inject(PlanetsScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
