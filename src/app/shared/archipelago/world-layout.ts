@@ -14,7 +14,7 @@ const ROWS: readonly (readonly (string | null)[])[] = [
   ['beaver-bridge', 'compare-crocodile', 'market', 'bakery', 'picnic'],
   ['pattern-weaver', 'meadow', 'book', 'dragons', 'pack-my-suitcase'],
   ['calendar-house', 'wishing-fair', 'story-theatre', 'dragon-post', 'dragon-meadows'],
-  ['flying-carpets', 'penguin-ferry', 'riddle-express', 'lantern-lake', null],
+  ['flying-carpets', 'penguin-ferry', 'riddle-express', 'lantern-lake', 'deep-dive'],
 ];
 const COLUMN = 11.9;
 const ROW = 11.4;

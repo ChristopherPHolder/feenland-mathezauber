@@ -1,0 +1,161 @@
+/* The film: the game's own flat scene over a strip of buttons, laid out for 400 × 248 and scaled
+   to the box it gets. */
+:host {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--ink);
+  container-type: inline-size;
+  /* A size container takes no width from its content: in the help dialog it has to stretch. */
+  justify-self: stretch;
+}
+.film {
+  position: relative;
+  width: 100%;
+  /* On a short screen the film leaves room for the dialog's title and button. */
+  max-width: min(560px, (100dvh - 224px) * 1.6);
+  aspect-ratio: 400 / 248;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #2f9fcf;
+}
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400px;
+  height: 248px;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 1));
+}
+app-dive-scene {
+  width: 400px;
+  height: 190px;
+}
+app-dive-labels {
+  container-type: size;
+  inset: 0 0 58px;
+}
+.tools {
+  position: absolute;
+  inset: 190px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: #dff1f8;
+  box-shadow: inset 0 4px 0 #8fc4dc;
+}
+.tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 #5c9dbd;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+.tool {
+  white-space: nowrap;
+}
+.tool[data-look='line'] {
+  background: none;
+  box-shadow: none;
+}
+.tool[data-look='typed'] {
+  box-shadow: inset 0 0 0 3px #5c9dbd;
+}
+.tool[data-look='stop'] {
+  background: var(--pink);
+  color: var(--paper);
+  box-shadow: 0 3px 0 #7d0e3b;
+}
+.tool[data-look='chip'] {
+  background: #b8e6c4;
+  box-shadow: inset 0 0 0 2px #2c7a3f;
+  font-size: 15px;
+}
+.tool[data-unit='1000'] {
+  background: #ffc9d9;
+  box-shadow: inset 0 0 0 2px #b3245c;
+}
+.tool[data-unit='100'] {
+  background: #ffe08a;
+  box-shadow: inset 0 0 0 2px #a5670a;
+}
+.tool[data-unit='10'] {
+  background: #b9dcff;
+  box-shadow: inset 0 0 0 2px #2f6db3;
+}
+.handle {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.handle rect {
+  fill: var(--pink);
+  stroke-width: 3;
+}
+.finger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 37px;
+  fill: #ffe3c2;
+  stroke: #6b4420;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+}
+.caption {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@container (max-width: 340px) {
+  .caption {
+    font-size: 15px;
+  }
+  ui-film-controls {
+    --film-steps: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    transition: translate 0.45s ease-in-out;
+  }
+  .pressed {
+    animation: press 0.4s 0.45s ease-in-out;
+  }
+}
+@keyframes press {
+  50% {
+    scale: 0.88;
+  }
+}
+:host-context(.calm-motion) .finger {
+  transition: none;
+}
+:host-context(.calm-motion) .pressed {
+  animation: none;
+}

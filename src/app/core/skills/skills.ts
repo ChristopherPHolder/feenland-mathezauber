@@ -25,6 +25,8 @@ export const SKILL_IDS = [
   'share',
   'longTimes',
   'longShare',
+  'bigNumbers',
+  'aboutNumbers',
   'mixed',
   'stories',
   'money',
@@ -70,6 +72,8 @@ const BY_TAG: Readonly<Record<string, SkillId | Readonly<Record<string, SkillId>
   remainder: 'share',
   // Past the times tables, by splitting.
   'partial-products': { 'long-times': 'longTimes', 'long-share': 'longShare' },
+  // Past a thousand: reading and placing numbers, and being nearly right on purpose.
+  'large-numbers': { exact: 'bigNumbers', about: 'aboutNumbers' },
   money: 'money',
   'telling-time': 'time',
   calendar: 'calendar',

@@ -57,6 +57,8 @@ import { postLevels } from './pages/post/post-levels';
 import { expressLevels } from './pages/express/express-levels';
 import { carpetLevels } from './pages/carpet/carpet-levels';
 import { CarpetScores } from './pages/carpet/carpet-scores';
+import { diveLevels } from './pages/dive/dive-levels';
+import { DiveScores } from './pages/dive/dive-scores';
 import { lakeLevels } from './pages/lake/lake-levels';
 import { theatreLevels } from './pages/theatre/theatre-levels';
 import { marketLevels } from './pages/market/market-levels';
@@ -122,6 +124,13 @@ export const worlds: readonly World[] = [
         description: 'meadowChapterHelp',
         emblem: '🐸',
         levels: meadowLevels,
+      },
+      {
+        id: 'deep-dive',
+        title: 'diveChapter',
+        description: 'diveChapterHelp',
+        emblem: '🐙',
+        levels: diveLevels,
       },
     ],
   },
@@ -406,6 +415,7 @@ export function provideLevelBests(): Provider {
       inject(LakeScores).best,
       inject(FerryScores).best,
       inject(CarpetScores).best,
+      inject(DiveScores).best,
       inject(CalendarScores).best,
       inject(DuelScores).best,
     ],
