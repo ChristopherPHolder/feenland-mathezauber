@@ -74,13 +74,7 @@ const DIGITS = 3;
       @case ('chunk') {
         <div class="chunks" role="group" [attr.aria-label]="t('answers')">
           @for (chunk of chunks(); track chunk) {
-            <button
-              type="button"
-              class="chunk"
-              [disabled]="disabled()"
-              [attr.aria-label]="t('chunkLabel', { s: chunk })"
-              (click)="answer(chunk)"
-            >
+            <button type="button" class="chunk" [disabled]="disabled()" (click)="answer(chunk)">
               <strong>{{ chunk }}</strong
               ><span>{{ t('strips') }}</span>
             </button>
@@ -141,7 +135,8 @@ export class CarpetDesk {
     return carpetText(this.i.locale(), key, values);
   }
   protected pairText([a, b]: Pair) {
-    return this.t('pairLabel', { a: a.strips, b: a.knots, c: b.strips, d: b.knots });
+    const shown = `${a.strips} ${this.times()} ${a.knots} + ${b.strips} ${this.times()} ${b.knots}`;
+    return `${shown}: ${this.t('pairLabel', { a: a.strips, b: a.knots, c: b.strips, d: b.knots })}`;
   }
   protected answer(value: number) {
     this.move.emit({ do: 'answer', value });

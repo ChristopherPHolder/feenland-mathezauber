@@ -58,12 +58,12 @@ export function layoutFor(boxWidth: number, boxHeight: number, loom: Loom, timed
   const roomHigh = deck - beam - unit * 0.9 - gap * (loom.down - 1);
   const across = Math.min(roomWide / loom.room, BIGGEST);
   // The knots of a long carpet are slim, so that it does not become a ribbon.
-  const down = Math.min(roomHigh / loom.knots, BIGGEST, Math.max(across * 1.3, 30));
+  const down = Math.min(roomHigh / loom.knots, BIGGEST, Math.max(across * 1.4, 38));
   const wide = across * loom.room + gap * (loom.across - 1);
   const high = down * loom.knots + gap * (loom.down - 1);
   const x = (width - wide) / 2;
   // Low frames hang their carpet in the middle of the room there is.
-  const y = beam + unit * 0.3 + Math.max(0, (roomHigh - down * loom.knots) * 0.25);
+  const y = beam + unit * 0.3 + Math.max(0, (roomHigh - down * loom.knots) * 0.45);
   const left = Math.max(side * 0.55, x - side * 0.62);
   return {
     width,

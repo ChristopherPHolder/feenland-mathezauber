@@ -330,8 +330,8 @@ export const carpetStages: readonly CarpetStage[] = [
     stage: 13,
     group: 'carpetTwiceTopic',
     turns: [
-      quarters([11, 12], [11, 12]),
-      quarters([13, 14], [11, 12]),
+      quarters([11, 13], [12, 12]),
+      quarters([13, 14], [12, 13]),
       quarters([12, 13], [13, 14]),
       quarters([14, 16], [13, 15]),
     ],

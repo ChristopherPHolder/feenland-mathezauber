@@ -210,7 +210,7 @@
     </ui-play-bar>
     <div class="play-area stage-area stage-fill">
       <section class="board-wrap stage-box" [attr.aria-label]="t('boardLabel')">
-        <div class="board stage-box" [class.finale]="finale()">
+        <div class="board stage-box" [class.finale]="finale()" [class.timed]="showsTrack()">
           <app-three-stage #scene class="scene" behindPage [world]="loadWorld" [state]="view()">
             <app-carpet-scene
               [frame]="frame()"
@@ -239,8 +239,8 @@
               [style.height.px]="fold.box.height"
               (pointerdown)="grab($event)"
               (pointermove)="drag($event)"
-              (pointerup)="release($event)"
-              (pointercancel)="release($event)"
+              (pointerup)="release()"
+              (pointercancel)="release()"
             >
               <span class="crease" [style.left.px]="fold.x"></span>
               <label class="clip" [style.left.px]="fold.x">

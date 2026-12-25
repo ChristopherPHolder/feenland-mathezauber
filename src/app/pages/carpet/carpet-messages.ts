@@ -78,7 +78,6 @@ const en = {
   foldLess: 'One place to the left',
   foldMore: 'One place to the right',
   pairLabel: '{a} strips of {b} knots and {c} strips of {d} knots',
-  chunkLabel: '{s} strips',
   strips: 'strips',
   helpPiece:
     'Every strip has the same number of knots. Count strip by strip: that is a times table.',
@@ -250,7 +249,6 @@ const de: Messages = {
   foldLess: 'Eine Stelle nach links',
   foldMore: 'Eine Stelle nach rechts',
   pairLabel: '{a} Streifen mit {b} Knoten und {c} Streifen mit {d} Knoten',
-  chunkLabel: '{s} Streifen',
   strips: 'Streifen',
   helpPiece:
     'Jeder Streifen hat gleich viele Knoten. Zähle Streifen für Streifen: Das ist eine Einmaleins-Reihe.',
@@ -426,7 +424,6 @@ const es: Messages = {
   foldLess: 'Un lugar a la izquierda',
   foldMore: 'Un lugar a la derecha',
   pairLabel: '{a} tiras de {b} nudos y {c} tiras de {d} nudos',
-  chunkLabel: '{s} tiras',
   strips: 'tiras',
   helpPiece:
     'Todas las tiras tienen los mismos nudos. Cuenta tira a tira: es una tabla de multiplicar.',
@@ -597,7 +594,6 @@ const fr: Messages = {
   foldLess: 'Un cran à gauche',
   foldMore: 'Un cran à droite',
   pairLabel: '{a} bandes de {b} nœuds et {c} bandes de {d} nœuds',
-  chunkLabel: '{s} bandes',
   strips: 'bandes',
   helpPiece:
     'Chaque bande a autant de nœuds. Compte bande par bande : c’est une table de multiplication.',

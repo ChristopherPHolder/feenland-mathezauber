@@ -87,15 +87,7 @@ const WOOD = '#8a5a34';
       <g [attr.transform]="flown()">
         @for (piece of pieces(); track piece.key) {
           <g [attr.opacity]="piece.spare ? 0.6 : 1">
-            @for (y of piece.fringes; track y) {
-              <path
-                [attr.d]="
-                  'M' + (piece.x - 5) + ' ' + y + 'h5M' + (piece.x + piece.width) + ' ' + y + 'h5'
-                "
-                [attr.stroke]="edge()"
-                stroke-width="2"
-              />
-            }
+            <path [attr.d]="piece.fringes" [attr.stroke]="edge()" stroke-width="2" />
             @for (run of piece.runs; track $index) {
               <rect
                 [attr.x]="run.x"
@@ -302,7 +294,13 @@ export class CarpetScene {
         lines,
         tens,
         spare: piece.spare,
-        fringes: Array.from({ length: piece.knots }, (_, r) => box.y + (r + 0.5) * h),
+        // Folded is not cut: only the ends of the whole carpet have fringes.
+        fringes: Array.from({ length: piece.knots }, (_, r) => {
+          const y = box.y + (r + 0.5) * h;
+          const left = piece.c === 0 ? `M${box.x - 5} ${y}h5` : '';
+          const ends = piece.c + piece.strips === frame.loom.room;
+          return left + (ends ? `M${box.x + box.width} ${y}h5` : '');
+        }).join(''),
       };
     });
   });

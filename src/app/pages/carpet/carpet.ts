@@ -116,6 +116,9 @@ const BANNER_TIME = 2600;
 /** The band speeds up for the candle's last seconds (at most its last third). */
 const HURRY_SECONDS = 5;
 
+/** A sum stays on one line. */
+const unbroken = (sum: string) => sum.replaceAll(' ', '\u00a0');
+
 @Component({
   selector: 'app-carpet',
   imports: [
@@ -651,7 +654,7 @@ export class FlyingCarpets {
         : round.comebackOf.includes(round.index)
           ? 'statusBack'
           : 'statusDone';
-    return `${this.t(praise)} ${this.words().equation(task, round.answered)}`;
+    return `${this.t(praise)} ${unbroken(this.words().equation(task, round.answered))}`;
   });
 
   /** After a slip the rule that helps, never the answer. */

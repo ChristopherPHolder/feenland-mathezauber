@@ -21,8 +21,8 @@ export const NO_WORK: Work = { hold: 1, answered: {}, solved: false };
 export function loomOf({ kind, strips, knots }: Task): Loom {
   switch (kind) {
     case 'share':
-      // The room says nothing about the answer.
-      return { kind, room: strips < 20 ? 20 : 50, knots, across: 2, down: 1 };
+      // The room says no more than the choice of tens does.
+      return { kind, room: Math.ceil(strips / 10) * 10, knots, across: 2, down: 1 };
     case 'nearly':
       return { kind, room: strips + 1, knots, across: 2, down: 1 };
     case 'tens':

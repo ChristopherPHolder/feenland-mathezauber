@@ -36,9 +36,10 @@ export function carpetTexture(design: DesignId, strips: number, knots: number): 
     const { height, width } = canvas;
     g.lineCap = 'round';
     g.strokeStyle = woolsOf(design)[2]!;
-    g.lineWidth = k * 0.16;
-    for (let r = 0; r < knots * 3; r++) {
-      const y = ((r + 0.5) * k) / 3;
+    const strands = Math.max(3, Math.round(k / 7));
+    g.lineWidth = (k / strands) * 0.5;
+    for (let r = 0; r < knots * strands; r++) {
+      const y = ((r + 0.5) * k) / strands;
       for (const [from, to] of [
         [side, k * 0.1],
         [width - side, width - k * 0.1],
@@ -97,15 +98,22 @@ export function clothGeometry(
   const step = size.width / strips;
   const inside = columnsFor(strips);
   /** Every column: where it is, and where in the picture. */
-  const columns: [x: number, u: number][] = [[-FRINGE * step, 0]];
+  const columns: [x: number, u: number][] = [];
+  /** Between these columns there is nothing: the fringe starts sharply at the edge of the wool. */
+  const seams = new Set<number>();
+  // Folded is not cut: only the ends of the whole carpet have fringes.
+  if (c === 0) {
+    columns.push([-FRINGE * step, 0], [0, FRINGE / all]);
+    seams.add(1);
+  }
   for (let n = 0; n <= inside; n++) {
     const s = (n / inside) * strips;
     columns.push([s * step, (FRINGE + c + s) / all]);
-    // The fringe starts sharply at the edge of the wool.
-    if (n === 0) columns.splice(1, 0, [0, FRINGE / all]);
-    if (n === inside) columns.push([size.width, 1 - FRINGE / all]);
   }
-  columns.push([size.width + FRINGE * step, 1]);
+  if (c + strips === whole.strips) {
+    seams.add(columns.length - 1);
+    columns.push([size.width, 1 - FRINGE / all], [size.width + FRINGE * step, 1]);
+  }
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -117,8 +125,7 @@ export function clothGeometry(
     }
   for (let row = 0; row < ROWS; row++)
     for (let n = 0; n < wide - 1; n++) {
-      // The two columns on one spot have nothing between them.
-      if (n === 1 || n === wide - 3) continue;
+      if (seams.has(n)) continue;
       const a = row * wide + n;
       indices.push(a, a + wide, a + 1, a + 1, a + wide, a + wide + 1);
     }

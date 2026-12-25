@@ -179,12 +179,13 @@ svg {
 /* A tablet on its side: the desk is one low row, the line stands beside the pad. */
 @media (orientation: landscape) and (min-height: 521px) {
   :host([data-ask]):has(ui-number-pad) {
-    grid-template-columns: minmax(170px, auto) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr);
     align-items: center;
     gap: 18px;
   }
   .line {
     flex-wrap: wrap;
+    font-size: 24px;
   }
 }
 /* A phone on its side: everything compact. */

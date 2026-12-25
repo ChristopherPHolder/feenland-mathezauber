@@ -72,11 +72,13 @@ const DISTANCE = 60;
 const CITY = -9;
 const SKY = -30;
 /** The world goes on this many boxes to every side. */
-const AROUND = 2.4;
+const AROUND = 1.35;
 const STARS = 34;
 /** Stars, a glow for each tower (at most nine with second chances), the sun and the lantern. */
 const PINS = STARS + 12 + 3;
-const CLOUD_ROWS = 6;
+const CLOUD_ROWS = 7;
+/** How far the carpet comes forward where the child holds the fold. */
+const CREASE = 0.6;
 
 interface Cloth {
   readonly mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -93,10 +95,10 @@ interface Home extends Tower {
   glow: number;
 }
 
-/** The evening from first to last lantern, from the top of the sky down to the clouds. */
+/** The evening from first to last lantern, from the top of the sky down to the mist under the clouds. */
 const DUSK = [
-  ['#7b6cc9', '#c58acb', '#ffa98c', '#ffd2a0'],
-  ['#231c5e', '#4a3390', '#a45a9f', '#f0988e'],
+  ['#7b6cc9', '#c58acb', '#ffa98c', '#ffd2a0', '#f3e2ee'],
+  ['#231c5e', '#4a3390', '#a45a9f', '#f0988e', '#ab98d4'],
 ] as const;
 
 /**
@@ -172,7 +174,6 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
   protected override layout() {
     this.sized = true;
     if (!this.state) return;
-    this.turnKey = '';
     this.sync(this.state.frame, true);
   }
 
@@ -188,17 +189,18 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     const { loom, turn, towers, design } = frame;
     const key = JSON.stringify([turn, loom, towers, design, this.state!.timed]);
     const now = this.elapsed;
-    if (key !== this.turnKey) {
-      const newTurn = !last || last.turn !== turn || last.loom.kind !== loom.kind;
+    const first = this.turnKey === '';
+    const newTurn = first || (!!last && last.turn !== turn);
+    if (key !== this.turnKey || settled) {
       this.turnKey = key;
       this.arrive(frame);
       this.misses.take(frame.misses);
-      if (settled || newTurn) {
-        this.hungAt = settled ? -10 : now;
-        this.happyAt = frame.mood === 'happy' ? now - (settled ? flightSeconds : 0) : -10;
-        this.landed = settled || frame.mood !== 'happy';
+      if (newTurn) {
+        this.hungAt = first ? -10 : now;
+        this.happyAt = frame.mood === 'happy' ? now - flightSeconds : -10;
+        this.landed = true;
         this.apart = frame.cut ? 1 : 0;
-      } else if (frame.mood === 'happy' && last?.mood !== 'happy') this.takeOff(now);
+      } else if (frame.mood === 'happy' && last && last.mood !== 'happy') this.takeOff(now);
       return;
     }
     if (this.misses.take(frame.misses)) this.missAt = now;
@@ -368,13 +370,13 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
   private buildSky({ width, height, horizon }: Layout) {
     const { heaven } = this;
     // The bands: far above, the top of the picture, two thirds down, the clouds, and below.
-    const rows = [-height, 0, horizon * 0.55, horizon, height, height * 1.6, height * 3];
+    const rows = [-height, 0, horizon * 0.55, horizon, height * 0.8, height, height * 4];
     const position = heaven.geometry.getAttribute('position');
     rows.forEach((y, row) => {
       for (const side of [0, 1])
         position.setXYZ(
           row * 2 + side,
-          this.x(side ? width * AROUND * 1.6 : -width * AROUND * 0.6 - width, SKY),
+          this.x(side ? width * 4 : -width * 3, SKY),
           this.y(y, SKY),
           SKY,
         );
@@ -388,7 +390,7 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     this.painted = this.dusk;
     const { dusk, heaven, tint, tint2 } = this;
     const colors: number[] = [];
-    for (const row of [0, 0, 1, 2, 3, 3, 3]) {
+    for (const row of [0, 0, 1, 2, 3, 4, 4]) {
       tint.set(DUSK[0][row]!).lerp(tint2.set(DUSK[1][row]!), dusk);
       for (let side = 0; side < 2; side++) colors.push(tint.r, tint.g, tint.b);
     }
@@ -422,12 +424,12 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
     const last = frame.towers - 1;
     this.homes = cityOf(at, frame.towers).map((tower, n) => make(tower, n === last, false));
     this.homes.forEach(
-      (home, n) => (home.glow = n < frame.lit - +(frame.mood === 'happy') ? 1 : 0),
+      (home, n) => (home.glow = n < frame.lit - +(frame.mood === 'happy' && !this.landed) ? 1 : 0),
     );
     // The city goes on to both sides, behind whatever stands beside the box.
     const each = Math.max(70, at.width / frame.towers);
     for (const side of [-1, 1])
-      for (let n = 1; n <= 7; n++) {
+      for (let n = 1; n <= 5; n++) {
         const tall = at.height * (0.3 + 0.1 * Math.abs(Math.sin(n * 3.1 + side)));
         make(
           {
@@ -449,7 +451,7 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
       row.dispose();
     }
     this.clouds.length = 0;
-    const colors = ['#ffc4c6', '#ffd0cb', '#ffdcd3', '#ffe8de', '#fff2ea', '#ffffff'];
+    const colors = ['#ffc4c6', '#ffd0cb', '#ffdcd3', '#ffe8de', '#fff2ea', '#ffffff', '#fdf6fb'];
     const base = Math.max(30, Math.min(width / 9, height / 7));
     for (let row = 0; row < CLOUD_ROWS; row++) {
       // The front rows roll by under the deck.
@@ -459,14 +461,16 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
         ? deck + base * (1 + (row - 4) * 0.75)
         : horizon + height * (0.12 + row * 0.115);
       const r = base * (1 + row * 0.09);
-      const count = Math.ceil((width * AROUND * 2) / (r * 1.15));
+      const count = Math.ceil((width * AROUND * 2) / (r * 0.78));
       const mesh = new InstancedMesh(this.kit.smallBall, this.cloudMaterial, count);
       for (let n = 0; n < count; n++) {
-        const px = width / 2 + (n - count / 2) * r * 1.15;
-        const size = r * (0.85 + 0.3 * Math.abs(Math.sin(n * 2.7 + row)));
+        const px = width / 2 + (n - count / 2) * r * 0.78;
+        // Big puffs and small ones on top of them, like a cumulus.
+        const small = n % 2;
+        const size = r * (small ? 0.62 : 1) * (0.8 + 0.4 * Math.abs(Math.sin(n * 2.7 + row)));
         this.dummy.position.set(
           this.x(px, z),
-          this.y(y + Math.sin(n * 1.7 + row * 2) * r * 0.22, z),
+          this.y(y + Math.sin(n * 1.7 + row * 2) * r * 0.24 - small * r * 0.4, z),
           z,
         );
         this.dummy.scale.set(
@@ -545,7 +549,7 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
       const { x, y, z } = home.root.position;
       const beat = calm ? 1 : 0.94 + 0.06 * Math.sin(t * 3 + n * 2);
       const size = this.long(Math.max(home.half * 6, 40), CITY);
-      fx.pin(slot++, x, y + home.root.scale.y * 0.6, z + 1.4, size, warm, home.glow * 0.7 * beat);
+      fx.pin(slot++, x, y + home.root.scale.y * 0.6, z + 1.4, size, warm, home.glow * 0.42 * beat);
     });
     while (slot < 12) fx.pin(slot++, 0, 0, 0, 0, warm, 0);
     // The sun goes down behind the clouds while the stars come out.
@@ -591,7 +595,7 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
       const k = this.apart;
       const x = one.x + (apart.x - one.x) * k;
       const y = one.y + (apart.y - one.y) * k;
-      const dim = asks && !piece.active ? 0.62 : 1;
+      const dim = asks && !piece.active ? 0.74 : 1;
       cloth.bright = calm ? dim : approach(cloth.bright, dim, 9, dt);
       mesh.material.color.setScalar(cloth.bright);
       const lift = piece.active && asks ? 0.35 : 0;
@@ -600,14 +604,13 @@ export class CarpetWorld extends Stage implements StateWorld<CarpetState> {
       const born = calm ? 1 : easeOutBack((t - cloth.bornAt) / 0.5);
       mesh.scale.set(Math.max(0.01, born), 1, 1);
       if (frame.fold !== null) {
-        // Held at the crease: the two halves lean back from it.
+        // Held at the crease, which comes a little forward: the two halves lean back from it.
         const first = piece.column === 0;
         const wide = this.long(one.width);
-        mesh.rotation.y = first ? -0.3 : 0.3;
-        if (first) {
-          mesh.position.x = x + wide * (1 - Math.cos(0.3));
-          mesh.position.z = -wide * Math.sin(0.3);
-        }
+        const lean = Math.min(0.3, CREASE / wide);
+        mesh.rotation.y = first ? -lean : lean;
+        mesh.position.z = first ? CREASE - wide * Math.sin(lean) : CREASE;
+        if (first) mesh.position.x = x + wide * (1 - Math.cos(lean));
       }
       mesh.rotation.x = swing * 0.12;
       const px = one.x + whole.width / 2;

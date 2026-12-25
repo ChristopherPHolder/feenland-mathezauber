@@ -897,8 +897,8 @@ app-root:has(app-story-reader) {
 .on-stage.on-stage .stage-card {
   z-index: 1;
 }
-/* The box the world frames: it shows nothing of its own any more. */
-.on-stage.on-stage .stage-box {
+/* The box the world frames: it shows nothing of its own any more, not even in the last turn. */
+.on-stage.on-stage.on-stage .stage-box {
   overflow: visible;
   border-radius: 0;
   background: none;

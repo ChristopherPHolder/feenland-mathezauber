@@ -285,8 +285,17 @@ export function withComeback(
   const comebacks = plan.comebackOf.filter((of) => of !== null).length;
   if (index >= last || comebacks >= MAX_COMEBACKS) return plan;
   if (plan.comebackOf[index] !== null || plan.comebackOf.includes(index)) return plan;
-  const recipe = plan.recipes[index]!;
-  const task = fresh(recipe, plan.tasks, random);
+  const own = plan.recipes[index]!;
+  // Some turns can only be one carpet: then another one of the round lends its numbers.
+  const alike = plan.recipes.filter((one) => one !== own && one.kind === own.kind);
+  const used = new Set(plan.tasks.map(taskKey));
+  let recipe = own;
+  let task = fresh(own, plan.tasks, random);
+  for (const other of alike) {
+    if (!used.has(taskKey(task))) break;
+    recipe = other;
+    task = fresh(other, plan.tasks, random);
+  }
   const before = <T>(list: readonly T[], item: T): readonly T[] => [
     ...list.slice(0, last),
     item,
