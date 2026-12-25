@@ -192,6 +192,9 @@
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  .play-area[data-task='build'] {
+    grid-template-rows: minmax(0, 1fr);
+  }
   /* Sideways phone: the two pictures stand beside the plate, not above it. */
   .build-zone {
     flex-direction: row;
@@ -247,5 +250,14 @@
     min-width: 0;
     min-height: 44px;
     padding: 8px 16px;
+  }
+}
+/* On a small one the plate needs the room: more of the width, and the arrows say "turn" alone. */
+@media (max-height: 520px) and (max-width: 720px) and (orientation: landscape) {
+  .play-area[data-task='build'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+  .build-actions .turn-tag {
+    display: none;
   }
 }

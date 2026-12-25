@@ -401,6 +401,7 @@
         @if (reward(); as reward) {
           <ui-reward-burst
             [class.is-rainbow]="reward.rainbow"
+            [class.is-brief]="own().length > 0"
             [kind]="reward.kind"
             [cheer]="reward.cheer"
             [badges]="reward.badges"

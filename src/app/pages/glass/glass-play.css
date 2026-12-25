@@ -319,3 +319,12 @@ ui-reward-burst.is-rainbow {
   --burst-shadow: #8a2a63;
   --burst-cheer: #a12a6b;
 }
+/* Over a child's own tower the card makes way, so the gold squares can be seen on a phone too. */
+ui-reward-burst.is-brief {
+  animation: burst-leaves 0.4s 2.4s ease-in forwards;
+}
+@keyframes burst-leaves {
+  to {
+    opacity: 0;
+  }
+}

@@ -355,10 +355,18 @@ describe('the glass workshop', () => {
     click(fixture, '.fire-button');
     expect(hint(fixture)).toContain(en.hintViewsSide);
     expect(hint(fixture)).not.toMatch(/\d/);
+    // Not right yet, so nothing says where this tower differs.
+    expect(fixture.componentInstance['frame']().own).toEqual([]);
     // A cube at the front right, not the front left as in the goal, matches both pictures too.
     add(3);
+    expect(fixture.componentInstance['frame']().own).toEqual([]);
     click(fixture, '.fire-button');
-    expect(status(fixture)).toBe(en.built);
+    expect(status(fixture)).toBe(en.builtOwn);
+    expect(el(fixture).querySelector('ui-reward-burst')!.textContent).toContain(en.ownBonus);
+    expect(fixture.componentInstance['frame']().own).toEqual([2, 3]);
+    // The flat scene shows them too: two gold squares and the cube on one of them.
+    expect(el(fixture).querySelectorAll('.square.own')).toHaveLength(2);
+    expect(el(fixture).querySelectorAll('path.top.own')).toHaveLength(1);
     // The tower that needed a second go comes back once before the showpiece.
     expect(el(fixture).querySelectorAll('.slot')).toHaveLength(3);
     click(fixture, '.next-button');
@@ -369,6 +377,7 @@ describe('the glass workshop', () => {
     add(2);
     click(fixture, '.fire-button');
     expect(status(fixture)).toBe(en.builtFirst);
+    expect(fixture.componentInstance['frame']().own).toEqual([]);
     // It does not come back a second time, and the encore does not count towards the stars.
     expect(el(fixture).querySelectorAll('.slot')).toHaveLength(3);
     expect(fixture.componentInstance['round']().firstTries).toBe(0);
