@@ -418,14 +418,17 @@
     padding-inline: 10px;
     font-size: 18px;
   }
+  .beads span {
+    width: min(38px, calc((100vw - 336px) / var(--n) - 4px));
+  }
   /* The time track runs between the paws of the round and the desk. */
   .board {
     overflow: visible;
   }
   .board ui-time-track {
     top: -48px;
-    left: 140px;
-    right: -90px;
+    left: calc(min(42px, (100vw - 336px) / var(--beads)) * var(--beads) + 6px);
+    right: -120px;
   }
   .board.timed .banner {
     top: 8px;

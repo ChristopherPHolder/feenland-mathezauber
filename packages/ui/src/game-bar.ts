@@ -44,7 +44,9 @@ import { Component, input } from '@angular/core';
       line-height: 1.15;
       margin: 0;
       text-wrap: balance;
+      /* Only a name that is too long for a line of its own. */
       hyphens: auto;
+      hyphenate-limit-chars: 17 6 6;
     }
     p {
       margin: 4px 0 0;
