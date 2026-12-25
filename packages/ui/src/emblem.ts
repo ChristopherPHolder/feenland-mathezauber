@@ -665,6 +665,25 @@ import { Component, input } from '@angular/core';
         <path d="M14 50q18 11 36 0l1 7q-19 10-38 0z" fill="#e03e52" />
       </svg>
     }
+    @case ('nut-machine') {
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M19 6h26l15 52H4z" fill="#7a4d2e" />
+        <path d="M23 12h18l11 40H12z" fill="#f3dcb1" stroke="none" />
+        <path d="M22 30l22-10" stroke="#2f78b7" stroke-width="6" stroke-linecap="round" />
+        <path d="M18 38l13 7M37 45l10-7" stroke="#b9773d" stroke-width="5" stroke-linecap="round" />
+        <circle cx="33" cy="25" r="3.500" fill="#fff" stroke="none" />
+        <circle cx="39" cy="12" r="7.500" fill="#ffc21a" />
+        <path
+          d="M35 10q1.500-3 4-3"
+          stroke="#fff0a8"
+          stroke-width="2.500"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <path d="M23 50h18l-3 11H26z" fill="#c98f4a" />
+        <path d="M21 49h22v4H21z" fill="#a86f33" stroke="none" />
+      </svg>
+    }
     @case ('runaway-planets') {
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M10 41A25 9 0 0 1 54 23" fill="none" stroke-width="7" />

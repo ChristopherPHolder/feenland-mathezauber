@@ -78,6 +78,7 @@ const en = {
   skill_fitting: 'Turning and fitting shapes',
   skill_deduction: 'Working out what must be true',
   skill_coordinates: 'Naming squares and points',
+  skill_machines: 'Thinking a machine through',
 } satisfies Record<`skill_${SkillId}`, string> & Record<string, string>;
 
 export type SkillMessageKey = keyof typeof en;
@@ -157,6 +158,7 @@ const de: Record<SkillMessageKey, string> = {
   skill_fitting: 'Formen drehen und einpassen',
   skill_deduction: 'Schließen, was sicher ist',
   skill_coordinates: 'Felder und Punkte benennen',
+  skill_machines: 'Eine Maschine durchdenken',
 };
 
 const es: Record<SkillMessageKey, string> = {
@@ -234,6 +236,7 @@ const es: Record<SkillMessageKey, string> = {
   skill_fitting: 'Girar y encajar formas',
   skill_deduction: 'Deducir lo que es seguro',
   skill_coordinates: 'Nombrar casillas y puntos',
+  skill_machines: 'Entender una máquina paso a paso',
 };
 
 const fr: Record<SkillMessageKey, string> = {
@@ -311,6 +314,7 @@ const fr: Record<SkillMessageKey, string> = {
   skill_fitting: 'Tourner et emboîter des formes',
   skill_deduction: 'Déduire ce qui est sûr',
   skill_coordinates: 'Nommer des cases et des points',
+  skill_machines: 'Comprendre une machine pas à pas',
 };
 
 const translations: Record<Locale, Record<SkillMessageKey, string>> = {
