@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { DRAGON_BODY, DRAGON_WINGS, faceArt, houseArt, OFFICE_ART } from './post-art';
+import { DRAGON_BODY, DRAGON_WINGS, faceArt, HOUSE_LOOKS, houseArt, OFFICE_ART } from './post-art';
 import type { PostFrame } from './post-frame';
 import { type Field, onPlan, SIZE, type Villager } from './post-village';
 
@@ -12,6 +12,13 @@ const TUFTS = [
   'M24 28l4-10l4 10',
   'M66 82l4-10l4 10M76 84l3-7l3 7',
 ] as const;
+
+/** Drops in slanted lines, spread without dice; the picture repeats every 260. */
+const RAINFALL = Array.from({ length: 150 }, (_, drop) => {
+  const x = Math.round(((drop * 0.618034) % 1) * 1300 - 400);
+  const y = Math.round(((drop * 0.754878) % 1) * 260);
+  return [-260, 0, 260, 520].map((down) => `M${x} ${y + down}l-5 26`).join('');
+}).join('');
 
 const standing = ({ x, y }: Field, spin: number) =>
   `translate(${x * CELL + 50}px, ${y * CELL + 50}px) rotate(${spin * 90}deg) scale(0.86)`;
@@ -51,6 +58,13 @@ const standing = ({ x, y }: Field, spin: number) =>
         <path class="wind" d="M30 78V54M50 84V46M70 78V54" />
         <path class="wind" d="M18 60L30 44L42 60M36 40L50 20L64 40M58 60L70 44L82 60" />
       </g>
+    }
+    @if (frame().rain && !plan()) {
+      <!-- On the ways between the fields, so nobody takes one for a pond. -->
+      <path
+        class="puddle"
+        d="M80 200q0-13 22-12t20 13t-20 13t-22-14M180 400q0-14 22-13t22 14t-22 14t-22-15M280 100q0-12 20-11t20 12t-20 11t-20-12M380 300q0-14 22-13t22 14t-22 14t-22-15"
+      />
     }
     @for (dot of trail(); track $index) {
       <circle class="dot" [attr.cx]="dot.x" [attr.cy]="dot.y" r="7" />
@@ -92,6 +106,12 @@ const standing = ({ x, y }: Field, spin: number) =>
               />
             }
           </g>
+          @if (frame().rain) {
+            <g class="umbrella" [style.--roof]="house.roof">
+              <circle cx="78" cy="80" r="21" />
+              <path d="M78 59v42M60 69l36 22M96 69l-36 22" />
+            </g>
+          }
         }
       </g>
     }
@@ -179,6 +199,12 @@ const standing = ({ x, y }: Field, spin: number) =>
             [attr.stroke-width]="part.width"
           />
         }
+        @if (frame().rain) {
+          <g class="hat">
+            <ellipse cx="0" cy="-23" rx="23" ry="23" />
+            <ellipse cx="0" cy="-23" rx="13" ry="13" />
+          </g>
+        }
       </g>
       @if (puff(); as at) {
         <g class="puff" [attr.transform]="at">
@@ -192,6 +218,18 @@ const standing = ({ x, y }: Field, spin: number) =>
           }
         </g>
       }
+      @if (weather()) {
+        <g class="weather">
+          <path class="cloud" d="M-150 60q-40 0-40-32t36-32q8-40 52-36t46 40q38-4 40 28t-34 32z" />
+          <path
+            class="cloud right"
+            d="M550 40q-40 0-40-32t36-32q8-40 52-36t46 40q38-4 40 28t-34 32z"
+          />
+          @if (frame().rain) {
+            <path class="rainfall" [attr.d]="rainfall" />
+          }
+        </g>
+      }
     }
   </svg>`,
   styleUrl: './post-map.css',
@@ -199,6 +237,9 @@ const standing = ({ x, y }: Field, spin: number) =>
     '[class.is-plan]': 'plan()',
     '[class.is-still]': 'still()',
     '[class.is-timed]': 'frame().timed && !plan()',
+    '[class.is-late]': 'late()',
+    '[class.is-wet]': 'frame().rain && !plan()',
+    '[style.--gloom]': 'weather()',
   },
 })
 export class PostMap {
@@ -224,6 +265,18 @@ export class PostMap {
     this.frame().names ? '-52 -10 562 556' : '-10 -10 520 520',
   );
 
+  /** How far the clouds have drawn in, 0 to 1. */
+  protected readonly weather = computed(() => {
+    const { rain, sky } = this.frame();
+    return this.plan() ? 0 : rain ? 1 : sky === null ? 0 : (1 - sky) * 0.85;
+  });
+  /** The last quarter of the time before the rain. */
+  protected readonly late = computed(() => {
+    const { rain, sky } = this.frame();
+    return !this.plan() && !rain && sky !== null && sky > 0 && sky <= 0.25;
+  });
+  protected readonly rainfall = RAINFALL;
+
   private place(field: Field): string {
     const { x, y } = onPlan(field, this.turn());
     return `translate(${x * CELL} ${y * CELL})`;
@@ -242,6 +295,7 @@ export class PostMap {
       who,
       at: this.place(at),
       art: houseArt(who),
+      roof: HOUSE_LOOKS[who].roof,
       wanted: this.frame().to === who,
     })),
   );

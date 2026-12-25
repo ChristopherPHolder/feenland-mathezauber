@@ -480,7 +480,7 @@ export function buildCloud(kit: Kit, kind: number, dark = false): Mesh {
   });
 }
 
-const RAIN = { drops: 240, high: 6, wide: 11 } as const;
+const RAIN = { drops: 420, high: 6, wide: 12.5 } as const;
 /** Rain in thin lines: two sheets, one above the other, that fall and start over. */
 export class Rain {
   readonly root = new Group();
@@ -500,7 +500,7 @@ export class Rain {
       const x = (((drop * 0.618034) % 1) - 0.5) * RAIN.wide;
       const z = (((drop * 0.754878) % 1) - 0.5) * RAIN.wide;
       const y = ((drop * 0.569841) % 1) * RAIN.high;
-      points.push(x, y, z, x - 0.03, y + 0.34, z);
+      points.push(x, y, z, x - 0.05, y + 0.42, z);
     }
     this.shape.setAttribute('position', new Float32BufferAttribute(points, 3));
     for (const y of [0, RAIN.high]) {
@@ -512,11 +512,12 @@ export class Rain {
     this.root.visible = false;
   }
 
-  animate(dt: number, t: number, on: boolean, calm: boolean) {
-    this.strength += ((on ? 1 : 0) - this.strength) * (1 - Math.exp(-3 * dt));
-    this.material.opacity = 0.55 * this.strength;
+  /** `much`: 0 is dry, 1 pours. */
+  animate(dt: number, t: number, much: number, calm: boolean) {
+    this.strength += (much - this.strength) * (1 - Math.exp(-3 * dt));
+    this.material.opacity = 0.72 * this.strength;
     this.root.visible = this.strength > 0.02;
-    this.root.position.y = calm ? 0 : -((t * 7) % RAIN.high);
+    this.root.position.y = calm ? 0 : -((t * 9) % RAIN.high);
   }
   dispose() {
     this.shape.dispose();
