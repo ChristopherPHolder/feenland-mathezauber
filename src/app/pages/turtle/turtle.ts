@@ -58,6 +58,7 @@ import {
   parseTurtlePace,
   rivalTakes,
   starsFor,
+  stepFrom,
   SUM_POINTS,
   take,
   TURTLE_PACES,
@@ -68,7 +69,6 @@ import { GUIDE_KEY, GUIDED_TILES, IDLE_GUIDE } from './turtle-guide';
 import {
   animalsOf,
   animalsOn,
-  beside,
   coveredBy,
   hasWish,
   isField,
@@ -829,13 +829,10 @@ export class TurtleLandGame {
   private step(turn: Turn, follow: boolean) {
     const { place } = this.round();
     if (!place) return;
-    const shell = this.shell();
-    for (let at = beside(shell, place.at, turn); at !== null; at = beside(shell, at, turn)) {
-      if (!hoverAt(shell, at, place.turn)) continue;
-      this.hover(at);
-      if (follow) this.focus(`.spot[data-spot='${at}']`);
-      return;
-    }
+    const at = stepFrom(this.shell(), place, turn);
+    if (at === null) return;
+    this.hover(at);
+    if (follow) this.focus(`.spot[data-spot='${at}']`);
   }
 
   // ---- Status and help text ---------------------------------------------------------------------

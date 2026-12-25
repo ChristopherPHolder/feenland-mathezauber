@@ -81,6 +81,21 @@ describe('the rules of the land', () => {
     expect(worthOf(shell, [big, { kind: 'full' }])).toBe(animalsOn(shell) + 20);
   });
 
+  it('only wishes for a full shell where tiles can fill it', () => {
+    /** Fills the first free spot either way, and goes on from there. */
+    const fills = (shell: Shell): boolean => {
+      const at = shell.spots.indexOf(null);
+      if (at < 0) return true;
+      return ([0, 1] as const).some((turn) => {
+        const next = lay(shell, { id: 1, halves: [FIELD, FIELD] }, { at, turn });
+        return next !== shell && fills(next);
+      });
+    };
+    const full = turtleStages.filter(({ wishes }) => wishes.some(({ kind }) => kind === 'full'));
+    expect(full.length).toBeGreaterThan(0);
+    for (const stage of full) expect(fills(openShell(stage)), `level ${stage.stage}`).toBe(true);
+  });
+
   it('lets every landscape drift by, and never houses on both halves', () => {
     for (const { sea } of turtleStages) {
       const tiles = tilesFrom(sea, 40, seeded(5));

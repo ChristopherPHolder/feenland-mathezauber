@@ -129,7 +129,8 @@ export const turtleStages: readonly TurtleStage[] = [
   },
   {
     stage: 10,
-    shell: ['.....', '.....', '..m..', '.....'],
+    // Two fields from the start: with one, an odd number of spots would be left over.
+    shell: ['.....', '..l..', '..m..', '.....'],
     sea: { lands: FOUR, houses: SOME, twins: 0.2 },
     harvest: 'find',
     wishes: [{ kind: 'full' }],

@@ -122,6 +122,27 @@ export function joinsOf(shell: Shell, tile: Tile, place: Place): readonly number
     .filter((spot) => !covered.includes(spot));
 }
 /**
+ * Where an arrow key takes the hovering tile: the next spot that way where it fits. When there is
+ * none in this row or column, the nearest one beside them, so no free corner is out of reach.
+ */
+export function stepFrom(shell: Shell, { at, turn }: Place, way: Turn): number | null {
+  const { cols, rows, spots } = shell;
+  let best: number | null = null;
+  let least = Infinity;
+  for (let spot = 0; spot < spots.length; spot++) {
+    const right = (spot % cols) - (at % cols);
+    const down = Math.floor(spot / cols) - Math.floor(at / cols);
+    const along = [right, down, -right, -down][way]!;
+    const aside = Math.abs(way % 2 ? right : down);
+    // Straight on always comes first, however far it is.
+    const cost = aside * cols * rows + along;
+    if (along <= 0 || cost >= least || !hoverAt(shell, spot, turn)) continue;
+    best = spot;
+    least = cost;
+  }
+  return best;
+}
+/**
  * Turns the tile where it hovers: round its first half, and where that has only one way to lie,
  * end to end. So the button always does something.
  */

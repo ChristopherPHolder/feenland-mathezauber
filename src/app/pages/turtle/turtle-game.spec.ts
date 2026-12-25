@@ -11,10 +11,11 @@ import {
   openGame,
   rivalTakes,
   starsFor,
+  stepFrom,
   take,
   turned,
 } from './turtle-game';
-import { animalsOn, coveredBy, placesOn, type Shell, type Tile } from './turtle-land';
+import { animalsOn, coveredBy, lay, placesOn, type Shell, type Tile } from './turtle-land';
 import { turtleStages } from './turtle-stages';
 
 const land = (text: string): Shell => readLand(text)!;
@@ -47,6 +48,30 @@ describe('holding a tile over the shell', () => {
     // Only one way to lie: end to end.
     const narrow = land('3x3:..m0m0m0m0m0m0m0');
     expect(turned(narrow, { at: 0, turn: 0 })).toEqual({ at: 1, turn: 2 });
+  });
+
+  it('takes the tile to every free corner with the arrow keys', () => {
+    // Two gaps that share neither a row nor a column.
+    const apart = land(`5x4:..${'m0'.repeat(16)}..`);
+    expect(stepFrom(apart, { at: 0, turn: 0 }, 1)).toBe(18);
+    expect(stepFrom(apart, { at: 18, turn: 0 }, 3)).toBe(1);
+    for (let seed = 0; seed < 60; seed++) {
+      const random = seeded(seed);
+      let shell = land(`5x5:${'.'.repeat(25)}`);
+      for (let places = placesOn(shell); places.length; places = placesOn(shell)) {
+        const open = new Set(places.map(({ at }) => at));
+        for (const start of open) {
+          const seen = new Set([start]);
+          for (const at of seen)
+            for (const way of [0, 1, 2, 3] as const) {
+              const next = stepFrom(shell, { at, turn: 0 }, way);
+              if (next !== null) seen.add(next);
+            }
+          expect([...open].filter((at) => !seen.has(at))).toEqual([]);
+        }
+        shell = lay(shell, WOODS, places[Math.floor(random() * places.length)]!);
+      }
+    }
   });
 
   it('shows what it would join', () => {
