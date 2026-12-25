@@ -348,6 +348,7 @@ export class Clock {
       wobbles: round.wobbles,
       complete: round.phase === 'complete',
       candle: this.candleBurn(),
+      solved: round.phase === 'solved',
       foot: item.task === 'until' ? LINE_FOOT : 0,
       timed: this.timed(),
     };

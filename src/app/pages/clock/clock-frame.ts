@@ -37,6 +37,8 @@ export interface ClockFrame {
    * child plays without one.
    */
   readonly candle: number;
+  /** This turn's time is right: a candle that went out is lit again. */
+  readonly solved?: boolean;
   /** Pixels at the foot of the board the "how long?" time line covers (0 without one). */
   readonly foot?: number;
   /** The time track lies across the top: the scene leaves it free. */
