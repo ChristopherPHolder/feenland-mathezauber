@@ -97,6 +97,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'penguin-ferry': 'Your passengers',
     'flying-carpets': 'Your carpets',
     'deep-dive': 'Your logbook',
+    'turtle-land': 'Your turtle lands',
     'pack-my-suitcase': 'Travel stickers',
   },
   de: {
@@ -132,6 +133,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'penguin-ferry': 'Deine Fahrgäste',
     'flying-carpets': 'Deine Teppiche',
     'deep-dive': 'Dein Logbuch',
+    'turtle-land': 'Deine Schildkrötenländer',
     'pack-my-suitcase': 'Reise-Aufkleber',
   },
   es: {
@@ -167,6 +169,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'penguin-ferry': 'Tus pasajeros',
     'flying-carpets': 'Tus alfombras',
     'deep-dive': 'Tu cuaderno de a bordo',
+    'turtle-land': 'Tus tierras tortuga',
     'pack-my-suitcase': 'Pegatinas de viaje',
   },
   fr: {
@@ -202,6 +205,7 @@ export const COLLECTION_NAMES: Record<Locale, Readonly<Record<string, string>>> 
     'penguin-ferry': 'Tes passagers',
     'flying-carpets': 'Tes tapis',
     'deep-dive': 'Ton carnet de bord',
+    'turtle-land': 'Tes îles-tortues',
     'pack-my-suitcase': 'Autocollants de voyage',
   },
 };

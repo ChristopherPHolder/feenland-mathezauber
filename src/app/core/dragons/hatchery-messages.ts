@@ -2,6 +2,7 @@ import { Locale } from '../messages';
 import { french } from '../french';
 
 const en = {
+  homeMix: 'Mix two dragons into a new egg!',
   chestWaiting: 'A treasure chest is waiting!',
   chestPoints: '{n} of {total} to the next treasure chest',
   title: 'Dragon Hatchery',
@@ -107,6 +108,7 @@ export type HatcheryMessageKey = keyof typeof en;
 type Messages = Record<HatcheryMessageKey, string>;
 
 const de: Messages = {
+  homeMix: 'Misch zwei Drachen zu einem neuen Ei!',
   chestWaiting: 'Eine Schatztruhe wartet!',
   chestPoints: '{n} von {total} bis zur nächsten Schatztruhe',
   title: 'Drachennest',
@@ -211,6 +213,7 @@ const de: Messages = {
 };
 
 const es: Messages = {
+  homeMix: '¡Mezcla dos dragones en un huevo nuevo!',
   chestWaiting: '¡Te espera un cofre del tesoro!',
   chestPoints: '{n} de {total} para el próximo cofre del tesoro',
   title: 'Criadero de dragones',
@@ -316,6 +319,7 @@ const es: Messages = {
 };
 
 const fr: Messages = {
+  homeMix: 'Mélange deux dragons dans un nouvel œuf !',
   chestWaiting: 'Un coffre au trésor t’attend !',
   chestPoints: '{n} sur {total} avant le prochain coffre au trésor',
   title: 'Nid des dragons',

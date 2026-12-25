@@ -237,7 +237,7 @@ function grownHead(rig: DragonRig, paints: DragonPaints, size: number, hornLengt
 
 /** A mane running down a neck or back: flames, fins, leaves, star points, puffs or rainbow locks. */
 function mane(rig: DragonRig, paints: DragonPaints, parent: Group, points: Spots, size: number) {
-  const { element } = rig.dragon;
+  const element = rig.trim;
   points.forEach(([x, y, z], index) => {
     if (element === 'fire') {
       const flame = cone(
@@ -270,7 +270,7 @@ function mane(rig: DragonRig, paints: DragonPaints, parent: Group, points: Spots
       rig.flames.push(point);
       parent.add(point);
     } else if (element === 'cloud') {
-      parent.add(ball(paints.belly, 0.11 * size, x, y, z));
+      parent.add(ball(paints.puff, 0.11 * size, x, y, z));
     } else {
       parent.add(ball(paint(RAINBOW[index % RAINBOW.length]), 0.08 * size, x, y, z, [1, 1.3, 1]));
     }

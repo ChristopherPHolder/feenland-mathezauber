@@ -57,6 +57,7 @@ const playLabels: Readonly<Record<string, MessageKey>> = {
   'penguin-ferry': 'ferryPlay',
   'flying-carpets': 'carpetPlay',
   'deep-dive': 'divePlay',
+  'turtle-land': 'turtlePlay',
   lake: 'lakePlay',
   calendar: 'calPlay',
 };
@@ -114,7 +115,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
           @if (homeDragon(); as dragon) {
             @if (portraits.pictures()[dragon.id]; as picture) {
               <img [src]="picture" width="256" height="256" alt="" />
-            } @else if (hatchery.growing()) {
+            } @else if (!hatchery.hatching()) {
               <ui-dragon-face
                 class="hatchery-egg"
                 [colors]="dragon"
@@ -122,12 +123,12 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
               />
             }
           }
-          @if (!hatchery.growing()) {
+          @if (hatchery.hatching()) {
             <app-egg-icon class="hatchery-egg" [dragon]="hatchery.egg()" [warmth]="eggWarmth()" />
           }
         </span>
         <span class="hatchery-copy">
-          @if (!hatchery.growing()) {
+          @if (hatchery.hatching()) {
             <strong>{{ h('homeTitle') }}</strong>
             <span>{{
               hatchery.ready()
@@ -165,6 +166,9 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
             } @else {
               <small>{{ h('allGrandHelp') }}</small>
             }
+          }
+          @if (hatchery.growing() && !hatchery.hatchery().nest) {
+            <span><span aria-hidden="true">🥚</span> {{ h('homeMix') }}</span>
           }
           @if (hatchery.chests()) {
             <span><span aria-hidden="true">🗝️</span> {{ h('chestWaiting') }}</span>
@@ -252,7 +256,7 @@ const chapterPlayLabels: Readonly<Record<string, MessageKey>> = {
           </div>
           <div>
             <dt><ui-icon kind="egg" />{{ i.t('dragonsHatched') }}</dt>
-            <dd>{{ i.format(hatchery.hatchery().hatched.length) }}</dd>
+            <dd>{{ i.format(hatchery.found()) }}</dd>
           </div>
         </dl>
       </section>
@@ -290,9 +294,9 @@ export class Welcome {
   protected readonly stages = STAGES;
   /** The favourite waits on Home; once the book is complete, the dragon growing up does. */
   protected readonly homeDragon = computed(() =>
-    this.hatchery.growing()
-      ? (this.hatchery.raising() ?? this.hatchery.favorite())
-      : this.hatchery.favorite(),
+    this.hatchery.hatching()
+      ? this.hatchery.favorite()
+      : (this.hatchery.raising() ?? this.hatchery.favorite()),
   );
   private readonly pages = inject(PagePreload);
   constructor() {

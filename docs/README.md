@@ -19,6 +19,7 @@
 - [Game audio](architecture/audio.md): what the music should be, how to write a score for a new game, how to hear and measure it, and sound effects.
 - [Accounts API](architecture/accounts.md): grown-up accounts with Better Auth, families and classrooms, children's usernames and pattern locks, player tokens, save sync, play history and overviews on D1.
 - [People admin](architecture/admin.md): the owner's private pages to find accounts, take people out of families and classes, and delete them.
+- [Rewards](rewards.md): what a child collects outside the games, the rules every reward keeps, the dragon hatchery and mixed eggs.
 - [Anonymous usage statistics](analytics.md): what the app counts without a consent banner, the Worker that stores it, the privacy rules and `vp run stats`.
 
 ## Games

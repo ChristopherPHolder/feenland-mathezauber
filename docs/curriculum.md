@@ -1,6 +1,6 @@
 # Curriculum and level design
 
-Scoluna has 465 selectable levels across thirty-three games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
+Scoluna has 479 selectable levels across thirty-four games (plus the castle's twenty waves and six heats per race track). Every level practises one thing, takes about two to four minutes, and sits in a topic inside its game. Inside each game, levels are listed easiest first.
 
 ## How long a level should be
 
@@ -17,41 +17,42 @@ The research on session length for young children is thin. This is what it suppo
 
 These estimates assume a seven-year-old answering steadily, animations included.
 
-| Game                 | One level is                                                                    | Estimate                                                                      |
-| -------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                                    | 10 × (8–15 s + spell) ≈ 2–3 min                                               |
-| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)                | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min                               |
-| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls                        | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                                           |
-| Unicorn Rainbow Race | one heat (six per track)                                                        | 60–90 s per heat; two or three heats in a sitting                             |
-| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last                     | 6–7 × 20–30 s ≈ 2–3.5 min                                                     |
-| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                                 | 6 × 20–40 s ≈ 2–4 min                                                         |
-| The Firework Show    | 12 fireworks and the grand finale, then the show                                | 12 × 8–12 s + finale and show ≈ 2–3 min                                       |
-| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                                  | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min                         |
-| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers                     | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min                               |
-| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)                           | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min                               |
-| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last                  | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                                   |
-| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare, join or deal)                    | 7 × 15–30 s ≈ 2–3.5 min                                                       |
-| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare)                | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                                  |
-| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)                   | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min                            |
-| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read                 | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min                   |
-| Dragon Duels         | one duel: 34–46 sprite energy, 2–5 a hit (15–19 sums), boss 50                  | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min                       |
-| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again                      | 9 × 12–20 s ≈ 2–3 min; how long and visitors ≈ 3–4 min                        |
-| The Glass Workshop   | 5 windows, towers or solids and a showpiece (fewer on the piece levels)         | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model)                   |
-| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again                  | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min                           |
-| The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds, 6 families or 9 mixed turns, up to 2 again      | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min                              |
-| Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)                    | 7–9 × 15–30 s ≈ 2–4.5 min                                                     |
-| The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again                     | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                        |
-| The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again                        | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)                    |
-| The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again            | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                      |
-| The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again                    | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                       |
-| The Calendar House   | 6 visitors and the big feast, plus up to 2 kinds again                          | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                      |
-| Dragon Meadows       | 4–7 dragons and the big order, plus up to 2 kinds again                         | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)                       |
-| The Riddle Express   | 4–6 riddles, the last one the big one, plus up to 2 kinds again                 | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                      |
-| The Lantern Lake     | up to 3 lakes (level 10: one big one), about 9 lanterns of the child's          | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace) |
-| The Penguin Ferry    | 4–5 crowds and the special passenger's, plus up to 2 kinds again                | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                        |
-| The Flying Carpets   | 4–6 carpets, the last one the special one, plus up to 2 kinds again             | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                      |
-| The Deep Dive        | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                        |
-| Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                               |
+| Game                 | One level is                                                                    | Estimate                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Defend the Castle    | a battle of 10 questions (`STAGE_QUESTIONS`)                                    | 10 × (8–15 s + spell) ≈ 2–3 min                                                                                              |
+| The Hungry Crocodile | 15 snacks (plain numbers), 12 (one sum), 10 (two sums or tables)                | 15 × 6 s ≈ 1.5–2.5 min; 10 × 15 s ≈ 2.5–3.5 min                                                                              |
+| Magic walls          | 8 two-brick walls, 5–6 three-row walls, 4 four-row walls                        | 8 × 15 s ≈ 2 min … 4 × 60 s ≈ 4 min                                                                                          |
+| Unicorn Rainbow Race | one heat (six per track)                                                        | 60–90 s per heat; two or three heats in a sitting                                                                            |
+| The Treasure Lock    | 6 chests of 2–6 hops each, a second try, the big chest last                     | 6–7 × 20–30 s ≈ 2–3.5 min                                                                                                    |
+| The Potion Cauldron  | 6 potions of 2–4 bottles, the big cauldron last                                 | 6 × 20–40 s ≈ 2–4 min                                                                                                        |
+| The Firework Show    | 12 fireworks and the grand finale, then the show                                | 12 × 8–12 s + finale and show ≈ 2–3 min                                                                                      |
+| The Star Catcher     | 10 stars (8 on sum levels) and a 3-star finale                                  | 13 × 6–10 s ≈ 1.5–2.5 min; 11 × 15–20 s ≈ 2.5–3.5 min                                                                        |
+| The Mushroom Drums   | 3 verses of 7–10 drums plus a 4-drum solo, about 34 answers                     | 34 × 2.5–3.5 s + demos and titles ≈ 2.5–3.5 min                                                                              |
+| The Fairy Bakery     | 6 trays and the party cake (cut, two pieces, a total)                           | 7 × 25–35 s ≈ 3–4 min; level 1 (no cut) ≈ 2 min                                                                              |
+| The Mountain Gondola | 8–10 cabins (8 on two-digit levels), the big summit cabin last                  | 10 × 12–15 s ≈ 2.5 min; 8 × 18–25 s ≈ 3 min                                                                                  |
+| The Fairy Picnic     | 6 shares and the big cake (cut, name, compare, join or deal)                    | 7 × 15–30 s ≈ 2–3.5 min                                                                                                      |
+| The Giant’s Scales   | 6 recipe lines and the feast dish (weigh, read, pour or compare)                | 7 × 20–30 s ≈ 2.5–3.5 min; level 1 ≈ 1.5 min                                                                                 |
+| The Fairy Market     | 6–7 treats and the big buy (two questions a treat on level 5)                   | 7 × 15–25 s ≈ 2–3 min; spree 7 × 25–35 s ≈ 3–4 min                                                                           |
+| The Meadow Count     | 2 counts of 8–21 creatures with chart and 3–4 questions, 1 read                 | count 30–50 s + chart 20 s + 3 × 10 s, ×2, + 40 s ≈ 3–4 min                                                                  |
+| Dragon Duels         | one duel: 34–46 sprite energy, 2–5 a hit (15–19 sums), boss 50                  | 16 × 7–10 s + attacks ≈ 2.3 min; boss 22 sums ≈ 3.7 min                                                                      |
+| The Clock Tower      | 8 events and the midnight bell, up to 2 missed times again                      | 9 × 12–20 s ≈ 2–3 min; how long and visitors ≈ 3–4 min                                                                       |
+| The Glass Workshop   | 5 windows, towers or solids and a showpiece (fewer on the piece levels)         | 6 × 20–35 s ≈ 2.5–3.5 min; pieces ≈ 3.5–4 min (child model)                                                                  |
+| The Gem Mine         | 6 orders and the royal order, plus up to 2 missed orders again                  | 7 × 15–20 s ≈ 2 min building; 7 × 25–35 s ≈ 3–4 min                                                                          |
+| The Hundred Garden   | 5–7 cut-outs, 7 ways, 10 finds, 6 families or 9 mixed turns, up to 2 again      | 8 × 15–25 s ≈ 2–3.5 min; finds 10 × 10 s ≈ 2 min                                                                             |
+| Beaver Bridge        | 6 gaps and the long last gap (measure, cut, the piece flies)                    | 7–9 × 15–30 s ≈ 2–4.5 min                                                                                                    |
+| The Pattern Weaver   | 6 ribbons and the festival ribbon, plus up to 2 kinds again                     | 7–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
+| The Story Theatre    | 5 stories and the grand finale, plus up to 2 kinds again                        | 6–8 × 20–35 s ≈ 2.5–4.5 min (estimate, no child model yet)                                                                   |
+| The Wishing Fair     | 6 guests and the big wish (4 or 5 on the ways levels), up to 2 again            | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                     |
+| The Dragon Post      | 5–7 letters and the express letter, plus up to 2 kinds again                    | 6–10 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                      |
+| The Calendar House   | 6 visitors and the big feast, plus up to 2 kinds again                          | 7–9 × 12–25 s ≈ 2–3.5 min (estimate, no child model yet)                                                                     |
+| Dragon Meadows       | 4–7 dragons and the big order, plus up to 2 kinds again                         | 5–10 × 15–35 s ≈ 2–4 min (estimate, no child model yet)                                                                      |
+| The Riddle Express   | 4–6 riddles, the last one the big one, plus up to 2 kinds again                 | 5–8 × 20–45 s ≈ 2–4.5 min (estimate, no child model yet)                                                                     |
+| The Lantern Lake     | up to 3 lakes (level 10: one big one), about 9 lanterns of the child's          | 9 × 12–20 s and the rival's turns ≈ 3–4 min (simulated turns, estimated pace)                                                |
+| The Penguin Ferry    | 4–5 crowds and the special passenger's, plus up to 2 kinds again                | 5–8 × 15–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
+| The Flying Carpets   | 4–6 carpets, the last one the special one, plus up to 2 kinds again             | 5–8 × 20–40 s ≈ 2–4.5 min (estimate, no child model yet)                                                                     |
+| The Deep Dive        | 5–7 dives, the last one finds the animal of the level, plus up to 2 kinds again | 5–9 × 12–30 s ≈ 2–4 min (estimate, no child model yet)                                                                       |
+| Turtle Land          | one land of 3–12 tiles, then 1–6 sums; from level 12 in turns with a neighbour  | 3–12 × 8–15 s and 1–6 × 8 s ≈ 1–4 min (land sizes from the child model in `turtle-balance.spec.ts`, seconds are an estimate) |
+| Pack My Suitcase     | 4–5 lists, each one or two things longer (up to 12 on endless trips)            | 4 × 15–35 s ≈ 1.5–2.5 min; long trips ≈ 3–4 min                                                                              |
 
 The race heats stay at 60–90 seconds because their pace is tuned by simulation (see the race balance notes), and in Auto the rivals follow the child's own form so every race is close ([Auto pace](games/unicorn-race-flow.md)). A track's six heats are its sub-levels.
 
@@ -575,6 +576,27 @@ Numbers up to 10,000, rounding and estimating (issue #798). The other games stop
 - **A rough guess is right when it is close,** within 7 % of the rope (`CLOSE`). After a slip the middle appears on the rope as help.
 
 A slip says how to look ("how far is it from one mark to the next?"), never the number. A kind that needed more than one try comes back once before the last dive (`MAX_COMEBACKS` 2). Rounding and guessing count as `about` in the skill report, everything else as `large-numbers`.
+
+### Turtle Land: 14 levels (`pages/turtle/turtle-stages.ts`)
+
+| Topic               | Levels, easiest first                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Making it bigger    | two landscapes on 4 × 3 · three on 4 × 4 · four between stones; the houses stand on the shell already             |
+| Fields times houses | the sum is written out: two houses to join · houses come from the sea · a shell of 5 × 5                          |
+| Look for yourself   | the child counts fields and houses · five landscapes and stones · up to three houses on a field                   |
+| Matilda's wishes    | no free spot (+10) · a lake of seven fields and no free spot                                                      |
+| Against Hector      | in turns from the same three tiles, against a playful, a careful and a clever turtle (the last needs three stars) |
+
+A game about laying double tiles, after board games like Kingdomino and Dragomino (issue #801), with names, pictures and level rules of our own. It is not a row of tasks: one round is one land, and what the child decides early decides the sums at the end. It trains planning ahead (keeping an edge open, giving up a small gain for a big one), seeing which fields hang together, and why it pays to multiply: every house sends one animal to every field of its landscape, so a landscape is worth fields × houses.
+
+- **Every tile that fits may be laid.** There is no wrong place, only better ones. The film and the light round the fields a tile would join show what it does before it is laid.
+- **Multiplying grows out of the picture.** On levels 1–3 the animals hop out while the land grows and are only added up at the end. Levels 4–6 say "4 fields × 2 houses", from level 7 the child finds both numbers in its own land. Landscapes with one house are never asked, and the total only where at most four numbers are added.
+- **Joining two landscapes joins their houses too.** 3 × 1 and 2 × 2 become 5 × 3, which is the discovery of the game.
+- **Stars are fair for every sea.** The goals are measured with the very tiles of the round: a computer that always takes the best next tile plays them four times, and 90 % of its land brings three stars (`THREE_STARS`). Against Hector the bigger land counts.
+
+A wrong number brings a hint that fits the slip (added instead of multiplied, one house forgotten, miscounted), never the number, and the second one writes out how many fields and houses there are. Sums count as `sums-20` on the first three levels and as `times` after that. The optional gull takes one of the loose tiles away when time is up, never the one in the child's hand, and only its bonus is gone.
+
+`turtle-balance.spec.ts` plays every level with four players. A rough model of a child gets about nine tenths of the land of the player who sets the goals; laying anywhere gets a third. The model wins three quarters of the lands against the playful Hector, about 60 % against the careful and 43 % against the clever one, and planning ahead wins most.
 
 ### Pack My Suitcase: 18 levels (`pages/suitcase/suitcase-levels.ts`)
 

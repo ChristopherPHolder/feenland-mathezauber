@@ -141,6 +141,8 @@ describe('dragon hatchery', () => {
         chests: 0,
         treasures: [],
         outfits: {},
+        mixes: [],
+        nest: null,
       });
       expect(canEvolve(restored)).toBe(true);
       const next = evolve(warm(restored, 13))!.state;
