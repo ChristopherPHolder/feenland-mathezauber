@@ -63,7 +63,9 @@ export interface GlassFrame {
   readonly own: readonly number[];
   /** Quarter turns of the turntable. */
   readonly turn: number;
-  /** Share of the kiln's heat left, or null with no timer. */
+  /** The child plays with a timer: the time track is over the top of the picture. */
+  readonly timed: boolean;
+  /** Share of the kiln's fire left, 0 once it is out; null with no timer and once fired. */
   readonly kiln: number | null;
   readonly customer: Customer;
   /** Windows hanging in the gallery, newest last. */
@@ -79,6 +81,9 @@ export interface GlassFrame {
    */
   readonly solids: () => SolidPicture | null;
 }
+
+/** What the time track takes off the top of a picture this high, in pixels. */
+export const trackInset = (height: number): number => (height < 340 ? 44 : 52);
 
 /** Paints a window or tower picture onto a 2D canvas, for textures and thumbnails. */
 export function paintArt(

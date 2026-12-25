@@ -428,14 +428,39 @@ describe('the glass workshop', () => {
     click(fixture, 'ui-coach-dialog .button');
     expect(el(fixture).querySelector('ui-coach-dialog')).toBeNull();
     expect(resume).toHaveBeenCalled();
+    const track = () => el(fixture).querySelector('.stage ui-time-track');
+    expect(track()!.getAttribute('data-state')).toBe('running');
     step(fixture, 60_000);
     fixture.detectChanges();
     expect(status(fixture)).toBe(en.cooled);
     // The tune hurried for the kiln's last seconds and calmed once it cooled.
     expect(hurry).toHaveBeenCalledWith(true);
     expect(hurry).toHaveBeenLastCalledWith(false);
+    // The fire is out and the frost has come in, until a window is fired: then the fire roars.
+    expect(track()!.getAttribute('data-state')).toBe('over');
+    expect(el(fixture).querySelector('app-glass-chill')!.classList).toContain('is-out');
     click(fixture, '.number-choice', '1');
     expect(el(fixture).querySelector('.points strong')!.textContent).toBe('20');
+    expect(track()).toBeNull();
+    expect(el(fixture).querySelector('app-glass-chill')!.classList).not.toContain('is-out');
+  });
+
+  it('lets the heat bonus fly off the track for a window fired in time', () => {
+    localStorage.setItem('feenland.glass-pace.v1', 'fast');
+    const fixture = setup('glass-9');
+    start(fixture);
+    useTasks(fixture, [{ kind: 'count', tower: parseTower(['1']), choices: [1, 2, 3, 4] }]);
+    click(fixture, '.number-choice', '1');
+    const track = el(fixture).querySelector('ui-time-track')!;
+    expect(track.getAttribute('data-state')).toBe('won');
+    expect(track.textContent).toContain('+15');
+  });
+
+  it('has no track and no frost without a timer', () => {
+    localStorage.setItem('feenland.glass-pace.v1', 'off');
+    const fixture = setup('glass-9');
+    start(fixture);
+    expect(el(fixture).querySelector('ui-time-track, app-glass-chill')).toBeNull();
   });
 
   it('switches music and effects together from the header', () => {

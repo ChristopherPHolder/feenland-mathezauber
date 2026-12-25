@@ -48,6 +48,8 @@ export interface PictureThing {
 export interface SolidPicture {
   readonly width: number;
   readonly height: number;
+  /** What the time track takes off the top. */
+  readonly top: number;
   readonly lens: Lens;
   readonly things: readonly PictureThing[];
   /** The paper with the print; `size` in pixels per unit, `room` the paper's side. */
@@ -66,6 +68,8 @@ export interface SolidPicture {
 export interface Size {
   readonly width: number;
   readonly height: number;
+  /** What the time track takes off the top. */
+  readonly top: number;
 }
 
 /** How the thing being sorted rests: its thickness shows without the swaying too. */
@@ -89,7 +93,7 @@ export function solidPicture(
 
 /** Where a solid that turns on its own stands, at rest. */
 export function lightPlace(task: SolidTaskOf<'light'>, work: SolidWork, size: Size) {
-  const layout = soloLayout(size.width, size.height, task.solid);
+  const layout = soloLayout(size.width, size.height, task.solid, 1, size.top);
   const at: Placed = {
     ...layout.at,
     size: layout.size,
@@ -108,6 +112,7 @@ function lightPicture(
   return {
     width,
     height,
+    top: size.top,
     lens,
     things: [
       {
@@ -136,7 +141,12 @@ export function crateMouth(count: number, index: number, size: Size, crates: num
 function sortPicture(task: SolidTaskOf<'sort'>, work: SolidWork, size: Size): SolidPicture {
   const things: PictureThing[] = [];
   const now = thingNow(task, work);
-  const { width, height, lens, crates } = sortLayout(size.width, size.height, now ?? 'cube');
+  const { width, height, lens, crates } = sortLayout(
+    size.width,
+    size.height,
+    now ?? 'cube',
+    size.top,
+  );
   const last = work.step - 1;
   if (last >= 0) {
     // The thing just sorted drops into its crate and is gone; the crate shows its icon.
@@ -145,7 +155,7 @@ function sortPicture(task: SolidTaskOf<'sort'>, work: SolidWork, size: Size): So
     const mouth = crateMouth(
       list.length,
       list.indexOf(work.placed[last]!),
-      { width, height },
+      { width, height, top: size.top },
       crates,
     );
     things.push({
@@ -154,7 +164,7 @@ function sortPicture(task: SolidTaskOf<'sort'>, work: SolidWork, size: Size): So
       at: {
         ...mouth,
         ...SORT_TURN,
-        size: sortLayout(size.width, size.height, id).size * 0.3,
+        size: sortLayout(size.width, size.height, id, size.top).size * 0.3,
       },
       glow: 0.6,
       shown: 0,
@@ -163,7 +173,7 @@ function sortPicture(task: SolidTaskOf<'sort'>, work: SolidWork, size: Size): So
     });
   }
   if (now) {
-    const { at, size: unit } = sortLayout(size.width, size.height, now);
+    const { at, size: unit } = sortLayout(size.width, size.height, now, size.top);
     const place: Placed = { ...at, size: unit, ...SORT_TURN };
     things.push({
       key: `sort-${work.step}`,
@@ -176,7 +186,17 @@ function sortPicture(task: SolidTaskOf<'sort'>, work: SolidWork, size: Size): So
       from: { ...place, y: -at.y, size: unit * 0.6 },
     });
   }
-  return { width, height, lens, things, paper: null, match: null, cloth: null, board: null };
+  return {
+    width,
+    height,
+    top: size.top,
+    lens,
+    things,
+    paper: null,
+    match: null,
+    cloth: null,
+    board: null,
+  };
 }
 
 /** How far a face lies in front of the solid's middle. */
@@ -242,7 +262,7 @@ function shelfPicture(
   size: Size,
   done: boolean,
 ): SolidPicture {
-  const layout = shelfLayout(size.width, size.height, task.solids);
+  const layout = shelfLayout(size.width, size.height, task.solids, size.top);
   const { width, height, left, right, cells, board } = layout;
   const lens = lensAt(layout.lens, height);
   // The paper is as big as the biggest print needs, and everything on it in one scale.
@@ -269,6 +289,7 @@ function shelfPicture(
   return {
     width,
     height,
+    top: size.top,
     lens,
     things,
     paper:

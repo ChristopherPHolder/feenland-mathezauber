@@ -16,11 +16,16 @@ import { TowerSketch } from './tower-sketch';
     <div class="floor"><span class="light"></span></div>
     <svg class="kiln" viewBox="0 0 70 70">
       <path class="kiln-body" d="M4 70V36a31 31 0 0 1 62 0v34z" />
-      <path
-        class="kiln-mouth"
-        d="M20 70V46a15 15 0 0 1 30 0v24z"
-        [style.opacity]="0.35 + 0.65 * (kiln() ?? 1)"
-      />
+      <path class="kiln-mouth" d="M18 70V46a17 17 0 0 1 34 0v24z" />
+      @if (kiln() !== 0) {
+        <g class="fire" [style.scale]="0.3 + 0.7 * (kiln() ?? 0.8)">
+          <path
+            fill="#ff7a1f"
+            d="M22 70c-3-12 5-15 5-24 6 4 6 10 7 13 3-3 5-8 4-15 8 8 12 17 8 26z"
+          />
+          <path fill="#fff0a0" d="M29 70c-2-7 4-9 6-15 5 6 6 11 3 15z" />
+        </g>
+      }
     </svg>
     <svg class="iris" viewBox="0 0 60 70">
       <ellipse class="wing" cx="18" cy="26" rx="12" ry="20" transform="rotate(-24 18 26)" />
@@ -90,7 +95,10 @@ import { TowerSketch } from './tower-sketch';
       fill: #b5523b;
     }
     .kiln-mouth {
-      fill: #ffb347;
+      fill: #5a2a20;
+    }
+    .fire {
+      transform-origin: 35px 70px;
     }
     .iris {
       position: absolute;
@@ -115,7 +123,7 @@ import { TowerSketch } from './tower-sketch';
       position: absolute;
       left: 18%;
       right: 18%;
-      top: 10%;
+      top: calc(10% + var(--inset, 0px));
       bottom: 12%;
     }
   `,
