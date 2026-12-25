@@ -25,6 +25,8 @@ import { DESIGN_IDS } from './pages/carpet/carpet-designs';
 import { CarpetScores } from './pages/carpet/carpet-scores';
 import { CREATURE_IDS } from './pages/dive/dive-creatures';
 import { DiveScores } from './pages/dive/dive-scores';
+import { TOTAL_STAGES as TURTLE_LANDS } from './pages/turtle/turtle-levels';
+import { TurtleScores } from './pages/turtle/turtle-scores';
 import { ALL_LIGHTS, LakeScores } from './pages/lake/lake-scores';
 import { GOOD_IDS } from './pages/market/market-levels';
 import { MarketScores } from './pages/market/market-scores';
@@ -65,6 +67,7 @@ export function gameCollections(): readonly GameCollection[] {
   const calendar = inject(CalendarScores);
   const carpet = inject(CarpetScores);
   const dive = inject(DiveScores);
+  const turtle = inject(TurtleScores);
   const clock = inject(ClockScores);
   const express = inject(ExpressScores);
   const fair = inject(FairScores);
@@ -126,6 +129,7 @@ export function gameCollections(): readonly GameCollection[] {
     'penguin-ferry': { have: () => ferry.passengers().length, total: PASSENGERS.length },
     'flying-carpets': { have: () => carpet.carpets().length, total: DESIGN_IDS.length },
     'deep-dive': { have: () => dive.creatures().length, total: CREATURE_IDS.length },
+    'turtle-land': { have: () => turtle.built(), total: TURTLE_LANDS },
     'pack-my-suitcase': { have: suitcase.stickers, total: TRIPS },
   };
 
